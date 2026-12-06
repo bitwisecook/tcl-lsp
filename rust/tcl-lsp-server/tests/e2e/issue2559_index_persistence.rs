@@ -90,6 +90,210 @@ fn expect_scan(lsp: &Lsp, restored: usize, analysed: usize) {
     );
 }
 
+fn has_diagnostic_snapshot(cache: &Path, uri: &str) -> bool {
+    use tcl_lsp_core::workspace_index::persistence::{IndexReader, digest};
+    let key = digest(&serde_json::to_vec(&("TCL-DIAGNOSTICS-1", uri)).unwrap());
+    fs::read_dir(cache)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|build| {
+            fs::read_dir(build.path().join("ws"))
+                .into_iter()
+                .flatten()
+                .flatten()
+                .any(|file| {
+                    IndexReader::open(&file.path())
+                        .ok()
+                        .is_some_and(|db| db.artifact(key).is_some())
+                })
+        })
+}
+
+fn wait_for_diagnostic_snapshot(cache: &Path, uri: &str) {
+    let deadline = std::time::Instant::now() + scaled_timeout(Duration::from_secs(10));
+    while !has_diagnostic_snapshot(cache, uri) {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "diagnostic snapshot for {uri} was not saved"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+#[test]
+fn a_reopened_tab_restores_complete_diagnostics_and_live_index_facts() {
+    let fixture = Fixture::new();
+    let root = fixture.0.join("project");
+    let main = root.join("main.tcl");
+    let provider = root.join("support.tcl");
+    let source = "proc greeting {} {\n    puts $missing\n}\ngreeting\n";
+    fs::write(&main, source).unwrap();
+    fs::write(&provider, "proc support {} {return 1}\n").unwrap();
+    let expected = {
+        let mut lsp = fixture.spawn(true);
+        lsp.initialize_at(&uri(&root));
+        lsp.open_document(&uri(&main), source);
+        await_workspace_scan(&lsp, 0);
+        let diagnostics = lsp.await_diagnostics(&uri(&main));
+        assert!(!diagnostics.is_empty());
+        wait_for_diagnostic_snapshot(&fixture.0.join("cache"), &uri(&main));
+        lsp.request("shutdown", serde_json::Value::Null);
+        diagnostics
+    };
+    let mut lsp = fixture.spawn(true);
+    lsp.initialize_at(&uri(&root));
+    lsp.open_document(&uri(&main), source);
+    assert_eq!(lsp.pull_diagnostics(&uri(&main)), expected);
+    lsp.await_log(
+        &["index: diagnostics restored"],
+        scaled_timeout(Duration::from_secs(10)),
+        0,
+    );
+    assert_eq!(lsp.await_diagnostics(&uri(&main)), expected);
+    let definitions = lsp.definition(&uri(&main), 3, 3);
+    assert_eq!(definitions[0]["uri"], uri(&main));
+    lsp.request("shutdown", serde_json::Value::Null);
+    drop(lsp);
+
+    fs::write(&provider, "proc support {} {return 2}\n").unwrap();
+    let mut lsp = fixture.spawn(true);
+    lsp.initialize_at(&uri(&root));
+    lsp.open_document(&uri(&main), source);
+    await_workspace_scan(&lsp, 0);
+    assert!(!lsp.await_diagnostics(&uri(&main)).is_empty());
+    assert!(lsp.notifications().iter().all(|note| {
+        !note["params"]["message"]
+            .as_str()
+            .is_some_and(|text| text.contains("index: diagnostics restored"))
+    }));
+}
+
+#[test]
+fn a_startup_edit_and_drop_cannot_save_the_previous_diagnostic_report() {
+    let fixture = Fixture::new();
+    let root = fixture.0.join("project");
+    let main = root.join("main.tcl");
+    let main_uri = uri(&main);
+    let cache = fixture.0.join("cache");
+    let source = "proc greeting {} {puts $missing}\ngreeting\n";
+    let edited = "proc greeting {} {puts ok}\ngreeting\n";
+    fs::write(&main, source).unwrap();
+    {
+        let mut lsp = fixture.start(true);
+        assert!(!lsp.open_ready(&main_uri, source).is_empty());
+        wait_for_diagnostic_snapshot(&cache, &main_uri);
+    }
+
+    let mut lsp = fixture.spawn(true);
+    lsp.initialize_at(&uri(&root));
+    lsp.open_document(&main_uri, source);
+    lsp.replace_document(&main_uri, 2, edited);
+    let diagnostics = lsp.await_diagnostics_version(&main_uri, Some(2), Duration::from_secs(15));
+    assert!(diagnostics.is_empty(), "{diagnostics:?}");
+    await_workspace_scan(&lsp, 0);
+    let result = lsp.execute_command("tcl-lsp.dropIndexes", json!([]));
+    assert!(result.as_str().unwrap().starts_with("Cleared "));
+    lsp.request("shutdown", serde_json::Value::Null);
+    assert!(!has_diagnostic_snapshot(&cache, &main_uri));
+    drop(lsp);
+
+    {
+        let mut lsp = fixture.start(true);
+        lsp.open_document(&main_uri, source);
+        lsp.replace_document(&main_uri, 2, edited);
+        lsp.await_diagnostics_version(&main_uri, Some(2), Duration::from_secs(15));
+        fs::write(&main, edited).unwrap();
+        lsp.notify(
+            "textDocument/didSave",
+            json!({"textDocument": {"uri": main_uri}}),
+        );
+        wait_for_diagnostic_snapshot(&cache, &main_uri);
+        lsp.request("shutdown", serde_json::Value::Null);
+    }
+
+    let mut lsp = fixture.start(true);
+    lsp.open_document(&main_uri, edited);
+    lsp.await_log(
+        &["index: diagnostics restored"],
+        scaled_timeout(Duration::from_secs(10)),
+        0,
+    );
+    assert!(lsp.await_diagnostics(&main_uri).is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn committed_diagnostics_survive_a_crash_but_validate_package_implementation_reads() {
+    let fixture = Fixture::new();
+    let root = fixture.0.join("project");
+    let library = fixture.0.join("library");
+    fs::create_dir(&library).unwrap();
+    let start = || {
+        let cache = fixture.0.join("cache");
+        let mut lsp = Lsp::spawn_with_env(
+            json!({"workspaceScan": {"persistIndex": true}, "libraryPaths": [library]}),
+            &[("TCL_LSP_INDEX_CACHE_DIR", cache.to_str().unwrap())],
+        );
+        lsp.initialize_at(&uri(&root));
+        await_workspace_scan(&lsp, 0);
+        lsp
+    };
+    fs::write(
+        library.join("pkgIndex.tcl"),
+        "package ifneeded Example 1.0 [list source [file join $dir impl.tcl]]\n",
+    )
+    .unwrap();
+    let implementation = library.join("impl.tcl");
+    fs::write(
+        &implementation,
+        "proc external_operation {} {}\npackage provide Example 1.0\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("run.tcl"),
+        "package require Example 1.0\nsource main.tcl\n",
+    )
+    .unwrap();
+    let main = root.join("main.tcl");
+    let main_uri = uri(&main);
+    let source = "external_operation\nputs $missing\n";
+    fs::write(&main, source).unwrap();
+    let is_external_warning = |diagnostics: &[serde_json::Value]| {
+        diagnostics.iter().any(|diag| {
+            diag["code"] == "W123"
+                && diag["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("external_operation")
+        })
+    };
+
+    {
+        let mut lsp = start();
+        assert!(!is_external_warning(&lsp.open_ready(&main_uri, source)));
+        wait_for_diagnostic_snapshot(&fixture.0.join("cache"), &main_uri);
+        lsp.crash();
+    }
+    {
+        let mut lsp = start();
+        lsp.open_document(&main_uri, source);
+        lsp.await_log(
+            &["index: diagnostics restored"],
+            scaled_timeout(Duration::from_secs(10)),
+            0,
+        );
+        assert!(!is_external_warning(&lsp.await_diagnostics(&main_uri)));
+    }
+    fs::write(
+        implementation,
+        "proc renamed_operation {} {}\npackage provide Example 1.0\n",
+    )
+    .unwrap();
+    let mut lsp = start();
+    assert!(is_external_warning(&lsp.open_ready(&main_uri, source)));
+}
+
 #[test]
 fn closed_workspace_facts_survive_restart_and_replay_file_changes() {
     let fixture = Fixture::new();
@@ -110,8 +314,9 @@ fn closed_workspace_facts_survive_restart_and_replay_file_changes() {
         assert!(!fixture.0.join("cache").exists());
     }
     {
-        let lsp = fixture.start(true);
+        let mut lsp = fixture.start(true);
         expect_scan(&lsp, 0, 2);
+        lsp.request("shutdown", serde_json::Value::Null);
     }
     {
         let mut lsp = fixture.start(true);
@@ -135,6 +340,7 @@ fn closed_workspace_facts_survive_restart_and_replay_file_changes() {
         let definition = lsp.definition(&uri(&entry), 1, 2);
         assert_eq!(definition[0]["uri"], uri(&moved));
         assert_eq!(definition[0]["range"]["start"]["line"], 1);
+        lsp.request("shutdown", serde_json::Value::Null);
     }
     let lsp = fixture.start(true);
     expect_scan(&lsp, 2, 0);

@@ -1518,10 +1518,21 @@ fn shape_key(slot: HookSlot, call: &HookCall<'_>, mode: CacheMode) -> Option<Sha
 /// pure memo, so losing it costs a re-run and never an answer.
 const MAX_CACHE_ENTRIES: usize = 8192;
 
+static HOOK_DISPATCHED: AtomicBool = AtomicBool::new(false);
+
+/// Whether any analysis in this process has reached an executable pack hook.
+/// A persistent result cannot rely on its answer, even when the hook abstains
+/// or the answer is already hidden inside a compiler memo.
+#[must_use]
+pub fn has_dispatched_hook() -> bool {
+    HOOK_DISPATCHED.load(Ordering::Acquire)
+}
+
 /// Invoke a pack hook: the cache first when the slot's declared inputs allow
 /// it, then this thread's host, then the family's silence.
 #[must_use]
 pub fn dispatch(slot: HookSlot, call: &HookCall<'_>) -> HookAnswer {
+    HOOK_DISPATCHED.store(true, Ordering::Release);
     if !ANY_HOST.load(Ordering::Relaxed) {
         return HookAnswer::Abstain;
     }

@@ -38,6 +38,7 @@ enum Input {
     Text,
     Directory,
     FileKind,
+    CanonicalPath,
 }
 
 #[derive(Debug, Default)]
@@ -46,8 +47,12 @@ struct Observed {
     complete: bool,
 }
 
+/// File and directory results observed while computing a derived result.
+#[derive(Serialize, Deserialize)]
+pub(crate) struct Dependencies(Vec<(PathBuf, Input, Option<u128>)>);
+
 #[derive(Debug)]
-pub(super) struct DiscoveryStore<'a> {
+pub(crate) struct DiscoveryStore<'a> {
     source: &'a dyn SourceStore,
     observed: Mutex<Observed>,
 }
@@ -57,7 +62,7 @@ pub(super) struct Snapshot {
     context: u128,
     resolver: PackageResolver,
     files: Vec<PathBuf>,
-    inputs: Vec<(PathBuf, Input, Option<u128>)>,
+    inputs: Dependencies,
 }
 
 fn known<T>(
@@ -75,20 +80,10 @@ fn listing(entries: &[DirEntry]) -> Option<u128> {
     serde_json::to_vec(entries).ok().map(|bytes| digest(&bytes))
 }
 
-impl Snapshot {
-    pub(super) fn restore(
-        bytes: &[u8],
-        context: u128,
-        store: &dyn SourceStore,
-    ) -> Option<(PackageResolver, Vec<PathBuf>)> {
-        let saved: Self = serde_json::from_slice(bytes).ok()?;
-        if saved.context != context || saved.inputs.len() > MAX_PROBES {
-            return None;
-        }
-        saved
-            .inputs
-            .iter()
-            .all(|(path, kind, expected)| {
+impl Dependencies {
+    pub(super) fn matches(&self, store: &dyn SourceStore) -> bool {
+        self.0.len() <= MAX_PROBES
+            && self.0.iter().all(|(path, kind, expected)| {
                 let current = match kind {
                     Input::Bytes => known(&store.read(path), |bytes| Some(digest(bytes))),
                     Input::Text => known(&store.read_to_string(path), |text| {
@@ -98,9 +93,23 @@ impl Snapshot {
                     Input::FileKind => known(&store.metadata(path), |metadata| {
                         Some(u128::from(metadata.is_dir))
                     }),
+                    Input::CanonicalPath => known(&store.canonicalize(path), |path| {
+                        path.to_str().map(|path| digest(path.as_bytes()))
+                    }),
                 };
                 current == Some(*expected)
             })
+    }
+}
+
+impl Snapshot {
+    pub(super) fn restore(
+        bytes: &[u8],
+        context: u128,
+        store: &dyn SourceStore,
+    ) -> Option<(PackageResolver, Vec<PathBuf>)> {
+        let saved: Self = serde_json::from_slice(bytes).ok()?;
+        (saved.context == context && saved.inputs.matches(store))
             .then_some((saved.resolver, saved.files))
     }
 
@@ -110,7 +119,7 @@ impl Snapshot {
 }
 
 impl<'a> DiscoveryStore<'a> {
-    pub(super) fn new(source: &'a dyn SourceStore) -> Self {
+    pub(crate) fn new(source: &'a dyn SourceStore) -> Self {
         Self {
             source,
             observed: Mutex::new(Observed {
@@ -143,19 +152,27 @@ impl<'a> DiscoveryStore<'a> {
         resolver: &PackageResolver,
         files: &[PathBuf],
     ) -> Option<Snapshot> {
+        Some(Snapshot {
+            context,
+            resolver: resolver.clone(),
+            files: files.to_vec(),
+            inputs: self.into_dependencies()?,
+        })
+    }
+
+    pub(crate) fn into_dependencies(self) -> Option<Dependencies> {
         let observed = self
             .observed
             .into_inner()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        observed.complete.then(|| Snapshot {
-            context,
-            resolver: resolver.clone(),
-            files: files.to_vec(),
-            inputs: observed
-                .inputs
-                .into_iter()
-                .map(|((path, kind), hash)| (path, kind, hash))
-                .collect(),
+        observed.complete.then(|| {
+            Dependencies(
+                observed
+                    .inputs
+                    .into_iter()
+                    .map(|((path, kind), hash)| (path, kind, hash))
+                    .collect(),
+            )
         })
     }
 }
@@ -210,6 +227,14 @@ impl SourceStore for DiscoveryStore<'_> {
     }
 
     fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
-        self.source.canonicalize(path)
+        let result = self.source.canonicalize(path);
+        self.record(
+            path,
+            Input::CanonicalPath,
+            known(&result, |path| {
+                path.to_str().map(|path| digest(path.as_bytes()))
+            }),
+        );
+        result
     }
 }

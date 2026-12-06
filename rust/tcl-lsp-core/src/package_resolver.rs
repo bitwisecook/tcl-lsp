@@ -874,6 +874,16 @@ impl Default for PackageResolver {
 }
 
 impl PackageResolver {
+    /// Stable encoding of the package and autoload answers, including their order.
+    #[must_use]
+    pub fn diagnostic_inputs(&self) -> Option<Vec<u8>> {
+        use std::collections::BTreeMap;
+        let packages: BTreeMap<_, _> = self.packages.iter().collect();
+        let auto_index: BTreeMap<_, _> = self.auto_index.iter().collect();
+        let tcl_indexes: BTreeMap<_, _> = self.tcl_index_of.iter().collect();
+        serde_json::to_vec(&(packages, auto_index, tcl_indexes)).ok()
+    }
+
     /// A new, empty resolver.
     #[must_use]
     pub fn new() -> Self {

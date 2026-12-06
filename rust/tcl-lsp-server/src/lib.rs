@@ -502,10 +502,55 @@ impl DocumentReadiness {
     }
 }
 
-struct FreshAnalysisSeed {
-    analysis: Arc<AnalysisResult>,
+struct FreshAnalysisSeed<A = Arc<AnalysisResult>> {
+    analysis: A,
     analyser_inputs_epoch: u64,
     class_factory_generation: u64,
+}
+
+#[derive(Clone)]
+struct FreshSeedInputs {
+    analyser_inputs_epoch: u64,
+    class_factory_generation: u64,
+    class_factories: Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
+    disabled: HashSet<String>,
+    non_ascii_mode: NonAsciiMode,
+    extra: HashSet<String>,
+    pack_key: u64,
+    resource: ResourceAnalyserInputs,
+}
+
+impl FreshSeedInputs {
+    fn with_records<A>(&self, analysis: A) -> FreshAnalysisSeed<A> {
+        FreshAnalysisSeed {
+            analysis,
+            analyser_inputs_epoch: self.analyser_inputs_epoch,
+            class_factory_generation: self.class_factory_generation,
+        }
+    }
+
+    fn analyser(&self) -> Analyser {
+        Backend::configured_analyser(
+            self.disabled.clone(),
+            self.non_ascii_mode,
+            self.extra.clone(),
+            self.pack_key,
+            self.resource.clone(),
+        )
+        .with_workspace_class_factories(self.class_factories.clone())
+    }
+}
+
+enum OpenIndexRecords {
+    Fresh(Arc<AnalysisResult>),
+    #[cfg(not(target_family = "wasm"))]
+    Restored(Arc<core_workspace_index::DiskIndexSeed>),
+}
+
+impl From<Arc<AnalysisResult>> for OpenIndexRecords {
+    fn from(analysis: Arc<AnalysisResult>) -> Self {
+        Self::Fresh(analysis)
+    }
 }
 
 /// A snapshot of what the editor holds for every open document, by path.
@@ -3318,6 +3363,8 @@ struct DiagSlot {
     /// into the past). Without the second, the reuse check above would go on to
     /// call the older snapshot current.
     inputs_epoch: u64,
+    #[cfg(not(target_family = "wasm"))]
+    saved_revision: Option<u64>,
 }
 
 impl DiagSlot {
@@ -3366,6 +3413,14 @@ struct DiagToggles {
 /// worker can reuse it across successive runs of one document.
 #[derive(Clone)]
 struct DiagInputs {
+    #[cfg(not(target_family = "wasm"))]
+    published_diagnostics: Option<index_persistence::published_diagnostics::Access>,
+    #[cfg(not(target_family = "wasm"))]
+    analyser_inputs_gate: Arc<tokio::sync::RwLock<()>>,
+    #[cfg(not(target_family = "wasm"))]
+    policy_epoch: u64,
+    #[cfg(not(target_family = "wasm"))]
+    policy_epoch_clock: Arc<std::sync::atomic::AtomicU64>,
     client: Client,
     diagnostic_publisher: Arc<DiagnosticPublisher>,
     registry: Arc<CommandRegistry>,
@@ -3619,6 +3674,8 @@ struct DiagnosticPublisher {
     /// published for it — see [`DiagnosticPublisher::with_pack_notices`].
     pack_notices: std::sync::Mutex<HashMap<Uri, Vec<tower_lsp_server::ls_types::Diagnostic>>>,
     ready: tokio::sync::Notify,
+    #[cfg(not(target_family = "wasm"))]
+    report_cached: tokio::sync::Notify,
     started: std::sync::atomic::AtomicBool,
 }
 
@@ -3629,6 +3686,8 @@ impl DiagnosticPublisher {
             state: std::sync::Mutex::new(DiagnosticMailboxState::default()),
             pack_notices: std::sync::Mutex::new(HashMap::new()),
             ready: tokio::sync::Notify::new(),
+            #[cfg(not(target_family = "wasm"))]
+            report_cached: tokio::sync::Notify::new(),
             started: std::sync::atomic::AtomicBool::new(false),
         }
     }
@@ -3945,6 +4004,8 @@ impl DeliveryCtx<'_> {
                 diagnostics: diags.clone(),
             },
         );
+        #[cfg(not(target_family = "wasm"))]
+        self.diagnostic_publisher.report_cached.notify_waiters();
         self.diagnostic_publisher.enqueue_assembled(
             self.uri.clone(),
             diags,
@@ -5851,6 +5912,16 @@ async fn run_diagnostics_core(inputs: DiagInputs, uri: &Uri, job: DiagJob) -> bo
     // two dozen names buys nothing but length. The salsa handles it also
     // carries were already consumed by the worker to capture `job`.
     let toggles = &inputs.toggles;
+    #[cfg(not(target_family = "wasm"))]
+    let cached = if toggles.diagnostics_enabled && !toggles.excluded {
+        if let Some(access) = &inputs.published_diagnostics {
+            access.prepare(&inputs, uri, &job).await
+        } else {
+            None
+        }
+    } else {
+        None
+    };
     let DiagJob {
         text,
         decode_report,
@@ -5919,6 +5990,8 @@ async fn run_diagnostics_core(inputs: DiagInputs, uri: &Uri, job: DiagJob) -> bo
         &delivery,
         &salsa_ctx,
         &lift_inputs,
+        #[cfg(not(target_family = "wasm"))]
+        cached.map(|run| (run, &inputs, Arc::clone(&text))),
         &AnalyserPathInputs {
             registry: Arc::clone(&inputs.registry),
             extra_commands: &inputs.extra_commands,
@@ -5988,24 +6061,44 @@ async fn run_diagnostics_analyser_path(
     delivery: &DeliveryCtx<'_>,
     salsa_ctx: &SalsaAnalysisCtx<'_>,
     lift_inputs: &LiftInputs<'_>,
+    #[cfg(not(target_family = "wasm"))] mut cached: Option<(
+        index_persistence::published_diagnostics::Run,
+        &DiagInputs,
+        Arc<str>,
+    )>,
     inputs: &AnalyserPathInputs<'_>,
 ) -> bool {
     let started = crate::rt::Instant::now();
     let uri_str = delivery.uri.to_string();
     let line_count = salsa_ctx.text.lines().count();
 
-    // The `Project` handle for the cross-file pass (stable across re-sets); `None`
-    // ⇒ no cross-file pass (status-quo per-file diagnostics).
-    let project = if inputs.cross_file_resolution {
-        *inputs.db_project.lock().await
-    } else {
-        None
-    };
     let timing = PublishTiming {
         started,
         uri_str: &uri_str,
         line_count,
     };
+
+    #[cfg(not(target_family = "wasm"))]
+    if let Some((run, context, text)) = &mut cached
+        && let Some((seed, diagnostics)) = run
+            .restore(delivery.uri, text, Arc::clone(inputs.store))
+            .await
+    {
+        return publish_diagnostics_result(
+            delivery,
+            inputs.workspace_index,
+            inputs.rehomed_source_seeds,
+            inputs.rehoming_gate,
+            &seed,
+            Ok(diagnostics),
+            timing,
+            Some(DiagnosticCachePublication::Replay {
+                run,
+                inputs: context,
+            }),
+        )
+        .await;
+    }
 
     // Compute the base per-file analysis once and share it (`.shared()`): the deep
     // pass awaits it inside its `join!` (concurrently with the compiler and
@@ -6041,8 +6134,9 @@ async fn run_diagnostics_analyser_path(
             salsa_ctx,
             lift_inputs,
             inputs,
-            project,
             timing,
+            #[cfg(not(target_family = "wasm"))]
+            cached,
             base,
         )
         .await;
@@ -6056,8 +6150,9 @@ async fn run_diagnostics_analyser_path(
         salsa_ctx,
         lift_inputs,
         inputs,
-        project,
         timing,
+        #[cfg(not(target_family = "wasm"))]
+        cached,
         base.clone(),
     );
     tokio::pin!(deep);
@@ -6125,10 +6220,19 @@ async fn run_deep_diagnostics(
     salsa_ctx: &SalsaAnalysisCtx<'_>,
     lift_inputs: &LiftInputs<'_>,
     inputs: &AnalyserPathInputs<'_>,
-    project: Option<tcl_lsp_db::Project>,
     timing: PublishTiming<'_>,
+    #[cfg(not(target_family = "wasm"))] mut cached: Option<(
+        index_persistence::published_diagnostics::Run,
+        &DiagInputs,
+        Arc<str>,
+    )>,
     base: impl std::future::Future<Output = ControlFlow<bool, Arc<AnalysisResult>>>,
 ) -> bool {
+    let project = if inputs.cross_file_resolution {
+        *inputs.db_project.lock().await
+    } else {
+        None
+    };
     let (base_result, compiler_result, project_result) = tokio::join!(
         base,
         compute_compiler_diags(
@@ -6142,6 +6246,12 @@ async fn run_deep_diagnostics(
         ControlFlow::Continue(a) => a,
         ControlFlow::Break(settled) => return settled,
     };
+    #[cfg(not(target_family = "wasm"))]
+    if matches!(compiler_result, ControlFlow::Break(_))
+        || matches!(project_result, ControlFlow::Break(_))
+    {
+        cached = None;
+    }
     let compiler_diags: Arc<tcl_lsp_db::CompilerDiagnostics> = match compiler_result {
         ControlFlow::Continue(d) => d,
         // Cancellation → retry the latest state.
@@ -6219,6 +6329,15 @@ async fn run_deep_diagnostics(
     } else {
         None
     };
+    #[cfg(not(target_family = "wasm"))]
+    let recording = cached
+        .as_ref()
+        .map(|_| index_persistence::discovery::DiscoveryStore::new(inputs.store.as_ref()));
+    let refinement_store = inputs.store.as_ref();
+    #[cfg(not(target_family = "wasm"))]
+    let refinement_store = recording
+        .as_ref()
+        .map_or(refinement_store, |record| record as &dyn vfs::SourceStore);
     let result = refine_and_lift_diagnostics(
         &analysis,
         analyser_diags,
@@ -6226,7 +6345,7 @@ async fn run_deep_diagnostics(
         &RefinementInputs {
             inheritance: &inheritance,
             package_resolver: inputs.package_resolver,
-            store: inputs.store,
+            store: refinement_store,
             registry: &inputs.registry,
             workspace_known_names,
             settled_calls,
@@ -6241,9 +6360,19 @@ async fn run_deep_diagnostics(
         inputs.workspace_index,
         inputs.rehomed_source_seeds,
         inputs.rehoming_gate,
-        &analysis,
+        analysis.as_ref(),
         result,
         timing,
+        #[cfg(not(target_family = "wasm"))]
+        cached.and_then(|(run, context, text)| {
+            Some(DiagnosticCachePublication::Save {
+                run,
+                inputs: context,
+                text,
+                analysis: Arc::clone(&analysis),
+                dependencies: recording?.into_dependencies()?,
+            })
+        }),
     )
     .await
 }
@@ -6647,7 +6776,7 @@ struct RefinementInputs<'a> {
     package_resolver: &'a Arc<RwLock<PackageResolver>>,
     /// Where the W120 transitive scan reads a resolved package's
     /// implementation files from — see [`crate::vfs`].
-    store: &'a Arc<dyn vfs::SourceStore>,
+    store: &'a dyn vfs::SourceStore,
     registry: &'a CommandRegistry,
     /// The workspace index's memoised command names — read whenever this
     /// document has a W123 to refine, because
@@ -6738,7 +6867,7 @@ async fn refine_and_lift_diagnostics(
         analysis.as_ref(),
         refinement.inheritance,
         refinement.package_resolver,
-        refinement.store.as_ref(),
+        refinement.store,
         refinement.registry,
     )
     .await;
@@ -6750,7 +6879,7 @@ async fn refine_and_lift_diagnostics(
         analysis.as_ref(),
         refinement.inheritance,
         refinement.package_resolver,
-        refinement.store.as_ref(),
+        refinement.store,
         inputs.dialect,
     )
     .await;
@@ -7234,6 +7363,36 @@ fn indexed_diagnostic_consumers(
     (change, consumers)
 }
 
+#[cfg(not(target_family = "wasm"))]
+enum DiagnosticCachePublication<'a> {
+    Save {
+        run: index_persistence::published_diagnostics::Run,
+        inputs: &'a DiagInputs,
+        text: Arc<str>,
+        analysis: Arc<AnalysisResult>,
+        dependencies: index_persistence::discovery::Dependencies,
+    },
+    Replay {
+        run: &'a index_persistence::published_diagnostics::Run,
+        inputs: &'a DiagInputs,
+    },
+}
+
+#[cfg(not(target_family = "wasm"))]
+impl<'a> DiagnosticCachePublication<'a> {
+    fn context(
+        &self,
+    ) -> (
+        &index_persistence::published_diagnostics::Run,
+        &'a DiagInputs,
+    ) {
+        match self {
+            Self::Save { run, inputs, .. } => (run, inputs),
+            Self::Replay { run, inputs } => (run, inputs),
+        }
+    }
+}
+
 /// Publish the lifted diagnostics: re-check currency, refresh the workspace
 /// index, atomically commit the pull cache + mailbox state, await delivery
 /// outside all global guards, and log timing. Always
@@ -7244,9 +7403,10 @@ async fn publish_diagnostics_result(
     workspace_index: &Arc<TrackedRwLock<core_workspace_index::WorkspaceIndex>>,
     rehomed_source_seeds: &Arc<Mutex<HashMap<String, Vec<String>>>>,
     rehoming_gate: &Arc<tokio::sync::Mutex<()>>,
-    analysis: &Arc<AnalysisResult>,
+    analysis: &impl DiskIndexRecords,
     result: Result<Vec<tower_lsp_server::ls_types::Diagnostic>, crate::rt::JoinError>,
     timing: PublishTiming<'_>,
+    #[cfg(not(target_family = "wasm"))] mut cache: Option<DiagnosticCachePublication<'_>>,
 ) -> bool {
     let diags = match result {
         Ok(diags) => diags,
@@ -7262,7 +7422,26 @@ async fn publish_diagnostics_result(
         }
     };
     let diag_count = diags.len();
+    #[cfg(not(target_family = "wasm"))]
+    let restored = matches!(cache, Some(DiagnosticCachePublication::Replay { .. }));
+    #[cfg(not(target_family = "wasm"))]
+    if let Some(publication) = &cache {
+        let (run, inputs) = publication.context();
+        if !run.is_current(inputs).await {
+            if matches!(publication, DiagnosticCachePublication::Replay { .. }) {
+                return false;
+            }
+            cache = None;
+        }
+    }
     let (peers, delivery_receipt) = {
+        #[cfg(not(target_family = "wasm"))]
+        let _policy_guard = if let Some(publication) = &cache {
+            let (_, inputs) = publication.context();
+            Some(Arc::clone(&inputs.analyser_inputs_gate).read_owned().await)
+        } else {
+            None
+        };
         // A workspace query holds this gate from source-site reconciliation
         // through its final index snapshot. Take it before `documents` (the
         // same order as reconciliation's `read_document`) so this standalone
@@ -7313,6 +7492,16 @@ async fn publish_diagnostics_result(
         let orphaned = docs
             .get(delivery.uri)
             .is_some_and(DocumentState::outside_index);
+        #[cfg(not(target_family = "wasm"))]
+        if let Some(publication) = &cache {
+            let (run, inputs) = publication.context();
+            if orphaned || !run.matches_publication(inputs, &index) {
+                if matches!(publication, DiagnosticCachePublication::Replay { .. }) {
+                    return false;
+                }
+                cache = None;
+            }
+        }
         let (change, mut consumers) = {
             docs.retag("publish_diagnostics_result: index update");
             let previous = IndexedDiagnosticFacts::capture(&index, delivery.uri.as_str());
@@ -7322,7 +7511,7 @@ async fn publish_diagnostics_result(
             if orphaned {
                 index.remove_document(delivery.uri.as_str());
             } else {
-                index.replace_document(delivery.uri.as_str(), analysis);
+                analysis.replace_in(&mut index, delivery.uri.as_str());
             }
             let (change, mut consumers) = indexed_diagnostic_consumers(
                 &index,
@@ -7383,6 +7572,31 @@ async fn publish_diagnostics_result(
         // a fresh `result_id`, and an editor that already holds it gets a
         // cheap `Unchanged` report.
         docs.retag("publish_diagnostics_result: cache_and_enqueue");
+        #[cfg(not(target_family = "wasm"))]
+        match cache {
+            Some(DiagnosticCachePublication::Save {
+                run,
+                inputs,
+                text,
+                analysis,
+                dependencies,
+            }) => {
+                run.queue(
+                    inputs,
+                    delivery.uri,
+                    text,
+                    dependencies,
+                    analysis,
+                    diags.clone(),
+                );
+            }
+            Some(DiagnosticCachePublication::Replay { run, inputs }) => {
+                if let Some(access) = &inputs.published_diagnostics {
+                    run.record_use(access, delivery.client);
+                }
+            }
+            None => {}
+        }
         let receipt = delivery.cache_and_enqueue(diags).await;
         (peers, receipt)
     };
@@ -7398,6 +7612,16 @@ async fn publish_diagnostics_result(
             // state remains live and no unsafe second consumer is spawned.
             return true;
         }
+    }
+    #[cfg(not(target_family = "wasm"))]
+    if restored {
+        delivery
+            .client
+            .log_message(
+                MessageType::LOG,
+                format!("index: diagnostics restored ({})", delivery.uri.as_str()),
+            )
+            .await;
     }
     reschedule_peers(delivery.diag_slots, delivery.uri, peers).await;
     log_publish_timing(delivery, timing, diag_count).await;
@@ -7857,7 +8081,7 @@ pub struct Backend {
     /// `libraryPaths` change does.
     workspace_scan_max_files: Mutex<usize>,
     /// Opt-in to reusing disk-derived index facts across native server sessions.
-    workspace_scan_persist_index: Mutex<Option<Arc<std::sync::atomic::AtomicBool>>>,
+    workspace_scan_persist_index: Arc<Mutex<Option<Arc<std::sync::atomic::AtomicBool>>>>,
     index_config_revision: std::sync::atomic::AtomicU64,
     #[cfg(not(target_family = "wasm"))]
     workspace_index_cache: Arc<Mutex<Option<Arc<index_persistence::ScanCache>>>>,
@@ -8008,11 +8232,11 @@ pub struct Backend {
     optimiser_enabled: Mutex<bool>,
     /// Monotonic stamp for "the configuration the diagnostics scheduler caches
     /// has moved".  See [`Backend::invalidate_diag_inputs`].
-    diag_inputs_epoch: std::sync::atomic::AtomicU64,
+    diag_inputs_epoch: Arc<std::sync::atomic::AtomicU64>,
     /// Serialises analyser-input mutations with the final standalone-index
     /// epoch check and replacement. Writers hold this across the mutation and
     /// epoch bump; seed publishers hold a reader through their no-await commit.
-    analyser_inputs_gate: tokio::sync::RwLock<()>,
+    analyser_inputs_gate: Arc<tokio::sync::RwLock<()>>,
     /// The `now_serving` position the last document-sync barrier stall was
     /// reported at, so a wedge logs once rather than once per blocked request.
     /// See [`Backend::report_edit_barrier_stall`].
@@ -8912,18 +9136,47 @@ struct WorkspaceScanFile {
 }
 
 trait DiskIndexRecords {
-    fn replace_in(&self, index: &mut core_workspace_index::WorkspaceIndex, uri: &str);
+    fn replace_in(&self, index: &mut core_workspace_index::WorkspaceIndex, uri: &str) -> u64;
+
+    #[cfg(not(target_family = "wasm"))]
+    fn restored_open_seed(&self) -> bool {
+        false
+    }
 }
 
 impl DiskIndexRecords for AnalysisResult {
-    fn replace_in(&self, index: &mut core_workspace_index::WorkspaceIndex, uri: &str) {
-        index.replace_document(uri, self);
+    fn replace_in(&self, index: &mut core_workspace_index::WorkspaceIndex, uri: &str) -> u64 {
+        index.replace_document_with_revision(uri, self)
+    }
+}
+
+impl DiskIndexRecords for Arc<AnalysisResult> {
+    fn replace_in(&self, index: &mut core_workspace_index::WorkspaceIndex, uri: &str) -> u64 {
+        self.as_ref().replace_in(index, uri)
     }
 }
 
 impl DiskIndexRecords for Arc<core_workspace_index::DiskIndexSeed> {
-    fn replace_in(&self, index: &mut core_workspace_index::WorkspaceIndex, uri: &str) {
+    fn replace_in(&self, index: &mut core_workspace_index::WorkspaceIndex, uri: &str) -> u64 {
         index.replace_disk_seed(uri, self);
+        index
+            .document_revision(uri)
+            .expect("just replaced an index slot")
+    }
+}
+
+impl DiskIndexRecords for OpenIndexRecords {
+    fn replace_in(&self, index: &mut core_workspace_index::WorkspaceIndex, uri: &str) -> u64 {
+        match self {
+            Self::Fresh(analysis) => analysis.replace_in(index, uri),
+            #[cfg(not(target_family = "wasm"))]
+            Self::Restored(seed) => seed.replace_in(index, uri),
+        }
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    fn restored_open_seed(&self) -> bool {
+        matches!(self, Self::Restored(_))
     }
 }
 
@@ -9552,7 +9805,7 @@ impl Backend {
             discovered_tcl: Arc::new(std::sync::OnceLock::new()),
             editor_library_paths: Mutex::new(Vec::new()),
             workspace_scan_max_files: Mutex::new(WORKSPACE_SCAN_FILE_CAP),
-            workspace_scan_persist_index: Mutex::new(None),
+            workspace_scan_persist_index: Arc::default(),
             index_config_revision: std::sync::atomic::AtomicU64::new(0),
             #[cfg(not(target_family = "wasm"))]
             workspace_index_cache: Arc::new(Mutex::new(None)),
@@ -9576,8 +9829,8 @@ impl Backend {
             formatting_settings: Mutex::new(serde_json::Value::Null),
             feature_toggles: Mutex::new(FeatureToggles::default()),
             optimiser_enabled: Mutex::new(true),
-            diag_inputs_epoch: std::sync::atomic::AtomicU64::new(0),
-            analyser_inputs_gate: tokio::sync::RwLock::new(()),
+            diag_inputs_epoch: Arc::default(),
+            analyser_inputs_gate: Arc::default(),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
             optimiser_profile: Mutex::new(default_optimiser_profile()),
             line_length: Mutex::new(default_formatter_width()),
@@ -10576,14 +10829,17 @@ impl Backend {
 
     /// Seed the live index and publish full readiness only if this remains the
     /// `didOpen` revision that produced `analysis`.
-    async fn publish_open_index_if_current(
+    async fn publish_open_index_if_current<A>(
         &self,
         uri: &Uri,
         text: &str,
         dialect: &str,
         version: i32,
-        mut seed: FreshAnalysisSeed,
-    ) -> bool {
+        mut seed: FreshAnalysisSeed<A>,
+    ) -> bool
+    where
+        A: DiskIndexRecords + From<Arc<AnalysisResult>>,
+    {
         let uri_generation = self.live_publication_uri_generation(uri);
         loop {
             let analyser_inputs_guard = self.analyser_inputs_gate.read().await;
@@ -10595,9 +10851,14 @@ impl Backend {
                 drop(class_factory_generation);
                 drop(rehoming_guard);
                 drop(analyser_inputs_guard);
-                seed = self
+                let refreshed = self
                     .fresh_analysis_seed(uri, Arc::from(text), dialect.to_owned())
                     .await;
+                seed = FreshAnalysisSeed {
+                    analysis: refreshed.analysis.into(),
+                    analyser_inputs_epoch: refreshed.analyser_inputs_epoch,
+                    class_factory_generation: refreshed.class_factory_generation,
+                };
                 continue;
             }
             {
@@ -10619,7 +10880,7 @@ impl Backend {
             } else {
                 IndexedDiagnosticFacts::default()
             };
-            let index_revision = index.replace_document_with_revision(uri.as_str(), &seed.analysis);
+            let index_revision = seed.analysis.replace_in(&mut index, uri.as_str());
             drop(index);
             // This is a standalone replacement. Invalidate any source-site
             // view marker in the same rehoming transaction so the next
@@ -10646,6 +10907,22 @@ impl Backend {
             doc.diagnostic_index_baseline = Some(Arc::new(baseline));
             drop(documents);
             self.live_publication_advanced.notify_waiters();
+            drop(class_factory_generation);
+            drop(rehoming_guard);
+            drop(analyser_inputs_guard);
+            #[cfg(not(target_family = "wasm"))]
+            if seed.analysis.restored_open_seed() {
+                let client = self.client.clone();
+                let uri = uri.to_string();
+                crate::rt::spawn(async move {
+                    client
+                        .log_message(
+                            MessageType::LOG,
+                            format!("index: open document restored ({uri})"),
+                        )
+                        .await;
+                });
+            }
             return true;
         }
     }
@@ -10808,7 +11085,7 @@ impl Backend {
             text,
             dialect,
             version,
-            self.fresh_analysis_seed(uri, Arc::from(text), dialect.to_owned()),
+            self.open_analysis_seed(uri, Arc::from(text), dialect.to_owned()),
         )
         .await
     }
@@ -10819,7 +11096,7 @@ impl Backend {
     /// Taking the seed as a future makes the supersession boundary directly
     /// testable: neither the publication gate nor a Salsa snapshot may live
     /// while this future is pending.
-    async fn commit_open_document_with_seed<F>(
+    async fn commit_open_document_with_seed<F, A>(
         &self,
         uri: &Uri,
         text: &str,
@@ -10828,7 +11105,8 @@ impl Backend {
         seed: F,
     ) -> bool
     where
-        F: Future<Output = FreshAnalysisSeed>,
+        F: Future<Output = FreshAnalysisSeed<A>>,
+        A: DiskIndexRecords + From<Arc<AnalysisResult>>,
     {
         let view_only = {
             let mut publication = self.live_publication_gate.lock().await;
@@ -11809,22 +12087,56 @@ impl Backend {
         text: Arc<str>,
         dialect: String,
     ) -> FreshAnalysisSeed {
+        let inputs = self.fresh_seed_inputs(uri).await;
+        let result = Self::analyse_fresh_seed(&inputs, uri, text, dialect).await;
+        inputs.with_records(result)
+    }
+
+    async fn open_analysis_seed(
+        &self,
+        uri: &Uri,
+        text: Arc<str>,
+        dialect: String,
+    ) -> FreshAnalysisSeed<OpenIndexRecords> {
+        #[cfg(not(target_family = "wasm"))]
+        let access =
+            index_persistence::published_diagnostics::Access::for_document(self, uri).await;
+        #[cfg(not(target_family = "wasm"))]
+        if let Some(access) = &access {
+            access.wait_for_open_inputs(self).await;
+        }
+        let inputs = self.fresh_seed_inputs(uri).await;
+        #[cfg(not(target_family = "wasm"))]
+        let cache = if let Some(access) = access {
+            index_persistence::published_diagnostics::OpenCache::new(
+                access, self, uri, &dialect, &text, &inputs,
+            )
+            .await
+        } else {
+            None
+        };
+        #[cfg(not(target_family = "wasm"))]
+        if let Some(cache) = &cache
+            && let Some(seed) = cache.restore().await
+        {
+            return inputs.with_records(OpenIndexRecords::Restored(seed));
+        }
+        let result = Self::analyse_fresh_seed(&inputs, uri, text, dialect).await;
+        #[cfg(not(target_family = "wasm"))]
+        if let Some(cache) = cache {
+            cache.queue(Arc::clone(&result), &self.client);
+        }
+        inputs.with_records(OpenIndexRecords::Fresh(result))
+    }
+
+    async fn fresh_seed_inputs(&self, uri: &Uri) -> FreshSeedInputs {
         // Analyse outside Salsa with the same per-folder config the cached path
         // would have used, so the result still honours folder-scoped
         // suppression and cross-file factory oracle without retaining a
         // database snapshot. Resolve the independent config stores under one
         // stable epoch: a pack/config apply can otherwise split this snapshot
         // across two generations before the analysis even starts.
-        let (
-            analyser_inputs_epoch,
-            class_factory_generation,
-            workspace_class_factories,
-            disabled,
-            na_mode,
-            extra,
-            pack_key,
-            resource,
-        ) = loop {
+        loop {
             let analyser_inputs_epoch = self.diag_inputs_epoch();
             let config = self.resolved_db_config(uri).await;
             let (class_factory_generation, workspace_class_factories) =
@@ -11840,34 +12152,35 @@ impl Backend {
                 )
             };
             if self.diag_inputs_epoch() == analyser_inputs_epoch {
-                break (
+                return FreshSeedInputs {
                     analyser_inputs_epoch,
                     class_factory_generation,
-                    workspace_class_factories,
+                    class_factories: workspace_class_factories,
                     disabled,
-                    na_mode,
+                    non_ascii_mode: na_mode,
                     extra,
                     pack_key,
                     resource,
-                );
+                };
             }
-        };
-        let file_path = uri.to_file_path().map(|path| path.display().to_string());
-        let analysis = crate::rt::spawn_blocking(move || {
+        }
+    }
+
+    async fn analyse_fresh_seed(
+        inputs: &FreshSeedInputs,
+        uri: &Uri,
+        text: Arc<str>,
+        dialect: String,
+    ) -> Arc<AnalysisResult> {
+        let inputs = inputs.clone();
+        let path = uri.to_file_path().map(|path| path.display().to_string());
+        crate::rt::spawn_blocking(move || {
             let analysis_text = tcl_lexer::normalise_lone_cr(&text);
-            let mut analyser =
-                Self::configured_analyser(disabled, na_mode, extra, pack_key, resource)
-                    .with_workspace_class_factories(workspace_class_factories)
-                    .with_file_path(file_path);
+            let mut analyser = inputs.analyser().with_file_path(path);
             Arc::new(analyser.analyse(&analysis_text, &dialect))
         })
         .await
-        .unwrap_or_default();
-        FreshAnalysisSeed {
-            analysis,
-            analyser_inputs_epoch,
-            class_factory_generation,
-        }
+        .unwrap_or_default()
     }
 
     /// Return a snapshot of the current workspace folder
@@ -21218,6 +21531,8 @@ impl Backend {
         uri: &Uri,
         dialect: &'static tcl_dialect::DialectProfile,
     ) -> DiagInputs {
+        #[cfg(not(target_family = "wasm"))]
+        let policy_epoch = self.diag_inputs_epoch();
         let (disabled, non_ascii_mode) = self.resolved_analysis_settings(uri).await;
         let policy_layers = self.resolved_policy_layers(uri).await;
         let registry = self.registry_for_dialect(dialect.name).await;
@@ -21234,6 +21549,17 @@ impl Backend {
         let excluded = self.diagnostics_excluded(uri).await;
         let (entry_points, folder_root) = self.w120_inheritance_config(uri).await;
         DiagInputs {
+            #[cfg(not(target_family = "wasm"))]
+            published_diagnostics: index_persistence::published_diagnostics::Access::for_document(
+                self, uri,
+            )
+            .await,
+            #[cfg(not(target_family = "wasm"))]
+            analyser_inputs_gate: Arc::clone(&self.analyser_inputs_gate),
+            #[cfg(not(target_family = "wasm"))]
+            policy_epoch,
+            #[cfg(not(target_family = "wasm"))]
+            policy_epoch_clock: Arc::clone(&self.diag_inputs_epoch),
             client: self.client.clone(),
             diagnostic_publisher: Arc::clone(&self.diagnostic_publisher),
             registry,
@@ -23829,6 +24155,11 @@ impl Backend {
         // lightweight tier (`workspace_index` + the salsa `SourceFile` inputs
         // just batched in, which answer `file_decls` / `item_sigs` on demand)
         // until a request actually needs their deep analysis.
+        #[cfg(not(target_family = "wasm"))]
+        if cache.is_none() {
+            self.spawn_workspace_warm();
+        }
+        #[cfg(target_family = "wasm")]
         self.spawn_workspace_warm();
         self.settle_scanned_workspace(
             #[cfg(not(target_family = "wasm"))]
@@ -25164,8 +25495,28 @@ impl LanguageServer for Backend {
 
     #[cfg(not(target_family = "wasm"))]
     async fn did_save(&self, params: DidSaveTextDocumentParams) {
-        self.schedule_workspace_cache_refresh(std::iter::once(&params.text_document.uri))
+        let uri = params.text_document.uri;
+        self.schedule_workspace_cache_refresh(std::iter::once(&uri))
             .await;
+        if self.index_write_permission().await.is_none() {
+            return;
+        }
+        let edited = self
+            .documents
+            .lock("did_save: diagnostic revision")
+            .await
+            .get(&uri)
+            .filter(|doc| doc.decode_report.is_none() && !doc.outside_index())
+            .map(|doc| (doc.revision, doc.dialect.clone()));
+        if let Some((revision, dialect)) = edited {
+            self.diag_slots
+                .lock()
+                .await
+                .entry(uri.clone())
+                .or_default()
+                .saved_revision = Some(revision);
+            self.schedule_diagnostics(uri, dialect).await;
+        }
     }
 
     async fn did_open(&self, params: DidOpenTextDocumentParams) {
@@ -26787,9 +27138,58 @@ impl LanguageServer for Backend {
         // document revision: pull then mirrors the exact set the editor last
         // received via `publish_diagnostics`, and an unchanged document is
         // answered with a cheap `Unchanged` report (no diagnostics re-sent).
-        if let Some(entry) = self.pull_diag_cache.lock().await.get(&uri).cloned()
-            && entry.revision == doc.revision
-        {
+        let matching_entry = || async {
+            self.pull_diag_cache
+                .lock()
+                .await
+                .get(&uri)
+                .filter(|entry| entry.revision == doc.revision)
+                .cloned()
+        };
+        let entry = matching_entry().await;
+        // A pull can arrive before the debounce worker. Only wait if the
+        // opened bytes have a saved report, and let the normal publication
+        // path commit both the report and its index facts.
+        #[cfg(not(target_family = "wasm"))]
+        let waited_for_replay = entry.is_none()
+            && doc.decode_report.is_some_and(|report| report.is_faithful())
+            && if let Some(access) =
+                index_persistence::published_diagnostics::Access::for_document(self, &uri).await
+            {
+                access.has_report(&uri, doc.raw()).await
+            } else {
+                false
+            };
+        #[cfg(not(target_family = "wasm"))]
+        let entry = if waited_for_replay {
+            crate::rt::timeout(
+                index_persistence::published_diagnostics::STARTUP_WAIT,
+                async {
+                    loop {
+                        let published = self.diagnostic_publisher.report_cached.notified();
+                        if let Some(report) = matching_entry().await {
+                            break Some(report);
+                        }
+                        if self
+                            .documents
+                            .lock("diagnostic cached report")
+                            .await
+                            .get(&uri)
+                            .is_none_or(|current| current.revision != doc.revision)
+                        {
+                            break None;
+                        }
+                        published.await;
+                    }
+                },
+            )
+            .await
+            .ok()
+            .flatten()
+        } else {
+            entry
+        };
+        if let Some(entry) = entry {
             if previous.as_deref() == Some(entry.result_id.as_str()) {
                 return Ok(DocumentDiagnosticReportResult::Report(
                     DocumentDiagnosticReport::Unchanged(RelatedUnchangedDocumentDiagnosticReport {
@@ -26816,6 +27216,15 @@ impl LanguageServer for Backend {
         // path's full set (analyser + compiler/optimiser + source-style) so
         // pull-mode editors don't lose the compiler / optimiser / style
         // warnings.
+        #[cfg(not(target_family = "wasm"))]
+        let doc = if waited_for_replay {
+            let Some(current) = self.read_document(&uri).await else {
+                return Ok(empty_diagnostic_report());
+            };
+            current
+        } else {
+            doc
+        };
         let items = self
             .full_diagnostics_for(
                 // The raw buffer: `full_diagnostics_for` derives the analysis
@@ -37819,7 +38228,7 @@ mod tests {
             discovered_tcl: Arc::new(std::sync::OnceLock::new()),
             editor_library_paths: Mutex::new(Vec::new()),
             workspace_scan_max_files: Mutex::new(WORKSPACE_SCAN_FILE_CAP),
-            workspace_scan_persist_index: Mutex::new(None),
+            workspace_scan_persist_index: Arc::default(),
             index_config_revision: std::sync::atomic::AtomicU64::new(0),
             #[cfg(not(target_family = "wasm"))]
             workspace_index_cache: Arc::new(Mutex::new(None)),
@@ -37843,8 +38252,8 @@ mod tests {
             formatting_settings: Mutex::new(serde_json::Value::Null),
             feature_toggles: Mutex::new(FeatureToggles::default()),
             optimiser_enabled: Mutex::new(true),
-            diag_inputs_epoch: std::sync::atomic::AtomicU64::new(0),
-            analyser_inputs_gate: tokio::sync::RwLock::new(()),
+            diag_inputs_epoch: Arc::default(),
+            analyser_inputs_gate: Arc::default(),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
             optimiser_profile: Mutex::new(default_optimiser_profile()),
             line_length: Mutex::new(default_formatter_width()),
@@ -43624,13 +44033,15 @@ proc p {} {
                 &backend.workspace_index,
                 &backend.rehomed_source_seeds,
                 &backend.rehoming_gate,
-                &analysis,
+                analysis.as_ref(),
                 Ok(Vec::new()),
                 PublishTiming {
                     started: crate::rt::Instant::now(),
                     uri_str: uri.as_str(),
                     line_count: 1,
                 },
+                #[cfg(not(target_family = "wasm"))]
+                None,
             )
             .await
         })
@@ -52209,13 +52620,15 @@ proc p {} {
                 &publisher_backend.workspace_index,
                 &publisher_backend.rehomed_source_seeds,
                 &publisher_backend.rehoming_gate,
-                &standalone,
+                standalone.as_ref(),
                 Ok(Vec::new()),
                 PublishTiming {
                     started: crate::rt::Instant::now(),
                     uri_str: &uri_string,
                     line_count: 1,
                 },
+                #[cfg(not(target_family = "wasm"))]
+                None,
             )
             .await;
             publisher_finished.notify_one();

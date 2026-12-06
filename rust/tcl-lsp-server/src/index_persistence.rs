@@ -29,9 +29,10 @@ use tcl_spectcl::cache::{ExecutableArtifactStore, ExecutableSources};
 
 use crate::vfs::{DirEntry, Metadata, SourceStore};
 
-mod discovery;
+pub(super) mod discovery;
 mod evidence;
 mod prebuild;
+pub(super) mod published_diagnostics;
 mod writer;
 pub use prebuild::build_library_indexes;
 pub(super) use writer::Fact;
@@ -490,7 +491,7 @@ async fn open_workspace(
             return None;
         }
         let path = IndexCache::workspace_path(roots.iter().map(String::as_str))?;
-        let reader = IndexReader::open(&path).ok();
+        let reader = IndexReader::open_after_crash(&path, &permission).ok();
         let epoch = reader.as_ref().and_then(|db| db.epoch().ok());
         let item_trees = (!rebuild)
             .then(|| reader.as_ref()?.artifact(persistence::ITEM_TREES))

@@ -116,7 +116,7 @@ impl EvidenceCache {
 
 impl tcl_lsp_db::CallSiteSnapshots for EvidenceCache {
     fn get(&self, path: &str, key: u128) -> Option<Arc<CallSiteEvidence>> {
-        if !self.covers(path) {
+        if tcl_registry::pack_hooks::has_dispatched_hook() || !self.covers(path) {
             return None;
         }
         let mut state = self
@@ -134,7 +134,7 @@ impl tcl_lsp_db::CallSiteSnapshots for EvidenceCache {
     }
 
     fn record(&self, path: &str, key: u128, text: u128, evidence: Arc<CallSiteEvidence>) {
-        if !self.covers(path) {
+        if tcl_registry::pack_hooks::has_dispatched_hook() || !self.covers(path) {
             return;
         }
         self.state

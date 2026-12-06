@@ -834,6 +834,72 @@ row!(DocumentFacts for DocumentRecords {
     defined_symbols: Vec<WorkspaceDefinedSymbol>,
 } contributes_auto_path = false,);
 
+pub(super) fn encode_diagnostic_inputs(records: &DocumentRecords) -> Option<Vec<u8>> {
+    // The full report consults the index for source/package inheritance, the
+    // command name set, exports and command settlement. Occurrence tables
+    // belong to navigation. In particular, the incremental analyser may
+    // record different local occurrences from the standalone open seed.
+    let mut classes: Vec<_> = records
+        .classes
+        .iter()
+        .map(|row| (&row.qualified_name, row.name_span.start()))
+        .collect();
+    classes.sort_unstable();
+    let mut namespaces: Vec<_> = records
+        .namespace_refs
+        .iter()
+        .filter(|row| row.declares)
+        .map(|row| &row.qualified_name)
+        .collect();
+    namespaces.sort_unstable();
+    namespaces.dedup();
+    // Aliases and renames originate in maps. Their effective target after
+    // ordered settlement is fingerprinted separately by the snapshot.
+    let mut links = records
+        .command_links
+        .iter()
+        .map(|row| postcard::to_allocvec(&row.clone().store()))
+        .collect::<Result<Vec<_>, _>>()
+        .ok()?;
+    links.sort_unstable();
+    let mut retirements = records
+        .command_retirements
+        .iter()
+        .map(|row| (&row.qualified_name, row.at))
+        .collect::<Vec<_>>();
+    retirements.sort_unstable();
+    postcard::to_allocvec(&(
+        &records.dialect,
+        records.contributes_auto_path,
+        records.procs.clone().store(),
+        classes,
+        namespaces,
+        records.sources.clone().store(),
+        records.path_constant_assignments.clone().store(),
+        (
+            records.package_requires.clone().store(),
+            records.package_provides.clone().store(),
+            records.package_ifneededs.clone().store(),
+            records.package_prefers.clone().store(),
+        ),
+        (
+            links,
+            records.glob_imports.clone().store(),
+            records.namespace_exports.clone().store(),
+            records.namespace_forgets.clone().store(),
+            records.command_deletions.clone().store(),
+            retirements,
+        ),
+    ))
+    .ok()
+}
+
+pub(super) fn encode_class_facts(
+    classes: &tcl_compiler::analyser::WorkspaceClassDefs,
+) -> Option<Vec<u8>> {
+    postcard::to_allocvec(&classes.clone().store()).ok()
+}
+
 /// The standalone records and resolver inputs from one disk-only analysis.
 /// The URI and revision come from the publisher; neither is part of the blob.
 #[derive(Serialize, Deserialize)]

@@ -22,6 +22,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use redb::{
@@ -102,6 +103,76 @@ pub fn digest(bytes: &[u8]) -> u128 {
 /// Workspace artifact containing per-file compiler item trees.
 /// Increment the suffix when the payload or key changes.
 pub const ITEM_TREES: u128 = u128::from_le_bytes(*b"TCL-ITEM-TREE-01");
+
+/// A cheap snapshot of the workspace records a published diagnostic can read.
+/// Keep the records shared until the blocking worker fingerprints them.
+pub struct DiagnosticIndexSnapshot {
+    records: BTreeMap<String, std::sync::Arc<super::DocumentRecords>>,
+    // Conflicting links can depend on live index order even if the two slots
+    // contain identical facts across sessions.
+    command_links: std::sync::Arc<std::collections::HashMap<String, String>>,
+}
+
+impl super::WorkspaceIndex {
+    /// Capture the input records without walking their facts under the index lock.
+    #[must_use]
+    pub fn diagnostic_index_snapshot(&self) -> DiagnosticIndexSnapshot {
+        DiagnosticIndexSnapshot {
+            records: self
+                .slots
+                .iter()
+                .map(|(uri, &slot)| (uri.clone(), std::sync::Arc::clone(&self.docs[slot])))
+                .collect(),
+            command_links: self.command_link_map(),
+        }
+    }
+}
+
+impl DiagnosticIndexSnapshot {
+    /// Hash the ordered records independently of their in-process slot allocation.
+    #[must_use]
+    pub fn fingerprint(&self) -> Option<u128> {
+        let mut hash = xxhash_rust::xxh3::Xxh3::new();
+        for (uri, records) in &self.records {
+            let facts = schema::encode_diagnostic_inputs(records)?;
+            hash.update(&(uri.len() as u64).to_le_bytes());
+            hash.update(uri.as_bytes());
+            hash.update(&(facts.len() as u64).to_le_bytes());
+            hash.update(&facts);
+        }
+        let links: BTreeMap<_, _> = self.command_links.iter().collect();
+        hash.update(&postcard::to_allocvec(&links).ok()?);
+        Some(hash.digest128())
+    }
+}
+
+/// Fingerprint the workspace class oracle with the index schema's ordered
+/// encoding for class methods, properties and export sets.
+#[must_use]
+pub fn diagnostic_class_fingerprint(
+    classes: &tcl_compiler::analyser::WorkspaceClassDefs,
+) -> Option<u128> {
+    schema::encode_class_facts(classes).map(|bytes| digest(&bytes))
+}
+
+/// Encode the live index contribution that accompanied a full report.
+#[must_use]
+pub fn encode_diagnostic_seed(seed: DiskIndexSeed) -> Option<Vec<u8>> {
+    let bytes = postcard::to_allocvec(&schema::SeedFacts::from_seed(seed)).ok()?;
+    (bytes.len() <= MAX_BLOB).then(|| lz4_flex::compress_prepend_size(&bytes))
+}
+
+/// Restore the same index contribution with checked source positions.
+#[must_use]
+pub fn decode_diagnostic_seed(bytes: &[u8], uri: &str, len: usize) -> Option<DiskIndexSeed> {
+    let size = u32::from_le_bytes(bytes.get(..4)?.try_into().ok()?) as usize;
+    if size > MAX_BLOB {
+        return None;
+    }
+    let bytes = lz4_flex::decompress_size_prepended(bytes).ok()?;
+    let facts: schema::SeedFacts = postcard::from_bytes(&bytes).ok()?;
+    facts.into_seed(uri, u32::try_from(len).ok()?)
+}
 
 /// Encode compiler findings for a verified source snapshot.
 #[must_use]
@@ -630,6 +701,20 @@ impl IndexReader {
     ///
     /// A missing, foreign, or unavailable cache can be treated as a cold miss.
     pub fn open(path: &Path) -> Result<Self, CacheError> {
+        Self::open_inner(path, None)
+    }
+
+    /// Recover a previously owned cache if redb needs to replay an interrupted
+    /// write. Clean caches still take the read-only path.
+    ///
+    /// # Errors
+    ///
+    /// A cache that still cannot be read is treated as a cold miss.
+    pub fn open_after_crash(path: &Path, permission: &Arc<AtomicBool>) -> Result<Self, CacheError> {
+        Self::open_inner(path, Some(permission))
+    }
+
+    fn open_inner(path: &Path, permission: Option<&Arc<AtomicBool>>) -> Result<Self, CacheError> {
         let mut candidate = path.to_path_buf();
         for _ in 0..8 {
             if !regular_file(&candidate)? {
@@ -639,7 +724,14 @@ impl IndexReader {
                 }
                 return Err(io::Error::from(io::ErrorKind::NotFound).into());
             }
-            match builder().open_read_only(&candidate) {
+            let mut opened = builder().open_read_only(&candidate);
+            if matches!(&opened, Err(redb::DatabaseError::RepairAborted))
+                && let Some(permission) = permission
+                && repair_interrupted_cache(&candidate, permission).is_ok()
+            {
+                opened = builder().open_read_only(&candidate);
+            }
+            match opened {
                 Ok(db) => {
                     let fingerprint = digest(registry()?).to_le_bytes();
                     let read = db.begin_read()?;
@@ -732,6 +824,33 @@ impl IndexReader {
     pub fn path(&self) -> &Path {
         &self.1
     }
+}
+
+fn repair_interrupted_cache(path: &Path, permission: &Arc<AtomicBool>) -> Result<(), CacheError> {
+    let identity = file_identity(&fs::symlink_metadata(path)?)?;
+    if !permission.load(Ordering::Acquire)
+        || !receipt_matches(
+            &path.with_extension("owner"),
+            &receipt(path, OWNERSHIP_MAGIC, &identity),
+        )
+    {
+        return Err("interrupted index has no repair permission or verified owner".into());
+    }
+    let file = fs::OpenOptions::new().read(true).write(true).open(path)?;
+    let metadata = file.metadata()?;
+    if metadata.len() == 0 || file_identity(&metadata)? != identity {
+        return Err("index was replaced before recovery".into());
+    }
+    let permission = Arc::clone(permission);
+    let mut builder = builder();
+    builder.set_repair_callback(move |session| {
+        if !permission.load(Ordering::Acquire) {
+            session.abort();
+        }
+    });
+    let db = builder.create_with_backend(redb::backends::FileBackend::new(file))?;
+    drop(db);
+    Ok(())
 }
 
 /// Options for one bounded idle transaction.

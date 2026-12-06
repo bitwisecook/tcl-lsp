@@ -123,6 +123,15 @@ impl Target {
         self.enabled.load(Ordering::Acquire) && self.permission.load(Ordering::Acquire)
     }
 
+    pub(super) fn observed_epoch(&self) -> Option<u64> {
+        let epoch = self.epoch.load(Ordering::Acquire);
+        (epoch != UNKNOWN_EPOCH).then_some(epoch)
+    }
+
+    pub(super) fn path(&self) -> &std::path::Path {
+        &self.path
+    }
+
     pub(super) fn stop(&self) {
         self.enabled.store(false, Ordering::Release);
     }
@@ -226,28 +235,98 @@ pub(super) struct Job {
 
 pub(super) enum PendingArtifact {
     Deferred(Box<dyn FnOnce() -> Option<Vec<u8>> + Send>),
+    Updates {
+        base: Option<Vec<u8>>,
+        pending: VecDeque<ArtifactUpdate>,
+        group: u128,
+    },
     Encoded(Option<Vec<u8>>),
 }
 
+type ArtifactUpdate = Box<dyn FnOnce(Option<&[u8]>) -> Option<Vec<u8>> + Send>;
+
 impl PendingArtifact {
+    pub(super) fn update(group: u128, edit: ArtifactUpdate) -> Self {
+        Self::Updates {
+            base: None,
+            pending: VecDeque::from([edit]),
+            group,
+        }
+    }
+
+    fn merge(&mut self, newer: Self) {
+        let Self::Updates {
+            base,
+            mut pending,
+            group,
+        } = newer
+        else {
+            *self = newer;
+            return;
+        };
+        match self {
+            Self::Updates {
+                pending: old,
+                group: old_group,
+                ..
+            } if *old_group == group => {
+                old.append(&mut pending);
+                while old.len() > 4 {
+                    old.pop_front();
+                }
+            }
+            Self::Encoded(bytes) => {
+                *self = Self::Updates {
+                    base: bytes.take().or(base),
+                    pending,
+                    group,
+                };
+            }
+            Self::Deferred(_) | Self::Updates { .. } => {
+                *self = Self::Updates {
+                    base,
+                    pending,
+                    group,
+                }
+            }
+        }
+    }
+
     fn encoded(&mut self) -> Option<&[u8]> {
-        if matches!(self, Self::Deferred(_))
-            && let Self::Deferred(encode) = std::mem::replace(self, Self::Encoded(None))
-        {
-            *self = Self::Encoded(encode());
+        if !matches!(self, Self::Encoded(_)) {
+            let prepared = match std::mem::replace(self, Self::Encoded(None)) {
+                Self::Deferred(encode) => encode(),
+                Self::Updates {
+                    mut base, pending, ..
+                } => {
+                    for update in pending {
+                        if let Some(newer) = update(base.as_deref()) {
+                            base = Some(newer);
+                        }
+                    }
+                    base
+                }
+                Self::Encoded(_) => unreachable!("checked above"),
+            };
+            *self = Self::Encoded(prepared);
         }
         match self {
             Self::Encoded(bytes) => bytes.as_deref(),
-            Self::Deferred(_) => unreachable!("artifact already encoded"),
+            _ => unreachable!("artifact already encoded"),
         }
     }
 }
 
 impl Job {
     pub(super) fn new(target: Arc<Target>) -> Self {
+        let epoch = target.observed_epoch();
+        Self::new_at_epoch(target, epoch)
+    }
+
+    pub(super) fn new_at_epoch(target: Arc<Target>, epoch: Option<u64>) -> Self {
         let now = Instant::now();
         Self {
-            epoch: target.epoch.load(Ordering::Acquire),
+            epoch: epoch.unwrap_or(UNKNOWN_EPOCH),
             target,
             rows: BTreeMap::new(),
             inventory: None,
@@ -335,7 +414,16 @@ impl Job {
         self.rows.extend(newer.rows);
         self.used |= newer.used;
         self.rebuild_ms = self.rebuild_ms.max(newer.rebuild_ms);
-        self.artifacts.extend(newer.artifacts);
+        for (key, pending) in newer.artifacts {
+            match self.artifacts.entry(key) {
+                std::collections::btree_map::Entry::Occupied(mut entry) => {
+                    entry.get_mut().merge(pending);
+                }
+                std::collections::btree_map::Entry::Vacant(entry) => {
+                    entry.insert(pending);
+                }
+            }
+        }
         while self.artifacts.len() > 64 {
             self.artifacts.pop_first();
         }
@@ -718,7 +806,7 @@ fn run_batch(job: &mut Job, idle: &impl Fn() -> bool, limit: usize, shutting_dow
     };
     if shutting_down {
         job.artifacts
-            .retain(|_, pending| !matches!(pending, PendingArtifact::Deferred(_)));
+            .retain(|_, pending| matches!(pending, PendingArtifact::Encoded(_)));
     }
     if !job.has_writes() && library_root.is_none() {
         return Step::Progress;
@@ -869,6 +957,30 @@ fn write_artifact(job: &mut Job, db: &IndexCache, allowed: impl Fn() -> bool) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn artifact_updates_preserve_variants_of_one_source_revision() {
+        let append = |group, byte| {
+            PendingArtifact::update(
+                group,
+                Box::new(move |base| {
+                    let mut patched = base.unwrap_or_default().to_vec();
+                    patched.push(byte);
+                    Some(patched)
+                }),
+            )
+        };
+        let mut pending = append(1, b'a');
+        pending.merge(append(1, b'b'));
+        pending.merge(PendingArtifact::update(1, Box::new(|_| None)));
+        assert_eq!(pending.encoded(), Some(b"ab".as_slice()));
+        pending.merge(append(1, b'c'));
+        assert_eq!(pending.encoded(), Some(b"abc".as_slice()));
+
+        let mut pending = append(1, b'a');
+        pending.merge(append(2, b'b'));
+        assert_eq!(pending.encoded(), Some(b"b".as_slice()));
+    }
 
     #[test]
     fn shutdown_skips_unprepared_artifacts_without_opening_a_database() {

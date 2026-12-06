@@ -73,6 +73,30 @@ findings carry their own text and semantic fingerprints. A finding from an
 unsaved buffer is saved only if the corresponding text reaches disk by the
 time the writer validates it.
 
+The idle writer can also save a reopened tab's complete diagnostic report and
+the index records published with it. The report uses the editor's exact
+source text and diagnostic settings. Its proof covers admitted project
+sources and dialects, command resolution and call-site evidence, the
+selected package loaders, nearest sidecar files, and the external reads
+made while refining the report. An unchanged tab can restore the full
+diagnostic set and its records in one publication. The server verifies the
+report against the current workspace, applies the editor's current document
+version, and uses the same publication for push and pull clients.
+The server prepares new proofs for opened disk text and saved revisions.
+The idle writer verifies that the editor's saved bytes reached disk.
+
+The standalone records needed at `didOpen` have their own snapshot. They are
+available before the full diagnostic report and use the same source, dialect,
+pack, settings and class-factory inputs as a fresh open. A document with a
+sidecar continues through its ordinary standalone analyser.
+
+Changed or unverified inputs take the normal diagnostic path. This includes
+incomplete scripts using the recovery analyser and sessions that dispatch an
+executable SpecTcl hook. A hook's answer may depend on process-local evaluator
+state. The startup wait is bounded and applies only when there is a saved
+candidate for the opened bytes. Closing the editor before the idle writer
+has saved the report leaves the next session free to recompute it.
+
 `tcl-lsp.rebuildWorkspaceIndex` stages the closed-file scan with workspace and
 view restoration disabled. The live publication installs the new facts, Salsa
 inputs, and package resolver together. Cancellation during analysis leaves the
