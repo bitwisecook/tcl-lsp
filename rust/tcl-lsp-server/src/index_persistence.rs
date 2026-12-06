@@ -126,6 +126,7 @@ impl ExecutableArtifactStore for PackExecutableCache {
 
 fn spectcl_database(path: &Path) -> Option<PathBuf> {
     use tcl_spectcl::cache::{EVALUATED_FORMAT_VERSION, EVALUATED_NAMESPACE};
+    path.to_str()?;
     let canonical = std::fs::canonicalize(path).ok();
     IndexCache::artifact_path(
         EVALUATED_NAMESPACE,
@@ -238,11 +239,12 @@ impl crate::Backend {
             if !write_permission.load(std::sync::atomic::Ordering::Acquire) {
                 return None;
             }
+            source.path.to_str()?;
             let inputs: Vec<_> = source
                 .merged_inputs
                 .iter()
-                .map(|(path, _)| path.clone())
-                .collect();
+                .map(|(path, _)| Some(PathBuf::from(path.to_str()?)))
+                .collect::<Option<_>>()?;
             let (path, namespace, version) = if inputs.is_empty() {
                 (
                     spectcl_database(source.path)?,

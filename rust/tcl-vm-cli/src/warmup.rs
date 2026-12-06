@@ -68,6 +68,7 @@ impl WarmupCache {
         if persistence::disabled() {
             return None;
         }
+        source.to_str()?;
         let path = IndexCache::artifact_path(namespace, WARMUP_VERSION, identity)?;
         let generation = DropGeneration::capture_for(&path).ok()?;
         let epoch = IndexReader::open(&path)
