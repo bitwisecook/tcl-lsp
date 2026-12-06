@@ -119,6 +119,8 @@ pub enum PerItemFallback {
     /// `namespace import`/`export`s from inside a body
     /// ([`body_needs_enclosing_context`]).
     EnclosingContext,
+    /// A deferred call was recorded in a scope outside the body graft.
+    ExternalProvenScope,
     /// A body defines a proc whose name is already defined elsewhere.
     DuplicateProcInBody,
     /// A body defines/extends a class whose facts collide with existing ones.
@@ -155,6 +157,7 @@ impl PerItemFallback {
             Self::OversizedBody => "oversized-body",
             Self::DuplicateMethod => "duplicate-method",
             Self::EnclosingContext => "enclosing-context",
+            Self::ExternalProvenScope => "external-proven-scope",
             Self::DuplicateProcInBody => "duplicate-proc-in-body",
             Self::ClassFactsCollide => "class-facts-collide",
             Self::MethodInstanceReplay => "method-instance-replay",
@@ -737,8 +740,15 @@ impl Analyser {
             // the shell.  Methods reconstruct a `Method` scope with the class's
             // instance variables pre-bound (see `analyse_proc_body_isolated`).
             let frag = body_fn(db);
-            if frag.creates_named_interpreter {
-                self.per_item_fallback = Some(PerItemFallback::InterpreterCreation);
+            let fallback = if frag.creates_named_interpreter {
+                Some(PerItemFallback::InterpreterCreation)
+            } else if !frag.proven_scopes_attached {
+                Some(PerItemFallback::ExternalProvenScope)
+            } else {
+                None
+            };
+            if let Some(fallback) = fallback {
+                self.per_item_fallback = Some(fallback);
                 return Err(Box::new(self.fresh_full_analyse(source, dialect)));
             }
             // A body that defines a proc whose name is defined elsewhere is a
@@ -916,6 +926,10 @@ impl Analyser {
         }
         let r = std::mem::take(&mut frag.result);
         self.merge_fragment_result(r, shell_var_keys);
+        for mut site in std::mem::take(&mut frag.proven_sites) {
+            site.rebase(delta, &db.scope_path);
+            self.proven_sites.push(site);
+        }
         self.graft_fragment_pending(db, frag, delta);
     }
 
@@ -1246,6 +1260,9 @@ pub struct BodyFragment {
     var_sites: Vec<super::state::VarCommandSite>,
     cmd_sites: Vec<super::state::CmdCommandSite>,
     class_sites: Vec<super::state::VarCommandSite>,
+    /// Literal checks awaiting the document's proven word values.
+    proven_sites: Vec<super::diagnostics::ProvenSite>,
+    proven_scopes_attached: bool,
     /// Qualified (`::`/`static::`) reads that missed the isolated body's empty
     /// enclosing global scope; replayed on the shell's real globals at graft.
     global_reads: Vec<(String, tcl_lexer::Span)>,
@@ -1464,33 +1481,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         // the whole-file walk.
         scope.oo_defining_class.clone_from(&db.oo_defining_class);
     }
-    let placeholder = tcl_lexer::Span::new(0, 0);
-    let dummy = Token::new(tcl_lexer::TokenType::Str, placeholder);
-    // Re-binding params / instance variables into the isolated scope is purely
-    // structural (so body references resolve). The shell walk already emitted
-    // W215 for these declarations byte-identically to the full `analyse` path,
-    // and the synthetic `dummy` token's kind would otherwise flip the W215
-    // `braced` reachability heuristic — so suppress W215 across the rebind to
-    // avoid a spurious duplicate. The body walk below re-enables it so genuine
-    // in-body declarations are still checked.
-    a.structural_rebind = true;
-    for p in &db.params {
-        a.define_var(&p.name, dummy, &proc_path, false, Some(placeholder));
-    }
-    // Class instance variables — visible in every method body (skip ones that a
-    // formal parameter already shadows, matching `walk_method_body`).
-    for var in &db.seeded_variables {
-        let base = crate::naming::normalise_var_name(var);
-        if base.is_empty() || db.params.iter().any(|p| p.name == base) {
-            continue;
-        }
-        // The isolated body only needs the binding to exist so `$v` reads
-        // resolve; the authoritative `definition_span` comes from the shell
-        // walk and is preserved by the graft (`merge_one_var`), so a
-        // `placeholder` here is discarded for this shell-owned key.
-        a.define_var(base, dummy, &proc_path, false, Some(placeholder));
-    }
-    a.structural_rebind = false;
+    seed_body_variables(&mut a, db, &proc_path);
     // Restore the enclosing safe-interpreter visibility context so a hidden
     // call inside this body — reached only via
     // incremental analysis's isolated second pass — still hits
@@ -1506,6 +1497,12 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         });
     }
     a.analyse_body(&db.body_text, body_tok, &proc_path);
+    // A nested lambda can be rooted in its own namespace. A path outside
+    // this procedure's scope cannot be rebased into the procedure graft.
+    let proven_scopes_attached = a
+        .proven_sites
+        .iter_mut()
+        .all(|site| site.relativise_scope(&proc_path));
     let proc_scope = super::scope::scope_at_mut(&mut a.result.global_scope, &proc_path)
         .expect("reconstructed proc scope")
         .clone();
@@ -1521,6 +1518,8 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         var_sites: a.var_command_sites,
         cmd_sites: a.cmd_command_sites,
         class_sites: a.class_command_sites,
+        proven_sites: a.proven_sites,
+        proven_scopes_attached,
         global_reads: a.capture_global_reads.unwrap_or_default(),
         global_defs: a.capture_global_defs.unwrap_or_default(),
         disabled_commands: a.pending_disabled_commands,
@@ -1542,6 +1541,36 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         loop_candidates: a.loop_candidates,
         minted_synthetics: a.minted_synthetic_names,
     }
+}
+
+fn seed_body_variables(analyser: &mut Analyser, db: &DeferredBody, proc_path: &[usize]) {
+    let placeholder = tcl_lexer::Span::new(0, 0);
+    let dummy = Token::new(tcl_lexer::TokenType::Str, placeholder);
+    // Re-binding params / instance variables into the isolated scope is purely
+    // structural (so body references resolve). The shell walk already emitted
+    // W215 for these declarations byte-identically to the full `analyse` path,
+    // and the synthetic `dummy` token's kind would otherwise flip the W215
+    // `braced` reachability heuristic — so suppress W215 across the rebind to
+    // avoid a spurious duplicate. The body walk below re-enables it so genuine
+    // in-body declarations are still checked.
+    analyser.structural_rebind = true;
+    for p in &db.params {
+        analyser.define_var(&p.name, dummy, proc_path, false, Some(placeholder));
+    }
+    // Class instance variables — visible in every method body (skip ones that a
+    // formal parameter already shadows, matching `walk_method_body`).
+    for var in &db.seeded_variables {
+        let base = crate::naming::normalise_var_name(var);
+        if base.is_empty() || db.params.iter().any(|p| p.name == base) {
+            continue;
+        }
+        // The isolated body only needs the binding to exist so `$v` reads
+        // resolve; the authoritative `definition_span` comes from the shell
+        // walk and is preserved by the graft (`merge_one_var`), so a
+        // `placeholder` here is discarded for this shell-owned key.
+        analyser.define_var(base, dummy, proc_path, false, Some(placeholder));
+    }
+    analyser.structural_rebind = false;
 }
 
 /// Debug-only pin for the premise `graft_proc_body`'s `object_handle_facts`
