@@ -137,14 +137,35 @@ After 289 and 294 it loses `tcl-lsp-core` (replaced by the crates it names:
 `config_ini`, `check_payload`, `source_style`, `vfs`) and the explorer's
 spectcl edge, though it keeps `tcl-spectcl` for its own pack verbs.
 
-The skill is the lever. The compiler-explorer skill runs `tcl explore`, which
-needs only `tcl-explorer` and the registry. After 294 the explorer's cone
-holds no loader, VM or domain crate, so a small `tcl-explore` binary target
-in a crate above `tcl-explorer` (or in `tcl-explorer` itself) gives the
-skill the same output for a fraction of the build.
+Target: `tcl-cli` has no reverse dependencies (rank gate rule 6).
 
-Target: `tcl-cli` has no reverse dependencies (rank gate rule 6), and the
-skill builds at most `tcl-explorer`'s cone plus `tcl-catalogue`.
+The compiler-explorer skill runs `tcl explore`. After 294 the explorer's own
+cone holds no loader or VM. Item 317 measured a standalone `tcl-explore`
+entry point with only `tcl-explorer` and the shipped `tcl-catalogue` as
+dependencies.
+
+#### Standalone explorer decision (item 317)
+
+At `e8360d4a24` after item 294, the locked, native normal and build graphs
+contained these numbers of distinct packages, including the root:
+
+| Root | Packages |
+|---|---:|
+| `tcl-cli` | 509 |
+| `tcl-explorer` | 86 |
+| `tcl-catalogue` | 288 |
+| Temporary `tcl-explore` entry point | 325 |
+
+Use `cargo tree --locked -p <root> -e normal,build --prefix none --format '{p}'`,
+strip the ` (*)` repeat markers and count unique lines. The temporary root
+was a standalone manifest with only the two path dependencies and a lockfile
+seeded from the workspace. Its resolved package identities were all in that
+lockfile, apart from the entry point itself. Its dependency set equalled the
+union of the explorer and catalogue trees (324 packages).
+
+The candidate was 63.9% of the CLI graph, above the strict half threshold.
+The catalogue alone exceeded that threshold. The compiler-explorer skill
+continues to use `tcl explore`.
 
 ### `tcl-lsp-server`: edits rebuild one handler crate
 
@@ -235,8 +256,6 @@ hubs by stopping changing:
 - **Should `scripts/tcl-mcp` prefer a prebuilt binary in worktrees?** It
   already supports `--allow-prebuilt`. Settle by the owner: the trade-off is
   a stale MCP server against a full build per worktree.
-- **A `tcl-explore` binary for the skill.** Settle by measuring its cone after
-  294; adopt if it is under half of `tcl-cli`'s.
 
 ## Work list
 
@@ -246,8 +265,8 @@ hubs by stopping changing:
    measurement record.
 3. After 293: add the rank gate's rule 6 row checks for `tcl-cli` and
    `f5-cli`.
-4. After 294: decide the `tcl-explore` binary and, if adopted, point the
-   compiler-explorer skill at it.
+4. Item 317: the [standalone explorer measurement](#standalone-explorer-decision-item-317)
+   keeps the compiler-explorer skill on the CLI.
 5. After 287: move single-crate tests out of `tcl-compiler-it`.
 6. Once `tcl-spec-images` exists (item 307): record its cone and the time it
    adds before each launch path that builds an image-embedding crate
