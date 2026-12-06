@@ -223,6 +223,12 @@ a per-folder `.tcl-lsp.ini` value for a *secondary* root has no effect.
 Editors set the same thing as `tclLsp.workspaceScan.maxFiles`, and
 changing it re-runs the scan without a restart.
 
+### `[workspaceScan.cacheLimits]`
+
+Set session budgets for queued index rows and retained build, library, and
+compiled artifact databases. The equivalent editor setting is
+`tclLsp.workspaceScan.cacheLimits`. [Limit names and defaults](kcs-howto-reuse-the-workspace-index.md#set-cache-limits)
+
 ### `[notifications]`
 
 Which one-time messages the server may show.

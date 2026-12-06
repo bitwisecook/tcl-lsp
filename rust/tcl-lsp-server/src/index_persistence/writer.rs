@@ -26,7 +26,7 @@ use std::time::{Duration, Instant};
 
 use tcl_lsp_core::workspace_index::{
     DiskIndexSeed,
-    persistence::{self, Entry, IdleWrite, IndexCache, Probe},
+    persistence::{self, CacheLimits, Entry, IdleWrite, IndexCache, Probe},
 };
 use tower_lsp_server::Client;
 
@@ -35,7 +35,6 @@ const MAX_DELAY: Duration = Duration::from_secs(20);
 const RETRY_POLL: Duration = Duration::from_millis(100);
 const BATCH_SIZE: usize = 64;
 const BUSY_BATCH_SIZE: usize = 4;
-const MAX_PENDING_ROWS: usize = 16_384;
 const UNKNOWN_EPOCH: u64 = u64::MAX;
 const SHUTDOWN_FILE_LIMIT: usize = 8;
 const SHUTDOWN_BUDGET: Duration = Duration::from_millis(750);
@@ -337,6 +336,7 @@ impl Job {
 struct Queue {
     active: bool,
     jobs: VecDeque<Job>,
+    limits: CacheLimits,
 }
 
 #[derive(Clone, Default)]
@@ -356,6 +356,34 @@ enum Step {
 }
 
 impl Writer {
+    pub(super) fn limits(&self) -> CacheLimits {
+        self.queue
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .limits
+    }
+
+    pub(super) fn set_limits(&self, limits: CacheLimits) {
+        let mut queue = self
+            .queue
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if queue.limits == limits {
+            return;
+        }
+        queue.limits = limits;
+        let mut remaining = limits.max_pending_rows;
+        for job in &mut queue.jobs {
+            trim_rows(&mut job.rows, remaining);
+            remaining -= job.rows.len();
+        }
+        drop(queue);
+        *self
+            .last_maintenance
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    }
+
     pub(super) fn enqueue(&self, mut job: Job, client: &Client) {
         if self.shutdown.load(Ordering::Acquire) || !job.target.enabled() {
             return;
@@ -366,6 +394,7 @@ impl Writer {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         job.follow_local_rebuild();
         queue.jobs.retain(|pending| pending.target.enabled());
+        let max_pending = queue.limits.max_pending_rows;
         if let Some(position) = queue.jobs.iter().position(|old| old.same_database(&job)) {
             let other_rows = queue
                 .jobs
@@ -376,15 +405,12 @@ impl Writer {
                 .sum::<usize>();
             let previous = &mut queue.jobs[position];
             previous.merge(job);
-            trim_rows(
-                &mut previous.rows,
-                MAX_PENDING_ROWS.saturating_sub(other_rows),
-            );
+            trim_rows(&mut previous.rows, max_pending.saturating_sub(other_rows));
         } else {
             // Cache rows are disposable. Cap outstanding work even when the
             // editor or another process keeps the database busy indefinitely.
             let queued: usize = queue.jobs.iter().map(|pending| pending.rows.len()).sum();
-            trim_rows(&mut job.rows, MAX_PENDING_ROWS.saturating_sub(queued));
+            trim_rows(&mut job.rows, max_pending.saturating_sub(queued));
             queue.jobs.push_back(job);
         }
         if !queue.active {
@@ -460,19 +486,29 @@ impl Writer {
             BUSY_BATCH_SIZE
         };
         let maintenance = Arc::clone(&self.last_maintenance);
+        let queue = Arc::clone(&self.queue);
+        let limits = self.limits();
         let Ok((mut job, result, lane)) = crate::rt::spawn_blocking(move || {
             let allowed =
                 || deadline.map_or_else(|| activity.can_work(), |end| Instant::now() < end);
             let result = run_batch(&mut job, &allowed, limit, deadline.is_some());
+            let maintenance_allowed = || {
+                activity.quiet()
+                    && queue
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .jobs
+                        .is_empty()
+            };
             if deadline.is_none()
                 && matches!(result, Step::Progress)
                 && !job.has_work()
                 && job.target.enabled()
-                && activity.quiet()
+                && maintenance_allowed()
                 && claim_maintenance(&maintenance)
             {
-                persistence::maintain_while_idle(&job.target.path, || activity.quiet());
-                persistence::sweep_while_idle(&job.target.path, || activity.quiet());
+                persistence::maintain_while_idle(&job.target.path, limits, maintenance_allowed);
+                persistence::sweep_while_idle(&job.target.path, maintenance_allowed);
             }
             (job, result, lane)
         })
@@ -520,19 +556,7 @@ impl Writer {
                     }
                 }
                 if job.has_work() && job.target.enabled() {
-                    let mut queue = self
-                        .queue
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner);
-                    // Reinsert before the next write is allowed to start.
-                    // New edits queued during the batch take priority by key.
-                    if let Some(position) =
-                        queue.jobs.iter().position(|new| new.same_database(&job))
-                    {
-                        let newer = queue.jobs.remove(position).expect("queued index write");
-                        job.merge(newer);
-                    }
-                    queue.jobs.push_back(job);
+                    self.requeue(job);
                 }
             }
         }
@@ -540,6 +564,28 @@ impl Writer {
         if let Some(message) = message {
             client.log_message(crate::MessageType::LOG, message).await;
         }
+    }
+
+    fn requeue(&self, mut job: Job) {
+        let mut queue = self
+            .queue
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        // Edits queued during the batch take priority by key.
+        if let Some(position) = queue.jobs.iter().position(|new| new.same_database(&job)) {
+            let newer = queue.jobs.remove(position).expect("queued index write");
+            job.merge(newer);
+        }
+        let queued = queue
+            .jobs
+            .iter()
+            .map(|pending| pending.rows.len())
+            .sum::<usize>();
+        trim_rows(
+            &mut job.rows,
+            queue.limits.max_pending_rows.saturating_sub(queued),
+        );
+        queue.jobs.push_back(job);
     }
 
     pub(super) async fn flush_ready(&self, client: &Client) {

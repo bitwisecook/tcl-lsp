@@ -50,6 +50,37 @@ const MAX_BLOB: usize = 64 * 1024 * 1024;
 
 type CacheError = Box<dyn std::error::Error + Send + Sync>;
 
+/// Session-wide bounds used by the index writer and its idle maintenance.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct CacheLimits {
+    /// Maximum queued workspace and library rows.
+    pub max_pending_rows: usize,
+    /// Build directories to retain, including the current build.
+    pub max_builds: usize,
+    /// Library databases to retain across kept builds.
+    pub max_library_databases: usize,
+    /// Library storage to retain, measured in MiB.
+    pub max_library_mib: u64,
+    /// Compiled artifact databases to retain across kept builds.
+    pub max_artifact_databases: usize,
+    /// Compiled artifact storage to retain, measured in MiB.
+    pub max_artifact_mib: u64,
+}
+
+impl Default for CacheLimits {
+    fn default() -> Self {
+        Self {
+            max_pending_rows: 16_384,
+            max_builds: 3,
+            max_library_databases: 32,
+            max_library_mib: 256,
+            max_artifact_databases: 256,
+            max_artifact_mib: 256,
+        }
+    }
+}
+
 /// Hash raw input bytes for cache validation.
 #[must_use]
 pub fn digest(bytes: &[u8]) -> u128 {
@@ -1368,16 +1399,12 @@ fn sweep_blobs(
     Ok(())
 }
 
-/// Keep the current build and two recent builds, and bound inactive library
-/// caches. Exclusively held, unverified, or concurrently edited databases
-/// are skipped. The calling server can yield between candidates.
-pub fn maintain_while_idle(current: &Path, allowed: impl Fn() -> bool) {
+/// Keep the current build and apply the configured retention budgets.
+/// Exclusively held, unverified, or concurrently edited databases are
+/// skipped. The calling server can yield between candidates.
+pub fn maintain_while_idle(current: &Path, limits: CacheLimits, allowed: impl Fn() -> bool) {
     use std::collections::BTreeSet;
     use std::time::SystemTime;
-
-    const MAX_LIBRARY_BYTES: u64 = 256 * 1024 * 1024;
-    const MAX_LIBRARIES: usize = 32;
-    const MAX_BUILDS: usize = 3;
 
     let Ok(paths) = databases() else { return };
     let build_for = |path: &Path| path.parent().and_then(Path::parent).map(Path::to_path_buf);
@@ -1414,23 +1441,29 @@ pub fn maintain_while_idle(current: &Path, allowed: impl Fn() -> bool) {
                 .into_iter()
                 .map(|(build, _)| build)
                 .filter(|build| *build != current_build)
-                .take(MAX_BUILDS - 1),
+                .take(limits.max_builds.saturating_sub(1)),
         )
         .collect();
     rows.sort_unstable_by_key(|(used, _, _, _)| std::cmp::Reverse(*used));
-    let mut library_bytes = 0_u64;
-    let mut libraries = 0;
+    let mut totals = BTreeMap::<_, (usize, u64)>::new();
     for (_, bytes, path, build) in rows {
         if !allowed() {
             return;
         }
-        let in_library = path
+        let layer = path
             .parent()
             .and_then(Path::file_name)
-            .is_some_and(|name| name == "lib");
-        let over_limit = in_library
-            && (libraries >= MAX_LIBRARIES
-                || library_bytes.saturating_add(bytes) > MAX_LIBRARY_BYTES);
+            .and_then(std::ffi::OsStr::to_str)
+            .unwrap_or_default();
+        let quota = match layer {
+            "lib" => Some((limits.max_library_databases, limits.max_library_mib)),
+            "artifacts" => Some((limits.max_artifact_databases, limits.max_artifact_mib)),
+            _ => None,
+        };
+        let counts = totals.entry(layer.to_owned()).or_default();
+        let over_limit = quota.is_some_and(|(count, mib)| {
+            counts.0 >= count || counts.1.saturating_add(bytes) > mib.saturating_mul(1024 * 1024)
+        });
         if path != current
             && (!retained.contains(&build) || over_limit)
             && evict_owned_if_closed(&path).is_ok()
@@ -1441,10 +1474,8 @@ pub fn maintain_while_idle(current: &Path, allowed: impl Fn() -> bool) {
             let _ = fs::remove_dir(&build);
             continue;
         }
-        if in_library {
-            libraries += 1;
-            library_bytes = library_bytes.saturating_add(bytes);
-        }
+        counts.0 += 1;
+        counts.1 = counts.1.saturating_add(bytes);
     }
 }
 
@@ -1463,8 +1494,13 @@ fn evict_owned_if_closed(path: &Path) -> Result<(), CacheError> {
             return Err("cache was replaced during maintenance".into());
         }
     }
-    if !current.is_file() || metadata.modified()? != current.modified()? {
-        return Err("cache changed during maintenance".into());
+    // Taking the redb writer lock updates the modification time itself.
+    #[cfg(not(unix))]
+    if metadata.created()? != current.created()? {
+        return Err("cache was replaced during maintenance".into());
+    }
+    if !metadata.is_file() || !current.is_file() {
+        return Err("index path is not a regular file".into());
     }
     let result = fs::remove_file(path);
     drop(db);
@@ -1634,6 +1670,18 @@ mod tests {
         let new = IndexCache::open(&path).unwrap();
         assert!(new.try_write_artifact(1, b"current", || true).unwrap());
         assert_eq!(reader.artifact(1).as_deref(), Some(b"current".as_slice()));
+    }
+
+    #[test]
+    fn idle_eviction_removes_only_closed_owned_databases() {
+        let temp = TemporaryDirectory::new();
+        let path = temp.0.join("owned.redb");
+        let cache = IndexCache::open(&path).unwrap();
+        assert!(evict_owned_if_closed(&path).is_err());
+        assert!(path.is_file());
+        drop(cache);
+        evict_owned_if_closed(&path).unwrap();
+        assert!(!path.exists());
     }
 
     #[test]
