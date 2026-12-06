@@ -206,7 +206,7 @@ const NAME_DELIMITER_ROOTS: &[&str] = &["rust", "runtime/rust/src"];
 /// row is subtracted from its file's count and listed in the ledger.
 pub(super) const NAME_DELIMITER_OTHER_TEXT: &[(&str, usize, &str)] = &[
     (
-        "rust/f5-cli/src/commands/explain_flow.rs",
+        "rust/f5-explain/src/explain_flow.rs",
         1,
         "report label of a rule path and an event",
     ),

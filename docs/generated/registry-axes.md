@@ -14,7 +14,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | definition_body | 11 |
 | options | 12 |
 | special_vars | 2 |
-| irreducible | 48 |
+| irreducible | 49 |
 
 | Axis | Until | File | Sites | Waiver | Reason |
 |---|---|---|---|---|---|
@@ -55,6 +55,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-ide-tokens/src/semantic_tokens/object_dispatch.rs` | 1 | site | same reason as this loop's other "--" check above |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs` | 1 | site | `set` and `return` are recognised as Tcl's own primitive syntax for this one-command-body shape, not as a pack-authorable command |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs` | 1 | site | same primitive-syntax reason |
+| irreducible | never | `rust/tcl-mcp/src/tools.rs` | 1 | site | help's explicit no-filter option |
 | irreducible | never | `rust/tcl-source-store/src/file_uri.rs` | 4 | file | a URI scheme and a home-directory marker, not Tcl words |
 | irreducible | never | `rust/tcl-source/src/spectcl.rs` | 1 | site | the SpecTcl DSL's own include row, which the loader defines |
 | irreducible | never | `rust/tcl-syntax/src/execution_conformance.rs` | 1 | file | a conformance table's empty-cell marker, not a Tcl word |
@@ -115,7 +116,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-binding/src/signature_scan/params.rs` | 1 |
 | `rust/tcl-cli/src/commands/diff.rs` | 1 |
 | `rust/tcl-cli/src/commands/graphs.rs` | 1 |
-| `rust/tcl-cli/src/commands/help.rs` | 1 |
 | `rust/tcl-cli/src/commands/minimize.rs` | 10 |
 | `rust/tcl-cli/src/commands/spec.rs` | 1 |
 | `rust/tcl-cli/src/commands/transform.rs` | 2 |

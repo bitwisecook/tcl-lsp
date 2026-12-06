@@ -81,7 +81,7 @@ any, which is the shape a CI step wants.
 - Build command: `cargo build --release -p tcl-cli`
 - Make target: `make rust-tcl` (`make rust-clis` builds `tcl` and `f5-query` together)
 - The KCS help database is indexed into the binary at build time by
-  `rust/tcl-cli/build.rs` (no separate `kcs-db` step).
+  `rust/tcl-kcs-help/build.rs` (no separate `kcs-db` step).
 - Shared metadata lookups for `event-info` / `command-info` are provided by the
   reconciled command registry (`tcl-registry` / `tcl-compiler`) and reused by
   CLI and AI consumers.

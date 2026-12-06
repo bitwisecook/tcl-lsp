@@ -57,6 +57,7 @@ pub use top_level_declarations::{
 pub use when_handlers::{
     CommandHeadResolver, scan_when_events,
     top_level_when_handler_candidates_with_registry_and_head_resolver, top_level_when_handlers,
+    top_level_when_handlers_with_facts_and_head_resolver,
     top_level_when_handlers_with_registry_and_head_resolver,
     top_level_when_handlers_with_source_config_and_head_resolver,
 };

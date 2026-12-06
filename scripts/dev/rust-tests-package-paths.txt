@@ -10,6 +10,7 @@ rust/bpf-tcl-codegen-it
 rust/bpf-tcl-ir
 rust/bpf-tcl-ir-it
 rust/f5-cli
+rust/f5-explain
 rust/f5-xc
 rust/f5-xc-it
 rust/tcl-analysis
@@ -71,6 +72,7 @@ rust/tcl-irule-test
 rust/tcl-irule-test-it
 rust/tcl-irules
 rust/tcl-irules-it
+rust/tcl-kcs-help
 rust/tcl-lexer
 rust/tcl-lib-aes
 rust/tcl-lib-argparse

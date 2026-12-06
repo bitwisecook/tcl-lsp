@@ -262,7 +262,7 @@ kcs-index-links` checks every tagged per-code diagnostic page against the
 controlled vocabulary, so a typo or obsolete stage tag fails the
 documentation gate. The CLI
 help builder normalises feature-note tags, and `LSP_EDITOR_TAGS` in
-`rust/tcl-cli/build.rs` is the set `all-editors` expands to. Treat these
+`rust/tcl-kcs-help/build.rs` is the set `all-editors` expands to. Treat these
 tables as the list of tags a reader can filter by.
 
 #### Editor tags (driven by the LSP server)
@@ -415,7 +415,7 @@ it in the same change that introduces it. The steps are:
    per-code diagnostic page. Keep a diagnostic-stage tag tied to its
    emission owner, not a broad "analyser" label.
 3. **If the tag names a new LSP editor**, add it to `LSP_EDITOR_TAGS`
-   in `rust/tcl-cli/build.rs` as well, so `all-editors` expands to it
+   in `rust/tcl-kcs-help/build.rs` as well, so `all-editors` expands to it
    and the help database groups the note correctly. No other tag
    needs a code change.
 

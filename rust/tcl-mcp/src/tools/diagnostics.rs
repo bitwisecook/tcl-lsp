@@ -238,24 +238,19 @@ pub(super) fn find_legacy_with(args: &Value, inputs: &PolicyInputs) -> Value {
     let analysed = analyse_under(source, &dialect, inputs);
     let report = analysed.diagnostics_report();
     let sm = SourceMap::new(&analysed.analysis_text);
-    // Shared with `tcl-cli`'s `find-legacy` verb (`tcl_cli::CONVERTIBLE_CODES`/
-    // `conversion_for`) rather than a second hand-duplicated copy of the same
-    // 6-code table.
+    let conversion_for = tcl_ide_diagnostics::legacy::conversion_for;
     let patterns: Vec<Value> = report
         .shown()
-        .filter(|d| tcl_cli::CONVERTIBLE_CODES.contains(&d.finding.code.as_str()))
-        .map(|d| {
+        .filter_map(|d| {
+            let conversion = conversion_for(d.finding.code.as_str())?;
             let mut obj = diag_to_json(&d, &sm);
-            let conversion = tcl_cli::conversion_for(d.finding.code.as_str());
             obj.as_object_mut()
                 .expect("json object")
                 .insert("conversion".to_owned(), json!(conversion));
-            obj
+            Some(obj)
         })
         .collect();
-    let suppressed = suppressed_json(&report, &sm, |code| {
-        tcl_cli::CONVERTIBLE_CODES.contains(&code)
-    });
+    let suppressed = suppressed_json(&report, &sm, |code| conversion_for(code).is_some());
     json!({
         "analysis_context_unavailable": report.analysis_context_status_data(),
         "total": patterns.len(),

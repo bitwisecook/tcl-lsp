@@ -6,7 +6,7 @@
 ## Summary
 
 <One-line description of what this command, feature, or tool does. This
-is the summary column of the help database, which `rust/tcl-cli/build.rs`
+is the summary column of the help database, which `rust/tcl-kcs-help/build.rs`
 builds from this directory at compile time and `tcl help` queries, so
 keep it short and plain. The title line above must keep the exact
 `# KCS: feature — <name>` shape, em dash included, or the note is

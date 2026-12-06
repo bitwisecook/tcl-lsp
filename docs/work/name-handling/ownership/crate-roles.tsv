@@ -306,6 +306,7 @@ tcl-spectcl-it	test
 tcl-vm-it	test
 bpf-tcl-codegen	generic
 bpf-tcl-ir	generic
+f5-explain	generic
 f5-xc	generic
 tcl-bigip	generic
 tcl-bigip-io	generic
@@ -313,6 +314,7 @@ tcl-bigip-query	generic
 tcl-bytecode	generic
 tcl-bytecode-tables	generic
 tcl-cli-support	generic
+tcl-kcs-help	generic
 tcl-codegen	generic
 tcl-compile	generic
 tcl-unit	generic

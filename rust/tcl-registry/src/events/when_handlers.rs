@@ -78,6 +78,17 @@ pub fn top_level_when_handlers_with_registry_and_head_resolver(
     registry: &crate::CommandRegistry,
     resolver: &dyn CommandHeadResolver,
 ) -> Vec<tcl_syntax::event_handler::EventHandler> {
+    top_level_when_handlers_with_facts_and_head_resolver(source, registry.facts(), resolver)
+}
+
+/// Parse top-level declarations under the supplied command facts.
+#[must_use]
+pub fn top_level_when_handlers_with_facts_and_head_resolver(
+    source: &str,
+    facts: crate::facts::FactView<'_>,
+    resolver: &dyn CommandHeadResolver,
+) -> Vec<tcl_syntax::event_handler::EventHandler> {
+    let registry = facts.registry();
     let config = registry.profile().map_or_else(
         || LexerConfig::for_file_dialect("f5-irules"),
         |profile| LexerConfig::from_grammar(profile.grammar),

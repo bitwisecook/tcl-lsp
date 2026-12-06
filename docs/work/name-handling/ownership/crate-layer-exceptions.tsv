@@ -1,17 +1,10 @@
 # Current violations of the workspace rank gate. Remove each row when its item fixes it.
 # rule	from crate	to crate or source path	kind	feature, domain, source token count or -	plan item
-binary	tcl-mcp	f5-cli	normal	-	293
-binary	tcl-mcp	tcl-cli	normal	-	293
 dev-feature	tcl-codegen-it	tcl-unit	dev	test-support	296
 dev-feature	tcl-compiler-it	tcl-unit	dev	test-support	296
-dev-feature	tcl-engine-tclvm	tcl-vm	dev	test-support	296
 dev-feature	tcl-engine-tclvm-it	tcl-vm	dev	test-support	296
-dev-feature	tcl-irule-test	tcl-vm	dev	test-support	296
-dev-feature	tcl-irule-test-it	tcl-vm	dev	test-support	296
 dev-feature	tcl-mcp	tcl-irules	dev	test-instrumentation	296
 dev-feature	tcl-spec-hooks-it	tcl-runtime	dev	engine	296
-dev-feature	tcl-spectcl-it	tcl-vm	dev	test-support	296
-dev-feature	tcl-vm	tcl-vm	dev	test-support	296
 dev-feature	tcl-vm-it	tcl-vm	dev	test-support	296
 loader-backend	tcl-spectcl	tcl-spec-hooks	normal	-	318
 rank	tcl-expr	tcl-test-support	dev	-	314

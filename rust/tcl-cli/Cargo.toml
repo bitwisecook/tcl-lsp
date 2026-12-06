@@ -32,6 +32,7 @@ name = "tcl"
 path = "src/main.rs"
 
 [dependencies]
+tcl-kcs-help = { path = "../tcl-kcs-help" }
 tcl-irules = { path = "../tcl-irules" }
 tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }
@@ -75,7 +76,6 @@ tcl-sandbox = { path = "../tcl-sandbox" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 # Bundled SQLite (with FTS5) for the `help` verb's embedded KCS database.
-rusqlite = { version = "0.43", features = ["bundled"] }
 # Termina backend (the helix-editor VT library) instead of crossterm:
 # `default-features = false` drops the default crossterm backend; the `termina`
 # feature pulls `ratatui-termina` and re-exports the `termina` crate.
@@ -108,12 +108,6 @@ zip = { version = "9", default-features = false }
 # The interactive `tcl explore --tui` shell. Off by default so the lean CLI
 # build doesn't pull the terminal-UI stack (optional).
 tui = ["dep:ratatui"]
-
-[build-dependencies]
-# Build the embedded KCS help database (FTS5) from the committed
-# docs/kcs/features/*.md at compile time.
-rusqlite = { version = "0.43", features = ["bundled"] }
-regex = "1"
 
 [lints]
 workspace = true

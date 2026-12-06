@@ -19,6 +19,7 @@
 //! iRules `when EVENT { … }` boundary discovery.
 
 use tcl_lexer::LexerConfig;
+use tcl_registry::facts::FactView;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 /// One syntactically complete `when EVENT { … }` handler.
@@ -32,14 +33,20 @@ pub type WhenBlock = tcl_syntax::event_handler::EventHandler;
 /// that need handler bodies must use this entry point.
 #[must_use]
 pub fn when_blocks(source: &str) -> Vec<WhenBlock> {
-    let config = LexerConfig::for_file_dialect("f5-irules");
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    let Some(identities) = fresh_irules_realm(source, config, registry.facts()) else {
+    when_blocks_with_facts(source, registry.facts())
+}
+
+/// Return complete handlers using the caller's selected iRules command facts.
+#[must_use]
+pub fn when_blocks_with_facts(source: &str, facts: FactView<'_>) -> Vec<WhenBlock> {
+    let config = LexerConfig::for_file_dialect("f5-irules");
+    let Some(identities) = fresh_irules_realm(source, config, facts) else {
         return Vec::new();
     };
-    tcl_registry::events::top_level_when_handlers_with_registry_and_head_resolver(
+    tcl_registry::events::top_level_when_handlers_with_facts_and_head_resolver(
         source,
-        registry,
+        facts,
         &identities,
     )
 }
@@ -50,7 +57,16 @@ pub fn when_blocks(source: &str) -> Vec<WhenBlock> {
 #[must_use]
 pub fn when_source_inventory(source: &str) -> crate::IrulesWhenSourceInventory {
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    crate::OriginalIrulesSourceContext::capture(source, registry.facts())
+    when_source_inventory_with_facts(source, registry.facts())
+}
+
+/// Read original source declarations using the caller's selected iRules facts.
+#[must_use]
+pub fn when_source_inventory_with_facts(
+    source: &str,
+    facts: FactView<'_>,
+) -> crate::IrulesWhenSourceInventory {
+    crate::OriginalIrulesSourceContext::capture(source, facts)
         .map_or(crate::IrulesWhenSourceInventory::Unavailable, |context| {
             context.when_source_inventory(source)
         })

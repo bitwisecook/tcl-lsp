@@ -16,18 +16,24 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! BIG-IP–specific MCP tools backed by the `tcl-bigip` / `f5-cli` engines.
+//! BIG-IP–specific MCP tools backed by the `tcl-bigip` and `f5-explain` engines.
 
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
 use crate::tools::{ToolResult, refused, tool_error};
 
+use f5_explain::explain_flow::{ExplainFlowOptions, explain_flow_value};
 use serde_json::{Value, json};
 use tcl_bigip::irule_context::{
     build_irule_context, context_bundle_to_json, context_bundle_to_text,
 };
 use tcl_bigip::model::ModelObject;
 use tcl_bigip::parser::{BigipConfig, parse_bigip_conf};
+use tcl_registry::events::EventRegistry;
+
+static EVENTS: LazyLock<EventRegistry> = LazyLock::new(EventRegistry::build);
 
 /// Parse inline `config_text` plus any `config_paths` files, keeping each
 /// entry's origin and raw text.
@@ -166,7 +172,7 @@ pub fn irule_with_context(args: &Value) -> ToolResult {
 
 /// `explain_flow` — narrate a captured session against a BIG-IP config: matched
 /// virtual server, profiles, HTTP/TLS, ordered iRule events, pool decision, and
-/// (optionally) a simulated outcome. Over `f5_cli::explain_flow_value`.
+/// (optionally) a simulated outcome.
 pub fn explain_flow(args: &Value) -> ToolResult {
     let pcap_path = args.get("pcap_path").and_then(Value::as_str).unwrap_or("");
     if pcap_path.is_empty() {
@@ -175,19 +181,22 @@ pub fn explain_flow(args: &Value) -> ToolResult {
 
     // Config file paths, plus inline `config_text` staged to a temp file.
     let mut paths: Vec<PathBuf> = Vec::new();
-    let mut tempfile: Option<PathBuf> = None;
-    if let Some(text) = args
+    let inline_config = if let Some(text) = args
         .get("config_text")
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
     {
-        let mut p = std::env::temp_dir();
-        p.push(format!("tcl_mcp_bigip_{}.conf", std::process::id()));
-        std::fs::write(&p, text)
+        let mut file = tempfile::Builder::new()
+            .suffix(".conf")
+            .tempfile()
             .map_err(|error| tool_error(format_args!("staging config text: {error}")))?;
-        paths.push(p.clone());
-        tempfile = Some(p);
-    }
+        file.write_all(text.as_bytes())
+            .map_err(|error| tool_error(format_args!("staging config text: {error}")))?;
+        paths.push(file.path().to_owned());
+        Some(file)
+    } else {
+        None
+    };
     if let Some(arr) = args.get("config_paths").and_then(Value::as_array) {
         paths.extend(arr.iter().filter_map(Value::as_str).map(PathBuf::from));
     }
@@ -200,18 +209,29 @@ pub fn explain_flow(args: &Value) -> ToolResult {
         .get("tshark_filter")
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty());
-    let options = f5_cli::ExplainFlowOptions {
+    let passphrase = tcl_bigip_io::PassphraseOptions {
+        allow_prompt: false,
+        ..Default::default()
+    };
+    let facts = tcl_registry::model::ingress::static_context_for("f5-irules")
+        .commands()
+        .facts();
+    let simulate = args
+        .get("simulate")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let options = ExplainFlowOptions {
         paths: &paths,
+        passphrase: &passphrase,
+        facts,
+        events: &EVENTS,
         tshark: args
             .get("use_tshark")
             .and_then(Value::as_bool)
             .unwrap_or(false),
         keylog: keylog.map(Path::new),
         tshark_filter,
-        simulate: args
-            .get("simulate")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
+        simulator: simulate.then_some(&tcl_irule_test::LiveRuleSimulator),
         no_event_bodies: false,
         max_event_lines: args
             .get("max_event_body_lines")
@@ -220,10 +240,8 @@ pub fn explain_flow(args: &Value) -> ToolResult {
             .unwrap_or(8),
     };
 
-    let result = f5_cli::explain_flow_value(Path::new(pcap_path), &options);
-    if let Some(p) = tempfile {
-        let _ = std::fs::remove_file(p);
-    }
+    let result = explain_flow_value(Path::new(pcap_path), &options);
+    drop(inline_config);
     result.map_err(tool_error)
 }
 

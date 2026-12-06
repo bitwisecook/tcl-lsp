@@ -422,7 +422,10 @@ fn help(args: &Value) -> Value {
         .and_then(Value::as_u64)
         .and_then(|n| usize::try_from(n).ok())
         .unwrap_or(20);
-    tcl_cli::help_json(topic, dialect, limit)
+    // registry-axis-ok: irreducible — help's explicit no-filter option; until never
+    let profile = (dialect != "all")
+        .then(|| tcl_cli_support::environment::analyser_profile_for_dialect(dialect));
+    tcl_kcs_help::help_json(topic, profile, limit)
 }
 
 // ── Registry table ────────────────────────────────────────────────────

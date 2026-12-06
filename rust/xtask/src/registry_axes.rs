@@ -150,7 +150,6 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-bigip/src/wireshark_profile.rs", 5),
     ("rust/tcl-cli/src/commands/diff.rs", 1),
     ("rust/tcl-cli/src/commands/graphs.rs", 1),
-    ("rust/tcl-cli/src/commands/help.rs", 1),
     ("rust/tcl-cli/src/commands/minimize.rs", 10),
     ("rust/tcl-cli/src/commands/spec.rs", 1),
     ("rust/tcl-cli/src/commands/transform.rs", 2),

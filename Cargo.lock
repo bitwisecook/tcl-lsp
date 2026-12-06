@@ -1498,8 +1498,8 @@ dependencies = [
  "base64 0.23.1",
  "clap",
  "clap_complete",
+ "f5-explain",
  "flate2",
- "indexmap",
  "jiff",
  "regex",
  "rpassword",
@@ -1523,6 +1523,20 @@ dependencies = [
  "tcl-version",
  "tokio",
  "ureq",
+]
+
+[[package]]
+name = "f5-explain"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "regex",
+ "serde",
+ "serde_json",
+ "tcl-bigip",
+ "tcl-bigip-io",
+ "tcl-irules",
+ "tcl-registry",
 ]
 
 [[package]]
@@ -4859,7 +4873,6 @@ dependencies = [
  "clap_complete",
  "ratatui",
  "regex",
- "rusqlite",
  "serde",
  "serde_json",
  "tcl-binding",
@@ -4881,6 +4894,7 @@ dependencies = [
  "tcl-ide-symbols",
  "tcl-ide-workspace",
  "tcl-irules",
+ "tcl-kcs-help",
  "tcl-lexer",
  "tcl-lowering",
  "tcl-model",
@@ -5864,6 +5878,17 @@ dependencies = [
  "tcl-registry",
  "tcl-syntax",
  "tcl-unit",
+]
+
+[[package]]
+name = "tcl-kcs-help"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "regex",
+ "rusqlite",
+ "serde_json",
+ "tcl-dialect",
 ]
 
 [[package]]
@@ -7858,15 +7883,15 @@ dependencies = [
 name = "tcl-mcp"
 version = "0.1.0"
 dependencies = [
- "f5-cli",
+ "f5-explain",
  "f5-xc",
  "regex",
  "rmcp",
  "serde_json",
  "tcl-bigip",
+ "tcl-bigip-io",
  "tcl-binding",
  "tcl-catalogue",
- "tcl-cli",
  "tcl-cli-support",
  "tcl-cmd-core",
  "tcl-codegen",
@@ -7885,7 +7910,9 @@ dependencies = [
  "tcl-ide-sslictcl",
  "tcl-ide-symbols",
  "tcl-ide-workspace",
+ "tcl-irule-test",
  "tcl-irules",
+ "tcl-kcs-help",
  "tcl-lexer",
  "tcl-model",
  "tcl-optimiser",
@@ -7897,6 +7924,7 @@ dependencies = [
  "tcl-syntax",
  "tcl-unit",
  "tcl-version",
+ "tempfile",
  "tokio",
 ]
 

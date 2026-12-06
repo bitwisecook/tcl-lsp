@@ -321,6 +321,19 @@ test unit in 1.17 s. Cargo's compiler-artifact records show zero rebuilt VM
 units. The probe was restored. The VM-source edit and release benchmark are
 separate measurements for the VM split decision (D31).
 
+### Item 293 (MCP): CLI dependency cut
+
+On 6 December 2026, the deduplicated normal/build tree for MCP went
+from 621 to 548 Cargo packages. The extracted libraries remove the
+CLI entry-point edges and the SSH client, clap and explorer from the
+normal cone.
+
+After a warm `cargo build --profile test --locked -p tcl-mcp`, a one-line
+edit in each CLI's `src/main.rs` rebuilt zero units in 0.37 s. The
+unchanged control also rebuilt zero units. The probe selected MCP as
+the build root and restored both source files afterward.
+[Verification](../name-handling/handover/293/README.md)
+
 ### Item 318a (`tcl-spectcl`'s hook runner behind a feature): before → after
 
 `tcl-spectcl`'s dependency on `tcl-spec-hooks` is optional, behind the

@@ -399,6 +399,8 @@
 4	tcl-bytecode	lib	tcl-bytecode	tcl_bytecode
 4	tcl-bytecode-tables	lib	tcl-bytecode-tables	tcl_bytecode_tables
 4	tcl-bytecode-tables::it_4	test	tcl-bytecode-tables	it_4
+4	f5-explain	lib	f5-explain	f5_explain
+4	tcl-kcs-help	lib	tcl-kcs-help	tcl_kcs_help
 4	tcl-cli	lib	tcl-cli	tcl_cli
 4	tcl-cli-support	lib	tcl-cli-support	tcl_cli_support
 4	tcl-cli-support-it	lib	tcl-cli-support-it	tcl_cli_support_it
