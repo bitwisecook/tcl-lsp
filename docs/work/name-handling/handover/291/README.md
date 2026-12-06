@@ -39,5 +39,5 @@ BIG-IP execution context remain at their existing owners. D31 remains open.
 - The feature-free simulator integration binary built. Its surface-installing
   control passed. All three live loader and timer cases still refuse
   `StringAccess(Unavailable(ProtocolUnavailable))` as recorded in
-  [item 650](../../plan.md#L1403). The public VM timer and static tests
+  [item 650 in the plan](../../plan.md). The public VM timer and static tests
   exercise the timer boundary with their retained activations.

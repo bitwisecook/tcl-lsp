@@ -16,9 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_explorer::{run_pipeline, serialise_result};
+use tcl_explorer::serialise_result;
 
+#[path = "support/explorer.rs"]
+mod explorer;
 mod support;
+
+use explorer::run_pipeline;
 
 #[test]
 fn jim_pipeline_reports_unknown_calls_in_its_public_interprocedural_view() {

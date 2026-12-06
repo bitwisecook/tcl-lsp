@@ -23,7 +23,7 @@
 //! flat-text `text` snippet (reused from `codegen::format::format_function_asm`).
 //!
 //! **Per-instruction `range`:** the emitter stamps each
-//! [`Instruction`](tcl_codegen::codegen::Instruction) with the byte
+//! [`Instruction`](tcl_codegen::api::Instruction) with the byte
 //! `source_span` of the construct it lowered from (statement, branch
 //! condition, return value); this serialiser maps that span to a
 //! line:col `range` plus a 1-based `sourceLine` for click-to-source.
@@ -46,23 +46,31 @@ use std::collections::HashMap;
 
 use serde_json::{Value, json};
 
-use tcl_binding::command_binding::ir::Module;
-use tcl_codegen::codegen::format::{format_function_asm, instruction_operand_text};
-use tcl_codegen::codegen::{FunctionAsm, Op, Operand, codegen_module_with_command_mutations};
-use tcl_lexer::LineIndex;
-// The pack-carrying registry, not the plain one: since the EDA vendor
-// libraries became `.tclspec` loadables they exist nowhere else, so an
-// explorer on the plain registry reports every `synth_design` unknown while
-// the diagnostic on the same line resolves it.
-
 use crate::ExplorerResult;
 use crate::formatters::range_dict;
+use tcl_binding::command_binding::ir::Module;
+use tcl_codegen::api::{
+    FunctionAsm, ModuleAsm, Op, Operand, codegen_module_with_command_mutations,
+    format_function_asm, instruction_operand_text,
+};
+use tcl_lexer::LineIndex;
+
+/// Optional host service for compiling procedure bytecode through an interpreter.
+pub trait BytecodeRecompile {
+    /// Update the statically emitted module with procedure bytecode from the host.
+    fn recompile(&self, ir: &Module, module: &mut ModuleAsm);
+}
 
 /// Serialise the `asm` view: a structured bytecode disassembly per
 /// function. Runs `codegen_module`, formats each function entry, then wires
 /// per-entry `sourceRange` from the IR.
 #[must_use]
-pub fn serialise_asm(result: &ExplorerResult, li: &LineIndex, source: &str) -> Value {
+pub fn serialise_asm(
+    result: &ExplorerResult,
+    li: &LineIndex,
+    source: &str,
+    recompiler: Option<&dyn BytecodeRecompile>,
+) -> Value {
     let Some(retained) = crate::serialise::retained_explorer_source(result, source) else {
         return Value::Null;
     };
@@ -78,7 +86,7 @@ pub fn serialise_asm(result: &ExplorerResult, li: &LineIndex, source: &str) -> V
         false,
         registry.facts(),
     );
-    let Ok(module) = codegen_module_with_command_mutations(
+    let Ok(mut module) = codegen_module_with_command_mutations(
         &codegen_cfg,
         &result.unit.ir_module,
         registry.facts(),
@@ -86,12 +94,9 @@ pub fn serialise_asm(result: &ExplorerResult, li: &LineIndex, source: &str) -> V
     ) else {
         return Value::Null;
     };
-    #[cfg(feature = "live-entry")]
-    let module = {
-        let mut module = module;
-        crate::live_entry::recompile_through_live_entry(&result.unit.ir_module, &mut module);
-        module
-    };
+    if let Some(recompiler) = recompiler {
+        recompiler.recompile(&result.unit.ir_module, &mut module);
+    }
 
     let mut entries: Vec<Value> = Vec::new();
     let mut top = function_explorer(

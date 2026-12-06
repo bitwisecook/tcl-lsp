@@ -27,7 +27,6 @@ use tcl_irules::irules_checks::{
     find_unnormalised_getter_warnings,
 };
 use tcl_lexer::{LineIndex, Span};
-use tcl_spectcl::bundled::active_registry_for_dialect as registry_for_dialect;
 
 /// Serialise the `irulesFlow` view: iRules flow / performance warnings —
 /// `{code, message, range, severity}`, composing the five `irules_checks`
@@ -149,30 +148,6 @@ pub fn serialise_connection_scope(result: &ExplorerResult) -> Value {
         "crossEventImports": sorted(&scope.cross_event_imports),
         "racyStaticDefs": sorted(&scope.racy_static_defs),
     })
-}
-
-/// Serialise the `eventOrder` view: iRules `when EVENT [priority N] { body }`
-/// handlers in canonical firing order.
-///
-/// Reuses the segmenter to find `when` commands (the body must be a braced
-/// block) and the reuse-positive `EventRegistry::{order_events,
-/// event_multiplicity}` for the canonical ordering / multiplicity class. Empty
-/// for ordinary Tcl (no `when` blocks), so it is strictly gateable against the
-/// Tcl corpus; the `when`-handler behaviour is pinned by a Rust unit test.
-#[must_use]
-pub fn serialise_event_order(source: &str, line_index: &LineIndex, dialect: &str) -> Value {
-    let command_registry = registry_for_dialect(dialect);
-    let identities = tcl_binding::realm::document_realm_bindings(
-        source,
-        crate::environment::analyser_profile_for_dialect(dialect),
-        command_registry.facts(),
-    );
-    let handlers = tcl_registry::events::top_level_when_handlers_with_registry_and_head_resolver(
-        source,
-        &command_registry,
-        &identities,
-    );
-    serialise_event_handlers(source, line_index, handlers)
 }
 
 /// Event-order advice from the actual retained Module inputs. Missing or

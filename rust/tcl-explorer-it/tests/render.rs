@@ -16,11 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+#[path = "support/explorer.rs"]
+mod explorer;
 mod support;
+
+use explorer::run_pipeline;
 
 use serde_json::Value;
 use tcl_explorer::render::{render_all, render_view, render_view_mapped};
-use tcl_explorer::{run_pipeline, serialise_result};
+use tcl_explorer::serialise_result;
 
 fn data(src: &str) -> Value {
     serialise_result(&run_pipeline(src, "tcl8.6"))
@@ -176,7 +180,7 @@ fn aot_text_follows_the_pass_selection() {
     ] {
         config.enable(pass);
     }
-    let result = tcl_explorer::run_pipeline(SEALED_ADD, "tcl8.6");
+    let result = run_pipeline(SEALED_ADD, "tcl8.6");
     let data = tcl_explorer::serialise::serialise_result_with_optimisations(&result, config);
     let text = render_all(&data, &["aot".to_owned()], false);
     assert_eq!(

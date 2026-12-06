@@ -16,9 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_explorer::{run_pipeline, serialise_result};
+use tcl_explorer::serialise_result;
 
+#[path = "support/explorer.rs"]
+mod explorer;
 mod support;
+
+use explorer::run_pipeline;
 
 #[test]
 fn original_structural_completeness_keeps_module_input_and_unknown_null() {

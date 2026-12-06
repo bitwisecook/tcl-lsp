@@ -273,6 +273,19 @@ impl Backend {
             })
     }
 
+    async fn explorer_context(
+        &self,
+        dialect: &str,
+        bound: Option<&ExplorerDocumentInput>,
+    ) -> document_views::ExplorerContext {
+        match bound {
+            Some(bound) => document_views::ExplorerContext::Document(Arc::clone(&bound.input)),
+            None => document_views::ExplorerContext::Standalone(
+                crate::registry_for_dialect(&self.session.packs, dialect).await,
+            ),
+        }
+    }
+
     /// Handle `tcl-lsp.compilerExplorer`: run the compiler pipeline
     /// (lexer → green tree → IR → CFG → SSA → codegen) on `args[0]` under the
     /// dialect in `args[1]` (default: the session dialect) and return the same
@@ -307,10 +320,10 @@ impl Backend {
         // The pipeline is heavy pure-CPU work — run it off the LSP event loop.
         // A parser panic is contained and surfaced as an `{error}` object
         // rather than tearing down the worker.
-        let input = bound.as_ref().map(|bound| Arc::clone(&bound.input));
+        let context = self.explorer_context(&dialect, bound.as_ref()).await;
         let value = crate::rt::spawn_blocking(move || {
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                document_views::compiler_explorer(&source, &dialect, input.as_deref())
+                document_views::compiler_explorer(&source, &dialect, &context)
             }))
         })
         .await;
@@ -377,10 +390,10 @@ impl Backend {
         // Same containment as `compiler_explorer_command`: heavy pure-CPU work
         // off the event loop, and a parser panic surfaced as `{error}` rather
         // than tearing down the worker.
-        let input = bound.as_ref().map(|bound| Arc::clone(&bound.input));
+        let context = self.explorer_context(&dialect, bound.as_ref()).await;
         let value = crate::rt::spawn_blocking(move || {
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                document_views::compiler_explorer_view(&source, &dialect, input.as_deref(), &view)
+                document_views::compiler_explorer_view(&source, &dialect, &context, &view)
             }))
         })
         .await;

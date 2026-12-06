@@ -82,9 +82,9 @@ pub fn serialise_semantic_optimisations(config: SemanticOptimisationConfig) -> V
 /// which is what the Explorer's per-pass toggles change.
 pub(super) fn serialise_wasm_with_options(
     result: &ExplorerResult,
-    options: tcl_codegen::codegen::wasm::WasmCompileOptions,
+    options: tcl_codegen::api::WasmCompileOptions,
 ) -> Value {
-    use tcl_codegen::codegen::wasm::{WasmCodegenPlan, WasmSemanticDecline, compile_wasm};
+    use tcl_codegen::api::{WasmCodegenPlan, WasmSemanticDecline, compile_wasm};
 
     let Some(retained) = retained_explorer_source(result, &result.source) else {
         return Value::Null;

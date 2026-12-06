@@ -100,7 +100,7 @@ pub fn run_dis(input: &InputArgs, optimise_on: bool) -> anyhow::Result<u8> {
     let ir = lower_disassembly_document(&source, &registry, dialect);
     let cfg = build_cfg_codegen_with_registry(&ir, false, registry.facts());
     let mut module = codegen_module(&cfg, &ir, registry.facts())?;
-    tcl_explorer::live_entry::recompile_through_live_entry(&ir, &mut module);
+    crate::live_entry::recompile_through_live_entry(&ir, &mut module);
     let wide_names = dialect
         .runtime_version()
         .is_some_and(tcl_dialect::TclVersion::emits_wide_instructions_only);

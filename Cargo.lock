@@ -4880,6 +4880,7 @@ dependencies = [
  "tcl-cli-support",
  "tcl-cmd-core",
  "tcl-codegen",
+ "tcl-compile",
  "tcl-db",
  "tcl-diagnostics",
  "tcl-diagram",
@@ -4898,6 +4899,7 @@ dependencies = [
  "tcl-lexer",
  "tcl-lowering",
  "tcl-model",
+ "tcl-native-model",
  "tcl-optimiser",
  "tcl-pkg",
  "tcl-registry",
@@ -4911,6 +4913,7 @@ dependencies = [
  "tcl-test-support",
  "tcl-unit",
  "tcl-version",
+ "tcl-vm",
  "zip",
 ]
 
@@ -5374,7 +5377,6 @@ dependencies = [
  "tcl-analysis",
  "tcl-binding",
  "tcl-codegen",
- "tcl-compile",
  "tcl-diagnostics",
  "tcl-dialect",
  "tcl-irules",
@@ -5382,16 +5384,13 @@ dependencies = [
  "tcl-lowering",
  "tcl-model",
  "tcl-names",
- "tcl-native-model",
  "tcl-native-plan",
  "tcl-optimiser",
  "tcl-registry",
  "tcl-source",
- "tcl-spectcl",
  "tcl-syntax",
  "tcl-unit",
  "tcl-values",
- "tcl-vm",
 ]
 
 [[package]]

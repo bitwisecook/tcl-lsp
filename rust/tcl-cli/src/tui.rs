@@ -191,17 +191,10 @@ impl App {
 /// Run the interactive explorer over `source`/`dialect`.
 pub fn run(
     source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
+    inputs: &tcl_explorer::ExplorerInputs<'_>,
     optimisations: tcl_explorer::SemanticOptimisationConfig,
 ) -> anyhow::Result<()> {
-    // `dialect.name`: `tcl_explorer::run_pipeline` is a documented by-name
-    // boundary (it keys the registry cache off the spelling), so the resolved
-    // profile is projected back to its canonical name here rather than the
-    // explorer API being widened. Matches `commands::explore`.
-    let data = tcl_explorer::serialise_result_with_optimisations(
-        &tcl_explorer::run_pipeline(source, dialect.name),
-        optimisations,
-    );
+    let data = crate::commands::explore::explore_data(source, inputs, optimisations);
     let mut app = App::new(data);
 
     let (mut terminal, events) = init_terminal()?;
@@ -365,7 +358,15 @@ mod tests {
     use super::*;
 
     fn app(src: &str) -> App {
-        let data = tcl_explorer::serialise_result(&tcl_explorer::run_pipeline(src, "tcl8.6"));
+        let dialect = "tcl8.6";
+        let registry = tcl_cli_support::registry_for_dialect(dialect);
+        let profile = tcl_registry::model::resolve_environment(dialect).unit_profile();
+        let inputs = tcl_explorer::ExplorerInputs::new(dialect, registry.facts(), profile);
+        let data = crate::commands::explore::explore_data(
+            src,
+            &inputs,
+            tcl_explorer::SemanticOptimisationConfig::new(),
+        );
         App::new(data)
     }
 

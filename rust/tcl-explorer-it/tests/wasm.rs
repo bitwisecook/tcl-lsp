@@ -17,9 +17,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use serde_json::Value;
-use tcl_explorer::{run_pipeline, serialise_result};
+use tcl_explorer::serialise_result;
 
+#[path = "support/explorer.rs"]
+mod explorer;
 mod support;
+
+use explorer::run_pipeline;
 
 fn wasm_entries(src: &str) -> Vec<Value> {
     serialise_result(&run_pipeline(src, "tcl8.6"))["wasm"]

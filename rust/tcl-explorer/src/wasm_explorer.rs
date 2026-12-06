@@ -19,7 +19,7 @@
 //! Rich per-instruction explorer view for the WASM codegen output.
 //!
 //! Built over the
-//! [`WasmModule`](tcl_codegen::codegen::wasm::WasmModule) the canonical
+//! [`WasmModule`](tcl_codegen::api::WasmModule) the canonical
 //! compiler produces. It resolves, per instruction:
 //!
 //! * `call` target names (imports and internal functions),
@@ -39,7 +39,7 @@
 //! without coupling the codegen crate to the explorer's JSON shape.
 
 use serde_json::{Map, Value, json};
-use tcl_codegen::codegen::wasm::{ValType, WasmFunction, WasmModule, WasmOp};
+use tcl_codegen::api::{ValType, WasmFunction, WasmModule, WasmOp};
 use tcl_lexer::{LineIndex, Span};
 
 use crate::formatters::range_dict;

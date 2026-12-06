@@ -85,10 +85,6 @@ const ALLOWED: &[(&str, &str)] = &[
         "the catalogue itself: `all()` and its invariant tests",
     ),
     (
-        "rust/tcl-explorer/src/environment.rs",
-        "tests: the explorer's environment seam agrees with every catalogue profile",
-    ),
-    (
         "rust/tcl-lsp-workspace/src/pack_configuration.rs",
         "the pack extension report excludes associations already shipped by editors",
     ),
