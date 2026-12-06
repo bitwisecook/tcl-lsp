@@ -1203,6 +1203,41 @@ fn diag_shares_call_sites_across_cr_terminated_inputs() {
     );
 }
 
+#[test]
+fn diag_keeps_unknown_foreach_element_representations_open() {
+    let scratch = Scratch::new("foreach-element-representations");
+    let numeric = scratch.write(
+        "numeric.tcl",
+        "proc rgbToLab {{r 255} {g 255} {b 255}} {\n\
+         \x20   foreach c [list $r $g $b] {\n\
+         \x20       set cs [expr {$c / 255.0}]\n\
+         \x20   }\n}\nrgbToLab 200 150 90\n",
+    );
+    let dispatch = scratch.write(
+        "dispatch.tcl",
+        "set cmd [lindex $argv 0]\nif {$cmd ne {}} {$cmd}\n",
+    );
+    let control = scratch.write(
+        "control.tcl",
+        "foreach x {1 2} {\n    set d [dict create k $x]\n    puts [llength $d]\n}\n",
+    );
+    let output = run_tcl_allow_failure(&[
+        "diag",
+        "--dialect",
+        "tcl8.6",
+        "--json",
+        numeric.to_str().unwrap(),
+        dispatch.to_str().unwrap(),
+        control.to_str().unwrap(),
+    ]);
+    let shimmers: Vec<_> = diag_codes_by_file(&output)
+        .into_iter()
+        .filter(|(_, code)| code == "S101")
+        .map(|(file, _)| file)
+        .collect();
+    assert_eq!(shimmers, [control.to_str().unwrap()]);
+}
+
 /// Write each `(name, text)` into one scratch directory, run `tcl diag` over
 /// all of them in order, and return the combined report text.
 fn multi_file_diag_text(tag: &str, files: &[(&str, &str)]) -> String {

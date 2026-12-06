@@ -1421,11 +1421,10 @@ fn kills_whole_variables(
 ///   `Overdefined`.
 /// - **`foreach` / `lmap` / `dict for` headers** (`foreach_groups`
 ///   present): `defs` is the flattened per-group element vars and `args`
-///   holds one container word per group. A single-var list group's element
-///   var is typed `String` (list elements stringify — the established
-///   convention the shimmer suite pins) unless the container tracks a
-///   uniform element shape; multi-var groups type var `j` from the join of
-///   the `Exact` positions congruent to `j` mod the group size, else
+///   holds one container word per group. A single-var list group uses the
+///   uniform element shape when known and retains unknown positions in a
+///   tracked list. Multi-var groups type var `j` from
+///   the join of the `Exact` positions congruent to `j` mod the group size, else
 ///   `Overdefined` (the old multi-def behaviour). A dict group types its
 ///   value var from the dict's tracked value shape when one exists.
 fn elements_of_def_typing<S: std::hash::BuildHasher>(
@@ -1516,11 +1515,12 @@ fn container_word_shape_within<S: std::hash::BuildHasher>(
         };
     }
     if word.starts_with('[') && word.ends_with(']') {
-        return match value_word_type(ctx, word).single_shape() {
+        let value_type = value_word_type(ctx, word);
+        return match value_type.single_shape() {
             None | Some(TypeShape::List(Elements::Unknown)) => {
                 substitution_element_shape(ctx, word, budget)
                     .map(uniform_list)
-                    .or_else(|| value_word_type(ctx, word).single_shape().cloned())
+                    .or_else(|| value_type.single_shape().cloned())
             }
             Some(shape) => Some(shape.clone()),
         };
@@ -1920,8 +1920,10 @@ fn foreach_var_lattice(container_shape: Option<&TypeShape>, nvars: usize, j: usi
         Some(TypeShape::List(elements)) => {
             if nvars == 1 {
                 match elements.uniform_shape() {
-                    Some(u) => TypeLattice::of_shape(u),
-                    // List elements stringify — the established convention.
+                    Some(shape) => TypeLattice::of_shape(shape),
+                    // A fixed-arity list can hold shared argument objects
+                    // whose representation is unknown (#2504).
+                    None if matches!(elements, Elements::Exact(_)) => TypeLattice::overdefined(),
                     None => TypeLattice::of(TclType::String),
                 }
             } else if let Elements::Exact(shapes) = elements {
@@ -1963,15 +1965,10 @@ fn foreach_var_lattice(container_shape: Option<&TypeShape>, nvars: usize, j: usi
                 TypeLattice::overdefined()
             }
         }
-        // Untracked container: a single-var group keeps the established
-        // `String` element convention; wider groups stay conservative.
-        _ => {
-            if nvars == 1 {
-                TypeLattice::of(TclType::String)
-            } else {
-                TypeLattice::overdefined()
-            }
-        }
+        // The untracked-list heuristic is shared with the existing
+        // shimmer checks. An Exact list above carries per-position facts.
+        _ if nvars == 1 => TypeLattice::of(TclType::String),
+        _ => TypeLattice::overdefined(),
     }
 }
 
