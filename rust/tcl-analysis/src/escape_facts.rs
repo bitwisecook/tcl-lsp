@@ -638,10 +638,7 @@ mod tests {
         // ``Local`` vars never have a reason to surface — they
         // don't live in the frame.
         let s = ProcEscapeSummary::default();
-        assert_eq!(
-            s.reasons_for("any_var"),
-            [] as [EscapeReason; 0]
-        );
+        assert_eq!(s.reasons_for("any_var"), [] as [EscapeReason; 0]);
     }
 
     #[test]
