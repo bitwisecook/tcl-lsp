@@ -466,21 +466,8 @@ pub(crate) fn load_sources(
     let mut by_name: BTreeMap<String, Vec<(PackFile, Pack)>> = BTreeMap::new();
     let mut load_errors = Vec::new();
     for (file, source) in sources {
-        // A pack carrying `include` rows loads through a file-system
-        // include context scoped to its own directory, and bypasses both
-        // cache tiers — the key hashes only this file's bytes and so cannot
-        // see an included file change under it.
         let file_trust = file.tier.trust_under(trust);
-        let pack = if crate::loader::uses_include(&source) {
-            crate::cache::evaluate_pack_including(
-                &source,
-                file.tier,
-                file_trust,
-                &std::rc::Rc::new(crate::loader::IncludeContext::for_file(&file.path)),
-            )
-        } else {
-            crate::cache::evaluate_pack_cached(&source, file.tier, file_trust)
-        };
+        let pack = crate::cache::evaluate_pack_file(&source, file.tier, file_trust, &file.path);
         if let Some(error) = &pack.load_error {
             load_errors.push((file.path.clone(), error.clone()));
         }

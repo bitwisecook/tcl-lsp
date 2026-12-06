@@ -26,7 +26,7 @@ use std::sync::OnceLock;
 
 use redb::{
     ConcurrencyMode, Database, MultimapTableDefinition, ReadableDatabase as _, ReadableTable,
-    TableDefinition,
+    ReadableTableMetadata as _, TableDefinition,
 };
 use serde::{Deserialize, Serialize};
 
@@ -39,7 +39,13 @@ const FILES: TableDefinition<&str, &[u8]> = TableDefinition::new("files");
 const BLOBS: TableDefinition<u128, &[u8]> = TableDefinition::new("blobs");
 const NAMES: MultimapTableDefinition<&str, &str> = MultimapTableDefinition::new("names");
 const CONTEXTS: TableDefinition<u128, &str> = TableDefinition::new("contexts");
+const ARTIFACTS: TableDefinition<u128, &[u8]> = TableDefinition::new("artifacts");
 const OWNER: &[u8] = b"tcl-lsp/rust/workspace-index";
+const FORMAT_MAGIC: &[u8; 8] = b"TCLIDXDB";
+/// Version of the redb tables and the file, blob, and artifact encodings.
+pub const FORMAT_VERSION: u64 = 1;
+const PRODUCER_MAGIC: [u8; 8] = *b"TCLIDXPR";
+const PRODUCER_VERSION: u64 = 1;
 const MAX_BLOB: usize = 64 * 1024 * 1024;
 
 type CacheError = Box<dyn std::error::Error + Send + Sync>;
@@ -54,6 +60,23 @@ fn root_dir() -> PathBuf {
     std::env::var_os("TCL_LSP_INDEX_CACHE_DIR")
         .filter(|path| !path.is_empty())
         .map_or_else(|| tcl_userdirs::cache_dir().join("index"), PathBuf::from)
+}
+
+fn cache_filename(label: &str, key: u128) -> String {
+    let label: String = label
+        .chars()
+        .take(64)
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.') {
+                ch
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    let label = label.trim_matches(['-', '.']);
+    let label = if label.is_empty() { "index" } else { label };
+    format!("{label}-{key:032x}.redb")
 }
 
 /// Emergency opt-out, evaluated independently of editor settings.
@@ -83,7 +106,9 @@ pub fn same_facts(left: &DiskIndexSeed, right: &DiskIndexSeed) -> bool {
     }
 }
 
-fn build() -> Option<&'static String> {
+/// Identify the exact executable that reads and writes this cache family.
+#[must_use]
+pub fn build_identity() -> Option<&'static str> {
     static BUILD: OnceLock<Option<String>> = OnceLock::new();
     BUILD
         .get_or_init(|| {
@@ -104,7 +129,7 @@ fn build() -> Option<&'static String> {
                 hasher.digest128()
             ))
         })
-        .as_ref()
+        .as_deref()
 }
 
 fn registry() -> Result<&'static [u8], CacheError> {
@@ -301,6 +326,7 @@ impl IndexReader {
                         || meta
                             .get("schema")?
                             .is_none_or(|value| value.value() != fingerprint)
+                        || read_format(&meta) != Some(FORMAT_VERSION)
                     {
                         return Err("unrecognised index cache".into());
                     }
@@ -342,6 +368,16 @@ impl IndexReader {
         store: &dyn SourceStore,
     ) -> Result<DiskIndexSeed, Miss> {
         restore_row(&self.0, key, uri, source, source_hash, context, store)
+    }
+
+    /// Fetch a checksum-validated compiled artifact.
+    #[must_use]
+    pub fn artifact(&self, key: u128) -> Option<Vec<u8>> {
+        let read = self.0.begin_read().ok()?;
+        let artifacts = read.open_table(ARTIFACTS).ok()?;
+        let row = artifacts.get(key).ok()??;
+        let payload = artifact_payload(key, row.value())?;
+        Some(payload.to_vec())
     }
 }
 
@@ -386,22 +422,51 @@ impl IndexCache {
             return None;
         }
         let key = digest(&postcard::to_allocvec(&roots).ok()?);
+        let label = roots[0]
+            .trim_end_matches('/')
+            .rsplit('/')
+            .next()
+            .unwrap_or("workspace");
         Some(
             root_dir()
-                .join(build()?)
+                .join(build_identity()?)
                 .join("ws")
-                .join(format!("{key:032x}.redb")),
+                .join(cache_filename(label, key)),
         )
     }
 
     /// Path to the per-library database for a canonical installation.
     #[must_use]
-    pub fn library_path(identity: u128) -> Option<PathBuf> {
+    pub fn library_path(root: &Path) -> Option<PathBuf> {
+        let identity = digest(root.as_os_str().as_encoded_bytes());
+        let label = root
+            .file_name()
+            .and_then(std::ffi::OsStr::to_str)
+            .unwrap_or("library");
         Some(
             root_dir()
-                .join(build()?)
+                .join(build_identity()?)
                 .join("lib")
-                .join(format!("{identity:032x}.redb")),
+                .join(cache_filename(label, identity)),
+        )
+    }
+
+    /// Database for a versioned family of compiled artifacts.
+    #[must_use]
+    pub fn artifact_path(namespace: &str, version: u64, source: &Path) -> Option<PathBuf> {
+        let key = digest(
+            &postcard::to_allocvec(&(namespace, version, source.as_os_str().as_encoded_bytes()))
+                .ok()?,
+        );
+        let label = source
+            .file_stem()
+            .and_then(std::ffi::OsStr::to_str)
+            .unwrap_or("source");
+        Some(
+            root_dir()
+                .join(build_identity()?)
+                .join("artifacts")
+                .join(cache_filename(&format!("{namespace}-{label}"), key)),
         )
     }
 
@@ -411,6 +476,13 @@ impl IndexCache {
     ///
     /// The database is inaccessible, corrupt, locked, or its schema cannot be built.
     pub fn open(path: &Path) -> Result<Self, CacheError> {
+        Self::open_with_producer(path, None)
+    }
+
+    fn open_with_producer(
+        path: &Path,
+        producer: Option<&serde_json::Value>,
+    ) -> Result<Self, CacheError> {
         let schema = registry()?;
         let exists = regular_file(path)?;
         if let Some(parent) = path.parent() {
@@ -427,7 +499,11 @@ impl IndexCache {
             read.open_table(META).ok().and_then(|meta| {
                 let owner = meta.get("owner").ok()??;
                 let actual = meta.get("schema").ok()??;
-                (owner.value() == OWNER && actual.value() == fingerprint).then(|| read_epoch(&meta))
+                (owner.value() == OWNER
+                    && actual.value() == fingerprint
+                    && read_format(&meta) == Some(FORMAT_VERSION)
+                    && refreshed_producer(&meta, producer).is_none())
+                .then(|| read_epoch(&meta))
             })
         };
         if let Some(epoch) = ready {
@@ -447,18 +523,41 @@ impl IndexCache {
             {
                 return Err("foreign index database".into());
             }
-            let epoch = read_epoch(&meta);
-            if meta
+            if read_format(&meta).is_some_and(|version| version > FORMAT_VERSION) {
+                return Err("index format is newer than this executable".into());
+            }
+            let mut epoch = read_epoch(&meta);
+            let reset = meta
                 .get("schema")?
                 .is_none_or(|value| value.value() != fingerprint)
-            {
+                || read_format(&meta) != Some(FORMAT_VERSION);
+            if reset {
+                if !empty {
+                    epoch = bump_epoch(&mut meta)?;
+                }
                 write.delete_table(FILES)?;
                 write.delete_table(BLOBS)?;
                 write.delete_multimap_table(NAMES)?;
                 write.delete_table(CONTEXTS)?;
+                write.delete_table(ARTIFACTS)?;
                 write.open_table(SCHEMA)?.insert("registry", schema)?;
                 meta.insert("owner", OWNER)?;
                 meta.insert("schema", fingerprint.as_slice())?;
+                let mut format = FORMAT_MAGIC.to_vec();
+                format.extend_from_slice(&FORMAT_VERSION.to_le_bytes());
+                meta.insert("format", format.as_slice())?;
+            }
+            let updated = if reset {
+                producer.cloned()
+            } else {
+                refreshed_producer(&meta, producer)
+            };
+            if let Some(producer) = updated {
+                let mut record = PRODUCER_MAGIC.to_vec();
+                record.extend_from_slice(&PRODUCER_VERSION.to_le_bytes());
+                serde_json::to_writer(&mut record, &producer)?;
+                record.extend_from_slice(&digest(&record).to_le_bytes());
+                meta.insert("producer", record.as_slice())?;
             }
             epoch
         };
@@ -477,10 +576,22 @@ impl IndexCache {
     ///
     /// Returns lock, permission, and I/O failures to the cold path.
     pub fn open_recovering(path: &Path) -> Result<(Self, Option<String>), CacheError> {
+        Self::open_recovering_with_producer(path, None)
+    }
+
+    /// Open a recoverable cache and stamp new databases with their producer.
+    ///
+    /// # Errors
+    ///
+    /// Returns lock, permission, and I/O failures to the cold path.
+    pub fn open_recovering_with_producer(
+        path: &Path,
+        producer: Option<&serde_json::Value>,
+    ) -> Result<(Self, Option<String>), CacheError> {
         let mut candidate = path.to_path_buf();
         let mut recovery = None;
         for _ in 0..8 {
-            match Self::open(&candidate) {
+            match Self::open_with_producer(&candidate, producer) {
                 Ok(db) => return Ok((db, recovery)),
                 Err(error) if recoverable_open_error(&*error) => {
                     recovery = Some(format!("{}: {error}", candidate.display()));
@@ -514,6 +625,50 @@ impl IndexCache {
     #[must_use]
     pub fn epoch(&self) -> u64 {
         self.epoch.load(std::sync::atomic::Ordering::Acquire)
+    }
+
+    /// Commit one compiled artifact while the write permission and epoch match.
+    ///
+    /// # Errors
+    ///
+    /// Returns storage errors or write contention to the idle writer.
+    pub fn try_write_artifact(
+        &self,
+        key: u128,
+        payload: &[u8],
+        allowed: impl Fn() -> bool,
+    ) -> Result<bool, CacheError> {
+        if !allowed() {
+            return Ok(false);
+        }
+        if payload.len() > MAX_BLOB {
+            return Ok(true);
+        }
+        let txn = self.db.try_begin_write()?;
+        {
+            let meta = txn.open_table(META)?;
+            if self.epoch() != read_epoch(&meta) {
+                return Ok(false);
+            }
+            let mut artifacts = txn.open_table(ARTIFACTS)?;
+            let row = artifact_row(key, payload);
+            artifacts.insert(key, row.as_slice())?;
+            if artifacts.len()? > 256 {
+                let victim = artifacts.iter()?.find_map(|row| {
+                    row.ok()
+                        .map(|(key, _)| key.value())
+                        .filter(|row| *row != key)
+                });
+                if let Some(victim) = victim {
+                    artifacts.remove(victim)?;
+                }
+            }
+        }
+        if !allowed() {
+            return Ok(false);
+        }
+        txn.commit()?;
+        Ok(true)
     }
 
     /// The current epoch on disk, including clears by other processes.
@@ -683,7 +838,12 @@ impl IndexCache {
 
 fn recovery_path(original: &Path, damaged: &Path) -> PathBuf {
     let key = digest(format!("index recovery {}", damaged.to_string_lossy()).as_bytes());
-    original.with_file_name(format!("{key:032x}.redb"))
+    let label = original
+        .file_stem()
+        .and_then(std::ffi::OsStr::to_str)
+        .and_then(|name| name.rsplit_once('-').map(|(label, _)| label))
+        .unwrap_or("index");
+    original.with_file_name(cache_filename(&format!("{label}-recovered"), key))
 }
 
 fn restore_row(
@@ -769,6 +929,12 @@ fn read_epoch(table: &impl ReadableTable<&'static str, &'static [u8]>) -> u64 {
         .map_or(0, u64::from_le_bytes)
 }
 
+fn read_format(table: &impl ReadableTable<&'static str, &'static [u8]>) -> Option<u64> {
+    let format = table.get("format").ok()??;
+    let version = format.value().strip_prefix(FORMAT_MAGIC)?.try_into().ok()?;
+    Some(u64::from_le_bytes(version))
+}
+
 fn is_digest(value: &str) -> bool {
     value.len() == 32 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
@@ -799,7 +965,7 @@ pub fn databases() -> io::Result<Vec<PathBuf>> {
         {
             continue;
         }
-        for layer in ["ws", "lib"] {
+        for layer in ["ws", "lib", "artifacts"] {
             let dir = build.path().join(layer);
             if !fs::symlink_metadata(&dir).is_ok_and(|meta| meta.is_dir()) {
                 continue;
@@ -810,14 +976,26 @@ pub fn databases() -> io::Result<Vec<PathBuf>> {
                     && name
                         .to_str()
                         .and_then(|name| name.strip_suffix(".redb"))
-                        .is_some_and(is_digest)
+                        .is_some_and(|stem| {
+                            is_digest(stem)
+                                || stem.rsplit_once('-').is_some_and(|(_, key)| is_digest(key))
+                        })
                 {
                     databases.push(entry.path());
                 }
             }
         }
     }
-    databases.sort_unstable();
+    databases.sort_by(|left, right| {
+        let is_artifact = |path: &Path| {
+            path.parent()
+                .and_then(Path::file_name)
+                .is_some_and(|name| name == "artifacts")
+        };
+        is_artifact(left)
+            .cmp(&is_artifact(right))
+            .then(left.cmp(right))
+    });
     Ok(databases)
 }
 
@@ -858,6 +1036,7 @@ fn drop_rows(db: &Database) -> Result<u64, CacheError> {
         let epoch = bump_epoch(&mut meta)?;
         delete_facts(&txn)?;
         txn.delete_table(CONTEXTS)?;
+        txn.delete_table(ARTIFACTS)?;
         epoch
     };
     txn.commit()?;
@@ -957,6 +1136,83 @@ fn decode_seed(
     schema::SeedFacts::from_chunks(layout, chunks).ok_or_else(|| "invalid chunk placement".into())
 }
 
+fn read_producer(
+    meta: &impl ReadableTable<&'static str, &'static [u8]>,
+) -> Result<Option<serde_json::Value>, CacheError> {
+    let Some(producer) = meta.get("producer")? else {
+        return Ok(None);
+    };
+    let (body, checksum) = producer
+        .value()
+        .split_last_chunk::<16>()
+        .ok_or("truncated index producer record")?;
+    let payload = body
+        .strip_prefix(&PRODUCER_MAGIC)
+        .and_then(|bytes| bytes.strip_prefix(&PRODUCER_VERSION.to_le_bytes()))
+        .ok_or("unrecognised index producer record")?;
+    if digest(body).to_le_bytes() != *checksum {
+        return Err("index producer checksum does not match".into());
+    }
+    Ok(Some(serde_json::from_slice(payload)?))
+}
+
+fn refreshed_producer(
+    meta: &impl ReadableTable<&'static str, &'static [u8]>,
+    producer: Option<&serde_json::Value>,
+) -> Option<serde_json::Value> {
+    let producer = producer?;
+    match read_producer(meta) {
+        Ok(Some(mut recorded))
+            if producer
+                .get("source")
+                .is_some_and(|source| recorded.get("source") != Some(source)) =>
+        {
+            recorded["source"] = producer["source"].clone();
+            Some(recorded)
+        }
+        Err(_) => Some(producer.clone()),
+        _ => None,
+    }
+}
+
+fn artifact_row(key: u128, payload: &[u8]) -> Vec<u8> {
+    let mut row = Vec::with_capacity(payload.len() + 16);
+    row.extend_from_slice(payload);
+    row.extend_from_slice(&artifact_checksum(key, payload).to_le_bytes());
+    row
+}
+
+fn artifact_checksum(key: u128, payload: &[u8]) -> u128 {
+    let mut hash = xxhash_rust::xxh3::Xxh3::new();
+    hash.update(&key.to_le_bytes());
+    hash.update(payload);
+    hash.digest128()
+}
+
+fn artifact_payload(key: u128, row: &[u8]) -> Option<&[u8]> {
+    let (payload, checksum) = row.split_last_chunk::<16>()?;
+    (payload.len() <= MAX_BLOB && artifact_checksum(key, payload).to_le_bytes() == *checksum)
+        .then_some(payload)
+}
+
+/// Read producer provenance without decoding the database's indexed facts.
+///
+/// # Errors
+///
+/// Returns an error for a foreign database or an invalid provenance record.
+pub fn inspect_producer(path: &Path) -> Result<serde_json::Value, CacheError> {
+    let db = owned_reader(path)?;
+    let read = db.begin_read()?;
+    let meta = read.open_table(META)?;
+    let producer = read_producer(&meta)?;
+    Ok(serde_json::json!({
+        "database": path.to_string_lossy(),
+        "formatVersion": read_format(&meta),
+        "provenanceVersion": producer.as_ref().map(|_| PRODUCER_VERSION),
+        "producer": producer,
+    }))
+}
+
 /// Inspect an owned cache using one read transaction.
 ///
 /// # Errors
@@ -967,12 +1223,34 @@ pub fn inspect(path: &Path, with_facts: bool) -> Result<serde_json::Value, Cache
     let read = db.begin_read()?;
     let meta = read.open_table(META)?;
     let stored_schema = read.open_table(SCHEMA)?;
-    let registry: serde_json::Value = serde_json::from_slice(
-        stored_schema
-            .get("registry")?
-            .ok_or("missing schema")?
-            .value(),
-    )?;
+    let registry = stored_schema.get("registry")?.ok_or("missing schema")?;
+    if with_facts {
+        read_producer(&meta)?;
+        if meta.get("format")?.is_some() && read_format(&meta) != Some(FORMAT_VERSION) {
+            return Err("unrecognised index format".into());
+        }
+        let checksum = digest(registry.value()).to_le_bytes();
+        if meta
+            .get("schema")?
+            .is_none_or(|value| value.value() != checksum)
+        {
+            return Err("index schema checksum does not match".into());
+        }
+    }
+    let registry: serde_json::Value = serde_json::from_slice(registry.value())?;
+    let mut artifacts = BTreeMap::new();
+    if let Ok(table) = read.open_table(ARTIFACTS) {
+        for entry in table.iter()? {
+            let (key, row) = entry?;
+            if with_facts && artifact_payload(key.value(), row.value()).is_none() {
+                return Err("invalid index artifact checksum".into());
+            }
+            artifacts.insert(
+                format!("{:032x}", key.value()),
+                row.value().len().saturating_sub(16),
+            );
+        }
+    }
     let mut contexts = BTreeMap::new();
     if let Ok(table) = read.open_table(CONTEXTS) {
         for item in table.iter()? {
@@ -1009,6 +1287,8 @@ pub fn inspect(path: &Path, with_facts: bool) -> Result<serde_json::Value, Cache
         "database": path.to_string_lossy(),
         "bytes": fs::metadata(path)?.len(),
         "dropEpoch": read_epoch(&meta),
+        "formatVersion": read_format(&meta),
+        "artifacts": artifacts,
         "schema": registry,
         "contexts": contexts,
         "files": rows,
@@ -1224,7 +1504,6 @@ pub fn sweep_while_idle(path: &Path, allowed: impl Fn() -> bool) {
 /// Summarise saved indexes without restoring or changing their rows.
 #[must_use]
 pub fn status() -> serde_json::Value {
-    use redb::ReadableTableMetadata as _;
     let root = root_dir();
     let paths = match databases() {
         Ok(paths) => paths,
@@ -1241,9 +1520,17 @@ pub fn status() -> serde_json::Value {
             Err(redb::TableError::TableDoesNotExist(_)) => 0,
             Err(error) => return Err(error.into()),
         };
+        let artifacts = match read.open_table(ARTIFACTS) {
+            Ok(table) => table.len()?,
+            Err(redb::TableError::TableDoesNotExist(_)) => 0,
+            Err(error) => return Err(error.into()),
+        };
         Ok(serde_json::json!({
             "database": path.to_string_lossy(),
             "files": files,
+            "artifacts": artifacts,
+            "layer": path.parent().and_then(Path::file_name).map(|name| name.to_string_lossy()),
+            "formatVersion": read_format(&meta),
             "bytes": fs::metadata(path)?.len(),
             "build": path.parent().and_then(Path::parent).and_then(Path::file_name).map(|name| name.to_string_lossy()),
             "schema": meta.get("schema")?.and_then(|row| {
@@ -1290,6 +1577,63 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn producer_provenance_survives_drop_and_detects_changes() {
+        let temp = TemporaryDirectory::new();
+        let path = temp.0.join("test.redb");
+        let producer =
+            serde_json::json!({"gitCommit": "abc", "platform": {"cpuArchitecture": "aarch64"}});
+        let (cache, _) = IndexCache::open_recovering_with_producer(&path, Some(&producer)).unwrap();
+        drop_rows(&cache.db).unwrap();
+        assert_eq!(inspect_producer(&path).unwrap()["producer"], producer);
+
+        let txn = cache.db.begin_write().unwrap();
+        {
+            let mut meta = txn.open_table(META).unwrap();
+            let mut record = meta.get("producer").unwrap().unwrap().value().to_vec();
+            record[16] ^= 1;
+            meta.insert("producer", record.as_slice()).unwrap();
+        }
+        txn.commit().unwrap();
+        assert!(IndexReader::open(&path).is_ok());
+        assert!(
+            inspect_producer(&path)
+                .unwrap_err()
+                .to_string()
+                .contains("checksum")
+        );
+        assert!(inspect(&path, true).is_err());
+    }
+
+    #[test]
+    fn artifact_keys_and_drop_epochs_are_validated() {
+        let temp = TemporaryDirectory::new();
+        let path = temp.0.join("artifacts.redb");
+        let cache = IndexCache::open(&path).unwrap();
+        assert!(cache.try_write_artifact(1, b"saved", || true).unwrap());
+        let reader = IndexReader::open(&path).unwrap();
+        assert_eq!(reader.artifact(1).as_deref(), Some(b"saved".as_slice()));
+
+        let txn = cache.db.begin_write().unwrap();
+        {
+            let mut rows = txn.open_table(ARTIFACTS).unwrap();
+            let written = rows.get(1).unwrap().unwrap().value().to_vec();
+            rows.insert(2, written.as_slice()).unwrap();
+        }
+        txn.commit().unwrap();
+        assert!(reader.artifact(2).is_none());
+        assert!(inspect(&path, true).is_err());
+        assert!(cache.try_write_artifact(2, b"repaired", || true).unwrap());
+        assert!(inspect(&path, true).is_ok());
+
+        drop_database(&path).unwrap();
+        assert!(reader.artifact(1).is_none());
+        assert!(!cache.try_write_artifact(1, b"stale", || true).unwrap());
+        let new = IndexCache::open(&path).unwrap();
+        assert!(new.try_write_artifact(1, b"current", || true).unwrap());
+        assert_eq!(reader.artifact(1).as_deref(), Some(b"current".as_slice()));
     }
 
     #[test]

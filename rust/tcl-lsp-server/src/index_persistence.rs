@@ -19,7 +19,7 @@
 use std::collections::{BTreeMap, BTreeSet, btree_map::Entry as MapEntry};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use tcl_lsp_core::workspace_index::{
     DiskIndexSeed,
@@ -28,9 +28,199 @@ use tcl_lsp_core::workspace_index::{
 
 use crate::vfs::{DirEntry, Metadata, SourceStore};
 
+mod prebuild;
 mod writer;
+pub use prebuild::build_library_indexes;
 pub(super) use writer::Fact;
 pub use writer::IndexActivity;
+
+pub(super) struct PackCache {
+    permission: Arc<std::sync::atomic::AtomicBool>,
+    rebuild: bool,
+}
+
+pub(super) struct PackCacheResult {
+    jobs: Vec<writer::Job>,
+    restored: usize,
+}
+
+pub(super) fn load_cached_packs(
+    cache: Option<PackCache>,
+    load: impl FnOnce() -> tcl_spectcl::PackSet,
+) -> (tcl_spectcl::PackSet, Option<PackCacheResult>) {
+    use tcl_spectcl::cache::{EVALUATED_FORMAT_VERSION, EVALUATED_NAMESPACE};
+    let Some(cache) = cache else {
+        return (load(), None);
+    };
+    let database_for = |path: &Path| {
+        let canonical = std::fs::canonicalize(path).ok();
+        IndexCache::artifact_path(
+            EVALUATED_NAMESPACE,
+            EVALUATED_FORMAT_VERSION,
+            canonical.as_deref().unwrap_or(path),
+        )
+    };
+    let (packs, report) =
+        tcl_spectcl::cache::with_evaluated_cache(database_for, cache.rebuild, load);
+    let jobs = report
+        .pending
+        .into_iter()
+        .map(|artifact| {
+            let target = writer::Target::new(
+                artifact.database,
+                Arc::clone(&cache.permission),
+                artifact.epoch,
+            )
+            .with_source(CacheSource::Artifact {
+                namespace: EVALUATED_NAMESPACE,
+                version: EVALUATED_FORMAT_VERSION,
+                file: artifact.source,
+                name: artifact.pack_name,
+                vocabulary: artifact.vocabulary_version,
+            });
+            let mut job = writer::Job::new(Arc::new(target));
+            let snapshot = artifact.snapshot;
+            job.artifacts.insert(
+                artifact.key,
+                writer::PendingArtifact::Deferred(Box::new(move || snapshot.encode())),
+            );
+            job
+        })
+        .collect();
+    (
+        packs,
+        Some(PackCacheResult {
+            jobs,
+            restored: report.restored,
+        }),
+    )
+}
+
+impl crate::Backend {
+    pub(super) async fn pack_cache(&self, rebuild: bool) -> Option<PackCache> {
+        let permission = self.index_write_permission().await?;
+        Some(PackCache {
+            permission,
+            rebuild,
+        })
+    }
+
+    pub(super) async fn publish_pack_cache(&self, result: Option<PackCacheResult>) {
+        let Some(PackCacheResult { jobs, restored }) = result else {
+            return;
+        };
+        let queued = jobs.len();
+        for job in jobs {
+            self.workspace_cache_refresh
+                .writer
+                .enqueue(job, &self.client);
+        }
+        self.client
+            .log_message(
+                crate::MessageType::LOG,
+                format!("index: SpecTcl restored={restored}, queued={queued}"),
+            )
+            .await;
+    }
+}
+
+fn index_producer() -> &'static serde_json::Value {
+    static PRODUCER: OnceLock<serde_json::Value> = OnceLock::new();
+    PRODUCER.get_or_init(|| {
+        let revision = tcl_version::FULL_COMMIT;
+        serde_json::json!({
+            "program": "tcl-lsp-server",
+            "version": tcl_version::VERSION,
+            "gitCommit": (!revision.is_empty()).then_some(revision),
+            "profile": tcl_version::PROFILE,
+            "target": tcl_version::TARGET,
+            "rustc": tcl_version::RUSTC_VERSION,
+            "executable": std::env::current_exe().ok().map(|path| path.display().to_string()),
+            "buildId": persistence::build_identity(),
+            "platform": {
+                "os": std::env::consts::OS,
+                "osVersion": runtime_os_version(),
+                "cpuArchitecture": std::env::consts::ARCH,
+            },
+        })
+    })
+}
+
+#[derive(Clone)]
+pub(super) enum CacheSource {
+    Workspace(Vec<String>),
+    Library(PathBuf),
+    Artifact {
+        namespace: &'static str,
+        version: u64,
+        file: PathBuf,
+        name: String,
+        vocabulary: String,
+    },
+}
+
+impl CacheSource {
+    fn producer(&self) -> serde_json::Value {
+        let mut producer = index_producer().clone();
+        producer["source"] = match self {
+            Self::Workspace(roots) => serde_json::json!({"kind": "workspace", "roots": roots}),
+            Self::Library(root) => {
+                let mut resolver = crate::PackageResolver::new();
+                resolver.scan_tree_in(&crate::vfs::NativeStore, root, 1);
+                let packages: BTreeSet<_> = resolver
+                    .registrations()
+                    .map(|info| {
+                        (
+                            &info.name,
+                            &info.version,
+                            info.pkg_index_path.to_string_lossy(),
+                        )
+                    })
+                    .collect();
+                let packages: Vec<_> = packages.into_iter().map(|(name, version, declared_by)| {
+                    serde_json::json!({"name": name, "version": version, "declaredBy": declared_by})
+                }).collect();
+                serde_json::json!({"kind": "library", "directory": root.to_string_lossy(), "packages": packages})
+            }
+            Self::Artifact {
+                namespace,
+                version,
+                file,
+                name,
+                vocabulary,
+            } => serde_json::json!({
+                "kind": "artifact", "namespace": namespace, "formatVersion": version,
+                "file": file.to_string_lossy(), "name": name, "specTclVersion": vocabulary,
+            }),
+        };
+        producer
+    }
+}
+
+fn runtime_os_version() -> Option<String> {
+    if cfg!(target_os = "linux")
+        && let Ok(release) = std::fs::read_to_string("/etc/os-release")
+        && let Some(name) = release
+            .lines()
+            .find_map(|line| line.strip_prefix("PRETTY_NAME="))
+    {
+        return Some(name.trim_matches('"').to_owned());
+    }
+    let (program, args): (&str, &[&str]) = if cfg!(target_os = "macos") {
+        ("/usr/bin/sw_vers", &["-productVersion"])
+    } else if cfg!(target_os = "windows") {
+        ("cmd.exe", &["/D", "/C", "ver"])
+    } else {
+        ("uname", &["-sr"])
+    };
+    let output = std::process::Command::new(program)
+        .args(args)
+        .output()
+        .ok()?;
+    let version = String::from_utf8_lossy(&output.stdout);
+    let version = version.trim();
+    (output.status.success() && !version.is_empty()).then(|| version.to_owned())
+}
 
 #[derive(Debug)]
 pub(super) struct RecordingStore<'a> {
@@ -185,7 +375,10 @@ async fn open_workspace(
         let reader = IndexReader::open(&path).ok();
         let epoch = reader.as_ref().and_then(|db| db.epoch().ok());
         Some(Arc::new(ScanCache {
-            target: Arc::new(writer::Target::new(path, permission, epoch)),
+            target: Arc::new(
+                writer::Target::new(path, permission, epoch)
+                    .with_source(CacheSource::Workspace(roots.clone())),
+            ),
             reader: if rebuild { None } else { reader },
             context: fingerprint(&(&inputs["packKey"], &inputs["packFingerprint"])),
             context_description: inputs.to_string(),
@@ -326,7 +519,7 @@ fn matching_disk_hash(store: &dyn SourceStore, path: &Path, text: &str) -> Optio
 }
 
 /// Identify the package directory that owns this implementation file. A
-/// module may put its version in the filename and omit both index scripts.
+/// module may put its version in its filename and omit both index scripts.
 fn library_root(store: &dyn SourceStore, file: &Path) -> Option<PathBuf> {
     let parent = file.parent()?;
     for dir in parent
@@ -344,7 +537,7 @@ fn library_root(store: &dyn SourceStore, file: &Path) -> Option<PathBuf> {
         }
     }
     file.extension()
-        .is_some_and(|ext| ext == "tm")
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("tm"))
         .then(|| parent.to_path_buf())
 }
 
@@ -376,18 +569,22 @@ fn open_library(
     root: &Path,
     permission: Arc<std::sync::atomic::AtomicBool>,
 ) -> Option<LibraryCache> {
-    let path = store
-        .canonicalize(root)
-        .unwrap_or_else(|_| root.to_path_buf());
-    let identity = persistence::digest(path.to_str()?.as_bytes());
-    let db_path = IndexCache::library_path(identity)?;
+    let db_path = library_cache_path(store, root)?;
     let reader = IndexReader::open(&db_path).ok();
     let epoch = reader.as_ref().and_then(|db| db.epoch().ok());
-    let target = writer::Target::new(db_path, permission, epoch);
+    let target = writer::Target::new(db_path, permission, epoch)
+        .with_source(CacheSource::Library(root.to_path_buf()));
     Some(LibraryCache {
         reader,
         job: writer::Job::new(Arc::new(target)),
     })
+}
+
+fn library_cache_path(store: &dyn SourceStore, root: &Path) -> Option<PathBuf> {
+    let path = store
+        .canonicalize(root)
+        .unwrap_or_else(|_| root.to_path_buf());
+    IndexCache::library_path(&path)
 }
 
 struct LibrarySource<'a> {
@@ -399,6 +596,10 @@ struct LibrarySource<'a> {
 }
 
 impl LibrarySource<'_> {
+    fn context(&self, inputs: &crate::ScanAnalysisInputs) -> u128 {
+        fingerprint(&(inputs.pack_key, self.dialect, &inputs.resource))
+    }
+
     fn analyse(
         &self,
         inputs: &crate::ScanAnalysisInputs,
@@ -420,7 +621,7 @@ impl LibrarySource<'_> {
         cache: &mut LibraryCache,
         relative: &str,
     ) -> (Arc<DiskIndexSeed>, bool) {
-        let context = fingerprint(&(inputs.pack_key, self.dialect, &inputs.resource));
+        let context = self.context(inputs);
         if let Some(seed) = cache.reader.as_ref().and_then(|db| {
             db.restore(
                 relative,
@@ -434,19 +635,29 @@ impl LibrarySource<'_> {
         }) {
             return (Arc::new(seed), true);
         }
-        let recording = RecordingStore::new(store);
-        let seed = Arc::new(self.analyse(inputs, |path| recording.read_to_string(path)));
-        cache.job.rows.insert(
-            relative.to_owned(),
-            writer::Pending::Ready(Fact {
-                seed: Arc::clone(&seed),
-                text: Arc::from(self.text),
-                source_hash: self.source_hash,
-                context,
-                probes: recording.probes(),
-            }),
-        );
+        let fact = self.fact(store, inputs, context);
+        let seed = Arc::clone(&fact.seed);
+        cache
+            .job
+            .rows
+            .insert(relative.to_owned(), writer::Pending::Ready(fact));
         (seed, false)
+    }
+
+    fn fact(
+        &self,
+        store: &dyn SourceStore,
+        inputs: &crate::ScanAnalysisInputs,
+        context: u128,
+    ) -> Fact {
+        let recording = RecordingStore::new(store);
+        Fact {
+            seed: Arc::new(self.analyse(inputs, |path| recording.read_to_string(path))),
+            text: Arc::from(self.text),
+            source_hash: self.source_hash,
+            context,
+            probes: recording.probes(),
+        }
     }
 }
 

@@ -16,7 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use std::path::Path;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+
+use anyhow::Context as _;
 
 use tcl_lsp_core::workspace_index::persistence;
 
@@ -32,6 +35,14 @@ pub fn run(drop: bool, action: Option<&IndexCommand>) -> anyhow::Result<u8> {
     } else {
         action.unwrap_or(&IndexCommand::Status)
     };
+    if let IndexCommand::Build {
+        directories,
+        server,
+        dialect,
+    } = action
+    {
+        return build(directories, server.as_deref(), dialect.as_deref());
+    }
     if matches!(action, IndexCommand::Clear) {
         let report = persistence::drop_saved_indexes()?;
         for (path, error) in &report.failures {
@@ -64,7 +75,66 @@ pub fn run(drop: bool, action: Option<&IndexCommand>) -> anyhow::Result<u8> {
     Ok(u8::from(failed))
 }
 
+fn build(
+    arguments: &[OsString],
+    server: Option<&Path>,
+    dialect: Option<&str>,
+) -> anyhow::Result<u8> {
+    let fallback;
+    let arguments = if arguments.is_empty() {
+        fallback = [std::env::var_os("TCL_LIBRARY")
+            .context("provide a library directory or Tcl path list, or set TCL_LIBRARY")?];
+        &fallback[..]
+    } else {
+        arguments
+    };
+    let mut directories = Vec::new();
+    for argument in arguments {
+        let path = Path::new(argument);
+        if path.is_dir() || argument.to_str().is_none() {
+            directories.push(path.to_path_buf());
+        } else if let Some(list) = argument.to_str() {
+            let paths = tcl_syntax::list::split_list(list).map_err(|error| {
+                anyhow::anyhow!("invalid Tcl path list {list:?}: {}", error.message())
+            })?;
+            directories.extend(paths.iter().map(|path| PathBuf::from(path.as_ref())));
+        }
+    }
+    anyhow::ensure!(
+        !directories.is_empty(),
+        "provide at least one library directory"
+    );
+    let server = server.map_or_else(default_server, Path::to_path_buf);
+    let status = std::process::Command::new(&server)
+        .arg("--build-library-index")
+        .arg(dialect.unwrap_or_default())
+        .args(directories)
+        .stdin(std::process::Stdio::null())
+        .status()
+        .with_context(|| {
+            format!(
+                "could not run {}; use --server to select the binary used by your editor",
+                server.display()
+            )
+        })?;
+    Ok(u8::from(!status.success()))
+}
+
+fn default_server() -> PathBuf {
+    let name = format!("tcl-lsp-server{}", std::env::consts::EXE_SUFFIX);
+    std::env::current_exe()
+        .ok()
+        .map(|path| path.with_file_name(&name))
+        .filter(|path| path.is_file())
+        .unwrap_or_else(|| PathBuf::from(name))
+}
+
 fn inspect_database(path: &Path, action: &IndexCommand) -> anyhow::Result<()> {
+    if matches!(action, IndexCommand::Info) {
+        let info = persistence::inspect_producer(path).map_err(anyhow::Error::from_boxed)?;
+        println!("{}", serde_json::to_string_pretty(&info)?);
+        return Ok(());
+    }
     if matches!(action, IndexCommand::Gc) {
         return persistence::compact_database(path).map_err(anyhow::Error::from_boxed);
     }
@@ -80,14 +150,30 @@ fn inspect_database(path: &Path, action: &IndexCommand) -> anyhow::Result<()> {
     let files = report["files"]
         .as_object()
         .expect("files are a JSON object");
+    let artifacts = report["artifacts"]
+        .as_object()
+        .expect("artifacts are a JSON object");
     match action {
         IndexCommand::Status | IndexCommand::Libs => {
-            println!(
-                "{}  {} files  {} bytes",
-                path.display(),
-                files.len(),
-                report["bytes"]
-            );
+            if path
+                .parent()
+                .and_then(Path::file_name)
+                .is_some_and(|name| name == "artifacts")
+            {
+                println!(
+                    "{}  {} artifacts  {} bytes",
+                    path.display(),
+                    artifacts.len(),
+                    report["bytes"]
+                );
+            } else {
+                println!(
+                    "{}  {} files  {} bytes",
+                    path.display(),
+                    files.len(),
+                    report["bytes"]
+                );
+            }
         }
         IndexCommand::Schema => println!("{}", report["schema"]),
         IndexCommand::Files => {
@@ -112,6 +198,14 @@ fn inspect_database(path: &Path, action: &IndexCommand) -> anyhow::Result<()> {
             format: _,
         } => match table.as_str() {
             "schema" => println!("{}", report["schema"]),
+            "artifacts" => {
+                for (key, bytes) in artifacts {
+                    println!(
+                        "{}",
+                        serde_json::json!({"database": path, "artifact": key, "bytes": bytes})
+                    );
+                }
+            }
             "files" | "facts" => {
                 for (key, value) in files {
                     let data = if *canonical || table == "facts" {
@@ -127,7 +221,9 @@ fn inspect_database(path: &Path, action: &IndexCommand) -> anyhow::Result<()> {
         IndexCommand::Verify
         | IndexCommand::Clear
         | IndexCommand::Gc
-        | IndexCommand::Show { .. } => {}
+        | IndexCommand::Show { .. }
+        | IndexCommand::Build { .. }
+        | IndexCommand::Info => {}
     }
     Ok(())
 }

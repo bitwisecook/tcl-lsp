@@ -68,10 +68,39 @@ Other LSP clients can invoke `tcl-lsp.dropIndexes` and
 argument list. Run `tcl index status` to inspect the cache or `tcl index --drop`
 to clear it from a terminal.
 
+Prebuild libraries with `tcl index build "/opt/tcl/lib/tcl8.6 {/opt/Tk Install/lib/tk8.6}"`.
+Pass separate directories or one quoted Tcl list. With no arguments the
+command uses `TCL_LIBRARY`. Use `--server PATH` if the language server used by
+your editor is installed elsewhere. The build prints the database path and
+whether each file was restored or rebuilt. It uses bundled and user SpecTcl
+packs and user configuration. Use `--dialect NAME` to override the default
+dialect. The editor uses a prebuilt row when its source and analysis inputs
+match and its workspace has persistence enabled.
+
+Run `tcl index info` to see the language server version, Git revision, target,
+build profile, compiler, executable identity and runtime platform recorded for
+each database. Older databases without this record report a null producer.
+The command reports the storage format version and, for compiled artifacts,
+the artifact family's format version. It identifies the workspace roots,
+library directory and declared package versions, or SpecTcl source file and
+vocabulary version.
+
+When persistence is enabled, the server also saves evaluated SpecTcl
+registrations. Use `tcl index dump --table artifacts` to list those records
+and `tcl index verify` to check their integrity. Clear Saved Indexes drops the
+workspace, library, and SpecTcl caches. Rebuild Workspace Index re-evaluates
+the current SpecTcl packs and rebuilds the workspace.
+
 ![The index status before and after clearing the saved facts](../screenshots/workspace-index-cli.png)
 
 ![Rebuild Workspace Index in the VS Code Command Palette](../screenshots/workspace-index-vscode.png)
 
 `TCL_LSP_INDEX_CACHE_DISABLE=1` disables reuse for the server process.
 `TCL_LSP_INDEX_CACHE_DIR` overrides the index directory for the server and
-the CLI. Both commands need the same value to report or clear that directory.
+the CLI. Both use the same path to build, inspect or clear indexes. The default
+is `$XDG_CACHE_HOME/tcl-lsp/index` when set. Otherwise it is
+`~/.cache/tcl-lsp/index` on Linux, `~/Library/Caches/tcl-lsp/index` on macOS, and
+`%LOCALAPPDATA%/tcl-lsp/Cache/index` on Windows. Each build has `ws/`, `lib/`,
+and `artifacts/` directories for workspace indexes, library indexes, and
+compiled artifacts. Filenames start with a workspace, library, or SpecTcl
+source name, followed by its stable identity hash.

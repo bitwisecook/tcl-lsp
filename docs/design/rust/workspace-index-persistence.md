@@ -11,6 +11,7 @@ directory. Its identity hashes the running executable with XXH3-128. The
 workspace database key hashes the sorted root URIs. A library database key
 identifies an installation by its canonical directory. Projects that use the
 same installation share its database. Relative source paths identify rows.
+Database filenames put a readable source name before the identity hash.
 
 The Rust branch stores its own schema in redb using multi-writer transactions.
 `serde-reflection` describes the stored types and provides their schema
@@ -19,6 +20,20 @@ fact blobs. File rows and fact blobs carry checksums. Source positions in a chun
 file's placement list preserves the original fact ordering. Rows that span
 several commands or have no position use a file-level chunk. The names index
 links qualified declarations to the files holding their facts.
+
+Each new database stores the server's version, Git revision, compiler, build
+target and profile, executable identity and runtime platform. This provenance
+record has a 64-bit magic value, a version and an XXH3 checksum. The schema
+fingerprint and exact executable identify compatible caches. Platform details
+are informational.
+Source metadata identifies the workspace roots, library directory and
+declared package versions, or SpecTcl file and vocabulary version.
+
+The database header carries a 64-bit magic value and an increasing integer
+format version. Bump that version when a persisted table or row encoding
+changes. Compiled artifact families also declare their own increasing integer
+format version. A family version identifies the payload schema independently
+of the redb format and participates in the database path.
 
 `tcl index --drop` clears owned facts and increments the database's drop
 epoch in a single transaction. A write built against an earlier epoch
@@ -107,11 +122,39 @@ Library lookups open existing caches read-only and queue new facts for the
 idle writer. Editing an installation updates its rows in the same database.
 Vendored files stay in the workspace layer.
 
+`tcl index build` runs the selected server executable with an explicit directory
+list. It uses the library reader's source, dialect and dependency validation and
+writes transactional batches. The command keeps facts for files outside the
+requested paths, so prebuilding a subdirectory does not erase the rest of the
+installation's saved facts.
+
+## Compiled artifacts
+
+The shared store puts each SpecTcl file in its own redb database under
+`artifacts/`.
+An artifact family owns its input fingerprint and typed payload. The shared
+store supplies build isolation, per-record checksums, transactions, bounded
+retention, inspection and drop epochs. The idle writer encodes and writes
+artifacts after the foreground quiet period. A cache miss or unreadable
+record falls back to the artifact family's ordinary build.
+
+SpecTcl stores its evaluated registrations and their original source positions.
+The key includes pack contents, the vocabulary and loader versions, the
+provenance tier, and workspace trust. Restoring a pack skips segmentation and
+evaluation, then constructs live command specs and binds hooks from the saved
+registrations. Packs with external includes or target-dependent registrations
+take the normal loader path. Package backings are resolved against current
+inputs. Editor rebuilds re-evaluate the current packs and queue the refreshed
+artifacts.
+
 ## Inspection
 
 The startup log reports hits, analyses and rejection reasons.
 `tcl-lsp.indexStatus` reports the last scan and cache database status.
 The MCP tool `index_status` reports the saved databases. `tcl index dump
 --canonical` emits decoded facts in stable file order.
+`tcl index info` reads producer provenance without decoding file rows.
+`tcl index dump --table artifacts` lists artifact keys and encoded lengths.
+`tcl index verify` validates the database header and every saved artifact.
 `TCL_LSP_INDEX_VERIFY=sample` or `all` compares restored workspace rows
 with fresh facts and queues a replacement row on a mismatch.

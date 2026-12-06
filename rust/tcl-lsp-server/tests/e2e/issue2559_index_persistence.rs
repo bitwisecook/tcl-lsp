@@ -234,6 +234,226 @@ fn package_versions_are_resolved_before_loading_a_shared_library_index() {
 }
 
 #[test]
+fn prebuilt_package_indexes_are_reused_by_the_editor() {
+    let fixture = Fixture::new();
+    let root = fixture.0.join("project");
+    let cache = fixture.0.join("cache");
+    let library = fixture.0.join("Example 1.0");
+    let source = library.join("library.tcl");
+    fs::create_dir(&library).unwrap();
+    fs::write(
+        library.join("pkgIndex.tcl"),
+        "package ifneeded Example 1.0 [list source [file join $dir library.tcl]]\n",
+    )
+    .unwrap();
+    fs::write(
+        &source,
+        "proc libhello {} {}\npackage provide Example 1.0\n",
+    )
+    .unwrap();
+    let build = || {
+        let server = std::env::var_os("NEXTEST_BIN_EXE_tcl-lsp-server")
+            .unwrap_or_else(|| env!("CARGO_BIN_EXE_tcl-lsp-server").into());
+        let output = std::process::Command::new(server)
+            .args(["--build-library-index", ""])
+            .arg(&library)
+            .env("TCL_LSP_INDEX_CACHE_DIR", &cache)
+            .env("XDG_CONFIG_HOME", fixture.0.join("config"))
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    assert!(build().contains("Restored 0, rebuilt 2"));
+    assert_prebuilt_library_metadata(&cache);
+    assert!(build().contains("Restored 2, rebuilt 0"));
+    fs::write(
+        &source,
+        "# changed\nproc libhello {} {}\npackage provide Example 1.0\n",
+    )
+    .unwrap();
+    let rebuild = build();
+    assert!(rebuild.contains("ContentChanged"));
+    assert!(rebuild.contains("Restored 1, rebuilt 1"));
+    let entry = root.join("main.tcl");
+    let text = "package require Example 1.0\nlibhello\n";
+    fs::write(&entry, text).unwrap();
+    let mut lsp = Lsp::spawn_with_env(
+        json!({
+            "workspaceScan": {"persistIndex": true},
+            "libraryPaths": [library.to_str().unwrap()],
+        }),
+        &[("TCL_LSP_INDEX_CACHE_DIR", cache.to_str().unwrap())],
+    );
+    lsp.initialize_at(&uri(&root));
+    await_workspace_scan(&lsp, 0);
+    lsp.open_ready(&uri(&entry), text);
+    let result = lsp.definition(&uri(&entry), 1, 2);
+    assert_eq!(result[0]["uri"], uri(&source));
+    assert_eq!(result[0]["range"]["start"]["line"], 1);
+    lsp.await_log(
+        &["index: library restored=1, analysed=0"],
+        scaled_timeout(Duration::from_secs(10)),
+        0,
+    );
+}
+
+fn assert_prebuilt_library_metadata(cache: &Path) {
+    let build_dir = fs::read_dir(cache).unwrap().next().unwrap().unwrap().path();
+    let database = fs::read_dir(build_dir.join("lib"))
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    let info = tcl_lsp_core::workspace_index::persistence::inspect_producer(&database).unwrap();
+    let producer = &info["producer"];
+    assert_eq!(producer["program"], "tcl-lsp-server");
+    assert_eq!(
+        producer["platform"]["cpuArchitecture"],
+        std::env::consts::ARCH
+    );
+    assert_eq!(producer["platform"]["os"], std::env::consts::OS);
+    assert_eq!(producer["target"], tcl_version::TARGET);
+    assert_eq!(producer["source"]["kind"], "library");
+    assert_eq!(producer["source"]["packages"][0]["name"], "Example");
+    assert_eq!(producer["source"]["packages"][0]["version"], "1.0");
+    assert!(
+        database
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .starts_with("Example-1.0-")
+    );
+    assert_eq!(
+        producer["buildId"],
+        database
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .file_name()
+            .unwrap()
+            .to_str()
+            .unwrap()
+    );
+}
+
+fn wait_for_spectcl_databases(cache: &Path, expected: usize) {
+    let deadline = std::time::Instant::now() + scaled_timeout(Duration::from_secs(30));
+    loop {
+        let ready = fs::read_dir(cache)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .flat_map(|build| {
+                fs::read_dir(build.path().join("artifacts"))
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+            })
+            .filter(|file| {
+                tcl_lsp_core::workspace_index::persistence::inspect(&file.path(), false).is_ok_and(
+                    |report| {
+                        report["artifacts"]
+                            .as_object()
+                            .is_some_and(|rows| !rows.is_empty())
+                    },
+                )
+            })
+            .count();
+        if ready == expected {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "saved {ready} of {expected} SpecTcl caches"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+#[test]
+fn evaluated_spectcl_snapshots_share_the_editor_cache_lifecycle() {
+    let fixture = Fixture::new();
+    let root = fixture.0.join("project");
+    let packs = root.join(tcl_spectcl::discovery::WORKSPACE_PACK_DIR);
+    fs::create_dir(&packs).unwrap();
+    let pack = packs.join("commands.tclspec");
+    fs::write(
+        &pack,
+        "speclib slowpack 2.0 {\n foreach name {one two} {command slow::$name {arity 0}}\n}\n",
+    )
+    .unwrap();
+    let saved = "index: spectcl.evaluated saved=";
+    let expected = {
+        let lsp = fixture.start(true);
+        let report = lsp.await_log(
+            &["index: SpecTcl restored=0, queued="],
+            scaled_timeout(Duration::from_secs(10)),
+            0,
+        );
+        let expected = report
+            .split_once("queued=")
+            .unwrap()
+            .1
+            .parse::<usize>()
+            .unwrap();
+        wait_for_spectcl_databases(&fixture.0.join("cache"), expected);
+        expected
+    };
+    let mut lsp = fixture.start(true);
+    let restored = lsp.await_log(
+        &["index: SpecTcl restored="],
+        scaled_timeout(Duration::from_secs(10)),
+        0,
+    );
+    assert!(
+        restored.contains(&format!("restored={expected}, queued=0")),
+        "{restored}"
+    );
+    fs::write(
+        &pack,
+        "speclib slowpack 2.0 {command slow::three {arity 0}}\n",
+    )
+    .unwrap();
+    let cursor = lsp.notification_cursor();
+    watched_change(&mut lsp, &pack, 2);
+    lsp.await_log(
+        &["index: SpecTcl restored=0, queued=1"],
+        scaled_timeout(Duration::from_secs(15)),
+        cursor,
+    );
+    lsp.await_log(
+        &[saved, "commands.tclspec"],
+        scaled_timeout(Duration::from_secs(15)),
+        cursor,
+    );
+    let clear = lsp.execute_command("tcl-lsp.dropIndexes", json!([]));
+    assert_eq!(clear, format!("Cleared {} index databases.", expected + 1));
+    let status = lsp.execute_command("tcl-lsp.indexStatus", json!([]));
+    let snapshots: Vec<_> = status["databases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|db| db["layer"] == "artifacts")
+        .collect();
+    assert_eq!(snapshots.len(), expected);
+    assert!(snapshots.iter().all(|db| db["artifacts"] == 0));
+    let cursor = lsp.notification_cursor();
+    lsp.execute_command("tcl-lsp.rebuildWorkspaceIndex", json!([]));
+    lsp.await_log(&[saved], scaled_timeout(Duration::from_secs(30)), cursor);
+    let status = lsp.execute_command("tcl-lsp.indexStatus", json!([]));
+    assert!(
+        status["databases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|db| db["artifacts"].as_u64().unwrap_or(0) > 0)
+    );
+}
+
+#[test]
 fn source_namespace_views_are_restored_under_the_calling_namespace() {
     let fixture = Fixture::new();
     let root = fixture.0.join("project");
@@ -303,7 +523,7 @@ fn editor_can_rebuild_and_drop_saved_indexes() {
         let status = lsp.execute_command("tcl-lsp.indexStatus", json!([]));
         assert_eq!(status["databases"][0]["files"], 2);
         let result = lsp.execute_command("tcl-lsp.dropIndexes", json!([]));
-        assert_eq!(result, "Cleared 1 index databases.");
+        assert!(result.as_str().unwrap().starts_with("Cleared "));
         let status = lsp.execute_command("tcl-lsp.indexStatus", json!([]));
         assert_eq!(status["databases"][0]["files"], 0);
         assert_eq!(lsp.definition(&uri(&entry), 1, 8)[0]["uri"], uri(&source));
@@ -327,7 +547,7 @@ fn editor_can_rebuild_and_drop_saved_indexes() {
     {
         let mut lsp = fixture.start(false);
         let result = lsp.execute_command("tcl-lsp.dropIndexes", json!([]));
-        assert_eq!(result, "Cleared 1 index databases.");
+        assert!(result.as_str().unwrap().starts_with("Cleared "));
         let status = lsp.execute_command("tcl-lsp.indexStatus", json!([]));
         assert_eq!(status["databases"][0]["files"], 0);
         assert!(

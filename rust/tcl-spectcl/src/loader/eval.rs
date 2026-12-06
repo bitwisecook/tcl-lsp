@@ -398,7 +398,7 @@ fn interpreted<'a, 'b>(ctx: &'a mut PackEvalCtx<'b>, fast_path: bool) -> Drive<'
 const NEEDS_INTERPRETER: &str = "\u{0}spectcl: this pack needs the interpreter";
 
 /// One captured statement inside a `command` or `subcommand` body.
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 enum Node {
     /// A plain row, replayed through the scope's statement reader.
     Row(Stmt),
@@ -406,7 +406,7 @@ enum Node {
     Sub(StagedSub),
 }
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 struct StagedSub {
     name: String,
     line: u32,
@@ -414,7 +414,7 @@ struct StagedSub {
 }
 
 /// One `command` declaration captured at pack scope.
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 struct StagedCommand {
     name: String,
     overrides: bool,
@@ -433,10 +433,8 @@ struct StagedCommand {
 /// rows the body registered are kept — the block's own
 /// reader (`environment_block` / `dialect_block`) is still the single
 /// owner of what a row means.
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 struct StagedBlock {
-    /// `environment` or `dialect`.
-    word: &'static str,
     /// The declaration's own words — the block word, the name, and any
     /// flag — with the body word left out.
     head: Vec<Word>,
@@ -447,7 +445,7 @@ struct StagedBlock {
 }
 
 /// One captured top-level statement.
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 enum PackNode {
     Row(Stmt),
     Command(StagedCommand),
@@ -665,12 +663,42 @@ impl Skeleton {
 }
 
 /// The `speclib` header as captured.
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 struct SpeclibDecl {
     name: String,
     version: String,
     line: u32,
     had_body: bool,
+}
+
+/// Owned registration data with no interpreter or function pointers.
+#[cfg(not(target_family = "wasm"))]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+pub struct EvaluatedSnapshot {
+    speclib: Option<SpeclibDecl>,
+    pack_nodes: Vec<PackNode>,
+    refused_braced_name: bool,
+    eval_notices: Vec<Notice>,
+}
+
+#[cfg(not(target_family = "wasm"))]
+impl EvaluatedSnapshot {
+    pub(crate) fn load(self, root: u64, options: &EvalOptions) -> Pack {
+        let state = State {
+            speclib: self.speclib,
+            pack_nodes: self.pack_nodes,
+            refused_braced_name: self.refused_braced_name,
+            eval_notices: self.eval_notices,
+            ..State::default()
+        };
+        with_content_hash(replay(&state, options), root)
+    }
+
+    /// Encode the evaluated registrations for the background cache writer.
+    #[must_use]
+    pub fn encode(&self) -> Option<Vec<u8>> {
+        postcard::to_allocvec(self).ok()
+    }
 }
 
 /// Everything the evaluation stages before replay.
@@ -1143,7 +1171,6 @@ fn block_handler(word: &'static str, state: &Rc<RefCell<State>>, fast_path: bool
                 .borrow_mut()
                 .pack_nodes
                 .push(PackNode::Block(StagedBlock {
-                    word,
                     head,
                     line,
                     body: None,
@@ -1165,7 +1192,7 @@ fn block_handler(word: &'static str, state: &Rc<RefCell<State>>, fast_path: bool
                 },
             }
         };
-        stage_block(interpreted(ctx, fast_path), &state, word, head, line, &body)?;
+        stage_block(interpreted(ctx, fast_path), &state, head, line, &body)?;
         Ok(None)
     })
 }
@@ -1221,7 +1248,6 @@ fn block_head(
 fn stage_block(
     drive: Drive<'_, '_>,
     state: &Rc<RefCell<State>>,
-    word: &'static str,
     head: Vec<Word>,
     line: u32,
     body: &BodyText,
@@ -1242,7 +1268,6 @@ fn stage_block(
         .borrow_mut()
         .pack_nodes
         .push(PackNode::Block(StagedBlock {
-            word,
             head,
             line,
             body: Some(nodes),
@@ -1523,12 +1548,7 @@ fn drive_static(
                 let words: Vec<&str> = stmt.words.iter().skip(1).map(|w| w.text.as_str()).collect();
                 stage_include(drive.reborrow(), state, &words, stmt.line)?;
             }
-            head @ ("environment" | "dialect") if at_pack => {
-                let word = if head == "environment" {
-                    "environment"
-                } else {
-                    "dialect"
-                };
+            "environment" | "dialect" if at_pack => {
                 // The body is the first braced word past the name, which is
                 // index 2 for a declaration and 3 for `-extend`.
                 let body_at = stmt
@@ -1550,7 +1570,6 @@ fn drive_static(
                         .borrow_mut()
                         .pack_nodes
                         .push(PackNode::Block(StagedBlock {
-                            word,
                             head: head_words,
                             line: stmt.line,
                             body: None,
@@ -1563,7 +1582,7 @@ fn drive_static(
                     base: body.line,
                     verbatim: true,
                 };
-                stage_block(drive.reborrow(), state, word, head_words, stmt.line, &block)?;
+                stage_block(drive.reborrow(), state, head_words, stmt.line, &block)?;
             }
             _ => state.borrow_mut().push_node(Node::Row(stmt.clone())),
         }
@@ -1651,6 +1670,32 @@ pub fn evaluate_pack_in(
     options: &EvalOptions,
     include: Option<Rc<super::IncludeContext>>,
 ) -> Pack {
+    evaluate_pack_capturing(source, options, include, |_| {})
+}
+
+#[cfg(not(target_family = "wasm"))]
+pub(crate) fn evaluate_for_cache(
+    source: &str,
+    options: &EvalOptions,
+) -> (Pack, Option<EvaluatedSnapshot>) {
+    let mut snapshot = None;
+    let pack = evaluate_pack_capturing(source, options, None, |state| {
+        snapshot = Some(EvaluatedSnapshot {
+            speclib: state.speclib,
+            pack_nodes: state.pack_nodes,
+            refused_braced_name: state.refused_braced_name,
+            eval_notices: state.eval_notices,
+        });
+    });
+    (pack, snapshot)
+}
+
+fn evaluate_pack_capturing(
+    source: &str,
+    options: &EvalOptions,
+    include: Option<Rc<super::IncludeContext>>,
+    capture: impl FnOnce(State),
+) -> Pack {
     // The file's own content hash, taken before the prologue is stripped:
     // the value its snapshot key interns (`eval_snapshot_key`).
     let root = content_hash(source);
@@ -1668,8 +1713,7 @@ pub fn evaluate_pack_in(
     if options.static_fast_path
         && let Some(state) = drive_file_statically(source, include.clone())
     {
-        let hash = pack_content_hash(root, &state.included);
-        return with_content_hash(replay(state, options), hash);
+        return finish_evaluation(state, root, options, capture);
     }
 
     let state = new_state(source, include);
@@ -1696,12 +1740,27 @@ pub fn evaluate_pack_in(
     let state = Rc::try_unwrap(state).map_or_default(RefCell::into_inner);
 
     match outcome {
-        Ok(()) => {
-            let hash = pack_content_hash(root, &state.included);
-            with_content_hash(replay(state, options), hash)
-        }
+        Ok(()) => finish_evaluation(state, root, options, capture),
         Err(failure) => failed_pack(&state, &failure),
     }
+}
+
+fn finish_evaluation(
+    state: State,
+    root: u64,
+    options: &EvalOptions,
+    capture: impl FnOnce(State),
+) -> Pack {
+    let hash = pack_content_hash(root, &state.included);
+    let pack = with_content_hash(replay(&state, options), hash);
+    if pack.load_error.is_none()
+        && !state.target_dependent
+        && state.include.is_none()
+        && state.newer_word_sites.is_empty()
+    {
+        capture(state);
+    }
+    pack
 }
 
 /// xxh3 of a pack source's bytes — the one hashing rule the snapshot key,
@@ -1981,7 +2040,7 @@ fn provenance_violation_in(
 
 /// Turn a completed evaluation's staging into a [`Pack`] through the
 /// vocabulary's row readers.
-fn replay(state: State, options: &EvalOptions) -> Pack {
+fn replay(state: &State, options: &EvalOptions) -> Pack {
     let mut log = Log {
         context: "pack".to_owned(),
         ..Log::default()
@@ -1991,12 +2050,12 @@ fn replay(state: State, options: &EvalOptions) -> Pack {
 
     let Some(speclib) = &state.speclib else {
         if state.refused_braced_name {
-            pack.notices.extend(state.eval_notices);
+            pack.notices.extend_from_slice(&state.eval_notices);
             return pack;
         }
         log.say(1, "no `speclib` declaration; nothing loaded");
         pack.notices = log.notices;
-        pack.notices.extend(state.eval_notices);
+        pack.notices.extend_from_slice(&state.eval_notices);
         return pack;
     };
 
@@ -2014,7 +2073,7 @@ fn replay(state: State, options: &EvalOptions) -> Pack {
     if !speclib.had_body && state.pack_nodes.is_empty() {
         log.say(speclib.line, "`speclib` has no body block");
         pack.notices = log.notices;
-        pack.notices.extend(state.eval_notices);
+        pack.notices.extend_from_slice(&state.eval_notices);
         return pack;
     }
 
@@ -2105,7 +2164,7 @@ fn replay(state: State, options: &EvalOptions) -> Pack {
     super::finish_pack_cores(&mut pack, &mut log);
     finish_newer_words(&pack, &mut log);
     pack.notices = log.notices;
-    pack.notices.extend(state.eval_notices);
+    pack.notices.extend_from_slice(&state.eval_notices);
     pack
 }
 
@@ -2121,7 +2180,7 @@ fn apply_block(pack: &mut Pack, staged: &StagedBlock, log: &mut Log) {
         line: staged.line,
     };
     let rows = staged.body.as_deref().map(row_stmts);
-    if staged.word == "environment" {
+    if head.word_text(0) == "environment" {
         super::read_environment_rows(pack, &head, rows.as_deref(), log);
     } else {
         super::read_dialect_rows(pack, &head, rows.as_deref(), log);

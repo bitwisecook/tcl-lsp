@@ -46,6 +46,15 @@ pub const COMMIT: &str = env!("TCL_LSP_RESOLVED_COMMIT");
 /// so a report can tell a shipping build from a development or CI one.
 pub const PROFILE: &str = env!("TCL_LSP_RESOLVED_PROFILE");
 
+/// The full Git revision when available, otherwise the supplied build hash.
+pub const FULL_COMMIT: &str = env!("TCL_LSP_FULL_COMMIT");
+
+/// The Rust target triple selected at build time.
+pub const TARGET: &str = env!("TCL_LSP_BUILD_TARGET");
+
+/// The compiler version reported during the build.
+pub const RUSTC_VERSION: &str = env!("TCL_LSP_BUILD_RUSTC");
+
 // Compile the build-script support into this crate only for its regression
 // tests. `build.rs` includes the same source directly, keeping the resolver's
 // tested implementation and the one Cargo executes identical.
