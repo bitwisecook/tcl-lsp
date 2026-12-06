@@ -1,0 +1,1207 @@
+# Tcl LSP issue investigation
+
+Issue-by-issue validation against `work` at [`5c34aa4`](https://github.com/bitwisecook/tcl-lsp/tree/5c34aa4132cd5dbf9c455c761758678f76ac9d95) and the [working plan](../plan.md).
+
+**1,190 of 1,190** investigations complete. `[complete]` means the investigation has a recorded disposition. Product verification remains part of the issue’s acceptance criteria.
+
+[Acceptance decisions](acceptance-decisions.tsv) · [Change log](change-log.md) · [Earlier findings](review.md) · [Per-issue evidence CSV](evidence.csv)
+
+| Investigation status | Count |
+| --- | ---: |
+| `[]` | 0 |
+| `[started]` | 0 |
+| `[changing designs]` | 0 |
+| `[complete]` | 1,190 |
+
+## Issues
+
+- [complete] [#1](https://github.com/bitwisecook/tcl-lsp/issues/1) False positives in warnings when parsing command substitution within brackets · closed on GitHub
+- [complete] [#22](https://github.com/bitwisecook/tcl-lsp/issues/22) Rule O109 Setting Ignored · closed on GitHub · [item 626](../plan.md#L1368)
+- [complete] [#23](https://github.com/bitwisecook/tcl-lsp/issues/23) Rule W210 Flagging Incorrectly · closed on GitHub
+- [complete] [#28](https://github.com/bitwisecook/tcl-lsp/issues/28) Bug?: Autocomplete on dashed options adds an extra dash (e.g. --text instead of -text) · closed on GitHub
+- [complete] [#31](https://github.com/bitwisecook/tcl-lsp/issues/31) proc docstring is flawed · closed on GitHub
+- [complete] [#32](https://github.com/bitwisecook/tcl-lsp/issues/32) Superflous type hints are inserted · closed on GitHub
+- [complete] [#34](https://github.com/bitwisecook/tcl-lsp/issues/34) Syntax highlighting in TCL does not work in VS.Code · closed on GitHub
+- [complete] [#38](https://github.com/bitwisecook/tcl-lsp/issues/38) "string index out of range" error in VS Code · closed on GitHub
+- [complete] [#40](https://github.com/bitwisecook/tcl-lsp/issues/40) Static analysis scope · closed on GitHub
+- [complete] [#42](https://github.com/bitwisecook/tcl-lsp/issues/42) Adding aliases to known list of symbols · closed on GitHub
+- [complete] [#55](https://github.com/bitwisecook/tcl-lsp/issues/55) v1.2.4: `Tcl Lsp: Dialect` setting does not take effect on status bar in VS Code. · closed on GitHub
+- [complete] [#57](https://github.com/bitwisecook/tcl-lsp/issues/57) Wrong E204 error · closed on GitHub
+- [complete] [#58](https://github.com/bitwisecook/tcl-lsp/issues/58) TclOO syntax is not highlighted · closed on GitHub
+- [complete] [#59](https://github.com/bitwisecook/tcl-lsp/issues/59) W201 false suggestion · closed on GitHub
+- [complete] [#60](https://github.com/bitwisecook/tcl-lsp/issues/60) Unused variable error · closed on GitHub
+- [complete] [#61](https://github.com/bitwisecook/tcl-lsp/issues/61) Commands of tcltest package are not highlighted · closed on GitHub
+- [complete] [#62](https://github.com/bitwisecook/tcl-lsp/issues/62) W210 false triggering · closed on GitHub
+- [complete] [#82](https://github.com/bitwisecook/tcl-lsp/issues/82) Using F2 rename in VsCode removes the $ symbol · closed on GitHub
+- [complete] [#84](https://github.com/bitwisecook/tcl-lsp/issues/84) Too many arguments for 'puts' command · closed on GitHub
+- [complete] [#87](https://github.com/bitwisecook/tcl-lsp/issues/87) W210 false triggering in dict context · closed on GitHub
+- [complete] [#95](https://github.com/bitwisecook/tcl-lsp/issues/95) Trailing whitespace · closed on GitHub
+- [complete] [#104](https://github.com/bitwisecook/tcl-lsp/issues/104) The Enable diagnostics (Errors and warnings) setting is not preserved · closed on GitHub
+- [complete] [#105](https://github.com/bitwisecook/tcl-lsp/issues/105) lsearch command · closed on GitHub
+- [complete] [#109](https://github.com/bitwisecook/tcl-lsp/issues/109) package command · closed on GitHub
+- [complete] [#110](https://github.com/bitwisecook/tcl-lsp/issues/110) Commands associated with lists + list command · closed on GitHub
+- [complete] [#111](https://github.com/bitwisecook/tcl-lsp/issues/111) lappend command · closed on GitHub
+- [complete] [#112](https://github.com/bitwisecook/tcl-lsp/issues/112) switch command · closed on GitHub
+- [complete] [#129](https://github.com/bitwisecook/tcl-lsp/issues/129) expansion {*} command : too few arguments tcl-lsp(E002) · closed on GitHub
+- [complete] [#130](https://github.com/bitwisecook/tcl-lsp/issues/130) Unmatched '}' — missing opening '{'? generates an error. · closed on GitHub
+- [complete] [#133](https://github.com/bitwisecook/tcl-lsp/issues/133) Formatting VSCode settings are ignored when Formatting Feature is enabled · closed on GitHub
+- [complete] [#137](https://github.com/bitwisecook/tcl-lsp/issues/137) bugs ${variable} and {*}$variable · closed on GitHub
+- [complete] [#147](https://github.com/bitwisecook/tcl-lsp/issues/147) Has a Tcl/C hybrid been evaluated as an alternative to Python (pygls)? · closed on GitHub
+- [complete] [#161](https://github.com/bitwisecook/tcl-lsp/issues/161) Python optimiser produces incorrect output for `&&` / `||` identity rewrites · closed on GitHub
+- [complete] [#162](https://github.com/bitwisecook/tcl-lsp/issues/162) Optimiser constant-folder loses sign of `-0.0` in floating-point arithmetic · closed on GitHub
+- [complete] [#165](https://github.com/bitwisecook/tcl-lsp/issues/165) VM `div`: incorrect sign for `x / -0.0` and domain error for `0.0 / 0.0` · closed on GitHub
+- [complete] [#182](https://github.com/bitwisecook/tcl-lsp/issues/182) 1.7.0 is finally fast enough but code foilding is all messed up in VS.Code · closed on GitHub
+- [complete] [#189](https://github.com/bitwisecook/tcl-lsp/issues/189) lower: namespace_imports/exports recorded from dead code can globalise calls incorrectly · closed on GitHub
+- [complete] [#211](https://github.com/bitwisecook/tcl-lsp/issues/211) Feature Request: Support ignoring specific Errors and Warnings inline, top-of-file, and via config file · closed on GitHub
+- [complete] [#230](https://github.com/bitwisecook/tcl-lsp/issues/230) Feature Request; Support settings.json at the folder level · closed on GitHub
+- [complete] [#233](https://github.com/bitwisecook/tcl-lsp/issues/233) False triggering of W002 · closed on GitHub
+- [complete] [#234](https://github.com/bitwisecook/tcl-lsp/issues/234) Issue with recursive functions and W214 · closed on GitHub
+- [complete] [#235](https://github.com/bitwisecook/tcl-lsp/issues/235) False triggering of W306 and W304 · closed on GitHub
+- [complete] [#236](https://github.com/bitwisecook/tcl-lsp/issues/236) False triggering of W214 · closed on GitHub
+- [complete] [#239](https://github.com/bitwisecook/tcl-lsp/issues/239) False W214 triggering in case of usage \[trace add variable\] · closed on GitHub
+- [complete] [#246](https://github.com/bitwisecook/tcl-lsp/issues/246) Canonicalise command and variable names everywhere they're inspected · closed on GitHub
+- [complete] [#249](https://github.com/bitwisecook/tcl-lsp/issues/249) ssa: migrate `trace add variable` hardcoded check to registry · closed on GitHub
+- [complete] [#250](https://github.com/bitwisecook/tcl-lsp/issues/250) registry: mark OO and snit method bodies as `BodyKind.STRUCTURAL` · closed on GitHub
+- [complete] [#251](https://github.com/bitwisecook/tcl-lsp/issues/251) IR: capture `trace add execution` events and propagate to side-effect classification · closed on GitHub
+- [complete] [#252](https://github.com/bitwisecook/tcl-lsp/issues/252) registry: `arg_role_resolver` shape — single role per index vs `set[ArgRole]` · closed on GitHub
+- [complete] [#259](https://github.com/bitwisecook/tcl-lsp/issues/259) fuzz/wasm: WASM accepts `if {} else {} elseif {}` instead of erroring · closed on GitHub
+- [complete] [#260](https://github.com/bitwisecook/tcl-lsp/issues/260) fuzz/wasm: WASM accepts negative shift count instead of erroring · closed on GitHub
+- [complete] [#261](https://github.com/bitwisecook/tcl-lsp/issues/261) fuzz/wasm: WASM accepts floating-point operands in bitwise / shift ops · closed on GitHub
+- [complete] [#262](https://github.com/bitwisecook/tcl-lsp/issues/262) fuzz/wasm: WASM accepts floating-point string where an integer is required (incr / shift count / index) · closed on GitHub
+- [complete] [#263](https://github.com/bitwisecook/tcl-lsp/issues/263) fuzz/wasm: WASM does not error on read of an unset variable (`can't read "X": no such variable`) · closed on GitHub
+- [complete] [#264](https://github.com/bitwisecook/tcl-lsp/issues/264) fuzz/wasm: meta — 28 `wasm-timeout` findings, likely downstream of the four "WASM is too permissive" issues · closed on GitHub
+- [complete] [#265](https://github.com/bitwisecook/tcl-lsp/issues/265) fuzz/wasm: stub-filter misses commands inside braced bodies (lexer doesn't recurse) · closed on GitHub
+- [complete] [#266](https://github.com/bitwisecook/tcl-lsp/issues/266) WASM runtime tests: catch-context + interp-state fixture · closed on GitHub
+- [complete] [#267](https://github.com/bitwisecook/tcl-lsp/issues/267) WASM runtime tests: tcl_format, tcl_regex, tcl_subst (wave 4) · closed on GitHub
+- [complete] [#268](https://github.com/bitwisecook/tcl-lsp/issues/268) WASM runtime tests: cmds/{eval,proc,namespace,oo} + interp/* (wave 5) · closed on GitHub
+- [complete] [#270](https://github.com/bitwisecook/tcl-lsp/issues/270) WASM runtime: implement the `chan` ensemble (chanio.test blocker) · closed on GitHub
+- [complete] [#271](https://github.com/bitwisecook/tcl-lsp/issues/271) WASM runtime: support `fconfigure` query forms (read current options) · closed on GitHub
+- [complete] [#272](https://github.com/bitwisecook/tcl-lsp/issues/272) WASM runtime: align channel-command error message wording with upstream Tcl · closed on GitHub
+- [complete] [#273](https://github.com/bitwisecook/tcl-lsp/issues/273) WASM runtime: residual `can't set: variable isn't array` trap inside upstream io.test / ioCmd.test bodies · closed on GitHub
+- [complete] [#274](https://github.com/bitwisecook/tcl-lsp/issues/274) WASM runtime: real encoding subsystem (utf-16 / iso8859-1 / shiftjis) for channel I/O · closed on GitHub
+- [complete] [#275](https://github.com/bitwisecook/tcl-lsp/issues/275) WASM runtime: write-side translation edge cases (CR/LF buffer boundary, line buffering) · closed on GitHub
+- [complete] [#276](https://github.com/bitwisecook/tcl-lsp/issues/276) WASM runtime: tracking — upstream Tcl 9 I/O tcltest suite parity · closed on GitHub
+- [complete] [#280](https://github.com/bitwisecook/tcl-lsp/issues/280) tcltest 2.5 bootstrap fails on WASM runtime — blocks upstream tcltest sweeps · closed on GitHub
+- [complete] [#281](https://github.com/bitwisecook/tcl-lsp/issues/281) clock: remaining tcltest gaps — scan -format, clock-5 free-form, mathop ensemble · closed on GitHub · [item 312](../plan.md#L1611), [item 420](../plan.md#L1757)
+- [complete] [#282](https://github.com/bitwisecook/tcl-lsp/issues/282) WASM event loop Stage 2.5: multi-yield rewind under asyncify · closed on GitHub
+- [complete] [#301](https://github.com/bitwisecook/tcl-lsp/issues/301) Integration with emacs, performance · closed on GitHub
+- [complete] [#302](https://github.com/bitwisecook/tcl-lsp/issues/302) WASM runtime: catch + bracket substitution propagates error past the catch · closed on GitHub
+- [complete] [#303](https://github.com/bitwisecook/tcl-lsp/issues/303) WASM runtime: io.test trips u32→i32 panic in obj_new_string when heap exceeds 2 GiB · closed on GitHub
+- [complete] [#306](https://github.com/bitwisecook/tcl-lsp/issues/306) noqa suppression does not work in every case · closed on GitHub
+- [complete] [#307](https://github.com/bitwisecook/tcl-lsp/issues/307) Another issue with W214 · closed on GitHub
+- [complete] [#308](https://github.com/bitwisecook/tcl-lsp/issues/308) E002 false warning · closed on GitHub
+- [complete] [#310](https://github.com/bitwisecook/tcl-lsp/issues/310) Feature request - file scope suppressing · closed on GitHub
+- [complete] [#311](https://github.com/bitwisecook/tcl-lsp/issues/311) WASM runtime: hash_table.try_insert_header trips memcpy null-cast panic on alloc OOM · closed on GitHub
+- [complete] [#317](https://github.com/bitwisecook/tcl-lsp/issues/317) WASM runtime: io.test still OOMs in BrkAllocator after #303 leak haul — final leak source unidentified · closed on GitHub
+- [complete] [#327](https://github.com/bitwisecook/tcl-lsp/issues/327) tcltest: 8 Tcl 9 .test files still failing the in-tree gate · closed on GitHub
+- [complete] [#333](https://github.com/bitwisecook/tcl-lsp/issues/333) Issue with syntax highlighting in emacs · closed on GitHub
+- [complete] [#357](https://github.com/bitwisecook/tcl-lsp/issues/357) Incorrect variable suggestion handling in VSCode · closed on GitHub
+- [complete] [#407](https://github.com/bitwisecook/tcl-lsp/issues/407) Bug: new feature, "Support settings.json at the folder level" is incomplete · closed on GitHub
+- [complete] [#409](https://github.com/bitwisecook/tcl-lsp/issues/409) Proc call within if statement isn't recognized · closed on GitHub
+- [complete] [#424](https://github.com/bitwisecook/tcl-lsp/issues/424) Set dialect in config.ini · closed on GitHub
+- [complete] [#429](https://github.com/bitwisecook/tcl-lsp/issues/429) foreachLine is missing · closed on GitHub
+- [complete] [#455](https://github.com/bitwisecook/tcl-lsp/issues/455) regsub command · closed on GitHub
+- [complete] [#471](https://github.com/bitwisecook/tcl-lsp/issues/471) W214 warning with `switch` · closed on GitHub
+- [complete] [#477](https://github.com/bitwisecook/tcl-lsp/issues/477) Lossless token/syntax tree with incremental reparse (tree-sitter-style) to eliminate redundant re-lexing · closed on GitHub
+- [complete] [#481](https://github.com/bitwisecook/tcl-lsp/issues/481) Incremental analysis serves stale positions when code shifts (pre-existing) · closed on GitHub
+- [complete] [#493](https://github.com/bitwisecook/tcl-lsp/issues/493) Folding on line breaks · closed on GitHub
+- [complete] [#500](https://github.com/bitwisecook/tcl-lsp/issues/500) `Variable '<var_name>' is read before it is set` is raised on `[info exists <var_name>]` lines · closed on GitHub
+- [complete] [#526](https://github.com/bitwisecook/tcl-lsp/issues/526) after command argument · closed on GitHub
+- [complete] [#527](https://github.com/bitwisecook/tcl-lsp/issues/527) Unmatched '}' — missing opening '{'? · closed on GitHub
+- [complete] [#579](https://github.com/bitwisecook/tcl-lsp/issues/579) syntax highlighting : numbers in braces · closed on GitHub
+- [complete] [#581](https://github.com/bitwisecook/tcl-lsp/issues/581) Invalid file built-in error · closed on GitHub
+- [complete] [#637](https://github.com/bitwisecook/tcl-lsp/issues/637) Issue with syntax highlighting on VSCode related to shadowing build-ins · closed on GitHub
+- [complete] [#642](https://github.com/bitwisecook/tcl-lsp/issues/642) Performance : Single worker saturates CPU while pool stays idle. · closed on GitHub
+- [complete] [#657](https://github.com/bitwisecook/tcl-lsp/issues/657) Bug: necessary dependencies not present for python 3.10+ · closed on GitHub
+- [complete] [#682](https://github.com/bitwisecook/tcl-lsp/issues/682) Update all dependencies (consolidate Dependabot PRs #674–#677) · closed on GitHub
+- [complete] [#703](https://github.com/bitwisecook/tcl-lsp/issues/703) Wrong handling of try handler bodies · closed on GitHub
+- [complete] [#720](https://github.com/bitwisecook/tcl-lsp/issues/720) preview version: after command · closed on GitHub
+- [complete] [#721](https://github.com/bitwisecook/tcl-lsp/issues/721) preview version : The informational message is displayed twice · closed on GitHub
+- [complete] [#722](https://github.com/bitwisecook/tcl-lsp/issues/722) preview version : The system does not detect when a package Tk is loaded inside another package. · closed on GitHub
+- [complete] [#723](https://github.com/bitwisecook/tcl-lsp/issues/723) preview version : The system does not detect when a package Tk is loaded inside another package. · closed on GitHub
+- [complete] [#724](https://github.com/bitwisecook/tcl-lsp/issues/724) preview version : Reference is not active. · closed on GitHub
+- [complete] [#725](https://github.com/bitwisecook/tcl-lsp/issues/725) preview version : False positive: $::var flagged as "read before set" for globals defined in other files · closed on GitHub
+- [complete] [#726](https://github.com/bitwisecook/tcl-lsp/issues/726) preview version : Redundant nested \[expr\] — already in expression context · closed on GitHub
+- [complete] [#727](https://github.com/bitwisecook/tcl-lsp/issues/727) preview version : Selecting an argument in a method or constructor selects the entire body. · closed on GitHub
+- [complete] [#743](https://github.com/bitwisecook/tcl-lsp/issues/743) W215 - unreachable vaiable name · closed on GitHub
+- [complete] [#747](https://github.com/bitwisecook/tcl-lsp/issues/747) Issue with TclOO highlightning, oo::configurable · closed on GitHub
+- [complete] [#748](https://github.com/bitwisecook/tcl-lsp/issues/748) Feature request: highlightning of options for words starting with - · closed on GitHub
+- [complete] [#749](https://github.com/bitwisecook/tcl-lsp/issues/749) Highlightning in strings for unknown commands · closed on GitHub
+- [complete] [#751](https://github.com/bitwisecook/tcl-lsp/issues/751) Resolve Dependabot alerts and update all dependencies across the codebase · closed on GitHub
+- [complete] [#756](https://github.com/bitwisecook/tcl-lsp/issues/756) W210 variable read before it is set · closed on GitHub
+- [complete] [#757](https://github.com/bitwisecook/tcl-lsp/issues/757) Continuation alter the highlightning · closed on GitHub
+- [complete] [#758](https://github.com/bitwisecook/tcl-lsp/issues/758) Issue with highlightning of switch blocks · closed on GitHub
+- [complete] [#759](https://github.com/bitwisecook/tcl-lsp/issues/759) Comment with continuation · closed on GitHub
+- [complete] [#760](https://github.com/bitwisecook/tcl-lsp/issues/760) Feature request - adding tcllib aware highlightning · closed on GitHub
+- [complete] [#774](https://github.com/bitwisecook/tcl-lsp/issues/774) `variable` command inside TclOO class definition body · closed on GitHub
+- [complete] [#775](https://github.com/bitwisecook/tcl-lsp/issues/775) `source` command argument highlightning · closed on GitHub
+- [complete] [#776](https://github.com/bitwisecook/tcl-lsp/issues/776) tcltest package highlightning · closed on GitHub
+- [complete] [#777](https://github.com/bitwisecook/tcl-lsp/issues/777) Static detection of custom object names · closed on GitHub
+- [complete] [#785](https://github.com/bitwisecook/tcl-lsp/issues/785) `bind` command argument is not highlighted · closed on GitHub
+- [complete] [#790](https://github.com/bitwisecook/tcl-lsp/issues/790) Feature request - add `test` command entries to list of definitions · closed on GitHub
+- [complete] [#797](https://github.com/bitwisecook/tcl-lsp/issues/797) Command highlightning in case of command name is non-static · closed on GitHub
+- [complete] [#798](https://github.com/bitwisecook/tcl-lsp/issues/798) `info object subcommand` highlightning · closed on GitHub
+- [complete] [#804](https://github.com/bitwisecook/tcl-lsp/issues/804) Support of projects with complex sourcing · closed on GitHub
+- [complete] [#805](https://github.com/bitwisecook/tcl-lsp/issues/805) Dialect selection doesn't work · closed on GitHub
+- [complete] [#806](https://github.com/bitwisecook/tcl-lsp/issues/806) report::defstyle wrong argument description · closed on GitHub
+- [complete] [#811](https://github.com/bitwisecook/tcl-lsp/issues/811) ::html::bodyTag false positive · closed on GitHub
+- [complete] [#812](https://github.com/bitwisecook/tcl-lsp/issues/812) info cmdtype command · closed on GitHub
+- [complete] [#813](https://github.com/bitwisecook/tcl-lsp/issues/813) Arrays variable is not recognized as a variable · closed on GitHub
+- [complete] [#826](https://github.com/bitwisecook/tcl-lsp/issues/826) Zed extension 2.1.4 issue · closed on GitHub
+- [complete] [#829](https://github.com/bitwisecook/tcl-lsp/issues/829) Prioritize semantic token processing · closed on GitHub
+- [complete] [#831](https://github.com/bitwisecook/tcl-lsp/issues/831) auto_path recognizing · closed on GitHub
+- [complete] [#832](https://github.com/bitwisecook/tcl-lsp/issues/832) Command defined in library path is not recognized · closed on GitHub
+- [complete] [#833](https://github.com/bitwisecook/tcl-lsp/issues/833) Nesting inside `dict for` and W220 · closed on GitHub
+- [complete] [#837](https://github.com/bitwisecook/tcl-lsp/issues/837) `uplevel` body is not highlighted · closed on GitHub
+- [complete] [#843](https://github.com/bitwisecook/tcl-lsp/issues/843) Apply #829's "parallelise + deliver value progressively" pattern more broadly · closed on GitHub
+- [complete] [#844](https://github.com/bitwisecook/tcl-lsp/issues/844) Progressive, parallelised LSP pipeline: deliver easy diagnostics before deep ones (follow-up to #841 / #829) · closed on GitHub
+- [complete] [#861](https://github.com/bitwisecook/tcl-lsp/issues/861) f5-cli SSH fetch transport: no host key verification + non-unique fetch artefact names · closed on GitHub
+- [complete] [#862](https://github.com/bitwisecook/tcl-lsp/issues/862) preview version : Some Tcl commands are not highlighted · closed on GitHub
+- [complete] [#864](https://github.com/bitwisecook/tcl-lsp/issues/864) preview version : The references for the methods cannot be found · closed on GitHub
+- [complete] [#865](https://github.com/bitwisecook/tcl-lsp/issues/865) preview version : File Explorer doesn't seem to retain files with issues · closed on GitHub
+- [complete] [#867](https://github.com/bitwisecook/tcl-lsp/issues/867) preview version : The 'lassign' command appears to interpret always the result of each argument as a list · closed on GitHub
+- [complete] [#898](https://github.com/bitwisecook/tcl-lsp/issues/898) Semantic tokens: correctness audit and target state (1.11.4 ↔ 2.1.6 differential) · closed on GitHub
+- [complete] [#902](https://github.com/bitwisecook/tcl-lsp/issues/902) BIG-IP reference graph: enforce that every script-bearing argument is walked · closed on GitHub
+- [complete] [#903](https://github.com/bitwisecook/tcl-lsp/issues/903) Align the TextMate / Sublime / tree-sitter grammars with the semantic-token vocabulary · closed on GitHub
+- [complete] [#904](https://github.com/bitwisecook/tcl-lsp/issues/904) Settle the keyword / function / declaration taxonomy for Tcl highlighting · closed on GitHub
+- [complete] [#923](https://github.com/bitwisecook/tcl-lsp/issues/923) Issue with finding references for fully qualified names · closed on GitHub
+- [complete] [#925](https://github.com/bitwisecook/tcl-lsp/issues/925) `console eval` script argument highlightning · closed on GitHub
+- [complete] [#927](https://github.com/bitwisecook/tcl-lsp/issues/927) Track widget-path variables to their widget type, so instance-command dispatch (`$w instate ...`) resolves · closed on GitHub
+- [complete] [#934](https://github.com/bitwisecook/tcl-lsp/issues/934) "Error: name must not be falsy" due to proc being named ":" on pre-release 2.1.9 · closed on GitHub
+- [complete] [#936](https://github.com/bitwisecook/tcl-lsp/issues/936) VM parity follow-up: trace-aware compilation (16.3) and interp-arena ownership for full cross-interp alias parity (16.2) · closed on GitHub
+- [complete] [#939](https://github.com/bitwisecook/tcl-lsp/issues/939) preview version: Disable analysis when git diff or file comparison is active · closed on GitHub
+- [complete] [#940](https://github.com/bitwisecook/tcl-lsp/issues/940) preview version: Considering {} as a list · open on GitHub · [item 610](../plan.md#L1329)
+- [complete] [#941](https://github.com/bitwisecook/tcl-lsp/issues/941) preview version: Report unused variable (W211) · closed on GitHub
+- [complete] [#945](https://github.com/bitwisecook/tcl-lsp/issues/945) Follow-up to #933/#937/#938: resolution model is unsound across control flow, source views, interpreters, and TclOO · closed on GitHub
+- [complete] [#946](https://github.com/bitwisecook/tcl-lsp/issues/946) Backend/runtime follow-up to #933/#937/#938: cross-interpreter re-entry and step-trace parity · closed on GitHub
+- [complete] [#954](https://github.com/bitwisecook/tcl-lsp/issues/954) preview version: apply command, the code inside is not highlighted correctly. · closed on GitHub
+- [complete] [#955](https://github.com/bitwisecook/tcl-lsp/issues/955) preview version: apply command, variable is read before is set. · closed on GitHub
+- [complete] [#956](https://github.com/bitwisecook/tcl-lsp/issues/956) preview version : Reference is not active for the methods · closed on GitHub
+- [complete] [#957](https://github.com/bitwisecook/tcl-lsp/issues/957) preview version : 0 references when calling the method from another method · closed on GitHub
+- [complete] [#958](https://github.com/bitwisecook/tcl-lsp/issues/958) preview version : The ::tcl::mathfunc namespace cannot find any references when functions are added in expr. · closed on GitHub
+- [complete] [#967](https://github.com/bitwisecook/tcl-lsp/issues/967) Option highlightning for return · closed on GitHub
+- [complete] [#968](https://github.com/bitwisecook/tcl-lsp/issues/968) W123 for function inside `expr` · closed on GitHub
+- [complete] [#969](https://github.com/bitwisecook/tcl-lsp/issues/969) I230 false positive · closed on GitHub
+- [complete] [#973](https://github.com/bitwisecook/tcl-lsp/issues/973) W123 doesn't fire for a call through a proc/class/alias/rename target deleted earlier in the file · closed on GitHub
+- [complete] [#974](https://github.com/bitwisecook/tcl-lsp/issues/974) Add dedicated hover/completion/call-hierarchy/minify/graph test coverage for expr math-function resolution · closed on GitHub
+- [complete] [#976](https://github.com/bitwisecook/tcl-lsp/issues/976) Interprocedural call-site literal seeding is unsound across dynamic dispatch (`$cmd args`) · closed on GitHub
+- [complete] [#977](https://github.com/bitwisecook/tcl-lsp/issues/977) Interprocedural call-site literal seeding is unsound for a plain file sourced by another file with a differing literal · closed on GitHub
+- [complete] [#978](https://github.com/bitwisecook/tcl-lsp/issues/978) Calls made only through a `CommandPrefix`-role argument (e.g. `trace add variable ... command`) are invisible to interprocedural call-site analysis · closed on GitHub
+- [complete] [#979](https://github.com/bitwisecook/tcl-lsp/issues/979) Investigate: does `namespace ensemble configure -map` redirection break interprocedural call-site resolution? · closed on GitHub
+- [complete] [#980](https://github.com/bitwisecook/tcl-lsp/issues/980) `uplevel #0 { ... }` body resolves against the wrong namespace in interprocedural call-site analysis (confirmed, root cause identified) · closed on GitHub
+- [complete] [#981](https://github.com/bitwisecook/tcl-lsp/issues/981) Bare classmethod/object-command dispatch matching is namespace-blind (can cross-link the wrong class) · closed on GitHub
+- [complete] [#983](https://github.com/bitwisecook/tcl-lsp/issues/983) Unify Tcl dialect gating for commands, operators, and functions into one registry-driven mechanism · closed on GitHub
+- [complete] [#984](https://github.com/bitwisecook/tcl-lsp/issues/984) tcl::mathop registry has missing lt/le/gt/ge entries and bogus &&/||/@ entries · closed on GitHub
+- [complete] [#985](https://github.com/bitwisecook/tcl-lsp/issues/985) iRules word operators (contains/matches_regex/etc.) evaluate with no dialect check outside iRules · closed on GitHub
+- [complete] [#986](https://github.com/bitwisecook/tcl-lsp/issues/986) Operator name lists are hardcoded and duplicated across semantic_tokens.rs, completion.rs, and tcl-irules · closed on GitHub
+- [complete] [#987](https://github.com/bitwisecook/tcl-lsp/issues/987) No drift gate compares registry operator/function entries against what the runtimes actually implement · closed on GitHub
+- [complete] [#988](https://github.com/bitwisecook/tcl-lsp/issues/988) 11 private ::tcl:: ensemble-backing sub-namespaces are undocumented and unmodeled · closed on GitHub
+- [complete] [#989](https://github.com/bitwisecook/tcl-lsp/issues/989) docs/design/compiler/expression-parsing.md references dead Python-era files (expr_parser.py/expr_ast.py) · closed on GitHub
+- [complete] [#990](https://github.com/bitwisecook/tcl-lsp/issues/990) Find References / Rename don't follow \[incr Tcl\]'s `Factory::make` class-proc dispatch at all · closed on GitHub
+- [complete] [#991](https://github.com/bitwisecook/tcl-lsp/issues/991) Method/classmethod code-lens click shows fewer references than Find All References on the same symbol (missing cross-file resolution) · closed on GitHub
+- [complete] [#992](https://github.com/bitwisecook/tcl-lsp/issues/992) TclOO `property` members get no code lens (reference count / click) · closed on GitHub
+- [complete] [#993](https://github.com/bitwisecook/tcl-lsp/issues/993) Rename of a TclOO method/classmethod doesn't update call sites in pure-consumer documents (cross-file) · closed on GitHub
+- [complete] [#994](https://github.com/bitwisecook/tcl-lsp/issues/994) Find References / Rename / Code Lens use a weaker object-type map than the compiler's own interprocedural lattice · closed on GitHub
+- [complete] [#995](https://github.com/bitwisecook/tcl-lsp/issues/995) Call Hierarchy incoming/outgoing calls can't see `my method` dispatch or bare classmethod dispatch · closed on GitHub
+- [complete] [#996](https://github.com/bitwisecook/tcl-lsp/issues/996) Stack overflow (SIGABRT) analysing deeply-nested control-flow bodies — MAX_BODY_DEPTH=256 guard doesn't actually prevent it · closed on GitHub
+- [complete] [#999](https://github.com/bitwisecook/tcl-lsp/issues/999) folding/formatting/minify/declaration/interprocedural/param_traits/tcl-irules-walker only implement the direct-apply half of the BUILDS_COMMAND_PREFIX fix from 2cf3725 (#954) · closed on GitHub
+- [complete] [#1000](https://github.com/bitwisecook/tcl-lsp/issues/1000) apply lambda bodies still invisible to refactor code actions after 2cf3725's Body→LambdaLiteral migration — confirmed pre-existing gap, NOT a regression · closed on GitHub
+- [complete] [#1001](https://github.com/bitwisecook/tcl-lsp/issues/1001) W129 misses safe-interpreter violations reached via \[list apply {...} $x\] / any bracket-nested command indirection · closed on GitHub
+- [complete] [#1002](https://github.com/bitwisecook/tcl-lsp/issues/1002) Document that rename/interp-alias of apply (or any registry-special command) defeats ArgRole-driven handling (e.g. LambdaLiteral) · closed on GitHub
+- [complete] [#1003](https://github.com/bitwisecook/tcl-lsp/issues/1003) Cross-file autoload (tclIndex) rename/go-to-definition races the workspace scan, fails deterministically in isolation · closed on GitHub
+- [complete] [#1006](https://github.com/bitwisecook/tcl-lsp/issues/1006) W123 alias/rename-target checks use file-end-only deletion gating, not call-site/conditional-aware (follow-up to #973) · closed on GitHub
+- [complete] [#1007](https://github.com/bitwisecook/tcl-lsp/issues/1007) Arity checker (E002/E003) silently abstains when a rename/alias deletion sits inside a never-triggered proc body · closed on GitHub
+- [complete] [#1009](https://github.com/bitwisecook/tcl-lsp/issues/1009) Constant-$cmd dispatch settlement resolves through a renamed/deleted-away proc, class, alias, or rename target with no deletion gate · closed on GitHub
+- [complete] [#1010](https://github.com/bitwisecook/tcl-lsp/issues/1010) var_command.rs has four more ungated "is this command known" checks — one actively deletes a correct W123 diagnostic · closed on GitHub
+- [complete] [#1013](https://github.com/bitwisecook/tcl-lsp/issues/1013) type_infer.rs's constructor_object_type has no deletion gate, independently re-introducing a fixed var_command.rs false positive · closed on GitHub
+- [complete] [#1015](https://github.com/bitwisecook/tcl-lsp/issues/1015) fact_live_for_call's body-call escape hatch only checks one level of enclosing-definition indirection · closed on GitHub
+- [complete] [#1017](https://github.com/bitwisecook/tcl-lsp/issues/1017) pkgIndex.tcl reachability guards (if {...} { return }) are ignored, over-suppressing W123 (issue #923 idx 128) · closed on GitHub
+- [complete] [#1018](https://github.com/bitwisecook/tcl-lsp/issues/1018) hover() has no cross-document/autoload fallback that definition()/references() already use (issue #923 idx 24) · closed on GitHub
+- [complete] [#1019](https://github.com/bitwisecook/tcl-lsp/issues/1019) Issue #923 differential audit: 62 remaining main-wave findings (1 tier-1, 61 tier-2) · closed on GitHub
+- [complete] [#1021](https://github.com/bitwisecook/tcl-lsp/issues/1021) Two pre-existing origin/rust tests fail once merged with PR #1020's branch (cross-feature interaction) · closed on GitHub
+- [complete] [#1022](https://github.com/bitwisecook/tcl-lsp/issues/1022) W210 false-fires inside a dynamically-resolved -safe interp eval body on a plain set-then-read (pre-existing, predates PR #1020's rebase) · closed on GitHub
+- [complete] [#1023](https://github.com/bitwisecook/tcl-lsp/issues/1023) `link` modelled as an unconditional global CommandSpec — bareword TclOO sibling calls resolve without an actual `link` (regression introduced by PR #1020's rebase) · closed on GitHub
+- [complete] [#1024](https://github.com/bitwisecook/tcl-lsp/issues/1024) scan_script forced into quoted-body mode unconditionally by the idx=125 fix, mis-scanning genuine script bodies · closed on GitHub
+- [complete] [#1025](https://github.com/bitwisecook/tcl-lsp/issues/1025) interp create value-flow path uses split_whitespace, mis-splitting a braced/nested interpreter path · closed on GitHub
+- [complete] [#1026](https://github.com/bitwisecook/tcl-lsp/issues/1026) Model `link` (oo::Helpers::link) qualified + method-context, not as a global command spec (Codex review, PR #1020) · closed on GitHub
+- [complete] [#1027](https://github.com/bitwisecook/tcl-lsp/issues/1027) namespace import resolved against final export state, not per-import-site snapshot (Codex review, PR #1020) · closed on GitHub
+- [complete] [#1028](https://github.com/bitwisecook/tcl-lsp/issues/1028) Flaky: workspace go-to-definition resolves an un-linked bareword TclOO method call non-deterministically (idx-113 link gate not applied cross-document) · closed on GitHub
+- [complete] [#1031](https://github.com/bitwisecook/tcl-lsp/issues/1031) `Traits` bit 61 is assigned twice: `SAFE_INTERP_HIDDEN` aliases `TRANSFERS_CONTROL` (the `u64` is full) · closed on GitHub
+- [complete] [#1035](https://github.com/bitwisecook/tcl-lsp/issues/1035) Excessive memory use · closed on GitHub
+- [complete] [#1044](https://github.com/bitwisecook/tcl-lsp/issues/1044) Interprocedural call-site seeding wrongly seeds a module's own `unknown` handler · closed on GitHub
+- [complete] [#1048](https://github.com/bitwisecook/tcl-lsp/issues/1048) Auto-detected dialect never reaches the optimiser or the analyser's CompilationUnit — iRules word operators invisible to folding/I230 without an explicit --dialect · closed on GitHub
+- [complete] [#1049](https://github.com/bitwisecook/tcl-lsp/issues/1049) Constructor typing is not rename-aware: `rename Dog Cat; set d [Cat new]; $d fly` draws no W308 (typing half of the PR #1045 liveness fix) · closed on GitHub
+- [complete] [#1050](https://github.com/bitwisecook/tcl-lsp/issues/1050) TclOO method-context dispatch keywords (`my`/`next`/`nextto`) are hardcoded string literals in two LSP consumers — needs a registry facility (pairs with #1026) · closed on GitHub
+- [complete] [#1051](https://github.com/bitwisecook/tcl-lsp/issues/1051) Multi-word `eval` (word-concatenation form) draws false E002/W210 — the analyser reads only the first argument as the script · closed on GitHub
+- [complete] [#1052](https://github.com/bitwisecook/tcl-lsp/issues/1052) Dev infra: sharing one CARGO_TARGET_DIR across git worktrees of this workspace serves stale/cross-checkout rlibs — document the hazard and standardise agent build isolation · closed on GitHub
+- [complete] [#1054](https://github.com/bitwisecook/tcl-lsp/issues/1054) Hover's variable type/taint inference builds its CompilationUnit with no dialect at all (sibling of #1048) · closed on GitHub
+- [complete] [#1055](https://github.com/bitwisecook/tcl-lsp/issues/1055) `body_has_dynamic_barrier` matches `uplevel` by name literal and re-implements the level-word sniff, diverging from the registry's arg_role_resolver · closed on GitHub
+- [complete] [#1056](https://github.com/bitwisecook/tcl-lsp/issues/1056) VM: `namespace inscope` space-joins its trailing args — C Tcl list-appends them (`concat script [list args…]`) · closed on GitHub
+- [complete] [#1058](https://github.com/bitwisecook/tcl-lsp/issues/1058) runtime/rust: command-resolution conformance vector fails — braced proc name corrupts dispatch (`invalid command name "if"`) · closed on GitHub
+- [complete] [#1059](https://github.com/bitwisecook/tcl-lsp/issues/1059) VS Code ext suite: "Variable Completion: command contexts" times out in the remote container (all ten VarWrite-form probes), hanging the runner · closed on GitHub
+- [complete] [#1064](https://github.com/bitwisecook/tcl-lsp/issues/1064) Go-to-definition ignores `rename` for procs and classes (single-file path) — `resolve_class_target_at` / `lookup_alias` need the rename hop · closed on GitHub
+- [complete] [#1065](https://github.com/bitwisecook/tcl-lsp/issues/1065) `try` bodies do not bump the analyser's conditional depth — a `package require` inside `try` is recorded as unconditional · closed on GitHub
+- [complete] [#1069](https://github.com/bitwisecook/tcl-lsp/issues/1069) uplevel level-word recognition: 8.6/9.0 divergence on `-1`, and `+1`/`-0`/` 1` accepted by C Tcl but rejected by word_is_literal_level · closed on GitHub
+- [complete] [#1070](https://github.com/bitwisecook/tcl-lsp/issues/1070) False W210 on apply lambda parameters in bare-statement position: `apply {{a} {puts $a}} 5` reads `a` as read-before-set · closed on GitHub
+- [complete] [#1077](https://github.com/bitwisecook/tcl-lsp/issues/1077) lower_proc homes a body-defined proc to its lexical namespace, not its defining namespace (W214 names the wrong FQN) · closed on GitHub
+- [complete] [#1078](https://github.com/bitwisecook/tcl-lsp/issues/1078) Naming layer normalises brace-literal variable names: `set {$n} 1` lands defs/reads/rename/highlighting on `n` · closed on GitHub
+- [complete] [#1079](https://github.com/bitwisecook/tcl-lsp/issues/1079) Analyser records a stub VarDef named after a computed parameter-list word (`proc p [makeargs] {}` → VarDef literally named "\[makeargs\]") · closed on GitHub
+- [complete] [#1080](https://github.com/bitwisecook/tcl-lsp/issues/1080) Model `[self class]` / `[self object]` as foldable constants inside method bodies (unblocks the real-corpus half of audit idx 44) · closed on GitHub
+- [complete] [#1081](https://github.com/bitwisecook/tcl-lsp/issues/1081) `self method` members missing from the document-symbol outline · closed on GitHub
+- [complete] [#1082](https://github.com/bitwisecook/tcl-lsp/issues/1082) Flaky under parallel load: semantic_tokens_reference_client latency-barrier e2e tests (and rapid_edits version-order test) · closed on GitHub
+- [complete] [#1087](https://github.com/bitwisecook/tcl-lsp/issues/1087) Rename doesn't rewrite cross-file `$::ns::var` sites (the workspace variable tier now provides the reference set) · closed on GitHub
+- [complete] [#1088](https://github.com/bitwisecook/tcl-lsp/issues/1088) Namespace names are not navigable symbols: `namespace children ::tomato` resolves to nothing · closed on GitHub
+- [complete] [#1090](https://github.com/bitwisecook/tcl-lsp/issues/1090) Package version selection diverges from tclsh: `-exact` is dropped and an unconstrained require answers first-discovered, not highest · closed on GitHub
+- [complete] [#1092](https://github.com/bitwisecook/tcl-lsp/issues/1092) Rename safety gate skips pure-consumer documents: an untracked-receiver dispatch living only in a consumer file doesn't refuse · closed on GitHub
+- [complete] [#1093](https://github.com/bitwisecook/tcl-lsp/issues/1093) Namespace-variable rename refusal for dynamic names is blunter than needed (per-site provenance would allow safe renames) · closed on GitHub
+- [complete] [#1094](https://github.com/bitwisecook/tcl-lsp/issues/1094) tests/lsp_client.py harness races the workspace scan — cross-file assertions can read the index before the scan completes · closed on GitHub
+- [complete] [#1096](https://github.com/bitwisecook/tcl-lsp/issues/1096) `namespace qualifiers` / `namespace tail` have no const_fold (blocks the ticklecharts `${ns}::setdef` chain) · closed on GitHub
+- [complete] [#1097](https://github.com/bitwisecook/tcl-lsp/issues/1097) Variable propagation in method bodies needs an instance-variable escaping model (propagation.rs vs elimination.rs asymmetry) · closed on GitHub
+- [complete] [#1098](https://github.com/bitwisecook/tcl-lsp/issues/1098) Block-scoped `export`/`unexport` inside `self { … }` abstains — `set_member_visibility` flips both instance and class-side tables by bare name · closed on GitHub
+- [complete] [#1099](https://github.com/bitwisecook/tcl-lsp/issues/1099) Method rename edit/gate coverage is bounded by `documents_invoking_classes` — instances handed across documents without a constructor call are invisible · closed on GitHub
+- [complete] [#1101](https://github.com/bitwisecook/tcl-lsp/issues/1101) Unwrapped `deletemethod`/`renamemethod` in class bodies are ignored — deleted methods stay in the outline and navigation · closed on GitHub
+- [complete] [#1103](https://github.com/bitwisecook/tcl-lsp/issues/1103) Import-edge lifecycle is not modelled: `namespace forget`, `-force` shadowing, source rename/delete following, import chains · closed on GitHub
+- [complete] [#1104](https://github.com/bitwisecook/tcl-lsp/issues/1104) Wildcard-import gating precision: call-site ordering not gated, single-file simple-name fallback masks the gate, cross-file exports unordered · closed on GitHub
+- [complete] [#1105](https://github.com/bitwisecook/tcl-lsp/issues/1105) `workspace_command_exists` rebuilds its name set per call inside `resolve_wildcard_import_indexed`'s loop · closed on GitHub
+- [complete] [#1107](https://github.com/bitwisecook/tcl-lsp/issues/1107) Signature-scan tier still carries the computed parameter-list stub, and `ParamListPosition::Computed` misclassifies quoted literal lists · closed on GitHub
+- [complete] [#1108](https://github.com/bitwisecook/tcl-lsp/issues/1108) Variable reference completeness: `[set X]` reads unrecorded in scope references; cursor inside a brace-literal name answers empty · closed on GitHub
+- [complete] [#1109](https://github.com/bitwisecook/tcl-lsp/issues/1109) `dollar_reads_in_cmd_subs` over-approximates braced names inside command substitutions (masks a W220 the oracle confirms) · closed on GitHub
+- [complete] [#1111](https://github.com/bitwisecook/tcl-lsp/issues/1111) lsp-client harness follow-ups: multi-file helper, live republish-race verification, scan-timeout tuning · closed on GitHub
+- [complete] [#1113](https://github.com/bitwisecook/tcl-lsp/issues/1113) Namespace navigation coverage refinements: implicit parents, `namespace path` lists, computed targets, apply-lambda namespace element · closed on GitHub
+- [complete] [#1114](https://github.com/bitwisecook/tcl-lsp/issues/1114) Namespace rename tier: renaming a namespace must rewrite every qualified name beneath it, with the refusal gate for what it can't prove · closed on GitHub
+- [complete] [#1116](https://github.com/bitwisecook/tcl-lsp/issues/1116) Import-lifecycle gating precision: in-document -force observability, exact-link forget-gating, workspace removal ordering, error control flow, dynamic forget patterns · closed on GitHub
+- [complete] [#1117](https://github.com/bitwisecook/tcl-lsp/issues/1117) Memoised compiler checks drop ~20 O-code hints vs a fresh run on a large TclOO file (cc_diff divergence, pre-existing) · closed on GitHub
+- [complete] [#1119](https://github.com/bitwisecook/tcl-lsp/issues/1119) TclOO side-awareness gaps beyond the analyser: class-side visibility has no workspace channel, `filters` un-sided, per-object visibility dropped · closed on GitHub
+- [complete] [#1120](https://github.com/bitwisecook/tcl-lsp/issues/1120) W-code for definition-aborting TclOO bodies (retract-first, cross-side retraction, rename-onto-existing) · closed on GitHub
+- [complete] [#1121](https://github.com/bitwisecook/tcl-lsp/issues/1121) `renamemethod old new` records nothing for the new name — no outline entry, hover, or navigation target · closed on GitHub
+- [complete] [#1122](https://github.com/bitwisecook/tcl-lsp/issues/1122) Stops VS Code sticky scroll from working · closed on GitHub
+- [complete] [#1123](https://github.com/bitwisecook/tcl-lsp/issues/1123) Per-item corpus differential is red on `rust`: 45 tcllib files diverge between `analyse_per_item` and `analyse` (offset-carrying synthetic names, interp/dynns identities) · closed on GitHub
+- [complete] [#1126](https://github.com/bitwisecook/tcl-lsp/issues/1126) Package-tier precision follow-ups: `package prefer latest` state, duplicate-provider auto_path order, patch-level TclVersion abstention · closed on GitHub
+- [complete] [#1129](https://github.com/bitwisecook/tcl-lsp/issues/1129) `existence_constant_branches` folds `info exists` on TclOO instance variables — false O100/I230 on both check paths · closed on GitHub
+- [complete] [#1132](https://github.com/bitwisecook/tcl-lsp/issues/1132) Analyser constant lattice doesn't fold a constant command-substitution `set` RHS — the real blocker on the `${ns}::setdef` navigation chain · closed on GitHub
+- [complete] [#1133](https://github.com/bitwisecook/tcl-lsp/issues/1133) `definition()` ignores an already-resolved indirect command head and jumps to a same-named decoy · closed on GitHub
+- [complete] [#1134](https://github.com/bitwisecook/tcl-lsp/issues/1134) SCCP doesn't feed const-fold (O129) results back into the value lattice — multi-statement fold chains stop after one hop · closed on GitHub
+- [complete] [#1135](https://github.com/bitwisecook/tcl-lsp/issues/1135) e2e settings/diagnostics-timing flakes: `vscode_parity::test_diagnostics_master_switch_clears_all` and `recovery::undefined_name_with_package_required_falls_back_honestly` · closed on GitHub
+- [complete] [#1136](https://github.com/bitwisecook/tcl-lsp/issues/1136) `make check-rust` fails inside a git worktree: `tcl-spec-studio-wasm` resolves its workspace to the main checkout · closed on GitHub
+- [complete] [#1137](https://github.com/bitwisecook/tcl-lsp/issues/1137) Bareword command resolution in `definition`/`hover`: no command-position gate (wrong answers) and no `::oo::Helpers` / cross-file tail fallback (missed answers) · closed on GitHub
+- [complete] [#1138](https://github.com/bitwisecook/tcl-lsp/issues/1138) `[list …]`-built script arguments are never walked as scripts: variable declarations and reads inside them are invisible · closed on GitHub
+- [complete] [#1139](https://github.com/bitwisecook/tcl-lsp/issues/1139) Caller-frame `upvar` targets the call site never spells: the `literal_targets` residual of the frame-effect summary (audit idx 22 / 98, plus idx 59's cross-file half) · closed on GitHub
+- [complete] [#1140](https://github.com/bitwisecook/tcl-lsp/issues/1140) Document-tier providers answer from a weaker model than navigation: `documentLink` fabricates targets for computed `source` paths, `documentSymbol` homes procs lexically · closed on GitHub
+- [complete] [#1141](https://github.com/bitwisecook/tcl-lsp/issues/1141) Tk widget/geometry analyser state is not keyed by interpreter domain — false TK1001 and missed TK1002 across `interp create` / `child eval` isolation · closed on GitHub
+- [complete] [#1142](https://github.com/bitwisecook/tcl-lsp/issues/1142) Un-hooked command bodies get a naive walk: false W210/E003 and inert navigation inside a `tcl::OptProc`-shaped definer body · closed on GitHub
+- [complete] [#1143](https://github.com/bitwisecook/tcl-lsp/issues/1143) W307 fires on an object dispatch the LSP itself resolves: no object-type edge through a `$var method` return captured into a variable · closed on GitHub
+- [complete] [#1144](https://github.com/bitwisecook/tcl-lsp/issues/1144) Closed-file state is unbounded: browsing a large workspace drives the server to multi-GB RSS and an OOM kill (~12 MB retained per closed file) · closed on GitHub
+- [complete] [#1145](https://github.com/bitwisecook/tcl-lsp/issues/1145) Salsa `SourceFile` inputs are orphaned on delete/re-create and folder-config churn: a branch switch leaks the previous file set (~1–10 MB per file, repeatable) · closed on GitHub
+- [complete] [#1146](https://github.com/bitwisecook/tcl-lsp/issues/1146) `did_rename_files` never removes the old URI from the salsa db or diagnostic caches: every rename leaks a full `SourceFile` and keeps publishing stale diagnostics for the old path · closed on GitHub
+- [complete] [#1147](https://github.com/bitwisecook/tcl-lsp/issues/1147) Unbounded detached semantic-token range-convergence continuations, each holding a full document snapshot — fast scrolling a large cold file spikes memory with no cap or per-URI dedup · closed on GitHub
+- [complete] [#1148](https://github.com/bitwisecook/tcl-lsp/issues/1148) `sync_cross_file_evidence` is O(N²) cold, runs after every debounced diagnostics pass ungated by `crossFileResolution`, and holds the global `db`/`db_files`/`db_project` locks for its full duration (~7 s / 500 files) · closed on GitHub
+- [complete] [#1149](https://github.com/bitwisecook/tcl-lsp/issues/1149) `WorkspaceIndex::remove_document` is a 14-way linear scan of the whole workspace index, run 2–3× per keystroke under the `documents` lock — typing latency scales with workspace size, not file size · closed on GitHub
+- [complete] [#1150](https://github.com/bitwisecook/tcl-lsp/issues/1150) `did_close` holds the global `EditOrder` ticket across a full uncached re-analysis plus an inline deep diagnostics run — closing a large tab freezes every request in every file for &gt;1 s · closed on GitHub
+- [complete] [#1151](https://github.com/bitwisecook/tcl-lsp/issues/1151) Workspace startup scan: serial single-threaded analysis of up to 2000 files, an O(files²) merge under the `documents` lock, and the whole workspace analysed twice (scan + salsa warm) · closed on GitHub
+- [complete] [#1152](https://github.com/bitwisecook/tcl-lsp/issues/1152) `codeLens` is O(procs × workspace index) per request with nothing cached, and `codeLens/resolve` recomputes the whole document's lenses per lens — default-on and re-requested after every edit · closed on GitHub
+- [complete] [#1153](https://github.com/bitwisecook/tcl-lsp/issues/1153) Find-all-references does a full `read_document` (whole-document clone or disk read) per reference *site* instead of per file, plus a gratuitous `LineIndex` clone per site · closed on GitHub
+- [complete] [#1154](https://github.com/bitwisecook/tcl-lsp/issues/1154) The `!script_is_complete` recovery branch — the normal mid-typing state — bypasses all memoisation: O(workspace symbols) allocations plus a full uncached, non-cancellable analysis per debounced run · closed on GitHub
+- [complete] [#1155](https://github.com/bitwisecook/tcl-lsp/issues/1155) `did_change` copies the whole document 3–4× and rescans it twice per keystroke under the `documents` lock; `LineIndex::apply_edit` exists but the LSP path rebuilds from scratch · closed on GitHub
+- [complete] [#1156](https://github.com/bitwisecook/tcl-lsp/issues/1156) `workspace/symbol` clones the entire open-document map and serially re-analyses every open document per keystroke, while ignoring the `WorkspaceIndex` that already has the answer · closed on GitHub
+- [complete] [#1157](https://github.com/bitwisecook/tcl-lsp/issues/1157) Small hot-path wins: redundant deep `AnalysisResult` clones at every uncached analyse call; `folding_range` ignores its memoised salsa query and re-lexes per request; providers rebuild whole-document `LineIndex` instead of using the persisted one · closed on GitHub
+- [complete] [#1158](https://github.com/bitwisecook/tcl-lsp/issues/1158) `refresh_source_rehoming` runs inline on the references/definition/rename request path and can re-analyse every `source`d document after a scan or publish cleared its seed record · closed on GitHub
+- [complete] [#1159](https://github.com/bitwisecook/tcl-lsp/issues/1159) Salsa memo *hits* deep-clone per-procedure IR and SSA lattices (twice per edit), and `ItemBodyKey` interning clones + hashes every proc body's text per edit — memoisation pays a copy tax · closed on GitHub
+- [complete] [#1160](https://github.com/bitwisecook/tcl-lsp/issues/1160) `inlay_hint` segments the entire document and resolves every call site regardless of the requested viewport range · closed on GitHub
+- [complete] [#1161](https://github.com/bitwisecook/tcl-lsp/issues/1161) `did_change_watched_files` handles a branch switch as N sequential full analyses plus N whole-index scans; `.tcl-lsp.ini` changes additionally re-trigger the entire workspace scan · closed on GitHub
+- [complete] [#1163](https://github.com/bitwisecook/tcl-lsp/issues/1163) Package-heavy files cause 11–13 s open-to-tokens spikes disproportionate to file size (tcllib `S3.tcl` 11.3 s vs `graphops.tcl` 0.8 s; a 13-line `pkgIndex.tcl` at 11.4 s) · closed on GitHub
+- [complete] [#1164](https://github.com/bitwisecook/tcl-lsp/issues/1164) Method-dispatch propagation barrier is module-wide: one upvar-reaching or redefined method disables method-local SCCP for the whole module · closed on GitHub
+- [complete] [#1165](https://github.com/bitwisecook/tcl-lsp/issues/1165) upvar with dynamic local name (`upvar 1 x $dst`) is invisible to detect_upvar_procs, so proc callers do not widen · closed on GitHub
+- [complete] [#1166](https://github.com/bitwisecook/tcl-lsp/issues/1166) Lowering discards replacement method bodies on redefinition — retaining them would let SCCP and O126 scan instead of abstain · closed on GitHub
+- [complete] [#1167](https://github.com/bitwisecook/tcl-lsp/issues/1167) Cross-file renamemethod on a via_define stub cannot record the arrival name — destination needs a workspace-level join · closed on GitHub
+- [complete] [#1168](https://github.com/bitwisecook/tcl-lsp/issues/1168) Class-side member suppression is bypassed when the querying document declares the class: in-document provider answers before the workspace visibility union · closed on GitHub
+- [complete] [#1169](https://github.com/bitwisecook/tcl-lsp/issues/1169) TclOO list-slot definition words (filter/superclass/mixin) are modelled as assignment; real semantics are append with -set/-append/-prepend/-clear · closed on GitHub
+- [complete] [#1170](https://github.com/bitwisecook/tcl-lsp/issues/1170) Per-object member state has no home: oo::objdefine visibility is dropped and W315 cannot cover objdefine retraction ordering · closed on GitHub
+- [complete] [#1172](https://github.com/bitwisecook/tcl-lsp/issues/1172) Lowering's OO extraction literal-matches oo::class create / oo::define — objdefine, snit, and itcl method bodies never become method units · closed on GitHub
+- [complete] [#1173](https://github.com/bitwisecook/tcl-lsp/issues/1173) info-exists fold precision follow-ups: array-element guards never diagnosed; whole-class never-assigned instance vars could fold false · closed on GitHub
+- [complete] [#1174](https://github.com/bitwisecook/tcl-lsp/issues/1174) Two parallel channels carry instance-variable facts into method-body analyses — consolidate before they drift · closed on GitHub
+- [complete] [#1177](https://github.com/bitwisecook/tcl-lsp/issues/1177) Method callees reached via `my` are invisible to the caller's upvar context — info-exists FP on upvar-defined locals in method bodies · closed on GitHub
+- [complete] [#1181](https://github.com/bitwisecook/tcl-lsp/issues/1181) The Road to Rust Release · closed on GitHub
+- [complete] [#1182](https://github.com/bitwisecook/tcl-lsp/issues/1182) Compiler Explorer fails to show disassembly in WASM tab · closed on GitHub
+- [complete] [#1183](https://github.com/bitwisecook/tcl-lsp/issues/1183) Compiler Explorer spins forever · closed on GitHub
+- [complete] [#1184](https://github.com/bitwisecook/tcl-lsp/issues/1184) DocumentState request snapshots deep-clone source text and LineIndex · closed on GitHub
+- [complete] [#1185](https://github.com/bitwisecook/tcl-lsp/issues/1185) Semantic tokens and format inlay hints bypass CommandRegistry grammar · closed on GitHub
+- [complete] [#1186](https://github.com/bitwisecook/tcl-lsp/issues/1186) Formatter hardcodes if/try/for grammar instead of registry roles · closed on GitHub
+- [complete] [#1187](https://github.com/bitwisecook/tcl-lsp/issues/1187) Interprocedural taint summaries rerun dataflow 15× per parameter · closed on GitHub
+- [complete] [#1188](https://github.com/bitwisecook/tcl-lsp/issues/1188) TkActive substring guard forces full analysis on non-Tk corpus files · closed on GitHub
+- [complete] [#1189](https://github.com/bitwisecook/tcl-lsp/issues/1189) compiler-pipeline-parity.md reports fixed memory-SSA gaps as live · closed on GitHub
+- [complete] [#1190](https://github.com/bitwisecook/tcl-lsp/issues/1190) W302 catch-result quick fixes insert after `catch`, not after its body · closed on GitHub
+- [complete] [#1191](https://github.com/bitwisecook/tcl-lsp/issues/1191) Fuzzy package-require code actions fire in comments, strings, and known-command contexts · closed on GitHub
+- [complete] [#1192](https://github.com/bitwisecook/tcl-lsp/issues/1192) Compact minification renames observable Tcl array keys · closed on GitHub
+- [complete] [#1193](https://github.com/bitwisecook/tcl-lsp/issues/1193) Name compaction changes Tcl reflection and public command identities · closed on GitHub
+- [complete] [#1194](https://github.com/bitwisecook/tcl-lsp/issues/1194) Minifier-generated alias variables can shadow live Tcl variables · closed on GitHub
+- [complete] [#1195](https://github.com/bitwisecook/tcl-lsp/issues/1195) “Fix All Safe Issues” includes rewrites that intentionally change Tcl semantics · closed on GitHub
+- [complete] [#1196](https://github.com/bitwisecook/tcl-lsp/issues/1196) Formatter changes proc arity when a parameter list contains backslash-newline · closed on GitHub
+- [complete] [#1197](https://github.com/bitwisecook/tcl-lsp/issues/1197) Default minifier drops valid `switch` arms whose pattern begins with `#` · closed on GitHub
+- [complete] [#1198](https://github.com/bitwisecook/tcl-lsp/issues/1198) O102 forwards stale globals across a called proc’s `uplevel #0` write · closed on GitHub
+- [complete] [#1199](https://github.com/bitwisecook/tcl-lsp/issues/1199) Inline-proc refactor ignores defaults, `args`, and Tcl substitution context · closed on GitHub
+- [complete] [#1200](https://github.com/bitwisecook/tcl-lsp/issues/1200) E001 misses a bare TclOO object command produced by command substitution · closed on GitHub
+- [complete] [#1201](https://github.com/bitwisecook/tcl-lsp/issues/1201) Extract-into-proc refactor loses caller-frame writes and control-flow semantics · closed on GitHub
+- [complete] [#1202](https://github.com/bitwisecook/tcl-lsp/issues/1202) BPF-Tcl: harden the registry-described low-level language and BPF-IR contracts · closed on GitHub
+- [complete] [#1203](https://github.com/bitwisecook/tcl-lsp/issues/1203) BPF-Tcl: add Linux-kernel codegen, maps, relocations, and verifier tests · closed on GitHub
+- [complete] [#1204](https://github.com/bitwisecook/tcl-lsp/issues/1204) BPF-Tcl: build typed event schemas, handler composition, and loader/link lifecycle · closed on GitHub
+- [complete] [#1210](https://github.com/bitwisecook/tcl-lsp/issues/1210) Unify introduced, deprecated, and retired lifecycle metadata across all registries · closed on GitHub
+- [complete] [#1211](https://github.com/bitwisecook/tcl-lsp/issues/1211) Add baseline BIG-IP security misconfiguration findings to reports · closed on GitHub
+- [complete] [#1213](https://github.com/bitwisecook/tcl-lsp/issues/1213) Coalesce config re-pulls: N didChangeConfiguration notifications trigger 2N workspace/configuration pulls and N full re-analyses · closed on GitHub
+- [complete] [#1214](https://github.com/bitwisecook/tcl-lsp/issues/1214) Server-constructed URIs share no canonicalisation with client-sent URIs (cross-file features on case-insensitive filesystems; unencoded-URI clients) · closed on GitHub
+- [complete] [#1215](https://github.com/bitwisecook/tcl-lsp/issues/1215) Watched-files glob is case-sensitive on Linux: external changes to UPPER.TCL are not watched · closed on GitHub
+- [complete] [#1216](https://github.com/bitwisecook/tcl-lsp/issues/1216) switch arms get no per-arm folding ranges — only the outer switch block folds · closed on GitHub
+- [complete] [#1217](https://github.com/bitwisecook/tcl-lsp/issues/1217) Chat commands' temporary dialect override is reverted by the next config pull · closed on GitHub
+- [complete] [#1218](https://github.com/bitwisecook/tcl-lsp/issues/1218) Cosmetic provider polish: leading-BOM W123, and namespace eval selectionRange spans the whole body · closed on GitHub
+- [complete] [#1230](https://github.com/bitwisecook/tcl-lsp/issues/1230) Minifier: emit abbreviations where Tcl accepts them (boolean literals, unambiguous subcommand prefixes) · closed on GitHub
+- [complete] [#1231](https://github.com/bitwisecook/tcl-lsp/issues/1231) Registry: model keyword abbreviations so every consumer understands prefix spellings (t/tr/tru/true; string le…length but not l) · closed on GitHub
+- [complete] [#1232](https://github.com/bitwisecook/tcl-lsp/issues/1232) Formatter: expand keyword abbreviations to canonical spellings by default · closed on GitHub
+- [complete] [#1233](https://github.com/bitwisecook/tcl-lsp/issues/1233) Formatter: configurable canonical boolean form, applied everywhere a word is consumed as a boolean (default true/false) · closed on GitHub
+- [complete] [#1234](https://github.com/bitwisecook/tcl-lsp/issues/1234) New warning: ambiguous keyword abbreviation (prefix matches more than one subcommand/option) · closed on GitHub
+- [complete] [#1237](https://github.com/bitwisecook/tcl-lsp/issues/1237) False W210 on a braced data argument: `puts {set y 1; return $y}` reports read-before-set · closed on GitHub
+- [complete] [#1239](https://github.com/bitwisecook/tcl-lsp/issues/1239) existence fold calls `array exists PARAM` constant-true; the provable value is false · closed on GitHub
+- [complete] [#1240](https://github.com/bitwisecook/tcl-lsp/issues/1240) Shimmer loop detection is O(V·E) per pass — large flat procs take minutes, timing out the tk_dialect latency e2e · closed on GitHub
+- [complete] [#1242](https://github.com/bitwisecook/tcl-lsp/issues/1242) VS Code activation glob lists nine of the twelve indexed Tcl extensions, case-sensitively · closed on GitHub
+- [complete] [#1243](https://github.com/bitwisecook/tcl-lsp/issues/1243) Providers that re-segment the raw document still lex a leading BOM into the first word · closed on GitHub
+- [complete] [#1245](https://github.com/bitwisecook/tcl-lsp/issues/1245) `is_dynamic_word` on a reconstructed braced word: `namespace path {$ns ::a}` is skipped entirely · closed on GitHub
+- [complete] [#1246](https://github.com/bitwisecook/tcl-lsp/issues/1246) Cross-document namespace navigation does not answer implicit parents · closed on GitHub
+- [complete] [#1247](https://github.com/bitwisecook/tcl-lsp/issues/1247) W210 false-fires again on a `dict update` value-var: `fp_depth::bug_dict_update_value_var` is red · closed on GitHub
+- [complete] [#1250](https://github.com/bitwisecook/tcl-lsp/issues/1250) `gvn::find_loop_invariants` is O(V²) on a wide CFG — `dominates` walks the idom chain per (block, block) pair · closed on GitHub
+- [complete] [#1251](https://github.com/bitwisecook/tcl-lsp/issues/1251) `taint::propagate_taints` rebuilds `cfg::Function::predecessors` inside its fixpoint loop · closed on GitHub
+- [complete] [#1252](https://github.com/bitwisecook/tcl-lsp/issues/1252) Audit the remaining `is_dynamic_word(&args[N])` call sites for the reconstructed-braced-word miss · closed on GitHub
+- [complete] [#1253](https://github.com/bitwisecook/tcl-lsp/issues/1253) `package prefer latest` does not cross documents, and the environment default is unmodelled · closed on GitHub
+- [complete] [#1256](https://github.com/bitwisecook/tcl-lsp/issues/1256) Registry: model boolean argument roles as a first-class fact, not an inferred value set · closed on GitHub
+- [complete] [#1257](https://github.com/bitwisecook/tcl-lsp/issues/1257) Formatter config carries no dialect/version, so version-range-aware rewrites cannot apply it · closed on GitHub
+- [complete] [#1260](https://github.com/bitwisecook/tcl-lsp/issues/1260) W210 false positive: a `$var` inside a braced `foreach` / `lmap` list word is read as a substitution · closed on GitHub
+- [complete] [#1261](https://github.com/bitwisecook/tcl-lsp/issues/1261) `namespace path` list entries have no per-element span, so the namespace rename tier refuses instead of rewriting them · closed on GitHub
+- [complete] [#1262](https://github.com/bitwisecook/tcl-lsp/issues/1262) Dynamic variable-name provenance stops at the written word — no per-site constant-value record survives analysis · closed on GitHub
+- [complete] [#1263](https://github.com/bitwisecook/tcl-lsp/issues/1263) A member arrived via a cross-file `renamemethod` is missing from workspace member enumeration (completion / outline) · closed on GitHub
+- [complete] [#1266](https://github.com/bitwisecook/tcl-lsp/issues/1266) Reads collapsed out of an opaque `switch` arm lose their `UseClass`, so a braced data word inside one still reads · closed on GitHub
+- [complete] [#1268](https://github.com/bitwisecook/tcl-lsp/issues/1268) Formatter: the boolean-form rewrite has no positional-argument path · closed on GitHub
+- [complete] [#1274](https://github.com/bitwisecook/tcl-lsp/issues/1274) VS Code suite hangs under load: shimmerPrecision tests time out at 60s and mocha never exits · closed on GitHub
+- [complete] [#1275](https://github.com/bitwisecook/tcl-lsp/issues/1275) Thread HeadIdentityMap through the seven remaining raw-head-text consumers · closed on GitHub
+- [complete] [#1276](https://github.com/bitwisecook/tcl-lsp/issues/1276) Cross-file TclOO metaclass classes are invisible: the walk has no workspace class index · closed on GitHub
+- [complete] [#1277](https://github.com/bitwisecook/tcl-lsp/issues/1277) Record literal foreach-installed member names once MethodDef can say "signature unknown" · closed on GitHub
+- [complete] [#1278](https://github.com/bitwisecook/tcl-lsp/issues/1278) Registry sweep: a conditionally-bound local must never carry an unconditional-def ArgRole · closed on GitHub
+- [complete] [#1279](https://github.com/bitwisecook/tcl-lsp/issues/1279) Derive import run order from package require sequencing (design §3.4) · closed on GitHub
+- [complete] [#1281](https://github.com/bitwisecook/tcl-lsp/issues/1281) Renaming an ensemble -map target corrupts the dispatch by rewriting the subcommand word · closed on GitHub
+- [complete] [#1293](https://github.com/bitwisecook/tcl-lsp/issues/1293) VS Code test runner kills a fully-green suite: the 180s launch-to-exit budget is now shorter than the suite (846 tests, ~190s) · closed on GitHub
+- [complete] [#1294](https://github.com/bitwisecook/tcl-lsp/issues/1294) Four Refactor Actions tests timed out draining didOpen for formatting.tcl in CI, with the load probe reporting a healthy machine · closed on GitHub
+- [complete] [#1295](https://github.com/bitwisecook/tcl-lsp/issues/1295) selectionRange feature-toggle test samples the provider once after disabling; observed failing with depth unchanged (before=7, after=7) · closed on GitHub
+- [complete] [#1296](https://github.com/bitwisecook/tcl-lsp/issues/1296) A class made by a cross-file metaclass that was itself made by another file's metaclass resolves to nothing from a call site · closed on GitHub
+- [complete] [#1297](https://github.com/bitwisecook/tcl-lsp/issues/1297) `references`/`codeLens/resolve` take 26s on a 113-file workspace: any package edge disables the `RunOrder::alternatives` fast path, leaving a SipHash-bound nested loop · closed on GitHub
+- [complete] [#1298](https://github.com/bitwisecook/tcl-lsp/issues/1298) File rename strands `rehomed_source_seeds`: `retire_renamed_uri` omits it, permanently de-converging `refresh_source_rehoming_locked` on every navigation request · closed on GitHub
+- [complete] [#1299](https://github.com/bitwisecook/tcl-lsp/issues/1299) Pin the salsa interned-GC invariant: no edit leak today, but a `Durability::HIGH` input or an untracked `memoised_compilation_unit` call silently restores one · closed on GitHub
+- [complete] [#1300](https://github.com/bitwisecook/tcl-lsp/issues/1300) `drop_index_under_folders` leaves `last_semantic_tokens`, `semantic_tokens_refresh_asked` and `workspace_class_analyses` entries for files under a removed workspace folder · closed on GitHub
+- [complete] [#1301](https://github.com/bitwisecook/tcl-lsp/issues/1301) `refresh_source_rehoming_locked` never converges for a document `source`d from the global namespace, dropping every `WorkspaceIndex` `Derived` memo on every navigation request · closed on GitHub
+- [complete] [#1302](https://github.com/bitwisecook/tcl-lsp/issues/1302) The workspace import-conflict gate does not know about registry builtins: a wildcard `namespace import` binds a name real Tcl refuses to import, giving find-references a false positive on every builtin the source namespace exports · closed on GitHub
+- [complete] [#1303](https://github.com/bitwisecook/tcl-lsp/issues/1303) An object handle bound from a metaclass `unknown`-dispatched constructor resolves no members (Tk's `::tk::IconList .il` idiom) · closed on GitHub
+- [complete] [#1304](https://github.com/bitwisecook/tcl-lsp/issues/1304) A class made by a cross-file metaclass resolves only when the metaclass's file is open; a plain class resolves unopened · closed on GitHub
+- [complete] [#1305](https://github.com/bitwisecook/tcl-lsp/issues/1305) A `rename`d metaclass command manufactures nothing — classes made through the new name are invisible · closed on GitHub
+- [complete] [#1306](https://github.com/bitwisecook/tcl-lsp/issues/1306) A metaclass created under a computed name is never indexed — tcllib's `oo::dialect` / clay / practcl resolve nothing · closed on GitHub
+- [complete] [#1309](https://github.com/bitwisecook/tcl-lsp/issues/1309) `runtime/rust`'s `ValueOps::as_str` is lossy, so every portable `string` subcommand replaces non-UTF-8 bytes with U+FFFD — `string index`/`range`/`replace` corrupt binary data the same object round-trips correctly through `binary` · closed on GitHub
+- [complete] [#1310](https://github.com/bitwisecook/tcl-lsp/issues/1310) TC and cgroup codegen are still unimplemented, but their only tracker is #1204, which is closed as completed — four of six registry-described BPF events cannot compile · closed on GitHub
+- [complete] [#1311](https://github.com/bitwisecook/tcl-lsp/issues/1311) Bytecode VM: `yield` still cannot cross `try`, `apply`, or a value-consumed `lmap` — three `cannot yield: C stack busy` errors where tclsh 9.0 completes · closed on GitHub
+- [complete] [#1312](https://github.com/bitwisecook/tcl-lsp/issues/1312) A TclOO object created by name (`C create obj`) resolves no members — `obj badmethod` is silent where `[C new]` gives W308 · closed on GitHub
+- [complete] [#1313](https://github.com/bitwisecook/tcl-lsp/issues/1313) The differential fuzzer covers only two backend pairs and folds every error to a bool, so eBPF, `runtime/rust`, the real linked WASM runtime, and all error-message text are never differentially validated · closed on GitHub
+- [complete] [#1314](https://github.com/bitwisecook/tcl-lsp/issues/1314) `tclLsp.formatting.docstringStyle` is shipped by VS Code and JetBrains and promises to place docstrings, but nothing consumes it · closed on GitHub
+- [complete] [#1315](https://github.com/bitwisecook/tcl-lsp/issues/1315) `f5-query irule pgo` is advertised in `--help` with a working description but always exits 2 — the last deferred verb in the `irule` group · closed on GitHub
+- [complete] [#1316](https://github.com/bitwisecook/tcl-lsp/issues/1316) The false-positive audit stalled: 40 of 109 diagnostic/optimisation codes were never swept, and the harness the method depends on (`bench/fp_snippets.py`) went away with Python · closed on GitHub
+- [complete] [#1317](https://github.com/bitwisecook/tcl-lsp/issues/1317) Six diagnostic codes (W122, W130–W134) ship as toggleable settings in every editor but no analyser path can ever emit them · closed on GitHub
+- [complete] [#1319](https://github.com/bitwisecook/tcl-lsp/issues/1319) Navigating straight after an edit costs ~420 ms on a 113-file workspace: any edit drops every `Derived` view, so the settled-target index rebuilds wholesale · closed on GitHub
+- [complete] [#1322](https://github.com/bitwisecook/tcl-lsp/issues/1322) `[self] methodName` (TclOO's own self-dispatch idiom) resolves nowhere — 0 references, 0 definitions, mis-highlighted as a string · closed on GitHub
+- [complete] [#1323](https://github.com/bitwisecook/tcl-lsp/issues/1323) `make test-emacs`'s "semantic-tokens delta" scenario intermittently fails: server answers `full/delta` with a full stream instead of edits · closed on GitHub
+- [complete] [#1324](https://github.com/bitwisecook/tcl-lsp/issues/1324) W308 (unknown method) doesn't fire for `[self] nosuchmethod` — the analyser's own dispatch resolution doesn't know `[self]` either · closed on GitHub
+- [complete] [#1325](https://github.com/bitwisecook/tcl-lsp/issues/1325) Analyser panics on a non-char-boundary token span (real-world iRule with U+200B): hard panic in `xtask`/CLI, silent total loss of diagnostics in the LSP · closed on GitHub
+- [complete] [#1326](https://github.com/bitwisecook/tcl-lsp/issues/1326) Encoding robustness: malformed UTF-8 is silently lossily replaced and never reported, a UTF-16 file analyses as garbage, and bidi controls (Trojan Source) get only a generic non-ASCII warning · closed on GitHub
+- [complete] [#1328](https://github.com/bitwisecook/tcl-lsp/issues/1328) `runtime/rust` diverges from C Tcl on `namespace eval` + `append` to a global, and `dict lappend` onto a non-dict silently succeeds · closed on GitHub
+- [complete] [#1329](https://github.com/bitwisecook/tcl-lsp/issues/1329) W308 never fires for bareword `my nosuchmethod` — the self-dispatch keyword is not recorded as a dispatch site at all · closed on GitHub
+- [complete] [#1330](https://github.com/bitwisecook/tcl-lsp/issues/1330) W308 spans for `[cmd] method` dispatch cross line boundaries (e.g. `0:16-1:4`), highlighting the wrong region · closed on GitHub
+- [complete] [#1331](https://github.com/bitwisecook/tcl-lsp/issues/1331) Diagnostics ignore the cross-file symbol index: W123 calls a workspace proc "Unknown command", and arity (E002/E003) never fires for it · closed on GitHub
+- [complete] [#1332](https://github.com/bitwisecook/tcl-lsp/issues/1332) `source` is never followed: a sourced file's `package require Tk` doesn't suppress W120, and its procs stay unknown · closed on GitHub
+- [complete] [#1333](https://github.com/bitwisecook/tcl-lsp/issues/1333) W214 (unused parameter) is invisible in VS Code: emitted as `hint` with no `DiagnosticTag.Unnecessary` · closed on GitHub
+- [complete] [#1334](https://github.com/bitwisecook/tcl-lsp/issues/1334) LSP stdio session can deadlock: client blocked in write() to server stdin, server idle in read() — wedged 8h45m, intermittent · closed on GitHub
+- [complete] [#1337](https://github.com/bitwisecook/tcl-lsp/issues/1337) Hover on a proc definition name returns null unless the proc is called somewhere (regressed in v2.1.1, still at HEAD) · closed on GitHub
+- [complete] [#1343](https://github.com/bitwisecook/tcl-lsp/issues/1343) `runtime/rust` and `tcl-vm` do not version-gate the `expr` operator / mathfunc surface (TIP 461, TIP 521) · closed on GitHub
+- [complete] [#1345](https://github.com/bitwisecook/tcl-lsp/issues/1345) LSP transport: awaiting a client reply inside a handler is a liveness hazard (structural follow-up to #1334) · closed on GitHub
+- [complete] [#1347](https://github.com/bitwisecook/tcl-lsp/issues/1347) `runtime/rust`: case-changing `string` subcommands are a no-op on raw binary values, because one byte buffer serves both the string rep and the byte-array payload · closed on GitHub
+- [complete] [#1348](https://github.com/bitwisecook/tcl-lsp/issues/1348) A bare `return -code continue` from a called proc aborts the loop instead of continuing, which also blocks `try` being transparent to `break`/`continue` (TIP 329) for a single-command loop body · closed on GitHub
+- [complete] [#1362](https://github.com/bitwisecook/tcl-lsp/issues/1362) Bizarre error W308 · closed on GitHub
+- [complete] [#1363](https://github.com/bitwisecook/tcl-lsp/issues/1363) Method to include custom commands into syntax database · closed on GitHub
+- [complete] [#1364](https://github.com/bitwisecook/tcl-lsp/issues/1364) Prove live dispatch stability in world SSA before enabling stable-call CSE · closed on GitHub
+- [complete] [#1367](https://github.com/bitwisecook/tcl-lsp/issues/1367) W308 false positive: `my` dispatch to a template method provided only by subclasses · closed on GitHub
+- [complete] [#1368](https://github.com/bitwisecook/tcl-lsp/issues/1368) Cross-file path constants: resolve a source path through a variable another document assigns · closed on GitHub
+- [complete] [#1372](https://github.com/bitwisecook/tcl-lsp/issues/1372) Spec-DSL hook host: C Tcl extension shim for the engine-neutral surface · closed on GitHub
+- [complete] [#1373](https://github.com/bitwisecook/tcl-lsp/issues/1373) tcl-vm gaps surfaced by SpecTcl hook benchmarking: unenforced command limits, proc-body cache keying, no public invoke API · closed on GitHub
+- [complete] [#1374](https://github.com/bitwisecook/tcl-lsp/issues/1374) O102/O104/O119/O125/O130 ignore the dynamic-name barrier that O109 and SCCP consult, miscompiling any proc containing `set $name …` · closed on GitHub
+- [complete] [#1375](https://github.com/bitwisecook/tcl-lsp/issues/1375) `tcl compwasm` panics on `while {1} $body`: five lowerers gate body words on `arg_single` instead of the shared static-literal predicate · closed on GitHub
+- [complete] [#1376](https://github.com/bitwisecook/tcl-lsp/issues/1376) WASM emitter re-derives clause text by slicing source and stripping a closer the span already excludes, truncating any condition ending in `}` · closed on GitHub
+- [complete] [#1377](https://github.com/bitwisecook/tcl-lsp/issues/1377) Variable-trace observability has three implementations; O109/O126 and O104/O130 use spelling-sensitive scans and delete stores to traced globals · closed on GitHub
+- [complete] [#1378](https://github.com/bitwisecook/tcl-lsp/issues/1378) `switch` clause-list layout is hand-rolled in three analyser sites that mis-parse value-taking options, producing false W123 and dropping find-references hits · closed on GitHub
+- [complete] [#1379](https://github.com/bitwisecook/tcl-lsp/issues/1379) `upvar`'s level word is text-sniffed in two analyser sites, losing the `upvar $lvl a b` binding — the exact failure the registry's `FrameLevelWord::ArityParity` doc warns about · closed on GitHub
+- [complete] [#1380](https://github.com/bitwisecook/tcl-lsp/issues/1380) The `{*}` expansion barrier for structured commands is a hardcoded 9-name list against 17 registry hook IDs, so `lmap`/`dict for`/`catch` lower an un-expanded argv · closed on GitHub
+- [complete] [#1381](https://github.com/bitwisecook/tcl-lsp/issues/1381) IRULE6001 uses a hardcoded 13-name variable-write table that `param_traits` already deleted as redundant, silencing it for `catch`/`lassign`/`regexp`/`scan` and false-firing on `array names ::x` · closed on GitHub
+- [complete] [#1382](https://github.com/bitwisecook/tcl-lsp/issues/1382) `entier`/`int`/`wide` diverge between tcl-vm and runtime/rust on out-of-range floats: `expr {entier(1e300)}` succeeds on one engine, raises ARITH DOMAIN on the other · closed on GitHub
+- [complete] [#1383](https://github.com/bitwisecook/tcl-lsp/issues/1383) `file` is a partial port in runtime/rust — 17 of 31 registry subcommands unimplemented, reported green by the presence-only command-backing gate · closed on GitHub
+- [complete] [#1384](https://github.com/bitwisecook/tcl-lsp/issues/1384) `format` is reimplemented from scratch in runtime/rust instead of shared `tcl_cmd_core::format`, so `format %#d 42` gives "42" there and "0d42" on the VM · closed on GitHub
+- [complete] [#1385](https://github.com/bitwisecook/tcl-lsp/issues/1385) GVN's PRE and LICM define "executable" as raw CFG reachability, so O106 offers a hoist inside a block O112 simultaneously offers to delete · closed on GitHub
+- [complete] [#1386](https://github.com/bitwisecook/tcl-lsp/issues/1386) Hover's six pattern/format detectors hardcode command names and ignore argument index, contradicting semantic tokens' registry-driven marking · closed on GitHub
+- [complete] [#1387](https://github.com/bitwisecook/tcl-lsp/issues/1387) LSP `tcl-lsp.diagramData` reimplements the shared tcl-diagram crate, breaking VS Code's /diagram prompt and JetBrains' Diagram Data action · closed on GitHub
+- [complete] [#1388](https://github.com/bitwisecook/tcl-lsp/issues/1388) Wire `RepeatedArgLayout::optional_leading_word` to `upvar` and collapse the four hand-rolled scope-alias layout parsers · closed on GitHub
+- [complete] [#1389](https://github.com/bitwisecook/tcl-lsp/issues/1389) `inline_uplevel`'s frame-reach guard is a two-name `matches!`, so bodies calling `argparse`, `tailcall`, `info level`, or `::uplevel` are inlined · closed on GitHub
+- [complete] [#1390](https://github.com/bitwisecook/tcl-lsp/issues/1390) Registry migration debt: hardcoded command names in the iRules, TclOO-unknown, auto_path, and Tk analyser checks · closed on GitHub
+- [complete] [#1391](https://github.com/bitwisecook/tcl-lsp/issues/1391) W231 and W201 byte-scan raw source for facts the segmenter, registry, and taint lattice already hold · closed on GitHub
+- [complete] [#1392](https://github.com/bitwisecook/tcl-lsp/issues/1392) Dead and unwired optimiser machinery: an unreachable second purity oracle in gvn.rs, and a `cross_event_vars` safety gate that is never populated · closed on GitHub
+- [complete] [#1393](https://github.com/bitwisecook/tcl-lsp/issues/1393) Harden the lowerer as a span producer: adopt the #1325 body-rebase guard and drop the dialect-blind second tokeniser · closed on GitHub
+- [complete] [#1394](https://github.com/bitwisecook/tcl-lsp/issues/1394) The dialect catalogue is hand-copied into 10+ editor files with no drift gate; `bpf` is missing from every enum and the Sublime README has gone stale · closed on GitHub
+- [complete] [#1395](https://github.com/bitwisecook/tcl-lsp/issues/1395) Shared `first_positional_index` option-skip primitive: five hand-rolled copies, one hardcoding `-start` (carried forward from #890) · closed on GitHub
+- [complete] [#1396](https://github.com/bitwisecook/tcl-lsp/issues/1396) Restore the audit↔registry drift guard: the gap it found was fixed, the guard that found it never landed (carried forward from #890) · closed on GitHub
+- [complete] [#1397](https://github.com/bitwisecook/tcl-lsp/issues/1397) `Diagnostic` builder: ~130 hand-written five-field literals across the analyser (carried forward from #890) · closed on GitHub
+- [complete] [#1398](https://github.com/bitwisecook/tcl-lsp/issues/1398) Replace `UnknownWorld` for procedure bodies with the workspace/package/sourced-file entry contract, so the redundancy family can emit again · closed on GitHub
+- [complete] [#1399](https://github.com/bitwisecook/tcl-lsp/issues/1399) The benchmark harness hangs intermittently with no outer deadline in bench.py · closed on GitHub
+- [complete] [#1400](https://github.com/bitwisecook/tcl-lsp/issues/1400) Tracking: legacy duplication and half-completed migration audit (follow-on from #1371) · closed on GitHub
+- [complete] [#1402](https://github.com/bitwisecook/tcl-lsp/issues/1402) O125 code sinking treats a Barrier as referencing no variable · closed on GitHub
+- [complete] [#1403](https://github.com/bitwisecook/tcl-lsp/issues/1403) safe_on_uninit is never lifted from the registry into the IR, so W210's self-init suppression is dead · closed on GitHub
+- [complete] [#1404](https://github.com/bitwisecook/tcl-lsp/issues/1404) Four generated artefacts have no generator, so drift in them is undetectable · closed on GitHub
+- [complete] [#1405](https://github.com/bitwisecook/tcl-lsp/issues/1405) Dialect is stringly typed across ~117 sites, and the two spellings of iRules are matched inconsistently · closed on GitHub
+- [complete] [#1406](https://github.com/bitwisecook/tcl-lsp/issues/1406) FunctionAnalysis and ModuleAnalysis are only ever default-constructed in their own tests · closed on GitHub
+- [complete] [#1407](https://github.com/bitwisecook/tcl-lsp/issues/1407) kcs-index-links validates only the file half of a link, so broken anchors are invisible to CI · closed on GitHub
+- [complete] [#1408](https://github.com/bitwisecook/tcl-lsp/issues/1408) Three compiler integrations are declared but never wired: memory-SSA aliasing, dataflow alias/clobber edges, and execution-intent · closed on GitHub
+- [complete] [#1409](https://github.com/bitwisecook/tcl-lsp/issues/1409) existence_constant_branches gates only on Barrier, but UpFrame can also create or destroy a local · closed on GitHub
+- [complete] [#1410](https://github.com/bitwisecook/tcl-lsp/issues/1410) TaintColour truncates between registry and compiler: file join's PATH_JOINED and CHANNEL never reach any lattice · closed on GitHub
+- [complete] [#1411](https://github.com/bitwisecook/tcl-lsp/issues/1411) Codegen emits Op::PUSH_RETURN_CODE, which the VM has no arm for · closed on GitHub
+- [complete] [#1412](https://github.com/bitwisecook/tcl-lsp/issues/1412) WASM runtime: rename destroys an occupied destination, does not re-home a proc, and interp advertises four unreachable subcommands · closed on GitHub
+- [complete] [#1414](https://github.com/bitwisecook/tcl-lsp/issues/1414) tclLsp.features.pullDiagnostics is a contributed setting that nothing reads · closed on GitHub
+- [complete] [#1416](https://github.com/bitwisecook/tcl-lsp/issues/1416) KCS `lowering` pass tag is wrong on all 64 pages that carry it; no tag exists for the analyser command walk · closed on GitHub
+- [complete] [#1417](https://github.com/bitwisecook/tcl-lsp/issues/1417) diagnostics_delivery_smoke: fixed collect_frames windows can silently pass the #721 duplicate-publish regression · closed on GitHub
+- [complete] [#1420](https://github.com/bitwisecook/tcl-lsp/issues/1420) collect_comment_folds and parse_noqa_line_suppressions treat any #-prefixed line as a real Tcl comment, even inside braced or quoted string data · closed on GitHub
+- [complete] [#1421](https://github.com/bitwisecook/tcl-lsp/issues/1421) command_segment_on_line's expand-selection semicolon scan ignores {}/\[\] nesting, truncating the selection mid-word · closed on GitHub
+- [complete] [#1422](https://github.com/bitwisecook/tcl-lsp/issues/1422) W115's diagnostic (check_comment_continuation) and its quick fix (continuation_comment_actions) independently re-detect a backslash-continued comment and disagree on trailing whitespace after the backslash · closed on GitHub
+- [complete] [#1423](https://github.com/bitwisecook/tcl-lsp/issues/1423) tcl_lexer::word_span/word_closer_offset is the mandated sole path for widening a word span to its closing delimiter, yet six call sites hand-re-derive it — and branch_folding::brace_corrected_span gets it wrong on a nested empty brace pair · closed on GitHub
+- [complete] [#1424](https://github.com/bitwisecook/tcl-lsp/issues/1424) full_quoted_string_span (optimiser) and find_close_quote (minifier) both hand-scan for a quoted word's closing quote, but only one skips an embedded command substitution — O129's auto-fix can corrupt source · closed on GitHub
+- [complete] [#1425](https://github.com/bitwisecook/tcl-lsp/issues/1425) `runtime/rust`'s `expr` boolean context hand-rolls the `Tcl_GetBoolean` word list: `expr {$x ? 1 : 0}` with `x` = `tru` errors where the VM and tclsh return 1 · closed on GitHub
+- [complete] [#1426](https://github.com/bitwisecook/tcl-lsp/issues/1426) find_embedded_rules locates an ltm rule Tcl body with tmsh's quote-suppressing brace counter instead of tcl_lexer::parse_brace's quote-blind one, and duplicates parser::helpers::extract_blocks to do it · closed on GitHub
+- [complete] [#1427](https://github.com/bitwisecook/tcl-lsp/issues/1427) `dict` in `tcl-vm` never collapses duplicate keys: two local `dict_pairs` copies do first-match lookup where `ValueOps::dict_pairs` (and C Tcl) take the last value · closed on GitHub
+- [complete] [#1428](https://github.com/bitwisecook/tcl-lsp/issues/1428) `runtime/rust` ships a conforming `number_tower::BigIntOps` backend that only a test uses — `expr {0 ** -1}` reports `divide by zero` where the VM and C Tcl report `exponentiation of zero by negative power` · closed on GitHub
+- [complete] [#1429](https://github.com/bitwisecook/tcl-lsp/issues/1429) `runtime/rust`'s `dict_find_element` is a third `FindElement` port that omits the backslash-newline continuation rule, so `dict size` and `llength` disagree on the same value · closed on GitHub
+- [complete] [#1430](https://github.com/bitwisecook/tcl-lsp/issues/1430) Two independent `expr` math-function implementations: the shared `mathfunc::Num` has no bignum rung, so `runtime/rust` turns `abs(-9223372036854775808)` into a domain error and `isqrt(2**200)` / `round(2**200)` / `max(2**200,1)` into doubles · closed on GitHub
+- [complete] [#1431](https://github.com/bitwisecook/tcl-lsp/issues/1431) `tcl-compiler` lowering hand-rolls a var/param-list splitter (`parse_param_names`, 8 call sites) that mis-splits `a\ b` and `{a b}` — the analyser, `signature_scan`, and both runtimes use the shared list codec · closed on GitHub
+- [complete] [#1432](https://github.com/bitwisecook/tcl-lsp/issues/1432) `expr rand()` is hand-rolled twice and the two copies disagree: `expr {srand(251)}` is `0.0019644186841158285` on the VM and `0.001964418684115828` in `runtime/rust` and C Tcl · closed on GitHub
+- [complete] [#1433](https://github.com/bitwisecook/tcl-lsp/issues/1433) `extract_foreach_elements` strips a second level of `{}` off an already-segmented `foreach` list word, folding `foreach v {{a b} {c d}}` to the elements `a` and `b}` · closed on GitHub
+- [complete] [#1434](https://github.com/bitwisecook/tcl-lsp/issues/1434) `tcl_cmd_core::regex::resolve_start` re-derives the index grammar next door to `tcl_cmd_core::index`: `regexp -start bogus` silently means 0, and `-start 0x2` / `-start 1+1` are ignored · closed on GitHub
+- [complete] [#1435](https://github.com/bitwisecook/tcl-lsp/issues/1435) The compiled `expr` path resolves neither dialect fact: codegen re-parses with `parse_expr(text, None)` beside a live registry, and emits `strLt`/`expon`/`listIn` with no `RuntimeExprSurface::validate` · closed on GitHub
+- [complete] [#1436](https://github.com/bitwisecook/tcl-lsp/issues/1436) W230/W231/W232 resolve indices with a local `end±N` scanner that accepts `end - 2` (a hard `bad index` in Tcl) and rejects `1+1` / `0x2` / `+5` · closed on GitHub
+- [complete] [#1437](https://github.com/bitwisecook/tcl-lsp/issues/1437) `!($x < $y)` → `$x >= $y` and `$x == $x` → `1` are unsound on a NaN operand — the optimiser, the minifier (with its own fourth copy of `BinOp::inverse`), and the interval guard all miss the rule the shared walker implements · closed on GitHub
+- [complete] [#1438](https://github.com/bitwisecook/tcl-lsp/issues/1438) tcl-vm `set_var` rolls the variable back when a write trace errors — contract and runtime/rust keep the stored value (C's `TclObjCallVarTraces`) · closed on GitHub
+- [complete] [#1439](https://github.com/bitwisecook/tcl-lsp/issues/1439) `runtime/rust::append_list_element` is a second byte-level `Tcl_ScanElement`/`Tcl_ConvertElement` port of `tcl_syntax::list`, with no drift gate · closed on GitHub
+- [complete] [#1440](https://github.com/bitwisecook/tcl-lsp/issues/1440) Trace callback ordering hand-derived per engine per kind: runtime/rust fires variable traces registration-order, tcl-vm fires element-before-array and `enter`/command traces oldest-first — each diverging from C's order somewhere · closed on GitHub
+- [complete] [#1441](https://github.com/bitwisecook/tcl-lsp/issues/1441) Codegen's `parse_subst_template` hand-rolls backslash/UTF-8 decoding and bakes wrong constants into compiled bytecode (`\x41` → `x41`, `\101` → `101`, multi-byte chars mangled) · closed on GitHub
+- [complete] [#1442](https://github.com/bitwisecook/tcl-lsp/issues/1442) `namespace origin` in tcl-vm returns the *caller's* qualification, never the import source or the resolved command — and `namespace which -variable` answers with proc locals · closed on GitHub
+- [complete] [#1443](https://github.com/bitwisecook/tcl-lsp/issues/1443) `subst`'s option-word matching is hand-rolled independently in `tcl-vm` and `runtime/rust`, and they disagree on `subst {} {...}` (`ambiguous option ""` vs `bad option ""`) · closed on GitHub
+- [complete] [#1444](https://github.com/bitwisecook/tcl-lsp/issues/1444) Legacy `trace variable`/`vdelete`/`vinfo`: tcl-vm hand-rolls a permissive `rwua` parser beside the shared `parse_legacy_variable_ops`, runtime/rust omits the forms entirely, and neither matches the registry's TCL8X model · closed on GitHub
+- [complete] [#1445](https://github.com/bitwisecook/tcl-lsp/issues/1445) No shared "quote for Tcl" encoder: `irule_gen.rs`'s generated-test-description sanitiser leaves `$`/`[` unescaped, so a generated iRule test script self-triggers substitution when it runs · closed on GitHub
+- [complete] [#1446](https://github.com/bitwisecook/tcl-lsp/issues/1446) `namespace export -clear` never clears in tcl-vm and both runtimes ignore the registry's tclsh-pinned `max_leading_option_words: Some(1)` for `export`/`import` · closed on GitHub
+- [complete] [#1447](https://github.com/bitwisecook/tcl-lsp/issues/1447) `TclPreventAliasLoop` implemented in tcl-vm but absent from runtime/rust: `interp alias {} a {} b; interp alias {} b {} a; a` installs fine and recurses natively without bound · closed on GitHub
+- [complete] [#1448](https://github.com/bitwisecook/tcl-lsp/issues/1448) tcl-vm resolves qualified **variable** names with a hand-rolled `strip_prefix("::")`/`contains("::")` split, so `set ::a:::b` addresses a different variable from `set ::a::b` · closed on GitHub
+- [complete] [#1449](https://github.com/bitwisecook/tcl-lsp/issues/1449) Inlay hints and semantic tokens each hand-roll their own `format`/`clock`/`binary` `%`-spec tables — missing real `q`/`Q` binary specifiers, inventing clock specifiers the runtime doesn't implement, and only one of the two dialect-gates `binary`'s `u`/`s` modifier · closed on GitHub
+- [complete] [#1450](https://github.com/bitwisecook/tcl-lsp/issues/1450) Safe-interp hidden-command table exists three times: `Traits::SAFE_INTERP_HIDDEN` in the registry (analyser W129 consumes it) plus byte-identical hand-copied 12-name `UNSAFE` consts in tcl-vm and runtime/rust that already miss `unload` · closed on GitHub
+- [complete] [#1451](https://github.com/bitwisecook/tcl-lsp/issues/1451) Namespace deletion is implemented twice with different teardown: tcl-vm leaves `namespace path` entries, `namespace unknown` handlers and ensemble commands behind, and resurrects them when the namespace is recreated · closed on GitHub
+- [complete] [#1452](https://github.com/bitwisecook/tcl-lsp/issues/1452) Predefined `tcl_platform` table hand-listed per engine: runtime/rust omits `machine`/`user` (then scrubs them in make_safe anyway) and spells `osVersion` "0" where tcl-vm has "" · closed on GitHub
+- [complete] [#1453](https://github.com/bitwisecook/tcl-lsp/issues/1453) Ensemble subcommand resolution and the `namespace ensemble create` option table are hand-rolled twice (tcl-vm inline, runtime/rust `ensemble.rs`) instead of `tcl-cmd-core::prefix`, and disagree with C on which options exist and abbreviate · closed on GitHub
+- [complete] [#1454](https://github.com/bitwisecook/tcl-lsp/issues/1454) The workspace index splits `namespace import` patterns with `rsplit_once("::")` — the exact colon-run drift tcl-vm fixed and pinned — and three more sites fake globbing with `strip_suffix('*')` · closed on GitHub
+- [complete] [#1455](https://github.com/bitwisecook/tcl-lsp/issues/1455) `naming::qualify` / `key_holder_and_tail` exist as "the one shared join/split", but the lowerer, item tree, document symbols and workspace symbols each hand-roll their own — and they disagree · closed on GitHub
+- [complete] [#1456](https://github.com/bitwisecook/tcl-lsp/issues/1456) scan_var_name / parse_var_ref_parts stop after two colons, splitting $a:::b into var a:: plus literal :b · closed on GitHub
+- [complete] [#1457](https://github.com/bitwisecook/tcl-lsp/issues/1457) Both runtimes hardcode the Tcl 8.x first-close-brace rule for ${...} in subst, even when emulating Tcl 9 · closed on GitHub
+- [complete] [#1458](https://github.com/bitwisecook/tcl-lsp/issues/1458) elem_ref's open > 0 guard makes set (x) 5 a scalar named (x), not array "" element x · closed on GitHub
+- [complete] [#1459](https://github.com/bitwisecook/tcl-lsp/issues/1459) simple_var_name (wasm/backend.rs) and variable_name (wasm/leaf_invoke.rs) are byte-for-byte the same $name/${name} extractor, twice · closed on GitHub
+- [complete] [#1460](https://github.com/bitwisecook/tcl-lsp/issues/1460) Five ad hoc $/${...} strippers in tcl-lsp-core disagree on unclosed ${x: three silently drop the stray brace · closed on GitHub
+- [complete] [#1461](https://github.com/bitwisecook/tcl-lsp/issues/1461) Expr lexer retains a second numeral scanner · closed on GitHub
+- [complete] [#1462](https://github.com/bitwisecook/tcl-lsp/issues/1462) `--tcl-version 8.4` reaches the interpreter but never its compiler: every VM/interp host pairs `set_runtime_version(V)` with a `LexerConfig::default()` / dialect-`""` compiler, so `{*}` still expands and `${a{b}c}` still nests · closed on GitHub
+- [complete] [#1463](https://github.com/bitwisecook/tcl-lsp/issues/1463) `builtin_command_visible_for_surface` gates only `::tcl::mathfunc::*`: `lassign`, `dict`, `coroutine`, `try`, `lmap`, `lpop`, `lseq` and TclOO stay callable on both engines at every `--tcl-version` · closed on GitHub
+- [complete] [#1464](https://github.com/bitwisecook/tcl-lsp/issues/1464) Both runtimes pre-provide `Tcl`/`tcl` at a hardcoded `9.0.4` regardless of the threaded runtime version, so one interpreter reports `info patchlevel` 8.6.16 and `package provide Tcl` 9.0.4 · closed on GitHub
+- [complete] [#1465](https://github.com/bitwisecook/tcl-lsp/issues/1465) `FormatterConfig` carries the dialect as three hand-set fields (`lexer_config`, `dialect`, `target_range`); three of five production callers set a strict subset, so `f5 irule format` formats iRules with the Tcl 9 lexer · closed on GitHub
+- [complete] [#1466](https://github.com/bitwisecook/tcl-lsp/issues/1466) `bpf-tcl-ir` builds its registry with `build_default()+load_bpf()`, so the 9.0-embedding `bpf` profile is never stamped · closed on GitHub
+- [complete] [#1467](https://github.com/bitwisecook/tcl-lsp/issues/1467) `tcl-fuzz` can pin the subject engine's Tcl release but not the reference's or the replay's, and the pinned release is not part of the findings namespace · closed on GitHub
+- [complete] [#1468](https://github.com/bitwisecook/tcl-lsp/issues/1468) Claude Skills read a stale AI-prompt copy where W308/O102 name different diagnostics than the registry · closed on GitHub
+- [complete] [#1469](https://github.com/bitwisecook/tcl-lsp/issues/1469) VS Code/JetBrains/Sublime hand-roll number/escape/variable regexes that miss 9.0 forms and aren't colon-run aware · closed on GitHub
+- [complete] [#1470](https://github.com/bitwisecook/tcl-lsp/issues/1470) tclpkg manifest parser hand-rolls Tcl word grouping instead of tcl-lexer, mis-splitting a nested `[...]` inside a quoted word · closed on GitHub
+- [complete] [#1471](https://github.com/bitwisecook/tcl-lsp/issues/1471) iRule-test harness wraps arbitrary iRule source in bare `{...}` with no escaping, breaking on any `}` inside a quoted string · closed on GitHub
+- [complete] [#1472](https://github.com/bitwisecook/tcl-lsp/issues/1472) `when EVENT { }` block boundaries are re-parsed by five independent regex/brace scanners, none comment-aware, two disagreeing on quoting · closed on GitHub
+- [complete] [#1473](https://github.com/bitwisecook/tcl-lsp/issues/1473) Tracking: cross-surface syntax/semantics centralisation audit (follow-on from #1419) · closed on GitHub
+- [complete] [#1479](https://github.com/bitwisecook/tcl-lsp/issues/1479) Backslash-escape grammar is release-variant but the one shared decoder is pinned to 9.0: `\x4142` decodes as 8.6+ on every emulated release, in codegen and both runtimes · closed on GitHub
+- [complete] [#1483](https://github.com/bitwisecook/tcl-lsp/issues/1483) `Lexer::parse_command` has no comment state inside `[…]`: a `]` in a command-position comment closes the substitution early · closed on GitHub
+- [complete] [#1484](https://github.com/bitwisecook/tcl-lsp/issues/1484) Under 8.4/iRules grammars, `set {*}$n 1` lowers to `AssignConst { name: "*${n}" }` — a computed name modelled as a static assignment, invisible to the dynamic-name barrier · closed on GitHub
+- [complete] [#1487](https://github.com/bitwisecook/tcl-lsp/issues/1487) `try_lower_incr` has no name gate: `incr $n` lowers to `Statement::Incr { name: "${n}" }`, invisible to the dynamic-name barrier · closed on GitHub
+- [complete] [#1492](https://github.com/bitwisecook/tcl-lsp/issues/1492) runtime/rust: a missing alias target errors directly instead of consulting `unknown` · closed on GitHub
+- [complete] [#1493](https://github.com/bitwisecook/tcl-lsp/issues/1493) `tcl_cmd_core::namespace::qualifiers` loses the absolute marker, so `namespace import ::globalcmd` can never import a global command · closed on GitHub
+- [complete] [#1494](https://github.com/bitwisecook/tcl-lsp/issues/1494) runtime/rust: missing-command error shapes for `rename X {}` and `interp hide` diverge from real tclsh · closed on GitHub
+- [complete] [#1495](https://github.com/bitwisecook/tcl-lsp/issues/1495) Six analyser sites still segment nested scripts with the default lexer config, mis-splitting TMM `}{` ghost-separated iRules · closed on GitHub
+- [complete] [#1497](https://github.com/bitwisecook/tcl-lsp/issues/1497) Dynamic-name barrier fails open past depth 256, so O100 folds across a hidden computed write · closed on GitHub
+- [complete] [#1498](https://github.com/bitwisecook/tcl-lsp/issues/1498) Spec Studio does not embed git describe provenance or log its asset versions · closed on GitHub
+- [complete] [#1499](https://github.com/bitwisecook/tcl-lsp/issues/1499) Spec Studio Pack DSL bypasses the shared Tcl formatter · closed on GitHub
+- [complete] [#1500](https://github.com/bitwisecook/tcl-lsp/issues/1500) Spec Studio code panes need embedded VS Code editors with explicit dialect defaults · closed on GitHub
+- [complete] [#1503](https://github.com/bitwisecook/tcl-lsp/issues/1503) Spec Studio Monaco loses Tcl highlighting/LSP and imported specs do not render Rust · closed on GitHub
+- [complete] [#1505](https://github.com/bitwisecook/tcl-lsp/issues/1505) Embed Spec Studio in VS Code with native editor projections and live temporary pack override · closed on GitHub
+- [complete] [#1506](https://github.com/bitwisecook/tcl-lsp/issues/1506) Embed Spec Studio in JetBrains with native editor projections and live temporary pack override · closed on GitHub
+- [complete] [#1524](https://github.com/bitwisecook/tcl-lsp/issues/1524) Epic: complete BIG-IP diagnostics and build SslicTcl TLS assurance · closed on GitHub
+- [complete] [#1525](https://github.com/bitwisecook/tcl-lsp/issues/1525) Correct BIGIP6001–6012 metadata and rebuild every generated editor catalogue · closed on GitHub
+- [complete] [#1526](https://github.com/bitwisecook/tcl-lsp/issues/1526) Route IAPP7001–7003 and every future F5 diagnostic into the owning report tab · closed on GitHub
+- [complete] [#1527](https://github.com/bitwisecook/tcl-lsp/issues/1527) BIG-IP diagnostics: registry-driven reference and object-integrity validation · closed on GitHub
+- [complete] [#1528](https://github.com/bitwisecook/tcl-lsp/issues/1528) BIG-IP diagnostics: virtual-server, profile and complete profile-to-event graph · closed on GitHub
+- [complete] [#1529](https://github.com/bitwisecook/tcl-lsp/issues/1529) BIG-IP diagnostics: versioned defaults and security-relevant changes from defaults · closed on GitHub
+- [complete] [#1530](https://github.com/bitwisecook/tcl-lsp/issues/1530) SslicTcl: versioned Tcl DSL and common TLS semantic model · closed on GitHub
+- [complete] [#1531](https://github.com/bitwisecook/tcl-lsp/issues/1531) SslicTcl: certificate, private-key and chain integrity diagnostics · closed on GitHub
+- [complete] [#1532](https://github.com/bitwisecook/tcl-lsp/issues/1532) SslicTcl: embedded historical trust stores and client/OS/browser compatibility · closed on GitHub
+- [complete] [#1533](https://github.com/bitwisecook/tcl-lsp/issues/1533) SslicTcl: complete testssl.sh JSON importer and DSL exporter · closed on GitHub
+- [complete] [#1534](https://github.com/bitwisecook/tcl-lsp/issues/1534) SslicTcl: SSL Labs-compatible offline estimate and testssl policy engine · closed on GitHub
+- [complete] [#1535](https://github.com/bitwisecook/tcl-lsp/issues/1535) SslicTcl: BIG-IP clientssl/server-ssl effective-profile and endpoint adapter · closed on GitHub
+- [complete] [#1536](https://github.com/bitwisecook/tcl-lsp/issues/1536) SslicTcl: nginx and OpenSSL configuration adapters · closed on GitHub
+- [complete] [#1537](https://github.com/bitwisecook/tcl-lsp/issues/1537) Embed all TLS source data and add deterministic update, drift and release gates · closed on GitHub
+- [complete] [#1538](https://github.com/bitwisecook/tcl-lsp/issues/1538) BIG-IP report: complete security, TLS, trust, diagnostics, print and provenance UX · closed on GitHub
+- [complete] [#1542](https://github.com/bitwisecook/tcl-lsp/issues/1542) WASM real-runtime link tests discard captured puts output · closed on GitHub
+- [complete] [#1543](https://github.com/bitwisecook/tcl-lsp/issues/1543) SslicTcl: registry CommandSpec dialect and complete LSP authoring support · closed on GitHub
+- [complete] [#1544](https://github.com/bitwisecook/tcl-lsp/issues/1544) Gate iRules semantic-token declaration overrides on top-level context · closed on GitHub
+- [complete] [#1545](https://github.com/bitwisecook/tcl-lsp/issues/1545) Make tcl-fuzz finding record pairs atomic and reject orphan scripts · closed on GitHub
+- [complete] [#1556](https://github.com/bitwisecook/tcl-lsp/issues/1556) Disable diagnostic for certain files in the project · closed on GitHub
+- [complete] [#1557](https://github.com/bitwisecook/tcl-lsp/issues/1557) argv and argv0 are incorrectly marked as read before being set · closed on GitHub
+- [complete] [#1560](https://github.com/bitwisecook/tcl-lsp/issues/1560) Thank you and support request for UPF dialect · closed on GitHub
+- [complete] [#1568](https://github.com/bitwisecook/tcl-lsp/issues/1568) tcl-vm's compiled-word `${...}` close rule is inverted by dialect: Tcl-9 nesting under 8.x, no substitution at all under 9.x · closed on GitHub
+- [complete] [#1569](https://github.com/bitwisecook/tcl-lsp/issues/1569) Neither engine fires `array` variable traces: `trace add variable arr array cb` never invokes the callback · closed on GitHub
+- [complete] [#1570](https://github.com/bitwisecook/tcl-lsp/issues/1570) `make runtime-rust-lint` is red on the base: 18 clippy errors in runtime/rust/src/cmd_fs.rs · closed on GitHub
+- [complete] [#1571](https://github.com/bitwisecook/tcl-lsp/issues/1571) `class_factories::full_tcllib_clay_factory_resolves_when_the_corpus_is_available` fails whenever the tcllib corpus is actually present · closed on GitHub
+- [complete] [#1572](https://github.com/bitwisecook/tcl-lsp/issues/1572) Static-loop unrolling substitutes inside braced elements of a literal foreach list: `foreach e {{a[b]c} x}` → `invalid command name "b"` · closed on GitHub
+- [complete] [#1573](https://github.com/bitwisecook/tcl-lsp/issues/1573) tclvm renders dict FindElement errors with the list noun: `dict size {a 1 {b}c d}` says "list element in braces…" where tclsh says "dict element in braces…" · closed on GitHub
+- [complete] [#1574](https://github.com/bitwisecook/tcl-lsp/issues/1574) Variable-trace re-entrancy suppression uses the whole array as its unit; C suppresses per Var cell · closed on GitHub
+- [complete] [#1575](https://github.com/bitwisecook/tcl-lsp/issues/1575) Unset-trace firing sites are incomplete: proc-frame teardown (runtime/rust), namespace teardown (tcl-vm), and per-element firing on whole-array unset (both) · closed on GitHub
+- [complete] [#1576](https://github.com/bitwisecook/tcl-lsp/issues/1576) runtime/rust accepts an unterminated `{` as a word instead of raising `missing close-brace` · closed on GitHub
+- [complete] [#1577](https://github.com/bitwisecook/tcl-lsp/issues/1577) runtime/rust: lassign/catch/regexp/scan/binary scan/foreach write array-element variable names as literal scalars · closed on GitHub
+- [complete] [#1578](https://github.com/bitwisecook/tcl-lsp/issues/1578) tclvm: `array set (x)` / `array set arr(k)` succeed, creating an array literally named "(x)"/"arr(k)" · closed on GitHub
+- [complete] [#1579](https://github.com/bitwisecook/tcl-lsp/issues/1579) Shared lexer owner `is_line_continuation` accepts `\<CR>` without `<LF>`: `"a\\\r\n b"` list-parses differently from tclsh · closed on GitHub
+- [complete] [#1580](https://github.com/bitwisecook/tcl-lsp/issues/1580) expr parser rejects bareword boolean prefixes: `expr {tru}` is `invalid bareword` on both engines; C's ParseLexeme accepts boolean-word prefixes · closed on GitHub
+- [complete] [#1581](https://github.com/bitwisecook/tcl-lsp/issues/1581) expr/mathfunc errorCode & message taxonomy gaps: IOVERFLOW/NAN codes, boolean-context codes, and 8.6's IllegalExprOperandType wording · closed on GitHub
+- [complete] [#1582](https://github.com/bitwisecook/tcl-lsp/issues/1582) tclvm: `upvar` linking a proc local to a namespace variable is silently accepted — C raises "can't create namespace variable that refers to procedure variable" · closed on GitHub
+- [complete] [#1583](https://github.com/bitwisecook/tcl-lsp/issues/1583) Ensemble protocol gaps vs C: `-unknown` result must re-dispatch as a command prefix; `-map` values unvalidated; missing-target error text unrooted · closed on GitHub
+- [complete] [#1584](https://github.com/bitwisecook/tcl-lsp/issues/1584) VM namespace-surface validation gaps: declared-unset variables invisible, `namespace which` skips option/arity checks, import self/unknown-source checks missing, `namespace delete ::` errors · closed on GitHub
+- [complete] [#1585](https://github.com/bitwisecook/tcl-lsp/issues/1585) Constant-folding family folds by dialect only: a renamed, deleted, or proc-shadowed `dict`/`list`/`format` still gets the compile-time fold · closed on GitHub
+- [complete] [#1586](https://github.com/bitwisecook/tcl-lsp/issues/1586) Script-word path leaks the lexer's lenient unterminated-`${` recovery: engines answer `${a{` three different ways depending on context · closed on GitHub
+- [complete] [#1588](https://github.com/bitwisecook/tcl-lsp/issues/1588) tclvm has no "parent namespace doesn't exist" check: qualified variable/global/upvar names with missing namespaces silently succeed or get the wrong error · closed on GitHub
+- [complete] [#1589](https://github.com/bitwisecook/tcl-lsp/issues/1589) native tclvm does not implement dict info · closed on GitHub
+- [complete] [#1590](https://github.com/bitwisecook/tcl-lsp/issues/1590) rust branch is red on wasm_real_link since PR #1566: puts output leaks into the captured query result ("2" vs "6\\n2") · closed on GitHub
+- [complete] [#1593](https://github.com/bitwisecook/tcl-lsp/issues/1593) W210 for classvariable variable · closed on GitHub
+- [complete] [#1594](https://github.com/bitwisecook/tcl-lsp/issues/1594) tclvm: destroying a TclOO object reached via `rename` leaves the command listed in `info commands` · closed on GitHub
+- [complete] [#1595](https://github.com/bitwisecook/tcl-lsp/issues/1595) WASM whole-command eval path truncates a quoted command word: `"puts hi"` interns `"puts hi` and raises `missing "` instead of `invalid command name "puts hi"` · closed on GitHub
+- [complete] [#1598](https://github.com/bitwisecook/tcl-lsp/issues/1598) native tclvm UTF-8-encodes byte-valued puts output · closed on GitHub
+- [complete] [#1599](https://github.com/bitwisecook/tcl-lsp/issues/1599) `tk` has no catalogue entry, so three consumers recover it from the string differently — model it so the divergence is unrepresentable · closed on GitHub
+- [complete] [#1600](https://github.com/bitwisecook/tcl-lsp/issues/1600) test-ext hardening: the optimiser-config round-trip test races under load, and the extension-host liveness wedge can truncate whole runs · closed on GitHub
+- [complete] [#1601](https://github.com/bitwisecook/tcl-lsp/issues/1601) expr_lexer has its own release-blind first-`}` scan: `expr {${a{b}c} + 1}` fails at 9.x while `if {${a{b}c} > 3}` works — the sixth site of the #1568 defect, in the owner crate · closed on GitHub
+- [complete] [#1602](https://github.com/bitwisecook/tcl-lsp/issues/1602) tclvm: variable names beginning with `{` are broken at every release: `set {{a}} V; info exists {{a}}` → 0; braced-name `upvar` executes the proc body twice · closed on GitHub
+- [complete] [#1603](https://github.com/bitwisecook/tcl-lsp/issues/1603) tclvm aborts the whole script on a later parse error where C evaluates earlier commands first (per-command parse model) · closed on GitHub
+- [complete] [#1604](https://github.com/bitwisecook/tcl-lsp/issues/1604) compiler: ~20 free-text `${…}` scanners hard-code the 8.x first-`}` rule (and ~15 more use a last-`}` rule) across optimiser/dataflow/taint/analyser — #1568's class, outside its declared scope · closed on GitHub
+- [complete] [#1605](https://github.com/bitwisecook/tcl-lsp/issues/1605) lsp-core: extract_proc/inline_proc `variable_references` and minify re-derive `${…}` names with a release-blind first-`}` scan — refactors can emit broken code · closed on GitHub
+- [complete] [#1606](https://github.com/bitwisecook/tcl-lsp/issues/1606) compiler: element-ref split predicates duplicated beside the `split_element_ref` owner (values.rs `split_array_ref`/`is_array_ref`, var_command.rs `is_array_elem`, naming.rs `split_array_name_braced`) · closed on GitHub
+- [complete] [#1607](https://github.com/bitwisecook/tcl-lsp/issues/1607) VM+runtime: ~78 hand-spelled `bad option`/ambiguity message sites and duplicated prefix-match loops outside the `OptionTable` owner (per-ensemble sweep) · closed on GitHub
+- [complete] [#1608](https://github.com/bitwisecook/tcl-lsp/issues/1608) dict last-value-wins canonicalisation exists in three independent copies with no drift gate (registry const_fold, codegen fold_dict_create_cmd, ValueOps) · closed on GitHub
+- [complete] [#1609](https://github.com/bitwisecook/tcl-lsp/issues/1609) VM+runtime: `info object`/`info class` sub-ensembles are hand-rolled, release-invariant, and skip the prefix scan — three oracle-verified divergences · closed on GitHub
+- [complete] [#1610](https://github.com/bitwisecook/tcl-lsp/issues/1610) registry: `ENSEMBLE_CREATE_OPTIONS` serves both `namespace ensemble create` and `configure`, but the real option sets differ — completion offers a guaranteed error and hides a valid option · closed on GitHub
+- [complete] [#1611](https://github.com/bitwisecook/tcl-lsp/issues/1611) lsp-core/analyser: user-ensemble subcommands resolved by exact match only — navigation abstains on abbreviated dispatch words · closed on GitHub
+- [complete] [#1612](https://github.com/bitwisecook/tcl-lsp/issues/1612) analyser: `namespace export` records patterns past an invalid one — C aborts the loop at the first bad pattern · closed on GitHub
+- [complete] [#1613](https://github.com/bitwisecook/tcl-lsp/issues/1613) runtime: `namespace exists`/`parent`/`children` still take the lossy `&str` route — byte-valued machinery now exists, convert them · closed on GitHub
+- [complete] [#1614](https://github.com/bitwisecook/tcl-lsp/issues/1614) Closed string vocabularies that should be enums (split out of #1405) · closed on GitHub
+- [complete] [#1616](https://github.com/bitwisecook/tcl-lsp/issues/1616) VM: quoted variable names in `set` are stored under their unsubstituted source spelling — `set "a\\" K` creates `a\\` (3 bytes) where tclsh creates `a\` (2 bytes) · closed on GitHub
+- [complete] [#1617](https://github.com/bitwisecook/tcl-lsp/issues/1617) compiler: the `$={name}` internal marker's producer/consumer pair is release-blind by construction (mutation survivor M3b on #1615) · closed on GitHub
+- [complete] [#1619](https://github.com/bitwisecook/tcl-lsp/issues/1619) lsp-server: `did_open` drops the document's workspace-index entry before its re-publish, so a caller opened in the window analyses against a definer-less index and can wedge at W123 forever · closed on GitHub
+- [complete] [#1620](https://github.com/bitwisecook/tcl-lsp/issues/1620) Three doc comments are spliced mid-block by a stranded attribute — orphaned prose above `#[must_use]` reads as the wrong item's documentation · closed on GitHub
+- [complete] [#1623](https://github.com/bitwisecook/tcl-lsp/issues/1623) `rust` branch HEAD fails `cargo fmt --check` in the runtime/rust workspace (builtins.rs, cmd_dict.rs, cmd_string.rs, parse.rs) · closed on GitHub
+- [complete] [#1624](https://github.com/bitwisecook/tcl-lsp/issues/1624) LSP hardening: the #1619 cross-file wake set re-wakes a deleted-on-disk open buffer on every fact-moving publish · closed on GitHub
+- [complete] [#1625](https://github.com/bitwisecook/tcl-lsp/issues/1625) Extension→dialect registration is only partially generator-driven: 6 drifted hand-maintained surfaces (.tmsh can't activate VS Code; .irules not indexed or recognised by f5-cli; Sublime per-dialect scopes wrong) · closed on GitHub
+- [complete] [#1626](https://github.com/bitwisecook/tcl-lsp/issues/1626) Lazy file-extension registration for SpecTcl packs: server advertises pack-claimed extensions, VS Code/JetBrains register associations at runtime · closed on GitHub
+- [complete] [#1627](https://github.com/bitwisecook/tcl-lsp/issues/1627) Arity must be versionable in both the registry and SpecTcl — a command whose signature changed across library releases needs per-version arity, not a note · closed on GitHub
+- [complete] [#1628](https://github.com/bitwisecook/tcl-lsp/issues/1628) SpecTcl packs must be able to declare ambient library versions — "in this environment, mylib is present at >= X" without a `package require` in user code · closed on GitHub
+- [complete] [#1629](https://github.com/bitwisecook/tcl-lsp/issues/1629) `rust` base is red on `wasm_coro_e2e`: #1621 missed `rust/tcl-vm-wasm`'s `CompileService` — satellite workspaces escape even `--workspace --all-targets --all-features` clippy · closed on GitHub
+- [complete] [#1631](https://github.com/bitwisecook/tcl-lsp/issues/1631) Disambiguate dialects from loadable packages: dialects are core-language variants (tcl8.4–9.1, irules); tk/tcllib/iapps are packages and belong in .spectcl · closed on GitHub
+- [complete] [#1633](https://github.com/bitwisecook/tcl-lsp/issues/1633) Trace-semantics residual divergences vs C (adversary sweep on the #1438/#1440/#1444 branch — all pre-existing, engine-side) · closed on GitHub
+- [complete] [#1634](https://github.com/bitwisecook/tcl-lsp/issues/1634) SpecTcl loader: three zero-notice drop paths silently lose commands (`command` with no body, a second `speclib` block, and an orphaned block whose notice dumps the whole body as a property name) · closed on GitHub
+- [complete] [#1635](https://github.com/bitwisecook/tcl-lsp/issues/1635) A `.tclspec` saved with a UTF-8 BOM loads nothing and reports "no `speclib` declaration" — the loader parses pack files with `LexerConfig::default()`, which never skips a file-leading BOM · closed on GitHub
+- [complete] [#1637](https://github.com/bitwisecook/tcl-lsp/issues/1637) Pack-vs-pack collisions resolve in silence: two packs claiming one command, or one `file_extension`, drop the loser with no notice and pick the winner by pack-name sort order · closed on GitHub
+- [complete] [#1638](https://github.com/bitwisecook/tcl-lsp/issues/1638) SpecTcl loader paper cuts: duplicate-command notice lands on line 1 and names its own file, whitespace-bearing command names load unreported, and a version-less `speclib` takes the whole body as the pack name · closed on GitHub
+- [complete] [#1643](https://github.com/bitwisecook/tcl-lsp/issues/1643) spectcl: ambient_package lacks -dialects applicability scoping · closed on GitHub
+- [complete] [#1644](https://github.com/bitwisecook/tcl-lsp/issues/1644) Per-argument lifecycle is authorable but not consumed: no production caller re-projects arg rows at the resolved floor · closed on GitHub
+- [complete] [#1646](https://github.com/bitwisecook/tcl-lsp/issues/1646) tclvm: double-quoted word inside a bare bracket-substitution word skips backslash substitution · closed on GitHub
+- [complete] [#1648](https://github.com/bitwisecook/tcl-lsp/issues/1648) tclvm: command-mutation visibility gaps in fold gating — proc/eval unit boundaries and AssignExpr lowering · closed on GitHub
+- [complete] [#1650](https://github.com/bitwisecook/tcl-lsp/issues/1650) JetBrains: dynamic file-type registration for pack-declared extensions (FileTypeManager) · closed on GitHub
+- [complete] [#1651](https://github.com/bitwisecook/tcl-lsp/issues/1651) ext-host: "disabling optimiser.enabled suppresses O1xx diagnostics" fails locally on an unmodified tree · closed on GitHub
+- [complete] [#1653](https://github.com/bitwisecook/tcl-lsp/issues/1653) analyser: via_define stub's default metaclass is compared as if observed, costing a computed-name metaclass its factory · closed on GitHub
+- [complete] [#1654](https://github.com/bitwisecook/tcl-lsp/issues/1654) analyser: 400-deep nested foreach overflows the generic walk's stack · closed on GitHub
+- [complete] [#1655](https://github.com/bitwisecook/tcl-lsp/issues/1655) analyser: lift the two remaining abstention limits in clay's factory-prefix walk · open on GitHub · [item 86](../plan.md#L350)
+- [complete] [#1656](https://github.com/bitwisecook/tcl-lsp/issues/1656) analyser: apply with a dynamic lambda is invisible to the fall-through walk (LambdaLiteral never reaches control_arms_for_segment) · closed on GitHub
+- [complete] [#1657](https://github.com/bitwisecook/tcl-lsp/issues/1657) server: the LSP server stops answering everything for ~100s under concurrent load, after pack-association churn · closed on GitHub
+- [complete] [#1660](https://github.com/bitwisecook/tcl-lsp/issues/1660) analyser: a metaclass proved only by the post-pass cannot classify a creation call in its own file · closed on GitHub
+- [complete] [#1661](https://github.com/bitwisecook/tcl-lsp/issues/1661) pages deploy red: wasm LSP server panics — parking_lot Condvar wait and NativeClock SystemTime::now on the wasm build · closed on GitHub
+- [complete] [#1662](https://github.com/bitwisecook/tcl-lsp/issues/1662) Nothing on a PR builds or runs the wasm LSP server, so only the post-merge Pages deploy catches it breaking · closed on GitHub
+- [complete] [#1672](https://github.com/bitwisecook/tcl-lsp/issues/1672) analyser: a readable body that runs now but carries no typed control semantics is still walked past · closed on GitHub
+- [complete] [#1678](https://github.com/bitwisecook/tcl-lsp/issues/1678) A diagnostics publish can hold the open-document map for ~70s before reaching its client send · closed on GitHub
+- [complete] [#1684](https://github.com/bitwisecook/tcl-lsp/issues/1684) ci(macOS): eliminate untrusted aws/tap Homebrew annotations · closed on GitHub
+- [complete] [#1685](https://github.com/bitwisecook/tcl-lsp/issues/1685) ci: migrate deprecated actions/attest-sbom to actions/attest · closed on GitHub
+- [complete] [#1686](https://github.com/bitwisecook/tcl-lsp/issues/1686) release: installer smoke opts out of MCP then requires it · closed on GitHub
+- [complete] [#1687](https://github.com/bitwisecook/tcl-lsp/issues/1687) Release tags should deploy the unified GitHub Pages site · closed on GitHub
+- [complete] [#1693](https://github.com/bitwisecook/tcl-lsp/issues/1693) Post-release: review whether trait examples should be split from registry documentation · closed on GitHub
+- [complete] [#1701](https://github.com/bitwisecook/tcl-lsp/issues/1701) Method reference not detected when used as a bind callback. · closed on GitHub
+- [complete] [#1703](https://github.com/bitwisecook/tcl-lsp/issues/1703) TclOO method references miss list/namespace-code callback prefixes in CommandPrefix slots · closed on GitHub
+- [complete] [#1704](https://github.com/bitwisecook/tcl-lsp/issues/1704) Track one-hop stored TclOO callback prefixes through local constants · closed on GitHub
+- [complete] [#1705](https://github.com/bitwisecook/tcl-lsp/issues/1705) Cross-file inherited TclOO callback references preserve effective provider and visibility · closed on GitHub
+- [complete] [#1706](https://github.com/bitwisecook/tcl-lsp/issues/1706) Registry callback coverage: add a drift gate for command-prefix metadata and callback diagnostics · closed on GitHub
+- [complete] [#1707](https://github.com/bitwisecook/tcl-lsp/issues/1707) iRulesLX: navigate literal ILX::call/notify methods to ILXServer.addMethod definitions · closed on GitHub
+- [complete] [#1708](https://github.com/bitwisecook/tcl-lsp/issues/1708) iRules: model registry-declared command-to-event emissions for cross-event reachability · closed on GitHub
+- [complete] [#1710](https://github.com/bitwisecook/tcl-lsp/issues/1710) Tk: registry-owned UI semantics, static preview, callback taint, and corpus coverage · open on GitHub · [item 438](../plan.md#L1796), [item 544](../plan.md#L1900)
+- [complete] [#1712](https://github.com/bitwisecook/tcl-lsp/issues/1712) Post-release: adversarial audit and normalization of command semantics · closed on GitHub
+- [complete] [#1713](https://github.com/bitwisecook/tcl-lsp/issues/1713) Post-release semantic-facts audit: explicit completeness, versioning, and derived purity · closed on GitHub
+- [complete] [#1714](https://github.com/bitwisecook/tcl-lsp/issues/1714) Spec Studio: audit semantic examples for exact carriers and causal order · closed on GitHub
+- [complete] [#1716](https://github.com/bitwisecook/tcl-lsp/issues/1716) macOS rust-check must provision a wasm32-capable C compiler · closed on GitHub
+- [complete] [#1720](https://github.com/bitwisecook/tcl-lsp/issues/1720) Result of \[regexp -inline\] has list intrep, not int intrep · closed on GitHub
+- [complete] [#1729](https://github.com/bitwisecook/tcl-lsp/issues/1729) tclvm: `array get` / element access drops every element when the array NAME contains an unmatched `(` · closed on GitHub
+- [complete] [#1732](https://github.com/bitwisecook/tcl-lsp/issues/1732) tclvm: 9.0/9.1 reject an unescaped brace in an array index (`$a({k})` → "invalid character in array index"); the VM reads the element · closed on GitHub
+- [complete] [#1734](https://github.com/bitwisecook/tcl-lsp/issues/1734) iRulesLX navigation is desktop-only: every ILX tier abstains for a non-`file:` URI, so the relation is inert on vscode.dev / github.dev · closed on GitHub
+- [complete] [#1735](https://github.com/bitwisecook/tcl-lsp/issues/1735) Nitpick with VsCode proc arg-hint UI box · closed on GitHub
+- [complete] [#1737](https://github.com/bitwisecook/tcl-lsp/issues/1737) tclvm: Tcltest driver bypasses Tcl 9 init.tcl and installs a hand-picked startup subset · closed on GitHub
+- [complete] [#1739](https://github.com/bitwisecook/tcl-lsp/issues/1739) GLIBC version mismatch issue on RHEL/UBI 9 · closed on GitHub
+- [complete] [#1745](https://github.com/bitwisecook/tcl-lsp/issues/1745) tclvm: relative-qualified upvar targets resolve in the callee namespace instead of the target frame · closed on GitHub
+- [complete] [#1746](https://github.com/bitwisecook/tcl-lsp/issues/1746) runtime bootstrap must follow the selected host and tolerate non-Unicode native environment entries · closed on GitHub
+- [complete] [#1748](https://github.com/bitwisecook/tcl-lsp/issues/1748) TclVM namespace reparse and child hash state survive live mutation · closed on GitHub
+- [complete] [#1750](https://github.com/bitwisecook/tcl-lsp/issues/1750) tcl-vm catch options omit Tcl 8.6+/9.0 -errorstack for ordinary errors · closed on GitHub
+- [complete] [#1751](https://github.com/bitwisecook/tcl-lsp/issues/1751) Retain deleted namespace command tables until the last active namespace frame exits · closed on GitHub
+- [complete] [#1752](https://github.com/bitwisecook/tcl-lsp/issues/1752) Preserve Tcl command-table hash order during namespace teardown · closed on GitHub
+- [complete] [#1753](https://github.com/bitwisecook/tcl-lsp/issues/1753) Store native tclvm command and namespace sidecar state by token during deferred recreation · closed on GitHub
+- [complete] [#1755](https://github.com/bitwisecook/tcl-lsp/issues/1755) Retain compiled descendant command tokens across activation-delayed parent namespace deletion · closed on GitHub
+- [complete] [#1757](https://github.com/bitwisecook/tcl-lsp/issues/1757) Make Tcl oracle setup reject stale 9.0 patchlevels · closed on GitHub
+- [complete] [#1758](https://github.com/bitwisecook/tcl-lsp/issues/1758) Gate the standalone runtime with current-stable Clippy · closed on GitHub
+- [complete] [#1759](https://github.com/bitwisecook/tcl-lsp/issues/1759) Make SpecTcl compatibility a non-vacuous Tcl 9.0.4 PR gate · closed on GitHub
+- [complete] [#1763](https://github.com/bitwisecook/tcl-lsp/issues/1763) Key standalone-runtime command traces by command token across namespace recreation · closed on GitHub
+- [complete] [#1764](https://github.com/bitwisecook/tcl-lsp/issues/1764) Give TclOO classes and objects stable identity across deferred namespace deletion · closed on GitHub
+- [complete] [#1765](https://github.com/bitwisecook/tcl-lsp/issues/1765) Nested tailcall drops deferred TclVM execution ticks · closed on GitHub
+- [complete] [#1768](https://github.com/bitwisecook/tcl-lsp/issues/1768) Run the standalone runtime/rust unit suite in PR CI · closed on GitHub
+- [complete] [#1772](https://github.com/bitwisecook/tcl-lsp/issues/1772) wasm codegen: analysis-tier `puts` fast path re-parses compatibility text, so `puts "$p$q"` reads a variable named `p}${q` · closed on GitHub
+- [complete] [#1773](https://github.com/bitwisecook/tcl-lsp/issues/1773) runtime/rust: `tcl_invoke_argv` runs at eval depth 0, so a dispatched `catch` loses `-errorcode` (`MYERR NEG` becomes `NONE`) · closed on GitHub
+- [complete] [#1774](https://github.com/bitwisecook/tcl-lsp/issues/1774) wasm codegen: emitted proc functions are never executed — the runtime only ever runs the registered source body · closed on GitHub
+- [complete] [#1778](https://github.com/bitwisecook/tcl-lsp/issues/1778) Replace non-injective flat command/namespace keys for colon-edge Tcl names · closed on GitHub
+- [complete] [#1779](https://github.com/bitwisecook/tcl-lsp/issues/1779) Expand a Tcl 8.5+ {*} command-head word before INVOKE_EXPANDED · closed on GitHub
+- [complete] [#1780](https://github.com/bitwisecook/tcl-lsp/issues/1780) java.lang.ClassNotFoundException: com.intellij.ui.jcef.JBCefBrowser · closed on GitHub
+- [complete] [#1782](https://github.com/bitwisecook/tcl-lsp/issues/1782) TclVM format size modifiers ignore integer width and bignum semantics · closed on GitHub
+- [complete] [#1784](https://github.com/bitwisecook/tcl-lsp/issues/1784) Tracking: one Tcl parsing owner across tcl-lexer, the compiler, tcl-vm, and runtime/rust · closed on GitHub
+- [complete] [#1785](https://github.com/bitwisecook/tcl-lsp/issues/1785) compiler: build `WordExpr` from `tcl_lexer::word_parts` instead of the segmenter's own part walk · closed on GitHub
+- [complete] [#1786](https://github.com/bitwisecook/tcl-lsp/issues/1786) Move command/word segmentation to a leaf owner shared by the compiler, tcl-vm, and runtime/rust · closed on GitHub
+- [complete] [#1787](https://github.com/bitwisecook/tcl-lsp/issues/1787) Compile and execute the clean command prefix before a fatal parse error in native TclVM · closed on GitHub
+- [complete] [#1788](https://github.com/bitwisecook/tcl-lsp/issues/1788) TclVM variable observability ignores the compilation unit registry · closed on GitHub
+- [complete] [#1789](https://github.com/bitwisecook/tcl-lsp/issues/1789) samples/optimiser: committed profile outputs predate the Rust optimiser · closed on GitHub
+- [complete] [#1790](https://github.com/bitwisecook/tcl-lsp/issues/1790) samples/tcl9_smoke has no runner: the Python harness went, nothing replaced it · closed on GitHub
+- [complete] [#1791](https://github.com/bitwisecook/tcl-lsp/issues/1791) Change base image used for tcl dockerfile to debian · closed on GitHub
+- [complete] [#1796](https://github.com/bitwisecook/tcl-lsp/issues/1796) Centralize compiler frame reach and preserve exact composed eval, uplevel, and upvar distance · open on GitHub · [item 21](../plan.md#L144)
+- [complete] [#1797](https://github.com/bitwisecook/tcl-lsp/issues/1797) Key compiler effect summaries by stable procedure generation · closed on GitHub
+- [complete] [#1798](https://github.com/bitwisecook/tcl-lsp/issues/1798) Compiler scalar CFG ignores unresolved-command handler barrier traits · closed on GitHub
+- [complete] [#1799](https://github.com/bitwisecook/tcl-lsp/issues/1799) tcl diag analyses lone-CR documents unnormalised, so every non-SSLIC finding lands on line 1 · closed on GitHub
+- [complete] [#1800](https://github.com/bitwisecook/tcl-lsp/issues/1800) server: reindex_index_from_disk holds the documents map for ~56s across the salsa + workspace-index writes, wedging every handler (post-#1657 recurrence) · closed on GitHub
+- [complete] [#1808](https://github.com/bitwisecook/tcl-lsp/issues/1808) ci: serialize rust-tests on the shared tank host · closed on GitHub
+- [complete] [#1811](https://github.com/bitwisecook/tcl-lsp/issues/1811) ci: replace newly yanked wnaf 0.14.0 dependency · closed on GitHub
+- [complete] [#1813](https://github.com/bitwisecook/tcl-lsp/issues/1813) Detect Tk when it is initialized by a native extension (DLL) · closed on GitHub
+- [complete] [#1814](https://github.com/bitwisecook/tcl-lsp/issues/1814) S100 warning on double value used in arithmetic expression · closed on GitHub
+- [complete] [#1828](https://github.com/bitwisecook/tcl-lsp/issues/1828) runtime/rust accepts a welded close-quote (`set y "a"b`) that C rejects · closed on GitHub
+- [complete] [#1829](https://github.com/bitwisecook/tcl-lsp/issues/1829) tcl-vm applies the fatal-parse check at the wrong time: inlined `eval` bodies escape it, `proc` bodies hit it too early · closed on GitHub
+- [complete] [#1830](https://github.com/bitwisecook/tcl-lsp/issues/1830) Screenshot the compiler explorer's Codegen passes control · closed on GitHub
+- [complete] [#1839](https://github.com/bitwisecook/tcl-lsp/issues/1839) Speed up full-dialect Spec Studio render and SpecTcl round-trip sweeps · closed on GitHub
+- [complete] [#1840](https://github.com/bitwisecook/tcl-lsp/issues/1840) Speed up shipped-pack evaluator parity and 2.0 upgrade gates · closed on GitHub
+- [complete] [#1841](https://github.com/bitwisecook/tcl-lsp/issues/1841) Speed up the shipped SpecTcl corpus analysis gate · closed on GitHub
+- [complete] [#1844](https://github.com/bitwisecook/tcl-lsp/issues/1844) Shimmer never lifts nested substitutions under `set`, so `set r [list [lindex $x 0]]` reports nothing · closed on GitHub
+- [complete] [#1845](https://github.com/bitwisecook/tcl-lsp/issues/1845) S100 fires on a braced literal argument (`lindex {$x} 0`), which substitutes nothing · closed on GitHub
+- [complete] [#1846](https://github.com/bitwisecook/tcl-lsp/issues/1846) value_shapes doubles the `[` of a quoted word that begins with a command substitution · closed on GitHub
+- [complete] [#1849](https://github.com/bitwisecook/tcl-lsp/issues/1849) server: didOpen can wedge while holding the document map at db_source_matches · closed on GitHub
+- [complete] [#1851](https://github.com/bitwisecook/tcl-lsp/issues/1851) Loop classification ignores nested substitutions, so a per-iteration conversion reports S100 instead of S101 · closed on GitHub
+- [complete] [#1865](https://github.com/bitwisecook/tcl-lsp/issues/1865) test-ext: didChange can wedge inside db_set_source while holding the document map · closed on GitHub
+- [complete] [#1896](https://github.com/bitwisecook/tcl-lsp/issues/1896) wasm codegen: the legacy analysis tier registers a proc's written body text, not the value its statement produced · closed on GitHub
+- [complete] [#1908](https://github.com/bitwisecook/tcl-lsp/issues/1908) Remove the recursive cold xtask build from the Rust CI smoke-target self-test · closed on GitHub
+- [complete] [#1911](https://github.com/bitwisecook/tcl-lsp/issues/1911) Route rust-tests to hosted capacity when the Tank lane is occupied · closed on GitHub
+- [complete] [#1913](https://github.com/bitwisecook/tcl-lsp/issues/1913) Reuse tree-equivalent green PR proof for release tags · closed on GitHub
+- [complete] [#1916](https://github.com/bitwisecook/tcl-lsp/issues/1916) Shard the native LSP end-to-end suite from one archive · closed on GitHub
+- [complete] [#1917](https://github.com/bitwisecook/tcl-lsp/issues/1917) Stabilise root Rust caches across Tank runners · closed on GitHub
+- [complete] [#1918](https://github.com/bitwisecook/tcl-lsp/issues/1918) Skip broad root Rust tests for changes outside their dependency closure · closed on GitHub
+- [complete] [#1921](https://github.com/bitwisecook/tcl-lsp/issues/1921) JetBrains: Tcl files open with no syntax highlighting · closed on GitHub
+- [complete] [#1922](https://github.com/bitwisecook/tcl-lsp/issues/1922) JetBrains: settings page cannot be scrolled and runs off the right edge · closed on GitHub
+- [complete] [#1923](https://github.com/bitwisecook/tcl-lsp/issues/1923) JetBrains: document what sinceBuild actually controls, and stop advertising LSP features the host never requests · closed on GitHub
+- [complete] [#1928](https://github.com/bitwisecook/tcl-lsp/issues/1928) info consts enumerates aliases and misses namespace global fallback · closed on GitHub
+- [complete] [#1929](https://github.com/bitwisecook/tcl-lsp/issues/1929) tclvm try handlers omit -errorinfo from the options dictionary · closed on GitHub
+- [complete] [#1931](https://github.com/bitwisecook/tcl-lsp/issues/1931) Spec Studio's dialect selector does not reach the sample buffer: no per-document dialect seam · closed on GitHub
+- [complete] [#1932](https://github.com/bitwisecook/tcl-lsp/issues/1932) array get skips element read traces in both Tcl runtimes · closed on GitHub
+- [complete] [#1933](https://github.com/bitwisecook/tcl-lsp/issues/1933) native tclvm does not implement TclOO private instance variables · closed on GitHub
+- [complete] [#1934](https://github.com/bitwisecook/tcl-lsp/issues/1934) O102 fires on `incr a`, where forwarding a literal is not a sound rewrite · closed on GitHub
+- [complete] [#1935](https://github.com/bitwisecook/tcl-lsp/issues/1935) Rename refused as a namespace collision against a variable that is not in any document · closed on GitHub
+- [complete] [#1936](https://github.com/bitwisecook/tcl-lsp/issues/1936) native tclvm loses an integer object representation through mathfunc entier · closed on GitHub
+- [complete] [#1940](https://github.com/bitwisecook/tcl-lsp/issues/1940) Reuse invariant analyser work in the shipped SpecTcl corpus gate · closed on GitHub
+- [complete] [#1941](https://github.com/bitwisecook/tcl-lsp/issues/1941) Build shared VSIX web payloads once and overlap the release matrix · closed on GitHub
+- [complete] [#1943](https://github.com/bitwisecook/tcl-lsp/issues/1943) Lift per-command dataflow specialisations (incr folding, llength/string/expr) onto a registry-owned hook · closed on GitHub
+- [complete] [#1944](https://github.com/bitwisecook/tcl-lsp/issues/1944) Tcl 8.4 bytecode codegen routes fixed-table expr math functions through unavailable TIP-232 commands · closed on GitHub
+- [complete] [#1945](https://github.com/bitwisecook/tcl-lsp/issues/1945) runtime array traces use a duplicate operand table and fire before Tcl validation · closed on GitHub
+- [complete] [#1946](https://github.com/bitwisecook/tcl-lsp/issues/1946) TclVM unset codegen loses source-aware option and array-element semantics in nested and qualified forms · closed on GitHub
+- [complete] [#1948](https://github.com/bitwisecook/tcl-lsp/issues/1948) native tclvm reports success when unsetting a trace-only undefined array element · closed on GitHub
+- [complete] [#1950](https://github.com/bitwisecook/tcl-lsp/issues/1950) runtime run_script converts byte-valued final results and errors with UTF-8 loss · closed on GitHub
+- [complete] [#1951](https://github.com/bitwisecook/tcl-lsp/issues/1951) range_semantic_tokens_no_spurious_refresh_when_converged is flaky: its request census is not scoped to the round it asserts about · closed on GitHub
+- [complete] [#1953](https://github.com/bitwisecook/tcl-lsp/issues/1953) Six more CLI verbs analyse lone-CR documents unnormalised (minimize, compile, graphs, diff, pkg discover, misc) · closed on GitHub
+- [complete] [#1955](https://github.com/bitwisecook/tcl-lsp/issues/1955) Persist Cargo targets per Tank runner registration safely · closed on GitHub
+- [complete] [#1956](https://github.com/bitwisecook/tcl-lsp/issues/1956) clay::define declares no class to the analyser, so nothing in a clay-based file navigates · open on GitHub · [item 86](../plan.md#L350)
+- [complete] [#1962](https://github.com/bitwisecook/tcl-lsp/issues/1962) Expression simplification skips a `return [expr {...}]` body · closed on GitHub
+- [complete] [#1966](https://github.com/bitwisecook/tcl-lsp/issues/1966) \[invalid\] O122 does accept `return [self ...]`; overlap selection prefers O121 · closed on GitHub
+- [complete] [#1974](https://github.com/bitwisecook/tcl-lsp/issues/1974) Skip native LSP E2E archive and partitions for unrelated changes · closed on GitHub
+- [complete] [#1976](https://github.com/bitwisecook/tcl-lsp/issues/1976) Batch SslicTcl certificate metadata probes in CI source-data checks · closed on GitHub
+- [complete] [#1978](https://github.com/bitwisecook/tcl-lsp/issues/1978) Parallelise feature-isolated native release binaries per target · closed on GitHub
+- [complete] [#1985](https://github.com/bitwisecook/tcl-lsp/issues/1985) Shard the root Rust suite directly across Tank and hosted runners · closed on GitHub
+- [complete] [#2002](https://github.com/bitwisecook/tcl-lsp/issues/2002) Stop relinking every root test binary in every CI shard · closed on GitHub
+- [complete] [#2006](https://github.com/bitwisecook/tcl-lsp/issues/2006) Cache the exact Tcl oracle and compiler work in the SpecTcl compatibility lane · closed on GitHub
+- [complete] [#2008](https://github.com/bitwisecook/tcl-lsp/issues/2008) Reuse compiled server objects on the native extension critical path · closed on GitHub
+- [complete] [#2010](https://github.com/bitwisecook/tcl-lsp/issues/2010) Partition the native VS Code extension suite with exact coverage proof · closed on GitHub
+- [complete] [#2011](https://github.com/bitwisecook/tcl-lsp/issues/2011) Measure and shorten non-release WASI LTO builds · closed on GitHub
+- [complete] [#2014](https://github.com/bitwisecook/tcl-lsp/issues/2014) Overlap rust-check with prerequisite gates behind the stable pr-gate status · closed on GitHub
+- [complete] [#2021](https://github.com/bitwisecook/tcl-lsp/issues/2021) Orphaned native server survives VS Code window shutdown and reaches 400% CPU / 8.4 GiB RSS · closed on GitHub
+- [complete] [#2045](https://github.com/bitwisecook/tcl-lsp/issues/2045) Keep VS Code exact-once expected counts in sync with added tests · closed on GitHub
+- [complete] [#2050](https://github.com/bitwisecook/tcl-lsp/issues/2050) O109 deletes a store whose only read is a nested `[incr n]`, changing the program's output · closed on GitHub
+- [complete] [#2051](https://github.com/bitwisecook/tcl-lsp/issues/2051) `regexp`/`scan` output variables are modelled as unconditional writes: W220/O109 delete a store that a no-match preserves · closed on GitHub
+- [complete] [#2052](https://github.com/bitwisecook/tcl-lsp/issues/2052) Constant propagation drops leading whitespace: `set p { again}; append s $p` becomes `append s again` · closed on GitHub
+- [complete] [#2053](https://github.com/bitwisecook/tcl-lsp/issues/2053) O109's deletion range for `set p "value"` stops one byte before the closing quote, leaving a stray `"` in the optimised source · closed on GitHub
+- [complete] [#2054](https://github.com/bitwisecook/tcl-lsp/issues/2054) W231 false positive: the list length is taken from the initial `set xs {}` and ignores the `lappend` that follows · closed on GitHub
+- [complete] [#2055](https://github.com/bitwisecook/tcl-lsp/issues/2055) IRULE3101 false positive: `set p /a; HTTP::path $p` is flagged although the value provably starts with `/` · closed on GitHub
+- [complete] [#2056](https://github.com/bitwisecook/tcl-lsp/issues/2056) IRULE1201 fires for an `HTTP::respond` inside a branch SCCP proves unreachable · closed on GitHub
+- [complete] [#2057](https://github.com/bitwisecook/tcl-lsp/issues/2057) W242 reports "termination cannot be proven" for a `while` loop SCCP proves never runs, and W240 stays silent · closed on GitHub
+- [complete] [#2061](https://github.com/bitwisecook/tcl-lsp/issues/2061) MCP diagnostics tools ignore `# noqa` and never run the compiler checks, so `review` can never report a taint finding · closed on GitHub
+- [complete] [#2062](https://github.com/bitwisecook/tcl-lsp/issues/2062) `tcl opt` and the MCP `optimize` tool apply a rewrite that an inline `# noqa: O109` silences · closed on GitHub
+- [complete] [#2063](https://github.com/bitwisecook/tcl-lsp/issues/2063) `tcl diag` / `lint` / `validate` ignore the project `.tcl-lsp.ini` and global `config.ini` the editor honours · closed on GitHub
+- [complete] [#2065](https://github.com/bitwisecook/tcl-lsp/issues/2065) Command identity realm misses namespace-local shadows · closed on GitHub
+- [complete] [#2067](https://github.com/bitwisecook/tcl-lsp/issues/2067) `chan seek`'s origin is marked `closed_value_args`, so a valid abbreviation like `chan seek $c 0 s` is reported invalid · closed on GitHub
+- [complete] [#2068](https://github.com/bitwisecook/tcl-lsp/issues/2068) `control::do`'s `arg_role_resolver_roles` omits `ArgRole::Expr`, which its resolver emits · closed on GitHub
+- [complete] [#2069](https://github.com/bitwisecook/tcl-lsp/issues/2069) `DIAMETER::header length`'s synopsis advertises `?value?` but its arity is `exact(0)` and it is read-only · closed on GitHub
+- [complete] [#2070](https://github.com/bitwisecook/tcl-lsp/issues/2070) SpecTcl `dialect` blocks: five grammar axes are read by `to_grammar` but absent from the closed `AXES` table, so they can never be set · closed on GitHub
+- [complete] [#2071](https://github.com/bitwisecook/tcl-lsp/issues/2071) iRule test harness: three defects in the Tcl orchestrator (dead Python commands, `_parse_snatpool` no-op, missing `and`/`or`/`not` operators) · closed on GitHub
+- [complete] [#2072](https://github.com/bitwisecook/tcl-lsp/issues/2072) Three tests assert less than their names promise (`irules_alias_dialect_accepted`, entry-protocol lowering, `empty_source_returns_empty_chain`) · closed on GitHub
+- [complete] [#2073](https://github.com/bitwisecook/tcl-lsp/issues/2073) `f5-query` push/pull: `kind_to_endpoint` supports seven object kinds, the clap `value_parser` allows four · closed on GitHub
+- [complete] [#2074](https://github.com/bitwisecook/tcl-lsp/issues/2074) `tcl-sandbox` implements only the Baseline confinement tier; every OS-native tier is unbuilt · closed on GitHub
+- [complete] [#2075](https://github.com/bitwisecook/tcl-lsp/issues/2075) `ChainFindingKind::PathLoop` is declared and matched but never constructed · closed on GitHub
+- [complete] [#2076](https://github.com/bitwisecook/tcl-lsp/issues/2076) `format`: `parse_arg_index` accepts `%0$d`, giving a 0 index to a 1-based field · closed on GitHub
+- [complete] [#2077](https://github.com/bitwisecook/tcl-lsp/issues/2077) `tcl-cmd-core` format/scan: `%F` is a float verb the renderer cannot render, and the scan doc omits the uppercase conversions · closed on GitHub
+- [complete] [#2078](https://github.com/bitwisecook/tcl-lsp/issues/2078) Data-group refactor: `parse_if_chain` mis-parses stock-Tcl `if {expr} then {body}`, and `infer_value_type` strips quotes twice · closed on GitHub
+- [complete] [#2079](https://github.com/bitwisecook/tcl-lsp/issues/2079) Liveness worklist is seeded exit-first but popped from the back, so the first sweep runs entry-first · closed on GitHub · [item 499](../plan.md#L1939)
+- [complete] [#2080](https://github.com/bitwisecook/tcl-lsp/issues/2080) Vestigial locals: three `let _ = …` bindings that are never populated or read · closed on GitHub
+- [complete] [#2081](https://github.com/bitwisecook/tcl-lsp/issues/2081) `assert_durable_field_inventory` destructures `CompilationUnit::command_mutations` but `ARTIFACT_COVERAGE` has no row for it · closed on GitHub
+- [complete] [#2082](https://github.com/bitwisecook/tcl-lsp/issues/2082) iRule `when` handler: the 7-word form accepts only `priority N timing X`, never `timing X priority N` · closed on GitHub
+- [complete] [#2083](https://github.com/bitwisecook/tcl-lsp/issues/2083) JetBrains settings panel: `@Suppress("UnstableApiUsage")` sits on `profileRow()`, not on the function that uses the unstable API · closed on GitHub
+- [complete] [#2084](https://github.com/bitwisecook/tcl-lsp/issues/2084) Emitted W307 diagnostic text uses US spelling ("cannot statically analyze") · closed on GitHub
+- [complete] [#2085](https://github.com/bitwisecook/tcl-lsp/issues/2085) `tcl-spec-studio/tests/web_contract.rs` carries a 3-line licence header instead of the standard AGPL block · closed on GitHub
+- [complete] [#2086](https://github.com/bitwisecook/tcl-lsp/issues/2086) Three pre-existing lint/format failures outside what `make rust-check` covers · closed on GitHub
+- [complete] [#2089](https://github.com/bitwisecook/tcl-lsp/issues/2089) Tracking: one findings pipeline and one diagnostic policy owner below every surface (editor, CLI, MCP, code actions) · closed on GitHub
+- [complete] [#2093](https://github.com/bitwisecook/tcl-lsp/issues/2093) O129 never folds `[self class]` in the spelling anyone actually writes · closed on GitHub · [item 35](../plan.md#L188)
+- [complete] [#2098](https://github.com/bitwisecook/tcl-lsp/issues/2098) W102 reads `subst`'s switches itself: a computed switch word is reported as the template, and the Tcl 9.1 positive family is unknown · closed on GitHub
+- [complete] [#2117](https://github.com/bitwisecook/tcl-lsp/issues/2117) W210 variable read before set reports wrongly · open on GitHub · [item 610](../plan.md#L1329)
+- [complete] [#2118](https://github.com/bitwisecook/tcl-lsp/issues/2118) A self-call inside a braced `expr` word is invisible to call-site evidence: the specialiser folds the base case away and the program infinite-loops (O122 not firing is the benign symptom) · open on GitHub · [item 550](../plan.md#L1148)
+- [complete] [#2119](https://github.com/bitwisecook/tcl-lsp/issues/2119) `tcl-lsp.optimiseDocument` ignores the optimiser switch, profile, disabled codes and directives its own field doc promises · closed on GitHub
+- [complete] [#2120](https://github.com/bitwisecook/tcl-lsp/issues/2120) `tcl opt` optimises its inputs as one concatenated text, folding across file boundaries · closed on GitHub
+- [complete] [#2121](https://github.com/bitwisecook/tcl-lsp/issues/2121) XC diagnostic codes are outside `DiagCode`, so they can never carry an LSP tag and are invisible to every code-table query · closed on GitHub
+- [complete] [#2122](https://github.com/bitwisecook/tcl-lsp/issues/2122) `source_decode::should_abstain` has no production caller; the server and the CLI each decide encoding abstention with their own predicate · closed on GitHub
+- [complete] [#2123](https://github.com/bitwisecook/tcl-lsp/issues/2123) `diagnostics-calculation.md` § Grouped optimisations describes a `group` field in diagnostic `data` that no publish path carries · closed on GitHub
+- [complete] [#2124](https://github.com/bitwisecook/tcl-lsp/issues/2124) `tcl_cmd_core::regex` refuses `regexp -about` on every release and `regsub -command` from Tcl 9.0, both of which C Tcl serves · closed on GitHub
+- [complete] [#2125](https://github.com/bitwisecook/tcl-lsp/issues/2125) `switch -nocase`, `lsearch -nocase` and `lsort -nocase` fold ASCII only in tcl-cmd-core; C Tcl folds the full range on every release · closed on GitHub
+- [complete] [#2126](https://github.com/bitwisecook/tcl-lsp/issues/2126) `index::resolve` reads an index numeral under the process-wide `runtime_syntax()`, so the string cores cannot be called under a stated profile · closed on GitHub
+- [complete] [#2127](https://github.com/bitwisecook/tcl-lsp/issues/2127) `string::repeat` has no allocation bound; C Tcl refuses `string repeat ab 100000000000` before allocating · closed on GitHub
+- [complete] [#2128](https://github.com/bitwisecook/tcl-lsp/issues/2128) `StringCharacterModel` is two-valued, but Tcl 8.4 and 8.5 count a supplementary character as four · closed on GitHub
+- [complete] [#2129](https://github.com/bitwisecook/tcl-lsp/issues/2129) Script encoding is an unmodelled release axis: the front end decodes UTF-8 where Tcl 8.4–8.6 read the system encoding · closed on GitHub
+- [complete] [#2130](https://github.com/bitwisecook/tcl-lsp/issues/2130) `-native ID` on the body hook families is parsed and dropped, and ships in two incompatible spellings · closed on GitHub
+- [complete] [#2131](https://github.com/bitwisecook/tcl-lsp/issues/2131) `MathFuncSpec` carries no result classification, so `type_infer.rs` keeps a second name-keyed table of the same functions · closed on GitHub · [item 29](../plan.md#L166), [item 79](../plan.md#L332), [item 202](../plan.md#L857)
+- [complete] [#2132](https://github.com/bitwisecook/tcl-lsp/issues/2132) O109 and W211 treat `info exists x` as no read: the store is deleted and the program's output changes · closed on GitHub
+- [complete] [#2133](https://github.com/bitwisecook/tcl-lsp/issues/2133) S100 false positive: an `unset` on one path is reported as a string/int merge at the join · closed on GitHub
+- [complete] [#2134](https://github.com/bitwisecook/tcl-lsp/issues/2134) O100 specialises a callee to its single call site: `upvar 1 $name v` becomes `upvar 1 n v` · closed on GitHub
+- [complete] [#2135](https://github.com/bitwisecook/tcl-lsp/issues/2135) `regexp_arg_roles` assigns `VarWrite` to every trailing word regardless of `-inline` or `-about` · closed on GitHub
+- [complete] [#2136](https://github.com/bitwisecook/tcl-lsp/issues/2136) `subst` declares no `reserved_trailing_words`, so a generic leading-option scan treats its string operand as an option candidate · closed on GitHub
+- [complete] [#2137](https://github.com/bitwisecook/tcl-lsp/issues/2137) `semantic_operation` is classified `GapKind::DraftOpaque` in the studio although it is a plain enum the loader already parses in full · closed on GitHub
+- [complete] [#2138](https://github.com/bitwisecook/tcl-lsp/issues/2138) Stub sidecar flags are parsed and dropped: `StubFlags` has no consumer · closed on GitHub
+- [complete] [#2139](https://github.com/bitwisecook/tcl-lsp/issues/2139) Workspace trust: two copies of `untrusted`, a doc comment that contradicts one of them, and a wrong ledger reference · closed on GitHub
+- [complete] [#2140](https://github.com/bitwisecook/tcl-lsp/issues/2140) Three spec-DSL and codegen documents disagree with the tree on counts and on what a pack can author · closed on GitHub
+- [complete] [#2141](https://github.com/bitwisecook/tcl-lsp/issues/2141) O102 forwards a stale literal past a write nested in a braced `expr`: `puts $x` becomes `puts 1` where the value is 2 · closed on GitHub
+- [complete] [#2142](https://github.com/bitwisecook/tcl-lsp/issues/2142) A `try` statement erases the definiteness of names bound before it: W210 after `try … finally`, and O109 deletes the `finally` body's store · closed on GitHub · [item 172](../plan.md#L716), [item 235](../plan.md#L2308)
+- [complete] [#2143](https://github.com/bitwisecook/tcl-lsp/issues/2143) A proc materialised from a `subst -nocommands` factory has no span: its W214 is anchored at line 1, column 1 · closed on GitHub
+- [complete] [#2144](https://github.com/bitwisecook/tcl-lsp/issues/2144) O109 deletes a store ahead of `lassign` under a Tcl 8.4 profile, where `lassign` does not exist · closed on GitHub
+- [complete] [#2147](https://github.com/bitwisecook/tcl-lsp/issues/2147) `regsub -all` with the literal empty pattern substitutes once too many: `regsub -all {} abc X` gives `XaXbXcX` where every C release gives `XaXbXc` · closed on GitHub
+- [complete] [#2149](https://github.com/bitwisecook/tcl-lsp/issues/2149) O127 publishes half of an all-or-nothing edit pair as a standalone quick fix, so accepting it runs the forwarded command twice · closed on GitHub
+- [complete] [#2151](https://github.com/bitwisecook/tcl-lsp/issues/2151) The F5 families' `character_model` is an inference, and #2128 makes it contradict its own stated provenance · open on GitHub · [item 417](../plan.md#L1750)
+- [complete] [#2159](https://github.com/bitwisecook/tcl-lsp/issues/2159) The `expr`-trust gate misses a fully-qualified `proc ::n::expr`, so expression rewrites fire inside a namespace that shadows `expr` · closed on GitHub
+- [complete] [#2160](https://github.com/bitwisecook/tcl-lsp/issues/2160) `::scf::_extract_blocks` does not terminate on tcl-vm: >6m40s CPU where tclsh 8.5 finishes the same input in ~30ms · closed on GitHub
+- [complete] [#2162](https://github.com/bitwisecook/tcl-lsp/issues/2162) `format`'s `ll` / `L` size modifiers select Tcl's bignum path, but the renderer's value type is `i64` · closed on GitHub
+- [complete] [#2163](https://github.com/bitwisecook/tcl-lsp/issues/2163) Remaining format platform widths: Tcl 9 z/t and pre-9 unmodified conversions; I modifiers tracked in #2206 · closed on GitHub
+- [complete] [#2164](https://github.com/bitwisecook/tcl-lsp/issues/2164) O100 and O103 disagree about a shadowed builtin in one statement: `set v [llength {a b c}]; return $v` becomes `set v 99; return 3` · closed on GitHub
+- [complete] [#2165](https://github.com/bitwisecook/tcl-lsp/issues/2165) `! $x contains "y"`: the compiler and the iRule harness group a prefix operator before a custom comparison differently, and neither grouping is measured · open on GitHub · [item 424](../plan.md#L1767)
+- [complete] [#2166](https://github.com/bitwisecook/tcl-lsp/issues/2166) Need dialect support for JIM TCL · closed on GitHub
+- [complete] [#2167](https://github.com/bitwisecook/tcl-lsp/issues/2167) `CommonAotProofPlan::build` runs escape analysis against a hardcoded `tcl8.6` registry while holding the exact one as a parameter · closed on GitHub
+- [complete] [#2168](https://github.com/bitwisecook/tcl-lsp/issues/2168) A computed `rename` still miscompiles a shadowed builtin — and O102 proves the names in the same run without feeding them back · closed on GitHub
+- [complete] [#2170](https://github.com/bitwisecook/tcl-lsp/issues/2170) `regsub -all {}` on a supplementary scalar counts positions by scalar, not by the release's character model · open on GitHub · [item 634](../plan.md#L1392)
+- [complete] [#2172](https://github.com/bitwisecook/tcl-lsp/issues/2172) A deferred parse error's `-errorinfo` omits the `while executing \"<malformed command>\"` frame · open on GitHub
+- [complete] [#2173](https://github.com/bitwisecook/tcl-lsp/issues/2173) `info consts` lists a TclOO instance projection the method body actually references, where C stops listing it · closed on GitHub
+- [complete] [#2177](https://github.com/bitwisecook/tcl-lsp/issues/2177) `StringCharacterModel` is threaded into `string length` but into no index: every position-addressing command answers in scalars · open on GitHub · [item 634](../plan.md#L1392)
+- [complete] [#2179](https://github.com/bitwisecook/tcl-lsp/issues/2179) The IR-walk and interprocedural escape paths still answer `FRAMELESS_RUNTIME` from plain Tcl, and it reaches `pure_leaf` · closed on GitHub
+- [complete] [#2181](https://github.com/bitwisecook/tcl-lsp/issues/2181) SpecTcl issue with having custom pack automatically apply to files in folders and/or workspaces · open on GitHub · [item 109](../plan.md#L499), [item 204](../plan.md#L860)
+- [complete] [#2183](https://github.com/bitwisecook/tcl-lsp/issues/2183) A parse failure inside `[…]` is reported at the bracket, so its `while executing` frame cannot be built · closed on GitHub
+- [complete] [#2184](https://github.com/bitwisecook/tcl-lsp/issues/2184) Tcl 9 format.test exposes portable flag, conversion, and error-reporting gaps · closed on GitHub · [item 198](../plan.md#L844)
+- [complete] [#2185](https://github.com/bitwisecook/tcl-lsp/issues/2185) tcltest parity sweep omits 68 upstream Tcl 9 test files, including portable core suites · closed on GitHub · [item 198](../plan.md#L844)
+- [complete] [#2186](https://github.com/bitwisecook/tcl-lsp/issues/2186) tclvm: upstream package.test aborts with a stack overflow on circular package loading · closed on GitHub
+- [complete] [#2188](https://github.com/bitwisecook/tcl-lsp/issues/2188) tclvm: real Tcl 9 package.test cannot autoload ::pkg::create · open on GitHub · [item 312](../plan.md#L1611)
+- [complete] [#2189](https://github.com/bitwisecook/tcl-lsp/issues/2189) tclvm: portable package command validation and discovery differ from Tcl 9 · open on GitHub · [item 31](../plan.md#L173), [item 33](../plan.md#L179), [item 312](../plan.md#L1611)
+- [complete] [#2193](https://github.com/bitwisecook/tcl-lsp/issues/2193) tclvm: a qualified interp alias under a new parent namespace is not dispatchable · closed on GitHub
+- [complete] [#2194](https://github.com/bitwisecook/tcl-lsp/issues/2194) tclvm: foreach treats a substituted array index as a literal list word · closed on GitHub
+- [complete] [#2195](https://github.com/bitwisecook/tcl-lsp/issues/2195) tclvm: children of a safe interpreter are created unsafe by default · closed on GitHub
+- [complete] [#2199](https://github.com/bitwisecook/tcl-lsp/issues/2199) tclvm: normalize package ifneeded completion codes to Tcl PACKAGE BADRESULT · closed on GitHub
+- [complete] [#2200](https://github.com/bitwisecook/tcl-lsp/issues/2200) tclvm: allow coroutine suspension through package loading · closed on GitHub
+- [complete] [#2202](https://github.com/bitwisecook/tcl-lsp/issues/2202) Record Tcl 9.0.4 reference crash for exact package versions containing plus and dash · closed on GitHub
+- [complete] [#2203](https://github.com/bitwisecook/tcl-lsp/issues/2203) tclvm: reject modified percent conversions instead of silently dropping them · closed on GitHub
+- [complete] [#2204](https://github.com/bitwisecook/tcl-lsp/issues/2204) tclvm: fixed-width format conversions reject bignums instead of truncating low bits · closed on GitHub
+- [complete] [#2205](https://github.com/bitwisecook/tcl-lsp/issues/2205) tclvm: missing tcl::unsupported::representation blocks real format-20.1 · closed on GitHub
+- [complete] [#2207](https://github.com/bitwisecook/tcl-lsp/issues/2207) `catch` and `info exists` are inlined only in assignment position, so our LVT is smaller than C's · open on GitHub
+- [complete] [#2209](https://github.com/bitwisecook/tcl-lsp/issues/2209) `catch` does not write an array-element result variable · closed on GitHub
+- [complete] [#2210](https://github.com/bitwisecook/tcl-lsp/issues/2210) `existStk` re-resolves an already-resolved braced variable name, so `info exists {{zz}}` answers 0 · closed on GitHub
+- [complete] [#2212](https://github.com/bitwisecook/tcl-lsp/issues/2212) format: preserve zero digits for zero and negative integer precision · closed on GitHub
+- [complete] [#2213](https://github.com/bitwisecook/tcl-lsp/issues/2213) runtime package commands retain a second version grammar instead of release-aware shared helpers · closed on GitHub · [item 31](../plan.md#L173)
+- [complete] [#2214](https://github.com/bitwisecook/tcl-lsp/issues/2214) A `::`-qualified global written by a nested RMW is missing from the proc's global-write summary: `puts $hits` folds to the stale value · closed on GitHub
+- [complete] [#2216](https://github.com/bitwisecook/tcl-lsp/issues/2216) `line_delete_span` leaves a whitespace-only line when the deleted statement had trailing spaces · closed on GitHub
+- [complete] [#2217](https://github.com/bitwisecook/tcl-lsp/issues/2217) O103 folds a pure-proc call without the `expr`-trust gate O110 consults: a shadowed `expr` is evaluated as the builtin · closed on GitHub
+- [complete] [#2218](https://github.com/bitwisecook/tcl-lsp/issues/2218) A dynamic command head inside a proc body does not switch the module-wide `expr`-trust gate off · closed on GitHub
+- [complete] [#2219](https://github.com/bitwisecook/tcl-lsp/issues/2219) tclvm: bignum format accepts Unicode numeric whitespace · closed on GitHub
+- [complete] [#2221](https://github.com/bitwisecook/tcl-lsp/issues/2221) tclvm: alternate octal bignum precision adds an extra zero · closed on GitHub
+- [complete] [#2223](https://github.com/bitwisecook/tcl-lsp/issues/2223) tclvm: fixed-width unsigned format conversions retain sign flags · closed on GitHub
+- [complete] [#2224](https://github.com/bitwisecook/tcl-lsp/issues/2224) compiler: analysis-only registry markers leak into runtime evidence · closed on GitHub
+- [complete] [#2227](https://github.com/bitwisecook/tcl-lsp/issues/2227) Constant folding reads a `"…"` expression operand as a literal: `expr {"pre$x"}` folds to `pre$x`, and `"$x" eq "5"` folds false · closed on GitHub · [item 235](../plan.md#L2308)
+- [complete] [#2228](https://github.com/bitwisecook/tcl-lsp/issues/2228) tclvm executes a command substitution inside a braced `return` value: `proc m {} { return {[id 9]} }` runs `id` · closed on GitHub · [item 235](../plan.md#L2308)
+- [complete] [#2229](https://github.com/bitwisecook/tcl-lsp/issues/2229) tclvm: preserve Tcl 8.4 package diagnostic errorCode policy · closed on GitHub
+- [complete] [#2231](https://github.com/bitwisecook/tcl-lsp/issues/2231) A `catch` body's reads are invisible to the lattice: I230/O112 decide a branch on a stale value and O109 deletes the store it reads · closed on GitHub
+- [complete] [#2232](https://github.com/bitwisecook/tcl-lsp/issues/2232) O100's argument propagation renders a tab as a space: `set r {a<TAB>b}; puts $r` becomes `puts {a b}` · closed on GitHub
+- [complete] [#2233](https://github.com/bitwisecook/tcl-lsp/issues/2233) A relative builtin spelling (`tcl::dict::set d k v`) is unknown to the registry, so its store is deleted as unread · closed on GitHub
+- [complete] [#2234](https://github.com/bitwisecook/tcl-lsp/issues/2234) O100/O103 render a double under a tcl8.4 target as `10000000000000002.0` where tclsh 8.4 prints `1e+16` · closed on GitHub
+- [complete] [#2235](https://github.com/bitwisecook/tcl-lsp/issues/2235) Compiled `incr x {$n}` raises `can't read "$n"` where tclsh raises `expected integer but got "$n"` · closed on GitHub
+- [complete] [#2236](https://github.com/bitwisecook/tcl-lsp/issues/2236) tclvm: exclude analysis-only markers from sealed native program coverage · closed on GitHub
+- [complete] [#2237](https://github.com/bitwisecook/tcl-lsp/issues/2237) tclvm: preserve safe scalar facts across source binding and registry effect projection · closed on GitHub
+- [complete] [#2238](https://github.com/bitwisecook/tcl-lsp/issues/2238) tclvm: keep incremental and fresh compiler diagnostics aligned with temporal bindings · closed on GitHub
+- [complete] [#2239](https://github.com/bitwisecook/tcl-lsp/issues/2239) tclvm: retain foreach body and invocation frames in explicit errorInfo · closed on GitHub · [item 312](../plan.md#L1611)
+- [complete] [#2240](https://github.com/bitwisecook/tcl-lsp/issues/2240) tclvm: invalidate seeded procedure parameters across registry handler effects · closed on GitHub
+- [complete] [#2241](https://github.com/bitwisecook/tcl-lsp/issues/2241) `tcl highlight --format text` expands tabs on a redirected stdout · closed on GitHub
+- [complete] [#2242](https://github.com/bitwisecook/tcl-lsp/issues/2242) SpecTcl command arity diagnostics work in CLI but not via LSP · closed on GitHub · [item 555](../plan.md#L1157)
+- [complete] [#2243](https://github.com/bitwisecook/tcl-lsp/issues/2243) Memoised compiler checks intermittently report two T100 warnings for `$argc` in `imap4.tcl` that the uncached path never reports · open on GitHub · [item 49](../plan.md#L229), [item 495](../plan.md#L1928)
+- [complete] [#2246](https://github.com/bitwisecook/tcl-lsp/issues/2246) The W210 `dict with` harvest's same-block literal fallback reads through an intervening `dict unset` · closed on GitHub · [item 45](../plan.md#L217)
+- [complete] [#2247](https://github.com/bitwisecook/tcl-lsp/issues/2247) `::tcl::dict::with` draws W002 and W211 under `tcl8.6` where `dict with` draws neither · closed on GitHub
+- [complete] [#2248](https://github.com/bitwisecook/tcl-lsp/issues/2248) O100 writes a computed non-ASCII value into the source under a Tcl 8.x target, where the release reads source bytes differently · closed on GitHub
+- [complete] [#2249](https://github.com/bitwisecook/tcl-lsp/issues/2249) O126 / O109 delete an assignment whose value can raise: `set y $x` with `x` unset stops raising · closed on GitHub · [item 235](../plan.md#L2308)
+- [complete] [#2250](https://github.com/bitwisecook/tcl-lsp/issues/2250) O100 inlines a constant into a braced word inside a command substitution in a quoted string: `"b:[list {$x}]"` prints `b:5` · closed on GitHub · [item 235](../plan.md#L2308)
+- [complete] [#2251](https://github.com/bitwisecook/tcl-lsp/issues/2251) O100's string-interpolation rewrite double-encodes non-ASCII text: `puts "café $x"` prints `cafÃ© 5` · closed on GitHub
+- [complete] [#2253](https://github.com/bitwisecook/tcl-lsp/issues/2253) `make rust-check` never runs the dialect-drift gate: `xtask-dialect-drift` sits after the `##` help comment on the `xtask-check` line, and 8 sites on `rust` fail it · closed on GitHub
+- [complete] [#2254](https://github.com/bitwisecook/tcl-lsp/issues/2254) hover.rs keeps a dead, test-only hover path that recognises `format`/`scan`/`regexp`/`regsub`/`clock` by whitespace-token spelling under a standing `#[allow(dead_code)]` · closed on GitHub
+- [complete] [#2255](https://github.com/bitwisecook/tcl-lsp/issues/2255) `tcl_lexer::word_parts::decompose` scans an array index under the caller's substitution flags, where `Tcl_ParseVarName` always scans it with every kind · closed on GitHub
+- [complete] [#2258](https://github.com/bitwisecook/tcl-lsp/issues/2258) O126 / O108 delete an assignment whose pure command substitution raises: `set y [lindex $s 0]` with `s` = `{` stops raising · closed on GitHub
+- [complete] [#2259](https://github.com/bitwisecook/tcl-lsp/issues/2259) `namespace upvar`'s `otherVar` word carries no `ArgRole`, so every role-driven consumer is blind to the word that names the aliased cell · closed on GitHub
+- [complete] [#2260](https://github.com/bitwisecook/tcl-lsp/issues/2260) O126 deletes a store to the empty variable name `{}` when its only read is by name: `set {} 5; puts [set {}]` stops printing · closed on GitHub
+- [complete] [#2261](https://github.com/bitwisecook/tcl-lsp/issues/2261) An `uplevel 0 {…}` body records no reads or writes, so O126 and O109 delete stores the body reads · closed on GitHub
+- [complete] [#2262](https://github.com/bitwisecook/tcl-lsp/issues/2262) A `foreach` list word's substitution effects are not materialised: `foreach v [incr n] {}` leaves `n` at its old value for the optimiser · closed on GitHub
+- [complete] [#2263](https://github.com/bitwisecook/tcl-lsp/issues/2263) A nested `[unset x]` is recorded as a read but not as a kill, so O102 folds a later `$x` to the value the `unset` destroyed · closed on GitHub
+- [complete] [#2264](https://github.com/bitwisecook/tcl-lsp/issues/2264) A procedure's implicit result is not a use: `proc p {} {set y 5; set y}` loses `set y 5` to O126 and then raises · closed on GitHub
+- [complete] [#2265](https://github.com/bitwisecook/tcl-lsp/issues/2265) Semantic tokens off by one for nested command substitution in command position inside an expression · closed on GitHub · [item 82](../plan.md#L339)
+- [complete] [#2266](https://github.com/bitwisecook/tcl-lsp/issues/2266) KCS feature note for the MCP server omits `spectcl_check` and `spectcl_expand` and has no gate tying its tool table to the tool catalogue · closed on GitHub
+- [complete] [#2267](https://github.com/bitwisecook/tcl-lsp/issues/2267) O108/O109 delete a failing dead `incr` over a malformed prior in every release, turning an erroring procedure into a silent one · closed on GitHub
+- [complete] [#2268](https://github.com/bitwisecook/tcl-lsp/issues/2268) W211 reports an array element as never used when a computed-key `info exists` observes it · open on GitHub · [item 45](../plan.md#L217), [item 626](../plan.md#L1368)
+- [complete] [#2269](https://github.com/bitwisecook/tcl-lsp/issues/2269) tclvm: `interp alias` with a qualified alias name does not create the namespace, and the two-argument describe form is missing · closed on GitHub
+- [complete] [#2270](https://github.com/bitwisecook/tcl-lsp/issues/2270) An unscoped pack `-override` loses to a scoped shipped spec in every profile-aware lookup (`best_visible` prefers scoped specs) · closed on GitHub
+- [complete] [#2271](https://github.com/bitwisecook/tcl-lsp/issues/2271) tcl-vm tests assume a UTF-8 system encoding: `run_script::encoding_command`, `ensemble_subcommand_words_resolve_like_tclsh` and the `word_value_resolution_e2e` tests fail under a C/POSIX locale · closed on GitHub
+- [complete] [#2272](https://github.com/bitwisecook/tcl-lsp/issues/2272) 114 Rust source files carry a truncated AGPL header (missing the "You should have received a copy" paragraph) and no gate checks the notice · closed on GitHub
+- [complete] [#2273](https://github.com/bitwisecook/tcl-lsp/issues/2273) tclvm: interp exists and issafe ignore nested interpreter paths · closed on GitHub
+- [complete] [#2274](https://github.com/bitwisecook/tcl-lsp/issues/2274) tclvm: preserve C Tcl inline foreach error context across catch compilation boundaries · closed on GitHub
+- [complete] [#2275](https://github.com/bitwisecook/tcl-lsp/issues/2275) tclvm: child interpreter commands lack alias and aliases subcommands · closed on GitHub
+- [complete] [#2276](https://github.com/bitwisecook/tcl-lsp/issues/2276) tclvm: interp create treats a multi-component interpreter path as a literal child name · closed on GitHub
+- [complete] [#2277](https://github.com/bitwisecook/tcl-lsp/issues/2277) tclvm test runner: forward focused test arguments to child interpreters through argv · closed on GitHub
+- [complete] [#2279](https://github.com/bitwisecook/tcl-lsp/issues/2279) Update Salsa past RUSTSEC-2026-0308 to restore Tcl VM PR dependency checks · closed on GitHub
+- [complete] [#2286](https://github.com/bitwisecook/tcl-lsp/issues/2286) W210 false triggering · open on GitHub · [item 610](../plan.md#L1329)
+- [complete] [#2287](https://github.com/bitwisecook/tcl-lsp/issues/2287) Issue with `namespace import` inside namespace evaluation block · closed on GitHub
+- [complete] [#2288](https://github.com/bitwisecook/tcl-lsp/issues/2288) Bind without braces · open on GitHub
+- [complete] [#2289](https://github.com/bitwisecook/tcl-lsp/issues/2289) Child interpreter created in different procedure · open on GitHub
+- [complete] [#2290](https://github.com/bitwisecook/tcl-lsp/issues/2290) Another W210 false positive · open on GitHub · [item 554](../plan.md#L1155)
+- [complete] [#2291](https://github.com/bitwisecook/tcl-lsp/issues/2291) tclvm: `return` pushes a backslash-escaped word as raw source text (`return \101` yields `\101`, not `A`) · closed on GitHub
+- [complete] [#2292](https://github.com/bitwisecook/tcl-lsp/issues/2292) tcl-vm: the `Namespace` and `UnknownHandling` guard domains move on fewer events than the runtime's, and `namespace unknown` never invalidates · closed on GitHub
+- [complete] [#2293](https://github.com/bitwisecook/tcl-lsp/issues/2293) scripts/dev/ensure-test-deps.sh: the wasi-sdk checksum comment still cites the `wasi-sdk-25` release while the pin is 34.0 · closed on GitHub
+- [complete] [#2294](https://github.com/bitwisecook/tcl-lsp/issues/2294) Analyser per-item path drops proven-word checks inside procedure bodies (W230, W303 missing from `analyse_per_item`) · closed on GitHub
+- [complete] [#2295](https://github.com/bitwisecook/tcl-lsp/issues/2295) Flaky e2e test under load: `workspace_symbol_waits_out_the_startup_scan` (tcl-lsp-server document_symbols) · closed on GitHub
+- [complete] [#2296](https://github.com/bitwisecook/tcl-lsp/issues/2296) W220 false positive: an assignment read only through a computed array key is reported as never read · closed on GitHub
+- [complete] [#2297](https://github.com/bitwisecook/tcl-lsp/issues/2297) W220 false positive: a global assignment read by a procedure through `upvar` is reported as never read · closed on GitHub
+- [complete] [#2299](https://github.com/bitwisecook/tcl-lsp/issues/2299) Security floor does not reach subcommand and command-form hooks: a workspace override can swap `array for`'s lowering hook or drop `string length`'s intrinsic · closed on GitHub
+- [complete] [#2300](https://github.com/bitwisecook/tcl-lsp/issues/2300) runtime/rust: `namespace forget` of a command imported from the global namespace removes nothing · closed on GitHub
+- [complete] [#2301](https://github.com/bitwisecook/tcl-lsp/issues/2301) The wasm hosts' own Cargo.lock files are stale: `cargo metadata --locked` fails in tcl-spec-studio-wasm and its three sibling host crates · closed on GitHub
+- [complete] [#2302](https://github.com/bitwisecook/tcl-lsp/issues/2302) tcl-spectcl cache tests flake when several test runs share the per-user cache directory · closed on GitHub
+- [complete] [#2303](https://github.com/bitwisecook/tcl-lsp/issues/2303) Packs shipped by installed dependencies are never discovered on Unix: `tcl pkg install` materialises symlinks and the manifest hunt does not follow them · closed on GitHub
+- [complete] [#2305](https://github.com/bitwisecook/tcl-lsp/issues/2305) SSA treats `::name` and `name` as different places at the top level: wrong I230/O112 fold, false W210 and W211 · open on GitHub · [item 77](../plan.md#L322), [item 84](../plan.md#L344), [item 610](../plan.md#L1329)
+- [complete] [#2306](https://github.com/bitwisecook/tcl-lsp/issues/2306) A same-frame `upvar 0` alias write is not a write of its target: false I230 and W241 · closed on GitHub
+- [complete] [#2307](https://github.com/bitwisecook/tcl-lsp/issues/2307) O107 with O101 rewrites a `for` whose test folds false into `for {} {0} { }`, which no tclsh accepts · closed on GitHub
+- [complete] [#2308](https://github.com/bitwisecook/tcl-lsp/issues/2308) O109 deletes a store that a `vwait` or a deferred script still reads: `vwait`'s operand counts as a kill, and callback reads are not tracked · closed on GitHub
+- [complete] [#2309](https://github.com/bitwisecook/tcl-lsp/issues/2309) E002 false positive: `socket -server command port` counted as too few positional arguments · closed on GitHub
+- [complete] [#2310](https://github.com/bitwisecook/tcl-lsp/issues/2310) Bytecode for a flattened `switch` over a command-substitution subject ignores the pre-8.5 option scan · closed on GitHub
+- [complete] [#2311](https://github.com/bitwisecook/tcl-lsp/issues/2311) runtime/rust: `upvar 1` from a procedure called inside `namespace eval` cannot read the namespace-eval frame's variable · closed on GitHub
+- [complete] [#2312](https://github.com/bitwisecook/tcl-lsp/issues/2312) tclvm accepts `string reverse` under the 8.4 profile, where tclsh 8.4 rejects the subcommand · closed on GitHub
+- [complete] [#2313](https://github.com/bitwisecook/tcl-lsp/issues/2313) Both engines let `incr` create an unset variable under the 8.4 profile, where tclsh 8.4 raises an error · closed on GitHub
+- [complete] [#2314](https://github.com/bitwisecook/tcl-lsp/issues/2314) `tk` has no runnable compile target: a module compiled for the tk environment states `tcl/9.0`, and a VM pinned to tk refuses it · closed on GitHub
+- [complete] [#2315](https://github.com/bitwisecook/tcl-lsp/issues/2315) Subcommand availability gates in both runtimes answer one question three ways (release name, surface profile name, gate profile) · closed on GitHub
+- [complete] [#2316](https://github.com/bitwisecook/tcl-lsp/issues/2316) tclvm: a thread worker pins only the profile form of the parent's context, losing the package floors and overlay of a context pin · closed on GitHub
+- [complete] [#2323](https://github.com/bitwisecook/tcl-lsp/issues/2323) Writes inside a `catch` body nested in a command substitution are invisible to the value lattice: wrong I230 and false W210 · closed on GitHub
+- [complete] [#2324](https://github.com/bitwisecook/tcl-lsp/issues/2324) A computed command head inside a command substitution is not resolved: `puts [$e configure]` with `$e` a known widget path · open on GitHub · [item 606](../plan.md#L1320)
+- [complete] [#2325](https://github.com/bitwisecook/tcl-lsp/issues/2325) A `-command` callback passed through `{*}$options` is invisible to the deferred-script scan · closed on GitHub
+- [complete] [#2327](https://github.com/bitwisecook/tcl-lsp/issues/2327) O125 code sinking moves a store past an intervening write or an unseen call in the target body (miscompile) · closed on GitHub
+- [complete] [#2328](https://github.com/bitwisecook/tcl-lsp/issues/2328) Unseen code inside an own-frame body nested in a command substitution is not marked: `set x [apply {{} {foo}}]` keeps folding `$g` · closed on GitHub
+- [complete] [#2330](https://github.com/bitwisecook/tcl-lsp/issues/2330) runtime/rust: `source -encoding NAME` is parsed and then ignored, so a Latin-1 file is read as raw bytes · closed on GitHub
+- [complete] [#2331](https://github.com/bitwisecook/tcl-lsp/issues/2331) tcl-sandbox: `detect_confinement()` always answers the portable baseline, so `fs_read` and "no network" are recorded but never enforced · closed on GitHub
+- [complete] [#2332](https://github.com/bitwisecook/tcl-lsp/issues/2332) Interprocedural summary records a global read through `[set ::g]` but not through `$::g`, so a body reading a global is judged pure · closed on GitHub
+- [complete] [#2333](https://github.com/bitwisecook/tcl-lsp/issues/2333) tclvm release emulation diverges from tclsh 8.4–8.6 on integer width, float formatting, unset `incr`, list bounds and index forms · closed on GitHub
+- [complete] [#2334](https://github.com/bitwisecook/tcl-lsp/issues/2334) O101 rewrites a bare `expr {…}` statement whose value folds into the bare value, which Tcl then runs as a command · closed on GitHub
+- [complete] [#2335](https://github.com/bitwisecook/tcl-lsp/issues/2335) W210 false positive: a read inside a loop after a call the module cannot see is reported as read before set · open on GitHub · [item 610](../plan.md#L1329), [item 637](../plan.md#L1399)
+- [complete] [#2337](https://github.com/bitwisecook/tcl-lsp/issues/2337) VM loses the value of a structured command nested in an `if` arm as the script's value · closed on GitHub
+- [complete] [#2338](https://github.com/bitwisecook/tcl-lsp/issues/2338) VM codegen interpolates a braced `return` value: `return {[string length $x]}` evaluates the brackets · closed on GitHub
+- [complete] [#2339](https://github.com/bitwisecook/tcl-lsp/issues/2339) An assignment's target word that substitutes a command is in no definition, so O126 deletes the whole statement · closed on GitHub
+- [complete] [#2340](https://github.com/bitwisecook/tcl-lsp/issues/2340) O100 folds a quoted `return` word to its constant variable alone, dropping the rest of the word · closed on GitHub
+- [complete] [#2341](https://github.com/bitwisecook/tcl-lsp/issues/2341) I230's message for an always-false `if` names the wrong branch as unreachable · closed on GitHub
+- [complete] [#2342](https://github.com/bitwisecook/tcl-lsp/issues/2342) tclvm: variable errors carry no C Tcl `-errorcode` (`NONE` where C Tcl says `TCL LOOKUP VARNAME`, `TCL READ VARNAME`, `TCL WRITE VARNAME`) · closed on GitHub
+- [complete] [#2343](https://github.com/bitwisecook/tcl-lsp/issues/2343) runtime/rust: "invalid command name" carries `-errorcode NONE` where C Tcl gives `TCL LOOKUP COMMAND name` · closed on GitHub
+- [complete] [#2344](https://github.com/bitwisecook/tcl-lsp/issues/2344) runtime/rust stores a NUL inside a value as one raw byte, so C code reading it as a C string stops early · closed on GitHub
+- [complete] [#2345](https://github.com/bitwisecook/tcl-lsp/issues/2345) runtime/rust: integer overflow raises `ARITH IOVERFLOW` without C Tcl's message word · closed on GitHub
+- [complete] [#2346](https://github.com/bitwisecook/tcl-lsp/issues/2346) O126 removes an unused assignment whose substituted value raises, so a `catch` around the procedure stops reporting the error · closed on GitHub
+- [complete] [#2347](https://github.com/bitwisecook/tcl-lsp/issues/2347) O107 deletes a whole `try` when one of its handlers can never run, because the handler's binding statement carries the try's span · closed on GitHub
+- [complete] [#2348](https://github.com/bitwisecook/tcl-lsp/issues/2348) A `try` handler is reached only from the dead code after the body's `return` or `break`, so the handler and the code after the `try` are removed · closed on GitHub
+- [complete] [#2349](https://github.com/bitwisecook/tcl-lsp/issues/2349) runtime: `regexp` reports a failed match-variable store as `couldn't set match variable`; C Tcl leaves the variable's own error · closed on GitHub
+- [complete] [#2350](https://github.com/bitwisecook/tcl-lsp/issues/2350) O109 deletes a scalar store that a later element store on the same name depends on: `set y 0; set y(c) 3` stops raising · closed on GitHub
+- [complete] [#2351](https://github.com/bitwisecook/tcl-lsp/issues/2351) O126 removes an unused assignment inside a flattened `catch` body whose later element store depended on it, so the catch stops reporting the error · closed on GitHub
+- [complete] [#2352](https://github.com/bitwisecook/tcl-lsp/issues/2352) A literal forwarded into `[expr {$m …}]` inside a quoted word is inlined as a bareword: `puts "e=[expr {$m eq {}}]"` stops running · closed on GitHub
+- [complete] [#2353](https://github.com/bitwisecook/tcl-lsp/issues/2353) cshim: `Tcl_GetIntFromObj` accepts `-4294967295` to `-2147483649` where C Tcl reports `integer value too large to represent` · closed on GitHub
+- [complete] [#2354](https://github.com/bitwisecook/tcl-lsp/issues/2354) runtime: the boolean reader trims surrounding whitespace, so `if {"yes "} {}` is accepted where C Tcl says `expected boolean value but got "yes "` · closed on GitHub
+- [complete] [#2355](https://github.com/bitwisecook/tcl-lsp/issues/2355) cshim: `Tcl_NumUtfChars` and `Tcl_UtfNcmp` do not decode malformed bytes as C Tcl does (naked trail bytes, cut-short and overlong sequences) · closed on GitHub
+- [complete] [#2356](https://github.com/bitwisecook/tcl-lsp/issues/2356) An iRules `when` handler's binding walk runs in `::when` while its binding sites are recorded in `::`, so every command in the handler looks unbound · closed on GitHub
+- [complete] [#2357](https://github.com/bitwisecook/tcl-lsp/issues/2357) `return -level 0 -code …` is lowered as a procedure exit, so the statements after it are deleted and `try` handlers for its code are skipped · closed on GitHub
+- [complete] [#2358](https://github.com/bitwisecook/tcl-lsp/issues/2358) `tcl opt` reports O100 rewrites inside a quoted word that it does not apply, so the count and the source disagree · closed on GitHub
+- [complete] [#2365](https://github.com/bitwisecook/tcl-lsp/issues/2365) A `# tcl-lsp: stub` line outside a `stubs-begin`/`stubs-end` block is ignored without any diagnostic · closed on GitHub
+- [complete] [#2366](https://github.com/bitwisecook/tcl-lsp/issues/2366) `tcl opt` builds its unit without the document's stub declarations, so a fact a stub states shows in `tcl diag` and the editor but never in `tcl opt` · closed on GitHub
+- [complete] [#2367](https://github.com/bitwisecook/tcl-lsp/issues/2367) A procedure's global-write summary misses a plain write inside its `namespace eval ::` body, so a caller's read of that global is folded · closed on GitHub
+- [complete] [#2368](https://github.com/bitwisecook/tcl-lsp/issues/2368) W230 reads a numeric guard as a bound on a list index that may be a non-numeric index word such as `end` · closed on GitHub
+- [complete] [#2369](https://github.com/bitwisecook/tcl-lsp/issues/2369) W230 reads a boolean word in a guard as an integer bound, though Tcl compares it as a string · closed on GitHub
+- [complete] [#2370](https://github.com/bitwisecook/tcl-lsp/issues/2370) A `::name` write in the top-level body does not alias the plain `name`, so O102, O109 and O100 fold the stale value · closed on GitHub
+- [complete] [#2371](https://github.com/bitwisecook/tcl-lsp/issues/2371) W210 is silent on a read after `unset` inside an `info exists` guard · closed on GitHub
+- [complete] [#2372](https://github.com/bitwisecook/tcl-lsp/issues/2372) The W210 KCS note promises `info vars` and `catch {set _ $X}` idiom narrowing that the analyser does not do · closed on GitHub
+- [complete] [#2373](https://github.com/bitwisecook/tcl-lsp/issues/2373) Without `--dialect`, `tcl opt` reads release-dependent numerals under the 8.6 grammar and folds a comparison the 9.x releases decide the other way · closed on GitHub
+- [complete] [#2374](https://github.com/bitwisecook/tcl-lsp/issues/2374) W210 never reports an array element read once any element of the array is set · closed on GitHub
+- [complete] [#2375](https://github.com/bitwisecook/tcl-lsp/issues/2375) A decided `if` inside or just after a `switch` is reported as I231 "Switch arm condition" by the block-name heuristic · closed on GitHub
+- [complete] [#2376](https://github.com/bitwisecook/tcl-lsp/issues/2376) W210 fires on the short-circuited read inside an `info exists` guard's own condition, and its per-variable dedupe then hides a real unguarded read · closed on GitHub
+- [complete] [#2378](https://github.com/bitwisecook/tcl-lsp/issues/2378) BPF007 takes its span from an arbitrary loop node, and from an empty span when the only loop is a `while` · closed on GitHub
+- [complete] [#2379](https://github.com/bitwisecook/tcl-lsp/issues/2379) W210 reports `array size`, `array names` and `array get` on a possibly unset array as a read before set; tclsh returns 0 or the empty list · closed on GitHub
+- [complete] [#2381](https://github.com/bitwisecook/tcl-lsp/issues/2381) W241 reports a `for` loop as provably infinite when its only `break` is an unbraced word, as in `if {$i < 0} break` · closed on GitHub
+- [complete] [#2382](https://github.com/bitwisecook/tcl-lsp/issues/2382) O101 rewrites a single-pass `for` loop's condition to `{0}` from its step-side test, so the optimised loop never runs (miscompile) · closed on GitHub
+- [complete] [#2383](https://github.com/bitwisecook/tcl-lsp/issues/2383) O112 drops the closing brace when a folded `if` body ends with a braced word, leaving a program no tclsh parses · closed on GitHub
+- [complete] [#2384](https://github.com/bitwisecook/tcl-lsp/issues/2384) W240 "body never executes" on a rotated `for` whose body runs once and moves the counter past its bound · closed on GitHub
+- [complete] [#2385](https://github.com/bitwisecook/tcl-lsp/issues/2385) A `foreach` with a `::`-qualified binder is lowered as an opaque call whose body writes are invisible, so O109 and O100 fold a stale value (miscompile) · closed on GitHub
+- [complete] [#2386](https://github.com/bitwisecook/tcl-lsp/issues/2386) A call site inside a command substitution seeds the callee's parameter with the argument's braced spelling, braces included (miscompile) · closed on GitHub
+- [complete] [#2387](https://github.com/bitwisecook/tcl-lsp/issues/2387) W230 does not read a `lindex` nested in a quoted word, and an `lrange` past the end draws nothing · closed on GitHub
+- [complete] [#2388](https://github.com/bitwisecook/tcl-lsp/issues/2388) O103 folds a literal `return` through a re-spelled, trimmed value: `return 1.0` becomes `puts 1`, `return " 5"` loses its space, `return {$x}` is read as a variable · closed on GitHub
+- [complete] [#2389](https://github.com/bitwisecook/tcl-lsp/issues/2389) O103's summary path folds a call to a constant-returning procedure without evaluating its argument words (miscompile) · closed on GitHub
+- [complete] [#2390](https://github.com/bitwisecook/tcl-lsp/issues/2390) O103 folds a call whose callee raises before its `return`, on both the summary path and the argument-sensitive re-run (miscompile) · closed on GitHub
+- [complete] [#2391](https://github.com/bitwisecook/tcl-lsp/issues/2391) O100 rewrites a braced `return {$x}` to the variable's value, as if the braces substituted · closed on GitHub
+- [complete] [#2392](https://github.com/bitwisecook/tcl-lsp/issues/2392) The optimiser's word renderer emits a whitespace-padded integer as a bare word, so O100, O102 and O103 drop the padding · closed on GitHub
+- [complete] [#2393](https://github.com/bitwisecook/tcl-lsp/issues/2393) O103's argument-sensitive re-run folds a call to the final `return` past a `return` inside a `switch` arm the CFG keeps whole (miscompile) · closed on GitHub
+- [complete] [#2394](https://github.com/bitwisecook/tcl-lsp/issues/2394) O103 folds a call past a `return` inside a command substitution: `set x [expr {[return 7] + 1}]; return 2` folds to 2 (miscompile) · closed on GitHub
+- [complete] [#2395](https://github.com/bitwisecook/tcl-lsp/issues/2395) Under `--dialect tcl8.4` a computed non-integral double is folded in the 8.5+ shortest spelling, where tclsh 8.4 prints `tcl_precision` 12 digits · closed on GitHub
+- [complete] [#2396](https://github.com/bitwisecook/tcl-lsp/issues/2396) `string length` over a word holding two command substitutions reads the text between them as its argument (miscompile) · closed on GitHub
+- [complete] [#2397](https://github.com/bitwisecook/tcl-lsp/issues/2397) `array for` (9.0+) is lowered as a `foreach` over the array's name (miscompile) · closed on GitHub
+- [complete] [#2398](https://github.com/bitwisecook/tcl-lsp/issues/2398) O103 folds a builtin's call through a same-named `proc` defined later in the file, where the earlier call ran the builtin (miscompile) · closed on GitHub
+- [complete] [#2399](https://github.com/bitwisecook/tcl-lsp/issues/2399) O109 deletes a top-level store read by a procedure through `global` when the name is later `unset` (miscompile) · closed on GitHub
+- [complete] [#2400](https://github.com/bitwisecook/tcl-lsp/issues/2400) The expression and index routes accept 8.5+ grammar under `--dialect tcl8.4` and fold where tclsh 8.4 raises · closed on GitHub
+- [complete] [#2401](https://github.com/bitwisecook/tcl-lsp/issues/2401) `tcl opt` and `tcl diag` panic on `abs(-9223372036854775808)` under every dialect but tcl8.4 (unreachable code in mathfunc.rs) · closed on GitHub
+- [complete] [#2402](https://github.com/bitwisecook/tcl-lsp/issues/2402) W241 reports a loop as provably infinite when its body word is a variable, and when a `for`'s init returns · closed on GitHub
+- [complete] [#2403](https://github.com/bitwisecook/tcl-lsp/issues/2403) O107 drops a word of `for {return 1} {1} {} {}` instead of emptying it (miscompile) · closed on GitHub
+- [complete] [#2404](https://github.com/bitwisecook/tcl-lsp/issues/2404) The purity scan takes a `foreach` over a qualified variable as pure, so O103 folds the call and drops the global write (miscompile) · closed on GitHub
+- [complete] [#2405](https://github.com/bitwisecook/tcl-lsp/issues/2405) The explorer's SCCP view spells a lattice boolean as `True` and a double with Rust's `{:?}`, unlike the interprocedural view · closed on GitHub
+- [complete] [#2406](https://github.com/bitwisecook/tcl-lsp/issues/2406) O100 reports inlining a proved read inside a quoted word but the rewrite is never applied · closed on GitHub · [item 65](../plan.md#L289), [item 240](../plan.md#L925)
+- [complete] [#2407](https://github.com/bitwisecook/tcl-lsp/issues/2407) A procedure that calls one defined later in the file has no transfer summary, so mutual recursion never summarises · closed on GitHub
+- [complete] [#2408](https://github.com/bitwisecook/tcl-lsp/issues/2408) A module that rebinds any builtin has no transfer summaries for any of its procedures · open on GitHub · [item 483](../plan.md#L1915)
+- [complete] [#2409](https://github.com/bitwisecook/tcl-lsp/issues/2409) tcllib declared implementations await the tcllib specs' move to SpecTcl packs · closed on GitHub
+- [complete] [#2410](https://github.com/bitwisecook/tcl-lsp/issues/2410) A callee's write through a `::`-qualified `upvar` name argument, or a caller's `upvar #0` alias passed as one, is not a global write: the top level forwards and deletes the stale store (miscompile) · closed on GitHub
+- [complete] [#2411](https://github.com/bitwisecook/tcl-lsp/issues/2411) O122 turns a tail call inside an `if` with no `else` into `while {1}` with no exit, so the optimised program never ends (miscompile) · closed on GitHub
+- [complete] [#2412](https://github.com/bitwisecook/tcl-lsp/issues/2412) O126 removes a bare write to a `::`-qualified `variable`'s tail as an unused assignment, and W211 reports it (miscompile) · closed on GitHub
+- [complete] [#2413](https://github.com/bitwisecook/tcl-lsp/issues/2413) iRules: a `sharedvar` variable's writes are deleted as unused or dead stores, with false W211 and W220 (miscompile) · closed on GitHub
+- [complete] [#2414](https://github.com/bitwisecook/tcl-lsp/issues/2414) W220 false positive: a caller's local is reported never read when a callee writes a same-named namespace variable through `variable` · closed on GitHub
+- [complete] [#2415](https://github.com/bitwisecook/tcl-lsp/issues/2415) O109 deletes the store feeding a procedure call's `upvar` name argument inside an `if` or `elseif` condition, and W220 reports it never read (miscompile) · closed on GitHub
+- [complete] [#2416](https://github.com/bitwisecook/tcl-lsp/issues/2416) An `upvar` name parameter's default names a caller place that no definition records: O102 forwards and O100 folds across the call (miscompile) · closed on GitHub
+- [complete] [#2417](https://github.com/bitwisecook/tcl-lsp/issues/2417) `tcl explore` and `tcl diag` panic (index out of bounds in `ssa.rs`) on a module with a procedure named `top` · closed on GitHub
+- [complete] [#2418](https://github.com/bitwisecook/tcl-lsp/issues/2418) O129 folds `split ""` to a one-element list `{{}}` where tclsh gives the empty list (miscompile) · closed on GitHub
+- [complete] [#2419](https://github.com/bitwisecook/tcl-lsp/issues/2419) tcllib `struct::set` and `struct::list` mutators declare no variable write, so `tcl opt` folds the stale value after them (miscompile) · closed on GitHub
+- [complete] [#2420](https://github.com/bitwisecook/tcl-lsp/issues/2420) Both runtimes read a leading `//` in a path the 8.x way under every emulated release, where Tcl 9.0 keeps it · closed on GitHub
+- [complete] [#2421](https://github.com/bitwisecook/tcl-lsp/issues/2421) Both runtimes read a `~` path element the 9.0 way under every emulated release, where Tcl 8.x prefixes `./` · closed on GitHub
+- [complete] [#2422](https://github.com/bitwisecook/tcl-lsp/issues/2422) `CommandRegistry::script_timing` is quadratic in a command's word count, so a large literal command substitution dominates analysis time · closed on GitHub
+- [complete] [#2423](https://github.com/bitwisecook/tcl-lsp/issues/2423) A `proc` replacing an ensemble implementation (`::tcl::dict::size`) does not stop the O129 fold of `dict size` or its qualified spelling (miscompile) · closed on GitHub
+- [complete] [#2424](https://github.com/bitwisecook/tcl-lsp/issues/2424) A `proc` whose namespace does not exist is taken as defined, where every tclsh raises `unknown namespace` · closed on GitHub
+- [complete] [#2425](https://github.com/bitwisecook/tcl-lsp/issues/2425) O129's interpolation fold cuts a command substitution at a `]` inside a braced argument, splicing the answer over a truncated span (miscompile) · closed on GitHub
+- [complete] [#2426](https://github.com/bitwisecook/tcl-lsp/issues/2426) Use structured payloads for all diagnostics and eliminate message parsing in consumers · closed on GitHub · [item 277](../plan.md#L1004)
+- [complete] [#2427](https://github.com/bitwisecook/tcl-lsp/issues/2427) T100 is lost for a procedure called both before (caught) and after its Tk receiver's constructor: one early invocation withdraws the receiver from every later call · closed on GitHub
+- [complete] [#2428](https://github.com/bitwisecook/tcl-lsp/issues/2428) W231 takes an `lset` index equal to the list's length as an append under every release, where tclsh 8.4 and 8.5 raise `list index out of range` · closed on GitHub
+- [complete] [#2429](https://github.com/bitwisecook/tcl-lsp/issues/2429) tclvm under 8.6 emulation reads an `end+N` offset past INT_MAX the 9.0 way, where tclsh 8.6 wraps a run-time index and encodes only a compiled literal as "after the end" · closed on GitHub
+- [complete] [#2430](https://github.com/bitwisecook/tcl-lsp/issues/2430) O129 folds a `string` subcommand the named release lacks: `string cat` under tcl8.4 and tcl8.5, `string reverse` under tcl8.4 (miscompile) · closed on GitHub
+- [complete] [#2431](https://github.com/bitwisecook/tcl-lsp/issues/2431) Under the release-less `tcl` profile the optimiser folds where the releases disagree: numerals, operators and subcommands take one release's answer instead of declining · closed on GitHub
+- [complete] [#2432](https://github.com/bitwisecook/tcl-lsp/issues/2432) A folded double is not spelled as Tcl spells it: `expr {1e15 + 0.3}` folds to `1000000000000000.3` where every tclsh prints `…0.2` · closed on GitHub
+- [complete] [#2433](https://github.com/bitwisecook/tcl-lsp/issues/2433) O129 folds a command substitution inside a braced word: `puts {[string length abc]}` becomes `puts 3` (miscompile) · closed on GitHub
+- [complete] [#2434](https://github.com/bitwisecook/tcl-lsp/issues/2434) O129 splices a folded digit directly after a `\x` escape: `puts "\x41[string length abc]"` becomes `puts "\x413"`, a different character under tcl8.4 and tcl8.5 · closed on GitHub
+- [complete] [#2435](https://github.com/bitwisecook/tcl-lsp/issues/2435) `string is double 1e400` folds to `1` under tcl8.4, where tclsh 8.4 prints `0` (overflow is not a double on 8.4) · closed on GitHub
+- [complete] [#2436](https://github.com/bitwisecook/tcl-lsp/issues/2436) No diagnostic for `extra characters after close-brace`: `puts [list {a b}c]` passes `tcl diag` clean where every tclsh raises · closed on GitHub
+- [complete] [#2437](https://github.com/bitwisecook/tcl-lsp/issues/2437) A container built by a command with no value route (`lrange`, `lreverse`, `lrepeat`, `concat`, `join`) is never a proven value for diagnostics: W230 is silent after `set l [lrange …]` where the optimiser folds it · closed on GitHub
+- [complete] [#2438](https://github.com/bitwisecook/tcl-lsp/issues/2438) W230 / W232 do not check a container written as a command substitution: `lindex [list a b c] 9` and `string index [string repeat a 3] 9` draw nothing · closed on GitHub
+- [complete] [#2439](https://github.com/bitwisecook/tcl-lsp/issues/2439) `tcl opt` lists rewrites it did not apply: the summary counts every admitted candidate, not the ones that changed the text · closed on GitHub
+- [complete] [#2440](https://github.com/bitwisecook/tcl-lsp/issues/2440) W121 reports a mask literal twice: once at the literal and once at the braced `proc` / `when` body word that contains it · closed on GitHub
+- [complete] [#2441](https://github.com/bitwisecook/tcl-lsp/issues/2441) W210 is silent on a read after a `foreach` over an empty list, although I230 already decides `[info exists x]` false there · closed on GitHub
+- [complete] [#2442](https://github.com/bitwisecook/tcl-lsp/issues/2442) O100 folds `return ${a b}` to `return 3}`: the replacement span stops before the braced variable reference's closing `}` (invalid optimised program) · closed on GitHub
+- [complete] [#2443](https://github.com/bitwisecook/tcl-lsp/issues/2443) `TclVmEngine` forgets a caught command or value-size budget failure: `catch {exhausted}; return exact` returns `exact` · closed on GitHub
+- [complete] [#2444](https://github.com/bitwisecook/tcl-lsp/issues/2444) The engine's value-size budget is enforced by `string repeat` only: `string cat` and `lrepeat` build values over `max_value_bytes` · closed on GitHub
+- [complete] [#2445](https://github.com/bitwisecook/tcl-lsp/issues/2445) The C extension ABI page claims shipped `TclOOStubs`/`TclStubs` shapes and a `pkgooa.c` compile check that do not exist · closed on GitHub
+- [complete] [#2446](https://github.com/bitwisecook/tcl-lsp/issues/2446) The annotations reference says a stub's argument count is checked; `flush_arity_diagnostics` skips stubbed names · closed on GitHub
+- [complete] [#2447](https://github.com/bitwisecook/tcl-lsp/issues/2447) The suppression how-to reverses the reload advice: the project `.tcl-lsp.ini` is watched, the global config is not · closed on GitHub
+- [complete] [#2448](https://github.com/bitwisecook/tcl-lsp/issues/2448) The configuration KCS recommends a "local-only ignore list" that does not exist · closed on GitHub
+- [complete] [#2449](https://github.com/bitwisecook/tcl-lsp/issues/2449) The pack quickstart calls vocabulary 2.0 the current one; the loader's newest is 2.2 · closed on GitHub
+- [complete] [#2450](https://github.com/bitwisecook/tcl-lsp/issues/2450) The W210 KCS page narrates what the code did before it was registry-driven · closed on GitHub
+- [complete] [#2451](https://github.com/bitwisecook/tcl-lsp/issues/2451) W102 narrows by a proven `subst` switch only when `subst` is a statement; `set r [subst $opt $x]` keeps the unnarrowed finding · closed on GitHub
+- [complete] [#2452](https://github.com/bitwisecook/tcl-lsp/issues/2452) W240–W242 read only a literal loop bound and step: `while {$i < $n} {incr i -1}` with a proven `n` reports nothing · closed on GitHub
+- [complete] [#2453](https://github.com/bitwisecook/tcl-lsp/issues/2453) A pack command's declared option relations (W147/W152) read only literal option words, not a proven `$o` · closed on GitHub
+- [complete] [#2454](https://github.com/bitwisecook/tcl-lsp/issues/2454) A braced `expr` in value position declines a nested call whose word substitutes a variable: `set n [expr {[string length $s] * 2}]` leaves `n` unknown · closed on GitHub
+- [complete] [#2455](https://github.com/bitwisecook/tcl-lsp/issues/2455) W220 false positive: `set s abc` is "never read" when its only read is inside a nested `[expr {[string length $s] * 2}]` in an `if` condition · closed on GitHub
+- [complete] [#2456](https://github.com/bitwisecook/tcl-lsp/issues/2456) `tcl diag` spends about 4 s on an unanchored `regexp {(a+)+b}` over 300 characters before the route declines; tclsh answers in 7 ms · closed on GitHub
+- [complete] [#2473](https://github.com/bitwisecook/tcl-lsp/issues/2473) runtime/rust under 8.6 reads a compiled literal `end±N` past the 32-bit range at run time, where tclsh 8.6 encodes it as \\"after the end\\" · closed on GitHub
+- [complete] [#2474](https://github.com/bitwisecook/tcl-lsp/issues/2474) tclvm: remaining 8.4 `catch` and 8.6 compiled-vs-direct gaps after #2465 · closed on GitHub
+- [complete] [#2483](https://github.com/bitwisecook/tcl-lsp/issues/2483) 8.4: an out-of-range double held as a string is accepted as a number by both engines, where tclsh 8.4 refuses it · closed on GitHub
+- [complete] [#2484](https://github.com/bitwisecook/tcl-lsp/issues/2484) 8.4: a double read as a string is read back from its 12-digit text, but both engines keep the exact value · closed on GitHub
+- [complete] [#2485](https://github.com/bitwisecook/tcl-lsp/issues/2485) 8.4/8.5 print the most negative wide integer as `-8`; both engines print `-9223372036854775808` · closed on GitHub
+- [complete] [#2489](https://github.com/bitwisecook/tcl-lsp/issues/2489) tclvm: errorLine of a multi-command substitution takes the first identical copy in its statement · closed on GitHub
+- [complete] [#2490](https://github.com/bitwisecook/tcl-lsp/issues/2490) Bytecode: a braced \[expr {…}\] in a generic command's argument is invoked at run time instead of compiled inline · closed on GitHub
+- [complete] [#2497](https://github.com/bitwisecook/tcl-lsp/issues/2497) Incorrect reference count for methods called through my in inherited TclOO classes · closed on GitHub
+- [complete] [#2498](https://github.com/bitwisecook/tcl-lsp/issues/2498) False positive S100 diagnostic for numeric values retrieved from a list · closed on GitHub
+- [complete] [#2499](https://github.com/bitwisecook/tcl-lsp/issues/2499) False positive W212 diagnostic for dynamic variable names · closed on GitHub
+- [complete] [#2500](https://github.com/bitwisecook/tcl-lsp/issues/2500) False positive S100 and S102 diagnostics when initializing a variable with -Inf · closed on GitHub
+- [complete] [#2501](https://github.com/bitwisecook/tcl-lsp/issues/2501) False positive W210 diagnostic for variables assigned through lassign command · closed on GitHub
+- [complete] [#2502](https://github.com/bitwisecook/tcl-lsp/issues/2502) False positive W210 diagnostics for variables introduced by dict with command · closed on GitHub
+- [complete] [#2503](https://github.com/bitwisecook/tcl-lsp/issues/2503) False positive W114 diagnostic for nested expr inside a quoted expression · closed on GitHub
+- [complete] [#2504](https://github.com/bitwisecook/tcl-lsp/issues/2504) False positive S101 diagnostic for numeric values iterated over a list · closed on GitHub · [item 204](../plan.md#L860), [item 600](../plan.md#L1304)
+- [complete] [#2505](https://github.com/bitwisecook/tcl-lsp/issues/2505) W301 diagnostic incorrectly triggered by multiline list command · closed on GitHub
+- [complete] [#2506](https://github.com/bitwisecook/tcl-lsp/issues/2506) False positive T100 diagnostic for boolean values used in an expression · closed on GitHub
+- [complete] [#2507](https://github.com/bitwisecook/tcl-lsp/issues/2507) Suggest scan as an alternative for unbraced hexadecimal expr conversions · closed on GitHub · [item 270](../plan.md#L964)
+- [complete] [#2522](https://github.com/bitwisecook/tcl-lsp/issues/2522) O100 seeds a procedure's parameter from its own recursive call when nothing else in the file calls it (miscompile for library files) · closed on GitHub
+- [complete] [#2523](https://github.com/bitwisecook/tcl-lsp/issues/2523) Counter-based W241 never fires: the loop settle sees every counter as written by unseen code and with no proven start · closed on GitHub
+- [complete] [#2524](https://github.com/bitwisecook/tcl-lsp/issues/2524) A stub's `-frame own` / `-frame none` no longer keeps the caller's variables: the declared command is unresolved again in the flow graph · closed on GitHub
+- [complete] [#2528](https://github.com/bitwisecook/tcl-lsp/issues/2528) iRules: `set` in a `when` handler is never lowered to an assignment, so I230 and W220 cannot fire there · closed on GitHub
+- [complete] [#2529](https://github.com/bitwisecook/tcl-lsp/issues/2529) tclvm 8.5: an error in an expression's command substitution drops the `expr` and `set` frames from errorInfo (script_errors red) · closed on GitHub
+- [complete] [#2530](https://github.com/bitwisecook/tcl-lsp/issues/2530) A variable read after any loop is reported tainted (T100/T101 false positive): its positioned read receipt has no SSA version · closed on GitHub
+- [complete] [#2531](https://github.com/bitwisecook/tcl-lsp/issues/2531) T100 false positive: a value computed by `[expr {…}]` around a nested command is tainted, even from constants · closed on GitHub
+- [complete] [#2532](https://github.com/bitwisecook/tcl-lsp/issues/2532) Workspace proc overrides spec-pack LANGUAGE_KEYWORD classification (token flips between keyword and function) in tcl-lsp 2.2.5 · closed on GitHub
+- [complete] [#2533](https://github.com/bitwisecook/tcl-lsp/issues/2533) A stub with a `script:body` word no longer lowers to the barrier `time {…}` lowers to · closed on GitHub
+- [complete] [#2534](https://github.com/bitwisecook/tcl-lsp/issues/2534) After a top-level counted loop, a list operation on a variable withdraws the command world (loop join exhausts the representation-stamp sequence) · closed on GitHub
+- [complete] [#2535](https://github.com/bitwisecook/tcl-lsp/issues/2535) tclvm 8.5–9.0: a compiled `expr` whose constant folding fails starts errorInfo with "while executing", not "invoked from within" · closed on GitHub
+- [complete] [#2536](https://github.com/bitwisecook/tcl-lsp/issues/2536) tclvm: a script starts with `::errorInfo` holding a caught init error ("no library has been specified for Tcl") and `::errorCode` NONE · closed on GitHub
+- [complete] [#2542](https://github.com/bitwisecook/tcl-lsp/issues/2542) Bytecode: the Tcl 9.1 profile emits 9.0 operand widths, so byte offsets differ from tclsh 9.1 in every compiled body · closed on GitHub
+- [complete] [#2543](https://github.com/bitwisecook/tcl-lsp/issues/2543) server: memory grows without bound while open documents are re-analysed after pack changes · open on GitHub · [item 46](../plan.md#L222)
+- [complete] [#2544](https://github.com/bitwisecook/tcl-lsp/issues/2544) Bytecode: the Tcl 9.1 profile dispatches `try` handlers as 9.0 does; tclsh 9.1 uses a `jumpTableNum` · closed on GitHub
+- [complete] [#2545](https://github.com/bitwisecook/tcl-lsp/issues/2545) Bytecode: codegen corpus matches tclsh on 62/63/64/63 of 72 snippets (8.5/8.6/9.0/9.1) · open on GitHub · [item 312](../plan.md#L1611)
+- [complete] [#2546](https://github.com/bitwisecook/tcl-lsp/issues/2546) server: a request that touches no document can take 18–20 s while many open documents are re-analysed · open on GitHub · [item 46](../plan.md#L222), [item 106](../plan.md#L479)
+- [complete] [#2547](https://github.com/bitwisecook/tcl-lsp/issues/2547) tcl-spectcl tests leave a pack cache directory in the system temp directory for every test process · open on GitHub · [item 288](../plan.md#L1477), [item 305](../plan.md#L1562), [item 499](../plan.md#L1939)
+- [complete] [#2551](https://github.com/bitwisecook/tcl-lsp/issues/2551) Analyse script arguments to procedures that run them (uplevel/eval wrappers) · open on GitHub · [item 245](../plan.md#L940)
+- [complete] [#2555](https://github.com/bitwisecook/tcl-lsp/issues/2555) False positive: W103 with result of \[file normalize\] · open on GitHub · [item 535](../plan.md#L1881), [item 538](../plan.md#L1888)
+- [complete] [#2559](https://github.com/bitwisecook/tcl-lsp/issues/2559) Feature request: Persist the workspace index across server restarts (to reduce startup CPU usage) · open on GitHub · [item 103](../plan.md#L471), [item 106](../plan.md#L479)
+- [complete] [#2573](https://github.com/bitwisecook/tcl-lsp/issues/2573) the number of references appears three times (TclOO method) · closed on GitHub · [item 150](../plan.md#L648), [item 608](../plan.md#L1325), [item 611](../plan.md#L1334)
+- [complete] [#2574](https://github.com/bitwisecook/tcl-lsp/issues/2574) W002 does not account for conditionally defined compatibility commands · closed on GitHub
+- [complete] [#2575](https://github.com/bitwisecook/tcl-lsp/issues/2575) False positive S101 diagnostic for indices returned by lsearch -all · closed on GitHub · [item 600](../plan.md#L1304)
+- [complete] [#2576](https://github.com/bitwisecook/tcl-lsp/issues/2576) False positive W210 diagnostic for variables initialized through a custom upvar procedure · open on GitHub · [item 611](../plan.md#L1334)
+- [complete] [#2577](https://github.com/bitwisecook/tcl-lsp/issues/2577) False positive T100 diagnostic for numeric comparison in a for loop condition · open on GitHub · [item 611](../plan.md#L1334), [item 610](../plan.md#L1329)
+- [complete] [#2579](https://github.com/bitwisecook/tcl-lsp/issues/2579) W214 anchored at 1:1 for an unterminated proc body · closed on GitHub · [item 609](../plan.md#L1327)
+- [complete] [#2580](https://github.com/bitwisecook/tcl-lsp/issues/2580) False positive S101 when a foreach reuses a counted loop's variable · closed on GitHub · [item 600](../plan.md#L1304)
+- [complete] [#2581](https://github.com/bitwisecook/tcl-lsp/issues/2581) False positive S101 for indices returned by lsort -indices · closed on GitHub · [item 600](../plan.md#L1304)
+- [complete] [#2582](https://github.com/bitwisecook/tcl-lsp/issues/2582) False positive S101/S102 when a nested loop pair reuses a counter variable · closed on GitHub · [item 600](../plan.md#L1304)
+- [complete] [#2583](https://github.com/bitwisecook/tcl-lsp/issues/2583) S101 false positives for int-index lists held in a variable or built by lseq · closed on GitHub · [item 204](../plan.md#L860), [item 600](../plan.md#L1304)
+- [complete] [#2584](https://github.com/bitwisecook/tcl-lsp/issues/2584) Dynamic TclOO class name ($n) is registered as a literal class and its lens counts the foreach variable as a reference · closed on GitHub · [item 606](../plan.md#L1320)
+- [complete] [#2585](https://github.com/bitwisecook/tcl-lsp/issues/2585) Method reference count misses calls on instances of a renamed TclOO class · closed on GitHub · [item 599](../plan.md#L1302), [item 606](../plan.md#L1320)
+- [complete] [#2588](https://github.com/bitwisecook/tcl-lsp/issues/2588) Method references miss calls on command-named instances from other files and on ::qualified instance names · closed on GitHub · [item 606](../plan.md#L1320)
+- [complete] [#2589](https://github.com/bitwisecook/tcl-lsp/issues/2589) Method references miss callback forms: \[list \[self\] m\], \[list \[self object\] m\], callback, mymethod · closed on GitHub · [item 109](../plan.md#L499), [item 607](../plan.md#L1323)
+- [complete] [#2590](https://github.com/bitwisecook/tcl-lsp/issues/2590) Method references miss tailcall my m, forward … my m, and filter m · closed on GitHub · [item 607](../plan.md#L1323)
+- [complete] [#2593](https://github.com/bitwisecook/tcl-lsp/issues/2593) Add `tcl report` and a VS Code "Tcl: Generate Issue Report" command (rust) · closed on GitHub · [item 611](../plan.md#L1334)
+- [complete] [#2594](https://github.com/bitwisecook/tcl-lsp/issues/2594) TclOO class rename and references miss `oo::define Cls …` in the same file, so rename breaks the program · closed on GitHub · [item 606](../plan.md#L1320)
+- [complete] [#2595](https://github.com/bitwisecook/tcl-lsp/issues/2595) Cross-file `oo::define Cls export|unexport|filter|forward … my m` member words are not method references, so method rename breaks the program · closed on GitHub · [item 7](../plan.md#L85), [item 599](../plan.md#L1302)
+- [complete] [#2596](https://github.com/bitwisecook/tcl-lsp/issues/2596) `next` / `nextto` are credited to the wrong method in references and code lenses · open on GitHub · [item 599](../plan.md#L1302), [item 610](../plan.md#L1329)
+- [complete] [#2597](https://github.com/bitwisecook/tcl-lsp/issues/2597) Per-object methods (`oo::objdefine … method`, `oo::define C self { method … }`) have no references, code lens or document symbol · closed on GitHub · [item 150](../plan.md#L648), [item 599](../plan.md#L1302)
+- [complete] [#2598](https://github.com/bitwisecook/tcl-lsp/issues/2598) Method callbacks with an object receiver (`[list $o m]`, `[list obj m]`, `after 10 obj m`) are not method references · closed on GitHub · [item 607](../plan.md#L1323)
+- [complete] [#2599](https://github.com/bitwisecook/tcl-lsp/issues/2599) Class-method dispatch through `[self class] m` and `[info object class $o] m` is not a method reference · open on GitHub · [item 599](../plan.md#L1302), [item 606](../plan.md#L1320), [item 610](../plan.md#L1329)
+- [complete] [#2600](https://github.com/bitwisecook/tcl-lsp/issues/2600) Class name arguments to `oo::objdefine $o class X` and `info class|object … X` are not class references; cross-file class lens disagrees with Find References · closed on GitHub · [item 150](../plan.md#L648), [item 606](../plan.md#L1320), [item 610](../plan.md#L1329)
+- [complete] [#2601](https://github.com/bitwisecook/tcl-lsp/issues/2601) Go-to-definition on the class name in `mixin M` does nothing (works for `superclass`) · closed on GitHub · [item 606](../plan.md#L1320)
+- [complete] [#2602](https://github.com/bitwisecook/tcl-lsp/issues/2602) Completion after `my ` inside a method offers every command instead of the object's methods · closed on GitHub · [item 623](../plan.md#L1360)
+- [complete] [#2603](https://github.com/bitwisecook/tcl-lsp/issues/2603) W308 (unknown method) is silent for every class that has a superclass or mixin, even when all ancestors are known; class-object dispatch is never validated · closed on GitHub · [item 53](../plan.md#L241), [item 606](../plan.md#L1320), [item 623](../plan.md#L1360)
+- [complete] [#2604](https://github.com/bitwisecook/tcl-lsp/issues/2604) No diagnostic for calling an unexported or private method from outside the object · closed on GitHub · [item 7](../plan.md#L85), [item 623](../plan.md#L1360)
+- [complete] [#2605](https://github.com/bitwisecook/tcl-lsp/issues/2605) `my m …` and `[self] m …` calls are not arity-checked (only `$obj m …` is) · closed on GitHub · [item 3](../plan.md#L77), [item 623](../plan.md#L1360)
+- [complete] [#2606](https://github.com/bitwisecook/tcl-lsp/issues/2606) Malformed TclOO definitions are not diagnosed: wrong word counts for `method`/`constructor`, unknown definition keywords, and `oo::define`/`oo::objdefine` on undefined targets · closed on GitHub · [item 622](../plan.md#L1358)
+- [complete] [#2607](https://github.com/bitwisecook/tcl-lsp/issues/2607) No read-before-set warning (W210) for variables read in TclOO method bodies · closed on GitHub · [item 83](../plan.md#L342)
+- [complete] [#2608](https://github.com/bitwisecook/tcl-lsp/issues/2608) Tcl 9 `oo::configurable`: `configure -nope` with an undeclared property is not diagnosed · open on GitHub · [item 7](../plan.md#L85), [item 623](../plan.md#L1360)
+- [complete] [#2609](https://github.com/bitwisecook/tcl-lsp/issues/2609) W307 false positives on objects produced by `oo::copy $o`, `{*}[callback m]`, and methods that return instances · closed on GitHub · [item 3](../plan.md#L77), [item 83](../plan.md#L342), [item 606](../plan.md#L1320), [item 607](../plan.md#L1323), [item 623](../plan.md#L1360)
+- [complete] [#2610](https://github.com/bitwisecook/tcl-lsp/issues/2610) Regression of #1075: `[namespace code [list proc]]` / `[namespace code proc]` callbacks in `after` and `fileevent` are not proc references · closed on GitHub · [item 607](../plan.md#L1323), [item 610](../plan.md#L1329)
+- [complete] [#2611](https://github.com/bitwisecook/tcl-lsp/issues/2611) Calls through an exported-subcommand ensemble (`namespace ensemble create` without `-map`) are not proc references · open on GitHub · [item 8](../plan.md#L87), [item 67](../plan.md#L297), [item 610](../plan.md#L1329)
+- [complete] [#2612](https://github.com/bitwisecook/tcl-lsp/issues/2612) S101 false positives remain for int-index lists that flow through procs, list operations, `lmap`, or branch joins · closed on GitHub · [item 600](../plan.md#L1304)
+- [complete] [#2613](https://github.com/bitwisecook/tcl-lsp/issues/2613) Cross-file definitions: tcl diag doesn't share procs/classes between inputs; W308/arity unchecked on instances of classes from another file (CLI and LSP) · closed on GitHub · [item 204](../plan.md#L860), [item 606](../plan.md#L1320), [item 610](../plan.md#L1329), [item 623](../plan.md#L1360)
+- [complete] [#2614](https://github.com/bitwisecook/tcl-lsp/issues/2614) Bytecode: empty foreach and lmap variable lists execute the body · closed on GitHub
+- [complete] [#2615](https://github.com/bitwisecook/tcl-lsp/issues/2615) Bytecode: foreach treats a computed varlist as a literal binding name · closed on GitHub
+- [complete] [#2616](https://github.com/bitwisecook/tcl-lsp/issues/2616) Bytecode parity: compiled Tcl 9.1 switch -integer -nocase rejects a literal call · closed on GitHub · [item 202](../plan.md#L857)
+- [complete] [#2617](https://github.com/bitwisecook/tcl-lsp/issues/2617) tclvm: namespace eval absorbs return from the enclosing procedure · closed on GitHub · [item 627](../plan.md#L1372)
+- [complete] [#2618](https://github.com/bitwisecook/tcl-lsp/issues/2618) O112 emits a dangling quote when inlining a quoted if body · closed on GitHub · [item 39](../plan.md#L200)
+- [complete] [#2619](https://github.com/bitwisecook/tcl-lsp/issues/2619) O126 and W211 miss a read through a same-frame upvar 0 alias · closed on GitHub · [item 534](../plan.md#L1144)
+- [complete] [#2620](https://github.com/bitwisecook/tcl-lsp/issues/2620) O109 deletes an array-element assignment that raises on a scalar base · closed on GitHub · [item 626](../plan.md#L1368), [item 643](../plan.md#L1413)
+- [complete] [#2621](https://github.com/bitwisecook/tcl-lsp/issues/2621) O100 changes a braced backslash-newline literal when propagating it under Jim · closed on GitHub · [item 39](../plan.md#L200), [item 65](../plan.md#L289)
+- [complete] [#2622](https://github.com/bitwisecook/tcl-lsp/issues/2622) O112 treats a user-defined replacement for if as the builtin · closed on GitHub · [item 35](../plan.md#L188)
+- [complete] [#2623](https://github.com/bitwisecook/tcl-lsp/issues/2623) O100 consumes the wrong delimiter when replacing a braced variable reference · closed on GitHub · [item 65](../plan.md#L289), [item 240](../plan.md#L925)
+- [complete] [#2624](https://github.com/bitwisecook/tcl-lsp/issues/2624) Minifier strips quotes around a literal \] inside command substitution · closed on GitHub · [item 422](../plan.md#L1762)
+- [complete] [#2625](https://github.com/bitwisecook/tcl-lsp/issues/2625) Minifier freezes computed array indices by bracing the whole variable reference · closed on GitHub · [item 625](../plan.md#L1365)
+- [complete] [#2626](https://github.com/bitwisecook/tcl-lsp/issues/2626) Formatter changes whitespace inside a braced backslash-newline literal · closed on GitHub
+- [complete] [#2627](https://github.com/bitwisecook/tcl-lsp/issues/2627) Aggressive minification reads a top-level argument alias from a procedure local scope · closed on GitHub · [item 625](../plan.md#L1365)
+- [complete] [#2628](https://github.com/bitwisecook/tcl-lsp/issues/2628) Minifier changes a braced string operand while stripping expr whitespace · closed on GitHub
+- [complete] [#2629](https://github.com/bitwisecook/tcl-lsp/issues/2629) Compact and aggressive minification rename the special variadic parameter args · closed on GitHub · [item 625](../plan.md#L1365)
+- [complete] [#2630](https://github.com/bitwisecook/tcl-lsp/issues/2630) Extract Variable moves a substitution out of its loop · closed on GitHub
+- [complete] [#2631](https://github.com/bitwisecook/tcl-lsp/issues/2631) Extract Variable inserts an inert variable reference in a braced string · closed on GitHub
+- [complete] [#2632](https://github.com/bitwisecook/tcl-lsp/issues/2632) Aggressive minification emits dict subcommand prefixes rejected by Jim · closed on GitHub · [item 441](../plan.md#L1802), [item 625](../plan.md#L1365)
+- [complete] [#2633](https://github.com/bitwisecook/tcl-lsp/issues/2633) Inline Variable splices a semicolon or quote into a containing word without escaping it · closed on GitHub
+- [complete] [#2634](https://github.com/bitwisecook/tcl-lsp/issues/2634) Inline Variable moves evaluation past a write to an input variable · closed on GitHub
+- [complete] [#2635](https://github.com/bitwisecook/tcl-lsp/issues/2635) Extract Variable emits an invalid set when the selection spans two words · open on GitHub · [item 624](../plan.md#L1362)
+- [complete] [#2636](https://github.com/bitwisecook/tcl-lsp/issues/2636) Convert to Dict Lookup reverses duplicate switch-pattern precedence · closed on GitHub · [item 624](../plan.md#L1362)
+- [complete] [#2637](https://github.com/bitwisecook/tcl-lsp/issues/2637) Convert to Switch changes numeric equality into exact string matching · closed on GitHub · [item 624](../plan.md#L1362), [item 610](../plan.md#L1329)
+- [complete] [#2638](https://github.com/bitwisecook/tcl-lsp/issues/2638) Convert to Dict Lookup evaluates the RHS of an unselected switch arm · closed on GitHub · [item 624](../plan.md#L1362)
+- [complete] [#2639](https://github.com/bitwisecook/tcl-lsp/issues/2639) W241 reports loops as provably infinite when a substitution or computed command exits · closed on GitHub · [item 167](../plan.md#L699), [item 172](../plan.md#L716), [item 610](../plan.md#L1329)
+- [complete] [#2640](https://github.com/bitwisecook/tcl-lsp/issues/2640) W231 uses a stale list length across an intervening script write · closed on GitHub · [item 44](../plan.md#L215), [item 45](../plan.md#L217)
+- [complete] [#2641](https://github.com/bitwisecook/tcl-lsp/issues/2641) Convert to Dict Lookup errors when a switch without a default has no matching arm · closed on GitHub · [item 624](../plan.md#L1362)
+- [complete] [#2642](https://github.com/bitwisecook/tcl-lsp/issues/2642) E005 rejects the valid switch -ex option abbreviation · closed on GitHub · [item 44](../plan.md#L215)
+- [complete] [#2643](https://github.com/bitwisecook/tcl-lsp/issues/2643) W210 reports an uninitialised variable inside a switch -matchvar arm · closed on GitHub · [item 44](../plan.md#L215), [item 189](../plan.md#L783)
+- [complete] [#2644](https://github.com/bitwisecook/tcl-lsp/issues/2644) E002 rejects an option-shaped switch subject · closed on GitHub · [item 44](../plan.md#L215), [item 202](../plan.md#L857)
+- [complete] [#2645](https://github.com/bitwisecook/tcl-lsp/issues/2645) E002 and E003 mishandle puts option positions · closed on GitHub · [item 202](../plan.md#L857)
+- [complete] [#2646](https://github.com/bitwisecook/tcl-lsp/issues/2646) W100 quick fix produces invalid Tcl · closed on GitHub · [item 65](../plan.md#L289), [item 624](../plan.md#L1362)
+- [complete] [#2647](https://github.com/bitwisecook/tcl-lsp/issues/2647) E002 consumes a literal -- operand · closed on GitHub · [item 44](../plan.md#L215), [item 202](../plan.md#L857)
+- [complete] [#2648](https://github.com/bitwisecook/tcl-lsp/issues/2648) W230 uses the outer list for every nested index · closed on GitHub · [item 45](../plan.md#L217)
+- [complete] [#2649](https://github.com/bitwisecook/tcl-lsp/issues/2649) W126 rejects a valid channel name held in a variable · closed on GitHub · [item 600](../plan.md#L1304)
+- [complete] [#2650](https://github.com/bitwisecook/tcl-lsp/issues/2650) W230 counts the source spelling of escaped list spaces · closed on GitHub · [item 45](../plan.md#L217)
+- [complete] [#2651](https://github.com/bitwisecook/tcl-lsp/issues/2651) W230 applies built-in bounds to a shadowing procedure · closed on GitHub · [item 35](../plan.md#L188), [item 45](../plan.md#L217)
+- [complete] [#2652](https://github.com/bitwisecook/tcl-lsp/issues/2652) W232 describes negative string insert as empty or a no-op · closed on GitHub · [item 45](../plan.md#L217)
+- [complete] [#2653](https://github.com/bitwisecook/tcl-lsp/issues/2653) W232 counts Unicode scalars instead of interpreter index units · closed on GitHub · [item 45](../plan.md#L217), [item 634](../plan.md#L1392)
+- [complete] [#2654](https://github.com/bitwisecook/tcl-lsp/issues/2654) W210 visits a short-circuited expr operand · closed on GitHub · [item 172](../plan.md#L716), [item 578](../plan.md#L1231), [item 635](../plan.md#L1395)
+- [complete] [#2655](https://github.com/bitwisecook/tcl-lsp/issues/2655) W230 predicts lreplace append on releases that raise · closed on GitHub · [item 45](../plan.md#L217), [item 202](../plan.md#L857)
+- [complete] [#2656](https://github.com/bitwisecook/tcl-lsp/issues/2656) W210 misses definitions from a literal argument expansion · closed on GitHub · [item 84](../plan.md#L344), [item 637](../plan.md#L1399)
+- [complete] [#2657](https://github.com/bitwisecook/tcl-lsp/issues/2657) W210 still reports valid array probes as undefined reads after #2379 · closed on GitHub · [item 35](../plan.md#L188), [item 637](../plan.md#L1399)
+- [complete] [#2658](https://github.com/bitwisecook/tcl-lsp/issues/2658) W210 and W213 lose a same-frame upvar binding · open on GitHub · [item 21](../plan.md#L144), [item 534](../plan.md#L1144)
+- [complete] [#2659](https://github.com/bitwisecook/tcl-lsp/issues/2659) W210 misses a read after an explicit array unset · closed on GitHub · [item 637](../plan.md#L1399)
+- [complete] [#2660](https://github.com/bitwisecook/tcl-lsp/issues/2660) I230 and W210 treat a rebound if as control flow · closed on GitHub · [item 35](../plan.md#L188)
+- [complete] [#2661](https://github.com/bitwisecook/tcl-lsp/issues/2661) W210 misses a statically visible uplevel 0 write · closed on GitHub · [item 84](../plan.md#L344)
+- [complete] [#2662](https://github.com/bitwisecook/tcl-lsp/issues/2662) W210 and W213 overstate the exception path before a literal store · closed on GitHub · [item 172](../plan.md#L716)
+- [complete] [#2663](https://github.com/bitwisecook/tcl-lsp/issues/2663) W210 diagnoses code after an escaping namespace return · closed on GitHub · [item 172](../plan.md#L716)
+- [complete] [#2664](https://github.com/bitwisecook/tcl-lsp/issues/2664) Minifier inserts spaces into a braced Arabic variable name in an expression · closed on GitHub · [item 39](../plan.md#L200), [item 633](../plan.md#L1390)
+- [complete] [#2665](https://github.com/bitwisecook/tcl-lsp/issues/2665) Compact minifier renames parameters while leaving braced references at the old name · closed on GitHub · [item 625](../plan.md#L1365)
+- [complete] [#2666](https://github.com/bitwisecook/tcl-lsp/issues/2666) Minifier removes the variable boundary before a Unicode suffix in Jim · closed on GitHub · [item 39](../plan.md#L200), [item 633](../plan.md#L1390)
+- [complete] [#2667](https://github.com/bitwisecook/tcl-lsp/issues/2667) Formatter and minifier make a literal dollar before a Unicode glyph invalid on C Tcl · open on GitHub · [item 39](../plan.md#L200), [item 422](../plan.md#L1762), [item 633](../plan.md#L1390)
+- [complete] [#2668](https://github.com/bitwisecook/tcl-lsp/issues/2668) Isolated minification renames a namespaced procedure without updating its qualified call · closed on GitHub · [item 625](../plan.md#L1365)
+- [complete] [#2669](https://github.com/bitwisecook/tcl-lsp/issues/2669) Aggressive minification folds braced variable writes while leaving stale reads · closed on GitHub · [item 625](../plan.md#L1365)
+- [complete] [#2670](https://github.com/bitwisecook/tcl-lsp/issues/2670) Aggressive minification puts an adjacent emoji inside a generated alias name in Jim · closed on GitHub · [item 39](../plan.md#L200), [item 625](../plan.md#L1365)
+- [complete] [#2671](https://github.com/bitwisecook/tcl-lsp/issues/2671) LSP Rename leaves a dangling brace in braced variable declarations · closed on GitHub · [item 65](../plan.md#L289)
+- [complete] [#2672](https://github.com/bitwisecook/tcl-lsp/issues/2672) tclvm string index and split differ from C Tcl on supplementary characters · closed on GitHub · [item 634](../plan.md#L1392)
+- [complete] [#2673](https://github.com/bitwisecook/tcl-lsp/issues/2673) W210 misses a read of string is -failindex after a successful class test · closed on GitHub · [item 636](../plan.md#L1397)
+- [complete] [#2674](https://github.com/bitwisecook/tcl-lsp/issues/2674) E002 and E003 miss procedure arity after literal argument expansion · closed on GitHub · [item 84](../plan.md#L344)
+- [complete] [#2675](https://github.com/bitwisecook/tcl-lsp/issues/2675) W231 misses an out-of-range index in a literal nested lset path · closed on GitHub · [item 45](../plan.md#L217)
+- [complete] [#2676](https://github.com/bitwisecook/tcl-lsp/issues/2676) E002 omits arity checks for a locally imported procedure alias · closed on GitHub · [item 35](../plan.md#L188), [item 610](../plan.md#L1329)
+- [complete] [#2684](https://github.com/bitwisecook/tcl-lsp/issues/2684) False W210/W220 for variables set by `uplevel 0 script` (runs in the current frame, like eval) · closed on GitHub · [item 21](../plan.md#L144), [item 245](../plan.md#L940)
+- [complete] [#2685](https://github.com/bitwisecook/tcl-lsp/issues/2685) Default to tcl8.6 in MCP and Spec Studio; require product-surface regression tests (rust) · closed on GitHub · [item 109](../plan.md#L499), [item 204](../plan.md#L860)
