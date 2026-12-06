@@ -76,8 +76,6 @@ rust/tcl-binding/src/command_binding/source_walk/target_walk.rs	analysis-memo	Pr
 rust/tcl-binding/src/command_binding/variable_access.rs	analysis-memo	LazyContextFingerprint:OnceLock	-	1	delete
 rust/tcl-analysis/src/trace_facts.rs	analysis-memo	EMPTY:OnceLock	-	1	constant
 rust/tcl-unit/src/compilation_unit.rs	analysis-memo	SourceFunctionPhaseTotals:thread_local	-	1	delete
-rust/tcl-lowering/src/deferred_writes.rs	analysis-memo	Scan:OnceCell	-	2	delete
-rust/tcl-lowering/src/deferred_writes/supplied.rs	analysis-memo	SourceScan:OnceCell	-	2	delete
 rust/tcl-model/src/environment_ingress.rs	analysis-memo	CELL:Box	-	1	input
 rust/tcl-model/src/environment_ingress.rs	analysis-memo	CELL:OnceLock	-	1	input
 rust/tcl-unit/src/interprocedural.rs	analysis-memo	EMPTY_OBJECT_TYPES:LazyLock	-	1	constant

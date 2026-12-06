@@ -59,7 +59,6 @@
 
 mod supplied;
 
-use std::cell::OnceCell;
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir;
 use tcl_registry::facts::FactView;
@@ -108,8 +107,8 @@ pub(crate) fn scan_module(module: &Module, registry: FactView<'_>) -> DeferredWr
         module,
         registry,
         config: module.lexer_config,
-        procedure_writes: OnceCell::new(),
-        bindings: OnceCell::new(),
+        procedure_writes: None,
+        bindings: None,
         out: DeferredWrites::default(),
     };
     let procedures = module.procedures.values().map(|proc| &proc.body);
@@ -140,7 +139,7 @@ fn include_original_callback_procedure_writes(
     else {
         return;
     };
-    let writes = OnceCell::new();
+    let mut writes = None;
     let mut pending = vec![&module.top_level];
     pending.extend(module.procedures.values().map(|procedure| &procedure.body));
     pending.extend(module.methods.values().map(|method| &method.body));
@@ -183,8 +182,9 @@ fn include_original_callback_procedure_writes(
                 {
                     continue;
                 }
-                let summaries = writes
-                    .get_or_init(|| detect_global_write_procs_with_registry(module, registry));
+                let summaries = writes.get_or_insert_with(|| {
+                    detect_global_write_procs_with_registry(module, registry)
+                });
                 // Raised here, `any` names no site: every statement may.
                 let Some(summary) = summaries.get(&id) else {
                     effects.any = true;
@@ -254,10 +254,10 @@ struct Scan<'r> {
     config: LexerConfig,
     /// What each procedure of the module writes in the global frame, taken
     /// the first time a callback names one.
-    procedure_writes: OnceCell<HashMap<ir::ProcedureId, GlobalWriteInfo>>,
+    procedure_writes: Option<HashMap<ir::ProcedureId, GlobalWriteInfo>>,
     /// What the module binds each command name to, taken the first time a
     /// callback command that is no procedure of the module needs placing.
-    bindings: OnceCell<ModuleCommandBindings>,
+    bindings: Option<ModuleCommandBindings>,
     out: DeferredWrites,
 }
 
@@ -673,12 +673,12 @@ impl Scan<'_> {
         // This scan walks the body's registrations itself, so the body's own
         // observer facts would only repeat it, once per enclosing lambda.
         let lambda_module = lowerer.finish_module_for_command_trust(body);
-        let procedures = self
-            .procedure_writes
-            .get_or_init(|| detect_global_write_procs_with_registry(self.module, self.registry));
+        let procedures = self.procedure_writes.get_or_insert_with(|| {
+            detect_global_write_procs_with_registry(self.module, self.registry)
+        });
         let bindings = self
             .bindings
-            .get_or_init(|| ModuleCommandBindings::analyse(self.module, self.registry));
+            .get_or_insert_with(|| ModuleCommandBindings::analyse(self.module, self.registry));
         let mut frames = vec![(&lambda_module.top_level, namespace)];
         for (id, unit) in &lambda_module.body_units {
             if !lambda_module.lambda_body_units.contains(id) {
@@ -762,17 +762,18 @@ impl Scan<'_> {
     fn procedure(&mut self, head: &str) {
         // A materialized callback head carries no original future lookup.
         // It cannot select a body summary from a name or reporting label.
-        self.out.any |= !self.is_unbound_registry_command(head);
+        let unbound = self.is_unbound_registry_command(head);
+        self.out.any |= !unbound;
     }
 
     /// Whether `head`, run at the global level, is a command of the registry
     /// the module leaves as it ships: the one target its bindings give it is
     /// the registry's own descriptor of that spelling, with no argument an
     /// `interp alias` prepends.
-    fn is_unbound_registry_command(&self, head: &str) -> bool {
+    fn is_unbound_registry_command(&mut self, head: &str) -> bool {
         let bindings = self
             .bindings
-            .get_or_init(|| ModuleCommandBindings::analyse(self.module, self.registry));
+            .get_or_insert_with(|| ModuleCommandBindings::analyse(self.module, self.registry));
         if bindings.target_resolution_may_be_unknown(head, "::") {
             return false;
         }

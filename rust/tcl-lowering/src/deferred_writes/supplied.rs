@@ -19,7 +19,6 @@
 //! Conditional deferred names from a retained original installer world.
 //! Materialized callbacks receive no original child words, future lookup or frame.
 
-use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 use tcl_registry::facts::FactView;
 
@@ -53,8 +52,8 @@ pub(super) fn scan_module(module: &Module, registry: FactView<'_>) -> DeferredWr
     let mut scan = SourceScan {
         module,
         registry,
-        procedures: OnceCell::new(),
-        original_frame_declarations: OnceCell::new(),
+        procedures: None,
+        original_frame_declarations: None,
         out: DeferredWrites::default(),
         unsited: false,
     };
@@ -77,9 +76,8 @@ pub(super) fn scan_module(module: &Module, registry: FactView<'_>) -> DeferredWr
 struct SourceScan<'a> {
     module: &'a Module,
     registry: FactView<'a>,
-    procedures: OnceCell<HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo>>,
-    original_frame_declarations:
-        OnceCell<std::collections::HashSet<&'a tcl_names::command::CommandAllocationSite>>,
+    procedures: Option<HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo>>,
+    original_frame_declarations: Option<HashSet<&'a tcl_names::command::CommandAllocationSite>>,
     out: DeferredWrites,
     /// A statement raised [`DeferredWrites::any`] without an original site.
     unsited: bool,
@@ -104,7 +102,7 @@ struct ValueContext<'a> {
 }
 
 impl SourceScan<'_> {
-    fn retains_original_frame_definition(&self, tokens: &CommandTokens) -> bool {
+    fn retains_original_frame_definition(&mut self, tokens: &CommandTokens) -> bool {
         let Some(site) = tokens
             .source_binding()
             .and_then(|binding| binding.invocation_site())
@@ -113,7 +111,7 @@ impl SourceScan<'_> {
         };
         let native = self
             .original_frame_declarations
-            .get_or_init(|| {
+            .get_or_insert_with(|| {
                 self.module
                     .facts
                     .original_native_declaration_body_units
@@ -513,9 +511,9 @@ impl SourceScan<'_> {
             || "::".to_owned(),
             |namespace| tcl_syntax::naming::qualify("::", namespace),
         );
-        let procedures = self
-            .procedures
-            .get_or_init(|| detect_global_write_procs_with_registry(self.module, self.registry));
+        let procedures = self.procedures.get_or_insert_with(|| {
+            detect_global_write_procs_with_registry(self.module, self.registry)
+        });
         let writes = own_frame_global_writes_with_metadata_context(
             &lowered.top_level,
             self.registry,

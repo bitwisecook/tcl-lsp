@@ -38,6 +38,16 @@ With both builds pinned to the same CPU, median child CPU times were 0.735 s
 and 0.698 s. The pinned wall-time ranges overlapped (0.693–0.985 s before,
 0.644–0.968 s after). The 106a release latency requirement remains open.
 
+The deferred-write scans now hold their analysis results in ordinary
+mutable scan state. The first use still triggers each computation, so a
+module with no qualifying use skips the corresponding analysis. The
+ledger has 239 rows covering 285 sites. The public
+`unit_p11::deferred_writes` compiler integration run returned the same
+seven passes and eleven named failures before and after the change.
+`memo-type --enforce` reports 176 pending delete/input dispositions.
+Formatting, strict `tcl-lowering` Clippy and all 53 `make xtask-gates` checks
+passed.
+
 Thread each input from its caller or delete the memo as listed in the
 [design](../../../../design/compiler/crate-split/14-caching.md).
 `RetainedModules` remains the explicitly documented `tcl-db` exception pending
