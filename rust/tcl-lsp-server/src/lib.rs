@@ -19904,6 +19904,8 @@ impl Backend {
         }
         let mut rescan_workspace = self.apply_global_library_paths(cfg).await;
         rescan_workspace |= self.apply_workspace_scan_budget(cfg).await;
+        #[cfg(not(target_family = "wasm"))]
+        self.apply_cache_limits(cfg, index_revision);
         let persist = cfg
             .pointer("/workspaceScan/persistIndex")
             .and_then(serde_json::Value::as_bool)
@@ -23654,6 +23656,7 @@ impl Backend {
             report["enabled"] =
                 serde_json::Value::Bool(enabled && !core_workspace_index::persistence::disabled());
             report["lastScan"] = serde_json::json!(last_scan);
+            report["limits"] = serde_json::json!(self.cache_limits());
             report
         }
         #[cfg(target_family = "wasm")]

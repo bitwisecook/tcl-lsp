@@ -341,6 +341,13 @@ non-integer. Changing it re-runs the scan
 (`Backend::apply_workspace_scan_budget`), the same treatment a `libraryPaths`
 change gets.
 
+### `[workspaceScan.cacheLimits]`
+
+The native index writer reads these positive integer budgets from the
+session's merged configuration. The editor sends the equivalent object as
+`tclLsp.workspaceScan.cacheLimits`. Project and editor overrides merge
+independently for each budget. [Default limits](../../kcs/kcs-howto-reuse-the-workspace-index.md#set-cache-limits)
+
 ### `[notifications]`
 
 | Key | Type | Default | Description |

@@ -97,11 +97,14 @@ start. After a timeout, crash, or partial write, the next startup validates
 committed rows against disk and analyses missing or invalid facts. If redb
 cannot recover a damaged database, the writer opens a replacement.
 
-During idle maintenance, the server retains the current and two recent
-builds, evicts older inactive library caches under a limit of 32 databases
-and 256 MiB, and sweeps unreferenced blobs in large databases. Active or
-unverified databases are skipped. Redb can compact when it can acquire the
-necessary lock.
+During idle maintenance, the server applies the configured retention budgets
+and sweeps unreferenced blobs in large databases. By default it keeps the
+current and two recent builds, 32 library databases up to 256 MiB, and 256
+compiled artifact databases up to 256 MiB. Active or unverified databases are
+skipped. Redb can compact when it can acquire the necessary lock.
+The session reads these budgets and the pending-row limit from
+`workspaceScan.cacheLimits` in its merged user, editor, and primary project
+configuration.
 
 ## Library restore
 

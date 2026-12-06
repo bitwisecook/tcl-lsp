@@ -310,6 +310,26 @@ fn insert_workspace_scan(sections: &[Section], out: &mut Map<String, Value>) {
     {
         scan.insert("persistIndex".to_owned(), Value::Bool(persist));
     }
+    let mut limits = Map::new();
+    for (ini, setting) in [
+        ("max_pending_rows", "maxPendingRows"),
+        ("max_builds", "maxBuilds"),
+        ("max_library_databases", "maxLibraryDatabases"),
+        ("max_library_mib", "maxLibraryMib"),
+        ("max_artifact_databases", "maxArtifactDatabases"),
+        ("max_artifact_mib", "maxArtifactMib"),
+    ] {
+        if let Some(limit) = section_value(sections, "workspaceScan.cacheLimits", ini)
+            .or_else(|| section_value(sections, "workspaceScan.cacheLimits", setting))
+            .and_then(|value| value.trim().parse::<u64>().ok())
+            .filter(|&value| value > 0)
+        {
+            limits.insert(setting.to_owned(), Value::from(limit));
+        }
+    }
+    if !limits.is_empty() {
+        scan.insert("cacheLimits".to_owned(), Value::Object(limits));
+    }
     if !scan.is_empty() {
         out.insert("workspaceScan".to_owned(), Value::Object(scan));
     }

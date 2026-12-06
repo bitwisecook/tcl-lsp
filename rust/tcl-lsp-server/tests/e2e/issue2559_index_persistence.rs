@@ -155,6 +155,42 @@ fn a_new_nearer_stub_invalidates_only_the_files_that_probe_it() {
 }
 
 #[test]
+fn workspace_cache_limits_apply_to_the_idle_writer() {
+    let fixture = Fixture::new();
+    let root = fixture.0.join("project");
+    let cache = fixture.0.join("cache");
+    fs::write(
+        root.join(".tcl-lsp.ini"),
+        "[workspaceScan.cacheLimits]\nmax_pending_rows = 1\n",
+    )
+    .unwrap();
+    fs::write(root.join("one.tcl"), "proc one {} {}\n").unwrap();
+    fs::write(root.join("two.tcl"), "proc two {} {}\n").unwrap();
+    let mut lsp = Lsp::spawn_with_env(
+        json!({
+            "workspaceScan": {
+                "persistIndex": true,
+                "cacheLimits": {"maxPendingRows": 100, "maxBuilds": 2, "maxLibraryMib": 12}
+            }
+        }),
+        &[("TCL_LSP_INDEX_CACHE_DIR", cache.to_str().unwrap())],
+    );
+    lsp.initialize_at(&uri(&root));
+    await_workspace_scan(&lsp, 0);
+    let saved = lsp.await_log(
+        &["index: workspace restored=0, analysed=2"],
+        scaled_timeout(Duration::from_secs(10)),
+        0,
+    );
+    assert!(saved.contains("saved=1"), "{saved}");
+    let limits = lsp.execute_command("tcl-lsp.indexStatus", json!([]))["limits"].clone();
+    assert_eq!(limits["maxPendingRows"], 1);
+    assert_eq!(limits["maxBuilds"], 2);
+    assert_eq!(limits["maxLibraryMib"], 12);
+    assert_eq!(limits["maxArtifactDatabases"], 256);
+}
+
+#[test]
 fn package_versions_are_resolved_before_loading_a_shared_library_index() {
     let fixture = Fixture::new();
     let cache = fixture.0.join("cache");

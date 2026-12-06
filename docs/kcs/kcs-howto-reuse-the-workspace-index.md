@@ -104,3 +104,26 @@ is `$XDG_CACHE_HOME/tcl-lsp/index` when set. Otherwise it is
 and `artifacts/` directories for workspace indexes, library indexes, and
 compiled artifacts. Filenames start with a workspace, library, or SpecTcl
 source name, followed by its stable identity hash.
+
+## Set cache limits
+
+Set `tclLsp.workspaceScan.cacheLimits` in the editor, or use this section
+in the user `config.ini` or project `.tcl-lsp.ini`.
+
+```ini
+[workspaceScan.cacheLimits]
+max_pending_rows = 16384
+max_builds = 3
+max_library_databases = 32
+max_library_mib = 256
+max_artifact_databases = 256
+max_artifact_mib = 256
+```
+
+These are the defaults. The camelCase names used by editor settings are
+`maxPendingRows`, `maxBuilds`, `maxLibraryDatabases`, `maxLibraryMib`,
+`maxArtifactDatabases`, and `maxArtifactMib`. Settings merge key by key.
+The primary project takes precedence over the editor and user file. Limits
+apply to the session. The server applies retention during idle maintenance
+and preserves databases held open by another process.
+`tcl-lsp.indexStatus` reports the effective values in its `limits` field.

@@ -97,6 +97,39 @@ pub(super) fn load_cached_packs(
 }
 
 impl crate::Backend {
+    pub(super) fn apply_cache_limits(&self, cfg: &serde_json::Value, revision: Option<u64>) {
+        if revision.is_some_and(|revision| {
+            revision
+                != self
+                    .index_config_revision
+                    .load(std::sync::atomic::Ordering::Acquire)
+        }) {
+            return;
+        }
+        let mut limits = serde_json::Map::new();
+        if let Some(configured) = cfg
+            .pointer("/workspaceScan/cacheLimits")
+            .and_then(serde_json::Value::as_object)
+        {
+            limits.extend(
+                configured
+                    .iter()
+                    .filter(|(_, value)| {
+                        value
+                            .as_u64()
+                            .is_some_and(|number| number > 0 && usize::try_from(number).is_ok())
+                    })
+                    .map(|(key, value)| (key.clone(), value.clone())),
+            );
+        }
+        let limits = serde_json::from_value(serde_json::Value::Object(limits)).unwrap_or_default();
+        self.workspace_cache_refresh.writer.set_limits(limits);
+    }
+
+    pub(super) fn cache_limits(&self) -> persistence::CacheLimits {
+        self.workspace_cache_refresh.writer.limits()
+    }
+
     pub(super) async fn pack_cache(&self, rebuild: bool) -> Option<PackCache> {
         let permission = self.index_write_permission().await?;
         Some(PackCache {
