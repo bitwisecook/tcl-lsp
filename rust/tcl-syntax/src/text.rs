@@ -167,7 +167,8 @@ fn codepoints(mut bytes: &[u8]) -> impl Iterator<Item = u32> + '_ {
     })
 }
 
-pub(crate) fn push_codepoint(out: &mut Vec<u8>, point: u32) {
+/// Append one code point in Tcl UTF, preserving an isolated surrogate.
+pub fn push_codepoint(out: &mut Vec<u8>, point: u32) {
     if (0xd800..=0xdfff).contains(&point) {
         out.extend([
             0xe0 | (point >> 12).to_le_bytes()[0],
