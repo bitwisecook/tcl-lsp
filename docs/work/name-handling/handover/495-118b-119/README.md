@@ -1,0 +1,71 @@
+# Items 495, 118b and 119
+
+## Item 495
+
+The process-wide expression parser cache had no callers. Removed it and
+kept the F5 grammar coverage through the public profile-aware parser. The
+builtin slot check now reads the selected baseline image on demand. The memo
+ledger decreased from 248 rows covering 297 sites to 245 rows covering 294
+sites. It names 18 constant, 45 state, 114 delete and 68 input dispositions.
+
+`cargo xtask memo-type` passes and `cargo xtask memo-type --report` emits the
+same tracked classification. `cargo xtask memo-type --enforce` remains open
+with 182 delete/input rows. Thread each input from its caller or delete the
+memo as listed in the [design](../../../../design/compiler/crate-split/14-caching.md).
+`RetainedModules` remains the explicitly documented `tcl-db` exception pending
+item 274. The first 106a release benchmark ended during compilation on the
+release-only optimiser warning corrected in `3ea9f1ddab`. The subsequent
+comparison is pending. Use that comparison before retaining a candidate
+database query on performance grounds.
+[First run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47678742189) ·
+[Retry](https://github.com/bitwisecook/tcl-lsp/actions/runs/47679474927)
+
+## Item 118b
+
+The base identities, field defaults and profile defaults are immutable
+embedded data. Exported values and row order matched the previous public
+APIs for all 7,669 identities, 1,780 field-bearing objects and 73 profile
+types. `cargo test --locked -p tcl-bigip-schema -p tcl-expr` passed all
+215 tests including the expression doctest.
+
+Port the model generator against the schema and explicit model annotations.
+`cargo xtask registry-axes --check` still verifies the ratchet with the 216
+`tcl-bigip` sites present. The largest pinned files are `graph.rs` (33),
+`parser/bespoke.rs` (27), `tmsh_emit.rs` (26), `value/policy.rs` (21) and
+`model/gen/dispatch.rs` (16). Move the comparisons onto typed schema facts
+and lower each pin after its behavior is preserved. The final gate needs zero
+sites and a working `gen-bigip-model --check`.
+
+## Item 119
+
+`cargo xtask generated-provenance` accepts six registered generated outputs
+and records 16 historical files pending. `--strict` currently fails on 14
+model files, the BIG-IP reference edges and the iRules event categories.
+A new unregistered generated header failed the default gate. SpecTcl
+`gen-equivalence-packs --check` is in the batch gate, and `make
+check-posix-tables` compares fresh output from pinned Tcl source.
+
+The Rust profile-default importer reads an explicit private SCF capture. Its
+`--check` passed against a scratch export and detected a changed release.
+The owner limited live regeneration and verification to BIG-IP 21.1 on
+6 December 2026. Preserve 17.1 as the historical comparison fixture. The
+owner has the 21.1 capture and manifest locally and will handle
+capture-dependent work in a separate session. The [provenance record](../../evidence/bigip-data-provenance.md)
+links the recovered historical Python implementations.
+
+Before replacing the historical reference edges, reconcile 420 historical
+and 382 projected rows without an exact match. The direct descriptor
+projection agreed on 248 complete rows. The event properties and profile
+relationships are authored facts. Preserve their provenance when auditing
+individual rows, and validate relationships through the public registry
+behavior. The separate historical event-category generator remains open.
+
+The report query-engine build uses pinned Rust, WASI SDK, wasm-bindgen and
+Binaryen. The checked-in module passed a local byte comparison after the
+build, a growable externref check and a Node smoke test that initialized the
+report under a blob URL and queried a BIG-IP pool. The CI drift leg runs
+`bash rust/bigip-query-wasm/build-wasm.sh --check` with the same pins. The new
+25,368,400-byte module has an exact tracked-size allowance because the Rust
+and Python report renderers directly embed it. The previous binary was
+7,311,712 bytes. It carried 4.25 MB of code, compared with 19.97 MB in the
+regenerated module.

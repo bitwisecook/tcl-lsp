@@ -59,8 +59,10 @@ the previously shipped typed tables. For a new capture, `cargo xtask
 import-profile-defaults` reads an explicitly supplied SCF file and exact
 version and can compare a fresh extraction with `--check`. Keep the capture
 and imported scratch output private until a provenance and version-band
-review determines the checked-in defaults. The original shipped manifest and
-historical default capture are still unavailable.
+review determines the checked-in defaults. The 17.1 tables serve as the
+historical fixture. Live generation and verification are scoped to BIG-IP
+21.1. The owner will use the private capture and manifest in a separate
+session.
 
 ## Q3. Release snapshots
 
@@ -93,8 +95,9 @@ Capture complete normalized snapshots per exact release/build and platform or
 module set where that affects the base. Use one typed schema, one build
 manifest per capture and deterministic add/change/remove deltas or computed
 version intervals for the shipped representation. Preserve absence as
-distinct from unknown. Start with 17.1.x, 17.5.x and 21.1.x for live coverage.
-Keep 15.1.x and 16.1.x as historical import and regression lanes. Label
+distinct from unknown. The owner set live coverage to 21.1 on 6 December
+2026 and will handle the capture-dependent checks in a separate session.
+Keep the checked-in 17.1 data as the historical comparison fixture. Label
 unmeasured builds and any nearest-snapshot fallback. Archive-provided
 configuration values remain authoritative for that archive.
 [F5 support policy](https://my.f5.com/manage/s/article/K5903)

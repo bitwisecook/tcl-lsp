@@ -519,6 +519,36 @@ jobs:
         if: needs.channel.outputs.prerelease != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
         run: make rust-check-${{ matrix.part }}
 
+      - name: Install report WASM bindgen
+        if: matrix.part == 'drift' && needs.channel.outputs.prerelease != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        with:
+          tool: wasm-bindgen-cli@0.2.130
+
+      - name: Rebuild and compare the bundled report query engine
+        if: matrix.part == 'drift' && needs.channel.outputs.prerelease != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          tools="$RUNNER_TEMP/report-wasm-tools"
+          mkdir -p "$tools"
+          cd "$tools"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output wasi-sdk.tar.gz https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz
+          curl --fail --silent --show-error --location --retry 3 \
+            --output binaryen.tar.gz https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz
+          sha256sum --check <<'CHECKSUMS'
+          b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4  wasi-sdk.tar.gz
+          2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489  binaryen.tar.gz
+          CHECKSUMS
+          mkdir wasi-sdk binaryen
+          tar -xzf wasi-sdk.tar.gz -C wasi-sdk --strip-components=1
+          tar -xzf binaryen.tar.gz -C binaryen --strip-components=1
+          cd "$GITHUB_WORKSPACE"
+          PATH="$tools/binaryen/bin:$PATH" WASI_SDK_PATH="$tools/wasi-sdk" RUSTUP_TOOLCHAIN=1.100.1 \
+            bash rust/bigip-query-wasm/build-wasm.sh --check
+
   # `pr-gate` is the required status on `rust`. It must run even when a needed
   # job failed: Actions otherwise skips a dependent job, and a skipped required
   # check would not propagate the SpecTcl or front-end failure. Keep all four

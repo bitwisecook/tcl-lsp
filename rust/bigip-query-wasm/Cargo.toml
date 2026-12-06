@@ -64,7 +64,7 @@ tcl-bigip-query = { path = "../tcl-bigip-query", default-features = false }
 # Reports the release version resolved from the git tag. The workspace manifest
 # carries 0.1.0 and is never bumped (releases are tag-only), so CARGO_PKG_VERSION
 # would make the console's status line claim 0.1.0 forever.
-tcl-version = { path = "../tcl-version" }
+tcl-version = { path = "../tcl-version", optional = true }
 tcl-bigip = { path = "../tcl-bigip" }
 # Tcl formatter + highlighter + iRules command registry for the report's iRule
 # Format button — runs the same formatter as the LSP / `tcl` CLI, client-side.
@@ -78,6 +78,10 @@ tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-core-types = { path = "../tcl-core-types" }
 wasm-bindgen = "=0.2.130"
 serde_json = { version = "1", features = ["preserve_order"] }
+
+[features]
+default = ["stamped-version"]
+stamped-version = ["dep:tcl-version"]
 
 [profile.release]
 opt-level = "s"

@@ -8,8 +8,9 @@ canonical escaping belong to the caller's snapshot serializer.
 
 The embedded base identities, field defaults and profile defaults preserve the
 historical repository tables. The base tables are labelled 17.1 and the profile
-table retains its recorded version bounds. The exact base configuration and
-original extraction manifest are still unavailable.
+table retains its recorded version bounds. The owner set live extraction
+and verification to BIG-IP 21.1 and will handle the private capture and
+manifest separately.
 
 The three snapshots carry counted rows. Counts and UTF-8 byte lengths are
 little-endian unsigned 32-bit values. Each string carries its byte length and
@@ -26,8 +27,8 @@ The decoder reads each snapshot once. String views borrow the embedded bytes
 for the lifetime of the program, and the typed lookups retain file order.
 
 With access to a private SCF capture, export an exact BIG-IP release with
-`cargo xtask import-profile-defaults --input /private/capture.scf --version
-17.1.1.1 --output /private/profile-defaults.data`. Repeating the command with
+`cargo xtask import-profile-defaults /private/capture.scf --version
+21.1.0.1 --output /private/profile-defaults.data`. Repeating the command with
 `--check` compares a fresh export to that output. The importer takes the
 root `ltm profile` of each type and records its field values from the supplied
 build onward. Review version bands across captures before replacing any
