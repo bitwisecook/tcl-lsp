@@ -121,13 +121,22 @@ impl TclText {
 
     /// Indexable units. Tcl 8.6 indexes the two halves of a supplementary
     /// character separately. Operations such as split use code points instead.
+    pub fn indexed_units(&self, model: StringCharacterModel) -> impl Iterator<Item = u32> + '_ {
+        self.codepoints().flat_map(move |point| {
+            let mut buffer = [0; 4];
+            let count = model.address_codepoint(point, &mut buffer);
+            buffer.into_iter().take(count)
+        })
+    }
+
+    /// Collect the indexable units for a caller that needs random access.
     #[must_use]
     pub fn index_units(&self, model: StringCharacterModel) -> Vec<u32> {
         let mut units = Vec::new();
         for point in self.codepoints() {
             let mut buffer = [0; 4];
-            let addressed = model.address_codepoint(point, &mut buffer);
-            units.extend_from_slice(&buffer[..addressed]);
+            let count = model.address_codepoint(point, &mut buffer);
+            units.extend_from_slice(&buffer[..count]);
         }
         units
     }
@@ -148,8 +157,16 @@ impl TclText {
 
     #[must_use]
     pub fn char_len(&self, model: StringCharacterModel) -> usize {
-        self.as_utf8()
-            .map_or_else(|| self.index_units(model).len(), |text| model.count(text))
+        self.as_utf8().map_or_else(
+            || self.indexed_units(model).count(),
+            |text| {
+                if text.is_ascii() {
+                    text.len()
+                } else {
+                    model.count(text)
+                }
+            },
+        )
     }
 }
 

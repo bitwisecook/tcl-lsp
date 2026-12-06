@@ -1577,6 +1577,38 @@ fn str_find_matches_string_first_last_commands() {
     }
 }
 
+#[test]
+fn str_find_opcodes_report_release_units() {
+    for (release, first, last) in [
+        (tcl_dialect::TclVersion::V8_4, "5", "11"),
+        (tcl_dialect::TclVersion::V8_5, "5", "11"),
+        (tcl_dialect::TclVersion::V8_6, "3", "7"),
+        (tcl_dialect::TclVersion::V9_0, "2", "5"),
+        (tcl_dialect::TclVersion::V9_1, "2", "5"),
+    ] {
+        let mut vm = Vm::new();
+        vm.set_runtime_version(release);
+        for (opcode, expected) in [(Op::STR_FIND, first), (Op::STR_RFIND, last)] {
+            let mut a = Asm::new();
+            a.push("b").push("a𝄞ba𝄞b").op(opcode, &[]);
+            let top_level = a.build();
+            let module = tcl_bytecode::ModuleAsm {
+                profile: vm.dialect_profile(),
+                source: String::new(),
+                source_namespace: String::new(),
+                plain_command_dispatch: false,
+                top_level_body: top_level.clone(),
+                top_level,
+                procedures: HashMap::new(),
+                procedure_provenance: HashMap::new(),
+                manifest: None,
+            };
+            let result = vm.run_module(&module);
+            assert_eq!(ok_str(&result), expected, "{release:?} {opcode:?}");
+        }
+    }
+}
+
 // `strupper` / `strlower` / `strtitle`.
 
 /// C `INST_STR_UPPER`/`LOWER`/`TITLE` (`tclExecute.c:5284-5334`) call
