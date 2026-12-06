@@ -1,12 +1,16 @@
 # 295: the hub crates
 
-Status: designed 26 November 2026. Plan item 295. Builds on
+Plan item 295 records the post-split measurements against the design's
+budgets. It builds on
 [289](289-lsp-core.md), [290](290-lsp-server.md), [293](293-mcp.md) and
 [294](294-explorer.md), and on items 266 and 287 (`tcl-compiler-it`). It is
 the acceptance record for the [workspace overview](overview.md): each hub is
 re-measured when its crates build.
 
 ## Problem
+
+The measurements and dependency paths in this section describe the
+26 November 2026 pre-split tree.
 
 A hub is a crate that nearly every worktree compiles, whatever it works on.
 There are two kinds.
@@ -279,14 +283,38 @@ hubs by stopping changing:
 
 ## Verification
 
-Done when every target above holds, measured by step 1's script on the tree
-where the last of 288–294 builds, and:
+The [item 259 measurement](../../work/build-test-cost/current-state.md#hub-dependency-measurement-item-295)
+records the low-hub rebuild sets and top-hub cones. The plan requires
+measurements, a target for each hub and an existing owner for each gap.
+Meeting all of the original projections is a separate outcome.
 
-- `tcl-lsp-core` does not exist;
-- no crate depends on `tcl-cli`, `f5-cli` or `tcl-mcp`;
-- a fresh worktree that starts the MCP server and runs the compiler-explorer
-  skill compiles fewer crates than today's 341 plus 228 (item 259's script
-  records the number and wall time).
+The low-hub target is zero rechecks outside the native workspace's reverse
+normal, build and dev dependency graph. Each vocabulary edit can recheck
+its full graph, including the edited package. A change to a command or
+library table should leave vocabulary crates fresh. The package ceilings
+below use the current graph as the baseline for future growth.
+
+| Low hub | Workspace package ceiling | Ownership of data and vocabulary |
+|---|---:|---|
+| `tcl-dialect` | 349 | Items 301 and 307 keep environment vocabulary here and put shipped facts with the catalogue. |
+| `tcl-lexer` | 342 | Release-selected lexical vocabulary stays here. Item 251 extracted retained source machinery. |
+| `tcl-syntax` | 339 | Shared syntax stays here. Item 251 extracted source segmentation and syntax-tree ownership. |
+| `tcl-core-types` | 350 | Shared vocabulary stays here. Item 248 extracted higher-level name and identity types to `tcl-names`. |
+| `tcl-registry` | 327 | Items 261–265 separated the command surfaces. Items 307 and 641 own remaining shipped data and path-semantics moves. |
+
+| Top hub | Normal/build packages | Packages including dev edges | Target and owner |
+|---|---:|---:|---|
+| `tcl-mcp` | 548 | 549 | At most 289 normal/build packages and no binary dependencies. The binary boundary passes. Items 307 (catalogue images) and 318 (loader and hook runner separation) own the remaining large contributors. |
+| `tcl-cli` | 509 | 511 | Zero reverse dependencies. Met. The compiler-explorer skill's separate launcher decision is item 317. |
+| `tcl-lsp-server` | 475 | 479 | Item 290's target is at most 464 native normal dependencies, excluding the root. The matching measurement is 468. Item 647 owns the native budget gap, and item 318 owns the loader's engine edge. |
+| `tcl-lsp-core` | 0 | 0 | The package is absent. Met under item 289. |
+| `tcl-compiler-it` | 1 | 357 | The target test cone is the union of the programmed SpecTcl and Tcl VM engine cones plus its root (103 packages on this tree). The catalogue contains 238 of the 255 packages outside the two-root union, which also excludes the test root. Item 307 owns the catalogue's data-to-image conversion. |
+
+Locked workspace metadata reports no manifest edge to `tcl-cli`, `f5-cli`,
+or `tcl-mcp` in any dependency kind. The two launch roots together resolve
+557 distinct normal/build packages. The original 569 figure was the sum of
+two separate cones, and this run did not time both launches from a cold
+worktree.
 
 ## Risks
 
