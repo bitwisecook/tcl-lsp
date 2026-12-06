@@ -1671,9 +1671,11 @@ pub fn inspect(path: &Path, with_facts: bool) -> Result<serde_json::Value, Cache
     }
     let registry: serde_json::Value = serde_json::from_slice(registry.value())?;
     let mut artifacts = BTreeMap::new();
+    let mut executable_artifacts = 0;
     if let Ok(table) = read.open_table(ARTIFACTS) {
         for entry in table.iter()? {
             let (key, row) = entry?;
+            executable_artifacts += usize::from(executable::is_executable(row.value()));
             if with_facts {
                 let payload = artifact_payload(key.value(), row.value())
                     .ok_or("invalid index artifact checksum")?;
@@ -1725,6 +1727,7 @@ pub fn inspect(path: &Path, with_facts: bool) -> Result<serde_json::Value, Cache
         "dropEpoch": read_epoch(&meta),
         "formatVersion": read_format(&meta),
         "artifacts": artifacts,
+        "executableArtifacts": executable_artifacts,
         "schema": registry,
         "contexts": contexts,
         "files": rows,
