@@ -130,6 +130,27 @@ const FORMS: &[FormSpec] = &[FormSpec {
     ..FormSpec::DEFAULT
 }];
 
+/// Whether replacing at an index beyond a nonempty list clamps to its end.
+/// Tcl 8.6 without a patch level follows its pinned reference release.
+/// Early 8.6 builds varied, and an unversioned Jim profile spans both rules.
+#[must_use]
+pub fn list_replace_clamps_past_end(
+    core: Option<tcl_dialect::model::CorePoint<'_>>,
+) -> Option<bool> {
+    use tcl_dialect::model::Family;
+    use tcl_dialect::version_satisfies;
+
+    let (family, release) = core?;
+    let release = release?;
+    match family {
+        Family::Tcl if release == "8.6" => Some(true),
+        Family::Tcl if version_satisfies(release, "8.6-8.6.8") => None,
+        Family::Tcl => Some(version_satisfies(release, "8.6.9-")),
+        Family::Jim => Some(version_satisfies(release, "0.79-")),
+        _ => None,
+    }
+}
+
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "lreplace",

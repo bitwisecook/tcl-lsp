@@ -102,6 +102,7 @@ mod lrange;
 mod lremove;
 mod lrepeat;
 mod lreplace;
+pub use lreplace::list_replace_clamps_past_end;
 mod lreverse;
 mod lsearch_;
 mod lseq;

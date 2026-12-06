@@ -406,7 +406,12 @@ impl Analyser {
     /// every member of a mutual-recursion cycle no top-level call enters),
     /// the existing conservative default holds: an unconditional top-level
     /// deletion is in effect for every call inside any body.
-    pub(super) fn fact_live_for_call(&self, qualified: &str, fact_off: u32, call_off: u32) -> bool {
+    pub(in crate::analyser) fn fact_live_for_call(
+        &self,
+        qualified: &str,
+        fact_off: u32,
+        call_off: u32,
+    ) -> bool {
         let Some(&del_off) = self.deleted_commands.get(qualified) else {
             return true;
         };

@@ -2702,6 +2702,11 @@ file; this call falls through to the 'unknown' handler."
             if f.span.is_empty() {
                 continue;
             }
+            let span = fu.abs_span(f.span);
+            if f.code == DiagCode::W230 && self.list_bounds_shadowed(&f.command, span.start(), None)
+            {
+                continue;
+            }
             let bound = if f.reason == "negative" {
                 "below 0".to_string()
             } else {
@@ -2728,12 +2733,12 @@ file; this call falls through to the 'unknown' handler."
                 "silently returns the empty string"
             };
             self.interval_index_sites
-                .insert((f.code, fu.abs_span(f.span), f.index_var.clone()));
+                .insert((f.code, span, f.index_var.clone()));
             self.result
                 .diagnostics
                 .push(crate::analyser::types::Diagnostic::new(
                     f.code,
-                    fu.abs_span(f.span),
+                    span,
                     format!(
                         "{}: index ${} {rng}, {bound} \u{2014} {outcome}.",
                         f.command, f.index_var

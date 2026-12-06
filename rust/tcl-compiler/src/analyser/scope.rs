@@ -184,6 +184,14 @@ fn innermost_containing_child(cursor: &Scope, byte_offset: u32) -> Option<&Scope
         .map(|(c, _)| c)
 }
 
+pub(super) fn innermost_scope_at(root: &Scope, byte_offset: u32) -> &Scope {
+    let mut cursor = root;
+    while let Some(child) = innermost_containing_child(cursor, byte_offset) {
+        cursor = child;
+    }
+    cursor
+}
+
 /// Namespace an unqualified command invoked at `byte_offset` resolves
 /// against, per Tcl's command-resolution rule.
 ///

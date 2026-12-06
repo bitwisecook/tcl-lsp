@@ -102,7 +102,7 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-cli/src/commands/spec.rs` | 1 |
 | `rust/tcl-cli/src/commands/transform.rs` | 2 |
 | `rust/tcl-cli/src/lib.rs` | 1 |
-| `rust/tcl-compiler/src/analyser/bounds_checks.rs` | 32 |
+| `rust/tcl-compiler/src/analyser/bounds_checks.rs` | 27 |
 | `rust/tcl-compiler/src/analyser/class_lattice.rs` | 5 |
 | `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs` | 7 |
 | `rust/tcl-compiler/src/analyser/diagnostics/fp/sh.rs` | 1 |

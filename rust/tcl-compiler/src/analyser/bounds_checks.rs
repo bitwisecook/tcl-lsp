@@ -37,6 +37,7 @@
 
 use tcl_core_types::DiagCode;
 use tcl_lexer::{ExprToken, ExprTokenType, Token, TokenType, tokenise_expr_checked_with_grammar};
+use tcl_registry::{IntrinsicId, model::ContextRegistry};
 
 use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
 
@@ -960,6 +961,20 @@ fn script_words<'c>(
         .collect()
 }
 
+/// The list operation that W230 checks, as declared by the registry.
+pub(super) fn list_bounds_intrinsic(context: &ContextRegistry, name: &str) -> Option<IntrinsicId> {
+    let query = context.context().authoring_query();
+    let hook = context
+        .resolve_command(name)?
+        .inline_codegen_hook_at(Some(&query))?;
+    let intrinsic = IntrinsicId::from_legacy_inline_codegen(hook)?;
+    matches!(
+        intrinsic,
+        IntrinsicId::ListIndex | IntrinsicId::ListRange | IntrinsicId::ListReplace
+    )
+    .then_some(intrinsic)
+}
+
 /// W230: a constant list literal with a constant out-of-range index
 /// (`lindex`) or a provably-empty slice (`lrange` / `lreplace`)
 /// silently returns empty / clamps.  `args` / `arg_tokens` exclude the
@@ -970,15 +985,16 @@ pub(crate) fn list_index_diagnostics(
     args: &[String],
     arg_tokens: &[Token],
     numbers: tcl_dialect::NumberSyntax,
-    rules: tcl_syntax::word_rules::WordValueRules,
+    config: &tcl_lexer::LexerConfig,
+    context: &ContextRegistry,
 ) -> Vec<Diagnostic> {
-    // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
-    if !matches!(cmd_name, "lindex" | "lrange" | "lreplace")
-        || args.len() < 2
-        || arg_tokens.len() < 2
-    {
+    if args.len() < 2 || arg_tokens.len() < 2 {
         return Vec::new();
     }
+    let Some(intrinsic) = list_bounds_intrinsic(context, cmd_name) else {
+        return Vec::new();
+    };
+    let rules = tcl_syntax::word_rules::WordValueRules::from_config(config);
     let list_tok = &arg_tokens[0];
     if !is_braced_or_esc(list_tok) || has_subst(&args[0], list_tok) {
         return Vec::new();
@@ -987,18 +1003,27 @@ pub(crate) fn list_index_diagnostics(
     // segmenter, so split the list content directly — a second
     // `strip_braces` here would wrongly peel a single-element list like
     // `{{a b c}}` (segmented to `{a b c}`) down to its three inner words.
-    let length = i64::try_from(crate::tcl_expr_eval::split_tcl_list(&args[0], rules).len())
-        .unwrap_or(i64::MAX);
+    let Some(value) = crate::value_transfer::recorded_word_value(
+        &args[0],
+        list_tok.kind == TokenType::Str,
+        config,
+    ) else {
+        return Vec::new();
+    };
 
-    // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
-    if cmd_name == "lindex" {
-        return lindex_diagnostics(args, arg_tokens, length, numbers);
+    if intrinsic == IntrinsicId::ListIndex {
+        return lindex_diagnostics(value, &args[1..], &arg_tokens[1..], numbers, rules);
     }
+
+    let Ok(items) = rules.split_list(&value) else {
+        return Vec::new();
+    };
+    let length = i64::try_from(items.len()).unwrap_or(i64::MAX);
 
     // lrange / lreplace: a (first, last) pair that resolves to an empty
     // slice.
-    // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
-    if args.len() < 3 || arg_tokens.len() < 3 || (cmd_name == "lrange" && args.len() != 3) {
+    let is_range = intrinsic == IntrinsicId::ListRange;
+    if args.len() < 3 || arg_tokens.len() < 3 || (is_range && args.len() != 3) {
         return Vec::new();
     }
     let (lo_text, hi_text) = (&args[1], &args[2]);
@@ -1016,16 +1041,16 @@ pub(crate) fn list_index_diagnostics(
     ) else {
         return Vec::new();
     };
-    if !pair_slice_empty(lo_index, hi_index, length) {
+    if !pair_slice_empty(lo_index, hi_index, length) && (is_range || lo_index < length) {
         return Vec::new();
     }
-    // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
-    let verb = if cmd_name == "lrange" {
+    let verb = if is_range {
         "lrange slice is empty".to_string()
     } else if lo_index < 0 && hi_index < 0 {
         "lreplace prepends instead of replacing (both indices resolve before the list)".to_string()
-    } else if lo_index >= length && hi_index >= length {
-        "lreplace appends instead of replacing (both indices resolve past the list)".to_string()
+    } else if lo_index >= length {
+        list_replace_past_end(length, args.len() > 3, context.context().authoring_query())
+            .to_string()
     } else {
         "lreplace touches no element (first > last after clamping)".to_string()
     };
@@ -1041,46 +1066,114 @@ pub(crate) fn list_index_diagnostics(
     )]
 }
 
-/// The per-index `lindex` arm of W230.
+fn list_replace_past_end(
+    length: i64,
+    has_values: bool,
+    dialect: tcl_dialect::model::SurfaceQuery<'_>,
+) -> &'static str {
+    let appends = if length == 0 {
+        Some(true)
+    } else {
+        tcl_registry::commands::tcl::list_replace_clamps_past_end(dialect.core.nearest())
+    };
+    match (appends, has_values) {
+        (Some(true), true) => {
+            "lreplace appends instead of replacing (the first index resolves past the list)"
+        }
+        (Some(true), false) => {
+            "lreplace returns the list unchanged (the first index resolves past the list)"
+        }
+        (Some(false), _) => "lreplace raises an error (the first index resolves past the list)",
+        (None, _) => "lreplace first index resolves past the list",
+    }
+}
+
+/// Read a flat path or one Tcl index-list operand. Jim accepts each word
+/// as one index, so a grouped path does not describe a Jim invocation.
+fn list_index_path<'a>(
+    words: &'a [String],
+    tokens: &[Token],
+    rules: tcl_syntax::word_rules::WordValueRules,
+) -> Option<Vec<(std::borrow::Cow<'a, str>, tcl_lexer::Span)>> {
+    use std::borrow::Cow;
+    if words.len() != tokens.len()
+        || words
+            .iter()
+            .zip(tokens)
+            .any(|(word, token)| has_subst(word, token))
+    {
+        return None;
+    }
+    if let ([only], [token]) = (words, tokens)
+        && rules.list == tcl_dialect::ListParse::Strict
+    {
+        return Some(
+            rules
+                .split_list(only)
+                .ok()?
+                .into_iter()
+                .map(|word| (word, token.span))
+                .collect(),
+        );
+    }
+    Some(
+        words
+            .iter()
+            .zip(tokens)
+            .map(|(word, token)| (Cow::Borrowed(word.as_str()), token.span))
+            .collect(),
+    )
+}
+
+/// The nested `lindex` arm of W230. Each component selects the list that
+/// the following component indexes, including the length used for `end`.
 fn lindex_diagnostics(
+    mut list: std::borrow::Cow<'_, str>,
     args: &[String],
     arg_tokens: &[Token],
-    length: i64,
     numbers: tcl_dialect::NumberSyntax,
+    rules: tcl_syntax::word_rules::WordValueRules,
 ) -> Vec<Diagnostic> {
-    let mut out = Vec::new();
-    for (pos, idx_text) in args.iter().enumerate().skip(1) {
-        let Some(idx_tok) = arg_tokens.get(pos) else {
-            continue;
-        };
-        if has_subst(idx_text, idx_tok) || !is_literal_index(idx_text, numbers) {
-            continue;
-        }
-        let Some(resolved) = resolve_index(idx_text, length, numbers) else {
-            continue;
-        };
-        if (0..length).contains(&resolved) {
-            continue;
-        }
-        out.push(crate::analyser::types::Diagnostic::new(
-            DiagCode::W230,
-            idx_tok.span,
-            format!(
-                "Index '{}' {}; lindex silently returns empty string.",
-                idx_text.trim(),
-                describe_index(resolved, length)
-            ),
-            Severity::Warning,
-        ));
+    let Some(path) = list_index_path(args, arg_tokens, rules) else {
+        return Vec::new();
+    };
+    if path
+        .iter()
+        .any(|(index, _)| !is_literal_index(index, numbers))
+    {
+        return Vec::new();
     }
-    out
+    for (index, span) in path {
+        let Ok(elements) = rules.split_list(&list) else {
+            break;
+        };
+        let length = i64::try_from(elements.len()).unwrap_or(i64::MAX);
+        let Some(resolved) = resolve_index(&index, length, numbers) else {
+            break;
+        };
+        if let Some(value) = usize::try_from(resolved).ok().and_then(|i| elements.get(i)) {
+            list = std::borrow::Cow::Owned(value.as_ref().to_owned());
+        } else {
+            return vec![Diagnostic::new(
+                DiagCode::W230,
+                span,
+                format!(
+                    "Index '{}' {}; lindex silently returns empty string.",
+                    index.trim(),
+                    describe_index(resolved, length)
+                ),
+                Severity::Warning,
+            )];
+        }
+    }
+    Vec::new()
 }
 
 /// W231: an `lset` with a constant index known to be out of range.
 /// Unlike `lindex` (which silently returns empty), `lset` raises a
 /// runtime error; a plain negative literal always errors, and — when the
-/// list length is recoverable from a recent literal `set` — an index past
-/// the length or below zero errors too. An index equal to the length is the
+/// list is recoverable from a recent literal `set` — check the index at
+/// each level of the path against that list's length. An index equal to the length is the
 /// append slot only where `release.lset_appends_at_length`
 /// ([`tcl_dialect::TclVersion::lset_appends_at_length_for`]) says the release
 /// takes it: it raises when every candidate release refuses it, and stays
@@ -1101,9 +1194,26 @@ pub(crate) fn lset_index_diagnostics(
     }
     // `lset varName ?index ...? value` — index positions are 1..len-1.
     let index_positions: Vec<usize> = (1..args.len() - 1).collect();
+    let rules = tcl_syntax::word_rules::WordValueRules::from_config(&lexer_config);
+    let end = args.len() - 1;
+    if let Some(index_tokens) = arg_tokens.get(1..end)
+        && let Some(path) = list_index_path(&args[1..end], index_tokens, rules)
+        && path.len() > 1
+        && let Some(value) = infer_list_value_from_recent_set(
+            source,
+            &args[0],
+            arg_tokens[0].span.start(),
+            registry,
+            lexer_config,
+        )
+    {
+        return nested_lset_diagnostic(value, &path, rules, release)
+            .into_iter()
+            .collect();
+    }
     let nested = index_positions.len() > 1;
-    // Multi-index (nested-sublist) forms only fire on plain-negative
-    // literals; length-based checks need the single-index top-level form.
+    // If a nested path could not be walked, a plain-negative literal
+    // still proves a failure without a sublist length.
     let list_len = if nested {
         None
     } else {
@@ -1153,7 +1263,7 @@ pub(crate) fn lset_index_diagnostics(
             {
                 let reason = if resolved == length {
                     format!(
-                        "{}; this release does not append at the list length (Tcl 8.6 does)",
+                        "{}; this release does not append at the list length",
                         describe_index(resolved, length)
                     )
                 } else {
@@ -1174,8 +1284,22 @@ pub(crate) fn lset_index_diagnostics(
     out
 }
 
-/// The literal length of the list `var_name` holds when the `lset` at
-/// `before_offset` runs, or `None` when it is not statically recoverable.
+/// The number of elements in the recovered literal list.
+fn infer_list_length_from_recent_set(
+    source: &str,
+    var_name: &str,
+    before_offset: u32,
+    registry: Option<&tcl_registry::CommandRegistry>,
+    lexer_config: tcl_lexer::LexerConfig,
+) -> Option<i64> {
+    let rules = tcl_syntax::word_rules::WordValueRules::from_config(&lexer_config);
+    let value =
+        infer_list_value_from_recent_set(source, var_name, before_offset, registry, lexer_config)?;
+    i64::try_from(rules.split_list(&value).ok()?.len()).ok()
+}
+
+/// The literal list `var_name` holds when the `lset` at `before_offset`
+/// runs, or `None` when it is not statically recoverable.
 ///
 /// Structural, not textual.  The walk segments the document, descends the
 /// braced word that *contains* the `lset` one level at a time, and takes the
@@ -1196,22 +1320,18 @@ pub(crate) fn lset_index_diagnostics(
 /// * a `set` not written at a line start, or one whose literal contains a
 ///   nested `{…}` sublist, still counts, because the segmenter reports words
 ///   rather than matching a line-anchored `\{[^{}]*\}` regex.
-fn infer_list_length_from_recent_set(
+fn infer_list_value_from_recent_set(
     source: &str,
     var_name: &str,
     before_offset: u32,
     registry: Option<&tcl_registry::CommandRegistry>,
     lexer_config: tcl_lexer::LexerConfig,
-) -> Option<i64> {
+) -> Option<String> {
     if before_offset == 0 || before_offset as usize > source.len() || var_name.is_empty() {
         return None;
     }
     let registry = registry
         .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
-    let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
-    let length_of = |value: &str| {
-        i64::try_from(crate::tcl_expr_eval::split_tcl_list(value, rules).len()).unwrap_or(i64::MAX)
-    };
     let mut script: &str = source;
     let mut base: u32 = 0;
     let mut best: Option<String> = None;
@@ -1235,6 +1355,11 @@ fn infer_list_length_from_recent_set(
                     })
                     .and_then(|tok| super::scope::inner_of(source, *tok));
                 break;
+            }
+            if best.is_some()
+                && embedded_script_may_write(registry, &cmd, var_name, lexer_config, 0)
+            {
+                best = None;
             }
             if let Some(value) = literal_list_assignment(registry, &cmd, var_name) {
                 best = Some(value);
@@ -1262,10 +1387,69 @@ fn infer_list_length_from_recent_set(
                 script = text;
                 base = text_base;
             }
-            None => return best.as_deref().map(length_of),
+            None => return best,
         }
     }
-    best.as_deref().map(length_of)
+    best
+}
+
+/// A same-frame body or eager command substitution may invalidate a recent
+/// literal assignment even when the containing command does not write it.
+fn embedded_script_may_write(
+    registry: &tcl_registry::CommandRegistry,
+    cmd: &SegmentedCommand,
+    var_name: &str,
+    config: tcl_lexer::LexerConfig,
+    depth: u32,
+) -> bool {
+    if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        return true;
+    }
+    let may_write = |script: &str| {
+        segment_commands_with_offset_and_config(script, 0, config)
+            .iter()
+            .any(|cmd| {
+                writes_the_name(registry, cmd, var_name)
+                    || embedded_script_may_write(registry, cmd, var_name, config, depth + 1)
+            })
+    };
+    let args: Vec<_> = cmd.args().iter().map(String::as_str).collect();
+    let head = cmd.name().strip_prefix("::").unwrap_or(cmd.name());
+    registry
+        .plain_body_arg_indices(head, &args)
+        .into_iter()
+        .any(|index| {
+            args.get(index)
+                .zip(cmd.arg_tokens().get(index))
+                .is_none_or(|(body, token)| has_subst(body, token) || may_write(body))
+        })
+        || substitutions_may_write(cmd, &may_write)
+        || registry
+            .arg_indices_for_role(head, &args, tcl_registry::ArgRole::Expr)
+            .into_iter()
+            .any(|index| {
+                args.get(index)
+                    .zip(cmd.arg_tokens().get(index))
+                    .is_some_and(|(expr, token)| {
+                        token.kind == TokenType::Str
+                            && segment_commands_with_offset_and_config(expr, 0, config)
+                                .iter()
+                                .any(|expr| substitutions_may_write(expr, &may_write))
+                    })
+            })
+}
+
+fn substitutions_may_write(cmd: &SegmentedCommand, may_write: &impl Fn(&str) -> bool) -> bool {
+    cmd.word_fragments
+        .iter()
+        .flatten()
+        .filter(|part| part.token.kind == TokenType::Cmd)
+        .any(|part| {
+            part.text
+                .strip_prefix('[')
+                .and_then(|text| text.strip_suffix(']'))
+                .is_none_or(may_write)
+        })
 }
 
 /// What a cell update leaves in the variable the length walk follows.
@@ -1359,6 +1543,44 @@ fn writes_the_name(
 /// descent through nested braced bodies.
 const MAX_SCOPE_DESCENT: tcl_core_types::RecursionLimit = tcl_core_types::RecursionLimit(256);
 
+fn nested_lset_diagnostic(
+    mut list: String,
+    path: &[(std::borrow::Cow<'_, str>, tcl_lexer::Span)],
+    rules: tcl_syntax::word_rules::WordValueRules,
+    release: crate::interval_bounds::BoundsRelease,
+) -> Option<Diagnostic> {
+    for (index, span) in path {
+        let items = rules.split_list(&list).ok()?;
+        let length = i64::try_from(items.len()).ok()?;
+        let at = resolve_index(index, length, release.numbers)?;
+        if let Some(value) = usize::try_from(at).ok().and_then(|i| items.get(i)) {
+            list = value.as_ref().to_owned();
+        } else if at == length {
+            match release.lset_appends_at_length {
+                Some(true) => list.clear(),
+                None => return None,
+                Some(false) => return Some(nested_lset_failure(index, *span, at, length)),
+            }
+        } else {
+            return Some(nested_lset_failure(index, *span, at, length));
+        }
+    }
+    None
+}
+
+fn nested_lset_failure(index: &str, span: tcl_lexer::Span, at: i64, length: i64) -> Diagnostic {
+    Diagnostic::new(
+        DiagCode::W231,
+        span,
+        format!(
+            "lset index '{}' {}; raises 'index out of range' at runtime.",
+            index.trim(),
+            describe_index(at, length)
+        ),
+        Severity::Warning,
+    )
+}
+
 /// The literal list value `cmd` assigns to `var_name`, or `None`.
 ///
 /// Registry-driven throughout: which argument is written comes from
@@ -1416,15 +1638,16 @@ fn pair_slice_empty(first: i64, last: i64, length: i64) -> bool {
     both_below || both_above || clamped_first > clamped_last
 }
 
-/// W232: a constant `string index` / `range` / `replace` / `insert`
+/// W232: a constant `string index` / `range` / `replace`
 /// into a literal string with a constant out-of-range (or negative)
 /// index returns empty / is a no-op.
 pub(crate) fn string_index_diagnostics(
     cmd_name: &str,
     args: &[String],
     arg_tokens: &[Token],
-    numbers: tcl_dialect::NumberSyntax,
+    release: crate::interval_bounds::BoundsRelease,
 ) -> Vec<Diagnostic> {
+    let numbers = release.numbers;
     // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
     if cmd_name != "string" || args.len() < 2 {
         return Vec::new();
@@ -1432,42 +1655,37 @@ pub(crate) fn string_index_diagnostics(
     let sub = args[0].as_str();
     let min_args = match sub {
         "index" => 3,
-        "range" | "replace" | "insert" => 4,
+        "range" | "replace" => 4,
         _ => return Vec::new(),
     };
     if args.len() < min_args || arg_tokens.len() < min_args {
         return Vec::new();
     }
-    let str_tok = &arg_tokens[1];
-    let str_text = &args[1];
-    // Safe runtime length: braced strings do no backslash processing;
-    // a backslash-free ESC word is byte-identical to its runtime form.
-    // Back off (None) otherwise.
-    let str_len: Option<i64> = if has_subst(str_text, str_tok) || !is_braced_or_esc(str_tok) {
-        None
-    } else if str_tok.kind == tcl_lexer::TokenType::Str {
-        // `str_text` already has its outer `{…}` delimiter stripped by
-        // the segmenter; a braced string does no backslash processing,
-        // so its char count is its runtime length.  A second
-        // `strip_braces` here would wrongly shorten a literal braced
-        // string such as `{{hello}}` (segmented to `{hello}`).
-        i64::try_from(str_text.chars().count()).ok()
-    } else if str_text.contains('\\') {
-        None
-    } else {
-        i64::try_from(str_text.chars().count()).ok()
-    };
+    let str_len = string_operand_length(&args[1], &arg_tokens[1], release);
 
     // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
-    if sub == "index" || sub == "insert" {
-        return string_single_index(sub, args, arg_tokens, str_len, numbers);
+    if sub == "index" {
+        return string_single_index(args, arg_tokens, str_len, numbers);
     }
     string_pair_index(sub, args, arg_tokens, str_len, numbers)
 }
 
-/// The single-index `string index` / `string insert` arm of W232.
+/// The single-index arm of W232.
+fn string_operand_length(
+    text: &str,
+    token: &Token,
+    release: crate::interval_bounds::BoundsRelease,
+) -> Option<i64> {
+    if !is_braced_or_esc(token)
+        || has_subst(text, token)
+        || (token.kind != TokenType::Str && text.contains('\\'))
+    {
+        return None;
+    }
+    release.string_length(text)
+}
+
 fn string_single_index(
-    sub: &str,
     args: &[String],
     arg_tokens: &[Token],
     str_len: Option<i64>,
@@ -1485,15 +1703,11 @@ fn string_single_index(
         return vec![crate::analyser::types::Diagnostic::new(
             DiagCode::W232,
             idx_tok.span,
-            format!("string {sub}: index '{stripped}' is negative; result is empty or a no-op."),
+            format!("string index: index '{stripped}' is negative; returns empty string."),
             Severity::Warning,
         )];
     }
-    // `string insert` clamps other overshoots; only `string index`
-    // flags an in-bounds miss.
-    // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
-    if sub == "index"
-        && let Some(len) = str_len
+    if let Some(len) = str_len
         && let Some(resolved) = resolve_index(stripped, len, numbers)
         && !(0..len).contains(&resolved)
     {
@@ -2312,6 +2526,189 @@ mod tests {
     }
 
     #[test]
+    fn w230_follows_each_nested_list_index() {
+        let calls = [
+            ("puts [lindex {{a b c}} 0 2]\n", false),
+            ("puts [list [lindex {{a} b c} 0 2]]\n", true),
+            ("puts [lindex {{a b c} z} 0 end-2]\n", false),
+            (
+                "proc p {} {\n set xs {{a b c}}\n set idx 2\n puts [lindex $xs 0 $idx]\n}\np\n",
+                false,
+            ),
+            ("puts [lindex {{a b c}} {0 2}]\n", false),
+            ("puts [list [lindex {{a b c}} 2 0]]\n", true),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (source, warns) in calls {
+                let result = Analyser::new().analyse(source, dialect);
+                assert_eq!(
+                    result
+                        .diagnostics
+                        .iter()
+                        .filter(|d| d.code == DiagCode::W230)
+                        .count(),
+                    usize::from(warns),
+                    "{dialect}: {source}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn w230_counts_the_evaluated_list_word() {
+        let calls = [
+            ("puts [lindex a\\ b\\ c 2]\n", false),
+            ("puts [list [lindex a\\ b\\ c 3]]\n", true),
+            ("puts [list [lindex {a\\ b\\ c} 2]]\n", true),
+            (
+                "proc p {} {set idx 2; puts [lindex a\\ b\\ c $idx]}; p\n",
+                false,
+            ),
+            ("proc p {} {set idx 2; lindex a\\ b\\ c $idx}; p\n", false),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (source, warns) in calls {
+                let result = Analyser::new().analyse(source, dialect);
+                assert_eq!(
+                    result.diagnostics.iter().any(|d| d.code == DiagCode::W230),
+                    warns,
+                    "{dialect}: {source}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn w230_respects_namespace_local_list_commands() {
+        let local = "namespace eval N {
+ proc lindex {args} {return CUSTOM}
+ puts [lindex {a b} 100]
+}
+";
+        assert!(idx_codes_for(local, "tcl8.6").is_empty());
+        let early_compilation = [
+            local,
+            "namespace eval N {proc lindex {args} {return CUSTOM}; if {1} {puts [lindex {a b} 100]}}
+",
+            "proc outer {} {namespace eval N {proc lindex {args} {return CUSTOM}; puts [lindex {a b} 100]}}; outer
+",
+            "namespace eval :: {proc lindex {args} {return CUSTOM}; puts [lindex {a b} 100]}
+",
+            "namespace eval :: {proc lindex {args} {return CUSTOM}; puts [::lindex {a b} 100]}
+",
+        ];
+        let local_calls = [
+            "proc lindex {args} {return CUSTOM}
+puts [lindex {a b} 100]
+",
+            "proc lindex {args} {return CUSTOM}; puts [lindex {a b} 100]
+",
+            "namespace eval N {proc lindex {args} {return CUSTOM}}; namespace eval N {puts [lindex {a b} 100]}
+",
+            "namespace eval N {}; proc ::N::lindex {args} {return CUSTOM}; namespace eval N {puts [lindex {a b} 100]}
+",
+            "namespace eval N {proc lindex {args} {return PREVIOUS}}; namespace eval N {proc lindex {args} {return CUSTOM}; puts [lindex {a b} 100]}
+",
+            "namespace eval N {proc lindex {args} {return CUSTOM}; proc p {} {set items {a b}; set idx 100; puts [lindex $items $idx]}; p}
+",
+            "namespace eval N {proc lindex {args} {return CUSTOM}; proc p {} {set idx 100; puts [lindex {a b} $idx]}; p}
+",
+            "namespace eval N {proc lrange {args} {return CUSTOM}; proc lreplace {args} {return CUSTOM}; puts [lrange {a b} 100 end]; puts [lreplace {a b} 100 end]}
+",
+        ];
+        let controls = [
+            "namespace eval N {proc lindex {args} {return CUSTOM}}; rename ::N::lindex ::N::other; namespace eval N {puts [lindex {a b} 100]}
+",
+            "namespace eval N {proc lindex {args} {return CUSTOM}; puts [::lindex {a b} 100]}
+",
+            "namespace eval N {puts [lindex {a b} 100]; proc lindex {args} {return CUSTOM}}
+",
+        ];
+        let global_interval =
+            "namespace eval N {proc p {} {set idx 100; puts [lindex {a b} $idx]}; p}
+";
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for source in early_compilation {
+                assert_eq!(
+                    idx_codes_for(source, dialect),
+                    if dialect == "tcl8.4" {
+                        vec!["W230"]
+                    } else {
+                        Vec::new()
+                    },
+                    "{dialect}: {source}"
+                );
+            }
+            for source in local_calls {
+                assert!(
+                    idx_codes_for(source, dialect).is_empty(),
+                    "{dialect}: {source}"
+                );
+            }
+            for source in controls {
+                assert_eq!(
+                    idx_codes_for(source, dialect),
+                    ["W230"],
+                    "{dialect}: {source}"
+                );
+            }
+            if dialect != "jim" {
+                assert_eq!(
+                    idx_codes_for(global_interval, dialect),
+                    ["W230"],
+                    "{dialect}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn w230_list_replacement_reports_the_runtime_past_end_behaviour() {
+        for (dialect, message) in [
+            ("tcl8.4", "raises"),
+            ("tcl8.5", "raises"),
+            ("tcl8.6", "appends"),
+            ("tcl9.0", "appends"),
+            ("tcl9.1", "appends"),
+            ("jim", "past the list"),
+        ] {
+            let messages = |source: &str| {
+                Analyser::new()
+                    .analyse(source, dialect)
+                    .diagnostics
+                    .into_iter()
+                    .filter(|d| d.code == DiagCode::W230)
+                    .map(|d| d.message)
+                    .collect::<Vec<_>>()
+            };
+            let past = messages("puts [lreplace {a b} 4 5 x]\n");
+            assert_eq!(past.len(), 1, "{dialect}: {past:?}");
+            assert!(past[0].contains(message), "{dialect}: {past:?}");
+            if dialect == "jim" {
+                assert!(!past[0].contains("appends"), "{dialect}: {past:?}");
+            }
+            assert!(messages("puts [lreplace {} 3 4 x]\n")[0].contains("appends"));
+            assert!(messages("puts [lreplace {a b} -4 -3 X]\n")[0].contains("prepends"));
+            assert!(messages("puts [lreplace {a b} 1 1 X]\n").is_empty());
+            for call in ["lreplace {a b} 4 0 X", "lreplace {a b} 4 5"] {
+                let other = messages(&format!("puts [{call}]\n"));
+                assert_eq!(other.len(), 1, "{dialect}: {call}");
+                let expected =
+                    if call.ends_with('5') && matches!(dialect, "tcl8.6" | "tcl9.0" | "tcl9.1") {
+                        "returns the list unchanged"
+                    } else {
+                        message
+                    };
+                assert!(other[0].contains(expected), "{dialect}: {other:?}");
+            }
+            assert!(
+                messages("puts [list [lreplace {} 3 4]]\n")[0]
+                    .contains("returns the list unchanged")
+            );
+        }
+    }
+
+    #[test]
     fn w230_list_index_out_of_range() {
         assert_eq!(idx_codes("lindex {a b c} 5\n"), vec!["W230"]);
         assert_eq!(idx_codes("lindex {a b c} -1\n"), vec!["W230"]);
@@ -2331,6 +2728,80 @@ mod tests {
         assert_eq!(idx_codes("lindex {{a b c}} 2\n"), vec!["W230"]);
         // Index 0 is the lone element → in range.
         assert!(idx_codes("lindex {{a b c}} 0\n").is_empty());
+    }
+
+    #[test]
+    fn w232_distinguishes_string_insertion_from_indexing() {
+        assert!(
+            !Analyser::new()
+                .analyse("puts [string insert abc -1 x]\n", "tcl9.0")
+                .diagnostics
+                .iter()
+                .any(|d| d.code == DiagCode::W232)
+        );
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (source, warns) in [
+                ("puts [string insert abc -1 x]\n", false),
+                ("puts [string index abc -1]\n", true),
+                ("puts [string insert abc 5 X]\n", false),
+            ] {
+                let result = Analyser::new().analyse(source, dialect);
+                assert_eq!(
+                    result.diagnostics.iter().any(|d| d.code == DiagCode::W232),
+                    warns,
+                    "{dialect}: {source}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn w232_counts_runtime_character_units() {
+        let witnesses = [
+            "puts [string length 😀]\nputs [scan [string index 😀 1] %c]\n",
+            "puts [llength [split [string range 😀 1 1] {}]]\n",
+            "proc p {} {\n set i 1\n puts [scan [string index 😀 $i] %c]\n}\np\n",
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for source in witnesses {
+                let result = Analyser::new().analyse(source, dialect);
+                let warned = result.diagnostics.iter().any(|d| d.code == DiagCode::W232);
+                assert_eq!(
+                    warned,
+                    matches!(dialect, "tcl9.0" | "tcl9.1"),
+                    "{dialect}: {source}"
+                );
+            }
+            let guard = Analyser::new().analyse("puts [string index abc 10]\n", dialect);
+            assert!(
+                guard.diagnostics.iter().any(|d| d.code == DiagCode::W232),
+                "{dialect}"
+            );
+            let bmp = Analyser::new().analyse("puts [scan [string index é 1] %c]\n", dialect);
+            assert_eq!(
+                bmp.diagnostics.iter().any(|d| d.code == DiagCode::W232),
+                dialect != "jim",
+                "{dialect}"
+            );
+            let bmp_var = Analyser::new().analyse(
+                "proc p {} {set s é; set i 1; puts [scan [string index $s $i] %c]}; p\n",
+                dialect,
+            );
+            assert_eq!(
+                bmp_var.diagnostics.iter().any(|d| d.code == DiagCode::W232),
+                dialect != "jim",
+                "{dialect}"
+            );
+            let escaped = Analyser::new().analyse(
+                "proc p {} {set s \\u00e9; set i 1; return [string index $s $i]}; p\n",
+                dialect,
+            );
+            assert_eq!(
+                escaped.diagnostics.iter().any(|d| d.code == DiagCode::W232),
+                dialect != "jim",
+                "{dialect}"
+            );
+        }
     }
 
     #[test]
@@ -2359,6 +2830,31 @@ mod tests {
         assert_eq!(idx_codes("lrange {a b c} 2 0\n"), vec!["W230"]); // clamped first>last
         assert_eq!(idx_codes("lreplace {a b c} 5 7 X\n"), vec!["W230"]);
         assert!(idx_codes("lrange {a b c} 0 1\n").is_empty());
+    }
+
+    #[test]
+    fn w231_does_not_use_a_length_from_before_a_script_write() {
+        let prefix = "set xs {}\n";
+        let accesses = [
+            ("if {1} {set xs {a b c}}\n", false),
+            ("puts [set xs {a b c}]\n", false),
+            ("if {[set xs {a b c}] ne {}} {}\n", false),
+            ("if {1} {set other {a b c}}\n", true),
+            ("puts [set xs]\n", true),
+            ("puts {set xs {a b c}}\n", true),
+            ("proc change {} {set xs {a b c}}\n", true),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (middle, warns) in accesses {
+                let source = format!("{prefix}{middle}lset xs 2 X\nputs $xs\n");
+                let result = Analyser::new().analyse(&source, dialect);
+                assert_eq!(
+                    result.diagnostics.iter().any(|d| d.code == DiagCode::W231),
+                    warns,
+                    "{dialect}: {middle}"
+                );
+            }
+        }
     }
 
     /// The length W231 checks against is the list's value after every cell
@@ -2483,6 +2979,55 @@ mod tests {
 
     fn code_msgs(src: &str, code: &str) -> Vec<String> {
         code_msgs_for(src, "tcl8.6", code)
+    }
+
+    #[test]
+    fn w231_follows_each_nested_list_store_index() {
+        let prefix = "set xs {{a} b c}\n";
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (call, expected) in [
+                ("lset xs 0 2 X", true),
+                ("lset xs 0 end-2 X", true),
+                ("lset xs {0 2} X", dialect != "jim"),
+                ("lset xs 0 0 X", false),
+                ("lset xs 4 X", true),
+            ] {
+                let result = Analyser::new().analyse(&format!("{prefix}{call}\n"), dialect);
+                assert_eq!(
+                    result.diagnostics.iter().any(|d| d.code == DiagCode::W231),
+                    expected,
+                    "{dialect}: {call}"
+                );
+            }
+            let append =
+                Analyser::new().analyse("set xs {{a}}\nlset xs 1 0 X\nputs $xs\n", dialect);
+            let rejects = matches!(dialect, "tcl8.4" | "tcl8.5" | "jim");
+            assert_eq!(
+                append.diagnostics.iter().any(|d| d.code == DiagCode::W231),
+                rejects,
+                "{dialect}"
+            );
+            let flat = Analyser::new().analyse("set xs {a b}\nlset xs 2 X\nputs $xs\n", dialect);
+            assert_eq!(
+                flat.diagnostics.iter().any(|d| d.code == DiagCode::W231),
+                rejects,
+                "{dialect}"
+            );
+            let updated =
+                Analyser::new().analyse("set xs {}\nlappend xs {a}\nlset xs 0 2 X\n", dialect);
+            assert!(
+                updated.diagnostics.iter().any(|d| d.code == DiagCode::W231),
+                "{dialect}"
+            );
+            let branch = Analyser::new().analyse(
+                "set xs {{a}}\nif {1} {set xs {{a b c}}}\nlset xs 0 2 X\n",
+                dialect,
+            );
+            assert!(
+                !branch.diagnostics.iter().any(|d| d.code == DiagCode::W231),
+                "{dialect}"
+            );
+        }
     }
 
     #[test]

@@ -543,20 +543,34 @@ impl Analyser {
     /// is not drawn again.
     fn rerun_index_checks(&mut self, site: &ProvenSite, words: &ProvenWords) {
         let numbers = self.grammar().numbers;
-        let rules = self.word_rules();
+        let config = self.lexer_config();
+        let context = self.analysis_context();
         let run = |args: &[String], tokens: &[Token]| {
             let mut found = super::super::bounds_checks::list_index_diagnostics(
                 &site.cmd_name,
                 args,
                 tokens,
                 numbers,
-                rules,
+                &config,
+                &context,
             );
+            if !found.is_empty()
+                && self.list_bounds_shadowed(
+                    &site.cmd_name,
+                    site.cmd_tok.span.start(),
+                    Some(&site.scope_path),
+                )
+            {
+                found.clear();
+            }
             found.extend(super::super::bounds_checks::string_index_diagnostics(
                 &site.cmd_name,
                 args,
                 tokens,
-                numbers,
+                crate::interval_bounds::BoundsRelease {
+                    numbers,
+                    ..self.bounds_release()
+                },
             ));
             found
         };

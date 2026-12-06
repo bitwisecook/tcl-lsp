@@ -1862,6 +1862,56 @@ impl Analyser {
             site.scope_path,
         );
     }
+    /// Whether a local procedure supplies the list command at this site.
+    pub(super) fn list_bounds_shadowed(
+        &self,
+        head: &str,
+        at: u32,
+        scope_path: Option<&[usize]>,
+    ) -> bool {
+        if self.result.all_procs.is_empty() {
+            return false;
+        }
+        let context = self.analysis_context();
+        let Some(intrinsic) = super::bounds_checks::list_bounds_intrinsic(&context, head) else {
+            return false;
+        };
+        let ns = scope_path.map_or_else(
+            || super::scope::command_resolution_namespace_at(&self.result.global_scope, at),
+            |path| self.command_resolution_namespace(path),
+        );
+        // Tcl 8.4 compiles a namespace script's list reads against the
+        // command table that exists on entry to the script.
+        let lookup_at = if intrinsic == tcl_registry::IntrinsicId::ListIndex
+            && matches!(
+                context.context().authoring_query().core.nearest(),
+                Some((tcl_dialect::model::Family::Tcl, _))
+            )
+            && self.profile.runtime_version() == Some(tcl_dialect::TclVersion::V8_4)
+        {
+            let root = &self.result.global_scope;
+            scope_path
+                .map_or_else(
+                    || Some(super::scope::innermost_scope_at(root, at)),
+                    |path| super::scope::scope_at(root, path),
+                )
+                .filter(|scope| scope.kind == super::types::ScopeKind::Namespace)
+                .and_then(|scope| scope.body_span)
+                .map_or(at, tcl_lexer::Span::start)
+        } else {
+            at
+        };
+        crate::naming::bareword_resolution_candidates(&ns, head)
+            .iter()
+            .any(|name| {
+                self.result.proc_declarations(name).any(|def| {
+                    let defined_at = def.name_span.start();
+                    super::indirection::in_effect(&self.result, defined_at, lookup_at)
+                        && self.fact_live_for_call(name, defined_at, lookup_at)
+                })
+            })
+    }
+
     /// The bounds family for one dispatch site: the loop-termination
     /// candidate (W240 / W241 / W242, resolved once the CFG/SSA pass has the
     /// solver's branch facts), W230 / W232 index bounds, W231 `lset` bounds,
@@ -1876,6 +1926,8 @@ impl Analyser {
         cmd_name: &str,
         args: &[String],
         arg_tokens: &[Token],
+        head: Token,
+        scope_path: &[usize],
     ) {
         let registry = self.registry.as_deref();
         let grammar = self.grammar();
@@ -1890,13 +1942,15 @@ impl Analyser {
         ) {
             self.loop_candidates.push(candidate);
         }
+        let context = self.analysis_context();
         let numbers = grammar.numbers;
         let idx_diags = super::bounds_checks::list_index_diagnostics(
             cmd_name,
             args,
             arg_tokens,
             numbers,
-            self.word_rules(),
+            &self.lexer_config(),
+            &context,
         );
         let lset_diags = super::bounds_checks::lset_index_diagnostics(
             cmd_name,
@@ -1912,9 +1966,20 @@ impl Analyser {
                 ..self.bounds_release()
             },
         );
-        let str_diags =
-            super::bounds_checks::string_index_diagnostics(cmd_name, args, arg_tokens, numbers);
-        self.result.diagnostics.extend(idx_diags);
+        let str_diags = super::bounds_checks::string_index_diagnostics(
+            cmd_name,
+            args,
+            arg_tokens,
+            crate::interval_bounds::BoundsRelease {
+                numbers,
+                ..self.bounds_release()
+            },
+        );
+        if !idx_diags.is_empty()
+            && !self.list_bounds_shadowed(cmd_name, head.span.start(), Some(scope_path))
+        {
+            self.result.diagnostics.extend(idx_diags);
+        }
         self.result.diagnostics.extend(lset_diags);
         self.result.diagnostics.extend(str_diags);
     }
@@ -2040,7 +2105,7 @@ impl Analyser {
         self.emit_w108_non_ascii(arg_tokens);
         self.emit_w148_numeral_release(args, arg_tokens);
         self.emit_w151_range_numerals(args, arg_tokens);
-        self.emit_bounds_family_diagnostics(cmd_name, args, arg_tokens);
+        self.emit_bounds_family_diagnostics(cmd_name, args, arg_tokens, cmd_tok, scope_path);
         self.emit_registry_argument_diagnostics(site);
         self.emit_w304_missing_option_terminator(cmd_name, args, cmd_tok, arg_tokens);
         self.emit_w217_unset_option_only(cmd_name, args, arg_tokens);
