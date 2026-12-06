@@ -80,10 +80,6 @@ fn string_op(vm: &mut Vm, sub: &str, args: &[Value]) -> Completion<Value> {
     cmd_string(vm, &full)
 }
 
-fn ilen(n: usize) -> i64 {
-    i64::try_from(n).unwrap_or(i64::MAX)
-}
-
 /// Resolve a (possibly abbreviated) `string` subcommand among `subs`, the
 /// release's, as `release`'s `string` does
 /// ([`tcl_cmd_core::string::select_subcommand`]).
@@ -139,8 +135,6 @@ fn cmd_string(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
     match canon {
         "match" => string_match(rest),
-        "first" => string_first(rest),
-        "last" => string_last(rest),
         "tolower" => case_convert(rest, "tolower"),
         "toupper" => case_convert(rest, "toupper"),
         "totitle" => case_convert(rest, "totitle"),
@@ -299,80 +293,6 @@ fn bad_index(spec: &str) -> Completion<Value> {
     err(format!(
         "bad index \"{spec}\": must be integer?[+-]integer? or end?[+-]integer?"
     ))
-}
-
-/// `string first needle haystack ?startIndex?` — first occurrence at or after
-/// `startIndex` (character index, or -1).
-fn string_first(rest: &[Value]) -> Completion<Value> {
-    let (needle, hay, start_spec) = match rest {
-        [n, h] => (n, h, None),
-        [n, h, s] => (n, h, Some(s)),
-        _ => {
-            return err_wrong_args("string first needleString haystackString ?startIndex?");
-        }
-    };
-    let hay: Vec<char> = hay.to_str().chars().collect();
-    let needle: Vec<char> = needle.to_str().chars().collect();
-    let start = match start_spec {
-        None => 0,
-        Some(s) => match resolve_index(&s.to_str(), hay.len()) {
-            Some(i) => usize::try_from(i).unwrap_or(0),
-            None => return bad_index(&s.to_str()),
-        },
-    };
-    if needle.is_empty() {
-        return ok(Value::int(-1));
-    }
-    let mut idx = -1;
-    if needle.len() <= hay.len() {
-        for i in start..=hay.len() - needle.len() {
-            if hay[i..i + needle.len()] == needle[..] {
-                idx = ilen(i);
-                break;
-            }
-        }
-    }
-    ok(Value::int(idx))
-}
-
-/// `string last needle haystack ?lastIndex?` — last occurrence starting at or
-/// before `lastIndex` (character index, or -1).
-fn string_last(rest: &[Value]) -> Completion<Value> {
-    let (needle, hay, last_spec) = match rest {
-        [n, h] => (n, h, None),
-        [n, h, s] => (n, h, Some(s)),
-        _ => {
-            return err_wrong_args("string last needleString haystackString ?lastIndex?");
-        }
-    };
-    let hay: Vec<char> = hay.to_str().chars().collect();
-    let needle: Vec<char> = needle.to_str().chars().collect();
-    // `lastIndex` is the index of the last character considered; the match must
-    // end at or before it.
-    let last: isize = match last_spec {
-        None => isize::try_from(hay.len()).unwrap_or(isize::MAX) - 1,
-        Some(s) => match resolve_index(&s.to_str(), hay.len()) {
-            Some(i) => i,
-            None => return bad_index(&s.to_str()),
-        },
-    };
-    if needle.is_empty() || last < 0 {
-        return ok(Value::int(-1));
-    }
-    let last = usize::try_from(last)
-        .unwrap_or(0)
-        .min(hay.len().saturating_sub(1));
-    let mut idx = -1;
-    if !needle.is_empty() && last + 1 >= needle.len() {
-        let hi = last + 1 - needle.len();
-        for i in (0..=hi).rev() {
-            if hay[i..i + needle.len()] == needle[..] {
-                idx = ilen(i);
-                break;
-            }
-        }
-    }
-    ok(Value::int(idx))
 }
 
 /// The default `string trim` set — every Unicode space character plus NUL

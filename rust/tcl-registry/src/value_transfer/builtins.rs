@@ -147,9 +147,10 @@ impl CommandSemantics for StringIsSemantics {
 /// shared cores over `ConstOps`.
 const LIST_AND_LENGTH_REVISION: u64 = 1;
 
-/// The revision of the registry-owned `split`, `string first` and `string
-/// match` evaluators.
+/// The revision of the registry-owned `split` and `string match` evaluators.
 const SEARCH_REVISION: u64 = 1;
+/// The revision of the registry-owned `string first` evaluator.
+const STRING_FIRST_REVISION: u64 = 2;
 
 /// Operand `index`'s exact value, or the answer that stands in for one that
 /// is not ([`super::inputs::FactView::exact`]).
@@ -688,32 +689,59 @@ impl CommandSemantics for StringFirstSemantics {
         match run_core(
             input,
             budget,
-            (NativeEvalId::StringFirst, SEARCH_REVISION),
+            (NativeEvalId::StringFirst, STRING_FIRST_REVISION),
             Self::NEEDS,
             |ops| {
                 let needle_text = ops.admissible_text(needle)?;
                 let text = ops.admissible_text(haystack)?;
-                let len = text.chars().count();
-                // The naive search's comparisons, at worst.
-                let work = needle_text.chars().count().saturating_mul(len);
+                let model = match ops.target().character_model {
+                    Some(model) => model,
+                    None if needle_text.is_ascii() && text.is_ascii() => {
+                        tcl_dialect::StringCharacterModel::UnicodeScalars
+                    }
+                    None => return Err(DeclineReason::ReleaseAmbiguous(Axis::CharIndexing)),
+                };
+                let work = needle_text
+                    .len()
+                    .saturating_add(text.len())
+                    .saturating_mul(4);
                 ops.charge(u64::try_from(work).unwrap_or(u64::MAX))?;
-                let start = match start {
-                    Some(start) => Some(ops.index(start, len)?),
+                let bound = match start {
+                    Some(start) => {
+                        let len = if text.is_ascii() {
+                            text.len()
+                        } else {
+                            model.count(&text)
+                        };
+                        let bound = ops.index(start, len)?;
+                        Some(
+                            bound
+                                .as_utf8()
+                                .and_then(|value| value.parse::<i64>().ok())
+                                .ok_or(DeclineReason::MalformedAnswer)?,
+                        )
+                    }
                     None => None,
                 };
-                let numbers = ops.index_numbers();
-                tcl_cmd_core::string::first(ops, needle, haystack, start.as_ref(), numbers)
-                    .map_err(|error| ops.decline(&error))
+                let index = tcl_cmd_core::string::search_text(
+                    &tcl_syntax::text::TclText::utf8(text),
+                    &tcl_syntax::text::TclText::utf8(needle_text),
+                    bound,
+                    model,
+                    false,
+                );
+                Ok(ConstValue::int(index))
             },
         ) {
             Ok((value, target)) => pure_outcome(
                 NativeEvalId::StringFirst,
-                SEARCH_REVISION,
+                STRING_FIRST_REVISION,
                 value,
                 TclType::Int,
                 DependencyEvidence {
                     numerals: target.numerals,
                     release: target.release,
+                    characters: target.character_model,
                     ..DependencyEvidence::default()
                 },
             ),

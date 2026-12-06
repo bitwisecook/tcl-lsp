@@ -210,8 +210,6 @@ fn string_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         b"trim" => str_trim(interp, argv, true, true),
         b"trimleft" => str_trim(interp, argv, true, false),
         b"trimright" => str_trim(interp, argv, false, true),
-        b"first" => str_first_last(interp, argv, true),
-        b"last" => str_first_last(interp, argv, false),
         b"match" => str_match(interp, argv),
         b"map" => str_map(interp, argv),
         b"is" => str_is(interp, argv),
@@ -952,63 +950,6 @@ fn str_trim(interp: &mut Interp, argv: &[*mut TclObj], left: bool, right: bool) 
     Code::Ok
 }
 
-fn str_first_last(interp: &mut Interp, argv: &[*mut TclObj], first: bool) -> Code {
-    if argv.len() < 4 || argv.len() > 5 {
-        return interp.wrong_args(if first {
-            b"string first needleString haystackString ?startIndex?"
-        } else {
-            b"string last needleString haystackString ?lastIndex?"
-        });
-    }
-    let needle = obj_bytes(argv[2]);
-    let hay = obj_bytes(argv[3]);
-    let n = char_count(&hay);
-
-    // Optional bound index (char-based, `end`/`end±N` aware).
-    let bound = if argv.len() == 5 {
-        let spec = obj_bytes(argv[4]);
-        match index_spec(&spec, n) {
-            Some(i) => Some(i),
-            None => return bad_index(interp, &spec),
-        }
-    } else {
-        None
-    };
-
-    // Empty needles never match ("We don't find empty substrings" — C's
-    // TclStringFirst/TclStringLast both bail out for a zero-length needle).
-    if char_count(&needle) == 0 {
-        interp.set_result(obj::new_wide_int_obj(-1));
-        return Code::Ok;
-    }
-    let nlen = char_count(&needle);
-
-    // Byte search restricted by the bound, then convert to a char index.
-    let byte_pos = if first {
-        // `startIndex`: search at or after it (clamp negatives to 0).
-        let start_char = bound.map_or(0, |i| i.max(0) as usize).min(n);
-        let start_byte = char_to_byte(&hay, start_char);
-        find_sub(&hay[start_byte..], &needle).map(|bp| bp + start_byte)
-    } else {
-        // `lastIndex` (default `end`) caps the index of the match's *final*
-        // character: the latest start is `last + 1 - nlen`, so scan the prefix
-        // ending just past `last` for the rightmost needle.
-        let mut last: isize = bound.unwrap_or(n as isize - 1);
-        if last >= n as isize {
-            last = n as isize - 1;
-        }
-        if last + 1 < nlen as isize {
-            None
-        } else {
-            let slice_end = char_to_byte(&hay, (last + 1) as usize);
-            rfind_sub(&hay[..slice_end], &needle)
-        }
-    };
-    let result = byte_pos.map_or(-1, |bp| char_count(&hay[..bp]) as i64);
-    interp.set_result(obj::new_wide_int_obj(result));
-    Code::Ok
-}
-
 /// `string match ?-nocase? pattern string` — glob match (the shared
 /// `tcl_syntax::glob` engine, so the dialect never drifts from the compiler /
 /// `switch -glob` / `lsearch -glob`).
@@ -1216,25 +1157,6 @@ fn char_to_byte(s: &[u8], ci: usize) -> usize {
         c += 1;
     }
     i
-}
-
-fn find_sub(hay: &[u8], needle: &[u8]) -> Option<usize> {
-    if needle.is_empty() {
-        return Some(0);
-    }
-    hay.windows(needle.len()).position(|w| w == needle)
-}
-
-fn rfind_sub(hay: &[u8], needle: &[u8]) -> Option<usize> {
-    if needle.is_empty() {
-        return Some(hay.len());
-    }
-    if needle.len() > hay.len() {
-        return None;
-    }
-    (0..=hay.len() - needle.len())
-        .rev()
-        .find(|&i| &hay[i..i + needle.len()] == needle)
 }
 
 /// `int` / `end` / `end-N` / `end+N` index spec against `len` chars.

@@ -1261,6 +1261,75 @@ fn index_and_split_use_the_legacy_supplementary_byte_units() {
     }
 }
 
+/// The Tcl 8.4 and 8.5 results count the supplementary byte units, Tcl 8.6
+/// counts surrogate halves, and Tcl 9 counts the scalar (#2177).
+#[test]
+fn string_search_addresses_the_runtime_units() {
+    let source = r"
+        set s {a𝄞ba𝄞b}
+        set first first
+        set last last
+        puts [list [string first b $s] [string $first b $s] [string last b $s] [string $last b $s]]
+        puts [list [string $first b $s end] [string $last b $s end-1] \
+                   [string $first {} $s] [string $last x {} 0]]
+        set half [string index $s 1]
+        puts [list [scan $half %c] [string $first $half $s] [string $last $half $s]]
+    ";
+    for (release, expected) in [
+        (TclVersion::V8_4, "5 5 11 11\n11 5 -1 -1\n240 1 7"),
+        (TclVersion::V8_5, "5 5 11 11\n11 5 -1 -1\n240 1 7"),
+        (TclVersion::V8_6, "3 3 7 7\n7 3 -1 -1\n55348 1 5"),
+        (TclVersion::V9_0, "2 2 5 5\n5 2 -1 -1\n119070 1 4"),
+        (TclVersion::V9_1, "2 2 5 5\n5 2 -1 -1\n119070 1 4"),
+    ] {
+        assert_vm_and_tclsh(source, release, expected);
+    }
+}
+
+#[test]
+fn string_search_resolves_bounds_under_the_runtime_release() {
+    let source = r"
+        set op first
+        catch {string $op b abc 0xffffffffffffffff+1} result
+        puts $result
+        catch {string $op {} {} {  nope  }} result
+        puts $result
+    ";
+    for (release, result, grammar) in [
+        (
+            TclVersion::V8_4,
+            "bad index \"0xffffffffffffffff+1\": must be integer or end?-integer?",
+            "integer or end?-integer?",
+        ),
+        (
+            TclVersion::V8_5,
+            "1",
+            "integer?[+-]integer? or end?[+-]integer?",
+        ),
+        (
+            TclVersion::V8_6,
+            "bad index \"0xffffffffffffffff+1\": must be integer?[+-]integer? or end?[+-]integer?",
+            "integer?[+-]integer? or end?[+-]integer?",
+        ),
+        (
+            TclVersion::V9_0,
+            "-1",
+            "integer?[+-]integer? or end?[+-]integer?",
+        ),
+        (
+            TclVersion::V9_1,
+            "-1",
+            "integer?[+-]integer? or end?[+-]integer?",
+        ),
+    ] {
+        assert_vm_and_tclsh(
+            source,
+            release,
+            &format!("{result}\nbad index \"  nope  \": must be {grammar}"),
+        );
+    }
+}
+
 #[test]
 fn tcl86_indexed_surrogates_survive_string_and_list_round_trips() {
     let script = r#"

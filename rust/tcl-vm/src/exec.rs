@@ -1122,27 +1122,15 @@ fn slice(items: &[Value], lo: isize, hi: isize) -> Value {
     Value::list(items[lo..=hi].to_vec())
 }
 
-/// Character index of `needle` in `hay` (`string first`/`last`), or -1.
-///
-/// An **empty needle is a miss**: both C helpers open with an explicit
-/// `if (ln == 0) { /* We don't find empty substrings.  Bizarre! */ goto …End; }`
-/// that leaves the result at `-1` (`tclStringObj.c:3853-3858` `TclStringFirst`,
-/// `:3948-3956` `TclStringLast`). Rust's `str::find`/`rfind` instead *do* match
-/// the empty needle, at 0 and at the haystack length respectively, so
-/// `INST_STR_FIND`/`INST_STR_FIND_LAST` returned `0`/`len` where C returns `-1`
-/// (and where our own `string first`/`last` builtins already returned `-1`).
+#[cfg(test)]
 fn char_find(hay: &str, needle: &str, last: bool) -> i64 {
-    if needle.is_empty() {
-        return -1;
-    }
-    let byte = if last {
-        hay.rfind(needle)
-    } else {
-        hay.find(needle)
-    };
-    byte.map_or(-1, |b| {
-        i64::try_from(hay[..b].chars().count()).unwrap_or(-1)
-    })
+    tcl_cmd_core::string::search_text(
+        &tcl_syntax::text::TclText::from(hay),
+        &tcl_syntax::text::TclText::from(needle),
+        None,
+        tcl_dialect::StringCharacterModel::UnicodeScalars,
+        last,
+    )
 }
 
 fn label_to_idx(asm: &FunctionAsm, off2idx: &HashMap<i32, usize>, label: &str) -> Option<usize> {
@@ -4670,15 +4658,17 @@ impl Vm {
                     &chars, lo as i64, hi as i64,
                 )));
             }
-            Op::STR_FIND => {
-                let s = pop(f).to_char_str();
-                let needle = pop(f).to_char_str();
-                f.stack.push(Value::int(char_find(&s, &needle, false)));
-            }
-            Op::STR_RFIND => {
-                let s = pop(f).to_char_str();
-                let needle = pop(f).to_char_str();
-                f.stack.push(Value::int(char_find(&s, &needle, true)));
+            Op::STR_FIND | Op::STR_RFIND => {
+                let hay = pop(f).to_char_text();
+                let needle = pop(f).to_char_text();
+                let index = tcl_cmd_core::string::search_text(
+                    &hay,
+                    &needle,
+                    None,
+                    self.runtime_version().string_character_model(),
+                    instr.op == Op::STR_RFIND,
+                );
+                f.stack.push(Value::int(index));
             }
             // `INST_STR_MATCH` reads both by character only where either is
             // already a string, converting the other.
