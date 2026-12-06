@@ -431,7 +431,7 @@ const DEFINITION_WORKERS: &[(&str, crate::command::BuiltinFn, crate::command::Bu
 ];
 
 pub(super) fn register_definition_workers(vm: &mut Vm) {
-    use tcl_registry::ObjectDispatchLayer;
+    use tcl_native_model::native_tcloo_registration::ObjectDispatchLayer;
     let dialect = vm.actual_native_invocation_dialect();
     for layer in [ObjectDispatchLayer::Class, ObjectDispatchLayer::Object] {
         for &(member, class_handler, object_handler) in DEFINITION_WORKERS {

@@ -85,7 +85,6 @@ pub mod host_wasm;
 #[cfg(any(test, feature = "test-support"))]
 pub mod native_conformance;
 mod return_options;
-#[cfg(any(test, feature = "test-support"))]
 pub mod test_support;
 pub mod value;
 mod value_ops;

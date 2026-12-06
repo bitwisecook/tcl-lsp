@@ -33,7 +33,7 @@ authors.workspace = true
 tcl-binding = { path = "../tcl-binding" }
 tcl-model = { path = "../tcl-model" }
 tcl-source = { path = "../tcl-source" }
-# The VM under test, with its `test_support` interpreter constructors.
+# The VM under test, with its closed native conformance drivers.
 tcl-vm = { path = "../tcl-vm", features = ["test-support"] }
 # The source compiler these tests run Tcl through: lowering and CFG building
 # from `tcl-lowering`, emission from `tcl-codegen`. Both sit above `tcl-vm`, so

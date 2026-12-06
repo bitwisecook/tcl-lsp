@@ -247,7 +247,7 @@ impl Vm {
     /// refuses issuance; an epoch snapshot is not an absence proof.
     ///
     /// A request for a registry intrinsic must cover the domains its family
-    /// requires ([`tcl_registry::IntrinsicId::family`]) whatever the caller
+    /// requires ([`tcl_native_model::IntrinsicId::family`]) whatever the caller
     /// asked for: a Family-B member reaches the variable store, so its guard is
     /// refused while a script variable trace exists and stales when one is
     /// added. The engine's bounded native hooks (`env`, `tcl_precision`, the
@@ -282,7 +282,9 @@ impl Vm {
         } else {
             domains
         };
-        if !domains.covers(tcl_registry::IntrinsicId::required_guard_domains(expected)) {
+        if !domains.covers(tcl_native_model::IntrinsicId::required_guard_domains(
+            expected,
+        )) {
             return Err(GuardError::DomainsInsufficient);
         }
         if (domains.contains(GuardDomain::CommandTrace)
@@ -341,11 +343,11 @@ impl Vm {
     /// or invocation shape and the caller must use its slow path.
     pub fn execute_intrinsic(
         &mut self,
-        intrinsic: tcl_registry::IntrinsicId,
+        intrinsic: tcl_native_model::IntrinsicId,
         args: &[Value],
     ) -> Option<Completion<Value>> {
         match (intrinsic, args) {
-            (tcl_registry::IntrinsicId::StringLength, [value]) => {
+            (tcl_native_model::IntrinsicId::StringLength, [value]) => {
                 Some(match tcl_cmd_core::string::length(self, value) {
                     Ok(value) => ok(value),
                     Err(error) => crate::command::completion_from_cmd_error(self, error),

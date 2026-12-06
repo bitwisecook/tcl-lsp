@@ -654,7 +654,7 @@ impl Vm {
                 .commands();
                 if registry
                     .native_compilation_for_registration(native.identity, dialect)
-                    .is_some_and(tcl_registry::NativeCompilationSpec::is_named_invocation_compiler)
+                    .is_some_and(tcl_native_model::native_compilation::NativeCompilationSpec::is_named_invocation_compiler)
                 {
                     return Some(NativeCommandCompiler {
                         registry_identity: native.identity.to_owned(),

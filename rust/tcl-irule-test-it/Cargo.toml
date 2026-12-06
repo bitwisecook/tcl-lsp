@@ -31,7 +31,7 @@ authors.workspace = true
 
 [dev-dependencies]
 tcl-irule-test = { path = "../tcl-irule-test" }
-tcl-vm = { path = "../tcl-vm", features = ["test-support"] }
+tcl-vm = { path = "../tcl-vm" }
 # Installs the shipped command surfaces before the first registry read.
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }

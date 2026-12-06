@@ -268,12 +268,11 @@ fn cmd_namespace_in(
                 .namespace_subcommand_input(&original_sub);
             // Availability follows the interpreter's command surface. An embedding
             // host may provide broader private machinery than the source grammar.
-            let profile = vm.command_surface_profile();
-            let dialect = Some(crate::environment::surface_point(profile));
-            let registry = tcl_registry::default_registry();
-            let spec = registry
-                .get_for_surface("namespace", dialect)
-                .expect("the core namespace command is registered for every Tcl release");
+            let (registry, dialect) = vm.command_surface_registry();
+            let Some(spec) = registry.get_for_surface("namespace", dialect) else {
+                return vm
+                    .refuse_host_command("native namespace command surface is unavailable".into());
+            };
             let Some(subcommand) = spec.resolve_native_namespace_subcommand_bytes_for_dialect(
                 name_policy.recipe(),
                 &original_sub,

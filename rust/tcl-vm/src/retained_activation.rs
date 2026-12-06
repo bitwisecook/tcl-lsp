@@ -22,6 +22,7 @@ use std::collections::HashSet;
 use std::rc::{Rc, Weak};
 
 use tcl_runtime_api::Completion;
+use tcl_runtime_api::authored_tmm::TmmStaticExecutionContext;
 use tcl_runtime_api::retained_activation::{
     RetainedActivationRefusal, ScheduledCallbackOutcome, ScheduledCallbackReport,
 };
@@ -50,7 +51,7 @@ pub(crate) struct TimerContext {
     event: Value,
     rule: Value,
     pub(crate) root: Option<bool>,
-    pub(crate) static_context: Option<tcl_runtime_api::authored_tmm::TmmStaticExecutionContext>,
+    pub(crate) static_context: Option<TmmStaticExecutionContext>,
     pub(crate) scope: Option<Weak<ActivationIdentity>>,
 }
 
@@ -76,7 +77,9 @@ pub(crate) struct AuthoredTimers {
 
 impl Vm {
     /// Install the authored iRules timer simulator in this VM and future
-    /// children. This grants no vendor-native callback or compiler contract.
+    /// children. Event frames come from the installed iRules surface.
+    /// Without that surface the simulator has no event-frame evidence.
+    /// This grants no vendor-native callback or compiler contract.
     pub fn install_irules_timer_simulation(&mut self) {
         self.authored_timers.installed = true;
         register_provider(self);
@@ -277,11 +280,9 @@ fn cmd_context_enter(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Ok(text) => text,
         Err(refusal) => return vm.refuse_host_command(refusal.to_string()),
     };
-    let root = match tcl_registry::events::EventRegistry::build().variable_frame(&event_text) {
-        tcl_registry::events::EventVariableFrame::InitialisationNamespace => Some(true),
-        tcl_registry::events::EventVariableFrame::Connection => Some(false),
-        tcl_registry::events::EventVariableFrame::Unknown => None,
-    };
+    let static_context = tcl_registry::irules_policy::timer_event_context(&event_text);
+    let root =
+        static_context.map(|context| context == TmmStaticExecutionContext::InitialisationBroadcast);
     vm.timer_contexts.retain(|context| {
         context
             .scope
@@ -293,13 +294,7 @@ fn cmd_context_enter(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         event: event.clone(),
         rule: rule.clone(),
         root,
-        static_context: root.map(|initialisation| {
-            if initialisation {
-                tcl_runtime_api::authored_tmm::TmmStaticExecutionContext::InitialisationBroadcast
-            } else {
-                tcl_runtime_api::authored_tmm::TmmStaticExecutionContext::ExecutingWorker
-            }
-        }),
+        static_context,
         scope: Some(Rc::downgrade(&frame)),
     });
     ok(Value::empty())
@@ -440,8 +435,7 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             .refuse_host_command("iRules timers require an explicit active event context".into());
     };
     // Root-frame timer execution is not a reached RULE_INIT handler.
-    context.static_context =
-        Some(tcl_runtime_api::authored_tmm::TmmStaticExecutionContext::ExecutingWorker);
+    context.static_context = Some(TmmStaticExecutionContext::ExecutingWorker);
     if let Some(rule) = vm.get_var("::itest::_current_rule") {
         context.rule = rule;
     }
