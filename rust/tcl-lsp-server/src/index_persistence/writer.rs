@@ -273,6 +273,7 @@ impl Job {
     fn has_writes(&self) -> bool {
         !self.rows.is_empty()
             || self.inventory.is_some()
+            || self.context.is_some()
             || self.replace
             || !self.artifacts.is_empty()
     }
@@ -735,7 +736,12 @@ fn run_batch(job: &mut Job, idle: &impl Fn() -> bool, limit: usize, shutting_dow
     job.target.epoch.store(expected, Ordering::Release);
     job.db = Some(Arc::clone(&db));
 
-    if job.rows.is_empty() && job.inventory.is_none() && !job.replace && !job.artifacts.is_empty() {
+    if job.rows.is_empty()
+        && job.inventory.is_none()
+        && job.context.is_none()
+        && !job.replace
+        && !job.artifacts.is_empty()
+    {
         return write_artifact(job, &db, allowed);
     }
 
