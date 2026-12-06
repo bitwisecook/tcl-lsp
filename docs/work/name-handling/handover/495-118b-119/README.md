@@ -14,11 +14,25 @@ with 182 delete/input rows. Thread each input from its caller or delete the
 memo as listed in the [design](../../../../design/compiler/crate-split/14-caching.md).
 `RetainedModules` remains the explicitly documented `tcl-db` exception pending
 item 274. The first 106a release benchmark ended during compilation on the
-release-only optimiser warning corrected in `3ea9f1ddab`. The subsequent
-comparison is pending. Use that comparison before retaining a candidate
-database query on performance grounds.
-[First run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47678742189) ·
-[Retry](https://github.com/bitwisecook/tcl-lsp/actions/runs/47679474927)
+release-only optimiser warning corrected in `3ea9f1ddab`. The hosted retry
+built that revision and uploaded the merged measurements. [First run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47678742189) · [Retry](https://github.com/bitwisecook/tcl-lsp/actions/runs/47679474927)
+
+| Hosted release measure | Now 1 `da72a72339` | Now 5 `3ea9f1ddab` |
+| --- | ---: | ---: |
+| Small workspace cold analysis, ms | 1,553.63 | 1,303.04 |
+| Small workspace warm point query, p95 ms | 5.14 | 9.24 |
+| Small workspace point query after edit, p95 ms | 120.27 | 145.68 |
+| Native LSP server, bytes | 118,683,112 | 208,234,464 |
+| VM empty-loop workload, p95 ms | 62.92 | 259.43 |
+
+The small, source and large cases used different CPU models between the
+two runs. The 11 VM process workloads all took longer across separate
+runners with the same CPU model. Both large scans timed out and both source
+runs accepted zero of 20 warm and after-edit requests. The retry's Tcllib
+runner shut down with exit 143 after fetching the source. The native server
+grew by 75.5% across the two revisions. A WASM server size requires a
+separate build. Keep the 5% cache decisions open until there is a
+controlled measurement of the deletion batch. [Now 1 run](https://github.com/bitwisecook/tcl-lsp/actions/runs/45997018051) · [Now 5 run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47679474927)
 
 ## Item 118b
 
