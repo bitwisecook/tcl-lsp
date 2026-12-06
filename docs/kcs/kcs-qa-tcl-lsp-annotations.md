@@ -73,10 +73,9 @@ The same syntax works in a workspace-wide `<dialect>.tcl.stubs` file, with
 the `# tcl-lsp:` prefix optional.
 
 Argument roles are `body` (a Tcl script), `expr`, `var`, `var_read`,
-`name`, `pattern`, `channel`, and the default `value`. Roles and arity give
-the analyser a shape for the call: the argument count is checked, and each
-word is read as the kind of thing its role names rather than as an opaque
-string.
+`name`, `pattern`, `channel`, and the default `value`. The analyser uses
+the roles to interpret the argument words. Calls to stubbed commands are
+exempt from argument-count diagnostics.
 
 Seven flags are accepted — `-barrier`, `-loop`, `-pure`, `-mutator`,
 `-unsafe`, `-scope_alias`, and `-extension`. Each states a fact about the
@@ -104,8 +103,8 @@ proc dump {} {
 
 Without the block, `sqlite_eval` draws
 [W123](codes/kcs-diagnostic-w123-unresolved-command.md) — "Unknown command".
-With it, the call is recognised, its argument count is checked, and the
-trailing word is read as a script.
+With the stub, the analyser recognises the call and reads the trailing
+word as a script.
 
 Full syntax and more examples live in
 [kcs-howto-annotate-commands-with-stubs.md](kcs-howto-annotate-commands-with-stubs.md).

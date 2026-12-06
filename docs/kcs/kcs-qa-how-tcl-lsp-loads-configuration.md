@@ -54,12 +54,6 @@ language server, ESLint, and clangd all resolve the same conflict the
 same way. The rationale and the survey behind it are in
 [`docs/design/contracts/config-precedence.md`](../design/contracts/config-precedence.md).
 
-If you want a personal override of a setting your team has pinned in
-`.tcl-lsp.ini`, the project file is the wrong layer to fight. Edit
-`.tcl-lsp.ini` itself (and discuss the change with the team), or set
-the override in your editor and add the same key to the project file's
-local-only ignore list.
-
 In addition to these three configuration layers, two **document-level
 directives** apply on top of the merged config for a single file:
 inline `# noqa` on the line above a command, and top-of-file
