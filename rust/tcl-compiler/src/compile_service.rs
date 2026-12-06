@@ -1253,6 +1253,7 @@ mod tests {
             },
             config: LexerConfig::from_grammar(profile.grammar),
             profile: Some(profile),
+            artifacts: None,
         };
         let source = "set x 1";
         let script = ScriptCompileTarget {

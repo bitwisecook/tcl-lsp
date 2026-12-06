@@ -515,10 +515,15 @@ impl Writer {
         };
         let maintenance = Arc::clone(&self.last_maintenance);
         let queue = Arc::clone(&self.queue);
+        let shutdown = Arc::clone(&self.shutdown);
         let limits = self.limits();
         let Ok((mut job, result, lane)) = crate::rt::spawn_blocking(move || {
-            let allowed =
-                || deadline.map_or_else(|| activity.can_work(), |end| Instant::now() < end);
+            let allowed = || {
+                deadline.map_or_else(
+                    || !shutdown.load(Ordering::Acquire) && activity.can_work(),
+                    |end| Instant::now() < end,
+                )
+            };
             let result = run_batch(&mut job, &allowed, limit, deadline.is_some());
             if !job.has_writes() {
                 job.db = None;
@@ -533,7 +538,8 @@ impl Writer {
                 }
             }
             let maintenance_allowed = || {
-                activity.quiet()
+                !shutdown.load(Ordering::Acquire)
+                    && activity.quiet()
                     && queue
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -629,7 +635,10 @@ impl Writer {
         self.shutdown.store(true, Ordering::Release);
         let deadline = Instant::now() + SHUTDOWN_BUDGET;
         while Instant::now() < deadline {
-            let lane = self.exclusive().await;
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            let Ok(lane) = crate::rt::timeout(remaining, self.exclusive()).await else {
+                return;
+            };
             let job = self
                 .queue
                 .lock()
@@ -638,7 +647,13 @@ impl Writer {
                 .pop_front();
             let Some(job) = job else { return };
             if job.retry_at <= Instant::now() {
-                self.process(job, lane, Some(deadline), client).await;
+                let remaining = deadline.saturating_duration_since(Instant::now());
+                if crate::rt::timeout(remaining, self.process(job, lane, Some(deadline), client))
+                    .await
+                    .is_err()
+                {
+                    return;
+                }
             }
         }
     }
@@ -700,6 +715,10 @@ fn run_batch(job: &mut Job, idle: &impl Fn() -> bool, limit: usize, shutting_dow
         Some(super::CacheSource::Library(root)) if !shutting_down => Some(root),
         _ => None,
     };
+    if shutting_down {
+        job.artifacts
+            .retain(|_, pending| !matches!(pending, PendingArtifact::Deferred(_)));
+    }
     if !job.has_writes() && library_root.is_none() {
         return Step::Progress;
     }
@@ -844,6 +863,27 @@ fn write_artifact(job: &mut Job, db: &IndexCache, allowed: impl Fn() -> bool) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shutdown_skips_unprepared_artifacts_without_opening_a_database() {
+        let target = Arc::new(Target::new(
+            PathBuf::from("unused-index.redb"),
+            Arc::new(AtomicBool::new(true)),
+            None,
+        ));
+        let mut job = Job::new(target);
+        job.artifacts.insert(
+            1,
+            PendingArtifact::Deferred(Box::new(|| panic!("started optional work at shutdown"))),
+        );
+
+        assert!(matches!(
+            run_batch(&mut job, &|| true, 1, true),
+            Step::Progress
+        ));
+        assert!(!job.has_work());
+        assert!(job.db.is_none());
+    }
 
     #[test]
     fn a_clear_fences_queued_rows_and_allows_later_writes() {

@@ -86,7 +86,11 @@ impl ExecutableCache {
 }
 
 pub(super) fn verified_if_executable(key: u128, payload: &[u8]) -> bool {
-    !payload.starts_with(MAGIC) || verify(key, payload).is_some()
+    !is_executable(payload) || verify(key, payload).is_some()
+}
+
+pub(super) fn is_executable(payload: &[u8]) -> bool {
+    payload.starts_with(MAGIC)
 }
 
 fn verify(key: u128, raw: &[u8]) -> Option<&[u8]> {

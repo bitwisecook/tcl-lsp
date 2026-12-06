@@ -448,9 +448,10 @@ fn wait_for_spectcl_databases(cache: &Path, expected: usize) {
             .filter(|file| {
                 tcl_lsp_core::workspace_index::persistence::inspect(&file.path(), false).is_ok_and(
                     |report| {
+                        let executable = report["executableArtifacts"].as_u64().unwrap_or_default();
                         report["artifacts"]
                             .as_object()
-                            .is_some_and(|rows| !rows.is_empty())
+                            .is_some_and(|rows| rows.len() as u64 > executable)
                     },
                 )
             })
@@ -480,7 +481,7 @@ fn evaluated_spectcl_snapshots_share_the_editor_cache_lifecycle() {
     .unwrap();
     let saved = "index: spectcl.evaluated saved=";
     let expected = {
-        let lsp = fixture.start(true);
+        let mut lsp = fixture.start(true);
         let report = lsp.await_log(
             &["index: SpecTcl restored=0, queued="],
             scaled_timeout(Duration::from_secs(10)),
@@ -493,6 +494,9 @@ fn evaluated_spectcl_snapshots_share_the_editor_cache_lifecycle() {
             .parse::<usize>()
             .unwrap();
         wait_for_spectcl_databases(&fixture.0.join("cache"), expected);
+        // A later executable transaction can leave the database requiring
+        // redb recovery if the harness kills the server during shutdown.
+        lsp.request("shutdown", serde_json::Value::Null);
         expected
     };
     let mut lsp = fixture.start(true);
