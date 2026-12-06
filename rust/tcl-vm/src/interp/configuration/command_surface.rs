@@ -107,6 +107,19 @@ impl Vm {
     pub fn command_surface_profile(&self) -> &'static tcl_dialect::DialectProfile {
         self.command_surface_profile
     }
+
+    /// The registry and query of the VM's current command-availability surface.
+    pub(crate) fn command_surface_registry(
+        &self,
+    ) -> (
+        &'static tcl_registry::CommandRegistry,
+        Option<tcl_dialect::model::SurfaceQuery<'static>>,
+    ) {
+        let registry = self
+            .profile_registry
+            .unwrap_or_else(|| crate::environment::store_for_profile(self.command_surface_profile));
+        (registry, self.command_surface_point)
+    }
 }
 
 impl InterpState {
