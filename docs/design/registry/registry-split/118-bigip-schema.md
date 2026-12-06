@@ -27,9 +27,27 @@ report adapters. `deny.toml` and `crate-layer` enforce this incoming boundary;
 foundation owner. Schema-only golden queries, complete property sweeps and
 iApp-property checks live in the schema crate's public integration harness.
 
-The data remains Rust, including generated base snapshots and defaults.
-The F5 execution evidence model remains in the command registry. 118b owns
-model generation, vocabulary-comparison cleanup and any change of data form.
+The object descriptors remain Rust. Base objects and profile defaults load
+from embedded snapshots; the original row order and values are unchanged.
+The F5 execution evidence model remains in the command registry. Model
+generation and vocabulary-comparison cleanup remain part of 118b.
+
+### Embedded snapshots
+
+The existing typed tables were the conversion input. The baseline and
+candidate exports matched byte-for-byte for 7,669 name-only identities, 1,780
+field-bearing objects and 73 profile types. The [schema README](../../../../rust/tcl-bigip-schema/README.md)
+records the data layout and the provenance limit. The export validates the
+representation change. Exact appliance-source extraction still needs the
+historical input and a versioned manifest.
+
+Reference edges still use the historical table. A direct projection visits
+each object property and nested block, uses its declared sections or
+enclosing block, and groups target kinds by source kind, property and section.
+It yields 630 keyed rows against the 668 historical rows. The two tables
+agree on 248 complete rows, leaving 420 historical and 382 projected rows
+without an exact counterpart. Review those differences against typed schema
+annotations before changing reference validation.
 
 ### Planned 118b: `tcl-bigip`'s model from the schema
 

@@ -46,11 +46,57 @@
 //! picks the nearest not-newer one. Refresh or extend by re-running the
 //! generator against another base-config snapshot.
 
-mod generated;
+use std::sync::LazyLock;
 
-/// The full profile default table (generated). See the
-/// module docs for provenance and the version-range policy.
-pub use generated::PROFILE_DEFAULTS_GENERATED as PROFILE_DEFAULTS;
+use crate::embedded_snapshot::{SnapshotReader, read_rows};
+
+struct EmbeddedProfile {
+    profile: &'static str,
+    tmsh_kind: &'static str,
+    fields: Box<[FieldDefault]>,
+}
+
+fn read_version(reader: &mut SnapshotReader) -> Option<BigipVersion> {
+    let present = reader.byte();
+    debug_assert!(present <= 1, "invalid version marker in BIG-IP snapshot");
+    (present == 1).then(|| {
+        BigipVersion::new(
+            reader.component(),
+            reader.component(),
+            reader.component(),
+            reader.component(),
+        )
+    })
+}
+
+static DEFAULT_ROWS: LazyLock<Box<[EmbeddedProfile]>> = LazyLock::new(|| {
+    read_rows(include_bytes!("profile-defaults.data"), |reader| {
+        EmbeddedProfile {
+            profile: reader.text(),
+            tmsh_kind: reader.text(),
+            fields: reader.rows(|reader| FieldDefault {
+                field: reader.text(),
+                value: reader.text(),
+                range: VersionRange {
+                    min: read_version(reader),
+                    max: read_version(reader),
+                },
+            }),
+        }
+    })
+});
+
+/// The profile defaults carried by the embedded snapshot and its version bands.
+pub static PROFILE_DEFAULTS: LazyLock<Box<[ProfileDefaults]>> = LazyLock::new(|| {
+    DEFAULT_ROWS
+        .iter()
+        .map(|row| ProfileDefaults {
+            profile: row.profile,
+            tmsh_kind: row.tmsh_kind,
+            fields: &row.fields,
+        })
+        .collect()
+});
 
 /// A parsed BIG-IP / TMOS version, ordered for range comparison.
 ///
@@ -610,7 +656,7 @@ mod tests {
 
     #[test]
     fn every_field_resolves_at_current_and_ranges_are_disjoint() {
-        for spec in PROFILE_DEFAULTS {
+        for spec in PROFILE_DEFAULTS.iter() {
             // every field yields a current value
             for f in spec.fields {
                 assert!(
