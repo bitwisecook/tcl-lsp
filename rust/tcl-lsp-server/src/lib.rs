@@ -25958,6 +25958,9 @@ impl LanguageServer for Backend {
         // `initialize` snapshot.  Drops removed-folder state, loads/scans
         // added folders, and re-pulls config.
         let removed: Vec<Uri> = params.event.removed.iter().map(|f| f.uri.clone()).collect();
+        let added = !params.event.added.is_empty();
+        #[cfg(not(target_family = "wasm"))]
+        let was_persisting = self.index_write_permission().await.is_some();
         let scan_guard = self.workspace_scan_gate.lock().await;
         {
             let mut folders = self.workspace_folders.lock().await;
@@ -25970,7 +25973,7 @@ impl LanguageServer for Backend {
                 }
             }
         }
-        if !removed.is_empty() || !params.event.added.is_empty() {
+        if !removed.is_empty() || added {
             self.index_config_revision
                 .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
             self.update_index_persistence(false, None).await;
@@ -25984,6 +25987,15 @@ impl LanguageServer for Backend {
         }
         drop(scan_guard);
         self.pull_and_apply_config().await;
+        #[cfg(not(target_family = "wasm"))]
+        let rebuild_merged_cache = was_persisting || self.index_write_permission().await.is_some();
+        #[cfg(target_family = "wasm")]
+        let rebuild_merged_cache = false;
+        // Removal already pruned the retired folder. Only a merged disk
+        // cache needs a full rescan to establish the remaining roots' key.
+        if added || (rebuild_merged_cache && !removed.is_empty()) {
+            self.scan_workspace_folders().await;
+        }
         // A folder add/remove shifts the salsa `Project`, `workspace_index` and
         // `package_resolver` (the cross-file resolution domain *and* the
         // always-on W120/W123 workspace-refinement inputs) without an open
@@ -25994,8 +26006,7 @@ impl LanguageServer for Backend {
         // `reschedule_all_open_documents` (not a narrower `crossFileResolution`-only
         // helper): the W120/W123 refinement runs for every document regardless
         // of that opt-in toggle.
-        if !removed.is_empty() || !params.event.added.is_empty() {
-            self.scan_workspace_folders().await;
+        if !removed.is_empty() || added {
             self.reschedule_all_open_documents().await;
         }
     }

@@ -2891,8 +2891,7 @@ fn pkg_libdir_with_index(index: &str) -> std::path::PathBuf {
 }
 
 /// Open `package require mypkg` + `source <child>` in one document and the
-/// bare `mypkgHello` call in another, then poll the child's diagnostics until
-/// the asynchronously-built package database has settled.
+/// bare `mypkgHello` call in another after the package database has settled.
 ///
 /// The call must live in a file with no `package require` of its own — the
 /// analyser drops every W123 in a file that has one — so the requirement
@@ -2902,6 +2901,11 @@ fn guarded_pkg_child_diagnostics(dialect: &str, libdir: &std::path::Path) -> Vec
         "dialect": dialect,
         "libraryPaths": [ libdir.to_string_lossy() ],
     }));
+    lsp.await_log(
+        &["[timing] workspace_folders_scan"],
+        scaled_timeout(Duration::from_secs(30)),
+        0,
+    );
     let child = unique_uri("tcl");
     let child_name = child.rsplit('/').next().expect("child basename").to_owned();
     let entry = unique_uri("tcl");
@@ -2909,22 +2913,8 @@ fn guarded_pkg_child_diagnostics(dialect: &str, libdir: &std::path::Path) -> Vec
         &entry,
         &format!("package require mypkg\nsource {child_name}\n"),
     );
-    lsp.open_document(&child, "mypkgHello\n");
-
-    // The package database is (re)built asynchronously at startup; the pull
-    // path is deterministic once it is live.  Poll until the answer stops
-    // changing rather than assuming either outcome.
-    let mut diags = lsp.pull_diagnostics(&child);
-    let deadline = std::time::Instant::now() + scaled_timeout(Duration::from_secs(15));
-    while std::time::Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(100));
-        let next = lsp.pull_diagnostics(&child);
-        if codes(&next) == codes(&diags) {
-            return next;
-        }
-        diags = next;
-    }
-    diags
+    lsp.open_ready(&child, "mypkgHello\n");
+    lsp.pull_diagnostics(&child)
 }
 
 /// TP: under a 9.x target the guard's `return` fires, `mypkg`

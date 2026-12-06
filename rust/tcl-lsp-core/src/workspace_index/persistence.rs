@@ -377,6 +377,7 @@ pub fn disabled() -> bool {
 #[must_use]
 pub fn verify_this(key: &str) -> bool {
     match std::env::var("TCL_LSP_INDEX_VERIFY").as_deref() {
+        // registry-axis-ok: irreducible — index verification mode; until never
         Ok("all") => true,
         Ok("sample") => digest(key.as_bytes()).is_multiple_of(100),
         _ => false,

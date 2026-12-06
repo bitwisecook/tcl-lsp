@@ -1125,8 +1125,11 @@ fn commands(
         let mut children = CommandChunks::default();
         let words = command.texts.iter().map(String::as_str).collect::<Vec<_>>();
         let name = match words.as_slice() {
+            // registry-axis-ok: irreducible — literal wrapper shapes for storage layout only; until never
             ["namespace" | "::namespace", "eval", name, _]
+            // registry-axis-ok: irreducible — literal wrapper shapes for storage layout only; until never
             | ["oo::class" | "::oo::class", "create", name, _]
+            // registry-axis-ok: irreducible — literal wrapper shapes for storage layout only; until never
             | ["oo::define" | "::oo::define", name, _] => Some(*name),
             _ => None,
         };

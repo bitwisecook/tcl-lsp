@@ -707,7 +707,7 @@ pub enum IndexCommand {
         #[arg(long)]
         server: Option<PathBuf>,
         /// Default dialect for libraries without a dialect declaration.
-        #[arg(long)]
+        #[arg(long, value_parser = DialectValues::environment())]
         dialect: Option<String>,
     },
     /// Show which language server produced each saved index.

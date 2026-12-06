@@ -1316,15 +1316,40 @@ async fn await_pack_loaded(
             r#"{{"jsonrpc":"2.0","id":{id},"method":"workspace/executeCommand","params":{{"command":"tcl-lsp.getEffectiveConfig","arguments":[""]}}}}"#
         );
         writer.write_all(frame(&req).as_bytes()).await.unwrap();
-        let Some(resp) = read_until_id(reader, &format!("\"id\":{id}")).await else {
-            return false;
-        };
-        let loaded = serde_json::from_str::<serde_json::Value>(&resp)
-            .ok()
-            .and_then(|v| v["result"]["spec_packs_loaded"].as_array().cloned())
-            .is_some_and(|packs| packs.iter().any(|p| p["name"] == name));
-        if loaded {
-            return true;
+        loop {
+            let Ok(body) = tokio::time::timeout_at(deadline, read_frame(reader)).await else {
+                return false;
+            };
+            let message: serde_json::Value = serde_json::from_str(&body).unwrap();
+            let Some(message_id) = message.get("id") else {
+                continue;
+            };
+            if let Some(method) = message["method"].as_str() {
+                let result = if method == "workspace/configuration" {
+                    serde_json::json!(vec![
+                        serde_json::Value::Null;
+                        message["params"]["items"].as_array().unwrap().len()
+                    ])
+                } else {
+                    serde_json::Value::Null
+                };
+                let reply =
+                    serde_json::json!({"jsonrpc": "2.0", "id": message_id, "result": result});
+                writer
+                    .write_all(frame(&reply.to_string()).as_bytes())
+                    .await
+                    .unwrap();
+                continue;
+            }
+            if *message_id == id {
+                if message["result"]["spec_packs_loaded"]
+                    .as_array()
+                    .is_some_and(|packs| packs.iter().any(|p| p["name"] == name))
+                {
+                    return true;
+                }
+                break;
+            }
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }

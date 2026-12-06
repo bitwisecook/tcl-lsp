@@ -206,6 +206,7 @@ fn inspect_database(path: &Path, action: &IndexCommand) -> anyhow::Result<()> {
                     );
                 }
             }
+            // registry-axis-ok: irreducible — names of CLI index tables; until never
             "files" | "facts" => {
                 for (key, value) in files {
                     let data = if *canonical || table == "facts" {
