@@ -177,6 +177,25 @@ struct FileRow {
     names: Vec<String>,
 }
 
+impl FileRow {
+    fn encode(&self) -> Result<Vec<u8>, CacheError> {
+        let mut row = postcard::to_allocvec(self)?;
+        let checksum = digest(&row).to_le_bytes();
+        row.extend_from_slice(&checksum);
+        Ok(row)
+    }
+
+    fn decode(bytes: &[u8]) -> Result<Self, CacheError> {
+        let (row, checksum) = bytes
+            .split_last_chunk::<16>()
+            .ok_or("truncated index file row")?;
+        if digest(row).to_le_bytes() != *checksum {
+            return Err("index file row checksum mismatch".into());
+        }
+        Ok(postcard::from_bytes(row)?)
+    }
+}
+
 /// An encoded file suitable for a background write transaction.
 pub struct Entry {
     row: FileRow,
@@ -256,6 +275,89 @@ pub struct IndexCache {
     epoch: std::sync::atomic::AtomicU64,
 }
 
+/// A cache reader that never creates, repairs, or writes a database.
+pub struct IndexReader(redb::ReadOnlyDatabase);
+
+impl IndexReader {
+    /// Open an existing cache, following the same recovery names as writers.
+    ///
+    /// # Errors
+    ///
+    /// A missing, foreign, or unavailable cache can be treated as a cold miss.
+    pub fn open(path: &Path) -> Result<Self, CacheError> {
+        let mut candidate = path.to_path_buf();
+        for _ in 0..8 {
+            if !regular_file(&candidate)? {
+                return Err(io::Error::from(io::ErrorKind::NotFound).into());
+            }
+            match builder().open_read_only(&candidate) {
+                Ok(db) => {
+                    let fingerprint = digest(registry()?).to_le_bytes();
+                    let read = db.begin_read()?;
+                    let meta = read.open_table(META)?;
+                    if meta
+                        .get("owner")?
+                        .is_none_or(|value| value.value() != OWNER)
+                        || meta
+                            .get("schema")?
+                            .is_none_or(|value| value.value() != fingerprint)
+                    {
+                        return Err("unrecognised index cache".into());
+                    }
+                    drop(meta);
+                    drop(read);
+                    return Ok(Self(db));
+                }
+                Err(error) if recoverable_open_error(&error) => {
+                    candidate = recovery_path(path, &candidate);
+                }
+                Err(error) => return Err(error.into()),
+            }
+        }
+        Err("all index recovery files are damaged".into())
+    }
+
+    /// The latest epoch on disk, used to fence jobs queued before a clear.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the header cannot be read.
+    pub fn epoch(&self) -> Result<u64, CacheError> {
+        let read = self.0.begin_read()?;
+        Ok(read_epoch(&read.open_table(META)?))
+    }
+
+    /// Restore a file after validating its source and inputs.
+    ///
+    /// # Errors
+    ///
+    /// Returns the reason the row could not be reused.
+    pub fn restore(
+        &self,
+        key: &str,
+        uri: &str,
+        source: &str,
+        source_hash: u128,
+        context: u128,
+        store: &dyn SourceStore,
+    ) -> Result<DiskIndexSeed, Miss> {
+        restore_row(&self.0, key, uri, source, source_hash, context, store)
+    }
+}
+
+/// Options for one bounded idle transaction.
+#[derive(Default)]
+pub struct IdleWrite<'a> {
+    /// Keys still in the latest completed workspace inventory.
+    pub inventory: Option<&'a std::collections::BTreeSet<String>>,
+    /// Explicit row keys retired by watched-file events.
+    pub removed: Option<&'a std::collections::BTreeSet<String>>,
+    /// Clear the previous facts before accepting a new rebuild generation.
+    pub replace: bool,
+    /// Fingerprint and human-readable description of analysis inputs.
+    pub context: Option<(u128, &'a str)>,
+}
+
 /// Why a disk entry was unavailable for reuse.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Miss {
@@ -292,7 +394,7 @@ impl IndexCache {
         )
     }
 
-    /// Open the per-library database for a versioned content manifest.
+    /// Path to the per-library database for a canonical installation.
     #[must_use]
     pub fn library_path(identity: u128) -> Option<PathBuf> {
         Some(
@@ -382,74 +484,12 @@ impl IndexCache {
                 Ok(db) => return Ok((db, recovery)),
                 Err(error) if recoverable_open_error(&*error) => {
                     recovery = Some(format!("{}: {error}", candidate.display()));
-                    let key = digest(
-                        format!("index recovery {}", candidate.to_string_lossy()).as_bytes(),
-                    );
-                    candidate = path.with_file_name(format!("{key:032x}.redb"));
+                    candidate = recovery_path(path, &candidate);
                 }
                 Err(error) => return Err(error),
             }
         }
         Err("all index recovery files are damaged".into())
-    }
-
-    /// Register a library family and find the newest previously saved
-    /// version. Reused rows still validate the full file/context key.
-    ///
-    /// # Errors
-    ///
-    /// A database I/O error can prevent predecessor reuse.
-    pub fn library_predecessor(
-        &self,
-        path: &Path,
-        family: &str,
-    ) -> Result<Option<Self>, CacheError> {
-        let read = self.db.begin_read()?;
-        let meta = read.open_table(META)?;
-        let registered = meta.get("family")?.is_some();
-        drop(meta);
-        drop(read);
-        if !registered {
-            let txn = self.db.try_begin_write()?;
-            txn.open_table(META)?.insert("family", family.as_bytes())?;
-            txn.commit()?;
-        }
-        let Some(directory) = path.parent() else {
-            return Ok(None);
-        };
-        let mut files: Vec<_> = fs::read_dir(directory)?
-            .flatten()
-            .filter(|entry| entry.file_type().is_ok_and(|ty| ty.is_file()))
-            .filter_map(|entry| {
-                let candidate = entry.path();
-                if candidate == path
-                    || !candidate
-                        .file_stem()
-                        .and_then(|name| name.to_str())
-                        .is_some_and(is_digest)
-                    || candidate.extension().is_none_or(|ext| ext != "redb")
-                {
-                    return None;
-                }
-                Some((entry.metadata().ok()?.modified().ok()?, candidate))
-            })
-            .collect();
-        files.sort_unstable_by(|left, right| right.cmp(left));
-        for (_, candidate) in files {
-            let Ok(db) = owned_database(&candidate) else {
-                continue;
-            };
-            let matches = {
-                let read = db.begin_read()?;
-                let meta = read.open_table(META)?;
-                meta.get("family")?
-                    .is_some_and(|value| value.value() == family.as_bytes())
-            };
-            if matches {
-                return Self::open(&candidate).map(Some);
-            }
-        }
-        Ok(None)
     }
 
     /// Read a file from one consistent database snapshot.
@@ -467,33 +507,40 @@ impl IndexCache {
         context: u128,
         store: &dyn SourceStore,
     ) -> Result<DiskIndexSeed, Miss> {
-        use redb::TableError::TableDoesNotExist;
-        let read = self.db.begin_read().map_err(|_| Miss::Corrupt)?;
-        let files = read.open_table(FILES).map_err(|err| {
-            if matches!(err, TableDoesNotExist(_)) {
-                Miss::Absent
-            } else {
-                Miss::Corrupt
-            }
-        })?;
-        let file = files
-            .get(key)
-            .map_err(|_| Miss::Corrupt)?
-            .ok_or(Miss::Absent)?;
-        let row: FileRow = postcard::from_bytes(file.value()).map_err(|_| Miss::Corrupt)?;
-        if row.content != source_hash {
-            return Err(Miss::ContentChanged);
+        restore_row(&self.db, key, uri, source, source_hash, context, store)
+    }
+
+    /// The epoch observed by this writer handle.
+    #[must_use]
+    pub fn epoch(&self) -> u64 {
+        self.epoch.load(std::sync::atomic::Ordering::Acquire)
+    }
+
+    /// The current epoch on disk, including clears by other processes.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the database header cannot be read.
+    pub fn latest_epoch(&self) -> Result<u64, CacheError> {
+        let read = self.db.begin_read()?;
+        Ok(read_epoch(&read.open_table(META)?))
+    }
+
+    /// Try a small idle transaction without sleeping behind another writer.
+    ///
+    /// # Errors
+    ///
+    /// A busy database can be retried on a later idle turn.
+    pub fn try_write_idle(
+        &self,
+        entries: &BTreeMap<String, std::sync::Arc<Entry>>,
+        options: IdleWrite<'_>,
+        allowed: impl Fn() -> bool,
+    ) -> Result<bool, CacheError> {
+        if !allowed() {
+            return Ok(false);
         }
-        if row.context != context {
-            return Err(Miss::ContextChanged);
-        }
-        if !row.probes.iter().all(|probe| probe.matches(store)) {
-            return Err(Miss::ProbeChanged);
-        }
-        let blobs = read.open_table(BLOBS).map_err(|_| Miss::Corrupt)?;
-        let facts = decode_seed(row.layout, &blobs).map_err(|_| Miss::Corrupt)?;
-        let len = u32::try_from(source.len()).map_err(|_| Miss::Corrupt)?;
-        facts.into_seed(uri, len).ok_or(Miss::Corrupt)
+        self.commit_transaction(self.db.try_begin_write()?, entries, options, allowed)
     }
 
     /// Commit a batch without overwriting a concurrent drop or schema reset.
@@ -505,7 +552,7 @@ impl IndexCache {
     /// Returns an I/O, storage, or encoding error if the batch cannot commit.
     pub fn write(
         &self,
-        entries: BTreeMap<String, Entry>,
+        entries: &BTreeMap<String, Entry>,
         inventory: Option<&std::collections::BTreeSet<String>>,
     ) -> Result<(), CacheError> {
         self.write_scan(entries, inventory, false, None, || true)
@@ -520,49 +567,40 @@ impl IndexCache {
     /// Returns a storage or encoding error if the scan cannot commit.
     pub fn write_scan(
         &self,
-        entries: BTreeMap<String, Entry>,
+        entries: &BTreeMap<String, Entry>,
         inventory: Option<&std::collections::BTreeSet<String>>,
         replace: bool,
         context: Option<(u128, &str)>,
         allowed: impl Fn() -> bool,
     ) -> Result<bool, CacheError> {
-        self.commit(
+        let Some(txn) = ready_writer(&self.db, &allowed)? else {
+            return Ok(false);
+        };
+        self.commit_transaction(
+            txn,
             entries,
-            inventory,
-            &std::collections::BTreeSet::new(),
-            replace,
-            context,
+            IdleWrite {
+                inventory,
+                replace,
+                context,
+                removed: None,
+            },
             allowed,
         )
     }
 
-    /// Apply disk changes while the owning server still permits writes.
-    ///
-    /// # Errors
-    ///
-    /// Returns a storage error if the transaction cannot commit.
-    pub fn write_delta(
+    fn commit_transaction<E: std::borrow::Borrow<Entry>>(
         &self,
-        entries: BTreeMap<String, Entry>,
-        removed: &std::collections::BTreeSet<String>,
+        txn: redb::WriteTransaction,
+        entries: &BTreeMap<String, E>,
+        IdleWrite {
+            inventory,
+            removed,
+            replace,
+            context,
+        }: IdleWrite<'_>,
         allowed: impl Fn() -> bool,
     ) -> Result<bool, CacheError> {
-        self.commit(entries, None, removed, false, None, allowed)
-    }
-
-    fn commit(
-        &self,
-        entries: BTreeMap<String, Entry>,
-        inventory: Option<&std::collections::BTreeSet<String>>,
-        removed: &std::collections::BTreeSet<String>,
-        replace: bool,
-        context: Option<(u128, &str)>,
-        allowed: impl Fn() -> bool,
-    ) -> Result<bool, CacheError> {
-        let txn = ready_writer(&self.db, &allowed)?;
-        let Some(txn) = txn else {
-            return Ok(false);
-        };
         let epoch = {
             let mut meta = txn.open_table(META)?;
             let fingerprint = digest(registry()?).to_le_bytes();
@@ -588,22 +626,23 @@ impl IndexCache {
             let mut names = txn.open_multimap_table(NAMES)?;
             let mut remove_names = |key: &str, payload: &[u8]| -> Result<(), CacheError> {
                 // A corrupt row must not prevent replacement with valid facts.
-                if let Ok(row) = postcard::from_bytes::<FileRow>(payload) {
+                if let Ok(row) = FileRow::decode(payload) {
                     for name in row.names {
                         names.remove(name.as_str(), key)?;
                     }
                 }
                 Ok(())
             };
-            if !replace && (inventory.is_some() || !removed.is_empty()) {
+            if !replace && (inventory.is_some() || removed.is_some_and(|set| !set.is_empty())) {
                 for item in files.extract_if(.., |key, _| {
-                    inventory.is_some_and(|inventory| {
-                        !inventory.contains(key) && !key.starts_with("view:")
-                    }) || removed.contains(key)
-                        || key
-                            .strip_prefix("view:")
-                            .and_then(|view| view.split_once('\0'))
-                            .is_some_and(|(uri, _)| removed.contains(uri))
+                    inventory.is_some_and(|inventory| !inventory.contains(key))
+                        || removed.is_some_and(|set| {
+                            set.contains(key)
+                                || key
+                                    .strip_prefix("view:")
+                                    .and_then(|view| view.split_once('\0'))
+                                    .is_some_and(|(uri, _)| set.contains(uri))
+                        })
                 })? {
                     let (key, value) = item?;
                     remove_names(key.value(), value.value())?;
@@ -615,18 +654,19 @@ impl IndexCache {
                 }
             }
             for (key, entry) in entries {
+                let entry = entry.borrow();
                 for name in &entry.row.names {
                     names.insert(name.as_str(), key.as_str())?;
                 }
-                for (hash, compressed) in entry.compressed {
+                for (hash, compressed) in &entry.compressed {
                     if blobs
-                        .get(hash)?
+                        .get(*hash)?
                         .is_none_or(|old| old.value() != compressed.as_slice())
                     {
-                        blobs.insert(hash, compressed.as_slice())?;
+                        blobs.insert(*hash, compressed.as_slice())?;
                     }
                 }
-                let row = postcard::to_allocvec(&entry.row)?;
+                let row = entry.row.encode()?;
                 files.insert(key.as_str(), row.as_slice())?;
             }
             epoch
@@ -639,6 +679,49 @@ impl IndexCache {
             .fetch_max(epoch, std::sync::atomic::Ordering::Release);
         Ok(true)
     }
+}
+
+fn recovery_path(original: &Path, damaged: &Path) -> PathBuf {
+    let key = digest(format!("index recovery {}", damaged.to_string_lossy()).as_bytes());
+    original.with_file_name(format!("{key:032x}.redb"))
+}
+
+fn restore_row(
+    db: &impl redb::ReadableDatabase,
+    key: &str,
+    uri: &str,
+    source: &str,
+    source_hash: u128,
+    context: u128,
+    store: &dyn SourceStore,
+) -> Result<DiskIndexSeed, Miss> {
+    use redb::TableError::TableDoesNotExist;
+    let read = db.begin_read().map_err(|_| Miss::Corrupt)?;
+    let files = read.open_table(FILES).map_err(|err| {
+        if matches!(err, TableDoesNotExist(_)) {
+            Miss::Absent
+        } else {
+            Miss::Corrupt
+        }
+    })?;
+    let file = files
+        .get(key)
+        .map_err(|_| Miss::Corrupt)?
+        .ok_or(Miss::Absent)?;
+    let row = FileRow::decode(file.value()).map_err(|_| Miss::Corrupt)?;
+    if row.content != source_hash {
+        return Err(Miss::ContentChanged);
+    }
+    if row.context != context {
+        return Err(Miss::ContextChanged);
+    }
+    if !row.probes.iter().all(|probe| probe.matches(store)) {
+        return Err(Miss::ProbeChanged);
+    }
+    let blobs = read.open_table(BLOBS).map_err(|_| Miss::Corrupt)?;
+    let facts = decode_seed(row.layout, &blobs).map_err(|_| Miss::Corrupt)?;
+    let len = u32::try_from(source.len()).map_err(|_| Miss::Corrupt)?;
+    facts.into_seed(uri, len).ok_or(Miss::Corrupt)
 }
 
 fn ready_writer(
@@ -738,26 +821,38 @@ pub fn databases() -> io::Result<Vec<PathBuf>> {
     Ok(databases)
 }
 
+fn validate_owner(db: &impl redb::ReadableDatabase) -> Result<(), CacheError> {
+    let txn = db.begin_read()?;
+    let meta = txn.open_table(META)?;
+    if meta
+        .get("owner")?
+        .is_none_or(|value| value.value() != OWNER)
+    {
+        return Err("foreign index database".into());
+    }
+    Ok(())
+}
+
+fn owned_reader(path: &Path) -> Result<redb::ReadOnlyDatabase, CacheError> {
+    if !regular_file(path)? {
+        return Err("index database no longer exists".into());
+    }
+    let db = builder().open_read_only(path)?;
+    validate_owner(&db)?;
+    Ok(db)
+}
+
 fn owned_database(path: &Path) -> Result<Database, CacheError> {
     if !regular_file(path)? {
         return Err("index database no longer exists".into());
     }
     let db = builder().open(path)?;
-    {
-        let txn = db.begin_read()?;
-        let meta = txn.open_table(META)?;
-        if meta
-            .get("owner")?
-            .is_none_or(|value| value.value() != OWNER)
-        {
-            return Err("foreign index database".into());
-        }
-    }
+    validate_owner(&db)?;
     Ok(db)
 }
 
 fn drop_rows(db: &Database) -> Result<u64, CacheError> {
-    let txn = db.begin_write()?;
+    let txn = ready_writer(db, &|| true)?.ok_or("index clear cancelled")?;
     let epoch = {
         let mut meta = txn.open_table(META)?;
         let epoch = bump_epoch(&mut meta)?;
@@ -868,7 +963,7 @@ fn decode_seed(
 ///
 /// Returns an error for a foreign database or unreadable rows.
 pub fn inspect(path: &Path, with_facts: bool) -> Result<serde_json::Value, CacheError> {
-    let db = owned_database(path)?;
+    let db = owned_reader(path)?;
     let read = db.begin_read()?;
     let meta = read.open_table(META)?;
     let stored_schema = read.open_table(SCHEMA)?;
@@ -893,7 +988,7 @@ pub fn inspect(path: &Path, with_facts: bool) -> Result<serde_json::Value, Cache
         let blobs = read.open_table(BLOBS)?;
         for pair in files.iter()? {
             let (key, value) = pair?;
-            let file: FileRow = postcard::from_bytes(value.value())?;
+            let file = FileRow::decode(value.value())?;
             let facts = if with_facts {
                 Some(decode_seed(file.layout, &blobs)?)
             } else {
@@ -927,7 +1022,7 @@ pub fn inspect(path: &Path, with_facts: bool) -> Result<serde_json::Value, Cache
 /// Returns an error for an unreadable database or corrupt entry.
 pub fn show(path: &Path, name: &str) -> Result<Vec<serde_json::Value>, CacheError> {
     use redb::ReadableMultimapTable as _;
-    let db = owned_database(path)?;
+    let db = owned_reader(path)?;
     let read = db.begin_read()?;
     let names = match read.open_multimap_table(NAMES) {
         Ok(names) => names,
@@ -940,7 +1035,7 @@ pub fn show(path: &Path, name: &str) -> Result<Vec<serde_json::Value>, CacheErro
     for key in names.get(name)? {
         let key = key?;
         if let Some(value) = files.get(key.value())? {
-            let row: FileRow = postcard::from_bytes(value.value())?;
+            let row = FileRow::decode(value.value())?;
             let data = serde_json::to_value(decode_seed(row.layout, &blobs)?)?;
             if let Some(records) = data["records"].as_object() {
                 for item in ["procs", "classes", "variables", "defined_symbols"]
@@ -966,22 +1061,164 @@ pub fn show(path: &Path, name: &str) -> Result<Vec<serde_json::Value>, CacheErro
 pub fn compact_database(path: &Path) -> Result<(), CacheError> {
     let mut db = owned_database(path)?;
     let txn = db.begin_write()?;
-    {
-        let files = txn.open_table(FILES)?;
-        let mut blobs = txn.open_table(BLOBS)?;
-        let mut live = std::collections::BTreeSet::new();
-        for item in files.iter()? {
-            let (_, value) = item?;
-            let row: FileRow = postcard::from_bytes(value.value())?;
-            live.extend(row.layout.chunks.into_iter().filter_map(|chunk| chunk.blob));
-        }
-        blobs.retain(|key, _| live.contains(&key))?;
-    }
+    sweep_blobs(&txn, &|| true)?;
     txn.commit()?;
     // redb may refuse compaction while another process has the cache open.
     // The completed sweep is still useful and later writers reuse the pages.
     let _ = db.compact(redb::CompactionMode::Balanced);
     Ok(())
+}
+
+fn sweep_blobs(
+    txn: &redb::WriteTransaction,
+    allowed: &impl Fn() -> bool,
+) -> Result<(), CacheError> {
+    let files = txn.open_table(FILES)?;
+    let mut blobs = txn.open_table(BLOBS)?;
+    let mut live = std::collections::BTreeSet::new();
+    for item in files.iter()? {
+        if !allowed() {
+            return Err("index maintenance yielded".into());
+        }
+        let (_, value) = item?;
+        let row = FileRow::decode(value.value())?;
+        live.extend(row.layout.chunks.into_iter().filter_map(|chunk| chunk.blob));
+    }
+    blobs.retain(|key, _| !allowed() || live.contains(&key))?;
+    Ok(())
+}
+
+/// Keep the current build and two recent builds, and bound inactive library
+/// caches. Exclusively held, unverified, or concurrently edited databases
+/// are skipped. The calling server can yield between candidates.
+pub fn maintain_while_idle(current: &Path, allowed: impl Fn() -> bool) {
+    use std::collections::BTreeSet;
+    use std::time::SystemTime;
+
+    const MAX_LIBRARY_BYTES: u64 = 256 * 1024 * 1024;
+    const MAX_LIBRARIES: usize = 32;
+    const MAX_BUILDS: usize = 3;
+
+    let Ok(paths) = databases() else { return };
+    let build_for = |path: &Path| path.parent().and_then(Path::parent).map(Path::to_path_buf);
+    let Some(current_build) = build_for(current) else {
+        return;
+    };
+    let mut builds = BTreeMap::<PathBuf, SystemTime>::new();
+    let mut rows = Vec::new();
+    for path in paths {
+        if !allowed() {
+            return;
+        }
+        let Some(build) = build_for(&path) else {
+            continue;
+        };
+        let Ok(metadata) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        let used = metadata
+            .modified()
+            .unwrap_or(SystemTime::UNIX_EPOCH)
+            .max(metadata.accessed().unwrap_or(SystemTime::UNIX_EPOCH));
+        builds
+            .entry(build.clone())
+            .and_modify(|time| *time = (*time).max(used))
+            .or_insert(used);
+        rows.push((used, metadata.len(), path, build));
+    }
+    let mut builds: Vec<_> = builds.into_iter().collect();
+    builds.sort_unstable_by_key(|(_, used)| std::cmp::Reverse(*used));
+    let retained: BTreeSet<_> = std::iter::once(current_build.clone())
+        .chain(
+            builds
+                .into_iter()
+                .map(|(build, _)| build)
+                .filter(|build| *build != current_build)
+                .take(MAX_BUILDS - 1),
+        )
+        .collect();
+    rows.sort_unstable_by_key(|(used, _, _, _)| std::cmp::Reverse(*used));
+    let mut library_bytes = 0_u64;
+    let mut libraries = 0;
+    for (_, bytes, path, build) in rows {
+        if !allowed() {
+            return;
+        }
+        let in_library = path
+            .parent()
+            .and_then(Path::file_name)
+            .is_some_and(|name| name == "lib");
+        let over_limit = in_library
+            && (libraries >= MAX_LIBRARIES
+                || library_bytes.saturating_add(bytes) > MAX_LIBRARY_BYTES);
+        if path != current
+            && (!retained.contains(&build) || over_limit)
+            && evict_owned_if_closed(&path).is_ok()
+        {
+            if let Some(parent) = path.parent() {
+                let _ = fs::remove_dir(parent);
+            }
+            let _ = fs::remove_dir(&build);
+            continue;
+        }
+        if in_library {
+            libraries += 1;
+            library_bytes = library_bytes.saturating_add(bytes);
+        }
+    }
+}
+
+fn evict_owned_if_closed(path: &Path) -> Result<(), CacheError> {
+    // A readable owner marker is required before requesting exclusivity,
+    // since an exclusive open can otherwise attempt repair.
+    drop(owned_reader(path)?);
+    let metadata = fs::symlink_metadata(path)?;
+    let db = redb::Builder::new().open(path)?;
+    validate_owner(&db)?;
+    let current = fs::symlink_metadata(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        if (metadata.dev(), metadata.ino()) != (current.dev(), current.ino()) {
+            return Err("cache was replaced during maintenance".into());
+        }
+    }
+    if !current.is_file() || metadata.modified()? != current.modified()? {
+        return Err("cache changed during maintenance".into());
+    }
+    let result = fs::remove_file(path);
+    drop(db);
+    Ok(result?)
+}
+
+/// Sweep orphaned payloads when an idle writer has a sufficiently large
+/// database. Future writes can reuse the freed pages.
+pub fn sweep_while_idle(path: &Path, allowed: impl Fn() -> bool) {
+    const SWEEP_AFTER_BYTES: u64 = 16 * 1024 * 1024;
+    let Ok(file) = fs::metadata(path) else { return };
+    if !allowed() || file.len() < SWEEP_AFTER_BYTES {
+        return;
+    }
+    let Ok(mut db) = owned_database(path) else {
+        return;
+    };
+    let Ok(txn) = db.try_begin_write() else {
+        return;
+    };
+    if sweep_blobs(&txn, &allowed).is_err() || !allowed() {
+        return;
+    }
+    let compact = txn.stats().is_ok_and(|stats| {
+        let written = stats
+            .stored_bytes()
+            .saturating_add(stats.metadata_bytes())
+            .saturating_add(stats.fragmented_bytes());
+        file.len().saturating_sub(written) > SWEEP_AFTER_BYTES && written < file.len() / 2
+    });
+    if txn.commit().is_ok() && compact && allowed() {
+        // redb refuses compaction when another process has the database open.
+        let _ = db.compact(redb::CompactionMode::Balanced);
+    }
 }
 
 /// Summarise saved indexes without restoring or changing their rows.
@@ -996,7 +1233,7 @@ pub fn status() -> serde_json::Value {
         }
     };
     let details = |path: &Path| -> Result<serde_json::Value, CacheError> {
-        let db = owned_database(path)?;
+        let db = owned_reader(path)?;
         let read = db.begin_read()?;
         let meta = read.open_table(META)?;
         let files = match read.open_table(FILES) {
@@ -1071,7 +1308,7 @@ mod tests {
         let content = digest(text.as_bytes());
         let entry = || Entry::encode(&seed, text, content, 0, Vec::new()).unwrap();
         let write = || {
-            db.write(BTreeMap::from([(uri.to_owned(), entry())]), None)
+            db.write(&BTreeMap::from([(uri.to_owned(), entry())]), None)
                 .unwrap();
         };
         write();
@@ -1107,7 +1344,7 @@ mod tests {
         ));
         drop(db);
         let db = IndexCache::open(&path).unwrap();
-        db.write(BTreeMap::from([(uri.to_owned(), entry())]), None)
+        db.write(&BTreeMap::from([(uri.to_owned(), entry())]), None)
             .unwrap();
         assert!(db.restore(uri, uri, text, content, 0, &NativeStore).is_ok());
     }
@@ -1165,11 +1402,11 @@ mod tests {
         };
         let old = "proc old {} {}";
         let new = "proc new {} {}";
-        previous.write(entry(old), None).unwrap();
+        previous.write(&entry(old), None).unwrap();
         let checks = std::cell::Cell::new(0);
         assert!(
             !replacement
-                .write_scan(entry(new), None, true, None, || {
+                .write_scan(&entry(new), None, true, None, || {
                     let current = checks.get();
                     checks.set(current + 1);
                     current < 2
@@ -1183,12 +1420,12 @@ mod tests {
         );
         assert!(
             replacement
-                .write_scan(entry(new), None, true, None, || true)
+                .write_scan(&entry(new), None, true, None, || true)
                 .unwrap()
         );
         assert!(
             !previous
-                .write_scan(entry(old), None, false, None, || true)
+                .write_scan(&entry(old), None, false, None, || true)
                 .unwrap()
         );
         assert!(

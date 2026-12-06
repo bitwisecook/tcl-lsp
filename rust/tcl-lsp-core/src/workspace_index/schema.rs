@@ -692,7 +692,7 @@ row!(DocumentFacts for DocumentRecords {
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
     defined_symbols: Vec<WorkspaceDefinedSymbol>,
-} revision = 0, contributes_auto_path = false,);
+} contributes_auto_path = false,);
 
 /// The standalone records and resolver inputs from one disk-only analysis.
 /// The URI and revision come from the publisher; neither is part of the blob.
@@ -705,7 +705,7 @@ pub(super) struct SeedFacts {
 impl SeedFacts {
     pub(super) fn from_seed(seed: DiskIndexSeed) -> Self {
         Self {
-            records: seed.records.store(),
+            records: std::sync::Arc::unwrap_or_clone(seed.records).store(),
             auto_path: seed.auto_path.store(),
         }
     }
@@ -715,7 +715,10 @@ impl SeedFacts {
         let auto_path: Vec<_> = Vec::restore(self.auto_path, &source)?;
         let mut records = DocumentRecords::restore(self.records, &source)?;
         records.contributes_auto_path = !auto_path.is_empty();
-        Some(DiskIndexSeed { records, auto_path })
+        Some(DiskIndexSeed {
+            records: std::sync::Arc::new(records),
+            auto_path,
+        })
     }
 }
 
@@ -734,8 +737,6 @@ pub(super) struct SeedLayout {
 pub(super) struct ChunkLocation {
     pub(super) start: u32,
     pub(super) end: u32,
-    pub(super) source_hash: [u8; 16],
-    pub(super) owner: Option<String>,
     pub(super) blob: Option<u128>,
 }
 
@@ -777,8 +778,8 @@ macro_rules! fact_tables {
                 let len = u32::try_from(source.len()).ok()?;
                 let dialect = self.records.dialect;
                 let grammar = tcl_registry::model::ingress::resolve_environment(&dialect).grammar();
-                let mut locations = vec![location(source, Span::new(0, len), None)];
-                let tree = commands(source, 0, grammar, None, 0, &mut locations);
+                let mut locations = vec![location(Span::new(0, len))];
+                let tree = commands(source, 0, grammar, 0, &mut locations);
                 let mut chunks: Vec<_> = (0..locations.len()).map(|_| ChunkFacts::default()).collect();
                 let mut placement = Vec::new();
                 let mut place = |mut fact: Fact| -> Option<()> {
@@ -864,13 +865,10 @@ fact_tables! {
     DefinedSymbol: defined_symbols => StoredDefinedSymbol,
 }
 
-fn location(source: &str, span: Span, owner: Option<String>) -> ChunkLocation {
-    let bytes = source.as_bytes().get(span.as_range()).unwrap_or_default();
+fn location(span: Span) -> ChunkLocation {
     ChunkLocation {
         start: span.start(),
         end: span.end(),
-        source_hash: super::persistence::digest(bytes).to_le_bytes(),
-        owner,
         blob: None,
     }
 }
@@ -897,7 +895,6 @@ fn commands(
     source: &str,
     base: u32,
     grammar: tcl_dialect::LexerGrammar,
-    owner: Option<&str>,
     depth: usize,
     locations: &mut Vec<ChunkLocation>,
 ) -> CommandChunks {
@@ -914,12 +911,11 @@ fn commands(
     for command in segment_commands_with_offset_and_config(source, 0, config) {
         let span = command.execution_span(source);
         let index = locations.len();
-        let mut row = location(source, span, owner.map(str::to_owned));
+        let mut row = location(span);
         row.start += base;
         row.end += base;
         locations.push(row);
-        // Only these literal wrappers introduce a useful lexical owner for
-        // reusable chunks. This grouping does not drive Tcl interpretation.
+        // Literal wrappers group nested commands into reusable chunks.
         let mut children = CommandChunks::default();
         let words = command.texts.iter().map(String::as_str).collect::<Vec<_>>();
         let name = match words.as_slice() {
@@ -930,21 +926,15 @@ fn commands(
         };
         if depth < 32
             && !command.is_partial
-            && let Some(name) = name.filter(|name| !name.contains(['$', '[']))
+            && name.is_some_and(|name| !name.contains(['$', '[']))
             && command.single_token_word.last() == Some(&true)
             && let Some(token) = command.argv.last().filter(|tok| tok.kind == TokenType::Str)
         {
-            let child_owner = if name.starts_with("::") {
-                name.to_owned()
-            } else {
-                format!("{}::{name}", owner.unwrap_or_default())
-            };
             let start = base + token.span.start() + u32::from(token.content_offset);
             children = commands(
                 source_map.token_text(*token),
                 start,
                 grammar,
-                Some(&child_owner),
                 depth + 1,
                 locations,
             );

@@ -834,7 +834,7 @@ fn collapse_colons(cmd: &str) -> (String, usize) {
 /// first discovered — and *ties are broken by discovery order*, so listing a
 /// workspace-local copy first still shadows an equally-versioned installed
 /// one.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct PackageResolver {
     packages: HashMap<String, Vec<PackageInfo>>,
     auto_index: HashMap<String, Vec<PathBuf>>,
@@ -896,17 +896,6 @@ impl PackageResolver {
         self.revision
     }
 
-    /// Stable description of the discovered providers and autoload targets.
-    /// Candidate order within one name is significant for tied versions.
-    #[must_use]
-    pub fn persistence_signature(&self) -> String {
-        use std::collections::BTreeMap;
-        let packages: BTreeMap<_, _> = self.packages.iter().collect();
-        let autoload: BTreeMap<_, _> = self.auto_index.iter().collect();
-        let indexes: BTreeMap<_, _> = self.tcl_index_of.iter().collect();
-        format!("{packages:?} {autoload:?} {indexes:?}")
-    }
-
     /// Note a mutation: take a fresh, process-unique revision.
     fn invalidate(&mut self) {
         self.revision = next_resolver_revision();
@@ -934,6 +923,12 @@ impl PackageResolver {
                 .or_default()
                 .push(entry.source_file);
         }
+    }
+
+    /// Whether this directory has already contributed package metadata.
+    #[must_use]
+    pub fn scanned_path(&self, path: &Path) -> bool {
+        self.scanned_dirs.contains(path)
     }
 
     /// Scan one directory and its **immediate subdirectories** for

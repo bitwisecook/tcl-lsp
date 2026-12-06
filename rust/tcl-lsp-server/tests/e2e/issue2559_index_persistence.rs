@@ -229,6 +229,7 @@ fn package_versions_are_resolved_before_loading_a_shared_library_index() {
                 uri(&packages.join("example1.0/library.tcl"))
             );
         }
+        lsp.request("shutdown", serde_json::Value::Null);
     }
 }
 
@@ -306,6 +307,20 @@ fn editor_can_rebuild_and_drop_saved_indexes() {
         let status = lsp.execute_command("tcl-lsp.indexStatus", json!([]));
         assert_eq!(status["databases"][0]["files"], 0);
         assert_eq!(lsp.definition(&uri(&entry), 1, 8)[0]["uri"], uri(&source));
+        let added = root.join("after-clear.tcl");
+        fs::write(&added, "proc added_after_clear {} {}\n").unwrap();
+        watched_change(&mut lsp, &added, 1);
+        let deadline = std::time::Instant::now() + scaled_timeout(Duration::from_secs(10));
+        while lsp.workspace_symbols("added_after_clear").is_null() {
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        lsp.request("shutdown", serde_json::Value::Null);
+        let file = std::path::Path::new(status["databases"][0]["database"].as_str().unwrap());
+        let saved = tcl_lsp_core::workspace_index::persistence::inspect(file, false).unwrap();
+        assert_eq!(saved["files"].as_object().unwrap().len(), 1);
+        assert!(saved["files"].get(uri(&added)).is_some());
+        fs::remove_file(added).unwrap();
     }
 
     // Clearing saved data also works in sessions that disable persistence.
@@ -383,7 +398,7 @@ fn a_scoped_editor_setting_can_veto_workspace_persistence() {
 }
 
 #[test]
-fn orderly_shutdown_flushes_saved_files_and_ignores_unsaved_buffer_text() {
+fn shutdown_flushes_computed_rows_and_rechecks_unprocessed_saves_on_restart() {
     let fixture = Fixture::new();
     let root = fixture.0.join("project");
     let saved = root.join("saved.tcl");
@@ -392,6 +407,7 @@ fn orderly_shutdown_flushes_saved_files_and_ignores_unsaved_buffer_text() {
     fs::write(&unsaved, "proc on_disk {} {}\n").unwrap();
     {
         let mut lsp = fixture.start(true);
+        expect_scan(&lsp, 0, 2);
         assert_eq!(
             lsp.initialize_result()["capabilities"]["textDocumentSync"]["save"],
             true
@@ -406,7 +422,7 @@ fn orderly_shutdown_flushes_saved_files_and_ignores_unsaved_buffer_text() {
         lsp.request("shutdown", serde_json::Value::Null);
     }
     let mut restart = fixture.start(true);
-    expect_scan(&restart, 2, 0);
+    expect_scan(&restart, 1, 1);
     assert!(restart.workspace_symbols("revision").is_array());
     assert!(restart.workspace_symbols("on_disk").is_array());
     assert!(restart.workspace_symbols("draft").is_null());
@@ -419,6 +435,7 @@ fn a_damaged_database_rebuilds_and_is_warm_on_the_next_restart() {
     fs::write(root.join("provider.tcl"), "proc stable_proc {} {}\n").unwrap();
     let damaged = {
         let mut lsp = fixture.start(true);
+        expect_scan(&lsp, 0, 1);
         let status = lsp.execute_command("tcl-lsp.indexStatus", json!([]));
         status["databases"][0]["database"]
             .as_str()
@@ -716,6 +733,29 @@ fn an_unwatched_library_edit_revalidates_navigation_offsets_and_deleted_symbols(
         lsp.definition(&uri(&main), 1, 3)[0]["range"]["start"]["line"],
         0
     );
+    let cache_dir = fixture.0.join("cache");
+    let library_databases = || -> Vec<PathBuf> {
+        fs::read_dir(&cache_dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|build| fs::read_dir(build.path().join("lib")).ok())
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path())
+            .collect()
+    };
+    let deadline = std::time::Instant::now() + scaled_timeout(Duration::from_secs(10));
+    let initial_database = loop {
+        if let Some(path) = library_databases().pop()
+            && let Ok(saved) = tcl_lsp_core::workspace_index::persistence::inspect(&path, false)
+            && saved["files"].get("lib.tcl").is_some()
+        {
+            break path;
+        }
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(20));
+    };
     fs::write(
         &implementation,
         "# Added\n# two lines\nproc libhello {} {}\n",
@@ -733,6 +773,8 @@ fn an_unwatched_library_edit_revalidates_navigation_offsets_and_deleted_symbols(
     fs::remove_file(&implementation).unwrap();
     assert!(lsp.definition(&uri(&main), 1, 3).is_null());
     assert!(lsp.workspace_symbols("libhello").is_null());
+    lsp.request("shutdown", serde_json::Value::Null);
+    assert_eq!(library_databases(), vec![initial_database]);
 }
 
 #[cfg(unix)]
@@ -803,6 +845,96 @@ mod interrupted {
                 "command": "tcl-lsp.rebuildWorkspaceIndex"
             }),
         )
+    }
+
+    #[test]
+    fn indexed_hover_and_definition_do_not_wait_for_a_rebuild() {
+        let fixture = Fixture::new();
+        let root = fixture.0.join("project");
+        fs::create_dir(root.join("slow")).unwrap();
+        fs::write(root.join("slow/provider.tcl"), "proc unrelated {} {}\n").unwrap();
+        let provider = root.join("provider.tcl");
+        fs::write(&provider, "proc indexed_greet {name} {}\n").unwrap();
+        let main = root.join("main.tcl");
+        let text = "source provider.tcl\nindexed_greet someone\n";
+        fs::write(&main, text).unwrap();
+        let mut lsp = fixture.start(false);
+        lsp.open_ready(&uri(&main), text);
+        assert!(!lsp.hover(&uri(&main), 1, 3).is_null());
+        assert_eq!(lsp.definition(&uri(&main), 1, 3)[0]["uri"], uri(&provider));
+
+        let pause = PausedRead::new(root.join("slow/tcl8.6.tcl.stubs"));
+        let rebuild = rebuild(&mut lsp);
+        pause.wait();
+        for method in ["textDocument/hover", "textDocument/definition"] {
+            let id = lsp.send_request_no_wait(
+                method,
+                json!({
+                    "textDocument": {"uri": uri(&main)}, "position": {"line": 1, "character": 3},
+                }),
+            );
+            let reply = lsp.await_response(id, method, Duration::from_secs(10));
+            assert!(!reply["result"].is_null(), "{reply:?}");
+        }
+        drop(pause);
+        lsp.await_response(rebuild, "rebuild", Duration::from_secs(15));
+    }
+
+    #[test]
+    fn watched_index_facts_wait_for_an_active_request_to_finish() {
+        let fixture = Fixture::new();
+        let root = fixture.0.join("project");
+        let external = fixture.0.join("external");
+        fs::create_dir(&external).unwrap();
+        package_mapping(&external.join("pkgIndex.tcl"), "1.0", "provider.tcl");
+        fs::write(external.join("provider.tcl"), "proc lazy_provider {} {}\n").unwrap();
+        fs::write(
+            root.join("boot.tcl"),
+            format!("lappend auto_path {{{}}}\n", external.display()),
+        )
+        .unwrap();
+        let main = root.join("main.tcl");
+        let text = "package require Example\nlazy_provider\n";
+        fs::write(&main, text).unwrap();
+        let mut lsp = fixture.start(true);
+        expect_scan(&lsp, 0, 2);
+        lsp.open_ready(&uri(&main), text);
+
+        let pause = PausedRead::new(external.join("tcl8.6.tcl.stubs"));
+        let request = lsp.send_request_no_wait(
+            "textDocument/definition",
+            json!({
+                "textDocument": {"uri": uri(&main)}, "position": {"line": 1, "character": 3},
+            }),
+        );
+        pause.wait();
+        let added = root.join("added.tcl");
+        fs::write(&added, "proc visible_before_save {} {}\n").unwrap();
+        watched_change(&mut lsp, &added, 1);
+        let deadline = Instant::now() + scaled_timeout(Duration::from_secs(10));
+        while lsp.workspace_symbols("visible_before_save").is_null() {
+            assert!(Instant::now() < deadline);
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        std::thread::sleep(Duration::from_millis(1200));
+        let status = lsp.execute_command("tcl-lsp.indexStatus", json!([]));
+        assert_eq!(status["databases"][0]["files"], 2, "{status:?}");
+        drop(pause);
+        let response = lsp.await_response(request, "definition", Duration::from_secs(10));
+        assert_eq!(
+            response["result"][0]["uri"],
+            uri(&external.join("provider.tcl"))
+        );
+        std::thread::sleep(Duration::from_millis(1600));
+        let status = lsp.execute_command("tcl-lsp.indexStatus", json!([]));
+        assert!(
+            status["databases"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|db| db["files"] == 3),
+            "{status:?}"
+        );
     }
 
     #[test]

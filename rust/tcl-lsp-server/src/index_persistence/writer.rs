@@ -1,0 +1,681 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The index write lane. Analysis and navigation only submit work here.
+
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use tcl_lsp_core::workspace_index::{
+    DiskIndexSeed,
+    persistence::{self, Entry, IdleWrite, IndexCache, Probe},
+};
+use tower_lsp_server::Client;
+
+const QUIET: Duration = Duration::from_secs(1);
+const MAX_DELAY: Duration = Duration::from_secs(20);
+const RETRY_POLL: Duration = Duration::from_millis(100);
+const BATCH_SIZE: usize = 64;
+const BUSY_BATCH_SIZE: usize = 4;
+const MAX_PENDING_ROWS: usize = 16_384;
+const UNKNOWN_EPOCH: u64 = u64::MAX;
+const SHUTDOWN_FILE_LIMIT: usize = 8;
+const SHUTDOWN_BUDGET: Duration = Duration::from_millis(750);
+const MAINTENANCE_INTERVAL: Duration = Duration::from_secs(300);
+
+/// Activity seen by the native transport and by internal workspace scans.
+#[derive(Debug)]
+pub struct IndexActivity {
+    active: AtomicUsize,
+    last: AtomicU64,
+    origin: Instant,
+}
+
+impl Default for IndexActivity {
+    fn default() -> Self {
+        Self {
+            active: 0.into(),
+            last: 0.into(),
+            origin: Instant::now(),
+        }
+    }
+}
+
+impl IndexActivity {
+    /// Hold off background index writes while this operation is in flight.
+    #[must_use]
+    pub fn enter(self: &Arc<Self>) -> ActivityGuard {
+        self.active.fetch_add(1, Ordering::AcqRel);
+        self.touch();
+        ActivityGuard(Arc::clone(self))
+    }
+
+    fn elapsed_ms(&self) -> u64 {
+        u64::try_from(self.origin.elapsed().as_millis()).unwrap_or(u64::MAX)
+    }
+
+    fn touch(&self) {
+        self.last.fetch_max(self.elapsed_ms(), Ordering::Release);
+    }
+
+    fn can_work(&self) -> bool {
+        self.active.load(Ordering::Acquire) == 0
+    }
+
+    fn quiet(&self) -> bool {
+        self.can_work()
+            && Duration::from_millis(
+                self.elapsed_ms()
+                    .saturating_sub(self.last.load(Ordering::Acquire)),
+            ) >= QUIET
+    }
+}
+
+/// Keeps one foreground operation counted through cancellation or completion.
+pub struct ActivityGuard(Arc<IndexActivity>);
+
+impl Drop for ActivityGuard {
+    fn drop(&mut self) {
+        self.0.touch();
+        self.0.active.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+pub(super) struct Target {
+    path: PathBuf,
+    permission: Arc<AtomicBool>,
+    enabled: AtomicBool,
+    epoch: AtomicU64,
+    replacement_epoch: AtomicU64,
+}
+
+impl Target {
+    pub(super) fn new(path: PathBuf, permission: Arc<AtomicBool>, epoch: Option<u64>) -> Self {
+        Self {
+            path,
+            permission,
+            enabled: true.into(),
+            epoch: epoch.unwrap_or(UNKNOWN_EPOCH).into(),
+            replacement_epoch: UNKNOWN_EPOCH.into(),
+        }
+    }
+
+    pub(super) fn enabled(&self) -> bool {
+        self.enabled.load(Ordering::Acquire) && self.permission.load(Ordering::Acquire)
+    }
+
+    pub(super) fn stop(&self) {
+        self.enabled.store(false, Ordering::Release);
+    }
+
+    pub(super) fn renewed(&self, permission: Arc<AtomicBool>) -> Self {
+        Self::new(self.path.clone(), permission, None)
+    }
+
+    fn observe_external_epoch(&self, epoch: u64) {
+        self.replacement_epoch
+            .store(UNKNOWN_EPOCH, Ordering::Release);
+        self.epoch.store(epoch, Ordering::Release);
+    }
+}
+
+pub(crate) struct Fact {
+    pub(crate) seed: Arc<DiskIndexSeed>,
+    pub(crate) text: Arc<str>,
+    pub(crate) source_hash: u128,
+    pub(crate) context: u128,
+    pub(crate) probes: Vec<Probe>,
+}
+
+impl Fact {
+    fn encode(&self) -> Option<Entry> {
+        Entry::encode(
+            &self.seed,
+            &self.text,
+            self.source_hash,
+            self.context,
+            self.probes.clone(),
+        )
+    }
+}
+
+pub(super) enum Pending {
+    Ready(Fact),
+    Encoded(Arc<Entry>),
+    ReadDisk(super::DiskRefresh),
+    VerifyView(super::ViewRefresh),
+    Remove,
+}
+
+impl Pending {
+    fn prepare(&mut self, shutting_down: bool) -> bool {
+        // Reuse the result if the transaction hits contention.
+        match self {
+            Self::ReadDisk(_) | Self::VerifyView(_) if shutting_down => return false,
+            Self::ReadDisk(task) => match task.read() {
+                Some(pending) => *self = pending,
+                None => return false,
+            },
+            Self::VerifyView(task) => match task.read() {
+                Some(fact) => *self = Self::Ready(fact),
+                None => return false,
+            },
+            _ => {}
+        }
+        if let Self::Ready(fact) = self {
+            if shutting_down && fact.text.len() > 512 * 1024 {
+                return false;
+            }
+            let Some(entry) = fact.encode() else {
+                return false;
+            };
+            *self = Self::Encoded(Arc::new(entry));
+        }
+        true
+    }
+}
+
+pub(super) struct Job {
+    pub(super) target: Arc<Target>,
+    pub(super) rows: BTreeMap<String, Pending>,
+    pub(super) inventory: Option<BTreeSet<String>>,
+    pub(super) replace: bool,
+    pub(super) context: Option<(u128, String)>,
+    pub(super) report: Option<super::ScanReport>,
+    db: Option<Arc<IndexCache>>,
+    epoch: u64,
+    advanced_epoch: bool,
+    queued_at: Instant,
+    retry_at: Instant,
+    failures: u32,
+}
+
+impl Job {
+    pub(super) fn new(target: Arc<Target>) -> Self {
+        let now = Instant::now();
+        Self {
+            epoch: target.epoch.load(Ordering::Acquire),
+            target,
+            rows: BTreeMap::new(),
+            inventory: None,
+            replace: false,
+            context: None,
+            report: None,
+            db: None,
+            advanced_epoch: false,
+            queued_at: now,
+            retry_at: now,
+            failures: 0,
+        }
+    }
+
+    fn has_work(&self) -> bool {
+        !self.rows.is_empty() || self.inventory.is_some() || self.replace
+    }
+
+    fn same_database(&self, other: &Self) -> bool {
+        self.target.path == other.target.path
+            && Arc::ptr_eq(&self.target.permission, &other.target.permission)
+    }
+
+    fn follow_local_rebuild(&mut self) {
+        let replacement = self.target.replacement_epoch.load(Ordering::Acquire);
+        if replacement != UNKNOWN_EPOCH && self.epoch.checked_add(1) == Some(replacement) {
+            self.epoch = replacement;
+        }
+    }
+
+    fn merge(&mut self, newer: Self) {
+        if self.epoch != UNKNOWN_EPOCH && newer.epoch != UNKNOWN_EPOCH && self.epoch != newer.epoch
+        {
+            if newer.queued_at >= self.queued_at {
+                *self = newer;
+            }
+            return;
+        }
+        if self.epoch == UNKNOWN_EPOCH {
+            self.epoch = newer.epoch;
+        }
+        if newer.inventory.is_some() {
+            self.inventory = newer.inventory;
+        } else if let Some(inventory) = &mut self.inventory {
+            for (key, pending) in &newer.rows {
+                if matches!(pending, Pending::Remove) {
+                    inventory.remove(key);
+                } else {
+                    inventory.insert(key.clone());
+                }
+            }
+        }
+        self.rows.extend(newer.rows);
+        if newer.context.is_some() {
+            self.context = newer.context;
+        }
+        if newer.report.is_some() {
+            self.report = newer.report;
+        }
+        self.replace |= newer.replace;
+    }
+}
+
+#[derive(Default)]
+struct Queue {
+    active: bool,
+    jobs: VecDeque<Job>,
+}
+
+#[derive(Clone, Default)]
+pub(super) struct Writer {
+    pub(super) activity: Arc<IndexActivity>,
+    queue: Arc<Mutex<Queue>>,
+    lane: Arc<tokio::sync::Mutex<()>>,
+    shutdown: Arc<AtomicBool>,
+    last_maintenance: Arc<Mutex<Option<Instant>>>,
+}
+
+enum Step {
+    Progress,
+    Interrupted,
+    Superseded,
+    Retry(String),
+}
+
+impl Writer {
+    pub(super) fn enqueue(&self, mut job: Job, client: &Client) {
+        if self.shutdown.load(Ordering::Acquire) || !job.target.enabled() {
+            return;
+        }
+        let mut queue = self
+            .queue
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        job.follow_local_rebuild();
+        queue.jobs.retain(|pending| pending.target.enabled());
+        if let Some(position) = queue.jobs.iter().position(|old| old.same_database(&job)) {
+            let other_rows = queue
+                .jobs
+                .iter()
+                .enumerate()
+                .filter(|(index, _)| *index != position)
+                .map(|(_, pending)| pending.rows.len())
+                .sum::<usize>();
+            let previous = &mut queue.jobs[position];
+            previous.merge(job);
+            trim_rows(
+                &mut previous.rows,
+                MAX_PENDING_ROWS.saturating_sub(other_rows),
+            );
+        } else {
+            // Cache rows are disposable. Cap outstanding work even when the
+            // editor or another process keeps the database busy indefinitely.
+            let queued: usize = queue.jobs.iter().map(|pending| pending.rows.len()).sum();
+            trim_rows(&mut job.rows, MAX_PENDING_ROWS.saturating_sub(queued));
+            queue.jobs.push_back(job);
+        }
+        if !queue.active {
+            queue.active = true;
+            let writer = self.clone();
+            let client = client.clone();
+            crate::rt::spawn(async move { writer.run(client).await });
+        }
+    }
+
+    pub(super) async fn exclusive(&self) -> tokio::sync::OwnedMutexGuard<()> {
+        Arc::clone(&self.lane).lock_owned().await
+    }
+
+    pub(super) fn discard_revoked(&self) {
+        self.queue
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .jobs
+            .retain(|job| job.target.enabled());
+    }
+
+    async fn run(self, client: Client) {
+        loop {
+            let lane = self.exclusive().await;
+            if self.shutdown.load(Ordering::Acquire) {
+                return;
+            }
+            let job = {
+                let mut queue = self
+                    .queue
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                queue.jobs.retain(|job| job.target.enabled());
+                if queue.jobs.is_empty() {
+                    queue.active = false;
+                    return;
+                }
+                let allowed = |job: &Job| {
+                    job.retry_at <= Instant::now()
+                        && (self.activity.quiet()
+                            || (job.queued_at.elapsed() >= MAX_DELAY && self.activity.can_work()))
+                };
+                queue
+                    .jobs
+                    .iter()
+                    .position(allowed)
+                    .and_then(|i| queue.jobs.remove(i))
+            };
+            let Some(job) = job else {
+                drop(lane);
+                crate::rt::sleep(RETRY_POLL).await;
+                continue;
+            };
+            self.process(job, lane, None, &client).await;
+            crate::rt::sleep(RETRY_POLL).await;
+        }
+    }
+
+    async fn process(
+        &self,
+        mut job: Job,
+        lane: tokio::sync::OwnedMutexGuard<()>,
+        deadline: Option<Instant>,
+        client: &Client,
+    ) {
+        let activity = Arc::clone(&self.activity);
+        let limit = if deadline.is_some() {
+            SHUTDOWN_FILE_LIMIT
+        } else if activity.quiet() {
+            BATCH_SIZE
+        } else {
+            BUSY_BATCH_SIZE
+        };
+        let maintenance = Arc::clone(&self.last_maintenance);
+        let Ok((mut job, result, lane)) = crate::rt::spawn_blocking(move || {
+            let allowed =
+                || deadline.map_or_else(|| activity.can_work(), |end| Instant::now() < end);
+            let result = run_batch(&mut job, &allowed, limit, deadline.is_some());
+            if deadline.is_none()
+                && matches!(result, Step::Progress)
+                && !job.has_work()
+                && job.target.enabled()
+                && activity.quiet()
+                && claim_maintenance(&maintenance)
+            {
+                persistence::maintain_while_idle(&job.target.path, || activity.quiet());
+                persistence::sweep_while_idle(&job.target.path, || activity.quiet());
+            }
+            (job, result, lane)
+        })
+        .await
+        else {
+            return;
+        };
+        if std::mem::take(&mut job.advanced_epoch) {
+            let mut queue = self
+                .queue
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            for pending in &mut queue.jobs {
+                if Arc::ptr_eq(&pending.target, &job.target) {
+                    // This rebuild only replaces saved facts from the previous
+                    // scan. Edits queued against its live generation still apply.
+                    pending.follow_local_rebuild();
+                }
+            }
+        }
+        let mut message = None;
+        match result {
+            Step::Progress if !job.has_work() => {
+                if let Some(report) = job.report.take() {
+                    message = Some(report.finish());
+                }
+            }
+            Step::Superseded => {}
+            outcome => {
+                if let Step::Retry(error) = outcome {
+                    job.failures = job.failures.saturating_add(1);
+                    job.retry_at = Instant::now()
+                        + Duration::from_millis(100 * (1_u64 << job.failures.min(8)));
+                    if job.failures == 1 {
+                        message = Some(format!("index: idle write deferred ({error})"));
+                    }
+                }
+                if job.has_work() && job.target.enabled() {
+                    let mut queue = self
+                        .queue
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    // Reinsert before the next write is allowed to start.
+                    // New edits queued during the batch take priority by key.
+                    if let Some(position) =
+                        queue.jobs.iter().position(|new| new.same_database(&job))
+                    {
+                        let newer = queue.jobs.remove(position).expect("queued index write");
+                        job.merge(newer);
+                    }
+                    queue.jobs.push_back(job);
+                }
+            }
+        }
+        drop(lane);
+        if let Some(message) = message {
+            client.log_message(crate::MessageType::LOG, message).await;
+        }
+    }
+
+    pub(super) async fn flush_ready(&self, client: &Client) {
+        self.shutdown.store(true, Ordering::Release);
+        let deadline = Instant::now() + SHUTDOWN_BUDGET;
+        while Instant::now() < deadline {
+            let lane = self.exclusive().await;
+            let job = self
+                .queue
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .jobs
+                .pop_front();
+            let Some(job) = job else { return };
+            if job.retry_at <= Instant::now() {
+                self.process(job, lane, Some(deadline), client).await;
+            }
+        }
+    }
+}
+
+fn trim_rows(rows: &mut BTreeMap<String, Pending>, capacity: usize) {
+    if let Some(first_extra) = rows.keys().nth(capacity).cloned() {
+        drop(rows.split_off(&first_extra));
+    }
+}
+
+fn claim_maintenance(last: &Mutex<Option<Instant>>) -> bool {
+    let mut last = last
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if last.is_some_and(|previous| previous.elapsed() < MAINTENANCE_INTERVAL) {
+        return false;
+    }
+    *last = Some(Instant::now());
+    true
+}
+
+fn run_batch(job: &mut Job, idle: &impl Fn() -> bool, limit: usize, shutting_down: bool) -> Step {
+    let allowed = || idle() && job.target.enabled();
+    if !allowed() {
+        return Step::Interrupted;
+    }
+    let db = match job.db.as_ref().map(Arc::clone).map_or_else(
+        || IndexCache::open_recovering(&job.target.path).map(|(db, _)| Arc::new(db)),
+        Ok,
+    ) {
+        Ok(db) => db,
+        Err(error) => return Step::Retry(error.to_string()),
+    };
+    if job.epoch != UNKNOWN_EPOCH && job.epoch != db.epoch() {
+        job.target.observe_external_epoch(db.epoch());
+        return Step::Superseded;
+    }
+    let expected = db.epoch();
+    job.epoch = expected;
+    job.target.epoch.store(expected, Ordering::Release);
+    job.db = Some(Arc::clone(&db));
+
+    let mut entries = BTreeMap::new();
+    let mut removed = BTreeSet::new();
+    let mut completed = Vec::new();
+    // Start rebuilds with a small epoch change, followed by ordinary chunks.
+    if !job.replace {
+        for (key, pending) in job.rows.iter_mut().take(limit) {
+            if !allowed() {
+                break;
+            }
+            completed.push(key.clone());
+            if !pending.prepare(shutting_down) {
+                continue;
+            }
+            match pending {
+                Pending::Encoded(entry) => {
+                    entries.insert(key.clone(), Arc::clone(entry));
+                }
+                Pending::Remove => {
+                    removed.insert(key.clone());
+                }
+                Pending::Ready(_) | Pending::ReadDisk(_) | Pending::VerifyView(_) => {
+                    unreachable!("pending refresh was already handled")
+                }
+            }
+        }
+    }
+    let last = completed.len() == job.rows.len();
+    let options = IdleWrite {
+        replace: job.replace,
+        inventory: last.then_some(job.inventory.as_ref()).flatten(),
+        removed: Some(&removed),
+        context: job
+            .context
+            .as_ref()
+            .map(|(key, value)| (*key, value.as_str())),
+    };
+    match db.try_write_idle(&entries, options, allowed) {
+        Ok(true) => {
+            if let Some(report) = &mut job.report {
+                report.saved += entries.len();
+            }
+            job.epoch = db.epoch();
+            job.advanced_epoch = job.replace;
+            if job.replace {
+                job.target
+                    .replacement_epoch
+                    .store(job.epoch, Ordering::Release);
+            }
+            job.target.epoch.store(job.epoch, Ordering::Release);
+            for key in completed {
+                job.rows.remove(&key);
+            }
+            if last {
+                job.inventory = None;
+            }
+            job.context = None;
+            job.replace = false;
+            job.failures = 0;
+            Step::Progress
+        }
+        Ok(false) if !allowed() => Step::Interrupted,
+        Ok(false) => match db.latest_epoch() {
+            Ok(epoch) if epoch != expected => {
+                job.target.observe_external_epoch(epoch);
+                Step::Superseded
+            }
+            _ => Step::Retry("index database changed".to_owned()),
+        },
+        Err(error) => {
+            job.db = None;
+            Step::Retry(error.to_string())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_clear_fences_queued_rows_and_allows_later_writes() {
+        let directory = std::env::temp_dir().join(format!(
+            "tcl-idle-writer-epoch-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos(),
+        ));
+        let path = directory.join("workspace.redb");
+        let cache = IndexCache::open(&path).unwrap();
+        let target = Arc::new(Target::new(
+            path.clone(),
+            Arc::new(AtomicBool::new(true)),
+            Some(cache.epoch()),
+        ));
+        let mut queued = Job::new(Arc::clone(&target));
+        queued.context = Some((1, "{}".to_owned()));
+        persistence::drop_database(&path).unwrap();
+
+        assert!(matches!(
+            run_batch(&mut queued, &|| true, 1, false),
+            Step::Superseded
+        ));
+        let mut later = Job::new(target);
+        later.context = Some((2, "{}".to_owned()));
+        assert!(matches!(
+            run_batch(&mut later, &|| true, 1, false),
+            Step::Progress
+        ));
+        let saved = persistence::inspect(&path, false).unwrap();
+        assert!(saved["contexts"].get(format!("{:032x}", 1)).is_none());
+        assert!(saved["contexts"].get(format!("{:032x}", 2)).is_some());
+        drop((cache, later));
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn writes_during_a_scan_refill_update_its_inventory() {
+        let target = Arc::new(Target::new(
+            PathBuf::from("index.redb"),
+            Arc::new(AtomicBool::new(true)),
+            Some(1),
+        ));
+        let mut scan = Job::new(Arc::clone(&target));
+        scan.inventory = Some(BTreeSet::from(["old".to_owned()]));
+        let mut delta = Job::new(Arc::clone(&target));
+        delta.rows.insert("old".to_owned(), Pending::Remove);
+        delta.rows.insert(
+            "new".to_owned(),
+            Pending::Ready(Fact {
+                seed: Arc::new(DiskIndexSeed::from_analysis(
+                    "new",
+                    tcl_compiler::analyser::Analyser::new()
+                        .analyse_for_workspace_index("", "tcl8.6"),
+                )),
+                text: "".into(),
+                source_hash: 0,
+                context: 0,
+                probes: Vec::new(),
+            }),
+        );
+        scan.merge(delta);
+        assert_eq!(scan.inventory, Some(BTreeSet::from(["new".to_owned()])));
+    }
+}
