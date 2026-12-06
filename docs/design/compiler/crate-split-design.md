@@ -343,7 +343,7 @@ flowchart TB
   diagnostics --> semantic
   semantic --> unit
   optimiser --> unit
-  nativePlan --> unit
+  nativePlan --> analysis
   unit --> analysis
   analysis --> lowering
   lowering --> binding

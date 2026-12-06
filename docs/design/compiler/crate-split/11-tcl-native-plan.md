@@ -9,8 +9,8 @@ follows from it.
 
 **State, 5 December 2026: items 256 and 283 built.**
 `rust/tcl-native-plan` holds the native-plan modules and `mixed_region_plan`;
-`target_contract` is `tcl_model::target_contract`. The crate now reads built units through `tcl-unit` (items 258 and 660). The split
-crates carry no `#[doc(hidden)]` item; `crate-layer` keeps it at zero. See
+`target_contract` is `tcl_model::target_contract`. The crate reads retained analysis through
+`tcl-analysis::emission` (item 292). The split crates carry no `#[doc(hidden)]` item; `crate-layer` keeps it at zero. See
 *As built* below.
 
 ## Problem
@@ -210,22 +210,18 @@ let frame = locals.frame();
   which only its tests call; plan item 464 wires it in or deletes it, and
   its diagnostics go to `bpf-tcl-rules` above `tcl-diagnostics`.
 
-The two native consumers' crates after the split (each arrow points at the
-crate depended on). `tcl-codegen` is drawn as one crate; under the owner
-decision below, its drivers move to `tcl-compile`:
+The two native consumers after the split. Each arrow points at a dependency.
 
 ```mermaid
 flowchart TB
   codegen["tcl-codegen"]
   bpf["bpf-tcl-ir"]
   nativePlan["tcl-native-plan"]
-  unit["tcl-unit"]
   analysis["tcl-analysis"]
   lowering["tcl-lowering"]
   binding["tcl-binding"]
   ir["tcl-ir"]
   codegen --> nativePlan
-  codegen --> unit
   codegen --> analysis
   codegen --> lowering
   codegen --> binding
@@ -234,7 +230,7 @@ flowchart TB
   bpf --> model
   bpf --> lowering
   bpf --> ir
-  nativePlan --> unit --> analysis --> lowering --> binding --> ir --> model
+  nativePlan --> analysis --> lowering --> binding --> ir --> model
 ```
 
 ## Work list

@@ -33,3 +33,8 @@ units. The same one-line analyser edit took 84.98 s and rebuilt only the
 `tcl-diagnostics` library and its test harness. This run used four build
 jobs and the non-incremental test profile at optimisation level 1. Item
 292's third line passes. Its first line remains open.
+
+Item 292 subsequently moved both unit reads behind the retained analysis
+interface in `tcl-analysis`. The normal emitter dependency tree now
+excludes `tcl-unit`, `tcl-diagnostics` and `tcl-optimiser`. See the current
+[item 292 handover](../292/README.md) for its close-out checks.

@@ -182,7 +182,7 @@ The two crates sit in the workspace overview's layers like this:
 
 | Crate | Layer | May depend on | Never depends on |
 |---|---|---|---|
-| `tcl-codegen` | 5, back ends, ranked below `tcl-compile` | `tcl-ir`, `tcl-native-plan`, `tcl-lowering`, `tcl-analysis`, `tcl-values`, `tcl-model`, `tcl-bytecode`, the registry core | `tcl-optimiser`, `tcl-diagnostics`, `tcl-db`, any surface or catalogue crate; `tcl-binding` and `tcl-unit` once item 50's annotated commands land (see Open questions on `tcl-native-plan`) |
+| `tcl-codegen` | 5, back ends, ranked below `tcl-compile` | `tcl-ir`, `tcl-native-plan`, `tcl-lowering`, `tcl-analysis`, `tcl-values`, `tcl-model`, `tcl-bytecode`, the registry core | `tcl-unit`, `tcl-optimiser`, `tcl-diagnostics`, `tcl-db`, any surface or catalogue crate. Item 50 owns the annotated-command migration from `tcl-binding` |
 | `tcl-compile` | 5, ranked above `tcl-codegen` and below the engine hosts that use it (`tcl-engine-tclvm`) | `tcl-codegen`, `tcl-unit`, `tcl-optimiser`, and what `tcl-codegen` may name | `tcl-diagnostics`, `tcl-db`, any surface or catalogue crate |
 
 - `tcl-compile` is not a layer-4a compiler crate: it depends on
@@ -284,14 +284,6 @@ item 296 accepts it in its design.
   needs callee units for: if only callee IR, a `CalleeBodies` input built by
   `tcl-compile` replaces the three unit builds. The inventory under item 283
   answers it.
-- Does `tcl-native-plan` depend on the unit crate? CSD's target diagram
-  draws `tcl-native-plan` → `tcl-unit`, and its layer list puts the unit
-  crate below the native plan. If so, the emitters reach the unit crate
-  through `tcl-native-plan`, and the first "done when" line below cannot
-  pass as written. Either the native plan drops that edge (its plan inputs
-  arrive as data from `tcl-compile`) or the line drops "unit crate" and
-  `tcl-binding`, keeping `tcl-diagnostics` and `tcl-optimiser`. Settle with
-  step 11's inventory of what `tcl-native-plan` calls in the unit.
 - Which of the 160 binding references are on the annotated command after item
   50? Recount when item 252 lands, with
   `rg 'tcl_binding::' rust/tcl-codegen/src`.
@@ -412,11 +404,10 @@ Departures:
    feature edge went without moving any; `tcl-codegen-it` and
    `tcl-compiler-it` keep theirs (item 296).
 
-Done-when status after items 257, 258 and 284. `cargo tree -p tcl-codegen
--e dev --depth 1` shows no `test-support` feature. The normal dependency
-tree excludes `tcl-diagnostics` and `tcl-optimiser`. It includes `tcl-unit`
-for the WASM emitter and the native planner, and `tcl-binding` for the
-remaining binding queries. The warm item 259 analyser edit rebuilt
-`tcl-diagnostics` and `tcl-compile` in 5.71 s. The driver's WASM test helpers
-retain a diagnostics dev-dependency. Cargo rebuilt zero `tcl-codegen` units.
-See [item 659's handover](../../work/name-handling/handover/659/README.md).
+After the dependency cut, `cargo tree -p tcl-codegen -e normal` excludes
+`tcl-unit`, `tcl-diagnostics` and `tcl-optimiser`. The binding layer remains
+while item 50 carries its queries onto annotated commands.
+[Item 659](../../work/name-handling/handover/659/README.md) records the
+warm analyser measurement that followed the driver's fixture change.
+[Item 292](../../work/name-handling/handover/292/README.md) records the
+current verification.
