@@ -15,6 +15,9 @@ unused process-wide expression parser cache and the builtin binding rows
 keyed only by spelling have been deleted. Builtin rows now come from the
 selected binding baseline. The expression parser keeps coverage of profile
 grammar and native function syntax through its regular parse entry point.
+The iRule generator test checks the public output inventory and script setup
+for event-reachable code. Its test-only capture counter and dev-feature edge
+were removed.
 
 `cargo xtask memo-type` verifies the disposition and occurrence count for
 each inventoried site. Its `--enforce` mode rejects rows that still need

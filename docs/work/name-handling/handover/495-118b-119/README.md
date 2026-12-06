@@ -6,12 +6,17 @@ The process-wide expression parser cache had no callers. Removed it and
 kept the F5 grammar coverage through the public profile-aware parser. The
 builtin slot check now reads the selected baseline image on demand. The memo
 ledger decreased from 248 rows covering 297 sites to 245 rows covering 294
-sites. It names 18 constant, 45 state, 114 delete and 68 input dispositions.
+sites. At that checkpoint, `cargo xtask memo-type` passed and `--enforce`
+reported 182 delete/input rows.
 
-`cargo xtask memo-type` passes and `cargo xtask memo-type --report` emits the
-same tracked classification. `cargo xtask memo-type --enforce` remains open
-with 182 delete/input rows. Thread each input from its caller or delete the
-memo as listed in the [design](../../../../design/compiler/crate-split/14-caching.md).
+The next cleanup removes the iRule source capture counter. The MCP test
+still checks the generated event, pool, data group and command inventories,
+multi-TMM detection and script setup. The updated ledger has 244 rows and
+293 sites, with 18 constant, 45 state, 113 delete and 68 input dispositions.
+The focused MCP test and all 52 workspace gates passed.
+`cargo xtask memo-type --enforce` reports 181 pending delete/input rows.
+Thread each input from its caller or delete the memo as listed in the
+[design](../../../../design/compiler/crate-split/14-caching.md).
 `RetainedModules` remains the explicitly documented `tcl-db` exception pending
 item 274. The first 106a release benchmark ended during compilation on the
 release-only optimiser warning corrected in `3ea9f1ddab`. The hosted retry

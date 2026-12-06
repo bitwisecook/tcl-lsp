@@ -3,7 +3,6 @@
 dev-feature	tcl-codegen-it	tcl-unit	dev	test-support	296
 dev-feature	tcl-compiler-it	tcl-unit	dev	test-support	296
 dev-feature	tcl-engine-tclvm-it	tcl-vm	dev	test-support	296
-dev-feature	tcl-mcp	tcl-irules	dev	test-instrumentation	296
 dev-feature	tcl-spec-hooks-it	tcl-runtime	dev	engine	296
 dev-feature	tcl-vm-it	tcl-vm	dev	test-support	296
 loader-backend	tcl-spectcl	tcl-spec-hooks	normal	-	318

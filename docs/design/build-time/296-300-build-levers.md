@@ -16,7 +16,7 @@ whole graph. So a crate has one unit hash in `cargo test -p A` and another in
 `cargo build -p B`, as does every crate above it, and a worktree doing both
 keeps two copies of all of them.
 
-Every workspace feature enabled only from `[dev-dependencies]`:
+Workspace features enabled only from `[dev-dependencies]` at the initial measurement:
 
 | Feature | Enabled by | Duplicated cone in one worktree |
 |---|---|---|
@@ -25,7 +25,8 @@ Every workspace feature enabled only from `[dev-dependencies]`:
 | `tcl-lsp-core/{truth-table, transport-fixtures}` (`tcl-lsp-core/Cargo.toml:34,36`) | `tcl-lsp-server` (`:149`), `tcl-cli` (`:79`), `tcl-mcp` (`:69`) | `tcl-lsp-core` (245k), `tcl-db`, `tcl-spectcl` and the rest of each consumer's graph above `tcl-lsp-core` |
 | `tcl-irules/test-instrumentation` (`tcl-irules/Cargo.toml:33`) | `tcl-mcp` (`:66`) | `tcl-irules` and everything above it in `tcl-mcp`'s graph, `tcl-lsp-core` included |
 
-The last two rows are not in item 296's text. The target directory here keeps
+Item 495 removed the iRules counter and the MCP edge that enabled it.
+The target directory at the initial measurement kept
 three `tcl-compiler` incremental directories (3.8, 1.5 and 1.5 GB).
 
 The `tcl-vm` row, in one worktree that tests `tcl-spectcl` and then builds the

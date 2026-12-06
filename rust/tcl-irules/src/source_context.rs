@@ -837,7 +837,6 @@ impl OriginalIrulesSourceContext {
     /// callers retaining independent overrides use `from_analysis` instead.
     #[must_use]
     pub fn capture(source: &str, registry: FactView<'_>) -> Option<Self> {
-        crate::executable::record_source_capture();
         let profile = registry
             .profile()
             .filter(|profile| profile.is_irules())

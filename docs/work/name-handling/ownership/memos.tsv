@@ -112,7 +112,6 @@ rust/tcl-ide-workspace/src/package_resolver/original_names.rs	analysis-memo	with
 rust/tcl-ide-workspace/src/package_resolver/original_names/index_loader.rs	analysis-memo	IndexLoader:OnceCell	-	1	delete
 rust/tcl-ide-workspace/src/workspace_index.rs	analysis-memo	Derived:OnceLock	-	1	delete
 rust/tcl-ir/src/lib.rs	analysis-memo	STRUCTURED_IR_SEGMENT_STACK:thread_local	-	1	delete
-rust/tcl-irules/src/executable.rs	analysis-memo	IrulesExecutableCommand:thread_local	-	1	delete
 rust/tcl-irules/src/irules_event_checks.rs	analysis-memo	REGISTRY:OnceLock	-	2	input
 rust/tcl-irules/src/lib.rs	analysis-memo	TABLES:OnceLock	-	1	input
 rust/tcl-irules/src/rules.rs	analysis-memo	RULES:OnceLock	-	1	input

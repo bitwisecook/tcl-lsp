@@ -82,9 +82,6 @@ rmcp = { version = "3.12", default-features = false, features = ["base64", "macr
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std"] }
 
 [dev-dependencies]
-# Enables the request-local closure counter only while this crate's unit tests
-# are linked; normal `tcl-mcp` builds carry no instrumentation.
-tcl-irules = { path = "../tcl-irules", features = ["test-instrumentation"] }
 tcl-ide-diagnostics-fixtures = { path = "../tcl-ide-diagnostics-fixtures" }
 
 [lints]

@@ -18,8 +18,6 @@
 
 //! Presentation projections of the shared conditional iRules source context.
 
-#[cfg(feature = "test-instrumentation")]
-use std::cell::Cell;
 use std::collections::{HashSet, VecDeque};
 use tcl_registry::events::EventEmissionCertainty;
 use tcl_registry::facts::FactView;
@@ -39,29 +37,6 @@ pub struct IrulesExecutableCommand {
     pub variable_names: Vec<String>,
     /// Actual event-body source label, without event reachability.
     pub event: Option<String>,
-}
-
-#[cfg(feature = "test-instrumentation")]
-thread_local! {
-    static EXECUTABLE_CLOSURE_BUILDS: Cell<usize> = const { Cell::new(0) };
-}
-/// Reset this thread's source-closure capture count.
-#[cfg(feature = "test-instrumentation")]
-#[doc(hidden)]
-pub fn reset_executable_closure_builds_for_tests() {
-    EXECUTABLE_CLOSURE_BUILDS.with(|builds| builds.set(0));
-}
-/// Number of whole source-context captures at this compatibility ingress.
-#[cfg(feature = "test-instrumentation")]
-#[doc(hidden)]
-#[must_use]
-pub fn executable_closure_builds_for_tests() -> usize {
-    EXECUTABLE_CLOSURE_BUILDS.with(Cell::get)
-}
-
-pub(crate) fn record_source_capture() {
-    #[cfg(feature = "test-instrumentation")]
-    EXECUTABLE_CLOSURE_BUILDS.with(|builds| builds.set(builds.get() + 1));
 }
 
 /// Conditional event-rooted source candidates. Applicability and procedure

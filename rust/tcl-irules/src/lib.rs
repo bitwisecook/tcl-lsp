@@ -66,10 +66,6 @@ pub use executable::{
     IrulesEventEmissionEdge, IrulesExecutableCommand, irules_event_emission_edges,
     irules_event_executable_closure, irules_event_reachable_closure, irules_executable_commands,
 };
-#[cfg(feature = "test-instrumentation")]
-pub use executable::{
-    executable_closure_builds_for_tests, reset_executable_closure_builds_for_tests,
-};
 mod when_block;
 pub use when_block::{
     WhenBlock, same_rule_source_for_diff, when_block_candidates, when_block_is_empty, when_blocks,

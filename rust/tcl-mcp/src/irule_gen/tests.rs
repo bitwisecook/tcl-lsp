@@ -20,14 +20,6 @@ use regex::Regex;
 
 use super::*;
 
-fn reset_request_closure_builds() {
-    tcl_irules::reset_executable_closure_builds_for_tests();
-}
-
-fn request_closure_builds() -> usize {
-    tcl_irules::executable_closure_builds_for_tests()
-}
-
 fn registry() -> &'static tcl_registry::CommandRegistry {
     crate::environment::store_for_dialect("f5-irules")
 }
@@ -415,7 +407,7 @@ fn called_helper_static_write_preserves_hot_event_for_multi_tmm() {
 }
 
 #[test]
-fn generator_builds_one_request_closure_for_every_execution_sensitive_output() {
+fn generator_includes_only_event_reachable_code_in_outputs() {
     crate::install_surfaces();
     let src = concat!(
         "proc rooted_helper {} { pool helper_pool; call chain_helper }\n",
@@ -425,19 +417,13 @@ fn generator_builds_one_request_closure_for_every_execution_sensitive_output() {
         "when http_request { pool second_pool; incr static::hits }\n",
     );
 
-    reset_request_closure_builds();
     let generated = generate_irule_test(&json!({"source": src}));
 
-    assert_eq!(
-        request_closure_builds(),
-        1,
-        "one request must construct exactly one event-rooted closure"
-    );
     assert_eq!(generated["events"], json!(["HTTP_REQUEST"]));
     assert_eq!(
         generated["pools"],
         json!(["first_pool", "helper_pool", "second_pool"]),
-        "both same-event roots and the rooted call cycle share one closure"
+        "pools include both same-event handlers and the reachable call cycle"
     );
     assert_eq!(generated["datagroups"], json!(["helper_dg"]));
     assert_eq!(generated["multi_tmm_detected"], json!(true));
@@ -446,7 +432,7 @@ fn generator_builds_one_request_closure_for_every_execution_sensitive_output() {
     for name in ["HTTP::uri", "call", "class", "incr", "pool", "set"] {
         assert!(
             commands.iter().any(|value| value == name),
-            "live closure command {name:?} missing: {commands:?}"
+            "reachable command {name:?} missing: {commands:?}"
         );
     }
 

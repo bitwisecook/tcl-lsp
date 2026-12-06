@@ -27,11 +27,6 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 
-[features]
-# Request-level integration tests can assert that a consumer builds exactly one
-# executable closure without carrying counters in production builds.
-test-instrumentation = []
-
 [dependencies]
 regex = "1"
 rustc-hash = "2"

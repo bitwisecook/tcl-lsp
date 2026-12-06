@@ -709,7 +709,7 @@ tcl-mcp::bin/tcl-mcp	irule_gen::tests::called_helper_static_write_preserves_hot_
 tcl-mcp::bin/tcl-mcp	irule_gen::tests::generated_event_inventory_uses_exact_shared_handler_grammar
 tcl-mcp::bin/tcl-mcp	irule_gen::tests::generated_inventory_keeps_quoted_substitutions_before_an_expr_error
 tcl-mcp::bin/tcl-mcp	irule_gen::tests::generated_test_sets_up_live_braced_expression_and_quoted_operand_static_variables
-tcl-mcp::bin/tcl-mcp	irule_gen::tests::generator_builds_one_request_closure_for_every_execution_sensitive_output
+tcl-mcp::bin/tcl-mcp	irule_gen::tests::generator_includes_only_event_reachable_code_in_outputs
 tcl-mcp::bin/tcl-mcp	irule_gen::tests::original_generated_static_setup_preserves_literal_repeated_prefixes
 tcl-mcp::bin/tcl-mcp	irule_gen::tests::original_irule_scaffolds_keep_source_candidates_without_predicted_outcomes
 tcl-mcp::bin/tcl-mcp	irule_gen::tests::scaffold_deduplicates_events_and_sets_up_registry_classified_pools
