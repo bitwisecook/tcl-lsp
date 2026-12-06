@@ -29,14 +29,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use tcl_registry::model::semantic::SemanticContext;
 
 use crate::representation_plan::{SharingState, VarStorage};
+use tcl_analysis::emission::{FunctionAnalysis, ModuleAnalysis};
+use tcl_analysis::escape_facts::{EscapeTag, ProcEscapeSummary};
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_lowering::ssa::Symbol;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_model::types::{TypeLattice, TypeShape};
-use tcl_unit::api::{CompilationUnit, FunctionUnit};
-use tcl_unit::var_escape::{EscapeTag, ProcEscapeSummary, analyse_var_escape_cu_with_registry};
 
 mod authored_source;
 pub use authored_source::{
@@ -192,7 +192,7 @@ enum AotMetadataSelection {
 impl AotMetadataSelection {
     fn for_function<'a>(
         self,
-        function: &'a FunctionUnit,
+        function: &'a dyn FunctionAnalysis,
         registry: tcl_registry::facts::FactView<'_>,
         module: &tcl_binding::command_binding::ir::Module,
     ) -> Option<InvocationMetadataContext<'a>> {
@@ -214,7 +214,7 @@ impl CommonAotProofPlan {
     /// Build proof evidence from existing common analyses.
     #[must_use]
     pub fn build(
-        unit: &CompilationUnit,
+        unit: &dyn ModuleAnalysis,
         registry: tcl_registry::facts::FactView<'_>,
         context: Option<SemanticContext>,
         config: SemanticOptimisationConfig,
@@ -234,7 +234,7 @@ impl CommonAotProofPlan {
     /// dispatch, frame and Native execution obligations remain independent.
     #[must_use]
     pub fn build_with_retained_metadata(
-        unit: &CompilationUnit,
+        unit: &dyn ModuleAnalysis,
         registry: tcl_registry::facts::FactView<'_>,
         config: SemanticOptimisationConfig,
         environment: CommonAotEnvironment,
@@ -249,7 +249,7 @@ impl CommonAotProofPlan {
     }
 
     fn build_with_selection(
-        unit: &CompilationUnit,
+        unit: &dyn ModuleAnalysis,
         registry: tcl_registry::facts::FactView<'_>,
         selection: AotMetadataSelection,
         config: SemanticOptimisationConfig,
@@ -258,8 +258,8 @@ impl CommonAotProofPlan {
         // The registry this unit was lowered under, not `tcl8.6`: the three
         // calls below already take it, and an escape analysis answering from
         // a different dialect can under-report escaping variables (#2167).
-        let escape = analyse_var_escape_cu_with_registry(unit, true, registry);
-        let mutations = &unit.command_mutations;
+        let escape = unit.variable_escapes(registry);
+        let mutations = unit.command_mutations();
         let direct = collect_direct_calls(
             unit,
             registry,
@@ -267,7 +267,7 @@ impl CommonAotProofPlan {
             config,
             &escape,
             mutations,
-            &unit.caller_scope.proc_binding_trust,
+            unit.proc_binding_trust(),
         );
         let direct_calls = direct.decisions;
         let declined_direct_callees = direct.declined_callees;
@@ -298,10 +298,10 @@ impl CommonAotProofPlan {
             declared_arguments::collect(unit, registry, selection, &escape, &propagated, config);
 
         let mut coverage_declines = Vec::new();
-        if !unit.methods.is_empty() {
+        if unit.has_methods() {
             coverage_declines.push(CommonAotCoverageDecline::TclOoMethods);
         }
-        if !unit.body_units.is_empty() {
+        if unit.has_body_units() {
             coverage_declines.push(CommonAotCoverageDecline::SyntheticBodyUnits);
         }
         Self {
@@ -421,23 +421,24 @@ struct CallCandidate<'a> {
     tokens: Option<std::borrow::Cow<'a, CommandTokens>>,
 }
 
-fn function_units(unit: &CompilationUnit) -> impl Iterator<Item = (&str, &FunctionUnit)> {
-    std::iter::once((unit.top_level.name.as_str(), &unit.top_level)).chain(
-        unit.procedures
-            .values()
-            .map(|unit| (unit.name.as_str(), unit)),
+fn function_units(
+    unit: &dyn ModuleAnalysis,
+) -> impl Iterator<Item = (&str, &dyn FunctionAnalysis)> {
+    std::iter::once((unit.top_level().name(), unit.top_level())).chain(
+        unit.procedures()
+            .map(|(_, function)| (function.name(), function)),
     )
 }
 
 fn call_sites<'a>(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     caller: &str,
-    function: &'a FunctionUnit,
+    function: &'a dyn FunctionAnalysis,
     lexer_config: tcl_lexer::LexerConfig,
 ) -> Vec<CallCandidate<'a>> {
     let mut out = Vec::new();
-    for (block, cfg_block) in &function.cfg.blocks {
-        let Some(ssa_block) = function.ssa.blocks.get(block) else {
+    for (block, cfg_block) in &function.cfg().blocks {
+        let Some(ssa_block) = function.ssa().blocks.get(block) else {
             continue;
         };
         for (index, statement) in cfg_block.statements.iter().enumerate() {
@@ -446,7 +447,7 @@ fn call_sites<'a>(
             }
             let original =
                 tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-                    &function.cfg.command_binding_sites,
+                    &function.cfg().command_binding_sites,
                     statement,
                 );
             let (command, args) = if let Statement::Call { command, args, .. } = statement {
@@ -465,8 +466,8 @@ fn call_sites<'a>(
             let statement_index = u32::try_from(index).unwrap_or(u32::MAX);
             out.push(CallCandidate {
                 id: DirectCallSiteId {
-                    module_id: unit.ir_module.procedure_ids.module_id(),
-                    body_id: function.body_id,
+                    module_id: unit.ir_module().procedure_ids.module_id(),
+                    body_id: function.body_id(),
                     function: caller.to_owned(),
                     block: *block,
                     statement_index,
@@ -488,8 +489,8 @@ fn call_sites<'a>(
                 };
                 out.push(CallCandidate {
                     id: DirectCallSiteId {
-                        module_id: unit.ir_module.procedure_ids.module_id(),
-                        body_id: function.body_id,
+                        module_id: unit.ir_module().procedure_ids.module_id(),
+                        body_id: function.body_id(),
                         function: caller.to_owned(),
                         block: *block,
                         statement_index,

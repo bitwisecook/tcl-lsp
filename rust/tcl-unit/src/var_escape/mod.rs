@@ -43,7 +43,7 @@ pub mod interprocedural;
 pub mod known_names;
 pub mod slot_resolution;
 pub mod state;
-pub mod types;
+pub use tcl_analysis::escape_facts as types;
 pub mod walker;
 
 pub use api::{
@@ -52,9 +52,10 @@ pub use api::{
 };
 pub use cfg_propagation::{analyse_cfg_function, analyse_cfg_function_with_registry};
 pub use interprocedural::{EscapeCallGraph, solve_interprocedural_escape};
-pub use slot_resolution::{LOCALS_ARRAY_CAP, assign_local_slots, populate_local_slots};
+pub use slot_resolution::{assign_local_slots, populate_local_slots};
 pub use walker::{analyse_script, analyse_script_with_registry};
 
 pub use types::{
-    Barrier, BarrierKind, EscapeReason, EscapeReasonKind, EscapeTag, ProcEscapeSummary, join,
+    Barrier, BarrierKind, EscapeReason, EscapeReasonKind, EscapeTag, LOCALS_ARRAY_CAP,
+    ProcEscapeSummary, join,
 };

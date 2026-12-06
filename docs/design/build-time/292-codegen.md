@@ -9,17 +9,15 @@ step 11 (items 256 and 283, `tcl-native-plan` and named API), step 6 (item
 applies to its dev-dependency. Items 272 and 271's test crates and item 294's
 explorer work build on it.
 
-State after item 258. `tcl-compile` holds the compile service and inlining.
-The WASM pipeline lives with the emitters. `tcl-codegen` reaches `tcl-unit`
-both directly and through `tcl-native-plan`. The WASM planner and emitter
-read retained per-function facts and body receipts from `CompilationUnit`.
-The native-plan proofs use the same unit's caller scope, escape facts and
-function lattice. Item 659 tracks the verification, and item 50 owns the
-annotated-command reads that would narrow the emitter inputs further.
-The `tcl-compile` WASM linking test now imports only the linking fixture, so
-it has no `tcl-diagnostics` dev-dependency. The plan's warm analyser edit
-now rebuilds neither the driver nor the emitter. It rebuilds the diagnostics
-library and its test harness in 84.98 s. The unit-crate dependency remains.
+The WASM pipeline consumes an already-built analysis, so it remains in
+`tcl-codegen`. The native planner and that pipeline borrow
+`tcl_analysis::emission::{ModuleAnalysis, FunctionAnalysis}`. The
+`tcl-unit` implementation uses its original body lookup and metadata
+validation and computes flow-sensitive escape facts with the selected
+registry. `tcl-analysis` owns the shared escape vocabulary and slot limit.
+The normal emitter tree excludes `tcl-unit`, `tcl-diagnostics` and
+`tcl-optimiser`. Emitter tests can build a `CompilationUnit` through a
+feature-free dev-dependency. Item 50 owns the annotated-command migration.
 
 ## Problem
 
@@ -315,19 +313,16 @@ item 296 accepts it in its design.
 
 ## Verification
 
-Done when (item 292's own, tightened):
+The plan's dependency check uses `cargo tree -p tcl-codegen -e normal`.
+The tree excludes `tcl-unit`, `tcl-diagnostics` and `tcl-optimiser`.
+The crate-layer gate checks these dependencies transitively. Emitters-only
+consumers use `tcl-codegen` without `tcl-compile`. The warm item 259 analyser
+edit must rebuild no units in either crate. The annotated-command work that
+can remove binding-layer reads remains in item 50.
 
-- `cargo tree -p tcl-codegen -e normal` lists no `tcl-compiler` (unit crate),
-  `tcl-binding`, `tcl-diagnostics` or `tcl-optimiser`;
-- an analyser edit (item 259's `analyser` edit) compiles no `tcl-codegen`
-  unit; it does compile `tcl-compile`, and the record says so;
-- `cargo tree -p tcl-codegen -e dev --depth 1` lists no `test-support` feature
-  on any split crate;
-- the moved tests give the same outcomes by name (`failset.py compare`).
-
-Measurements: the units item 259's script rebuilds after the analyser and
-lexer edits, before and after, and the WASM output of `wasm-real-link`
-unchanged byte for byte on its fixtures.
+The emitter dev tree must enable no `test-support` feature on split crates.
+The integration suites compare outcomes by test name, and the WASM link
+fixtures exercise the emitter with an actual compiled analysis.
 
 ## Risks
 

@@ -21,6 +21,7 @@
 use super::direct_calls::DirectProcDecision;
 use super::{AotMetadataSelection, CallCandidate, DirectCallSiteId, call_sites, function_units};
 use std::collections::BTreeMap;
+use tcl_analysis::emission::{FunctionAnalysis, ModuleAnalysis};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::native::resolve_command_tokens_with_metadata_context;
 use tcl_binding::registry_invocation::{InvocationMetadataContext, RegistryInvocationResolution};
@@ -28,7 +29,6 @@ use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptim
 use tcl_names::command::BindingKind;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{DispatchDependencies, SemanticOperationId, Traits};
-use tcl_unit::api::{CompilationUnit, FunctionUnit};
 
 /// Whether every registry spelling of one semantic operation retains its
 /// declared binding in this module.
@@ -139,7 +139,7 @@ pub enum SemanticCallDecision {
 }
 
 pub(super) fn collect_semantic_calls(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     registry: tcl_registry::facts::FactView<'_>,
     selection: AotMetadataSelection,
     config: SemanticOptimisationConfig,
@@ -157,7 +157,7 @@ pub(super) fn collect_semantic_calls(
                 registry,
                 function,
                 context: selection.standalone_context(),
-                metadata: selection.for_function(function, registry, &unit.ir_module),
+                metadata: selection.for_function(function, registry, unit.ir_module()),
                 site: &site,
                 mutations,
                 direct_calls,
@@ -171,9 +171,9 @@ pub(super) fn collect_semantic_calls(
 }
 
 struct SemanticCallInputs<'a> {
-    pub(super) unit: &'a CompilationUnit,
+    pub(super) unit: &'a dyn ModuleAnalysis,
     pub(super) registry: tcl_registry::facts::FactView<'a>,
-    pub(super) function: &'a FunctionUnit,
+    pub(super) function: &'a dyn FunctionAnalysis,
     pub(super) context: Option<SemanticContext>,
     pub(super) metadata: Option<InvocationMetadataContext<'a>>,
     pub(super) site: &'a CallCandidate<'a>,
@@ -217,7 +217,7 @@ fn semantic_call_decision(input: &SemanticCallInputs<'_>) -> SemanticCallDecisio
     if !input.mutations.trusts(&facts.canonical_command) {
         return decline(SemanticCallDecline::ReboundOrAliased);
     }
-    if input.unit.ir_module.has_dynamic_trace {
+    if input.unit.ir_module().has_dynamic_trace {
         return decline(SemanticCallDecline::DynamicExecutionTrace);
     }
     if tcl_binding::registry_invocation::original_invocation_has_execution_trace(
@@ -225,7 +225,7 @@ fn semantic_call_decision(input: &SemanticCallInputs<'_>) -> SemanticCallDecisio
         input.metadata.expect("selected metadata prerequisite"),
         tokens,
         facts.descriptor_key(),
-        &input.unit.ir_module.traced_commands,
+        &input.unit.ir_module().traced_commands,
     ) {
         return decline(SemanticCallDecline::ExecutionTrace);
     }

@@ -28,8 +28,8 @@
 use std::collections::BTreeSet;
 
 use super::cells::CellStorage;
+use tcl_analysis::escape_facts::ProcEscapeSummary;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use tcl_unit::var_escape::ProcEscapeSummary;
 use tcl_values::references::CellPlace;
 
 /// Why a trace barrier was removed.

@@ -55,10 +55,7 @@ use crate::var_escape::types::ProcEscapeSummary;
 use tcl_binding::command_binding::ir::{Module, Script, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
-/// Cap on the indexed-locals array.  Must match the runtime side's
-/// locals-array capacity; bumping the runtime side should bump this
-/// constant too.
-pub const LOCALS_ARRAY_CAP: usize = 16;
+pub use super::types::LOCALS_ARRAY_CAP;
 
 /// Scalar destination data and its independent original Normal correspondence.
 /// Missing source evidence cannot borrow the standalone IR compatibility purpose.

@@ -35,6 +35,7 @@ use tcl_registry::value_transfer::NumericValue;
 use tcl_syntax::expr::ast::{BinOp, ExprNode};
 
 use crate::common_aot_plan::{CommonAotProofPlan, DirectCallSiteId, DirectProcDecision};
+use tcl_analysis::emission::{FunctionAnalysis, ModuleAnalysis};
 use tcl_analysis::intervals::{Interval, compute_intervals_with};
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir::Statement;
@@ -43,7 +44,6 @@ use tcl_lowering::ssa::{SsaSourceView, SsaStatement, ValueKey};
 use tcl_lowering::var_observability::analyse_var_observability_with_metadata_context;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_model::types::{TypeLattice, TypeShape};
-use tcl_unit::api::{CompilationUnit, FunctionUnit};
 use tcl_values::expr::{FoldPolicy, TclValue, parse_integer_operand_with_policy};
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
@@ -301,7 +301,7 @@ pub enum NativeIntegerProof {
 /// Analyse the retained body selected by the caller, independently of its name.
 #[must_use]
 pub fn prove_native_integer_adds_for_body(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
     registry: FactView<'_>,
     optimisations: SemanticOptimisationConfig,
@@ -314,8 +314,8 @@ pub fn prove_native_integer_adds_for_body(
     let Some(function_unit) = unit.function_for_body(body_id) else {
         return NativeIntegerProof::FunctionUnavailable;
     };
-    let function = function_unit.name.as_str();
-    if function_unit.complexity_guarded {
+    let function = function_unit.name();
+    if function_unit.complexity_guarded() {
         return NativeIntegerProof::ComplexityGuarded;
     }
     if function_unit.requires_native_math_binding_validation() {
@@ -326,22 +326,22 @@ pub fn prove_native_integer_adds_for_body(
     // operand's value depends on it (`0755` is 493 up to 8.6, 755 from 9.0), and
     // this proof turns a range into a native-width decision, so it must be the
     // target's grammar rather than whatever is ambient.
-    let numbers = unit.ir_module.number_syntax();
+    let numbers = unit.ir_module().number_syntax();
     let intervals = compute_intervals_with(
-        &function_unit.cfg,
-        &function_unit.ssa,
-        &function_unit.sccp.values,
+        function_unit.cfg(),
+        function_unit.ssa(),
+        &function_unit.sccp().values,
         numbers,
     );
     let Some(metadata) = function_unit.invocation_metadata_context(registry) else {
         return NativeIntegerProof::SourceMetadataUnavailable;
     };
     let observability = analyse_var_observability_with_metadata_context(
-        &function_unit.cfg,
+        function_unit.cfg(),
         registry,
         Some(metadata),
     );
-    let params: &[String] = match body_id.and_then(|id| unit.ir_module.procedures.get(&id)) {
+    let params: &[String] = match body_id.and_then(|id| unit.ir_module().procedures.get(&id)) {
         Some(procedure) => procedure.params.as_slice(),
         None => &[],
     };
@@ -363,7 +363,7 @@ pub fn prove_native_integer_adds_for_body(
         observability: &observability,
         params,
         caller: &caller,
-        block: function_unit.cfg.entry,
+        block: function_unit.cfg().entry,
         statement_index: None,
         policy,
     };
@@ -378,8 +378,8 @@ fn prove_statement_candidates(
 ) -> Vec<NativeAddDecision> {
     let mut decisions = Vec::new();
     let function_unit = context.function_unit;
-    for block in function_unit.cfg.reverse_postorder() {
-        let Some(ssa_block) = function_unit.ssa.blocks.get(&block) else {
+    for block in function_unit.cfg().reverse_postorder() {
+        let Some(ssa_block) = function_unit.ssa().blocks.get(&block) else {
             continue;
         };
         for (statement_index, statement) in ssa_block.statements.iter().enumerate() {
@@ -391,7 +391,7 @@ fn prove_statement_candidates(
                     ..
                 } => {
                     let Some(result_symbol) =
-                        SsaSourceView::at_statement(&function_unit.ssa, block, statement_index)
+                        SsaSourceView::at_statement(function_unit.ssa(), block, statement_index)
                             .symbol(name)
                     else {
                         continue;
@@ -428,7 +428,7 @@ fn prove_statement_candidates(
             }
             let site = NativeAddSite {
                 function: function.to_owned(),
-                body_id: function_unit.body_id,
+                body_id: function_unit.body_id(),
                 block,
                 statement_index: Some(statement_index),
                 result,
@@ -447,8 +447,8 @@ fn prove_return_candidates(
 ) -> Vec<NativeAddDecision> {
     let mut decisions = Vec::new();
     let function_unit = context.function_unit;
-    for block in function_unit.cfg.reverse_postorder() {
-        let Some(cfg_block) = function_unit.cfg.blocks.get(&block) else {
+    for block in function_unit.cfg().reverse_postorder() {
+        let Some(cfg_block) = function_unit.cfg().blocks.get(&block) else {
             continue;
         };
         let Some(tcl_binding::command_binding::cfg::Terminator::Return {
@@ -472,7 +472,7 @@ fn prove_return_candidates(
         }
         let site = NativeAddSite {
             function: function.to_owned(),
-            body_id: function_unit.body_id,
+            body_id: function_unit.body_id(),
             block,
             statement_index: None,
             result: NativeAddResult::FunctionReturn,
@@ -485,8 +485,8 @@ fn prove_return_candidates(
 }
 
 struct ProofContext<'a, 'o> {
-    unit: &'a CompilationUnit,
-    function_unit: &'a FunctionUnit,
+    unit: &'a dyn ModuleAnalysis,
+    function_unit: &'a dyn FunctionAnalysis,
     intervals: &'a std::collections::HashMap<ValueKey, Interval>,
     observability: &'a tcl_lowering::var_observability::VarObservability<'o>,
     params: &'a [String],
@@ -507,22 +507,13 @@ struct CallerRangeEvidence {
     reason = "the caller-evidence walk shares one conservative decline path across every supported call shape"
 )]
 fn collect_caller_ranges(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
     registry: FactView<'_>,
     common_plan: &CommonAotProofPlan,
     params: &[String],
 ) -> Result<CallerRangeEvidence, NativeIntegerDeclineReason> {
-    if let Some(call_facts) = body_id.and_then(|id| {
-        unit.caller_scope
-            .call_sites
-            .get_for_body(&unit.ir_module, id)
-    }) && (call_facts.opaque_caller
-        || call_facts
-            .arg_counts
-            .iter()
-            .any(|count| *count != params.len()))
-    {
+    if body_id.is_some_and(|id| unit.has_unmodelled_callers(id, params.len())) {
         // An opaque caller poisons a mixed direct+dynamic set even when the
         // common plan can separately select one direct site. A native zero-
         // argument call is a different, explicitly retained layout.
@@ -539,13 +530,13 @@ fn collect_caller_ranges(
         return Err(NativeIntegerDeclineReason::MissingDirectProcEvidence);
     }
 
-    let profile = unit.ir_module.resolved_profile();
+    let profile = unit.ir_module().resolved_profile();
     let mut numeric_policy = FoldPolicy::for_profile(
         profile.and_then(tcl_values::expr::leading_zero_is_octal),
         profile,
     );
-    numeric_policy.numbers = Some(unit.ir_module.number_syntax());
-    if let Some(dialect) = unit.ir_module.source_entry().invocation_dialect {
+    numeric_policy.numbers = Some(unit.ir_module().number_syntax());
+    if let Some(dialect) = unit.ir_module().source_entry().invocation_dialect {
         numeric_policy = numeric_policy.with_invocation_dialect(dialect);
     }
     let mut ranges = std::collections::HashMap::<String, Interval>::new();
@@ -558,29 +549,29 @@ fn collect_caller_ranges(
         if Some(direct.callee.id) != body_id {
             continue;
         }
-        let (caller, _, args) = direct_actuals(unit, id, unit.ir_module.lexer_config)
+        let (caller, _, args) = direct_actuals(unit, id, unit.ir_module().lexer_config)
             .ok_or(NativeIntegerDeclineReason::MissingDirectProcEvidence)?;
         if args.len() != params.len() {
             return Err(NativeIntegerDeclineReason::MissingDirectProcEvidence);
         }
         let caller_intervals = compute_intervals_with(
-            &caller.cfg,
-            &caller.ssa,
-            &caller.sccp.values,
-            unit.ir_module.number_syntax(),
+            caller.cfg(),
+            caller.ssa(),
+            &caller.sccp().values,
+            unit.ir_module().number_syntax(),
         );
         let metadata = caller
             .invocation_metadata_context(registry)
             .ok_or(NativeIntegerDeclineReason::MissingDirectProcEvidence)?;
         let caller_observability =
-            analyse_var_observability_with_metadata_context(&caller.cfg, registry, Some(metadata));
+            analyse_var_observability_with_metadata_context(caller.cfg(), registry, Some(metadata));
         for (index, (param, argument)) in params.iter().zip(args.iter()).enumerate() {
             let range = if let Some(name) = tcl_analysis::value_shapes::whole_word_scalar_var_name(
                 argument,
-                unit.ir_module.lexer_config,
+                unit.ir_module().lexer_config,
             ) {
-                if unit.ir_module.has_dynamic_variable_trace
-                    || unit.ir_module.traced_variables.contains(name)
+                if unit.ir_module().has_dynamic_variable_trace
+                    || unit.ir_module().traced_variables.contains(name)
                     || caller_observability.is_escaping_at(
                         id.block,
                         id.statement_index as usize,
@@ -596,7 +587,7 @@ fn collect_caller_ranges(
                     .version
                     .ok_or(NativeIntegerDeclineReason::MissingDefUseEvidence)?;
                 let key = (symbol, version);
-                if let Some(range) = range_from_sccp(caller.sccp.values.get(&key)) {
+                if let Some(range) = range_from_sccp(caller.sccp().values.get(&key)) {
                     range?
                 } else {
                     caller_intervals
@@ -638,18 +629,18 @@ fn collect_caller_ranges(
 }
 
 fn direct_actuals<'a>(
-    unit: &'a CompilationUnit,
+    unit: &'a dyn ModuleAnalysis,
     id: &DirectCallSiteId,
     config: tcl_lexer::LexerConfig,
-) -> Option<(&'a FunctionUnit, &'a SsaStatement, Vec<String>)> {
+) -> Option<(&'a dyn FunctionAnalysis, &'a SsaStatement, Vec<String>)> {
     let caller = match id.body_id {
-        Some(body_id) => unit.procedures.get(&body_id)?,
-        None => &unit.top_level,
+        Some(body_id) => unit.procedure(body_id)?,
+        None => unit.top_level(),
     };
-    if caller.name != id.function {
+    if caller.name() != id.function {
         return None;
     }
-    let block = caller.ssa.blocks.get(&id.block)?;
+    let block = caller.ssa().blocks.get(&id.block)?;
     let statement = block.statements.get(id.statement_index as usize)?;
     let Statement::Call { args, .. } = &statement.statement else {
         return None;
@@ -677,19 +668,19 @@ fn join_intervals(left: Interval, right: Interval) -> Interval {
 
 fn collect_candidate_declines(
     function: &str,
-    function_unit: &FunctionUnit,
+    function_unit: &dyn FunctionAnalysis,
     reason: NativeIntegerDeclineReason,
 ) -> Vec<NativeAddDecision> {
     let mut decisions = Vec::new();
-    for block in function_unit.cfg.reverse_postorder() {
-        let Some(ssa_block) = function_unit.ssa.blocks.get(&block) else {
+    for block in function_unit.cfg().reverse_postorder() {
+        let Some(ssa_block) = function_unit.ssa().blocks.get(&block) else {
             continue;
         };
         for (statement_index, statement) in ssa_block.statements.iter().enumerate() {
             let (expr, result) = match &statement.statement {
                 Statement::AssignExpr { name, expr, .. } => {
                     let Some(symbol) =
-                        SsaSourceView::at_statement(&function_unit.ssa, block, statement_index)
+                        SsaSourceView::at_statement(function_unit.ssa(), block, statement_index)
                             .symbol(name)
                     else {
                         continue;
@@ -718,7 +709,7 @@ fn collect_candidate_declines(
             decisions.push(NativeAddDecision::Declined {
                 site: NativeAddSite {
                     function: function.to_owned(),
-                    body_id: function_unit.body_id,
+                    body_id: function_unit.body_id(),
                     block,
                     statement_index: Some(statement_index),
                     result,
@@ -726,7 +717,7 @@ fn collect_candidate_declines(
                 reason,
             });
         }
-        let Some(cfg_block) = function_unit.cfg.blocks.get(&block) else {
+        let Some(cfg_block) = function_unit.cfg().blocks.get(&block) else {
             continue;
         };
         if matches!(
@@ -744,7 +735,7 @@ fn collect_candidate_declines(
             decisions.push(NativeAddDecision::Declined {
                 site: NativeAddSite {
                     function: function.to_owned(),
-                    body_id: function_unit.body_id,
+                    body_id: function_unit.body_id(),
                     block,
                     statement_index: None,
                     result: NativeAddResult::FunctionReturn,
@@ -806,13 +797,13 @@ fn require_result_def_use(
     };
     let cell = context
         .function_unit
-        .ssa
+        .ssa()
         .cell_key(result.0)
         .ok_or(NativeIntegerDeclineReason::MissingDefUseEvidence)?;
     context
         .function_unit
-        .def_use
-        .chain_for_cell(&context.function_unit.ssa, cell, result.1)
+        .def_use()
+        .chain_for_cell(context.function_unit.ssa(), cell, result.1)
         .map(|_| ())
         .ok_or(NativeIntegerDeclineReason::MissingDefUseEvidence)
 }
@@ -826,10 +817,10 @@ fn prove_operand(
         return Err(NativeIntegerDeclineReason::MissingDefUseEvidence);
     };
     let source = context.statement_index.map_or_else(
-        || SsaSourceView::at_terminator(&context.function_unit.ssa, context.block),
-        |index| SsaSourceView::at_statement(&context.function_unit.ssa, context.block, index),
+        || SsaSourceView::at_terminator(context.function_unit.ssa(), context.block),
+        |index| SsaSourceView::at_statement(context.function_unit.ssa(), context.block, index),
     );
-    if context.unit.ir_module.has_dynamic_variable_trace {
+    if context.unit.ir_module().has_dynamic_variable_trace {
         return Err(NativeIntegerDeclineReason::DynamicVariableTrace);
     }
     let read = source.read_expression_variable(node, expr_base);
@@ -847,14 +838,14 @@ fn prove_operand(
     let value = (symbol, version);
     let cell = context
         .function_unit
-        .ssa
+        .ssa()
         .cell_key(symbol)
         .ok_or(NativeIntegerDeclineReason::MissingDefUseEvidence)?;
     require_operand_use(context, cell, version)?;
 
     let type_lattice = context
         .function_unit
-        .types
+        .types()
         .get(&value)
         .cloned()
         .unwrap_or_else(TypeLattice::unknown);
@@ -864,7 +855,7 @@ fn prove_operand(
             node,
             expr_base,
             name,
-            context.unit.ir_module.resolved_registry(),
+            context.unit.ir_module().resolved_registry(),
         );
     let (range, source) = if is_parameter {
         let range = context
@@ -874,7 +865,7 @@ fn prove_operand(
             .copied()
             .ok_or(NativeIntegerDeclineReason::DynamicCallerInput)?;
         (range, NativeRangeSource::BindingSafeDirectCaller)
-    } else if let Some(range) = range_from_sccp(context.function_unit.sccp.values.get(&value)) {
+    } else if let Some(range) = range_from_sccp(context.function_unit.sccp().values.get(&value)) {
         (range?, NativeRangeSource::Sccp)
     } else {
         ensure_integral_type(&type_lattice)?;
@@ -902,10 +893,10 @@ fn require_unobserved_expression_operand(
     node: &ExprNode,
     base: Option<u32>,
 ) -> Result<(), NativeIntegerDeclineReason> {
-    if context.unit.ir_module.has_dynamic_variable_trace {
+    if context.unit.ir_module().has_dynamic_variable_trace {
         return Err(NativeIntegerDeclineReason::DynamicVariableTrace);
     }
-    let registry = context.unit.ir_module.resolved_registry();
+    let registry = context.unit.ir_module().resolved_registry();
     let place = source
         .read_expression_variable_place(node, base, registry)
         .ok_or(NativeIntegerDeclineReason::MissingDefUseEvidence)?;
@@ -923,7 +914,7 @@ fn require_unobserved_expression_operand(
     let index = context.statement_index.unwrap_or_else(|| {
         context
             .function_unit
-            .ssa
+            .ssa()
             .blocks
             .get(&context.block)
             .map_or(0, |block| block.statements.len())
@@ -931,7 +922,7 @@ fn require_unobserved_expression_operand(
     let mut names = context
         .observability
         .escaping_var_names_at(context.block, index);
-    names.extend(context.unit.ir_module.traced_variables.iter().cloned());
+    names.extend(context.unit.ir_module().traced_variables.iter().cloned());
     if source.externally_mutable_by(read.symbol, &names, false, registry) != Some(false) {
         return Err(NativeIntegerDeclineReason::ObservableVariable);
     }
@@ -952,7 +943,7 @@ fn incoming_operand(
         node,
         expr_base,
         name,
-        context.unit.ir_module.resolved_registry(),
+        context.unit.ir_module().resolved_registry(),
     )?;
     Some((|| {
         let range = context
@@ -989,7 +980,7 @@ fn require_operand_use(
     cell: &tcl_names::variable::VariableCellKey,
     version: u32,
 ) -> Result<(), NativeIntegerDeclineReason> {
-    let block_name = context.function_unit.ssa.block_name(context.block);
+    let block_name = context.function_unit.ssa().block_name(context.block);
     let statement_index = match context.statement_index {
         Some(index) => {
             i32::try_from(index).map_err(|_| NativeIntegerDeclineReason::MissingDefUseEvidence)?
@@ -998,8 +989,8 @@ fn require_operand_use(
     };
     let chain = context
         .function_unit
-        .def_use
-        .chain_for_cell(&context.function_unit.ssa, cell, version)
+        .def_use()
+        .chain_for_cell(context.function_unit.ssa(), cell, version)
         .ok_or(NativeIntegerDeclineReason::MissingDefUseEvidence)?;
     chain
         .uses

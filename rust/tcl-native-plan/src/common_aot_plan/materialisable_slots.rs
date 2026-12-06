@@ -24,14 +24,14 @@ use super::closed_program_coverage::{
 use super::{CommonAotEnvironment, SsaValueIdentity};
 use crate::representation_plan::{SharingState, VarStorage};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use tcl_analysis::emission::{FunctionAnalysis, ModuleAnalysis};
+use tcl_analysis::escape_facts::{EscapeTag, ProcEscapeSummary};
 use tcl_analysis::intervals::{Interval, compute_intervals_with};
 use tcl_binding::command_binding::ir::Procedure;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_lowering::ssa::ValueKey;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_model::types::{TypeLattice, TypeShape, type_join};
-use tcl_unit::api::{CompilationUnit, FunctionUnit};
-use tcl_unit::var_escape::{EscapeTag, ProcEscapeSummary};
 use tcl_values::lattice::LatticeValue;
 
 /// One materialisable SSA slot authorised by common analysis.
@@ -155,9 +155,12 @@ pub enum MaterialisableSlotDecision {
     Declined(MaterialisableSlotDecline),
 }
 
-fn ssa_value_keys(function: &FunctionUnit, proc_def: Option<&Procedure>) -> BTreeSet<ValueKey> {
+fn ssa_value_keys(
+    function: &dyn FunctionAnalysis,
+    proc_def: Option<&Procedure>,
+) -> BTreeSet<ValueKey> {
     let mut keys = BTreeSet::new();
-    for block in function.ssa.blocks.values() {
+    for block in function.ssa().blocks.values() {
         for phi in &block.phis {
             keys.insert((phi.name, phi.version));
         }
@@ -178,7 +181,7 @@ fn ssa_value_keys(function: &FunctionUnit, proc_def: Option<&Procedure>) -> BTre
     }
     if let Some(proc_def) = proc_def {
         for parameter in &proc_def.params {
-            if let Some(symbol) = function.ssa.var_symbol(parameter) {
+            if let Some(symbol) = function.ssa().var_symbol(parameter) {
                 keys.insert((symbol, 0));
             }
         }
@@ -187,7 +190,7 @@ fn ssa_value_keys(function: &FunctionUnit, proc_def: Option<&Procedure>) -> BTre
 }
 
 pub(super) fn collect_materialisable_slots(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     escape: &HashMap<tcl_core_types::BodyFrameId, ProcEscapeSummary>,
     propagated: &HashMap<
         (tcl_binding::command_binding::ir::ProcedureId, usize),
@@ -198,20 +201,16 @@ pub(super) fn collect_materialisable_slots(
     closed_program_coverage: &ClosedProgramCoverageDecision,
 ) -> BTreeMap<SsaValueIdentity, MaterialisableSlotDecision> {
     let mut slots = BTreeMap::new();
-    for (qname, function) in std::iter::once((&unit.top_level.name, &unit.top_level)).chain(
-        unit.procedures
-            .values()
-            .map(|function| (&function.name, function)),
-    ) {
-        let frame = if std::ptr::eq(function, std::ptr::from_ref(&unit.top_level)) {
+    for (qname, function) in super::function_units(unit) {
+        let frame = if std::ptr::addr_eq(function, unit.top_level()) {
             Some(tcl_core_types::BodyFrameId::Top(
-                unit.ir_module.procedure_ids.module_id(),
+                unit.ir_module().procedure_ids.module_id(),
             ))
         } else {
-            function.body_id.map(tcl_core_types::BodyFrameId::Body)
+            function.body_id().map(tcl_core_types::BodyFrameId::Body)
         };
         let summary = frame.and_then(|frame| escape.get(&frame));
-        let sealed_cells = if std::ptr::eq(function, std::ptr::from_ref(&unit.top_level))
+        let sealed_cells = if std::ptr::addr_eq(function, unit.top_level())
             && environment == CommonAotEnvironment::SealedProgram
         {
             (|| {
@@ -224,13 +223,13 @@ pub(super) fn collect_materialisable_slots(
                     if let ClosedProgramStatementEvidence::DirectActualConstant { value, .. } =
                         statement
                     {
-                        let cell = function.ssa.cell_key(value.symbol)?;
+                        let cell = function.ssa().cell_key(value.symbol)?;
                         if !cells.contains(cell) {
                             cells.push(cell.clone());
                         }
                     }
                 }
-                cells.truncate(tcl_unit::var_escape::LOCALS_ARRAY_CAP);
+                cells.truncate(tcl_analysis::escape_facts::LOCALS_ARRAY_CAP);
                 Some(cells)
             })()
         } else {
@@ -241,21 +240,21 @@ pub(super) fn collect_materialisable_slots(
         // same source `codegen_module` reads, so a slot decision made here and
         // the code emitted for it agree on what `0755` is.
         let intervals = compute_intervals_with(
-            &function.cfg,
-            &function.ssa,
-            &function.sccp.values,
-            unit.ir_module.number_syntax(),
+            function.cfg(),
+            function.ssa(),
+            &function.sccp().values,
+            unit.ir_module().number_syntax(),
         );
         for key in ssa_value_keys(
             function,
             function
-                .body_id
-                .and_then(|id| unit.ir_module.procedures.get(&id)),
+                .body_id()
+                .and_then(|id| unit.ir_module().procedures.get(&id)),
         ) {
             let identity = SsaValueIdentity {
-                module_id: unit.ir_module.procedure_ids.module_id(),
-                body_id: function.body_id,
-                function: qname.clone(),
+                module_id: unit.ir_module().procedure_ids.module_id(),
+                body_id: function.body_id(),
+                function: qname.to_owned(),
                 symbol: key.0,
                 version: key.1,
             };
@@ -278,8 +277,8 @@ pub(super) fn collect_materialisable_slots(
 }
 
 struct MaterialisableInputs<'a> {
-    pub(super) unit: &'a CompilationUnit,
-    pub(super) function: &'a FunctionUnit,
+    pub(super) unit: &'a dyn ModuleAnalysis,
+    pub(super) function: &'a dyn FunctionAnalysis,
     key: ValueKey,
     pub(super) summary: Option<&'a ProcEscapeSummary>,
     local_slots: &'a BTreeMap<String, u32>,
@@ -298,13 +297,13 @@ fn native_frame_slot_allocation(
     use crate::original_slots::OriginalNativeFrameSlot;
     // The entry layout belongs only to the root's actual active frame.
     // It cannot be lent to a separately declared procedure.
-    if !std::ptr::eq(input.function, std::ptr::from_ref(&input.unit.top_level)) {
+    if !std::ptr::addr_eq(input.function, input.unit.top_level()) {
         return None;
     }
-    let receipt = OriginalNativeFrameSlot::from_entry(&input.unit.ir_module, cell)?;
-    let points = input.function.ssa.point_contexts.as_ref()?;
+    let receipt = OriginalNativeFrameSlot::from_entry(input.unit.ir_module(), cell)?;
+    let points = input.function.ssa().point_contexts.as_ref()?;
     let mut represented = false;
-    for (&block, statements) in &input.function.ssa.blocks {
+    for (&block, statements) in &input.function.ssa().blocks {
         for (index, statement) in statements.statements.iter().enumerate() {
             if statement.uses.contains_key(&input.key.0)
                 || statement.defs.contains_key(&input.key.0)
@@ -338,13 +337,13 @@ fn materialisable_slot_allocation(
 ) -> Option<(u32, MaterialisableSlotAuthority)> {
     use tcl_binding::command_binding::argument_slots::OriginalDeclaredProcedureArgumentSlots;
     use tcl_names::variable::VariableCellKey;
-    let cell = input.function.ssa.cell_key(input.key.0)?;
-    if std::ptr::eq(input.function, std::ptr::from_ref(&input.unit.top_level))
-        && input.unit.ir_module.source_entry().native_entry.is_some()
+    let cell = input.function.ssa().cell_key(input.key.0)?;
+    if std::ptr::addr_eq(input.function, input.unit.top_level())
+        && input.unit.ir_module().source_entry().native_entry.is_some()
     {
         return native_frame_slot_allocation(input, cell);
     }
-    if std::ptr::eq(input.function, std::ptr::from_ref(&input.unit.top_level))
+    if std::ptr::addr_eq(input.function, input.unit.top_level())
         && input.environment == CommonAotEnvironment::SealedProgram
     {
         if !matches!(
@@ -369,24 +368,24 @@ fn materialisable_slot_allocation(
         VariableCellKey::Authored(_) => {
             let ordinal = *input
                 .local_slots
-                .get(input.function.ssa.var_name(input.key.0))?;
+                .get(input.function.ssa().var_name(input.key.0))?;
             Some((ordinal, MaterialisableSlotAuthority::Authored))
         }
         VariableCellKey::Activation { identity, simple } => {
             let procedure = input
                 .unit
-                .ir_module
+                .ir_module()
                 .procedures
-                .get(&input.function.body_id?)?;
+                .get(&input.function.body_id()?)?;
             let declaration = OriginalDeclaredProcedureArgumentSlots::from_module(
-                &input.unit.ir_module,
+                input.unit.ir_module(),
                 procedure,
             )?;
             let topology = declaration.topology();
             let ordinal = declaration.arguments().ordinal(simple.as_bytes())?;
-            let points = input.function.ssa.point_contexts.as_ref()?;
+            let points = input.function.ssa().point_contexts.as_ref()?;
             let mut represented = false;
-            for (&block, statements) in &input.function.ssa.blocks {
+            for (&block, statements) in &input.function.ssa().blocks {
                 for (index, statement) in statements.statements.iter().enumerate() {
                     if statement.uses.contains_key(&input.key.0)
                         || statement.defs.contains_key(&input.key.0)
@@ -425,15 +424,15 @@ fn materialisable_decision(input: &MaterialisableInputs<'_>) -> MaterialisableSl
     if input.function.requires_native_math_binding_validation() {
         return decline(MaterialisableSlotDecline::MathBindingPrerequisiteRequired);
     }
-    if std::ptr::eq(input.function, std::ptr::from_ref(&input.unit.top_level))
+    if std::ptr::addr_eq(input.function, input.unit.top_level())
         && input.environment == CommonAotEnvironment::Hosted
     {
         return decline(MaterialisableSlotDecline::HostedTopLevelObservable);
     }
-    if !input.function.cfg.exception_edges.is_empty() {
+    if !input.function.cfg().exception_edges.is_empty() {
         return decline(MaterialisableSlotDecline::ExceptionalControlFlow);
     }
-    let variable = input.function.ssa.var_name(input.key.0).to_owned();
+    let variable = input.function.ssa().var_name(input.key.0).to_owned();
     let Some(summary) = input.summary else {
         return decline(MaterialisableSlotDecline::NoLocalSlot);
     };
@@ -443,20 +442,20 @@ fn materialisable_decision(input: &MaterialisableInputs<'_>) -> MaterialisableSl
     let Some((local_slot, authority)) = materialisable_slot_allocation(input) else {
         return decline(MaterialisableSlotDecline::OriginalSlotUnavailable);
     };
-    if input.unit.ir_module.has_dynamic_variable_trace
-        || input.unit.ir_module.traced_variables.contains(&variable)
+    if input.unit.ir_module().has_dynamic_variable_trace
+        || input.unit.ir_module().traced_variables.contains(&variable)
     {
         return decline(MaterialisableSlotDecline::VariableTrace);
     }
     let mut ty = input
         .function
-        .types
+        .types()
         .get(&input.key)
         .cloned()
         .unwrap_or_else(TypeLattice::unknown);
     if input.key.1 == 0
-        && let Some(body_id) = input.function.body_id
-        && let Some(proc_def) = input.unit.ir_module.procedures.get(&body_id)
+        && let Some(body_id) = input.function.body_id()
+        && let Some(proc_def) = input.unit.ir_module().procedures.get(&body_id)
         && let Some(index) = match &authority {
             MaterialisableSlotAuthority::SourceFormal { .. } => usize::try_from(local_slot).ok(),
             MaterialisableSlotAuthority::Authored => {
@@ -483,7 +482,7 @@ fn materialisable_decision(input: &MaterialisableInputs<'_>) -> MaterialisableSl
         variable,
         authority,
         shape,
-        constant: input.function.sccp.values.get(&input.key).cloned(),
+        constant: input.function.sccp().values.get(&input.key).cloned(),
         interval: input
             .intervals
             .get(&input.key)

@@ -41,7 +41,6 @@ tcl-names = { path = "../tcl-names" }
 tcl-values = { path = "../tcl-values" }
 tcl-analysis = { path = "../tcl-analysis" }
 tcl-native-plan = { path = "../tcl-native-plan" }
-tcl-unit = { path = "../tcl-unit" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-syntax = { path = "../tcl-syntax", features = ["num-bigint"] }
@@ -53,6 +52,7 @@ tcl-core-types = { path = "../tcl-core-types" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
 
 [dev-dependencies]
+tcl-unit = { path = "../tcl-unit" }
 tcl-vm = { path = "../tcl-vm" }
 
 [lints]

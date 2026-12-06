@@ -1139,6 +1139,7 @@ dependencies = [
 name = "tcl-analysis"
 version = "0.1.0"
 dependencies = [
+ "bitflags",
  "rustc-hash",
  "tcl-binding",
  "tcl-cmd-core",

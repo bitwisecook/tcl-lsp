@@ -23,6 +23,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use bitflags::bitflags;
 use tcl_lexer::Span;
 
+/// Maximum number of variable cells addressable by a compiled locals array.
+pub const LOCALS_ARRAY_CAP: usize = 16;
+
 /// Why the analysis fell back to the dynamic-barrier path.
 ///
 /// Each kind names a distinct *reason* so
@@ -187,9 +190,9 @@ pub enum EscapeTag {
 bitflags! {
     /// Pessimism / fallback flag set shared by the var-escape
     /// analysis structs ([`ProcEscapeSummary`],
-    /// [`super::state::EscapeState`],
-    /// [`super::cfg_propagation::state::CfgEscapeResult`],
-    /// [`super::cfg_propagation::state::CfgState`]).
+    /// `EscapeState`,
+    /// `CfgEscapeResult`,
+    /// `CfgState`).
     ///
     /// Each flag is monotonic (set once, never cleared) and
     /// orthogonal to the others. Stored as a single byte so the
@@ -289,7 +292,7 @@ pub struct ProcEscapeSummary {
     /// eligibility check.  Empty when the proc isn't eligible at
     /// all (dynamic eval body, `has_fallback`, etc.) or when no
     /// local survives the per-name checks.  Populated by
-    /// [`super::slot_resolution::populate_local_slots`]. These are authored
+    /// `populate_local_slots`. These are authored
     /// analysis ordinals; they do not authenticate original byte cells or
     /// physical compiled locals. A native consumer requires its independent
     /// exact byte/frame/layout receipt before selecting indexed storage.

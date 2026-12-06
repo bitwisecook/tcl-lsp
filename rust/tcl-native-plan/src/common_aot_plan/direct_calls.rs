@@ -24,6 +24,8 @@ use super::{
     call_sites, function_units, nested_call_tokens,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use tcl_analysis::emission::{FunctionAnalysis, ModuleAnalysis};
+use tcl_analysis::escape_facts::ProcEscapeSummary;
 use tcl_binding::command_binding::ir::{CommandTokens, Procedure, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
@@ -34,8 +36,6 @@ use tcl_names::command::BindingKind;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{DispatchDependencies, DispatchDependencyDomain, SemanticOperationId};
-use tcl_unit::api::{CompilationUnit, FunctionUnit};
-use tcl_unit::var_escape::ProcEscapeSummary;
 
 /// Selected direct-procedure proof.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -237,7 +237,7 @@ pub(super) struct DirectCollection {
 }
 
 pub(super) fn collect_direct_calls(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     registry: tcl_registry::facts::FactView<'_>,
     selection: AotMetadataSelection,
     config: SemanticOptimisationConfig,
@@ -267,19 +267,19 @@ pub(super) fn collect_direct_calls(
             );
             let target = binding.and_then(|binding| binding.direct_procedure_target(&site.command));
             let resolved = terminal
-                .and_then(|target| unit.ir_module.source_procedure_for_target(target))
+                .and_then(|target| unit.ir_module().source_procedure_for_target(target))
                 .or_else(|| {
                     let ids =
                         tcl_binding::native::original_source_procedure_ids_for_word_for_module(
                             site.tokens.as_deref()?,
                             &site.command,
-                            &unit.ir_module,
+                            unit.ir_module(),
                             registry,
                         )?;
                     let [id] = ids.as_slice() else {
                         return None;
                     };
-                    Some((*id, unit.ir_module.procedures.get(id)?))
+                    Some((*id, unit.ir_module().procedures.get(id)?))
                 });
             let Some((callee_id, proc_def)) = resolved else {
                 continue;
@@ -300,11 +300,10 @@ pub(super) fn collect_direct_calls(
                 mutations,
                 proc_binding_trust,
                 context: selection.standalone_context(),
-                metadata: selection.for_function(function, registry, &unit.ir_module),
+                metadata: selection.for_function(function, registry, unit.ir_module()),
                 callee_metadata: unit
-                    .procedures
-                    .get(&callee_id)
-                    .and_then(|callee| selection.for_function(callee, registry, &unit.ir_module)),
+                    .procedure(callee_id)
+                    .and_then(|callee| selection.for_function(callee, registry, unit.ir_module())),
                 enabled: config.is_enabled(SemanticOptimisationPassId::DirectProc),
                 frame_elision_enabled: config.is_enabled(SemanticOptimisationPassId::FrameElision),
                 native_integer_enabled: config
@@ -361,9 +360,9 @@ pub(super) fn propagate_actual_types(
 }
 
 struct DirectInputs<'a> {
-    pub(super) unit: &'a CompilationUnit,
+    pub(super) unit: &'a dyn ModuleAnalysis,
     pub(super) registry: tcl_registry::facts::FactView<'a>,
-    pub(super) function: &'a FunctionUnit,
+    pub(super) function: &'a dyn FunctionAnalysis,
     pub(super) site: &'a CallCandidate<'a>,
     binding_kind: BindingKind,
     binding_target: Option<&'a str>,
@@ -389,9 +388,8 @@ fn direct_prerequisite_decline(input: &DirectInputs<'_>) -> Option<DirectProcDec
     (input.function.requires_native_math_binding_validation()
         || input
             .unit
-            .procedures
-            .get(&input.callee_id)
-            .is_some_and(FunctionUnit::requires_native_math_binding_validation))
+            .procedure(input.callee_id)
+            .is_some_and(FunctionAnalysis::requires_native_math_binding_validation))
     .then_some(DirectProcDecline::MathBindingPrerequisiteRequired)
 }
 
@@ -412,7 +410,7 @@ fn direct_decision(input: &DirectInputs<'_>) -> DirectProcDecision {
     {
         return decline(DirectProcDecline::ReboundOrAliased);
     }
-    if input.unit.ir_module.has_dynamic_trace {
+    if input.unit.ir_module().has_dynamic_trace {
         return decline(DirectProcDecline::DynamicExecutionTrace);
     }
     if tcl_binding::registry_invocation::original_procedure_has_execution_trace(
@@ -420,7 +418,7 @@ fn direct_decision(input: &DirectInputs<'_>) -> DirectProcDecision {
         input.metadata,
         input.site.tokens.as_deref(),
         input.callee_name,
-        &input.unit.ir_module.traced_commands,
+        &input.unit.ir_module().traced_commands,
     ) {
         return decline(DirectProcDecline::ExecutionTrace);
     }
@@ -439,7 +437,7 @@ fn direct_decision(input: &DirectInputs<'_>) -> DirectProcDecision {
     if !input.source_target.is_some_and(|target| {
         target.prepended.is_empty()
             && target.matches_authored_implementation_image(
-                &input.unit.ir_module.source,
+                &input.unit.ir_module().source,
                 input.proc_def.span.start(),
             )
     }) {
@@ -448,12 +446,11 @@ fn direct_decision(input: &DirectInputs<'_>) -> DirectProcDecision {
     if let Some(reason) = direct_prerequisite_decline(input) {
         return decline(reason);
     }
-    if !input.function.cfg.exception_edges.is_empty()
+    if !input.function.cfg().exception_edges.is_empty()
         || input
             .unit
-            .procedures
-            .get(&input.callee_id)
-            .is_some_and(|callee| !callee.cfg.exception_edges.is_empty())
+            .procedure(input.callee_id)
+            .is_some_and(|callee| !callee.cfg().exception_edges.is_empty())
     {
         return decline(DirectProcDecline::ExceptionalControlFlow);
     }
@@ -478,11 +475,11 @@ fn direct_decision(input: &DirectInputs<'_>) -> DirectProcDecision {
 fn selected_direct_formals(
     input: &DirectInputs<'_>,
 ) -> Result<DirectFormalSelection, DirectProcDecline> {
-    let Some(grammar) = input.unit.ir_module.parameter_grammar() else {
+    let Some(grammar) = input.unit.ir_module().parameter_grammar() else {
         return Err(DirectProcDecline::ContextUnavailable);
     };
     let original_formals = tcl_binding::native::original_procedure_argument_slots(
-        &input.unit.ir_module,
+        input.unit.ir_module(),
         input.proc_def,
     );
     let formals = if let Some(original) = &original_formals {
@@ -506,8 +503,8 @@ fn selected_direct_formals(
             return Err(DirectProcDecline::InvalidFormalList);
         };
         formals
-    } else if input.unit.ir_module.source.is_empty()
-        && input.unit.ir_module.source_entry().native_entry.is_none()
+    } else if input.unit.ir_module().source.is_empty()
+        && input.unit.ir_module().source_entry().native_entry.is_none()
     {
         // Explicit synthetic/logical IR keeps its authored parameter grammar.
         direct_formal_bindings(&input.proc_def.params_raw, input.site.args.len(), grammar)?
@@ -549,7 +546,7 @@ fn select_direct_evidence(
                 input.site,
                 index,
                 input.registry,
-                &input.unit.ir_module,
+                input.unit.ir_module(),
             )
         })
         .collect();
@@ -732,7 +729,7 @@ fn direct_body_decision(
             metadata,
             &invocation.tokens,
             invocation.selected.descriptor_key(),
-            &input.unit.ir_module.traced_commands,
+            &input.unit.ir_module().traced_commands,
         ) {
             return decline(DirectProcBodyDecline::InternalExecutionTrace {
                 operation: invocation.operation,
@@ -752,7 +749,7 @@ fn direct_body_decision(
     if !closed_integer_add_expression(
         expr,
         &formal_names,
-        input.unit.ir_module.native_lexer_config(),
+        input.unit.ir_module().native_lexer_config(),
     ) {
         return decline(DirectProcBodyDecline::UnsupportedBodyShape);
     }
@@ -785,13 +782,14 @@ fn closed_integer_add_expression(
 }
 
 pub(super) fn actual_fact(
-    function: &FunctionUnit,
+    function: &dyn FunctionAnalysis,
     site: &CallCandidate<'_>,
     argument: usize,
     registry: tcl_registry::facts::FactView<'_>,
     module: &tcl_binding::command_binding::ir::Module,
 ) -> (TypeLattice, DirectActualValue) {
-    if site.id.module_id != module.procedure_ids.module_id() || site.id.body_id != function.body_id
+    if site.id.module_id != module.procedure_ids.module_id()
+        || site.id.body_id != function.body_id()
     {
         return (TypeLattice::unknown(), DirectActualValue::Unproven);
     }
@@ -801,7 +799,7 @@ pub(super) fn actual_fact(
         .and_then(|tokens| tokens.words().get(argument.checked_add(1)?))
         .and_then(|word| {
             let view = tcl_lowering::ssa::SsaSourceView::at_statement(
-                &function.ssa,
+                function.ssa(),
                 site.block,
                 site.statement_index as usize,
             );
@@ -827,7 +825,7 @@ pub(super) fn actual_fact(
     }) = read
     {
         let ty = function
-            .types
+            .types()
             .get(&(symbol, version))
             .cloned()
             .unwrap_or_else(TypeLattice::unknown);
@@ -835,8 +833,8 @@ pub(super) fn actual_fact(
             ty,
             DirectActualValue::Ssa(SsaValueIdentity {
                 module_id: module.procedure_ids.module_id(),
-                body_id: function.body_id,
-                function: function.name.clone(),
+                body_id: function.body_id(),
+                function: function.name().to_owned(),
                 symbol,
                 version,
             }),
@@ -854,22 +852,22 @@ pub(super) fn actual_fact(
 }
 
 pub(super) fn direct_call_tokens<'a>(
-    unit: &'a CompilationUnit,
+    unit: &'a dyn ModuleAnalysis,
     id: &DirectCallSiteId,
 ) -> Option<std::borrow::Cow<'a, CommandTokens>> {
-    if id.module_id != unit.ir_module.procedure_ids.module_id() {
+    if id.module_id != unit.ir_module().procedure_ids.module_id() {
         return None;
     }
     let function = unit.function_for_body(id.body_id)?;
     let statement = function
-        .ssa
+        .ssa()
         .blocks
         .get(&id.block)?
         .statements
         .get(id.statement_index as usize)?;
     let original =
         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            &function.cfg.command_binding_sites,
+            &function.cfg().command_binding_sites,
             &statement.statement,
         )?;
     if let Some(outer) = id.nested_argument {
@@ -886,18 +884,18 @@ pub(super) fn direct_call_tokens<'a>(
 /// Contents dependency of one original direct-call value operand.
 /// This proves no object representation or permission to erase its coercions.
 pub(crate) fn direct_call_argument_read(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     id: &DirectCallSiteId,
     argument: usize,
 ) -> Option<tcl_lowering::ssa::SsaReadReference> {
-    if id.module_id != unit.ir_module.procedure_ids.module_id() {
+    if id.module_id != unit.ir_module().procedure_ids.module_id() {
         return None;
     }
     let function = unit.function_for_body(id.body_id)?;
     let tokens = direct_call_tokens(unit, id)?;
     let word = tokens.words().get(argument.checked_add(1)?)?;
     let view = tcl_lowering::ssa::SsaSourceView::at_statement(
-        &function.ssa,
+        function.ssa(),
         id.block,
         id.statement_index as usize,
     );
@@ -906,7 +904,7 @@ pub(crate) fn direct_call_argument_read(
         let (symbol, version) = view.captured_argument_value_definition(
             word,
             invocation,
-            unit.ir_module.resolved_registry(),
+            unit.ir_module().resolved_registry(),
         )?;
         Some(tcl_lowering::ssa::SsaReadReference {
             symbol,
@@ -920,7 +918,7 @@ pub(crate) fn direct_call_argument_read(
 /// Exact captured contents of a selected, unexpanded direct-call operand.
 /// The native tier must independently preserve the original operand evaluation.
 pub fn direct_call_argument_value(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     id: &DirectCallSiteId,
     argument: usize,
 ) -> Option<String> {

@@ -200,10 +200,10 @@ let frame = locals.frame();
 
 ### Consumers
 
-- **`tcl-codegen`** depends on `tcl-native-plan`, `tcl-unit`, `tcl-analysis`,
-  `tcl-lowering`, `tcl-binding` and `tcl-ir` (item 292). It needs `tcl-unit`
-  because 27 of its files name `compilation_unit` today. Measure whether it
-  could drop `tcl-unit` by building through `tcl-native-plan`'s entry.
+- **`tcl-codegen`** depends on `tcl-native-plan`, `tcl-analysis`,
+  `tcl-lowering` and `tcl-binding` (item 292). The emitter and native planner
+  read retained analysis through `tcl-analysis::emission`. The normal
+  dependency tree has no `tcl-unit`.
 - **`tcl-explorer`** reads plans through `tcl-native-plan` (item 294).
 - **`bpf-tcl-ir`** needs `tcl-ir`, `tcl-lowering` and `tcl-model`
   (`target_contract`). Its `executable_ir` use is in `semantic_bridge.rs`,

@@ -1666,6 +1666,7 @@ checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
 name = "tcl-analysis"
 version = "0.1.0"
 dependencies = [
+ "bitflags",
  "rustc-hash",
  "tcl-binding",
  "tcl-cmd-core",

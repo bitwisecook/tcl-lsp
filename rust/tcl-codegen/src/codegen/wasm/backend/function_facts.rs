@@ -21,6 +21,7 @@
 use super::super::leaf_invoke::{WasmLeafInvokeDecline, select_leaf_invocation};
 use super::FunctionFacts;
 use std::collections::{HashMap, HashSet};
+use tcl_analysis::emission::{FunctionAnalysis, ModuleAnalysis};
 use tcl_binding::command_binding::ir::{Module, Procedure, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
@@ -39,7 +40,6 @@ use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{SemanticOperationId, TclType};
 use tcl_syntax::expr::{BinOp, ExprNode};
-use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_values::references::CellPlace;
 
 pub(super) fn span_key(span: Span) -> (u32, u32) {
@@ -133,7 +133,7 @@ fn direct_proc_eligible(
     module: &Module,
     id: tcl_binding::command_binding::ir::ProcedureId,
     proc: &Procedure,
-    unit: &FunctionUnit,
+    unit: &dyn FunctionAnalysis,
     registry: FactView<'_>,
     mutations: &ModuleCommandMutations,
     redefined_ids: &HashSet<tcl_binding::command_binding::ir::ProcedureId>,
@@ -143,7 +143,7 @@ fn direct_proc_eligible(
             .procedures
             .get(&id)
             .is_none_or(|held| !std::ptr::eq(held, proc))
-        || unit.body_id != Some(id)
+        || unit.body_id() != Some(id)
         || module
             .source_entry()
             .native_entry
@@ -168,12 +168,12 @@ fn direct_proc_eligible(
     if tcl_binding::native_compilation_admission::script_requires_admission(&proc.body)
         || proc.namespace_scoped
         || redefined_ids.contains(&id)
-        || unit.complexity_guarded
+        || unit.complexity_guarded()
         || operations
             .into_iter()
             .any(|operation| !semantic_operation_binding_is_trusted(registry, mutations, operation))
         || !matches!(
-            unit.return_type.tcl_type(),
+            unit.return_type().tcl_type(),
             Some(TclType::Int | TclType::Double | TclType::Numeric)
         )
     {
@@ -219,7 +219,7 @@ pub(super) fn procedure_shadow_obligations(
 }
 
 pub(super) fn function_facts(
-    unit: &FunctionUnit,
+    unit: &dyn FunctionAnalysis,
     module: &Module,
     registry: FactView<'_>,
     mutations: &ModuleCommandMutations,
@@ -231,11 +231,11 @@ pub(super) fn function_facts(
         return FunctionFacts::default();
     };
     let context = unit.invocation_metadata_context_for_module(registry, module);
-    let bindings = analyse_command_binding(&unit.cfg, registry, &initial);
+    let bindings = analyse_command_binding(unit.cfg(), registry, &initial);
     let mut facts = FunctionFacts::default();
     let mut planned_spans: HashSet<(u32, u32)> = HashSet::new();
-    for block in unit.cfg.reverse_postorder() {
-        let Some(cfg_block) = unit.cfg.blocks.get(&block) else {
+    for block in unit.cfg().reverse_postorder() {
+        let Some(cfg_block) = unit.cfg().blocks.get(&block) else {
             continue;
         };
         for (stmt_idx, statement) in cfg_block.statements.iter().enumerate() {
@@ -299,7 +299,7 @@ pub(super) fn function_facts(
 }
 
 pub(super) fn original_assignment_name(
-    unit: &FunctionUnit,
+    unit: &dyn FunctionAnalysis,
     module: &Module,
     registry: FactView<'_>,
     statement: &Statement,
@@ -307,7 +307,7 @@ pub(super) fn original_assignment_name(
 ) -> Option<String> {
     let tokens =
         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            &unit.cfg.command_binding_sites,
+            &unit.cfg().command_binding_sites,
             statement,
         )?;
     (tokens.argv_texts.get(1).map(String::as_str) == Some(name)).then_some(())?;
@@ -317,7 +317,7 @@ pub(super) fn original_assignment_name(
 /// The unchanged value operand uses its original point grammar, including
 /// upstream `AssignValue` escape preservation. This supplies no store authority.
 pub(super) fn original_assignment_literal(
-    unit: &FunctionUnit,
+    unit: &dyn FunctionAnalysis,
     module: &Module,
     registry: FactView<'_>,
     statement: &Statement,
@@ -328,7 +328,7 @@ pub(super) fn original_assignment_literal(
     };
     let tokens =
         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            &unit.cfg.command_binding_sites,
+            &unit.cfg().command_binding_sites,
             statement,
         )?;
     if tokens.argv_texts.get(2) != Some(value) {
@@ -341,7 +341,7 @@ pub(super) fn original_assignment_literal(
 /// A consumed assignment head keeps its original source selection and words.
 /// Catalogue membership and flow binding alone cannot recreate that carrier.
 fn assignment_operation_is_trusted(
-    unit: &FunctionUnit,
+    unit: &dyn FunctionAnalysis,
     context: Option<InvocationMetadataContext<'_>>,
     registry: FactView<'_>,
     mutations: &ModuleCommandMutations,
@@ -354,7 +354,7 @@ fn assignment_operation_is_trusted(
     };
     let Some(tokens) =
         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            &unit.cfg.command_binding_sites,
+            &unit.cfg().command_binding_sites,
             statement,
         )
         .filter(|tokens| {
@@ -460,7 +460,7 @@ pub(super) struct ProcedurePlan<'a> {
 
 pub(super) fn procedure_plan<'a>(
     module: &'a Module,
-    analysis: Option<(&CompilationUnit, FactView<'_>)>,
+    analysis: Option<(&dyn ModuleAnalysis, FactView<'_>)>,
     top_idx: u32,
 ) -> ProcedurePlan<'a> {
     let procs: Vec<_> = module
@@ -497,14 +497,14 @@ pub(super) fn procedure_plan<'a>(
         procs
             .iter()
             .filter(|(id, procedure)| {
-                unit.procedures.get(id).is_some_and(|function| {
+                unit.procedure(*id).is_some_and(|function| {
                     direct_proc_eligible(
                         module,
                         *id,
                         procedure,
                         function,
                         registry,
-                        &unit.command_mutations,
+                        unit.command_mutations(),
                         &redefined_ids,
                     )
                 })

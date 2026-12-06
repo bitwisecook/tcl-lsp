@@ -47,6 +47,8 @@ macro_rules! eprintln {
 pub mod condition_facts;
 pub mod dataflow_graph;
 pub mod dispatch_proof;
+pub mod emission;
+pub mod escape_facts;
 pub mod executable_ir;
 pub mod expression_rewrite;
 pub mod interval_bounds;

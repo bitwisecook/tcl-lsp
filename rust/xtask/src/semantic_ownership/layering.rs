@@ -152,7 +152,6 @@ const NATIVE_PLAN_FOUNDATION_OWNERS: &[&str] = &[
     "tcl-runtime-api",
     "tcl-source",
     "tcl-syntax",
-    "tcl-unit",
     "tcl-values",
 ];
 
@@ -433,6 +432,30 @@ fn dependency_wrappers(
     wrappers
 }
 
+fn codegen_normal_dependencies(packages: &BTreeMap<&str, &Package>) -> Vec<String> {
+    let mut pending = vec!["tcl-codegen"];
+    let mut seen = BTreeSet::new();
+    let mut errors = Vec::new();
+    while let Some(name) = pending.pop() {
+        if !seen.insert(name) {
+            continue;
+        }
+        if matches!(name, "tcl-unit" | "tcl-diagnostics" | "tcl-optimiser") {
+            errors.push(format!("tcl-codegen: normal dependencies reach {name}"));
+        }
+        if let Some(package) = packages.get(name) {
+            pending.extend(
+                package
+                    .dependencies
+                    .iter()
+                    .filter(|dep| dep.path.is_some() && dep.kind.is_none())
+                    .map(|dep| dep.name.as_str()),
+            );
+        }
+    }
+    errors
+}
+
 pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
     let mut graph = Vec::new();
     for manifest in workspaces(root)? {
@@ -451,6 +474,7 @@ pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
     let exceptions = fs::read_to_string(root.join(ranks::EXCEPTIONS))?;
     let ledger = ranks::parse(&layers_text)?;
     let mut errors = ranks::coverage(&by_name, &ledger);
+    errors.extend(codegen_normal_dependencies(&by_name));
     let mut violations = ranks::violations(&by_name, &ledger);
     violations.extend(features::violations(&by_name));
     violations.extend(salsa_paths::violations(root, &graph)?);

@@ -14,7 +14,6 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
-tcl-unit = { path = "../tcl-unit" }
 tcl-analysis = { path = "../tcl-analysis" }
 tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }

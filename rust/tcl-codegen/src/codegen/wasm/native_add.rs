@@ -36,6 +36,7 @@ use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::NumericValue;
 use tcl_registry::{IntrinsicId, SemanticOperationId};
 
+use tcl_analysis::emission::ModuleAnalysis;
 use tcl_analysis::intervals::Interval;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_model::types::TypeShape;
@@ -50,7 +51,6 @@ use tcl_native_plan::common_aot_plan::{
     NativeDecline, NativeDeclineReason, NativePremise, SemanticCallArgument, SemanticCallDecision,
     SsaValueIdentity,
 };
-use tcl_unit::compilation_unit::CompilationUnit;
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
 use super::pipeline::{WasmCompileOptions, WasmNativeI64AddSelection};
@@ -72,7 +72,7 @@ pub(super) struct RetainedNativeI64AddSelection {
 
 /// Select only an inert retained-publication candidate. No frame or body is elided.
 pub(super) fn select_retained(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     registry: FactView<'_>,
     options: WasmCompileOptions,
 ) -> Option<RetainedNativeI64AddSelection> {
@@ -83,7 +83,7 @@ pub(super) fn select_retained(
     }
     if !matches!(
         tcl_binding::native_compilation_admission::script_admission_plan(
-            &unit.ir_module.top_level,
+            &unit.ir_module().top_level,
             tcl_binding::native_compilation_admission::NativeCompilationAdmissionScope::Script,
         ),
         tcl_binding::native_compilation_admission::NativeCompilationAdmissionPlan::NoRetainedObligation
@@ -91,7 +91,7 @@ pub(super) fn select_retained(
         return None;
     }
     let candidate = retained_publication::candidate(unit, registry)?;
-    let procedure = unit.ir_module.procedures.get(&candidate.procedure)?;
+    let procedure = unit.ir_module().procedures.get(&candidate.procedure)?;
     let native = WasmNativeI64AddSelection {
         callee: tcl_native_plan::common_aot_plan::ProcedureIdentity {
             id: candidate.procedure,
@@ -113,7 +113,7 @@ pub(super) fn select_retained(
 
 /// Select the sealed native i64 addition, or say which premises rejected it.
 pub(super) fn select(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     registry: FactView<'_>,
     options: WasmCompileOptions,
 ) -> Result<WasmNativeI64AddSelection, Vec<NativeDecline>> {
@@ -276,7 +276,7 @@ struct Covered {
 
 /// The proofs one composition consults.
 struct Composition<'a> {
-    unit: &'a CompilationUnit,
+    unit: &'a dyn ModuleAnalysis,
     registry: FactView<'a>,
     config: SemanticOptimisationConfig,
     common: &'a CommonAotProofPlan,

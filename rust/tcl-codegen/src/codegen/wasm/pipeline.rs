@@ -27,6 +27,7 @@ use tcl_registry::facts::FactView;
 
 use tcl_registry::SemanticOperationId;
 
+use tcl_analysis::emission::ModuleAnalysis;
 use tcl_analysis::executable_ir::{
     ExecutableFunction, ExecutableInstruction, InvocationResolution, SourceCompatibilityDecline,
 };
@@ -46,7 +47,6 @@ use tcl_native_plan::mixed_region_plan::{
     RegionPlan,
 };
 use tcl_native_plan::native_lowering::NativeTierReport;
-use tcl_unit::compilation_unit::CompilationUnit;
 
 use super::semantic_plan::{
     WasmExecutableInvokeDecline, WasmGenericInvokePlan, plan_wasm_generic_invoke_named,
@@ -548,15 +548,15 @@ impl<'a>
 /// general structured lowering carrying a typed semantic decline.
 #[must_use]
 pub fn compile_wasm(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     registry: FactView<'_>,
     options: WasmCompileOptions,
 ) -> WasmCompilation {
     let region_plan = unit
-        .top_level
-        .semantic_facts
+        .top_level()
+        .semantic_facts()
         .mixed_plan_with_optimisations(options.semantic_optimisations());
-    if let Some(semantic_decline) = native_admission_decline(&unit.ir_module.top_level) {
+    if let Some(semantic_decline) = native_admission_decline(&unit.ir_module().top_level) {
         let (module, native) =
             backend::emit_wasm(unit, registry, options, WasmEmissionMode::General);
         return WasmCompilation {
@@ -702,7 +702,7 @@ fn guarded_intrinsic_evidence<'a>(
 }
 
 fn select_semantic_plan(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     options: WasmCompileOptions,
 ) -> Result<WasmGenericInvokePlan, WasmSemanticDecline> {
     if matches!(options.plan_policy, WasmPlanPolicy::EvalOnlyTestHost) {
@@ -713,7 +713,7 @@ fn select_semantic_plan(
             WasmPackagingConstraint::StandaloneBootstrap,
         ));
     }
-    let availability = unit.top_level.semantic_facts.executable();
+    let availability = unit.top_level().semantic_facts().executable();
     let function = availability.function().ok_or_else(|| {
         WasmSemanticDecline::ExecutableUnavailable(match availability {
             ExecutableAnalysisAvailability::ContextUnavailable => {

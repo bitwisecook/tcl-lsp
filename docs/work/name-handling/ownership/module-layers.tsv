@@ -8,6 +8,7 @@ taint::is_irules_dialect	tcl-model	4
 api	tcl-unit	9
 body_analysis_capsule	tcl-unit	9
 compilation_unit	tcl-unit	9
+compilation_unit::emission	tcl-unit	9
 connection_scope	tcl-unit	9
 durable_inventory	tcl-unit	9
 gvn	tcl-unit	9

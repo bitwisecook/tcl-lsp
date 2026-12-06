@@ -1,15 +1,20 @@
 # Item 292: `tcl-codegen` splits into emitters and `tcl-compile`
 
-**[completed]** 4 December 2026, for the split; the `cargo tree` and rebuild lines of "done when" wait for items 257 and 258 (follow-up item 659). Started from `de3d6b298e` (`origin/work`). The design is [292-codegen.md](../../../../design/build-time/292-codegen.md); the owner decision of 26 November 2026 split `tcl-codegen` in two. Item 256 (`tcl-native-plan`) ran at the same time in another session; its wip had landed on `work` by this item's first merge, so the native-plan paths below are its.
+**[in progress]** The emitter and driver split landed on 4 December 2026. The emitter dependency cut and final verification are part of the 6 December follow-up. Started from `de3d6b298e` (`origin/work`). The design is [292-codegen.md](../../../../design/build-time/292-codegen.md); the owner decision of 26 November 2026 split `tcl-codegen` in two. Item 256 (`tcl-native-plan`) ran at the same time in another session; its wip had landed on `work` by this item's first merge, so the native-plan paths below are its.
 
 The [item 659 handover](../659/README.md) records the current dependency and
 rebuild checks after the unit and diagnostics extractions.
 
-In the resumed check, the normal tree still reaches `tcl-unit`
-through the WASM emitter and native planner. The compile driver's
-`wasm_real_link` test now imports just the linker helper. Its dependency
-tree no longer reaches `tcl-diagnostics`; the timed analyser edit rerun
-is pending.
+The normal dependency tree excludes `tcl-unit`, `tcl-diagnostics` and
+`tcl-optimiser`. The WASM planner and emitter consume retained facts through
+`tcl-analysis`. The native planner uses the same interface to retrieve
+registry-aware escape facts and validate body and metadata identity.
+`tcl-unit` implements both interfaces using its existing queries, and
+`tcl-codegen` uses it only as a dev-dependency to build real test inputs.
+Emitter-only consumers continue to name `tcl-codegen` alone. The warm
+analyser edit was verified in item 659 before this cut. The repeat
+measurement, workspace gates, bytecode comparison and integration suites
+are pending on this checkpoint.
 
 Done when (plan): `cargo tree -p tcl-codegen -e normal` lists no `tcl-diagnostics`, `tcl-optimiser` or unit crate; consumers that need only emitters depend on `tcl-codegen` alone; and an analyser edit rebuilds neither crate.
 

@@ -25,6 +25,7 @@ use tcl_registry::NativeLowering;
 use tcl_registry::facts::FactView;
 use tcl_syntax::expr::{BinOp, ExprNode};
 
+use tcl_analysis::emission::ModuleAnalysis;
 use tcl_binding::command_binding::ModuleInvocationSource;
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir::Procedure;
@@ -34,7 +35,6 @@ use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_source::words::WordExpr;
-use tcl_unit::compilation_unit::CompilationUnit;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct RetainedI64Publication {
@@ -47,10 +47,10 @@ pub(crate) struct RetainedI64Publication {
 }
 
 pub(super) fn candidate(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     registry: FactView<'_>,
 ) -> Option<RetainedI64Publication> {
-    let module = &unit.ir_module;
+    let module = unit.ir_module();
     let retained = module.facts.retained_source_bindings.as_ref()?;
     retained.positioned_for_module(module, registry)?;
     let mut procedures = module.procedures.iter();

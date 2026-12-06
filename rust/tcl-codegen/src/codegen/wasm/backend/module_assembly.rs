@@ -37,6 +37,7 @@ use super::{
 use crate::codegen::emit::Emit;
 use crate::codegen::structured;
 use std::collections::{BTreeMap, HashMap, HashSet};
+use tcl_analysis::emission::{FunctionAnalysis, ModuleAnalysis};
 use tcl_binding::command_binding::ir::Module;
 use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_native_plan::native_lowering::{
@@ -45,12 +46,11 @@ use tcl_native_plan::native_lowering::{
 };
 use tcl_registry::facts::FactView;
 use tcl_runtime_api::codegen_abi::CodegenAbiImportId;
-use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
 
 /// The native tier's inputs, present only when the pipeline selected it.
 #[derive(Clone, Copy)]
 pub(super) struct NativeTier<'a> {
-    pub(super) unit: &'a CompilationUnit,
+    pub(super) unit: &'a dyn ModuleAnalysis,
     pub(super) registry: FactView<'a>,
     pub(super) config: SemanticOptimisationConfig,
 }
@@ -60,7 +60,7 @@ impl NativeTier<'_> {
     /// the legacy structured path.
     fn lower(
         &self,
-        function: &FunctionUnit,
+        function: &dyn FunctionAnalysis,
         top_level: bool,
         line_origin: u32,
     ) -> Result<
@@ -70,7 +70,7 @@ impl NativeTier<'_> {
         ),
         FunctionDecline,
     > {
-        let facts = &function.semantic_facts;
+        let facts = function.semantic_facts();
         let executable = facts
             .executable()
             .function()
@@ -80,9 +80,9 @@ impl NativeTier<'_> {
             registry: self.registry,
             context: facts.context(),
             function: executable,
-            source: &self.unit.source,
-            module: &self.unit.ir_module,
-            mutations: &self.unit.command_mutations,
+            source: self.unit.source(),
+            module: self.unit.ir_module(),
+            mutations: self.unit.command_mutations(),
             config: self.config,
             escape: None,
             top_level,
@@ -264,7 +264,7 @@ pub(super) fn codegen(
     data_base: i64,
     standalone: bool,
     init: bool,
-    analysis: Option<(&CompilationUnit, FactView<'_>)>,
+    analysis: Option<(&dyn ModuleAnalysis, FactView<'_>)>,
     native: Option<NativeTier<'_>>,
     mode: WasmEmissionMode<'_>,
 ) -> (WasmModule, NativeTierReport) {
@@ -316,10 +316,10 @@ pub(super) fn codegen(
     } = procedure_plan(module, analysis, top_idx);
     let mut top_facts = analysis.map_or_else(FunctionFacts::default, |(unit, registry)| {
         function_facts(
-            &unit.top_level,
+            unit.top_level(),
             module,
             registry,
-            &unit.command_mutations,
+            unit.command_mutations(),
             true,
         )
     });
@@ -354,7 +354,7 @@ pub(super) fn codegen(
     // them lowered decides the module's window in the runtime's shared
     // function table, and `::top` both grows that window and binds each entry
     // to its definition, so it cannot be emitted without knowing.
-    let lowered_top = native.map(|tier| tier.lower(&tier.unit.top_level, true, 0));
+    let lowered_top = native.map(|tier| tier.lower(tier.unit.top_level(), true, 0));
     let lowered_procs: Vec<Option<LoweredProc>> = procs
         .iter()
         .map(|(id, proc)| {
@@ -551,7 +551,7 @@ pub(super) fn codegen(
         emitter.facts = analysis
             .and_then(|(unit, registry)| {
                 unit.function_for_body(Some(*id))
-                    .map(|fu| function_facts(fu, module, registry, &unit.command_mutations, false))
+                    .map(|fu| function_facts(fu, module, registry, unit.command_mutations(), false))
             })
             .unwrap_or_default();
         if direct {

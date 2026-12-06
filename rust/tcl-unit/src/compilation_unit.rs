@@ -901,6 +901,7 @@ impl PartialEq for CompilationUnit {
     }
 }
 
+mod emission;
 pub(crate) mod original_lattice_worker;
 pub use original_lattice_worker::{OriginalFunctionLatticeInputs, OriginalFunctionLatticeTemplate};
 mod optimiser_source_owner;

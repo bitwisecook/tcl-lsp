@@ -854,8 +854,8 @@ deny = [
         "tcl-ide-diagnostics-fixtures", "tcl-ide-edit", "tcl-ide-f5", "tcl-ide-format",
         "tcl-ide-model", "tcl-ide-names", "tcl-ide-tokens", "tcl-ide-views", "tcl-irules",
         "tcl-irules-it", "tcl-lsp-commands", "tcl-lsp-documents", "tcl-lsp-it", "tcl-lsp-server",
-        "tcl-lsp-session", "tcl-mcp", "tcl-native-plan", "tcl-optimiser", "tcl-spec-studio",
-        "tcl-spectcl", "tcl-spectcl-it", "xtask"
+        "tcl-lsp-session", "tcl-mcp", "tcl-optimiser", "tcl-spec-studio", "tcl-spectcl",
+        "tcl-spectcl-it", "xtask"
     ] },
     { name = "tcl-userdirs", wrappers = ["tcl-pkg", "tcl-spectcl", "tcl-vm-cli"] },
     { name = "tcl-value-syntax", wrappers = ["tcl-runtime", "tcl-syntax", "tcl-vm"] },

@@ -18,9 +18,11 @@
 
 //! Proposed argument storage joined to exact reached incoming reads.
 
+use tcl_analysis::emission::FunctionAnalysis;
+
 use super::{
-    AotMetadataSelection, CompilationUnit, EscapeTag, MaterialisableSlotDecline,
-    MaterialisationGuardRequirements, MaterialisationRecipe, ProcEscapeSummary, ProcedureIdentity,
+    AotMetadataSelection, EscapeTag, MaterialisableSlotDecline, MaterialisationGuardRequirements,
+    MaterialisationRecipe, ModuleAnalysis, ProcEscapeSummary, ProcedureIdentity,
     SemanticOptimisationConfig, SemanticOptimisationPassId, SharingState, TypeLattice, TypeShape,
     VarStorage,
 };
@@ -104,8 +106,8 @@ pub enum DeclaredArgumentDecision {
 }
 
 struct ArgumentInputs<'a> {
-    unit: &'a CompilationUnit,
-    function: &'a tcl_unit::api::FunctionUnit,
+    unit: &'a dyn ModuleAnalysis,
+    function: &'a dyn FunctionAnalysis,
     registry: FactView<'a>,
     declaration: &'a Arc<OriginalDeclaredProcedureArgumentSlots>,
     summary: Option<&'a ProcEscapeSummary>,
@@ -118,7 +120,7 @@ struct ArgumentInputs<'a> {
 }
 
 pub(super) fn collect(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     registry: FactView<'_>,
     selection: AotMetadataSelection,
     escape: &HashMap<tcl_core_types::BodyFrameId, ProcEscapeSummary>,
@@ -129,12 +131,12 @@ pub(super) fn collect(
     config: SemanticOptimisationConfig,
 ) -> BTreeMap<DeclaredArgumentIdentity, DeclaredArgumentDecision> {
     let mut arguments = BTreeMap::new();
-    for (qname, function) in &unit.procedures {
-        let Some(procedure) = unit.ir_module.procedures.get(qname) else {
+    for (qname, function) in unit.procedures() {
+        let Some(procedure) = unit.ir_module().procedures.get(&qname) else {
             continue;
         };
         let Some(declaration) =
-            OriginalDeclaredProcedureArgumentSlots::from_module(&unit.ir_module, procedure)
+            OriginalDeclaredProcedureArgumentSlots::from_module(unit.ir_module(), procedure)
         else {
             continue;
         };
@@ -142,7 +144,7 @@ pub(super) fn collect(
         for ordinal in 0..declaration.arguments().names().len() {
             let identity = DeclaredArgumentIdentity {
                 procedure: ProcedureIdentity {
-                    id: *qname,
+                    id: qname,
                     qualified_name: procedure.qualified_name.clone(),
                     definition_start: procedure.span.start(),
                     definition_end: procedure.span.end(),
@@ -156,13 +158,13 @@ pub(super) fn collect(
                     function,
                     registry,
                     declaration: &declaration,
-                    summary: escape.get(&tcl_core_types::BodyFrameId::Body(*qname)),
+                    summary: escape.get(&tcl_core_types::BodyFrameId::Body(qname)),
                     propagated,
                     metadata_available: selection
-                        .for_function(function, registry, &unit.ir_module)
+                        .for_function(function, registry, unit.ir_module())
                         .is_some(),
                     enabled: config.is_enabled(SemanticOptimisationPassId::MaterialisableSlot),
-                    body_id: *qname,
+                    body_id: qname,
                     ordinal,
                 }),
             );
@@ -183,7 +185,7 @@ fn decide(input: &ArgumentInputs<'_>) -> DeclaredArgumentDecision {
         if input.function.requires_native_math_binding_validation() {
             return Err(Decline::MathBindingPrerequisiteRequired);
         }
-        if !input.function.cfg.exception_edges.is_empty() {
+        if !input.function.cfg().exception_edges.is_empty() {
             return Err(Decline::ExceptionalControlFlow);
         }
         let name = input.declaration.arguments().names()[input.ordinal]
@@ -193,8 +195,8 @@ fn decide(input: &ArgumentInputs<'_>) -> DeclaredArgumentDecision {
         if summary.tags.get(name) == Some(&EscapeTag::Frame) {
             return Err(Decline::EscapesToFrame);
         }
-        if input.unit.ir_module.has_dynamic_variable_trace
-            || input.unit.ir_module.traced_variables.contains(name)
+        if input.unit.ir_module().has_dynamic_variable_trace
+            || input.unit.ir_module().traced_variables.contains(name)
         {
             return Err(Decline::VariableTrace);
         }
@@ -220,9 +222,9 @@ fn decide(input: &ArgumentInputs<'_>) -> DeclaredArgumentDecision {
 
 fn original_reads(input: &ArgumentInputs<'_>, name: &str) -> Option<Vec<SsaIncomingSlotRead>> {
     let mut reads = Vec::new();
-    for (&block, data) in &input.function.ssa.blocks {
+    for (&block, data) in &input.function.ssa().blocks {
         for index in (0..data.statements.len()).chain(std::iter::once(usize::MAX)) {
-            let view = SsaSourceView::at_statement(&input.function.ssa, block, index);
+            let view = SsaSourceView::at_statement(input.function.ssa(), block, index);
             let Some(tokens) = view.source_tokens() else {
                 continue;
             };

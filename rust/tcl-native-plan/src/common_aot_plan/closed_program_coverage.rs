@@ -24,13 +24,13 @@ use super::semantic_calls::{
 };
 use super::{CommonAotEnvironment, DirectCallSiteId, ProcedureIdentity, SsaValueIdentity};
 use std::collections::{BTreeMap, HashSet};
+use tcl_analysis::emission::{FunctionAnalysis, ModuleAnalysis};
 use tcl_binding::command_binding::cfg::{Block, BlockId};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lowering::ssa::{SsaBlock, SsaStatement};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{SemanticOperationId, Traits};
-use tcl_unit::api::{CompilationUnit, FunctionUnit};
 use tcl_values::lattice::LatticeValue;
 
 /// Stable identity of one top-level CFG statement.
@@ -119,11 +119,11 @@ pub enum ClosedProgramCoverageDecision {
     Declined(ClosedProgramCoverageDecline),
 }
 
-fn closed_program_linear_entry(function: &FunctionUnit) -> Option<(&Block, &SsaBlock)> {
-    if !function.cfg.exception_edges.is_empty() {
+fn closed_program_linear_entry(function: &dyn FunctionAnalysis) -> Option<(&Block, &SsaBlock)> {
+    if !function.cfg().exception_edges.is_empty() {
         return None;
     }
-    let block = function.cfg.blocks.get(&function.cfg.entry)?;
+    let block = function.cfg().blocks.get(&function.cfg().entry)?;
     let normal_completion = |terminator: &Option<tcl_binding::command_binding::cfg::Terminator>| {
         matches!(
             terminator,
@@ -135,15 +135,15 @@ fn closed_program_linear_entry(function: &FunctionUnit) -> Option<(&Block, &SsaB
         )
     };
     let linear_shape = match &block.terminator {
-        terminator if normal_completion(terminator) => function.cfg.blocks.len() == 1,
+        terminator if normal_completion(terminator) => function.cfg().blocks.len() == 1,
         Some(tcl_binding::command_binding::cfg::Terminator::Goto { target, .. }) => {
-            function.cfg.blocks.len() == 2
-                && *target != function.cfg.entry
-                && function.cfg.blocks.get(target).is_some_and(|exit| {
+            function.cfg().blocks.len() == 2
+                && *target != function.cfg().entry
+                && function.cfg().blocks.get(target).is_some_and(|exit| {
                     exit.statements.is_empty() && normal_completion(&exit.terminator)
                 })
                 && function
-                    .ssa
+                    .ssa()
                     .blocks
                     .get(target)
                     .is_some_and(|exit| exit.phis.is_empty() && exit.statements.is_empty())
@@ -151,19 +151,19 @@ fn closed_program_linear_entry(function: &FunctionUnit) -> Option<(&Block, &SsaB
         _ => false,
     };
     linear_shape
-        .then(|| function.ssa.blocks.get(&function.cfg.entry))
+        .then(|| function.ssa().blocks.get(&function.cfg().entry))
         .flatten()
         .filter(|ssa| ssa.statements.len() == block.statements.len())
         .map(|ssa| (block, ssa))
 }
 
 struct ClosedStatementInputs<'a> {
-    pub(super) unit: &'a CompilationUnit,
+    pub(super) unit: &'a dyn ModuleAnalysis,
     pub(super) registry: tcl_registry::facts::FactView<'a>,
     pub(super) mutations: &'a tcl_binding::command_binding::ModuleCommandMutations,
     pub(super) direct_calls: &'a BTreeMap<DirectCallSiteId, DirectProcDecision>,
     pub(super) semantic_calls: &'a BTreeMap<DirectCallSiteId, SemanticCallDecision>,
-    pub(super) function: &'a FunctionUnit,
+    pub(super) function: &'a dyn FunctionAnalysis,
     direct_actuals: &'a HashSet<SsaValueIdentity>,
     set_operation: SemanticOperationId,
 }
@@ -178,17 +178,17 @@ fn closed_constant_store(
     }
     let Some(tokens) =
         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            &input.function.cfg.command_binding_sites,
+            &input.function.cfg().command_binding_sites,
             statement,
         )
     else {
         return false;
     };
     let site = DirectCallSiteId {
-        module_id: input.unit.ir_module.procedure_ids.module_id(),
-        body_id: input.function.body_id,
-        function: input.function.name.clone(),
-        block: input.function.cfg.entry,
+        module_id: input.unit.ir_module().procedure_ids.module_id(),
+        body_id: input.function.body_id(),
+        function: input.function.name().to_owned(),
+        block: input.function.cfg().entry,
         statement_index: u32::try_from(index).unwrap_or(u32::MAX),
         nested_argument: None,
     };
@@ -205,7 +205,7 @@ fn closed_constant_store(
         input.registry,
         input
             .function
-            .invocation_metadata_context_for_module(input.registry, &input.unit.ir_module),
+            .invocation_metadata_context_for_module(input.registry, input.unit.ir_module()),
         tokens,
     )
     .and_then(|normal| normal.stored_value_literal(&binding.variable_context, input.registry))
@@ -218,7 +218,7 @@ fn closed_native_store_binding(input: &ClosedStatementInputs<'_>, statement: &St
     };
     let Some(tokens) =
         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            &input.function.cfg.command_binding_sites,
+            &input.function.cfg().command_binding_sites,
             statement,
         )
     else {
@@ -234,7 +234,7 @@ fn closed_native_store_binding(input: &ClosedStatementInputs<'_>, statement: &St
             input.registry,
             input
                 .function
-                .invocation_metadata_context_for_module(input.registry, &input.unit.ir_module),
+                .invocation_metadata_context_for_module(input.registry, input.unit.ir_module()),
             tokens,
         )
         .and_then(|normal| normal.stored_value_literal(&binding.variable_context, input.registry))
@@ -250,7 +250,7 @@ fn closed_store_has_execution_trace(
 ) -> bool {
     let Some(tokens) =
         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            &input.function.cfg.command_binding_sites,
+            &input.function.cfg().command_binding_sites,
             statement,
         )
     else {
@@ -258,7 +258,7 @@ fn closed_store_has_execution_trace(
     };
     let Some(metadata) = input
         .function
-        .invocation_metadata_context_for_module(input.registry, &input.unit.ir_module)
+        .invocation_metadata_context_for_module(input.registry, input.unit.ir_module())
     else {
         return true;
     };
@@ -276,7 +276,7 @@ fn closed_store_has_execution_trace(
         metadata,
         tokens,
         selected.facts.descriptor_key(),
-        &input.unit.ir_module.traced_commands,
+        &input.unit.ir_module().traced_commands,
     )
 }
 
@@ -286,7 +286,7 @@ fn cover_closed_constant_store(
     ssa: &SsaStatement,
     statement_id: CfgStatementId,
 ) -> Option<ClosedProgramStatementEvidence> {
-    if input.unit.ir_module.has_dynamic_trace
+    if input.unit.ir_module().has_dynamic_trace
         || !semantic_operation_binding_is_trusted(
             input.registry,
             input.mutations,
@@ -300,9 +300,9 @@ fn cover_closed_constant_store(
     }
     let (symbol, version) = ssa.defs.iter().find_map(|(symbol, version)| {
         let value = SsaValueIdentity {
-            module_id: input.unit.ir_module.procedure_ids.module_id(),
-            body_id: input.function.body_id,
-            function: input.function.name.clone(),
+            module_id: input.unit.ir_module().procedure_ids.module_id(),
+            body_id: input.function.body_id(),
+            function: input.function.name().to_owned(),
             symbol: *symbol,
             version: *version,
         };
@@ -311,13 +311,18 @@ fn cover_closed_constant_store(
             .contains(&value)
             .then_some((*symbol, *version))
     })?;
-    let constant = input.function.sccp.values.get(&(symbol, version))?.clone();
+    let constant = input
+        .function
+        .sccp()
+        .values
+        .get(&(symbol, version))?
+        .clone();
     Some(ClosedProgramStatementEvidence::DirectActualConstant {
         statement: statement_id,
         value: SsaValueIdentity {
-            module_id: input.unit.ir_module.procedure_ids.module_id(),
-            body_id: input.function.body_id,
-            function: input.function.name.clone(),
+            module_id: input.unit.ir_module().procedure_ids.module_id(),
+            body_id: input.function.body_id(),
+            function: input.function.name().to_owned(),
             symbol,
             version,
         },
@@ -334,8 +339,8 @@ fn cover_closed_statement(
 ) -> Option<ClosedProgramStatementEvidence> {
     let statement_index = u32::try_from(index).unwrap_or(u32::MAX);
     let statement_id = CfgStatementId {
-        function: input.function.name.clone(),
-        block: input.function.cfg.entry,
+        function: input.function.name().to_owned(),
+        block: input.function.cfg().entry,
         statement_index,
     };
     if closed_constant_store(input, index, statement) {
@@ -345,10 +350,10 @@ fn cover_closed_statement(
         return None;
     };
     let site = DirectCallSiteId {
-        module_id: input.unit.ir_module.procedure_ids.module_id(),
-        body_id: input.function.body_id,
-        function: input.function.name.clone(),
-        block: input.function.cfg.entry,
+        module_id: input.unit.ir_module().procedure_ids.module_id(),
+        body_id: input.function.body_id(),
+        function: input.function.name().to_owned(),
+        block: input.function.cfg().entry,
         statement_index,
         nested_argument: None,
     };
@@ -392,7 +397,7 @@ fn cover_closed_statement(
 }
 
 pub(super) fn prove_closed_program_coverage(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     registry: tcl_registry::facts::FactView<'_>,
     environment: CommonAotEnvironment,
     mutations: &tcl_binding::command_binding::ModuleCommandMutations,
@@ -403,7 +408,7 @@ pub(super) fn prove_closed_program_coverage(
     if environment != CommonAotEnvironment::SealedProgram {
         return decline(ClosedProgramCoverageDecline::HostedEnvironment);
     }
-    let function = &unit.top_level;
+    let function = unit.top_level();
     let Some((block, ssa_block)) = closed_program_linear_entry(function) else {
         return decline(ClosedProgramCoverageDecline::NonLinearControlFlow);
     };
@@ -447,7 +452,7 @@ pub(super) fn prove_closed_program_coverage(
         statements.push(evidence);
     }
     ClosedProgramCoverageDecision::Selected(ClosedProgramCoverageEvidence {
-        block: function.cfg.entry,
+        block: function.cfg().entry,
         statements,
     })
 }

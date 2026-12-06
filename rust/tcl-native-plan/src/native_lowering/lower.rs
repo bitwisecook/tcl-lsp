@@ -53,6 +53,7 @@ use crate::codegen_helpers::command_text;
 use tcl_analysis::dispatch_proof::{
     DispatchEntryAssumption, DispatchProofAnalysis, analyse_original_dispatch_stability,
 };
+use tcl_analysis::escape_facts::ProcEscapeSummary;
 use tcl_analysis::executable_ir::{
     ExecutableArgvId, ExecutableBlock, ExecutableExpr, ExecutableFunction, ExecutableInstruction,
     ExecutableTerminator, ExecutableValueId,
@@ -66,7 +67,6 @@ use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptim
 use tcl_model::types::TypeShape;
 use tcl_source::words::NodeId;
 use tcl_source::words::SourceSite;
-use tcl_unit::var_escape::types::ProcEscapeSummary;
 use tcl_values::references::CellPlace;
 
 mod expressions;

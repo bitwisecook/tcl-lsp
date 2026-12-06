@@ -46,13 +46,15 @@ use tcl_registry::facts::FactView;
 
 use tcl_syntax::expr::{BinOp, ExprNode};
 
+use tcl_analysis::emission::ModuleAnalysis;
+#[cfg(test)]
+use tcl_unit::compilation_unit::CompilationUnit;
 use tcl_binding::command_binding::ir::Procedure;
 use tcl_native_plan::mixed_region_plan::GuardedSelectionEvidence;
 use tcl_native_plan::native_lowering::NativeTierReport;
 use tcl_runtime_api::codegen_abi::{
     CodegenAbiImportId, WASM32_CODEGEN_DATA_START, WASM32_COMPLETION_SIZE, WASM32_POINTER_BYTES,
 };
-use tcl_unit::compilation_unit::CompilationUnit;
 
 use super::leaf_invoke::{WasmLeafInvokeDecline, WasmLeafInvokePlan};
 use super::pipeline::{WasmCompileOptions, WasmNativeI64AddSelection};
@@ -755,7 +757,7 @@ pub(super) enum WasmEmissionMode<'a> {
 /// specialisations may be conservatively disabled for a restricted test host;
 /// unsupported statements always fall back inside this emitter.
 pub(super) fn emit_wasm(
-    unit: &CompilationUnit,
+    unit: &dyn ModuleAnalysis,
     registry: FactView<'_>,
     options: WasmCompileOptions,
     mode: WasmEmissionMode<'_>,
@@ -764,7 +766,7 @@ pub(super) fn emit_wasm(
         NativeCompilationAdmissionPlan, NativeCompilationAdmissionScope, script_admission_plan,
     };
     let mode = match script_admission_plan(
-        &unit.ir_module.top_level,
+        &unit.ir_module().top_level,
         NativeCompilationAdmissionScope::Script,
     ) {
         NativeCompilationAdmissionPlan::HostScript(source) => {
@@ -785,8 +787,8 @@ pub(super) fn emit_wasm(
             config: options.semantic_optimisations(),
         });
     let (mut module, mut report) = codegen(
-        &unit.ir_module,
-        &unit.source,
+        unit.ir_module(),
+        unit.source(),
         options.data_base,
         options.is_standalone(),
         options.initialise_library(),
@@ -803,9 +805,9 @@ pub(super) fn emit_wasm(
 /// the profile the unit's dialect resolves to and this build's intrinsic
 /// table. A WASM site records no pack claim — a guarded fast path is checked
 /// against the live command on every call — so the module's packs are none.
-fn module_manifest(unit: &CompilationUnit) -> tcl_runtime_api::ArtefactIdentityManifest {
+fn module_manifest(unit: &dyn ModuleAnalysis) -> tcl_runtime_api::ArtefactIdentityManifest {
     let profile = unit
-        .ir_module
+        .ir_module()
         .resolved_profile()
         .unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
     tcl_registry::model::runtime_context_for_profile(profile)
