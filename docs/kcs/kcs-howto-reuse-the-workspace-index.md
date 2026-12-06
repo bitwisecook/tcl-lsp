@@ -85,7 +85,11 @@ Compiled SpecTcl and TclVM records use the compiler explorer's disassembly
 pane. **Validate source** checks the selected record's saved disk inputs or
 embedded bootstrap. **Drop record** removes the selected cache entry and fences
 queued writes. Use the same records from the terminal with `tcl index tui`
-when the CLI was built with `--features tui`. Press F2 for its commands.
+when the CLI was built with `--features tui`. Press F2 for commands and `t`
+to focus the record tree. Use the arrow keys to navigate, Enter to expand a
+branch, Page Up and Page Down to scroll a long value, and Escape to return
+to the list. Press `a` on a compiled record to browse instructions and read
+the disassembly.
 
 Pass `record TABLE KEY` or `validate TABLE KEY` to `tcl index --database PATH`
 to get the same details in JSON. The tables are `files`, `contexts` and

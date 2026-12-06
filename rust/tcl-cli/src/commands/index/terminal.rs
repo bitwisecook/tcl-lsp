@@ -29,7 +29,12 @@ use serde_json::Value;
 
 use tcl_lsp_core::workspace_index::persistence::inspection::{Table, fuzzy_match};
 
+use crate::tui::tree::Tree;
+
 use super::browse::{Catalog, Request};
+
+mod details;
+use details::Details;
 
 const COMMANDS: &[&str] = &[
     "All databases",
@@ -68,6 +73,8 @@ struct Browser {
     query: String,
     command_query: String,
     cursor: usize,
+    detail: Tree,
+    detail_focused: bool,
     detail_scroll: u16,
     assembly: Option<usize>,
     mode: Mode,
@@ -90,6 +97,8 @@ impl Browser {
             query: String::new(),
             command_query: String::new(),
             cursor: 0,
+            detail: Tree::default(),
+            detail_focused: false,
             detail_scroll: 0,
             assembly: None,
             mode: Mode::Browse,
@@ -109,8 +118,9 @@ impl Browser {
         self.record_key = None;
         self.cursor = 0;
         self.record = Value::Null;
-        self.detail_scroll = 0;
         self.assembly = None;
+        self.detail_focused = false;
+        self.reset_detail();
         self.status = format!("{} saved databases", self.databases.len());
         Ok(())
     }
@@ -226,7 +236,8 @@ impl Browser {
             self.epoch = self.record["dropEpoch"].as_u64().unwrap_or_default();
             self.record_key = None;
             self.assembly = None;
-            self.detail_scroll = 0;
+            self.detail_focused = false;
+            self.reset_detail();
         }
         Ok(())
     }
@@ -259,6 +270,7 @@ impl Browser {
                 .and_then(|target| usize::try_from(target).ok())
             {
                 self.cursor = target;
+                self.reset_detail();
             }
         } else if let Some(key) = self.page.get(self.cursor).cloned() {
             self.select_record(key)?;
@@ -276,7 +288,7 @@ impl Browser {
                 key: key.clone(),
             })?;
             self.record_key = Some(key);
-            self.detail_scroll = 0;
+            self.reset_detail();
         }
         Ok(())
     }
@@ -302,7 +314,11 @@ impl Browser {
                 None => "Integrity check complete",
             };
             status.clone_into(&mut self.status);
-            self.detail_scroll = 0;
+            self.reset_detail();
+            if self.assembly.is_none() {
+                self.detail
+                    .open(&Details::new(&self.record, None, self.cursor));
+            }
         }
         Ok(())
     }
@@ -336,7 +352,16 @@ impl Browser {
                     .map_or(0, |index| (index + 1) % len),
             );
             self.cursor = 0;
-            self.detail_scroll = 0;
+            self.reset_detail();
+        }
+    }
+
+    fn reset_detail(&mut self) {
+        self.detail_scroll = 0;
+        self.detail.reset();
+        if self.assembly.is_some() {
+            self.detail
+                .open(&Details::new(&self.record, self.assembly, self.cursor));
         }
     }
 
@@ -368,12 +393,18 @@ impl Browser {
             }
             return Ok(true);
         }
+        if self.mode == Mode::Browse && self.detail_focused && self.tree_key(key.code) {
+            return Ok(true);
+        }
         if matches!(key.code, KeyCode::Up | KeyCode::Down) {
             self.cursor = if key.code == KeyCode::Up {
                 self.cursor.saturating_sub(1)
             } else {
                 (self.cursor + 1).min(self.labels().len().saturating_sub(1))
             };
+            if self.mode == Mode::Browse && self.assembly.is_some() {
+                self.reset_detail();
+            }
             return Ok(true);
         }
         let palette = matches!(key.code, KeyCode::Char('p' | 'P'))
@@ -383,8 +414,12 @@ impl Browser {
                 .intersects(Modifiers::SUPER | Modifiers::CONTROL | Modifiers::META);
         if palette || key.code == KeyCode::Function(2) {
             self.mode = Mode::Palette;
+            self.detail_focused = false;
             self.command_query.clear();
             self.cursor = 0;
+            if self.assembly.is_some() {
+                self.reset_detail();
+            }
             return Ok(true);
         }
         match self.mode {
@@ -451,18 +486,41 @@ impl Browser {
         Ok(true)
     }
 
+    fn tree_key(&mut self, key: KeyCode) -> bool {
+        let model = Details::new(&self.record, self.assembly, self.cursor);
+        match key {
+            KeyCode::Up => self.detail.move_cursor(&model, -1),
+            KeyCode::Down => self.detail.move_cursor(&model, 1),
+            KeyCode::Right => self.detail.open(&model),
+            KeyCode::Left => self.detail.close(&model),
+            KeyCode::Enter | KeyCode::Char(' ') => self.detail.toggle(&model),
+            KeyCode::Escape | KeyCode::Char('t') | KeyCode::BackTab => self.detail_focused = false,
+            _ => return false,
+        }
+        self.detail_scroll = 0;
+        true
+    }
+
     fn browse_key(&mut self, key: KeyCode) -> anyhow::Result<bool> {
         match key {
             KeyCode::Char('q') => return Ok(false),
-            KeyCode::Escape | KeyCode::Left if self.assembly.take().is_some() => self.cursor = 0,
+            KeyCode::Escape | KeyCode::Left if self.assembly.take().is_some() => {
+                self.cursor = 0;
+                self.reset_detail();
+            }
             KeyCode::Escape | KeyCode::Left if self.record_key.is_some() => {
                 self.database_details()?;
             }
             KeyCode::Escape | KeyCode::Left => self.home()?,
             KeyCode::Enter | KeyCode::Right => self.select()?,
+            KeyCode::Char('t') | KeyCode::BackTab if self.record.get("eviction").is_some() => {
+                self.detail_focused = true;
+            }
             KeyCode::Char('/') => {
                 self.mode = Mode::Search;
+                self.detail_focused = false;
                 self.assembly = None;
+                self.reset_detail();
             }
             KeyCode::Char('l')
                 if self.record["links"]
@@ -470,6 +528,7 @@ impl Browser {
                     .is_some_and(|links| !links.is_empty()) =>
             {
                 self.mode = Mode::Links;
+                self.detail_focused = false;
                 self.cursor = 0;
             }
             KeyCode::Char('v') => self.validate()?,
@@ -495,7 +554,7 @@ pub(super) fn run(database: Option<&Path>) -> anyhow::Result<u8> {
     let (mut terminal, events) = crate::tui::init_terminal()?;
     let result = (|| {
         loop {
-            terminal.draw(|frame| draw(frame, &browser))?;
+            terminal.draw(|frame| draw(frame, &mut browser))?;
             if let Event::Key(key) = events.read(|event| {
                 matches!(event, Event::Key(key) if key.kind == KeyEventKind::Press)
                     || matches!(event, Event::WindowResized(_))
@@ -525,7 +584,7 @@ fn clean(text: &str) -> String {
         .collect()
 }
 
-fn draw(frame: &mut ratatui::Frame, browser: &Browser) {
+fn draw(frame: &mut ratatui::Frame, browser: &mut Browser) {
     let outer = Layout::default()
         .direction(Direction::Vertical)
         .constraints([Constraint::Min(1), Constraint::Length(2)])
@@ -554,7 +613,11 @@ fn draw(frame: &mut ratatui::Frame, browser: &Browser) {
             )
             .highlight_style(
                 Style::new()
-                    .fg(Color::Cyan)
+                    .fg(if browser.detail_focused {
+                        Color::Gray
+                    } else {
+                        Color::Cyan
+                    })
                     .add_modifier(Modifier::REVERSED),
             ),
         columns[0],
@@ -563,8 +626,10 @@ fn draw(frame: &mut ratatui::Frame, browser: &Browser) {
     draw_detail(frame, browser, columns[1]);
     let keys = if browser.mode == Mode::Confirm {
         "Drop selected saved record?  y confirm · any other key cancels"
+    } else if browser.detail_focused {
+        "↑↓ Move · ←→ Collapse/expand · Enter Toggle · PgUp/PgDn Scroll value · Esc Back"
     } else {
-        "/ Search · F2 Commands · Tab Tables · a Bytecode · c Context · l Links · v Validate · d Drop · q Quit"
+        "/ Search · F2 Commands · Tab Tables · t Tree · a Bytecode · c Context · l Links · v Validate · d Drop · q Quit"
     };
     frame.render_widget(
         Paragraph::new(Text::from(vec![
@@ -575,7 +640,7 @@ fn draw(frame: &mut ratatui::Frame, browser: &Browser) {
     );
 }
 
-fn draw_detail(frame: &mut ratatui::Frame, browser: &Browser, area: ratatui::layout::Rect) {
+fn draw_detail(frame: &mut ratatui::Frame, browser: &mut Browser, area: ratatui::layout::Rect) {
     let Some(eviction) = browser.record.get("eviction") else {
         frame.render_widget(
             Paragraph::new("Select a saved index to see its source, build and retention score.")
@@ -618,36 +683,78 @@ fn draw_detail(frame: &mut ratatui::Frame, browser: &Browser, area: ratatui::lay
             .label(label),
         rows[0],
     );
-    let (title, body) = if let Some(function) = browser.assembly {
-        let function = &browser.record["disassembly"][function];
-        let instruction = &function["instructions"][browser.cursor];
-        (
-            format!(
-                " {} · a next function ",
-                function["name"].as_str().unwrap_or_default()
-            ),
-            format!(
-                "{}\n\n{}",
-                serde_json::to_string_pretty(instruction).unwrap_or_default(),
-                function["text"].as_str().unwrap_or_default()
-            ),
-        )
+    let model = Details::new(&browser.record, browser.assembly, browser.cursor);
+    let selected = browser.detail.selected_path(&model);
+    let title = if let Some(function) = browser.assembly {
+        let name = browser.record["disassembly"][function]["name"]
+            .as_str()
+            .unwrap_or_default();
+        format!(" {} · a next function ", clean(name))
     } else {
-        let body = serde_json::to_string_pretty(&browser.record.as_object().map(|fields| {
-            fields
-                .iter()
-                // registry-axis-ok: irreducible — saved bytecode JSON fields; until never
-                .filter(|(key, _)| !matches!(key.as_str(), "disassembly" | "source"))
-                .collect::<std::collections::BTreeMap<_, _>>()
-        }))
-        .unwrap_or_default();
-        (" Saved contents · PgUp / PgDn ".to_owned(), body)
+        " Saved contents · t to focus ".to_owned()
     };
-    frame.render_widget(
-        Paragraph::new(clean(&body))
-            .wrap(Wrap { trim: false })
-            .scroll((browser.detail_scroll, 0))
-            .block(Block::bordered().title(clean(&title))),
-        rows[1],
-    );
+    let colour = if browser.detail_focused {
+        Color::Cyan
+    } else {
+        Color::Gray
+    };
+    let mut tree_area = rows[1];
+    if let Some((name, value)) = model.preview(selected.as_deref()) {
+        let panes = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Fill(2), Constraint::Fill(1)])
+            .split(rows[1]);
+        tree_area = panes[0];
+        frame.render_widget(
+            Paragraph::new(clean(&value))
+                .wrap(Wrap { trim: false })
+                .scroll((browser.detail_scroll, 0))
+                .block(Block::bordered().title(format!(" {} ", clean(&name)))),
+            panes[1],
+        );
+    }
+    browser
+        .detail
+        .draw(frame, tree_area, &model, &title, Style::new().fg(colour));
+}
+
+#[cfg(test)]
+mod tests {
+    use ratatui::{Terminal, backend::TestBackend};
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn tree_focus_expands_saved_fields_and_returns_to_the_list() {
+        let mut browser = Browser::new(None);
+        browser.record = json!({
+            "facts": {"procedures": 1},
+            "eviction": {"score": 1024},
+        });
+        browser.cursor = 3;
+        browser.browse_key(KeyCode::Char('t')).unwrap();
+        assert!(browser.detail_focused);
+        assert!(browser.tree_key(KeyCode::Right));
+        assert!(browser.tree_key(KeyCode::Down));
+        assert_eq!(browser.cursor, 3);
+
+        let mut terminal = Terminal::new(TestBackend::new(100, 25)).unwrap();
+        terminal.draw(|frame| draw(frame, &mut browser)).unwrap();
+        let output: String = terminal
+            .backend()
+            .buffer()
+            .content()
+            .iter()
+            .map(ratatui::buffer::Cell::symbol)
+            .collect();
+        assert!(output.contains("▼ facts"));
+        assert!(output.contains("procedures · 1"));
+
+        assert!(browser.tree_key(KeyCode::Left));
+        assert!(browser.tree_key(KeyCode::Left));
+        assert!(browser.tree_key(KeyCode::Escape));
+        assert!(!browser.detail_focused);
+        assert_eq!(browser.cursor, 3);
+    }
 }
