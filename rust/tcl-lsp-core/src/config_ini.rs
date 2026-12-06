@@ -314,6 +314,8 @@ fn insert_workspace_scan(sections: &[Section], out: &mut Map<String, Value>) {
     for (ini, setting) in [
         ("max_pending_rows", "maxPendingRows"),
         ("max_builds", "maxBuilds"),
+        ("max_workspace_databases", "maxWorkspaceDatabases"),
+        ("max_workspace_mib", "maxWorkspaceMib"),
         ("max_library_databases", "maxLibraryDatabases"),
         ("max_library_mib", "maxLibraryMib"),
         ("max_artifact_databases", "maxArtifactDatabases"),

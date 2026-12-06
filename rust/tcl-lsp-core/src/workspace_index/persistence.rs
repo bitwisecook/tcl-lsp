@@ -64,6 +64,10 @@ pub struct CacheLimits {
     pub max_pending_rows: usize,
     /// Build directories to retain, including the current build.
     pub max_builds: usize,
+    /// Workspace databases to retain across kept builds.
+    pub max_workspace_databases: usize,
+    /// Workspace storage to retain, measured in MiB.
+    pub max_workspace_mib: u64,
     /// Library databases to retain across kept builds.
     pub max_library_databases: usize,
     /// Library storage to retain, measured in MiB.
@@ -79,6 +83,8 @@ impl Default for CacheLimits {
         Self {
             max_pending_rows: 16_384,
             max_builds: 3,
+            max_workspace_databases: 64,
+            max_workspace_mib: 512,
             max_library_databases: 32,
             max_library_mib: 256,
             max_artifact_databases: 256,
@@ -1881,6 +1887,7 @@ fn maintain_paths(
             .and_then(std::ffi::OsStr::to_str)
             .unwrap_or_default();
         let quota = match layer {
+            "ws" => Some((limits.max_workspace_databases, limits.max_workspace_mib)),
             "lib" => Some((limits.max_library_databases, limits.max_library_mib)),
             "artifacts" => Some((limits.max_artifact_databases, limits.max_artifact_mib)),
             _ => None,
