@@ -20,7 +20,6 @@
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
 
 use crate::tools::{ToolResult, refused, tool_error};
 
@@ -32,8 +31,6 @@ use tcl_bigip::irule_context::{
 use tcl_bigip::model::ModelObject;
 use tcl_bigip::parser::{BigipConfig, parse_bigip_conf};
 use tcl_registry::events::EventRegistry;
-
-static EVENTS: LazyLock<EventRegistry> = LazyLock::new(EventRegistry::build);
 
 /// Parse inline `config_text` plus any `config_paths` files, keeping each
 /// entry's origin and raw text.
@@ -220,11 +217,12 @@ pub fn explain_flow(args: &Value) -> ToolResult {
         .get("simulate")
         .and_then(Value::as_bool)
         .unwrap_or(false);
+    let events = EventRegistry::build();
     let options = ExplainFlowOptions {
         paths: &paths,
         passphrase: &passphrase,
         facts,
-        events: &EVENTS,
+        events: &events,
         tshark: args
             .get("use_tshark")
             .and_then(Value::as_bool)

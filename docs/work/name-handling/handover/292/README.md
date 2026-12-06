@@ -20,9 +20,11 @@ merge. The final repository gates are running on the subsequent `work` tree.
 - `cargo tree --locked -p tcl-codegen -e normal` excludes `tcl-unit`,
   `tcl-diagnostics` and `tcl-optimiser`. The emitter's feature-free
   dev-dependencies are `tcl-unit` and `tcl-vm`.
-- The CLI and MCP each have a direct normal dependency on `tcl-codegen`
-  and no direct edge to `tcl-compile`. The WASM entry still consumes
-  finished analysis through `tcl_analysis::emission`.
+- At the item 292 checkpoint, the CLI and MCP each used the emitter without
+  a direct driver edge. Item 294 moved live bytecode compilation into the
+  CLI, which now uses `tcl-compile` directly. The explorer and MCP retain
+  their direct emitter dependency without a driver edge. The WASM entry
+  consumes finished analysis through `tcl_analysis::emission`.
 - `make xtask-gates` passed 50 of 50. The crate-layer gate processed 364
   crates and module-layer found zero back-edges. Host lockfiles resolve,
   and `cargo fmt --all --check` and `make format` passed. Strict workspace
@@ -42,6 +44,11 @@ merge. The final repository gates are running on the subsequent `work` tree.
 - The reference toolchains report Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.4,
   9.1.0 and Jim `0.84-15-g2f8e155`.
 
+
+Item 294 reported a memo-type drift from the MCP explain-flow event cache
+introduced in item 293. The tool now constructs the event registry per
+request through `EventRegistry::build`, as the CLI does. Item 294 carries
+the corrected item 291 handover link.
 
 ### Integration suites
 
