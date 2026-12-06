@@ -107,7 +107,8 @@ cannot recover a damaged database, the writer opens a replacement.
 
 During idle maintenance, the server applies the configured retention budgets
 and sweeps unreferenced blobs in large databases. By default it keeps the
-current and two recent builds, 32 library databases up to 256 MiB, and 256
+current and two other builds, 64 workspace databases up to 512 MiB, 32
+library databases up to 256 MiB, and 256
 compiled artifact databases up to 256 MiB. Active or unverified databases are
 skipped. Redb can compact when it can acquire the necessary lock.
 The retention score estimates the work a cache can save. It multiplies

@@ -10334,6 +10334,16 @@
                 "minimum": 1,
                 "description": "Language server builds retained in the cache, including the current build. Defaults to 3."
               },
+              "maxWorkspaceDatabases": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Workspace databases retained during idle maintenance. Defaults to 64."
+              },
+              "maxWorkspaceMib": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Workspace cache budget in MiB. Defaults to 512."
+              },
               "maxLibraryDatabases": {
                 "type": "integer",
                 "minimum": 1,
