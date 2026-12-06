@@ -78,7 +78,7 @@ pub(in crate::analyser) struct CallWords<'a> {
 
 /// A call the walk dispatched with a word a literal-only check could not
 /// read, owned until the pass reads the words' proven values.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::analyser) struct ProvenSite {
     cmd_name: String,
     cmd_tok: Token,
@@ -87,6 +87,28 @@ pub(in crate::analyser) struct ProvenSite {
     arg_single: Vec<bool>,
     arg_expand_in: Vec<bool>,
     scope_path: Vec<usize>,
+}
+
+impl ProvenSite {
+    /// Keep the path below the procedure's root, whose ancestors are
+    /// reconstructed when the fragment is grafted into the document.
+    pub(in crate::analyser) fn relativise_scope(&mut self, body_scope: &[usize]) -> bool {
+        if !self.scope_path.starts_with(body_scope) {
+            return false;
+        }
+        self.scope_path.drain(..body_scope.len());
+        true
+    }
+
+    /// Move an isolated body's recorded call into the whole-file analysis.
+    pub(in crate::analyser) fn rebase(&mut self, offset: u32, body_scope: &[usize]) {
+        for token in std::iter::once(&mut self.cmd_tok).chain(&mut self.arg_tokens) {
+            token.span = Span::new(token.span.start() + offset, token.span.end() + offset);
+        }
+        let mut path = body_scope.to_vec();
+        path.append(&mut self.scope_path);
+        self.scope_path = path;
+    }
 }
 
 /// A site's words with every proven word substituted.
@@ -162,6 +184,10 @@ impl<'u> WordIndex<'u> {
                     continue;
                 };
                 for (at, statement) in cfg_block.statements.iter().enumerate() {
+                    let span = Some(fu.abs_span(statement.span()));
+                    if !holds(span) {
+                        continue;
+                    }
                     let id = StatementId { block, index: at };
                     if let crate::ir::Statement::Call {
                         tokens: Some(tokens),
@@ -169,19 +195,11 @@ impl<'u> WordIndex<'u> {
                     } = statement
                         && tokens.synthetic.is_none()
                     {
-                        for (word, &span) in tokens.argv.iter().enumerate() {
+                        for (word, &span) in tokens.argv.iter().enumerate().skip(1) {
                             index.insert(fu, span, WordAddress::Statement(id, word));
                         }
                     }
-                    let span = Some(fu.abs_span(statement.span()));
-                    if holds(span) {
-                        index.add_host(
-                            fu,
-                            SubstitutionHost::Statement(id),
-                            span,
-                            (config, surface),
-                        );
-                    }
+                    index.add_host(fu, SubstitutionHost::Statement(id), span, (config, surface));
                 }
                 let span = match &cfg_block.terminator {
                     Some(

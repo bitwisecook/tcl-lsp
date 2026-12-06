@@ -3536,6 +3536,17 @@ fn e103_abstains_when_missing_brace_swallows_more_than_one_statement() {
 }
 
 #[test]
+fn variable_string_index_uses_the_documents_character_units_2653() {
+    let mut lsp = Lsp::tcl();
+    let source = "proc p {} {\n    set i 1\n    puts [scan [string index 😀 $i] %c]\n}\np\n";
+    // Tcl 8.6 prints the second UTF-16 unit. Tcl 9.0 prints an empty line.
+    let tcl86 = lsp.open_ready_lang(&unique_uri("tcl"), source, "tcl8.6");
+    assert!(!has_code(&tcl86, "W232"), "{tcl86:?}");
+    let tcl90 = lsp.open_ready_lang(&unique_uri("tcl"), source, "tcl9.0");
+    assert!(has_code(&tcl90, "W232"), "{tcl90:?}");
+}
+
+#[test]
 fn shimmer_committed_value_with_lindex_is_s100_info_with_tight_range() {
     // A *committed* Dict (from `[dict create]`) read as a list genuinely
     // shimmers — a pure string literal would promote for free. The range
