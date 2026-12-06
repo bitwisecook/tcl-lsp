@@ -12,8 +12,8 @@ registry-aware escape facts and validate body and metadata identity.
 `tcl-unit` implements both interfaces using its existing queries, and
 `tcl-codegen` uses it only as a dev-dependency to build real test inputs.
 Emitter-only consumers continue to name `tcl-codegen` alone. All three
-plan-level checks pass. The bytecode comparison, integration suites and
-final repository gates are pending on this checkpoint.
+plan-level checks pass. The integration suites and final repository gates
+are pending on this checkpoint.
 
 ## Follow-up verification
 
@@ -22,7 +22,7 @@ final repository gates are pending on this checkpoint.
   dev-dependencies are `tcl-unit` and `tcl-vm`.
 - The CLI and MCP each have a direct normal dependency on `tcl-codegen`
   and no direct edge to `tcl-compile`. The WASM entry still consumes
-  finished analysis through `tcl-analysis::emission`.
+  finished analysis through `tcl_analysis::emission`.
 - `make xtask-gates` passed 50 of 50. The crate-layer gate processed 364
   crates and module-layer found zero back-edges. Host lockfiles resolve,
   and `cargo fmt --all --check` and `make format` passed. Strict workspace
@@ -35,6 +35,10 @@ final repository gates are pending on this checkpoint.
   rebuilt. The measurement used four Cargo jobs and the worktree's
   incremental test profile at optimisation level 1. The source edit was
   restored.
+- All 156 `tcl dis` outputs matched the immediate pre-change tree
+  (`a0ea71bb`) across Tcl 8.4, 8.6, 9.0 and 9.1. The older item 283 archive
+  matched 155 outputs. Its documented Tcl 8.4 difference for Tcl 9.0.4's
+  `library/readfile.tcl` was present on both sides.
 - The reference toolchains report Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.4,
   9.1.0 and Jim `0.84-15-g2f8e155`.
 

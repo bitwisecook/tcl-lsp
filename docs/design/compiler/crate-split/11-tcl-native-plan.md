@@ -10,7 +10,7 @@ follows from it.
 **State, 5 December 2026: items 256 and 283 built.**
 `rust/tcl-native-plan` holds the native-plan modules and `mixed_region_plan`;
 `target_contract` is `tcl_model::target_contract`. The crate reads retained analysis through
-`tcl-analysis::emission` (item 292). The split crates carry no `#[doc(hidden)]` item; `crate-layer` keeps it at zero. See
+`tcl_analysis::emission` (item 292). The split crates carry no `#[doc(hidden)]` item; `crate-layer` keeps it at zero. See
 *As built* below.
 
 ## Problem
@@ -202,7 +202,7 @@ let frame = locals.frame();
 
 - **`tcl-codegen`** depends on `tcl-native-plan`, `tcl-analysis`,
   `tcl-lowering` and `tcl-binding` (item 292). The emitter and native planner
-  read retained analysis through `tcl-analysis::emission`. The normal
+  read retained analysis through `tcl_analysis::emission`. The normal
   dependency tree has no `tcl-unit`.
 - **`tcl-explorer`** reads plans through `tcl-native-plan` (item 294).
 - **`bpf-tcl-ir`** needs `tcl-ir`, `tcl-lowering` and `tcl-model`
