@@ -118,8 +118,17 @@ to 30 and left 213 vocabulary sites in `tcl-bigip`.
 The ratchet check, strict Clippy for the touched BIG-IP crates and
 formatting passed.
 
-Port the model generator against the schema and explicit model annotations.
-The largest pinned files are `graph.rs` (30),
+`gen-bigip-model --check` covers `model/gen/pem.rs`. The eight structs are
+projected from actual PEM schema kinds and property paths using the ordered
+legacy model annotations, including the shared profile type and model-only
+text. The compiled check reproduced the existing Rust file byte for byte.
+It detected an injected change without rewriting it. Regeneration restored
+the original bytes. The rule runs under `xtask-check` and `make generate`.
+Formatting, strict xtask Clippy and all 54 workspace gates passed.
+
+Port the remaining model modules, structured parsers and dispatch against
+the schema and explicit model annotations. The largest pinned files are
+`graph.rs` (30),
 `parser/bespoke.rs` (27), `tmsh_emit.rs` (26), `value/policy.rs` (21) and
 `model/gen/dispatch.rs` (16). Move the comparisons onto typed schema facts
 and lower each pin after its behavior is preserved. The final gate needs zero
@@ -127,9 +136,9 @@ sites and a working `gen-bigip-model --check`.
 
 ## Item 119
 
-`cargo xtask generated-provenance` registers seven generated outputs and
-records 15 historical files pending. `--strict` still reports 14 model
-files and the BIG-IP reference edges.
+`cargo xtask generated-provenance` registers eight generated outputs and
+tracks 14 historical files. `--strict` still reports 13 model files and the
+BIG-IP reference edges.
 A new unregistered generated header failed the default gate. SpecTcl
 `gen-equivalence-packs --check` is in the batch gate, and `make
 check-posix-tables` compares fresh output from pinned Tcl source.

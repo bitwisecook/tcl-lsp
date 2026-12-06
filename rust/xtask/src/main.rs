@@ -100,6 +100,7 @@ mod fixture_ownership;
 mod fp_sweep;
 mod gen_ai;
 mod gen_bigip_grammars;
+mod gen_bigip_model;
 mod gen_bundled_environments;
 mod gen_bundled_manifests;
 mod gen_editor_catalogs;
@@ -289,6 +290,13 @@ enum Command {
     GenEquivalencePacks {
         /// Verify the committed packs match the native surfaces instead of
         /// rewriting them; exit non-zero on drift.
+        #[arg(long)]
+        check: bool,
+    },
+
+    /// Render the PEM model structs from the BIG-IP schema and annotations.
+    GenBigipModel {
+        /// Compare the generated PEM module without rewriting it.
         #[arg(long)]
         check: bool,
     },
@@ -768,6 +776,7 @@ fn dispatch(command: Command) -> anyhow::Result<ExitCode> {
         Command::GenBundledEnvironments { check } => gen_bundled_environments::run(check),
         Command::GenBundledManifests { check } => gen_bundled_manifests::run(check),
         Command::GenEquivalencePacks { check } => gen_equivalence_packs::run(check),
+        Command::GenBigipModel { check } => gen_bigip_model::run(check),
         Command::GenIruleEventCategories { check } => gen_irule_event_categories::run(check),
         Command::ImportProfileDefaults {
             input,

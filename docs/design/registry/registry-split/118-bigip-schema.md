@@ -61,6 +61,17 @@ whose properties are absent from the validation schema. Header and property
 spelling, list-token order, target resolution and fallback behavior follow
 that reader. The standard reference edges are independent of these annotations.
 
+### PEM model generation
+
+`cargo xtask gen-bigip-model --check` covers the eight records in
+`rust/tcl-bigip/src/model/gen/pem.rs`. It resolves actual PEM schema kinds
+and property paths, derives names and list types, and uses ordered
+annotations for the historical model projection. The annotations also record
+model-only fields and the names of the shared profile, rating-group and rule
+records. The original Python generator and PEM dataclasses describe the
+projection. The Rust check runs offline from the current schema and the
+annotations in `rust/xtask/src/gen_bigip_model/pem.rs`.
+
 ### Planned 118b: `tcl-bigip`'s model from the schema
 
 118b will generate `tcl-bigip`'s generic model from `tcl-bigip-schema` plus explicit

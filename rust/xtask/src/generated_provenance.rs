@@ -27,12 +27,14 @@ use anyhow::{Context, Result, bail};
 
 use crate::util::repo_root;
 
+const BIGIP_MODEL: &str = "'gen-bigip-model --check'";
 const EQUIVALENCE: &str = "'gen-equivalence-packs --check'";
 const RELEASE_FACTS: &str = "'release-facts --check'";
 const POSIX: &str = "check-posix-tables";
 const IRULE_EVENT_CATEGORIES: &str = "'gen-irule-event-categories --check'";
 
 const REGISTERED: &[(&str, &str)] = &[
+    ("rust/tcl-bigip/src/model/gen/pem.rs", BIGIP_MODEL),
     (
         "rust/tcl-dialect/src/generated_release_facts.rs",
         RELEASE_FACTS,
@@ -75,7 +77,6 @@ const HISTORICAL: &[&str] = &[
     "rust/tcl-bigip/src/model/gen/net.rs",
     "rust/tcl-bigip/src/model/gen/object.rs",
     "rust/tcl-bigip/src/model/gen/parsers.rs",
-    "rust/tcl-bigip/src/model/gen/pem.rs",
     "rust/tcl-bigip/src/model/gen/security.rs",
     "rust/tcl-bigip/src/model/gen/sys.rs",
 ];
