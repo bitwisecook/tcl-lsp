@@ -1,6 +1,6 @@
 # Item 292: `tcl-codegen` splits into emitters and `tcl-compile`
 
-**[in progress]** The emitter and driver split landed on 4 December 2026. The emitter dependency cut and final verification are part of the 6 December follow-up. Started from `de3d6b298e` (`origin/work`). The design is [292-codegen.md](../../../../design/build-time/292-codegen.md); the owner decision of 26 November 2026 split `tcl-codegen` in two. Item 256 (`tcl-native-plan`) ran at the same time in another session; its wip had landed on `work` by this item's first merge, so the native-plan paths below are its.
+**[completed]** The emitter and driver split landed on 4 December 2026. The emitter dependency cut and final verification are part of the 6 December follow-up. Started from `de3d6b298e` (`origin/work`). The design is [292-codegen.md](../../../../design/build-time/292-codegen.md); the owner decision of 26 November 2026 split `tcl-codegen` in two. Item 256 (`tcl-native-plan`) ran at the same time in another session; its wip had landed on `work` by this item's first merge, so the native-plan paths below are its.
 
 The [item 659 handover](../659/README.md) records the current dependency and
 rebuild checks after the unit and diagnostics extractions.
@@ -11,9 +11,10 @@ The normal dependency tree excludes `tcl-unit`, `tcl-diagnostics` and
 registry-aware escape facts and validate body and metadata identity.
 `tcl-unit` implements both interfaces using its existing queries, and
 `tcl-codegen` uses it only as a dev-dependency to build real test inputs.
-Emitter-only consumers continue to name `tcl-codegen` alone. All three
-plan-level checks pass. The five integration suites ran on the item 291
-merge. The final repository gates are running on the subsequent `work` tree.
+Emitter-only consumers name `tcl-codegen` for their emitter calls. All
+three plan checks pass. The five integration suites ran on the item 291
+merge. On the subsequent `work` tree, `make rust-check` passed and
+`make prep-pr` is running its Rust smoke tier.
 
 ## Follow-up verification
 
@@ -22,13 +23,15 @@ merge. The final repository gates are running on the subsequent `work` tree.
   dev-dependencies are `tcl-unit` and `tcl-vm`.
 - At the item 292 checkpoint, the CLI and MCP each used the emitter without
   a direct driver edge. Item 294 moved live bytecode compilation into the
-  CLI, which now uses `tcl-compile` directly. The explorer and MCP retain
-  their direct emitter dependency without a driver edge. The WASM entry
-  consumes finished analysis through `tcl_analysis::emission`.
-- `make xtask-gates` passed 50 of 50. The crate-layer gate processed 364
-  crates and module-layer found zero back-edges. Host lockfiles resolve,
-  and `cargo fmt --all --check` and `make format` passed. Strict workspace
-  Clippy also passed with warnings denied.
+  CLI, which now uses `tcl-compile` directly. The explorer and MCP name
+  only `tcl-codegen` for their emitter calls. The explorer's normal tree
+  excludes `tcl-compile`. MCP still reaches the driver through its SpecTcl
+  runtime and iRule test tools. The WASM entry consumes finished analysis
+  through `tcl_analysis::emission`.
+- `make xtask-gates` passed 50 of 50 on the updated tree. The crate-layer
+  gate processed 366 crates and module-layer found zero back-edges. Host
+  lockfiles resolve, and `cargo fmt --all --check` and `make format`
+  passed. Strict workspace Clippy passed with warnings denied.
 - In `cargo test --locked -p tcl-diagnostics -p tcl-codegen -p tcl-compile
   --no-run`, the warm control took 0.348 s and compiled zero crates. Adding
   `const _: u32 = 1;` to
@@ -43,7 +46,6 @@ merge. The final repository gates are running on the subsequent `work` tree.
   `library/readfile.tcl` was present on both sides.
 - The reference toolchains report Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.4,
   9.1.0 and Jim `0.84-15-g2f8e155`.
-
 
 Item 294 reported a memo-type drift from the MCP explain-flow event cache
 introduced in item 293. The tool now constructs the event registry per
@@ -66,10 +68,11 @@ four suites retained optimisation level 1.
 | `tcl-lsp-it` | 1,380 | 1,380 |
 | `tcl-lsp-server-it` | 37 | 38 grouped, 36 reproducible |
 
-The sorted compiler failures match the item 285 replay's digest.
-Adding only `phi_undef_memo::switch_empty_arm_stages_analyse_in_linear_time`
-matches the item 283 digest. That timing test passed, and the rewrite
-oracles passed for the available C Tcl releases and Jim. All 27 failures
+The sorted compiler failures match the 1,576-failure baseline the owner
+accepted for [item 285](../285/README.md#checks). Adding only
+`phi_undef_memo::switch_empty_arm_stages_analyse_in_linear_time` matches
+the item 283 digest. That timing test passed, and the rewrite oracles
+passed for the available C Tcl releases and Jim. All 27 failures
 in the two affected native planner contract groups are in the earlier
 named failure inventories. The sorted LSP failures match the item 283
 digest published in item 285. That replay also left `TCL_LSP_TCLVM` unset.

@@ -2,11 +2,11 @@
 
 [Plan](../../plan.md) · [Item 292 design](../../../../design/build-time/292-codegen.md)
 
-`cargo tree -p tcl-codegen -e normal` includes `tcl-unit` and excludes
-`tcl-diagnostics` and `tcl-optimiser`. Item 292's first done-when line still
-fails. `compile_wasm` and its backend take `CompilationUnit` directly to
+At the first checkpoint, `cargo tree -p tcl-codegen -e normal` included
+`tcl-unit` and excluded `tcl-diagnostics` and `tcl-optimiser`.
+`compile_wasm` and its backend took `CompilationUnit` directly to
 preserve retained source and per-function facts during emission. The native
-plan also reads the unit to build its AOT proofs. Item 50 still owns the
+plan also read the unit to build its AOT proofs. Item 50 still owns the
 annotated-command migration (48 files in `tcl-codegen/src` name
 `tcl_binding`).
 
@@ -36,5 +36,7 @@ jobs and the non-incremental test profile at optimisation level 1. Item
 
 Item 292 subsequently moved both unit reads behind the retained analysis
 interface in `tcl-analysis`. The normal emitter dependency tree now
-excludes `tcl-unit`, `tcl-diagnostics` and `tcl-optimiser`. See the current
-[item 292 handover](../292/README.md) for its close-out checks.
+excludes `tcl-unit`, `tcl-diagnostics` and `tcl-optimiser`. The repeated
+warm analyser edit took 6.443 s and rebuilt only `tcl-diagnostics`.
+Item 292's first and third checks both pass. See the
+[item 292 handover](../292/README.md) for the full check results.

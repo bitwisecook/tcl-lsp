@@ -17,9 +17,9 @@ validation and computes flow-sensitive escape facts with the selected
 registry. `tcl-analysis` owns the shared escape vocabulary and slot limit.
 The normal emitter tree excludes `tcl-unit`, `tcl-diagnostics` and
 `tcl-optimiser`. Emitter tests can build a `CompilationUnit` through a
-feature-free dev-dependency. The explorer and MCP use the emitter API directly. The CLI also owns live
-bytecode compilation after item 294 and depends on the driver. Item 50
-owns the annotated-command migration.
+feature-free dev-dependency. The explorer and MCP use the emitter API
+directly. The CLI also owns live bytecode compilation after item 294 and
+depends on the driver. Item 50 owns the annotated-command migration.
 
 ## Problem
 
