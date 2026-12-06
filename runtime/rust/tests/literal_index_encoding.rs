@@ -1265,8 +1265,111 @@ lindex $l 1.0 => 1 <bad index "1.0": must be integer?[+-]integer? or end?[+-]int
 proc: {1 <bad index "x": must be integer?[+-]integer? or end?[+-]integer?> <TCL VALUE INDEX>} {1 <bad index "y": must be integer?[+-]integer? or end?[+-]integer?> <TCL VALUE INDEX>} 1 {bad index "z": must be integer?[+-]integer? or end?[+-]integer?} 1 {bad index "q": must be integer?[+-]integer? or end?[+-]integer?}
 "#;
 
+    const SUBST_INDEX_FLAGS: &str = r#"proc b {} { incr ::calls; return k }
+set b k; set a(k) v
+set ::calls 0
+puts [subst -nocommands {$a([b])}]
+puts [list [subst -nocommands {[b] $a([b])}] $::calls]
+puts [list [subst -nobackslashes {\n $a(\x6b)}]]
+puts [list [subst -novariables {$a($b)}] [subst -novariables {$a([b])}] $::calls]
+puts [list [subst -nocommands -nobackslashes {$a([b]) $a(\x6b)}]]
+puts [list [subst -nocommands -novariables -nobackslashes {$a([b]) \x6b}] $::calls]
+"#;
+
+    const SUBST_INDEX_FLAGS_OUTPUT: &str = r#"v
+{[b] v} 2
+{\n v}
+{$a($b)} {$a(k)} 3
+{v v}
+{$a([b]) \x6b} 4
+"#;
+
     /// Scripts that print what each release does, as the file and on stdin.
+    const SUBST_ESCAPED_INDEX: &str = r#"proc next_key {} { incr ::calls; return k }
+set ::calls 0
+set k i
+set ix(i) k
+set a(k) v
+set {a([next_key])} bracket
+set {a($k)} dollar
+set {a(x)y)} paren
+puts [list [subst -nocommands {$a(\[next_key\])}] $::calls]
+puts [list [subst -nobackslashes {$a(\$k) $a(x\)y)}] $::calls]
+puts [list [subst -nocommands {$a($ix($k))}] $::calls]
+puts [list [catch {subst -nocommands {$a([next_key)}} message] $message $::calls]
+puts [list [catch {subst -nobackslashes {$a(x\)}} message] $message $::calls]
+"#;
+
+    const SUBST_ESCAPED_INDEX_OUTPUT: &str = r#"bracket 0
+{dollar paren} 0
+v 0
+1 {missing close-bracket} 0
+1 {missing )} 0
+"#;
+
     const PRINTED: &[Vector] = &[
+        Vector {
+            name: "subst escaped array indices and malformed indices",
+            script: SUBST_ESCAPED_INDEX,
+            want: &[
+                (
+                    TclVersion::V8_4,
+                    SUBST_ESCAPED_INDEX_OUTPUT,
+                    SUBST_ESCAPED_INDEX_OUTPUT,
+                ),
+                (
+                    TclVersion::V8_5,
+                    SUBST_ESCAPED_INDEX_OUTPUT,
+                    SUBST_ESCAPED_INDEX_OUTPUT,
+                ),
+                (
+                    TclVersion::V8_6,
+                    SUBST_ESCAPED_INDEX_OUTPUT,
+                    SUBST_ESCAPED_INDEX_OUTPUT,
+                ),
+                (
+                    TclVersion::V9_0,
+                    SUBST_ESCAPED_INDEX_OUTPUT,
+                    SUBST_ESCAPED_INDEX_OUTPUT,
+                ),
+                (
+                    TclVersion::V9_1,
+                    SUBST_ESCAPED_INDEX_OUTPUT,
+                    SUBST_ESCAPED_INDEX_OUTPUT,
+                ),
+            ],
+        },
+        Vector {
+            name: "subst flags and array indices",
+            script: SUBST_INDEX_FLAGS,
+            want: &[
+                (
+                    TclVersion::V8_4,
+                    SUBST_INDEX_FLAGS_OUTPUT,
+                    SUBST_INDEX_FLAGS_OUTPUT,
+                ),
+                (
+                    TclVersion::V8_5,
+                    SUBST_INDEX_FLAGS_OUTPUT,
+                    SUBST_INDEX_FLAGS_OUTPUT,
+                ),
+                (
+                    TclVersion::V8_6,
+                    SUBST_INDEX_FLAGS_OUTPUT,
+                    SUBST_INDEX_FLAGS_OUTPUT,
+                ),
+                (
+                    TclVersion::V9_0,
+                    SUBST_INDEX_FLAGS_OUTPUT,
+                    SUBST_INDEX_FLAGS_OUTPUT,
+                ),
+                (
+                    TclVersion::V9_1,
+                    SUBST_INDEX_FLAGS_OUTPUT,
+                    SUBST_INDEX_FLAGS_OUTPUT,
+                ),
+            ],
+        },
         Vector {
             name: "catch's arity",
             script: CATCH_ARITY,
