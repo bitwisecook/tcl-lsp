@@ -67,6 +67,18 @@ Three independent models on the analysis side:
 
 The false W210s above follow: the `uplevel 2` and alias-then-`upvar` writes are invisible to the model W210 consults. Coroutines have no analysis model; `tailcall` is a control exit and a frame barrier; `next` keeping the level is modelled only by the runtime.
 
+### Composed frame reach
+
+Compose the remaining relative distance when one wrapper calls another,
+including a wrapper called through a resolved late alias. The caller selected
+by `uplevel N` may be beyond the immediate caller. Propagate reads, writes and
+unbinds only through frame relations the analysis can prove. A selected
+relative level zero shares the current frame and the target cell. Writing
+through an `upvar 0` alias defines that cell and unsetting through the alias
+invalidates it, including a linked array element. Missing target evidence
+limits the affected places. A separate local read keeps its own W210/W213
+answer. [#1796](https://github.com/bitwisecook/tcl-lsp/issues/1796) · [#2658](https://github.com/bitwisecook/tcl-lsp/issues/2658)
+
 ## Conformance
 
 `tcl-syntax/tests/data/native_frame_levels/*.jsonl` (a C probe over 8.4–9.1 and Jim) drives only the VM. `native_frame_reference/*.tsv` drives the VM and the runtime. `variable_resolution_vectors.txt` drives only its own test. The analysis side has hand-pinned transcripts; no vector drives the analyser, the IR, codegen inlining or the LSP's frame choice.
