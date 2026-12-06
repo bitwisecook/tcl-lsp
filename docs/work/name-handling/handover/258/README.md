@@ -153,3 +153,39 @@ that refuses registration when a live instance already occupies the slot.
 compiler tests passed individually. `make rust-check` passed on the corrected
 tree with all 50 drift gates, and the corrected CLI still matches all 156
 disassemblies from `18139a32f`.
+
+## Final integration comparison
+
+The corrected source at `814dc3679` passed `make rust-check` and `make prep-pr`.
+The latter passed all 31 Rust smoke tests across 15 harness runs. The detached
+tree was pushed to `work` after fetching and merging its current head.
+
+The replay used Cargo-built test binaries with two libtest threads and the
+same interpreter settings recorded above. The two VM-on-WASM coroutine
+cases ran individually and both passed. Counts below are failures.
+
+| Suite | Item 283 | Corrected replay |
+|---|---:|---:|
+| `tcl-compiler-it` | 1,577 | 1,576 |
+| `tcl-codegen-it` | 111 | 111 |
+| `tcl-vm-it` | 42 | 43 |
+| `tcl-lsp-it` | 1,380 | 1,380 |
+| `tcl-lsp-server-it` | 37 | 43 grouped, 37 after reruns |
+
+The compiler failset matches the [item 285 replay](../285/README.md#checks).
+The one missing baseline failure was the ten-second
+`switch_empty_arm_stages_analyse_in_linear_time` assertion, which passed.
+Codegen matches the earlier replay by test name. The native VM failset has
+all 43 failing names from the earlier detached replay. Its older baseline
+of 42 is still unmatched. LSP reproduced all 1,380 baseline failure names
+with the same unset `TCL_LSP_TCLVM` setting as item 283.
+
+The server replay completed 45 harnesses. The server test crate used a local
+unoptimised test override to fit the workspace build. Five of the 43 grouped
+failures passed in a run on their own. Two remaining failures had passed in
+the earlier comparison. Both returned an empty initial `workspace/symbol`
+response before any rename. They are the existing plan items 568 and 593.
+Three more isolated runs of each case made 568 pass once and fail twice.
+Item 593 failed in all three. With the cases that passed on rerun accounted
+for, 37 failures remained. Item 283 records the server count, so the
+comparison here is by count.
