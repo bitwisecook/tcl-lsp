@@ -141,3 +141,7 @@ all 50 `xtask` gates. `make rust-check` also passed, including the standalone
 runtime and WASM command-backing checks. The merged CLI reproduced all 156
 disassemblies from `18139a32f`, with the same single Tcl 8.4 difference from
 the item 283 archive.
+
+The detached merge passed `make prep-pr`. The targeted Cargo tier passed all
+31 smoke tests across 15 harness runs. The verified tree was pushed to `work`
+at `a716ec39e`.

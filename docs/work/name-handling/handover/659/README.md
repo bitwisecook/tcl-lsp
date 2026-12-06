@@ -19,13 +19,17 @@ dev-dependency is still in that selection. Cargo rebuilt zero codegen units.
 
 Item 659 permits the documented unit dependency and requires no codegen
 rebuild. Item 292's plan still requires the unit to be out of the normal
-tree and both crates to avoid rebuilding after the edit. Both of those
-stronger conditions remain open. The [codegen design's verification
-section](../../../../design/build-time/292-codegen.md#verification) already
-allows the driver test rebuild.
+tree and both crates to avoid rebuilding after the edit. At that checkpoint both stronger conditions were open. The
+[codegen design's verification section](../../../../design/build-time/292-codegen.md#verification)
+allowed the driver test rebuild.
 
 The follow-up narrows the driver integration test's shared fixture to
 `wasm_link.rs`. The fixture's other analyser helpers had kept the dev edge
 alive. `cargo tree --locked -p tcl-compile -e normal,dev` now excludes
 `tcl-diagnostics`, and the normal codegen tree still shows both paths to
-`tcl-unit`. A fresh warm rebuild is required to close item 292's third line.
+`tcl-unit`. In `cargo test --locked -p tcl-diagnostics -p tcl-codegen -p
+tcl-compile --no-run`, the warm no-edit control took 0.39 s and rebuilt zero
+units. The same one-line analyser edit took 84.98 s and rebuilt only the
+`tcl-diagnostics` library and its test harness. This run used four build
+jobs and the non-incremental test profile at optimisation level 1. Item
+292's third line passes. Its first line remains open.

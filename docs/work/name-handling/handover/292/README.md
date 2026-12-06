@@ -60,4 +60,6 @@ The dependency check after items 258 and 659 still finds `tcl-unit` directly
 in the WASM emitter and through `tcl-native-plan`. The driver now includes
 only the shared `wasm_link.rs` fixture in its integration test.
 `tcl-diagnostics` is absent from both crates' selected test dependency trees.
-See the [item 659 follow-up](../659/README.md) for the rebuild check.
+The warm one-line analyser edit rebuilt neither crate, which passes line 3.
+Line 1 remains open because of the two unit paths. See the
+[item 659 follow-up](../659/README.md) for the measurement.

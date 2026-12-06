@@ -17,8 +17,9 @@ The native-plan proofs use the same unit's caller scope, escape facts and
 function lattice. Item 659 tracks the verification, and item 50 owns the
 annotated-command reads that would narrow the emitter inputs further.
 The `tcl-compile` WASM linking test now imports only the linking fixture, so
-it has no `tcl-diagnostics` dev-dependency. The handover records results for
-the plan's analyser-edit check and the remaining unit-crate dependency.
+it has no `tcl-diagnostics` dev-dependency. The plan's warm analyser edit
+now rebuilds neither the driver nor the emitter. It rebuilds the diagnostics
+library and its test harness in 84.98 s. The unit-crate dependency remains.
 
 ## Problem
 
