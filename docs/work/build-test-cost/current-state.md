@@ -213,6 +213,86 @@ the checkout's `target/debug/build/` holds every unit since it was created
 (`tcl-compiler` 135, `tcl-vm` 88, `tcl-registry` 66); a fresh worktree is
 needed for that column.
 
+### Hub dependency measurement (item 295)
+
+The locked native dependency trees at `d624c8705e` on 6 December 2026 use
+Rust and Cargo 1.100.1 on `x86_64-unknown-linux-gnu`. Run
+`scripts/dev/crate-cones.sh tcl-mcp tcl-cli tcl-lsp-server tcl-compiler-it`.
+The line count retains Cargo's repeat markers for comparison with the
+original baseline. The package count drops markers and section headers,
+deduplicates package identities, and includes the root.
+
+| Top hub | All edge lines | All packages | Normal/build lines | Normal/build packages |
+|---|---:|---:|---:|---:|
+| `tcl-mcp` | 657 | 549 | 655 | 548 |
+| `tcl-cli` | 613 | 511 | 608 | 509 |
+| `tcl-lsp-server` | 586 | 479 | 578 | 475 |
+| `tcl-compiler-it` | 405 | 357 | 1 | 1 |
+| `tcl-lsp-core` (removed) | 0 | 0 | 0 | 0 |
+
+Item 290's transport budget uses `-e normal --target x86_64-unknown-linux-gnu`
+and excludes the root. That scope has 468 dependencies. The programmed
+SpecTcl and Tcl VM engine normal/build graphs have a union of 102 packages.
+Using `-p tcl-mcp -p tcl-cli -e normal,build` gives 557 packages for the two
+launch roots together. The [hub design](../../design/workspace/295-hub-crates.md#verification)
+records the targets and remaining owners.
+
+The low-hub runs use the same check-mode method as
+[item 261's registry-spec edit](#item-261-registry-split-a-registry-spec-edit).
+Warm a detached worktree with `cargo check --locked --workspace --all-targets
+--message-format=json` and the agent build environment. Set
+`TCL_TOMMATH_DIR` to Tcl 9.0.4's `libtommath` directory. Without the source
+tree the runtime deliberately reprobes on every invocation, so an unchanged
+control is already dirty. With the source available, the unchanged control
+before each edit rechecked zero units.
+
+Append an anonymous `const _: u32 = 295;` to the edited crate's
+`src/lib.rs` and rerun the same check. Count the `compiler-artifact`
+messages marked `fresh: false`, and match their package IDs against
+`cargo metadata --locked --no-deps --format-version 1`. Each probe adds
+one line. The preceding inert lines remain in place until the end of the
+series, when every edited file is restored. This avoids measuring a
+previous probe's restoration as part of the next edit. These are native
+typecheck runs, so the timings do not include code generation or linking
+for the rechecked check-mode targets. The all-workspace cone script
+validation ran at lower priority during the syntax probe.
+
+The five edit runs used `d624c8705e`. Every checked package belongs to
+its locked reverse normal, build and dev graph. Each run also rechecked
+one unit of the non-member path package `tcl-runtime` in `runtime/rust`.
+
+| Edited crate | Workspace packages rechecked | Workspace units | Wall (s) |
+|---|---:|---:|---:|
+| `tcl-dialect` | 349 | 998 | 448.99 |
+| `tcl-lexer` | 342 | 980 | 438.95 |
+| `tcl-syntax` | 339 | 970 | 455.55 |
+| `tcl-core-types` | 350 | 1000 | 445.27 |
+| `tcl-registry` | 327 | 927 | 421.01 |
+
+To reproduce the exact workspace sets, list the 355 members at the
+measured revision, then omit the packages below. The same sets follow
+from `cargo tree --locked --workspace -i <edited-crate> -e normal,build,dev`
+after restricting its package identities to workspace members.
+
+Every probe omitted `tcl-f5mku`, `tcl-host-c-abi`, `tcl-platform`, `tcl-userdirs`,
+`tcl-version`.
+
+The probes also omitted the following packages.
+
+- `tcl-dialect` omitted `tcl-core-types`.
+- `tcl-lexer` omitted `tcl-bigip-schema`, `tcl-core-types`, `tcl-dialect`,
+  `tcl-host-native`, `tcl-kcs-help`, `tcl-numeric`, `tcl-sandbox`, `tcl-test-support`.
+- `tcl-syntax` omitted `tcl-bigip-schema`, `tcl-core-types`, `tcl-dialect`,
+  `tcl-expr`, `tcl-host-native`, `tcl-kcs-help`, `tcl-lexer`, `tcl-numeric`,
+  `tcl-sandbox`, `tcl-test-support`, `tcl-value-syntax`.
+- `tcl-core-types` omitted no additional packages.
+- `tcl-registry` omitted `tcl-bigip-schema`, `tcl-bytecode`, `tcl-bytecode-tables`,
+  `tcl-cmd-core`, `tcl-core-types`, `tcl-dialect`, `tcl-engine-api`, `tcl-expr`,
+  `tcl-host-native`, `tcl-kcs-help`, `tcl-lexer`, `tcl-native-model`, `tcl-numeric`,
+  `tcl-pkg-model`, `tcl-regex`, `tcl-runtime-api`, `tcl-sandbox`, `tcl-source`,
+  `tcl-source-store`, `tcl-sslictcl`, `tcl-syntax`, `tcl-test-support`,
+  `tcl-value-syntax`.
+
 ### Items 118a, 251/281: data and source boundaries
 
 27 November 2026, `work`, with the repository build environment. Package
