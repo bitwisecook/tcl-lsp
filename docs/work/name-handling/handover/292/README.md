@@ -12,8 +12,8 @@ registry-aware escape facts and validate body and metadata identity.
 `tcl-unit` implements both interfaces using its existing queries, and
 `tcl-codegen` uses it only as a dev-dependency to build real test inputs.
 Emitter-only consumers continue to name `tcl-codegen` alone. All three
-plan-level checks pass. The integration suites and final repository gates
-are pending on this checkpoint.
+plan-level checks pass. The five integration suites ran on the item 291
+merge. The final repository gates are running on the subsequent `work` tree.
 
 ## Follow-up verification
 
@@ -41,6 +41,36 @@ are pending on this checkpoint.
   `library/readfile.tcl` was present on both sides.
 - The reference toolchains report Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.4,
   9.1.0 and Jim `0.84-15-g2f8e155`.
+
+
+### Integration suites
+
+Counts are failures. The tests ran on `e8a2f82d` with the pinned interpreters
+above, two libtest threads, and Cargo's incremental cache disabled to fit
+the target directory. The server harness package alone used optimisation
+level 0, as in the earlier detached replay. Its dependencies and the other
+four suites retained optimisation level 1.
+
+| Suite | Item 283 | Measured |
+|---|---:|---:|
+| `tcl-compiler-it` | 1,577 | 1,576 |
+| `tcl-codegen-it` | 111 | 111 |
+| `tcl-vm-it` | 42 | 43 |
+| `tcl-lsp-it` | 1,380 | 1,380 |
+| `tcl-lsp-server-it` | 37 | 38 grouped, 36 reproducible |
+
+The sorted compiler failures match the item 285 replay's digest.
+Adding only `phi_undef_memo::switch_empty_arm_stages_analyse_in_linear_time`
+matches the item 283 digest. That timing test passed, and the rewrite
+oracles passed for the available C Tcl releases and Jim. All 27 failures
+in the two affected native planner contract groups are in the earlier
+named failure inventories. The sorted LSP failures match the item 283
+digest published in item 285. That replay also left `TCL_LSP_TCLVM` unset.
+
+The VM count matches the earlier 43-failure replay in the
+[item 258 handover](../258/README.md). The older count of 42 is still
+unmatched. Both WASM coroutine cases passed. All 38 grouped server
+failures ran alone. Two passed and 36 reproduced, with no timeouts.
 
 Done when (plan): `cargo tree -p tcl-codegen -e normal` lists no `tcl-diagnostics`, `tcl-optimiser` or unit crate; consumers that need only emitters depend on `tcl-codegen` alone; and an analyser edit rebuilds neither crate.
 
