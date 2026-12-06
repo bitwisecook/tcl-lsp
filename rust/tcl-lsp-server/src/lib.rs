@@ -4202,18 +4202,6 @@ async fn sync_evaluator_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
     tcl_lsp_db::set_evaluator_epoch(&mut db, epoch);
 }
 
-/// Install `packs` as the overlay of every registry key the ingress can ask
-/// for: each catalogue profile and the permissive sink that `tk`, the lenient
-/// `tcl` and a pack-declared environment read their store from
-/// ([`tcl_registry::model::store_profiles`]). An environment left out would
-/// answer every compile query with an overlay miss for the life of the
-/// session.
-fn install_pack_overlays(packs: &tcl_spectcl::PackSet) {
-    for profile in tcl_registry::model::store_profiles() {
-        let _ = tcl_spectcl::install::registry_with_packs(profile, packs);
-    }
-}
-
 /// Make the registry cache's overlay epoch the salsa input
 /// `tcl_lsp_db::OverlayEpoch`, which every query that resolves a pack overlay
 /// reads. The cache is process-wide state the database cannot see change, so
@@ -6340,7 +6328,7 @@ async fn run_deep_diagnostics(
     #[cfg(not(target_family = "wasm"))]
     let recording = cached
         .as_ref()
-        .map(|_| index_persistence::discovery::DiscoveryStore::new(inputs.store.as_ref()));
+        .map(|_| index_persistence::probes::ProbeStore::new(inputs.store.as_ref()));
     let refinement_store = inputs.store.as_ref();
     #[cfg(not(target_family = "wasm"))]
     let refinement_store = recording
@@ -7400,7 +7388,7 @@ enum DiagnosticCachePublication<'a> {
         inputs: &'a DiagInputs,
         text: Arc<str>,
         analysis: Arc<AnalysisResult>,
-        dependencies: index_persistence::discovery::Dependencies,
+        dependencies: index_persistence::probes::Dependencies,
     },
     Replay {
         run: &'a index_persistence::published_diagnostics::Run,
@@ -12149,7 +12137,7 @@ impl Backend {
         let inputs = self.fresh_seed_inputs(uri).await;
         #[cfg(not(target_family = "wasm"))]
         let cache = if let Some(access) = access {
-            index_persistence::published_diagnostics::OpenCache::new(
+            index_persistence::published_diagnostics::OpenCache::open(
                 access, self, uri, &dialect, &text, &inputs,
             )
             .await
@@ -12157,11 +12145,11 @@ impl Backend {
             None
         };
         #[cfg(not(target_family = "wasm"))]
-        if let Some(cache) = &cache
-            && let Some(seed) = cache.restore().await
-        {
-            return inputs.with_records(OpenIndexRecords::Restored(seed));
-        }
+        let cache = match cache {
+            Some((_, Some(seed))) => return inputs.with_records(OpenIndexRecords::Restored(seed)),
+            Some((cache, None)) => Some(cache),
+            None => None,
+        };
         let (result, hook_free) = Self::analyse_fresh_seed(&inputs, uri, text, dialect).await;
         #[cfg(not(target_family = "wasm"))]
         if hook_free && let Some(cache) = cache {
@@ -22823,24 +22811,10 @@ impl Backend {
 
         let packs = self.spec_packs().await;
         if changed && !packs.is_empty() {
-            // Build the `(profile, key)` registry for every dialect now.
-            //
-            // The analyser resolves its own registry and can only *look up*
-            // that entry (`Analyser::with_pack_overlay` /
-            // `registry_for_profile_if_built`) — building it needs the pack
-            // contents, which only this crate's loader has. Doing it here means
-            // the entry is always there by the time a document is analysed, so
-            // the very first diagnostics pass after a load already knows a
-            // bundled EDA library's commands rather than reporting every one of
-            // them unknown until some other provider happened to build it.
-            //
-            // The set of profiles is closed and each registry is built once for
-            // the process, so this is a bounded one-off — and every one of them
-            // would have been built lazily by the first document of that
-            // dialect anyway. It runs on a worker: it is parse-free but not
-            // free.
-            let for_worker = Arc::clone(&packs);
-            let _ = crate::rt::spawn_blocking(move || install_pack_overlays(&for_worker)).await;
+            // The first query for a dialect assembles its overlay from this
+            // immutable pack set. Publish the builder before the Salsa key so
+            // that query can resolve every command from the start.
+            tcl_spectcl::install::register_overlay(Arc::clone(&packs));
             // The analyser reads the key off the salsa config, so publish it
             // before anything re-analyses, with the overlay epoch that says
             // the generations behind it are installed.
@@ -24335,6 +24309,10 @@ impl Backend {
         &self,
         #[cfg(not(target_family = "wasm"))] cache: Option<&Arc<index_persistence::ScanCache>>,
     ) {
+        #[cfg(not(target_family = "wasm"))]
+        if let Some(cache) = cache {
+            self.remember_open_item_tree_sources(cache).await;
+        }
         // Publish the workspace's class-factory oracle *before* the readiness
         // signal. A document opened after the scan must be analysed with it on
         // its very first pass, or its outline and navigation come back empty
@@ -24677,7 +24655,7 @@ impl Backend {
                 }
                 Err(miss) => miss,
             };
-            let recording = index_persistence::RecordingStore::new(store);
+            let recording = index_persistence::probes::ProbeStore::bytes_only(store);
             let seed = Arc::new(core_workspace_index::DiskIndexSeed::from_analysis(
                 key,
                 analyse(&recording),
@@ -24687,7 +24665,7 @@ impl Backend {
                 text: Arc::from(text.as_str()),
                 source_hash,
                 context,
-                probes: recording.probes(),
+                probes: recording.into_file_probes(),
             };
             return Some(WorkspaceScanFile {
                 file: (uri, text, dialect, seed),
@@ -45235,7 +45213,7 @@ proc p {} {
         );
         let _ = tcl_lsp_db::take_overlay_misses();
 
-        install_pack_overlays(&packs);
+        tcl_spectcl::install::register_overlay(Arc::new(packs));
         sync_overlay_epoch(&db).await;
 
         assert!(!unknown().await, "the analyser reads the pack's command");

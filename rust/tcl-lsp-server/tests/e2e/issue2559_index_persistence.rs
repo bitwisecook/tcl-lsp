@@ -771,6 +771,67 @@ fn evaluated_spectcl_snapshots_share_the_editor_cache_lifecycle() {
 }
 
 #[test]
+fn merged_spectcl_hook_cache_tracks_included_source() {
+    let fixture = Fixture::new();
+    let root = fixture.0.join("project");
+    let packs = root.join(tcl_spectcl::discovery::WORKSPACE_PACK_DIR);
+    fs::create_dir(&packs).unwrap();
+    let first = packs.join("a.tclspec");
+    let second = packs.join("b.tclspec");
+    let fragment = packs.join("body.tclspec-frag");
+    fs::write(&first, "speclib merged 1 {include body.tclspec-frag}\n").unwrap();
+    fs::write(&second, "speclib merged 1 {command other {arity 0}}\n").unwrap();
+    let write_body = |value| {
+        fs::write(
+            &fragment,
+            format!("command merged::value {{arity 0; const_fold -inputs {{words}} {{words ctx}} {{fold {value}}}}}\n"),
+        )
+        .unwrap();
+    };
+    let check_fold = |lsp: &mut Lsp, expected| {
+        let doc = uri(&root.join("main.tcl"));
+        lsp.open_ready(&doc, "proc show {} { puts [merged::value] }\nshow\n");
+        let result = lsp.execute_command("tcl-lsp.optimiseDocument", json!([doc, "full"]));
+        assert!(
+            result["source"].as_str().unwrap().contains(expected),
+            "{result}"
+        );
+    };
+    write_body(5);
+    let namespace = "spectcl.hooks";
+    let saved = "index: spectcl.hooks saved=";
+    {
+        let mut lsp = fixture.start(true);
+        check_fold(&mut lsp, "puts 5");
+        lsp.await_log(&[saved], scaled_timeout(Duration::from_secs(15)), 0);
+        lsp.request("shutdown", serde_json::Value::Null);
+    }
+    let cache = fixture.0.join("cache");
+    let db = cache_databases(&cache, "artifacts")
+        .find(|path| {
+            path.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with(namespace)
+        })
+        .expect("one database for the merged hook programs");
+    let summary = tcl_lsp_core::workspace_index::persistence::summarize(&db).unwrap();
+    assert_eq!(
+        summary["producer"]["source"]["files"],
+        json!([first, fragment, second])
+    );
+    {
+        let mut lsp = fixture.start(true);
+        check_fold(&mut lsp, "puts 5");
+        lsp.request("shutdown", serde_json::Value::Null);
+    }
+    write_body(7);
+    let mut lsp = fixture.start(true);
+    check_fold(&mut lsp, "puts 7");
+    lsp.await_log(&[saved], scaled_timeout(Duration::from_secs(15)), 0);
+}
+
+#[test]
 fn source_namespace_views_are_restored_under_the_calling_namespace() {
     let fixture = Fixture::new();
     let root = fixture.0.join("project");

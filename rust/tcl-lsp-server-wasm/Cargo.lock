@@ -1618,6 +1618,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-cache"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.4.3",
+ "hmac",
+ "lz4_flex",
+ "postcard",
+ "redb",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tcl-userdirs",
+ "xxhash-rust",
+]
+
+[[package]]
 name = "tcl-cmd-core"
 version = "0.1.0"
 dependencies = [
@@ -1740,19 +1757,15 @@ dependencies = [
 name = "tcl-lsp-core"
 version = "0.1.0"
 dependencies = [
- "getrandom 0.4.3",
- "hmac",
- "lz4_flex",
  "postcard",
  "redb",
  "regex",
  "rustc-hash",
- "rustix",
  "serde",
  "serde-reflection",
  "serde_json",
- "sha2",
  "tcl-bigip",
+ "tcl-cache",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
@@ -1763,7 +1776,6 @@ dependencies = [
  "tcl-registry",
  "tcl-sslictcl",
  "tcl-syntax",
- "tcl-userdirs",
  "xxhash-rust",
 ]
 
@@ -1896,6 +1908,7 @@ dependencies = [
  "postcard",
  "rustc-hash",
  "serde",
+ "tcl-cache",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",

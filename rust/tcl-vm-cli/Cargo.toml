@@ -54,7 +54,7 @@ tcl-engine-tclvm = { path = "../tcl-engine-tclvm", optional = true }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 serde_json = "1"
-tcl-lsp-core = { path = "../tcl-lsp-core" }
+tcl-cache = { path = "../tcl-cache" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
 tcl-version = { path = "../tcl-version" }
 

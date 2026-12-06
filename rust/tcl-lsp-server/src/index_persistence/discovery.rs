@@ -18,50 +18,14 @@
 
 //! Cache package discovery and candidate inventory together with their inputs.
 
-use std::collections::BTreeMap;
-use std::io;
-use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use crate::PackageResolver;
-use crate::vfs::{DirEntry, Metadata, SourceStore};
-use tcl_lsp_core::workspace_index::persistence::digest;
+use super::probes::{Dependencies, ProbeStore};
+use crate::{PackageResolver, vfs::SourceStore};
 
 pub(super) use tcl_lsp_core::workspace_index::persistence::PACKAGE_DISCOVERY as KEY;
-const MAX_PROBES: usize = 65_536;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-enum Input {
-    Bytes,
-    Text,
-    Directory,
-    FileKind,
-    CanonicalPath,
-}
-
-#[derive(Debug, Default)]
-struct Observed {
-    inputs: BTreeMap<(PathBuf, Input), Option<u128>>,
-    complete: bool,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Observation {
-    Known(Option<u128>),
-    Unverifiable,
-}
-
-/// File and directory results observed while computing a derived result.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct Dependencies(Vec<(PathBuf, Input, Option<u128>)>);
-
-#[derive(Debug)]
-pub(crate) struct DiscoveryStore<'a> {
-    source: &'a dyn SourceStore,
-    observed: Mutex<Observed>,
-}
 
 #[derive(Serialize, Deserialize)]
 pub(super) struct Snapshot {
@@ -71,43 +35,21 @@ pub(super) struct Snapshot {
     inputs: Dependencies,
 }
 
-fn known<T>(result: &io::Result<T>, fingerprint: impl FnOnce(&T) -> Option<u128>) -> Observation {
-    match result {
-        Ok(value) => fingerprint(value).map_or(Observation::Unverifiable, |hash| {
-            Observation::Known(Some(hash))
-        }),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Observation::Known(None),
-        Err(_) => Observation::Unverifiable,
-    }
-}
-
-fn listing(entries: &[DirEntry]) -> Option<u128> {
-    serde_json::to_vec(entries).ok().map(|bytes| digest(&bytes))
-}
-
-impl Dependencies {
-    pub(super) fn matches(&self, store: &dyn SourceStore) -> bool {
-        self.0.len() <= MAX_PROBES
-            && self.0.iter().all(|(path, kind, expected)| {
-                let current = match kind {
-                    Input::Bytes => known(&store.read(path), |bytes| Some(digest(bytes))),
-                    Input::Text => known(&store.read_to_string(path), |text| {
-                        Some(digest(text.as_bytes()))
-                    }),
-                    Input::Directory => known(&store.read_dir(path), |entries| listing(entries)),
-                    Input::FileKind => known(&store.metadata(path), |metadata| {
-                        Some(u128::from(metadata.is_dir))
-                    }),
-                    Input::CanonicalPath => known(&store.canonicalize(path), |path| {
-                        path.to_str().map(|path| digest(path.as_bytes()))
-                    }),
-                };
-                current == Observation::Known(*expected)
-            })
-    }
-}
-
 impl Snapshot {
+    pub(super) fn capture(
+        context: u128,
+        resolver: &PackageResolver,
+        files: &[PathBuf],
+        recorder: ProbeStore<'_>,
+    ) -> Option<Self> {
+        Some(Self {
+            context,
+            resolver: resolver.clone(),
+            files: files.to_vec(),
+            inputs: recorder.into_dependencies()?,
+        })
+    }
+
     pub(super) fn restore(
         bytes: &[u8],
         context: u128,
@@ -120,129 +62,5 @@ impl Snapshot {
 
     pub(super) fn encode(&self) -> Option<Vec<u8>> {
         serde_json::to_vec(self).ok()
-    }
-}
-
-impl<'a> DiscoveryStore<'a> {
-    pub(crate) fn new(source: &'a dyn SourceStore) -> Self {
-        Self {
-            source,
-            observed: Mutex::new(Observed {
-                complete: true,
-                ..Observed::default()
-            }),
-        }
-    }
-
-    fn record(&self, path: &Path, kind: Input, observation: Observation) {
-        let mut observed = self
-            .observed
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if !observed.complete {
-            return;
-        }
-        observed.complete = match observation {
-            Observation::Known(fingerprint) => {
-                observed.inputs.len() < MAX_PROBES
-                    && observed
-                        .inputs
-                        .insert((path.to_owned(), kind), fingerprint)
-                        .is_none_or(|old| old == fingerprint)
-            }
-            Observation::Unverifiable => false,
-        };
-    }
-
-    pub(super) fn snapshot(
-        self,
-        context: u128,
-        resolver: &PackageResolver,
-        files: &[PathBuf],
-    ) -> Option<Snapshot> {
-        Some(Snapshot {
-            context,
-            resolver: resolver.clone(),
-            files: files.to_vec(),
-            inputs: self.into_dependencies()?,
-        })
-    }
-
-    pub(crate) fn into_dependencies(self) -> Option<Dependencies> {
-        let observed = self
-            .observed
-            .into_inner()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        observed.complete.then(|| {
-            Dependencies(
-                observed
-                    .inputs
-                    .into_iter()
-                    .map(|((path, kind), hash)| (path, kind, hash))
-                    .collect(),
-            )
-        })
-    }
-}
-
-impl SourceStore for DiscoveryStore<'_> {
-    fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
-        let result = self.source.read(path);
-        self.record(
-            path,
-            Input::Bytes,
-            known(&result, |bytes| Some(digest(bytes))),
-        );
-        result
-    }
-
-    fn read_to_string(&self, path: &Path) -> io::Result<String> {
-        let result = self.source.read_to_string(path);
-        self.record(
-            path,
-            Input::Text,
-            known(&result, |text| Some(digest(text.as_bytes()))),
-        );
-        result
-    }
-
-    fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
-        let result = self.source.read_dir(path);
-        self.record(
-            path,
-            Input::Directory,
-            known(&result, |entries| listing(entries)),
-        );
-        result
-    }
-
-    fn metadata(&self, path: &Path) -> io::Result<Metadata> {
-        let result = self.source.metadata(path);
-        self.record(
-            path,
-            Input::FileKind,
-            known(&result, |metadata| Some(u128::from(metadata.is_dir))),
-        );
-        result
-    }
-
-    fn write(&self, path: &Path, contents: &[u8]) -> io::Result<()> {
-        self.source.write(path, contents)
-    }
-
-    fn create_dir_all(&self, path: &Path) -> io::Result<()> {
-        self.source.create_dir_all(path)
-    }
-
-    fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
-        let result = self.source.canonicalize(path);
-        self.record(
-            path,
-            Input::CanonicalPath,
-            known(&result, |path| {
-                path.to_str().map(|path| digest(path.as_bytes()))
-            }),
-        );
-        result
     }
 }

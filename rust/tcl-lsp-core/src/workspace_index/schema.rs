@@ -940,8 +940,9 @@ impl SeedFacts {
 // positions. The file-level chunk (start zero) holds cross-command facts
 // and rows with no source position. The placement sequence retains the
 // producer's ordering even when its rows straddle several chunks.
+/// Spatial placement of the typed chunks in a saved workspace file.
 #[derive(Serialize, Deserialize)]
-pub(super) struct SeedLayout {
+pub struct SeedLayout {
     pub(super) dialect: String,
     pub(super) chunks: Vec<ChunkLocation>,
     pub(super) placement: Vec<u32>,

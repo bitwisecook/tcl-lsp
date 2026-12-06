@@ -57,6 +57,7 @@ xxhash-rust = { workspace = true }
 serde = { workspace = true }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
+tcl-cache = { path = "../tcl-cache" }
 postcard = { version = "1", default-features = false, features = ["alloc"] }
 
 # The corpus-validation harness (`tests/spec_corpus.rs`) drives the hook host

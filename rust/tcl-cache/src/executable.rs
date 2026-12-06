@@ -26,12 +26,12 @@ use std::sync::OnceLock;
 use hmac::{Hmac, KeyInit as _, Mac as _};
 use sha2::Sha256;
 
-use super::{IndexReader, digest};
+use super::{ArtifactReader, CacheFormat, IndexReader, digest};
 
 const MAGIC: &[u8; 8] = b"TCLIDXE2";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Kind {
+pub enum Kind {
     Code,
     Evaluation,
 }
@@ -90,12 +90,16 @@ impl ExecutableCache {
     /// alone cannot grant permission to execute a file supplied by a workspace.
     #[must_use]
     pub fn restore(&self, key: u128) -> Option<Vec<u8>> {
-        self.restore_from(&IndexReader::open(&self.path).ok()?, key)
+        self.restore_from(&ArtifactReader::open(&self.path).ok()?, key)
     }
 
     /// Authenticate a payload through a reader the caller already opened.
     #[must_use]
-    pub fn restore_from(&self, reader: &IndexReader, key: u128) -> Option<Vec<u8>> {
+    pub fn restore_from<F: CacheFormat>(
+        &self,
+        reader: &IndexReader<F>,
+        key: u128,
+    ) -> Option<Vec<u8>> {
         let row_key = self.row_key(key);
         let bytes = reader.artifact(row_key)?;
         verify(row_key, &bytes).map(|artifact| artifact.bytes.to_owned())
@@ -141,25 +145,29 @@ impl ExecutableCache {
     }
 }
 
-pub(super) fn verified_if_executable(key: u128, payload: &[u8]) -> bool {
+#[must_use]
+pub fn verified_if_executable(key: u128, payload: &[u8]) -> bool {
     !is_executable(payload) || verify(key, payload).is_some()
 }
 
-pub(super) fn is_executable(payload: &[u8]) -> bool {
+#[must_use]
+pub fn is_executable(payload: &[u8]) -> bool {
     payload.starts_with(MAGIC)
 }
 
-pub(super) fn kind(payload: &[u8]) -> Option<Kind> {
+#[must_use]
+pub fn kind(payload: &[u8]) -> Option<Kind> {
     let (&tag, _) = payload.strip_prefix(MAGIC)?.split_first()?;
     Kind::from_byte(tag)
 }
 
-pub(super) struct Verified<'a> {
+pub struct Verified<'a> {
     pub source_digest: u128,
     pub bytes: &'a [u8],
 }
 
-pub(super) fn verify(key: u128, raw: &[u8]) -> Option<Verified<'_>> {
+#[must_use]
+pub fn verify(key: u128, raw: &[u8]) -> Option<Verified<'_>> {
     let kind = kind(raw)?;
     let (source, bytes) = raw.get(MAGIC.len() + 1..)?.split_first_chunk::<16>()?;
     let size = bytes.len().checked_sub(TAG_BYTES)?;

@@ -1648,7 +1648,7 @@ fn index_overview_and_inspection_show_one_saved_database_at_a_time() {
     use std::collections::BTreeMap;
     use tcl_compiler::analyser::Analyser;
     use tcl_lsp_core::workspace_index::DiskIndexSeed;
-    use tcl_lsp_core::workspace_index::persistence::{Entry, IndexCache, digest};
+    use tcl_lsp_core::workspace_index::persistence::{EncodeEntry, Entry, IndexCache, digest};
 
     let scratch = Scratch::new("index-inspection");
     let build = scratch.0.join(format!("test-{:032x}", 1));

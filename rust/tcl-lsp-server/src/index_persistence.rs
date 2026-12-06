@@ -23,7 +23,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use tcl_lsp_core::workspace_index::{
     DiskIndexSeed,
-    persistence::{self, ExecutableCache, IndexCache, IndexReader, Probe},
+    persistence::{self, ExecutableCache, IndexCache, IndexReader, RestoreIndex},
 };
 use tcl_spectcl::cache::{ExecutableArtifactStore, ExecutableSources};
 
@@ -32,6 +32,7 @@ use crate::vfs::{DirEntry, Metadata, SourceStore};
 pub(super) mod discovery;
 mod evidence;
 mod prebuild;
+pub(super) mod probes;
 pub(super) mod published_diagnostics;
 mod writer;
 pub use prebuild::build_library_indexes;
@@ -52,7 +53,7 @@ pub fn validate_index_probes(
     bytes: &[u8],
     store: &dyn SourceStore,
 ) -> Result<bool, serde_json::Error> {
-    Ok(serde_json::from_slice::<discovery::Dependencies>(bytes)?.matches(store))
+    Ok(serde_json::from_slice::<probes::Dependencies>(bytes)?.matches(store))
 }
 
 pub(super) struct PackCache {
@@ -88,6 +89,10 @@ impl ExecutableArtifactStore for PackExecutableCache {
             return None;
         }
         let payload = self.cache.restore(key)?;
+        let current = persistence::DropGeneration::capture_for(self.target.path()).ok()?;
+        if self.target.generation() != Some(current) || !self.target.enabled() {
+            return None;
+        }
         let mut job = writer::Job::new(Arc::clone(&self.target));
         job.used = true;
         let _runtime = self.runtime.enter();
@@ -156,6 +161,7 @@ pub(super) fn load_cached_packs(
                 namespace: EVALUATED_NAMESPACE,
                 version: EVALUATED_FORMAT_VERSION,
                 file: artifact.source,
+                merged_inputs: Vec::new(),
                 name: artifact.pack_name,
                 vocabulary: artifact.vocabulary_version,
             });
@@ -222,6 +228,7 @@ impl crate::Backend {
 
     pub(super) async fn pack_cache(&self, rebuild: bool) -> Option<PackCache> {
         let permission = self.index_write_permission().await?;
+        let generation = persistence::DropGeneration::capture().ok()?;
         let write_permission = Arc::clone(&permission);
         let writer = self.workspace_cache_refresh.writer.clone();
         let client = self.client.clone();
@@ -231,19 +238,51 @@ impl crate::Backend {
             if !write_permission.load(std::sync::atomic::Ordering::Acquire) {
                 return None;
             }
-            let path = spectcl_database(source.path)?;
+            let inputs: Vec<_> = source
+                .merged_inputs
+                .iter()
+                .map(|(path, _)| path.clone())
+                .collect();
+            let (path, namespace, version) = if inputs.is_empty() {
+                (
+                    spectcl_database(source.path)?,
+                    EVALUATED_NAMESPACE,
+                    EVALUATED_FORMAT_VERSION,
+                )
+            } else {
+                let namespace = "spectcl.hooks";
+                let version = 1;
+                let layout = tcl_spectcl::cache::merged_source_digest(
+                    inputs.iter().map(|path| (path.as_path(), 0)),
+                );
+                let stem = source.path.file_stem()?.to_str()?;
+                let identity = source
+                    .path
+                    .with_file_name(format!("{stem}-{layout:032x}.tclspec"));
+                (
+                    IndexCache::artifact_path(namespace, version, &identity)?,
+                    namespace,
+                    version,
+                )
+            };
             let epoch = IndexReader::open(&path)
                 .ok()
                 .and_then(|reader| reader.epoch().ok());
             let cache = ExecutableCache::new(path.clone(), source.scope.as_bytes());
-            let target = writer::Target::new(path, Arc::clone(&write_permission), epoch)
-                .with_source(CacheSource::Artifact {
-                    namespace: EVALUATED_NAMESPACE,
-                    version: EVALUATED_FORMAT_VERSION,
-                    file: source.path.to_path_buf(),
-                    name: source.name.to_owned(),
-                    vocabulary: source.vocabulary.to_owned(),
-                });
+            let target = writer::Target::new_at_generation(
+                path,
+                Arc::clone(&write_permission),
+                epoch,
+                Some(generation),
+            )
+            .with_source(CacheSource::Artifact {
+                namespace,
+                version,
+                file: source.path.to_path_buf(),
+                merged_inputs: inputs,
+                name: source.name.to_owned(),
+                vocabulary: source.vocabulary.to_owned(),
+            });
             Some(Arc::new(PackExecutableCache {
                 cache,
                 source_digest: source.source_digest,
@@ -300,6 +339,7 @@ pub(super) enum CacheSource {
         namespace: &'static str,
         version: u64,
         file: PathBuf,
+        merged_inputs: Vec<PathBuf>,
         name: String,
         vocabulary: String,
     },
@@ -332,71 +372,21 @@ impl CacheSource {
                 namespace,
                 version,
                 file,
+                merged_inputs,
                 name,
                 vocabulary,
-            } => serde_json::json!({
-                "kind": "artifact", "namespace": namespace, "formatVersion": version,
-                "file": file.to_string_lossy(), "name": name, "specTclVersion": vocabulary,
-            }),
+            } => {
+                let mut value = serde_json::json!({
+                    "kind": "artifact", "namespace": namespace, "formatVersion": version,
+                    "file": file.to_string_lossy(), "name": name, "specTclVersion": vocabulary,
+                });
+                if !merged_inputs.is_empty() {
+                    value["files"] = serde_json::json!(merged_inputs);
+                }
+                value
+            }
         };
         producer
-    }
-}
-
-#[derive(Debug)]
-pub(super) struct RecordingStore<'a> {
-    inner: &'a dyn SourceStore,
-    reads: Mutex<BTreeMap<String, Probe>>,
-}
-
-impl<'a> RecordingStore<'a> {
-    pub(super) fn new(inner: &'a dyn SourceStore) -> Self {
-        Self {
-            inner,
-            reads: Mutex::default(),
-        }
-    }
-
-    pub(super) fn probes(self) -> Vec<Probe> {
-        self.reads
-            .into_inner()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .into_values()
-            .collect()
-    }
-}
-
-impl SourceStore for RecordingStore<'_> {
-    fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
-        let bytes = self.inner.read(path);
-        let key = path.to_string_lossy().into_owned();
-        let probe = Probe::new(key.clone(), bytes.as_deref().ok());
-        self.reads
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(key, probe);
-        bytes
-    }
-
-    fn read_to_string(&self, path: &Path) -> io::Result<String> {
-        String::from_utf8(self.read(path)?)
-            .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))
-    }
-
-    fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
-        self.inner.read_dir(path)
-    }
-    fn metadata(&self, path: &Path) -> io::Result<Metadata> {
-        self.inner.metadata(path)
-    }
-    fn write(&self, path: &Path, contents: &[u8]) -> io::Result<()> {
-        self.inner.write(path, contents)
-    }
-    fn create_dir_all(&self, path: &Path) -> io::Result<()> {
-        self.inner.create_dir_all(path)
-    }
-    fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
-        self.inner.canonicalize(path)
     }
 }
 
@@ -668,7 +658,7 @@ fn view_replay(
             text: Arc::from(text.as_ref()),
             source_hash: persistence::digest(&bytes),
             context,
-            probes: Vec::new(),
+            probes: Some(Vec::new()),
         };
         Some(writer::Pending::Ready(fact, None))
     })
@@ -682,7 +672,7 @@ impl ViewRefresh {
             text: Arc::clone(&self.text),
             source_hash,
             context: self.context,
-            probes: Vec::new(),
+            probes: Some(Vec::new()),
         })
     }
 }
@@ -869,13 +859,13 @@ impl LibrarySource<'_> {
         inputs: &crate::ScanAnalysisInputs,
         context: u128,
     ) -> Fact {
-        let recording = RecordingStore::new(store);
+        let recording = probes::ProbeStore::bytes_only(store);
         Fact {
             seed: Arc::new(self.analyse(inputs, |path| recording.read_to_string(path))),
             text: Arc::from(self.text),
             source_hash: self.source_hash,
             context,
-            probes: recording.probes(),
+            probes: recording.into_file_probes(),
         }
     }
 }
@@ -1011,7 +1001,7 @@ impl ScanCache {
         {
             return result;
         }
-        let observed = discovery::DiscoveryStore::new(store);
+        let observed = probes::ProbeStore::new(store);
         let (resolver, files) = fresh(&observed);
         if let Some(startup) = self
             .startup
@@ -1019,7 +1009,7 @@ impl ScanCache {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .as_mut()
         {
-            startup.discovery = observed.snapshot(context, &resolver, &files);
+            startup.discovery = discovery::Snapshot::capture(context, &resolver, &files, observed);
         }
         (resolver, files)
     }
@@ -1142,7 +1132,7 @@ impl ScanCache {
                             text: Arc::from(text),
                             source_hash,
                             context,
-                            probes: Vec::new(),
+                            probes: Some(Vec::new()),
                         },
                         Some(replay),
                     ),
@@ -1230,14 +1220,17 @@ impl crate::Backend {
         let paths = packs.files();
         let store = Arc::clone(&self.store);
         let packs = crate::rt::spawn_blocking(move || {
-            let recording = RecordingStore::new(store.as_ref());
+            let recording = probes::ProbeStore::bytes_only(store.as_ref());
             for path in paths {
                 let _ = SourceStore::read(&recording, &path);
             }
-            fingerprint(&recording.probes()).to_string()
+            recording
+                .into_file_probes()
+                .map(|probes| fingerprint(&probes).to_string())
         })
         .await
-        .ok();
+        .ok()
+        .flatten()?;
         let open = open_workspace(
             folders
                 .iter()
@@ -1351,6 +1344,41 @@ impl crate::Backend {
             evidence.map(|cache| Arc::new(cache) as Arc<dyn tcl_lsp_db::CallSiteSnapshots>),
         );
         self.drain_workspace_refresh_paths(cache).await;
+    }
+
+    /// Saved tabs also participate in startup's class-factory query. Admit
+    /// their exact on-disk analysis text so the query can reuse their trees.
+    pub(super) async fn remember_open_item_tree_sources(&self, cache: &ScanCache) {
+        let opened: Vec<_> = self
+            .documents
+            .lock("remember_open_item_tree_sources")
+            .await
+            .iter()
+            .filter(|(uri, _)| cache.covers(uri))
+            .filter_map(|(uri, doc)| {
+                Some((uri.to_file_path()?.into_owned(), Arc::clone(&doc.text)))
+            })
+            .collect();
+        if opened.is_empty() {
+            return;
+        }
+        let store = Arc::clone(&self.store);
+        let trees = Arc::clone(&cache.item_trees);
+        let _ = crate::rt::spawn_blocking(move || {
+            for (path, text) in opened {
+                let Some(name) = path.to_str() else { continue };
+                let Ok((disk, _)) = store.read_source(&path) else {
+                    continue;
+                };
+                if disk.as_str() == text.as_ref() {
+                    trees
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .remember_disk(name, &tcl_lexer::normalise_lone_cr(&text));
+                }
+            }
+        })
+        .await;
     }
 
     pub(super) async fn schedule_workspace_cache_refresh<'a>(

@@ -27,6 +27,76 @@
 use std::io::Write as _;
 use std::process::{Command, Stdio};
 
+#[test]
+fn persists_library_compilation_with_release_and_source_identity() {
+    let root = std::env::temp_dir().join(format!("tclvm-library-cache-{}", std::process::id()));
+    let library = root.join("library");
+    let cache = root.join("cache");
+    std::fs::create_dir_all(&library).unwrap();
+    let script = library.join("script.tcl");
+    let external = root.join("external.tcl");
+    std::fs::write(&script, "incr count; return original\n").unwrap();
+    std::fs::write(&external, "return external\n").unwrap();
+    let run = |release, enabled| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_tclvm"));
+        command
+            .current_dir(&root)
+            .env("TCL_LIBRARY", &library)
+            .env("TCL_LSP_INDEX_CACHE_DIR", &cache)
+            .env_remove("TCL_LSP_INDEX_CACHE_DISABLE")
+            .args(["--tcl-version", release]);
+        if enabled {
+            command.arg("--persist-warmup");
+        }
+        let output = command
+            .args([
+                "-c",
+                "set src [file join $::tcl_library script.tcl]\n\
+                 puts [list [source $src] [source $src] $count [source external.tcl]]",
+            ])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let saved = || {
+        std::fs::read_dir(&cache)
+            .unwrap()
+            .filter_map(Result::ok)
+            .flat_map(|build| {
+                std::fs::read_dir(build.path().join("artifacts"))
+                    .into_iter()
+                    .flatten()
+            })
+            .filter_map(Result::ok)
+            .map(|entry| entry.path())
+            .filter(|path| {
+                path.file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with("vm.library-")
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(run("8.6", false), "original original 2 external\n");
+    assert!(!cache.exists());
+    assert_eq!(run("8.6", true), "original original 2 external\n");
+    let databases = saved();
+    assert_eq!(databases.len(), 1);
+    let database = &databases[0];
+    let before = tcl_cache::summarize(database).unwrap();
+    assert_eq!(before["artifacts"], 1);
+    let modified = database.metadata().unwrap().modified().unwrap();
+    assert_eq!(run("8.6", true), "original original 2 external\n");
+    assert_eq!(database.metadata().unwrap().modified().unwrap(), modified);
+    std::fs::write(&script, "incr count; return changed\n").unwrap();
+    assert_eq!(run("8.6", true), "changed changed 2 external\n");
+    assert_eq!(tcl_cache::summarize(database).unwrap()["artifacts"], 2);
+    assert_eq!(run("9.0", true), "changed changed 2 external\n");
+    assert_eq!(saved().len(), 2);
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
 /// Run `script` as the file `script.tcl` (`stdin == false`) or piped to
 /// stdin, under `version`; its stdout, stderr and exit status.
 fn run(version: &str, script: &str, stdin: bool) -> (String, String, i32) {

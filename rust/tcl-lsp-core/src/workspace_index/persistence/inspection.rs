@@ -19,7 +19,6 @@
 //! On-demand index browsing. Readers hold a snapshot only for one request.
 
 use std::io::Read as _;
-use std::time::SystemTime;
 
 use serde_json::{Value, json};
 
@@ -69,14 +68,8 @@ pub fn fuzzy_match(label: &str, query: &str) -> bool {
 /// Returns an error when the database has moved or cannot be read.
 pub fn database(path: &Path) -> Result<Value, CacheError> {
     let mut data = summarize(path)?;
-    data["eviction"] = database_eviction(path)?;
+    data["eviction"] = storage::eviction(path)?;
     Ok(data)
-}
-
-fn database_eviction(path: &Path) -> Result<Value, CacheError> {
-    let metadata = fs::symlink_metadata(path)?;
-    let score = usage::eviction_score(path, &metadata, usage::timestamp(SystemTime::now()));
-    Ok(serde_json::to_value(score)?)
 }
 
 /// Fetch a page without reading unrelated record data.
@@ -159,10 +152,16 @@ pub fn page(
 fn artifact_label(producer: &Value, key: u128, row: &[u8]) -> &'static str {
     match executable::kind(row) {
         Some(executable::Kind::Evaluation) => "Evaluated SpecTcl",
+        Some(executable::Kind::Code) if producer["source"]["namespace"] == "vm.library" => {
+            "VM library bytecode"
+        }
         Some(executable::Kind::Code) if producer["source"]["namespace"] == "vm.warmup" => {
             "VM warmup bytecode"
         }
-        Some(executable::Kind::Code) if producer["source"]["namespace"] == "spectcl.evaluated" => {
+        Some(executable::Kind::Code)
+            if producer["source"]["namespace"] == "spectcl.evaluated"
+                || producer["source"]["namespace"] == "spectcl.hooks" =>
+        {
             "Compiled SpecTcl bytecode"
         }
         Some(executable::Kind::Code) => "Compiled bytecode",
@@ -229,7 +228,7 @@ pub fn file(path: &Path, key: &str) -> Result<Value, CacheError> {
         "probes": file.probes,
         "names": file.names,
         "facts": facts,
-        "eviction": {"policy": "database", "database": database_eviction(path)?},
+        "eviction": {"policy": "database", "database": storage::eviction(path)?},
     }))
 }
 
@@ -246,7 +245,7 @@ pub fn context(path: &Path, key: &str) -> Result<Value, CacheError> {
         .ok_or("context no longer exists")?;
     Ok(json!({
         "inputs": serde_json::from_str::<Value>(row.value())?,
-        "eviction": {"policy": "database", "database": database_eviction(path)?},
+        "eviction": {"policy": "database", "database": storage::eviction(path)?},
     }))
 }
 
@@ -309,7 +308,7 @@ pub fn artifact(path: &Path, key: &str) -> Result<Artifact, CacheError> {
                 "latestWrite": clock,
                 "maxRecords": MAX_TRANSIENT_ARTIFACTS,
                 "maxBytes": MAX_TRANSIENT_ARTIFACT_BYTES,
-                "database": database_eviction(path)?,
+                "database": storage::eviction(path)?,
             },
         }),
         payload: payload.to_vec(),
@@ -354,12 +353,12 @@ pub fn validate_file(path: &Path, key: &str, source: &Path) -> Result<Value, Cac
     let checks: Vec<_> = probes
         .into_iter()
         .map(|probe| {
-            let observed = match bounded_read(Path::new(&probe.path)) {
-                Ok(bytes) => Some(Some(digest(&bytes).to_le_bytes())),
+            let observed = match bounded_read(probe.path()) {
+                Ok(bytes) => Some(Some(digest(&bytes))),
                 Err(error) if error.kind() == io::ErrorKind::NotFound => Some(None),
                 Err(_) => None,
             };
-            json!({"path": probe.path, "matched": observed == Some(probe.hash)})
+            json!({"path": probe.path(), "matched": observed == Some(probe.hash())})
         })
         .collect();
     let matched = source_matches && checks.iter().all(|probe| probe["matched"] == true);

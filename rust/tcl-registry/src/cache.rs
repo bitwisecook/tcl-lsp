@@ -51,10 +51,35 @@ type RegistryTable = FxHashMap<(&'static str, u64), Arc<CommandRegistry>>;
 
 /// Every `(profile, overlay)` registry built so far.
 ///
-/// Module-level rather than function-local because two entry points read it:
-/// [`registry_for_profile_with_overlay`], which builds a missing entry, and
-/// [`registry_for_profile_if_built`], which deliberately does not.
 static REGISTRIES: OnceLock<Mutex<RegistryTable>> = OnceLock::new();
+
+type OverlayBuilder = Arc<dyn Fn(&'static DialectProfile) -> Arc<CommandRegistry> + Send + Sync>;
+const OVERLAY_BUILDER_LIMIT: usize = 4;
+static OVERLAY_BUILDERS: Mutex<Vec<(u64, OverlayBuilder)>> = Mutex::new(Vec::new());
+
+/// Register a content-addressed overlay for lazy assembly. Keep recent
+/// builders so in-flight queries using the previous configuration can finish.
+pub fn register_overlay_builder(
+    overlay: u64,
+    build: impl Fn(&'static DialectProfile) -> Arc<CommandRegistry> + Send + Sync + 'static,
+) {
+    if overlay == 0 {
+        return;
+    }
+    let mut builders = OVERLAY_BUILDERS.lock().expect("overlay builder mutex");
+    let builder = builders
+        .iter()
+        .position(|(key, _)| *key == overlay)
+        .map_or_else(
+            || Arc::new(build) as OverlayBuilder,
+            |index| builders.remove(index).1,
+        );
+    builders.push((overlay, builder));
+    if builders.len() > OVERLAY_BUILDER_LIMIT {
+        builders.remove(0);
+    }
+    OVERLAY_EPOCH.fetch_add(1, Ordering::AcqRel);
+}
 
 /// How many times the overlaid generations the table indexes have changed:
 /// one for each overlay generation installed and one for each sweep that
@@ -161,7 +186,7 @@ pub(crate) fn registry_for_profile(profile: &'static DialectProfile) -> &'static
     view
 }
 
-/// The `(profile, overlay)` registry **only if it has already been built**.
+/// The `(profile, overlay)` registry if built or registered for lazy assembly.
 ///
 /// The overlay's *contents* come from a closure only its owner can write —
 /// `tcl-spectcl`, which parses the packs — so a consumer that knows only the
@@ -170,9 +195,9 @@ pub(crate) fn registry_for_profile(profile: &'static DialectProfile) -> &'static
 /// on a miss it would build and permanently cache a *pack-less* registry under
 /// the pack's key.
 ///
-/// This is the read-only half of that door. A consumer passes the key it was
-/// given and answers a `None` for itself: the miss means the packs are not
-/// installed for this profile, yet or any more. The analyser, which only
+/// A consumer passes the key it was given and answers a `None` for itself:
+/// the miss means there is no installed registry or builder for that overlay.
+/// The analyser, which only
 /// advises and runs again once they are, reads [`registry_for_profile`]
 /// meanwhile; anything that compiles reports the miss
 /// ([`crate::model::OverlayMiss`]) and does not go on without the packs.
@@ -192,8 +217,21 @@ pub(crate) fn registry_for_profile_if_built(
         return Some(registry_handle_for_profile(profile));
     }
     let map = REGISTRIES.get_or_init(|| Mutex::new(FxHashMap::default()));
-    let guard = map.lock().expect("registry cache mutex");
-    guard.get(&(profile.name, overlay)).cloned()
+    if let Some(registry) = map
+        .lock()
+        .expect("registry cache mutex")
+        .get(&(profile.name, overlay))
+    {
+        return Some(Arc::clone(registry));
+    }
+    let builder = OVERLAY_BUILDERS
+        .lock()
+        .expect("overlay builder mutex")
+        .iter()
+        .find(|(key, _)| *key == overlay)
+        .map(|(_, builder)| Arc::clone(builder))?;
+    // Builders may resolve the plain context and enter the registry table.
+    Some(builder(profile))
 }
 
 /// Return the cached registry for `profile` **plus a caller-supplied overlay**,

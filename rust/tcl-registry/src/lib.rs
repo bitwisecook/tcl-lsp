@@ -267,7 +267,7 @@ pub use body_kind::{BodyInterpreter, BodyKind};
 pub use byte_array_effect::ByteArrayEffect;
 pub use cache::{
     core_surface_generation, default_registry, overlay_epoch, register_core_surface_specs,
-    registry_for_profile_with_overlay, safe_interp_hidden_commands,
+    register_overlay_builder, registry_for_profile_with_overlay, safe_interp_hidden_commands,
 };
 pub use clause_grammar::{
     ClauseAbstention, ClauseGrammarSpec, ClauseKeyword, ClausePlan, ClauseRow, ClauseRowId,

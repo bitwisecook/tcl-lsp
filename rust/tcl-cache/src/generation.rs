@@ -80,7 +80,7 @@ impl DropGeneration {
     }
 }
 
-pub(super) fn database_root(database: &Path) -> &Path {
+pub fn database_root(database: &Path) -> &Path {
     let parent = database
         .parent()
         .filter(|path| !path.as_os_str().is_empty())
@@ -155,19 +155,19 @@ fn read(root: &Path) -> io::Result<DropGeneration> {
     Ok(DropGeneration(stamp))
 }
 
-pub(super) fn advance(root: &Path) -> io::Result<(File, DropGeneration)> {
+pub fn advance(root: &Path) -> io::Result<(File, DropGeneration)> {
     let lock = lock_exclusive(root)?;
     let generation = publish(root)?;
     Ok((lock, generation))
 }
 
-pub(super) fn lock_exclusive(root: &Path) -> io::Result<File> {
+pub fn lock_exclusive(root: &Path) -> io::Result<File> {
     let lock = open_lock(root)?;
     lock.lock()?;
     Ok(lock)
 }
 
-pub(super) fn publish(root: &Path) -> io::Result<DropGeneration> {
+pub fn publish(root: &Path) -> io::Result<DropGeneration> {
     let mut bytes = [0; 40];
     bytes[..8].copy_from_slice(MAGIC);
     let mut random = [0; 16];

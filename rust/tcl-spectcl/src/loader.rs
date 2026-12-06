@@ -973,6 +973,8 @@ pub struct Pack {
     /// be cached per (content, vocabulary) alone. `false` for every pack
     /// that does not ask — which is every pack shipped today.
     pub target_dependent: bool,
+    /// File includes actually read while evaluating a filesystem pack.
+    pub(crate) file_includes: Vec<(std::path::PathBuf, Option<u128>)>,
     /// Every registration call the load made, in the order it made them —
     /// the **canonical subset** of the snapshot (design E-R11).
     ///
@@ -1136,6 +1138,7 @@ fn empty_pack() -> Pack {
         commands: Vec::new(),
         load_error: None,
         target_dependent: false,
+        file_includes: Vec::new(),
         registrations: Vec::new(),
         notices: Vec::new(),
     }

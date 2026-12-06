@@ -22,7 +22,7 @@ use std::sync::Arc;
 
 use super::{CacheSource, LibrarySource, library_cache_path, library_root};
 use crate::vfs::{NativeStore, SourceStore};
-use tcl_lsp_core::workspace_index::persistence::{self, DropGeneration, IndexCache};
+use tcl_lsp_core::workspace_index::persistence::{self, DropGeneration, IndexCache, RestoreIndex};
 
 type BuildError = Box<dyn std::error::Error + Send + Sync>;
 const BATCH_SIZE: usize = 64;
@@ -105,7 +105,7 @@ fn analysis_inputs(
     ));
     tcl_spectcl::hooks::publish(&packs);
     tcl_spectcl::bundled::set_active(Some(Arc::clone(&packs)));
-    crate::install_pack_overlays(&packs);
+    tcl_spectcl::install::register_overlay(Arc::clone(&packs));
 
     let config = crate::parse_folder_config(&config).unwrap_or_default();
     let default_dialect = dialect

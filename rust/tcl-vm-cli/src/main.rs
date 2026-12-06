@@ -181,7 +181,7 @@ fn usage() {
          --static-extensions       give scripts a `load` over the extensions\n  \
                                    linked into this build (the\n  \
                                    `static-extensions` feature)\n  \
-         --persist-warmup          reuse compiled interpreter bootstrap code"
+         --persist-warmup          reuse compiled bootstrap and Tcl library code"
     );
 }
 
@@ -248,9 +248,14 @@ fn configure_vm(mut vm: Vm, options: &Options) -> Vm {
             .then(|| warmup::WarmupCache::open(profile))
             .flatten();
         let compiler = if let Some(cache) = &warmup {
-            compiler.with_executable_artifacts(
+            let compiler = compiler.with_executable_artifacts(
                 Arc::clone(cache) as Arc<dyn tcl_runtime_api::ExecutableArtifactStore>
-            )
+            );
+            if let Some(stores) = warmup::library_stores(&vm) {
+                compiler.with_file_artifacts(stores)
+            } else {
+                compiler
+            }
         } else {
             compiler
         };

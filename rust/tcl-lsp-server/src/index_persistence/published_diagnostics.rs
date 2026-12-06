@@ -32,7 +32,7 @@ use tower_lsp_server::ls_types::Diagnostic;
 
 use crate::{DiagInputs, DiagJob, FreshSeedInputs, Uri, WorkspaceScanReadiness, vfs::SourceStore};
 
-use super::discovery::{Dependencies, DiscoveryStore};
+use super::probes::{Dependencies, ProbeStore};
 use super::writer::{Job, PendingArtifact, Target, Writer};
 use super::{ScanCache, fingerprint};
 
@@ -291,7 +291,6 @@ pub(crate) struct OpenCache {
     key: u128,
     context: u128,
     text: u128,
-    len: usize,
     dialect: String,
     epoch: Option<u64>,
     sidecars: Arc<Dependencies>,
@@ -309,14 +308,14 @@ struct OpenSeed {
 }
 
 impl OpenCache {
-    pub(crate) async fn new(
+    pub(crate) async fn open(
         access: Access,
         server: &crate::Backend,
         uri: &Uri,
         dialect: &str,
         text: &str,
         inputs: &FreshSeedInputs,
-    ) -> Option<Self> {
+    ) -> Option<(Self, Option<Arc<DiskIndexSeed>>)> {
         let permission = access.permission.lock().await.clone()?;
         if !permission.load(std::sync::atomic::Ordering::Acquire) {
             return None;
@@ -340,13 +339,17 @@ impl OpenCache {
         let dialect = dialect.to_owned();
         let probe_dialect = dialect.clone();
         let repair_permission = Arc::clone(&permission);
-        let (database, epoch, generation, sidecars) = crate::rt::spawn_blocking(move || {
+        let uri = uri.as_str().to_owned();
+        let seed_uri = uri.clone();
+        let key = open_seed_key(&uri);
+        let text_hash = persistence::digest(text.as_bytes());
+        let len = text.len();
+        let (database, epoch, generation, sidecars, seed) = crate::rt::spawn_blocking(move || {
             let database = IndexCache::workspace_path(roots.iter().map(String::as_str))?;
             let generation = persistence::DropGeneration::capture_for(&database).ok()?;
-            let epoch = IndexReader::open_after_crash(&database, &repair_permission)
-                .ok()
-                .and_then(|db| db.epoch().ok());
-            let observed = DiscoveryStore::new(provider.as_ref());
+            let reader = IndexReader::open_after_crash(&database, &repair_permission).ok();
+            let epoch = reader.as_ref().and_then(|db| db.epoch().ok());
+            let observed = ProbeStore::new(provider.as_ref());
             // The standalone analyser reads a native sidecar. Leave that
             // path to the live analyser until its reads can use this proof.
             if tcl_compiler::analyser::utils::find_sidecar_stubs(
@@ -358,7 +361,29 @@ impl OpenCache {
             {
                 return None;
             }
-            Some((database, epoch, generation, observed.into_dependencies()?))
+            let sidecars = observed.into_dependencies()?;
+            let seed = (|| {
+                let db = reader.as_ref()?;
+                let bytes = db.artifact(key)?;
+                if bytes.len() > MAX_REPORT_BYTES {
+                    return None;
+                }
+                let row: OpenSeed = serde_json::from_slice(&bytes).ok()?;
+                if row.text != text_hash
+                    || row.context != context
+                    || !matches_text(provider.as_ref(), &probe_path, text_hash)
+                    || !sidecars.matches(provider.as_ref())
+                    || row
+                        .dependencies
+                        .as_ref()
+                        .is_some_and(|deps| *deps != sidecars)
+                {
+                    return None;
+                }
+                let seed = persistence::decode_diagnostic_seed(&row.seed, &seed_uri, len)?;
+                (Some(db.epoch().ok()?) == epoch).then(|| Arc::new(seed))
+            })();
+            Some((database, epoch, generation, sidecars, seed))
         })
         .await
         .ok()
@@ -367,58 +392,21 @@ impl OpenCache {
             Target::new_at_generation(database, permission, epoch, Some(generation))
                 .with_source(super::CacheSource::Workspace(access.roots.clone())),
         );
-        Some(Self {
+        let seed = seed.filter(|_| target.enabled());
+        let cache = Self {
             writer: access.writer,
             target,
             store,
-            uri: uri.as_str().to_owned(),
+            uri,
             path,
-            key: open_seed_key(uri.as_str()),
+            key,
             context,
-            text: persistence::digest(text.as_bytes()),
-            len: text.len(),
+            text: text_hash,
             dialect,
             epoch,
             sidecars: Arc::new(sidecars),
-        })
-    }
-
-    pub(crate) async fn restore(&self) -> Option<Arc<DiskIndexSeed>> {
-        let epoch = self.epoch?;
-        let key = self.key;
-        let context = self.context;
-        let text = self.text;
-        let len = self.len;
-        let uri = self.uri.clone();
-        let path = self.path.clone();
-        let database = self.target.path().to_owned();
-        let store = Arc::clone(&self.store);
-        let sidecars = Arc::clone(&self.sidecars);
-        let seed = crate::rt::spawn_blocking(move || {
-            let db = IndexReader::open(&database).ok()?;
-            let bytes = db.artifact(key)?;
-            if bytes.len() > MAX_REPORT_BYTES {
-                return None;
-            }
-            let row: OpenSeed = serde_json::from_slice(&bytes).ok()?;
-            if row.text != text
-                || row.context != context
-                || !matches_text(store.as_ref(), &path, text)
-                || !sidecars.matches(store.as_ref())
-                || row
-                    .dependencies
-                    .as_ref()
-                    .is_some_and(|deps| deps != sidecars.as_ref())
-            {
-                return None;
-            }
-            let seed = persistence::decode_diagnostic_seed(&row.seed, &uri, len)?;
-            (db.epoch().ok()? == epoch).then(|| Arc::new(seed))
-        })
-        .await
-        .ok()
-        .flatten()?;
-        self.target.enabled().then_some(seed)
+        };
+        Some((cache, seed))
     }
 
     pub(crate) fn queue(
@@ -854,14 +842,14 @@ impl Context {
                 && file.workspace_subclass_methods(db).is_none()
                 && file.workspace_class_defs(db).is_none();
             drop(snapshot);
-            let own = DiscoveryStore::new(provider.as_ref());
+            let own = ProbeStore::new(provider.as_ref());
             tcl_compiler::analyser::utils::find_sidecar_stubs(
                 Some(Path::new(&own_path)),
                 &own_dialect,
                 |path| own.read_to_string(path),
             );
             let own_sidecars = own.into_dependencies()?;
-            let recording = DiscoveryStore::new(provider.as_ref());
+            let recording = ProbeStore::new(provider.as_ref());
             let mut sidecar_reads = BTreeMap::new();
             for (path, (dialect, _)) in &sources {
                 tcl_compiler::analyser::utils::find_sidecar_stubs(
@@ -945,7 +933,7 @@ mod tests {
         let source = "proc greeting {} {puts hello}";
         let store = Arc::new(crate::vfs::MemoryStore::new());
         store.upsert(&path, source.as_bytes());
-        let recorded = DiscoveryStore::new(store.as_ref());
+        let recorded = ProbeStore::new(store.as_ref());
         let dialect = "tcl8.6";
         assert!(
             tcl_compiler::analyser::utils::find_sidecar_stubs(Some(&path), dialect, |path| {

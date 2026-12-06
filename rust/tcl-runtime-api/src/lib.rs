@@ -553,6 +553,15 @@ pub struct ScriptCompileTarget<'a> {
     pub evaluation: CommandEvaluation,
 }
 
+/// Original host file behind a runtime `source` invocation.
+#[derive(Clone, Copy)]
+pub struct FileCompileInput<'a> {
+    /// Original path passed to the filesystem host.
+    pub path: &'a str,
+    /// Raw bytes before the runtime's selected source encoding was applied.
+    pub bytes: &'a [u8],
+}
+
 /// How the emulated release evaluates a command.
 ///
 /// `tclsh` compiles every body a command evaluates, every script `source`
@@ -838,6 +847,35 @@ pub trait CompileService {
                 "CompileService does not support namespaced script compilation".to_string(),
             ))
         }
+    }
+
+    /// Compile a sourced file. Consumers may use the host file identity to
+    /// select a persistent cache. The default retains ordinary compilation.
+    fn compile_file_for_profile(
+        &self,
+        target: ScriptCompileTarget<'_>,
+        file: FileCompileInput<'_>,
+        profile: &'static tcl_dialect::DialectProfile,
+        plain: bool,
+    ) -> Result<Self::Module, CompileError> {
+        let _ = file;
+        if plain {
+            self.compile_plain_script_for_profile(target, profile)
+        } else {
+            self.compile_script_for_profile(target, profile)
+        }
+    }
+
+    /// Recover a previously compiled, complete sourced script. Callers must
+    /// still verify the returned module against their active runtime.
+    fn restore_file_for_profile(
+        &self,
+        _target: ScriptCompileTarget<'_>,
+        _file: FileCompileInput<'_>,
+        _profile: &'static tcl_dialect::DialectProfile,
+        _plain: bool,
+    ) -> Option<Self::Module> {
+        None
     }
 
     /// Compile `src` with every registry-driven inline/structured lowering

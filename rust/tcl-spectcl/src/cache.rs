@@ -107,7 +107,7 @@ use crate::loader::{
     eval_snapshot_key,
 };
 #[cfg(not(target_family = "wasm"))]
-use tcl_lsp_core::workspace_index::persistence::{DropGeneration, ExecutableCache, IndexReader};
+use tcl_cache::{ArtifactReader as IndexReader, DropGeneration, ExecutableCache};
 
 /// Version of the persisted evaluated-registration structure.
 #[cfg(not(target_family = "wasm"))]
@@ -201,8 +201,24 @@ pub struct ExecutableSource<'a> {
     pub vocabulary: &'a str,
     /// Sandbox capabilities or hook plan identity.
     pub scope: &'a str,
-    /// Digest of the source actually evaluated by the pack loader.
+    /// Digest of the source or merge inputs actually evaluated by the loader.
     pub source_digest: u128,
+    /// All original files for a merged pack. Empty for single-file scopes.
+    pub merged_inputs: &'a [(PathBuf, u128)],
+}
+
+/// Digest the paths and bytes that produced a merged hook plan, in merge order.
+#[must_use]
+pub fn merged_source_digest<'a>(inputs: impl IntoIterator<Item = (&'a Path, u128)>) -> u128 {
+    let mut stamp = xxhash_rust::xxh3::Xxh3::new();
+    stamp.update(b"SpecTcl merged source proof v1");
+    for (path, hash) in inputs {
+        let bytes = path.as_os_str().as_encoded_bytes();
+        stamp.update(&(bytes.len() as u64).to_le_bytes());
+        stamp.update(bytes);
+        stamp.update(&hash.to_le_bytes());
+    }
+    stamp.digest128()
 }
 
 /// Resolve the executable artifact scope of a `SpecTcl` source.
@@ -511,8 +527,29 @@ pub(crate) fn evaluate_pack_file(
 }
 
 fn evaluate_including_file(source: &str, tier: Tier, trust: WorkspaceTrust, path: &Path) -> Pack {
-    let include = Rc::new(IncludeContext::for_file(path));
-    evaluate_pack_including(source, tier, trust, &include)
+    let Some(directory) = path.parent().map(Path::to_path_buf) else {
+        return evaluate_pack_including(
+            source,
+            tier,
+            trust,
+            &Rc::new(IncludeContext::for_file(path)),
+        );
+    };
+    let inputs = Rc::new(RefCell::new(Vec::new()));
+    let recorded = Rc::clone(&inputs);
+    let include = Rc::new(IncludeContext::new(move |name| {
+        let path = directory.join(name);
+        let source = std::fs::read_to_string(&path).map_err(|error| error.to_string());
+        let digest = source
+            .as_ref()
+            .ok()
+            .map(|text| xxhash_rust::xxh3::xxh3_128(text.as_bytes()));
+        recorded.borrow_mut().push((path, digest));
+        source
+    }));
+    let mut pack = evaluate_pack_including(source, tier, trust, &include);
+    pack.file_includes = std::mem::take(&mut *inputs.borrow_mut());
+    pack
 }
 
 #[cfg(not(target_family = "wasm"))]
@@ -559,6 +596,7 @@ fn evaluate_with_snapshot(source: &str, options: &EvalOptions, path: &Path) -> O
             vocabulary: VOCABULARY_VERSION,
             scope: &format!("pack program/{key:?}/budget={:?}", options.config.budget),
             source_digest: xxhash_rust::xxh3::xxh3_128(source.as_bytes()),
+            merged_inputs: &[],
         })
     });
     tcl_spec_hooks::with_executable_cache(executable, || {
@@ -592,9 +630,7 @@ fn evaluate_with_snapshot(source: &str, options: &EvalOptions, path: &Path) -> O
                             cache: envelope,
                             key: artifact,
                             snapshot,
-                            source_digest: tcl_lsp_core::workspace_index::persistence::digest(
-                                source.as_bytes(),
-                            ),
+                            source_digest: tcl_cache::digest(source.as_bytes()),
                         },
                         rebuild_ms: u64::try_from(started.elapsed().as_millis())
                             .unwrap_or(u64::MAX)
@@ -1131,7 +1167,7 @@ speclib mylib 1 {
     #[cfg(not(target_family = "wasm"))]
     #[test]
     fn evaluated_rows_replay_templated_packs_and_respect_trust() {
-        use tcl_lsp_core::workspace_index::persistence::IndexCache;
+        use tcl_cache::ArtifactCache as IndexCache;
 
         let _guard = LOCK
             .lock()

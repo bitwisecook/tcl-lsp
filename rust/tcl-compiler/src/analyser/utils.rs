@@ -302,6 +302,15 @@ pub fn parse_noqa_line_suppressions_for_dialect(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> std::collections::HashMap<i32, HashSet<String>> {
+    // A suppression requires a literal case-insensitive marker in the source.
+    // Avoid a second recursive script walk when there is no such marker.
+    if !source
+        .as_bytes()
+        .windows(4)
+        .any(|word| word.eq_ignore_ascii_case(b"noqa"))
+    {
+        return std::collections::HashMap::new();
+    }
     let generation = crate::environment_ingress::context_for_profile(dialect);
     parse_noqa_line_suppressions_with_registry(
         source,

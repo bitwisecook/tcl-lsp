@@ -45,10 +45,10 @@ use tcl_runtime_api::guard::{
 use tcl_runtime_api::{
     ArrayElementRead, ArrayInvalidation, ArrayReadFailure, ArrayReadMiss, ArrayTarget,
     ArtefactIdentityManifest, Code, CommandEvaluation, CommandId, Commands, CompileService,
-    CompileUnit, Completion, FatalTail, FrameId, FrameLinkOrigin, Frames, Introspect, Namespaces,
-    NsId, ProcInfo, ProcParam, ProcedureCompileTarget, ProcedureDispatch, Procs, ROOT_NS,
-    RegisteredBacking, Rung, RuntimeContext, ScriptCompileTarget, Traces, VarId, VarStore,
-    VarUnsetError,
+    CompileUnit, Completion, FatalTail, FileCompileInput, FrameId, FrameLinkOrigin, Frames,
+    Introspect, Namespaces, NsId, ProcInfo, ProcParam, ProcedureCompileTarget, ProcedureDispatch,
+    Procs, ROOT_NS, RegisteredBacking, Rung, RuntimeContext, ScriptCompileTarget, Traces, VarId,
+    VarStore, VarUnsetError,
 };
 use tcl_syntax::expr::{eval, parse_expr};
 
@@ -10317,31 +10317,43 @@ impl Vm {
         &mut self,
         target: ScriptCompileTarget<'_>,
     ) -> Result<ModuleAsm, TclError> {
+        self.compile_plain_module_with_file(target, None)
+    }
+
+    fn compile_plain_module_with_file(
+        &mut self,
+        target: ScriptCompileTarget<'_>,
+        file: Option<FileCompileInput<'_>>,
+    ) -> Result<ModuleAsm, TclError> {
         let Some(compiler) = self.compiler.as_ref() else {
             return Err(TclError::new(
                 "command mutation recovery requires a plain-dispatch CompileService",
             ));
         };
-        let module = compiler
-            .compile_plain_script_for_profile(target, self.pin.profile)
-            .map_err(|error| TclError::new(error.0))?;
+        let module = match file {
+            Some(file) => compiler.compile_file_for_profile(target, file, self.pin.profile, true),
+            None => compiler.compile_plain_script_for_profile(target, self.pin.profile),
+        }
+        .map_err(|error| TclError::new(error.0))?;
         self.validate_module_profile(&module)?;
         Self::validate_module_namespace(&module, target.namespace)?;
-        if !module.plain_command_dispatch
-            || !module.top_level.plain_command_dispatch
-            || !module.top_level.command_bindings.is_empty()
-            || !module.top_level.procedure_bindings.is_empty()
-            || module.procedures.values().any(|asm| {
-                !asm.plain_command_dispatch
-                    || !asm.command_bindings.is_empty()
-                    || !asm.procedure_bindings.is_empty()
-            })
-        {
+        if !Self::module_dispatch_is_plain(&module) {
             return Err(TclError::new(
                 "CompileService plain-dispatch capability returned optimised bytecode",
             ));
         }
         Ok(module)
+    }
+
+    fn module_dispatch_is_plain(module: &ModuleAsm) -> bool {
+        module.plain_command_dispatch
+            && std::iter::once(&module.top_level)
+                .chain(module.procedures.values())
+                .all(|asm| {
+                    asm.plain_command_dispatch
+                        && asm.command_bindings.is_empty()
+                        && asm.procedure_bindings.is_empty()
+                })
     }
 
     /// Compile an optimised function candidate and accept it only when its
@@ -10383,7 +10395,7 @@ impl Vm {
         &mut self,
         target: ScriptCompileTarget<'_>,
     ) -> Result<Rc<FunctionAsm>, TclError> {
-        let module = self.compile_plain_cached_module(target)?;
+        let module = self.compile_plain_cached_module(target, None)?;
         self.merge_procs(&module);
         Ok(Rc::new(module.top_level.clone()))
     }
@@ -10391,6 +10403,7 @@ impl Vm {
     fn compile_plain_cached_module(
         &mut self,
         target: ScriptCompileTarget<'_>,
+        file: Option<FileCompileInput<'_>>,
     ) -> Result<Rc<ModuleAsm>, TclError> {
         let key = (
             target.namespace.to_owned(),
@@ -10401,7 +10414,7 @@ impl Vm {
             Self::validate_module_namespace(module, target.namespace)?;
             return Ok(Rc::clone(module));
         }
-        let module = Rc::new(self.compile_plain_module(target)?);
+        let module = Rc::new(self.compile_plain_module_with_file(target, file)?);
         self.script_caches.plain.insert(key, Rc::clone(&module));
         Ok(module)
     }
@@ -13364,7 +13377,7 @@ impl Vm {
         evaluation: CommandEvaluation,
     ) -> Result<Rc<ModuleAsm>, TclError> {
         let namespace = self.current_ns().to_owned();
-        self.compile_cached_in_namespace(src, &namespace, evaluation)
+        self.compile_cached_in_namespace(src, &namespace, evaluation, None)
     }
 
     /// Namespace-explicit core of [`Self::compile_cached`]. Most dynamic Tcl
@@ -13376,6 +13389,7 @@ impl Vm {
         src: &str,
         namespace: &str,
         evaluation: CommandEvaluation,
+        file: Option<FileCompileInput<'_>>,
     ) -> Result<Rc<ModuleAsm>, TclError> {
         // A release whose compiles fail whole runs a script it evaluates
         // directly one command at a time, each command compiling its own
@@ -13389,14 +13403,14 @@ impl Vm {
             evaluation,
         };
         if plain {
-            return self.compile_plain_cached_module(target);
+            return self.compile_plain_cached_module(target, file);
         }
         let key = (namespace.to_owned(), src.to_owned(), evaluation);
         if let Some(m) = self.script_caches.fast.get(&key) {
             let m = Rc::clone(m);
             Self::validate_module_namespace(&m, namespace)?;
             if !self.function_command_bindings_match(&m.top_level, m.manifest.as_deref()) {
-                return self.compile_plain_cached_module(target);
+                return self.compile_plain_cached_module(target, file);
             }
             return Ok(m);
         }
@@ -13405,12 +13419,15 @@ impl Vm {
                 "eval / command substitution requires a CompileService",
             ));
         };
-        let compiled = c.compile_script_for_profile(target, self.pin.profile);
+        let compiled = match file {
+            Some(file) => c.compile_file_for_profile(target, file, self.pin.profile, false),
+            None => c.compile_script_for_profile(target, self.pin.profile),
+        };
         let m = Rc::new(compiled.map_err(|e| TclError::new(e.0))?);
         self.validate_module_profile(&m)?;
         Self::validate_module_namespace(&m, namespace)?;
         if !self.function_command_bindings_match(&m.top_level, m.manifest.as_deref()) {
-            return self.compile_plain_cached_module(target);
+            return self.compile_plain_cached_module(target, file);
         }
         self.script_caches.fast.insert(key, Rc::clone(&m));
         Ok(m)
@@ -13508,6 +13525,7 @@ impl Vm {
                 src,
                 CommandEvaluation::Compiled,
                 crate::exec::ActivationRole::TopLevel { direct: false },
+                None,
             )
             .unwrap_or_else(|e| err(e.message));
         self.pending.record_history = false;
@@ -13535,6 +13553,25 @@ impl Vm {
     /// evaluated as [`Self::eval_source_directly`] does, and a completion
     /// leaving one is settled as C settles one at `numLevels == 0`.
     pub fn eval_file(&mut self, path: &str, src: &str, top_level: bool) -> Completion<Value> {
+        self.eval_file_with_input(path, src, top_level, None)
+    }
+
+    pub(crate) fn eval_sourced_file(
+        &mut self,
+        path: &str,
+        src: &str,
+        bytes: &[u8],
+    ) -> Completion<Value> {
+        self.eval_file_with_input(path, src, false, Some(FileCompileInput { path, bytes }))
+    }
+
+    fn eval_file_with_input(
+        &mut self,
+        path: &str,
+        src: &str,
+        top_level: bool,
+        file: Option<FileCompileInput<'_>>,
+    ) -> Completion<Value> {
         let (evaluation, role) = if top_level {
             self.script_command = None;
             (
@@ -13557,7 +13594,7 @@ impl Vm {
             )
         };
         let mut c = self
-            .eval_source_in_role(src, evaluation, role)
+            .eval_source_in_role(src, evaluation, role, file)
             .unwrap_or_else(|e| err(e.message));
         // An error the `return` settles to names no file, as C's `else if`.
         if c.code == Code::Return {
@@ -13582,7 +13619,7 @@ impl Vm {
         src: &str,
         evaluation: CommandEvaluation,
     ) -> Result<Completion<Value>, TclError> {
-        self.eval_source_in_role(src, evaluation, crate::exec::ActivationRole::Plain)
+        self.eval_source_in_role(src, evaluation, crate::exec::ActivationRole::Plain, None)
     }
 
     /// [`Self::eval_source_as`], the script's activation standing for `role`.
@@ -13591,9 +13628,15 @@ impl Vm {
         src: &str,
         evaluation: CommandEvaluation,
         role: crate::exec::ActivationRole,
+        file: Option<FileCompileInput<'_>>,
     ) -> Result<Completion<Value>, TclError> {
         self.claim_number_grammar();
         self.reset_error_state_for_eval();
+        if let Some(file) = file
+            && let Some(module) = self.restore_sourced_module(src, evaluation, file)
+        {
+            return Ok(self.run_script_prefix(&module, src, evaluation, role, None));
+        }
         // C parses one command immediately before evaluating it, so every
         // command ahead of a malformed one runs before the parse error is
         // raised (#1603). Compile and run that prefix, then raise. A release
@@ -13626,11 +13669,60 @@ impl Vm {
             }
             return Err(TclError::new(message));
         }
-        let module = self.compile_cached(prefix, evaluation)?;
+        // A persisted full-source hit proves parsing succeeded for this
+        // release. Keep malformed prefixes on the ordinary compiler path.
+        let module = if let Some(file) = file.filter(|_| fatal_tail.is_none()) {
+            let namespace = self.current_ns().to_owned();
+            self.compile_cached_in_namespace(prefix, &namespace, evaluation, Some(file))?
+        } else {
+            self.compile_cached(prefix, evaluation)?
+        };
+        Ok(self.run_script_prefix(&module, prefix, evaluation, role, fatal_tail))
+    }
+
+    fn restore_sourced_module(
+        &mut self,
+        src: &str,
+        evaluation: CommandEvaluation,
+        file: FileCompileInput<'_>,
+    ) -> Option<Rc<ModuleAsm>> {
+        let plain = self.requires_plain_command_dispatch()
+            || (evaluation == CommandEvaluation::Direct
+                && self.runtime_version().compile_errors_fail_scripts());
+        let namespace = self.current_ns();
+        let target = ScriptCompileTarget {
+            source: src,
+            namespace,
+            evaluation,
+        };
+        let module = self.compiler.as_ref()?.restore_file_for_profile(
+            target,
+            file,
+            self.pin.profile,
+            plain,
+        )?;
+        self.validate_module_profile(&module).ok()?;
+        Self::validate_module_namespace(&module, namespace).ok()?;
+        if plain {
+            Self::module_dispatch_is_plain(&module).then(|| Rc::new(module))
+        } else {
+            self.function_command_bindings_match(&module.top_level, module.manifest.as_deref())
+                .then(|| Rc::new(module))
+        }
+    }
+
+    fn run_script_prefix(
+        &mut self,
+        module: &ModuleAsm,
+        prefix: &str,
+        evaluation: CommandEvaluation,
+        role: crate::exec::ActivationRole,
+        fatal_tail: Option<FatalTail>,
+    ) -> Completion<Value> {
         let words = (evaluation == CommandEvaluation::Direct)
             .then(|| self.take_direct_words(prefix))
             .flatten();
-        let mut comp = self.run_current_module_as(&module, role, words);
+        let mut comp = self.run_current_module_as(module, role, words);
         // Only a prefix that ran to completion reaches the parse error: an
         // error (or any non-`ok` completion) in an earlier command is what C
         // reports, the malformed tail never being parsed at all.
@@ -13645,7 +13737,7 @@ impl Vm {
         if comp.code == Code::Error {
             self.clear_error_logged();
         }
-        Ok(comp)
+        comp
     }
 
     /// What a release that compiles a script whole
@@ -13783,7 +13875,7 @@ impl Vm {
         evaluation: CommandEvaluation,
     ) -> Result<CompiledUnit, TclError> {
         self.reset_error_state_for_eval();
-        let module = self.compile_cached_in_namespace(src, namespace, evaluation)?;
+        let module = self.compile_cached_in_namespace(src, namespace, evaluation, None)?;
         self.validate_module_profile(&module)?;
         Self::validate_module_namespace(&module, namespace)?;
         self.merge_procs(&module);

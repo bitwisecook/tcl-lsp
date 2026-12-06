@@ -26,7 +26,9 @@ use std::time::{Duration, Instant};
 
 use tcl_lsp_core::workspace_index::{
     DiskIndexSeed,
-    persistence::{self, CacheLimits, DropGeneration, Entry, IdleWrite, IndexCache, Probe},
+    persistence::{
+        self, CacheLimits, DropGeneration, EncodeEntry, Entry, IdleWrite, IndexCache, Probe,
+    },
 };
 use tower_lsp_server::Client;
 
@@ -192,7 +194,7 @@ pub(crate) struct Fact {
     pub(crate) text: Arc<str>,
     pub(crate) source_hash: u128,
     pub(crate) context: u128,
-    pub(crate) probes: Vec<Probe>,
+    pub(crate) probes: Option<Vec<Probe>>,
 }
 
 impl Fact {
@@ -202,7 +204,7 @@ impl Fact {
             &self.text,
             self.source_hash,
             self.context,
-            self.probes.clone(),
+            self.probes.clone()?,
         )
     }
 }
@@ -1201,7 +1203,7 @@ mod tests {
                     text: "".into(),
                     source_hash: 0,
                     context: 0,
-                    probes: Vec::new(),
+                    probes: Some(Vec::new()),
                 },
                 None,
             ),

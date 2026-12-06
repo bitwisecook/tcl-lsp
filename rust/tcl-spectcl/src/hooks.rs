@@ -563,8 +563,15 @@ pub fn publish_with_executable_sources(
                 {
                     return None;
                 }
-                let [path] = pack.files.as_slice() else {
-                    return None;
+                let (path, first_hash) = pack.executable_inputs.first()?;
+                let (source_digest, merged_inputs) = if pack.executable_inputs.len() == 1 {
+                    (*first_hash, &[][..])
+                } else {
+                    let inputs = pack.executable_inputs.as_slice();
+                    let source_digest = crate::cache::merged_source_digest(
+                        inputs.iter().map(|(path, hash)| (path.as_path(), *hash)),
+                    );
+                    (source_digest, inputs)
                 };
                 let context = format!(
                     "hook sandbox/{:016x}/{:?}/{:?}",
@@ -575,7 +582,8 @@ pub fn publish_with_executable_sources(
                     name: &pack.name,
                     vocabulary: &pack.dsl_version,
                     scope: &context,
-                    source_digest: pack.source_digest?,
+                    source_digest,
+                    merged_inputs,
                 })?;
                 Some((pack.name.clone(), store))
             })

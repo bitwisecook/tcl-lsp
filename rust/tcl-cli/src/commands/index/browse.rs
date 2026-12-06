@@ -352,6 +352,26 @@ fn validate_artifact(path: &Path, key: &str, source: &Value) -> anyhow::Result<V
                 "sourceCheck": "Embedded autoloader source in this build",
             }));
         }
+        if let Some(files) = source["files"].as_array() {
+            let inputs: Option<Vec<_>> = files
+                .iter()
+                .map(|file| {
+                    let path = Path::new(file.as_str()?);
+                    let current = if let Some(text) = tcl_spectcl::bundled::embedded_source(path) {
+                        persistence::digest(text.as_bytes())
+                    } else {
+                        persistence::digest(&inspection::bounded_read(path).ok()?)
+                    };
+                    Some((path, current))
+                })
+                .collect();
+            let matched = inputs
+                .is_some_and(|inputs| tcl_spectcl::cache::merged_source_digest(inputs) == hash);
+            return Ok(json!({
+                "integrity": "authenticated", "matched": matched, "sources": files,
+                "sourceCheck": "Original sources in SpecTcl merge order",
+            }));
+        }
         if let Some(file) = file {
             let path = Path::new(file);
             let matched = tcl_spectcl::bundled::embedded_source(path).map_or_else(
@@ -362,7 +382,7 @@ fn validate_artifact(path: &Path, key: &str, source: &Value) -> anyhow::Result<V
                 "integrity": "authenticated",
                 "matched": matched,
                 "source": file,
-                "sourceCheck": "Root SpecTcl source",
+                "sourceCheck": if source["namespace"] == "vm.library" { "Tcl library file" } else { "Root SpecTcl source" },
             }));
         }
     }
