@@ -41,7 +41,7 @@ fn persists_library_compilation_with_release_and_source_identity() {
         let mut command = Command::new(env!("CARGO_BIN_EXE_tclvm"));
         command
             .current_dir(&root)
-            .env("TCL_LIBRARY", &library)
+            .env("TCL_LIBRARY", "library")
             .env("TCL_LSP_INDEX_CACHE_DIR", &cache)
             .env_remove("TCL_LSP_INDEX_CACHE_DISABLE")
             .args(["--tcl-version", release]);

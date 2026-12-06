@@ -229,13 +229,9 @@ impl LibraryStores {
         file: FileCompileInput<'_>,
         profile: &'static tcl_dialect::DialectProfile,
     ) -> Option<Arc<dyn ExecutableArtifactStore>> {
-        let path = Path::new(file.path);
-        // Autoload records use absolute paths. Relative paths can be framed by
-        // a host-specific working directory that is not this process's cwd.
-        if !path.is_absolute() {
-            return None;
-        }
-        let source = std::fs::canonicalize(path).ok()?;
+        // The CLI's native filesystem and canonicalize resolve paths from
+        // the same working directory.
+        let source = std::fs::canonicalize(file.path).ok()?;
         if !source.starts_with(&self.library) || !source.is_file() {
             return None;
         }
@@ -252,7 +248,7 @@ impl LibraryStores {
             return None;
         }
         let mut identity = source.as_os_str().to_os_string();
-        identity.push(format!(".{}", profile.name));
+        identity.push(format!(".{}.cache", profile.name));
         let cache =
             WarmupCache::open_source(profile, source, Path::new(&identity), "vm.library", digest)?;
         caches.insert(key, Arc::clone(&cache));

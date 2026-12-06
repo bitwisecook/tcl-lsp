@@ -2122,4 +2122,58 @@ mod tests {
         assert!(!cheap.exists());
         assert!(current.is_file());
     }
+
+    #[test]
+    fn drop_leaves_foreign_and_corrupt_files_untouched() {
+        let temp = TemporaryDirectory::new();
+        let foreign = temp.0.join("foreign.redb");
+        let db = builder().create(&foreign).unwrap();
+        let txn = db.begin_write().unwrap();
+        let secret = TableDefinition::<&str, &str>::new("data");
+        txn.open_table(secret)
+            .unwrap()
+            .insert("key", "value")
+            .unwrap();
+        txn.commit().unwrap();
+        drop(db);
+        assert!(ArtifactCache::open(&foreign).is_err());
+        assert!(drop_database(&foreign).is_err());
+        let db = builder().open(&foreign).unwrap();
+        let read = db.begin_read().unwrap();
+        assert_eq!(
+            read.open_table(secret)
+                .unwrap()
+                .get("key")
+                .unwrap()
+                .unwrap()
+                .value(),
+            "value"
+        );
+
+        let corrupt = temp.0.join("corrupt.redb");
+        fs::write(&corrupt, b"broken database").unwrap();
+        assert!(ArtifactCache::open(&corrupt).is_err());
+        assert!(drop_database(&corrupt).is_err());
+        assert_eq!(fs::read(corrupt).unwrap(), b"broken database");
+    }
+
+    #[test]
+    fn recovery_reopens_after_the_first_replacement_is_also_damaged() {
+        let temp = TemporaryDirectory::new();
+        let path = temp.0.join("test.redb");
+        fs::write(&path, b"broken primary").unwrap();
+        let (replacement, recovery) = ArtifactCache::open_recovering(&path).unwrap();
+        assert!(recovery.is_some());
+        drop(replacement);
+        let first = recovery_path(&path, &path);
+        fs::write(&first, b"broken replacement").unwrap();
+        let (next, recovery) = ArtifactCache::open_recovering(&path).unwrap();
+        assert!(recovery.is_some());
+        drop(next);
+        assert_eq!(fs::read(&path).unwrap(), b"broken primary");
+        assert!(!first.exists());
+        assert!(was_retired(&first));
+        let reader = ArtifactReader::open(&path).unwrap();
+        assert_eq!(reader.path(), recovery_path(&path, &first));
+    }
 }
