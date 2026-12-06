@@ -64,3 +64,14 @@ working files displayed only in a diff editor.
 - [LSP diagnostics publication model](lsp-diagnostics-publication.md)
 - [LSP feature providers](lsp-feature-providers.md)
 - [release and publish](release-and-publish.md)
+
+## Packaged Tcl highlighting control
+
+For the [plain Tcl report](https://github.com/bitwisecook/tcl-lsp/issues/34),
+open a `.tcl` file containing a procedure with commands, substitutions and
+literal data in the packaged VS Code extension. Check the Tcl language ID,
+server attachment and semantic tokens for nested commands and variables.
+Exercise that same fixture with semantic highlighting disabled to verify the
+lexical grammar fallback. Existing BIG-IP and iRules fixtures cover their
+own language modes. Keep the report's exact editor context as pending when
+it cannot be recovered.
