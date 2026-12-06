@@ -698,6 +698,20 @@ pub enum Command {
 #[cfg(not(target_family = "wasm"))]
 #[derive(Debug, Subcommand)]
 pub enum IndexCommand {
+    /// Prebuild library indexes from directory arguments or a Tcl path list.
+    Build {
+        /// Directories or Tcl lists of directories. Defaults to `TCL_LIBRARY`.
+        #[arg(value_name = "DIRLIST")]
+        directories: Vec<std::ffi::OsString>,
+        /// Language server binary used by the editor. Defaults to a sibling or PATH.
+        #[arg(long)]
+        server: Option<PathBuf>,
+        /// Default dialect for libraries without a dialect declaration.
+        #[arg(long)]
+        dialect: Option<String>,
+    },
+    /// Show which language server produced each saved index.
+    Info,
     /// List saved databases and their sizes.
     Status,
     /// List saved library databases.
@@ -713,7 +727,7 @@ pub enum IndexCommand {
         /// Emit file keys and decoded facts in stable order.
         #[arg(long)]
         canonical: bool,
-        /// Table to emit (files, facts, or schema).
+        /// Table to emit (files, facts, artifacts, or schema).
         #[arg(long, default_value = "facts")]
         table: String,
         /// Output format.

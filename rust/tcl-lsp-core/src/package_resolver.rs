@@ -1341,6 +1341,11 @@ impl PackageResolver {
         self.packages.keys().map(String::as_str).collect()
     }
 
+    /// All declarations, including alternate versions and guarded registrations.
+    pub fn registrations(&self) -> impl Iterator<Item = &PackageInfo> {
+        self.packages.values().flatten()
+    }
+
     /// Every auto-loadable command name known to the scanned paths.
     #[must_use]
     pub fn auto_command_names(&self) -> Vec<&str> {

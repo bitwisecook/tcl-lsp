@@ -41,7 +41,8 @@
 //!
 //! ## What is cached
 //!
-//! Two tiers, one key. The key is [`crate::loader::EvalSnapshotKey`] —
+//! Both the legacy segmentation cache and the shared native artifact cache
+//! use the inputs of [`crate::loader::EvalSnapshotKey`] —
 //! content hash × vocabulary version × loader-eval version × provenance tier
 //! × workspace trust — stamped with this build ([`stamp_build`]); there is
 //! no second cache identity anywhere in the crate.
@@ -54,6 +55,10 @@
 //!   parses on its way in, which is what makes the *next process* cheap. It is
 //!   the only part of loading that a new process can be spared, and
 //!   `docs/design/registry/spec-packs.md` measures it at 4.28 ms for a 2,000-line pack.
+//! - **Shared native artifacts**: evaluated registrations are replayed through
+//!   the live vocabulary. The native LSP supplies a read-only index and saves
+//!   pending snapshots on its idle writer. Packs with includes or dependent on
+//!   `available?` use ordinary evaluation.
 //!
 //! The in-memory tier is unbounded and never evicted, which is the right
 //! trade here rather than an oversight: a `Pack` is built out of `&'static`
@@ -94,10 +99,101 @@ use tcl_dialect::model::WorkspaceTrust;
 
 use crate::VOCABULARY_VERSION;
 use crate::discovery::Tier;
+#[cfg(not(target_family = "wasm"))]
+pub use crate::loader::EvaluatedSnapshot;
 use crate::loader::{
     EvalOptions, EvalSnapshotKey, FileBom, IncludeContext, LOADER_EVAL_VERSION, Pack, Stmt, Word,
     eval_snapshot_key,
 };
+#[cfg(not(target_family = "wasm"))]
+use tcl_lsp_core::workspace_index::persistence::IndexReader;
+
+/// Version of the persisted evaluated-registration structure.
+#[cfg(not(target_family = "wasm"))]
+pub const EVALUATED_FORMAT_VERSION: u64 = 1;
+
+/// Namespace of the evaluated registration cache.
+#[cfg(not(target_family = "wasm"))]
+pub const EVALUATED_NAMESPACE: &str = "spectcl.evaluated";
+
+/// The reusable results of one pack load, to be written when idle.
+#[cfg(not(target_family = "wasm"))]
+#[derive(Default)]
+pub struct EvaluatedCacheReport {
+    /// Valid saved registrations replayed in this load.
+    pub restored: usize,
+    /// Fresh evaluations ready to encode and save.
+    pub pending: Vec<EvaluatedArtifact>,
+}
+
+/// One evaluation and the database generation it was built against.
+#[cfg(not(target_family = "wasm"))]
+pub struct EvaluatedArtifact {
+    /// Path of the `SpecTcl` source.
+    pub source: PathBuf,
+    /// Path of its cache database.
+    pub database: PathBuf,
+    /// Clear epoch before evaluation, when a database already existed.
+    pub epoch: Option<u64>,
+    /// Fingerprint of the evaluation inputs.
+    pub key: u128,
+    /// Name declared by `speclib`.
+    pub pack_name: String,
+    /// `SpecTcl` vocabulary version declared by `speclib`.
+    pub vocabulary_version: String,
+    /// The replayable registrations.
+    pub snapshot: EvaluatedSnapshot,
+}
+
+#[cfg(not(target_family = "wasm"))]
+struct EvaluatedCache {
+    database_for: fn(&Path) -> Option<PathBuf>,
+    force: bool,
+    report: EvaluatedCacheReport,
+}
+
+#[cfg(not(target_family = "wasm"))]
+thread_local! {
+    static EVALUATED: RefCell<Option<EvaluatedCache>> = const { RefCell::new(None) };
+}
+
+/// Load packs with the persistent evaluated-registration cache attached.
+#[cfg(not(target_family = "wasm"))]
+pub fn with_evaluated_cache<T>(
+    database_for: fn(&Path) -> Option<PathBuf>,
+    force: bool,
+    load: impl FnOnce() -> T,
+) -> (T, EvaluatedCacheReport) {
+    struct Reset(Option<EvaluatedCache>);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            EVALUATED.with(|cache| cache.replace(self.0.take()));
+        }
+    }
+    let guard = Reset(EVALUATED.with(|cache| {
+        cache.replace(Some(EvaluatedCache {
+            database_for,
+            force,
+            report: EvaluatedCacheReport::default(),
+        }))
+    }));
+    let loaded = load();
+    let report = EVALUATED
+        .with(RefCell::take)
+        .map_or_else(EvaluatedCacheReport::default, |cache| cache.report);
+    drop(guard);
+    (loaded, report)
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn evaluated_key(root: u64, tier: Tier, trust: WorkspaceTrust) -> u128 {
+    let mut stamp = Xxh3::new();
+    stamp_build(&mut stamp);
+    stamp.update(&EVALUATED_FORMAT_VERSION.to_le_bytes());
+    stamp.update(&root.to_le_bytes());
+    stamp.update(&[tier as u8, tier.trust_under(trust) as u8]);
+    stamp.digest128()
+}
 
 /// Set to `1` to bypass the on-disk cache entirely (still correct, just
 /// slower). For bisecting a suspected cache bug without deleting a user's
@@ -313,6 +409,98 @@ pub fn evaluate_pack_cached(source: &str, tier: Tier, trust: WorkspaceTrust) -> 
         snapshot_put(key, &pack);
     }
     pack
+}
+
+pub(crate) fn evaluate_pack_file(
+    source: &str,
+    tier: Tier,
+    trust: WorkspaceTrust,
+    path: &Path,
+) -> Pack {
+    #[cfg(not(target_family = "wasm"))]
+    if !disabled() {
+        let options = options_for(tier, trust);
+        if let Some(pack) = evaluate_with_snapshot(source, &options, path) {
+            return pack;
+        }
+    }
+    if crate::loader::uses_include(source) {
+        return evaluate_including_file(source, tier, trust, path);
+    }
+    evaluate_pack_cached(source, tier, trust)
+}
+
+fn evaluate_including_file(source: &str, tier: Tier, trust: WorkspaceTrust, path: &Path) -> Pack {
+    let include = Rc::new(IncludeContext::for_file(path));
+    evaluate_pack_including(source, tier, trust, &include)
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn evaluate_with_snapshot(source: &str, options: &EvalOptions, path: &Path) -> Option<Pack> {
+    let (force, database_for) = EVALUATED.with(|cell| {
+        cell.borrow()
+            .as_ref()
+            .map(|cache| (cache.force, cache.database_for))
+    })?;
+    let key = eval_snapshot_key(source, options);
+    let database = database_for(path)?;
+    let reader = IndexReader::open(&database).ok();
+    let epoch = reader.as_ref().and_then(|db| db.epoch().ok());
+    let artifact = evaluated_key(key.content_hash, key.tier, key.trust);
+    let bytes = if force {
+        None
+    } else {
+        reader.as_ref().and_then(|db| db.artifact(artifact))
+    };
+    if let Some(bytes) = bytes.as_deref() {
+        if let Some(hit) = snapshot_get(&key).filter(|pack| pack.load_error.is_none()) {
+            return Some(hit);
+        }
+        if let Ok(snapshot) = postcard::from_bytes::<EvaluatedSnapshot>(bytes) {
+            let pack = snapshot.load(key.content_hash, options);
+            EVALUATED.with(|cache| {
+                if let Some(cache) = cache.borrow_mut().as_mut() {
+                    cache.report.restored += 1;
+                }
+            });
+            snapshot_put(key, &pack);
+            return Some(pack);
+        }
+    }
+    // Only the cold path needs to check whether the original source includes files.
+    if crate::loader::uses_include(source) {
+        return Some(evaluate_including_file(
+            source,
+            options.tier,
+            options.trust,
+            path,
+        ));
+    }
+    let entry = entry_key(&key);
+    let memo = read_entry(&entry_path(entry), entry).unwrap_or_default();
+    let ((pack, snapshot), _) =
+        with_memo(memo, || crate::loader::evaluate_for_cache(source, options));
+    if let Some(snapshot) = snapshot {
+        EVALUATED.with(|cache| {
+            if let Some(cache) = cache.borrow_mut().as_mut()
+                && cache.report.pending.len() < 64
+            {
+                cache.report.pending.push(EvaluatedArtifact {
+                    source: path.to_path_buf(),
+                    database,
+                    epoch,
+                    key: artifact,
+                    pack_name: pack.name.clone(),
+                    vocabulary_version: pack.dsl_version.clone(),
+                    snapshot,
+                });
+            }
+        });
+    }
+    if !pack.target_dependent {
+        snapshot_put(key, &pack);
+    }
+    Some(pack)
 }
 
 /// [`evaluate_pack_cached`] for a pack carrying `include` rows: the on-disk
@@ -821,6 +1009,47 @@ speclib mylib 1 {
             "the cache never changes what a load produces"
         );
         assert_eq!(cache.entries().len(), 1, "a warm load rewrites nothing");
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    #[test]
+    fn evaluated_rows_replay_templated_packs_and_respect_trust() {
+        use tcl_lsp_core::workspace_index::persistence::IndexCache;
+
+        let _guard = LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let cache_dir = CacheDir::new("evaluated");
+        let path = cache_dir.0.join("evaluated.redb");
+        let db = IndexCache::open(&path).unwrap();
+        let source = "speclib library 2.0 {\n foreach name {one two} {command library::$name {arity 1}}\n}\n";
+        let locate = |path: &Path| Some(path.to_path_buf());
+        let trusted =
+            || evaluate_pack_file(source, Tier::Workspace, WorkspaceTrust::Trusted, &path);
+        let (cold, report) = with_evaluated_cache(locate, false, trusted);
+        assert_eq!(cold.commands.len(), 2);
+        assert_eq!(report.pending.len(), 1);
+        for artifact in report.pending {
+            let bytes = artifact.snapshot.encode().unwrap();
+            assert!(
+                db.try_write_artifact(artifact.key, &bytes, || true)
+                    .unwrap()
+            );
+        }
+        assert!(cache_dir.entries().is_empty());
+        forget_snapshots();
+        let (warm, report) = with_evaluated_cache(locate, false, trusted);
+        assert_eq!(report.restored, 1);
+        assert!(report.pending.is_empty());
+        assert_eq!(shape(&warm), shape(&cold));
+        assert_eq!(
+            crate::export::export_pack(&warm),
+            crate::export::export_pack(&cold)
+        );
+        let (_, report) = with_evaluated_cache(locate, false, || {
+            evaluate_pack_file(source, Tier::Workspace, WorkspaceTrust::Untrusted, &path)
+        });
+        assert_eq!(report.restored, 0);
     }
 
     #[test]

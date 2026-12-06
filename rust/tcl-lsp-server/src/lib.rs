@@ -42,7 +42,7 @@ pub mod exit_watchdog;
 #[cfg(not(target_family = "wasm"))]
 mod index_persistence;
 #[cfg(not(target_family = "wasm"))]
-pub use index_persistence::IndexActivity;
+pub use index_persistence::{IndexActivity, build_library_indexes};
 pub mod issue_report;
 mod package_navigation;
 pub mod path_glob;
@@ -7449,6 +7449,9 @@ enum ReloadTrigger {
     /// pack's hook bodies start or stop running. The pack-set key mixes the
     /// state, so the reload re-installs even though no file moved.
     Trust,
+    /// The editor requested a fresh workspace and pack index rebuild.
+    #[cfg(not(target_family = "wasm"))]
+    RebuildIndex,
 }
 
 /// The workspace's published pack set, stamped with the reload generation that
@@ -19918,7 +19921,8 @@ impl Backend {
         self.invalidate_diag_inputs();
         drop(analyser_inputs_guard);
         self.warn_configured_dialect(dialect_warning).await;
-        if rescan_workspace {
+        // The initial scan runs after configuration and spec packs are ready.
+        if rescan_workspace && self.workspace_scan_ready.started.is_raised() {
             self.scan_workspace_folders().await;
         }
     }
@@ -22294,6 +22298,10 @@ impl Backend {
             _ => (std::time::Duration::ZERO, None, None),
         };
         let pack_store = Arc::clone(&self.store);
+        #[cfg(not(target_family = "wasm"))]
+        let pack_cache = self
+            .pack_cache(trigger == ReloadTrigger::RebuildIndex)
+            .await;
         let load = crate::rt::spawn_blocking(move || {
             let files = tcl_spectcl::discovery::discover_in(pack_store.as_ref(), &options);
             // `load_discovered`, not `pack::load`: a bare `tcl-lsp-server`
@@ -22302,11 +22310,17 @@ impl Backend {
             // and the shipped EDA loadables have to come from the embedded
             // copy. A plain load would leave every EDA command unknown in
             // exactly those clients.
-            let loaded = tcl_spectcl::bundled::load_discovered_in(
-                pack_store.as_ref(),
-                &files,
-                options.workspace_trust,
-            );
+            let load_packs = || {
+                tcl_spectcl::bundled::load_discovered_in(
+                    pack_store.as_ref(),
+                    &files,
+                    options.workspace_trust,
+                )
+            };
+            #[cfg(not(target_family = "wasm"))]
+            let (loaded, cache) = index_persistence::load_cached_packs(pack_cache, load_packs);
+            #[cfg(target_family = "wasm")]
+            let (loaded, cache) = (load_packs(), ());
             // The test seam, and the only place it can go: the snapshot is
             // taken, the publish has not happened, so the world is free to
             // change underneath a view that is already stale. The signal goes
@@ -22316,11 +22330,11 @@ impl Backend {
                 let _ = tx.send(());
                 std::thread::sleep(hold);
             }
-            loaded
+            (loaded, cache)
         });
         self.announce_pack_snapshot_hold(hold, held_rx).await;
         let loaded = load.await;
-        let Ok(loaded) = loaded else {
+        let Ok((loaded, cache)) = loaded else {
             // A panic in the loader must not take the session with it: the
             // workspace keeps whatever pack set it already had.
             self.client
@@ -22331,6 +22345,10 @@ impl Backend {
                 .await;
             return false;
         };
+        #[cfg(not(target_family = "wasm"))]
+        self.publish_pack_cache(cache).await;
+        #[cfg(target_family = "wasm")]
+        let () = cache;
 
         // Keep the pack registry and its Salsa key one analyser-input
         // generation. A standalone index seed either commits before this
@@ -22545,7 +22563,10 @@ impl Backend {
         // to the index until something walks them again — except at startup,
         // where `initialized` scans immediately after the reload returns and a
         // scan here would be the same walk twice.
-        if extensions_changed && trigger != ReloadTrigger::Startup {
+        let scan_follows = trigger == ReloadTrigger::Startup;
+        #[cfg(not(target_family = "wasm"))]
+        let scan_follows = scan_follows || trigger == ReloadTrigger::RebuildIndex;
+        if extensions_changed && !scan_follows {
             self.scan_workspace_folders().await;
         }
 
@@ -23601,6 +23622,10 @@ impl Backend {
         self.wait_for_workspace_scan().await;
         // An older watcher batch must finish before the rebuild snapshots disk.
         let _watched_change = self.watched_file_change_gate.lock().await;
+        #[cfg(not(target_family = "wasm"))]
+        if self.index_write_permission().await.is_some() {
+            self.reload_spec_packs(ReloadTrigger::RebuildIndex).await;
+        }
         let files = self.scan_workspace(true).await;
         self.reschedule_all_open_documents().await;
         files

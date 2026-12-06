@@ -74,6 +74,29 @@ const WORKER_STACK_SIZE: usize = 64 * 1024 * 1024;
 
 #[cfg(not(target_family = "wasm"))]
 fn main() {
+    let mut args = std::env::args_os().skip(1);
+    if args
+        .next()
+        .is_some_and(|arg| arg == "--build-library-index")
+    {
+        let dialect = args.next().filter(|arg| !arg.is_empty());
+        let directories: Vec<std::path::PathBuf> = args.map(Into::into).collect();
+        let build = std::thread::Builder::new()
+            .stack_size(WORKER_STACK_SIZE)
+            .spawn(move || {
+                tcl_lsp_server::build_library_indexes(
+                    &directories,
+                    dialect.as_ref().and_then(|arg| arg.to_str()),
+                )
+            });
+        match build.map(std::thread::JoinHandle::join) {
+            Ok(Ok(Ok(()))) => return,
+            Ok(Ok(Err(error))) => eprintln!("{error}"),
+            Ok(Err(_)) => eprintln!("library index builder panicked"),
+            Err(error) => eprintln!("could not start the library index builder: {error}"),
+        }
+        std::process::exit(1);
+    }
     let code = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .thread_stack_size(WORKER_STACK_SIZE)

@@ -77,6 +77,11 @@ fn main() {
     // `…+g4c5a8f8.dirty` from a modified tree. Semver build metadata (`+…`) is
     // ignored for precedence, so this stays a legal version string.
     let hash = env_hash().or_else(git_hash);
+    let revision = hash.as_deref().map(|short| {
+        git_revision(&["rev-parse", "HEAD"])
+            .filter(|full| full.starts_with(short))
+            .unwrap_or_else(|| short.to_owned())
+    });
 
     // `.dirty` means "a developer built this from a modified tree", and it must
     // not fire in CI. A workflow that ships an artefact regenerates TRACKED files
@@ -117,6 +122,20 @@ fn main() {
         "cargo:rustc-env=TCL_LSP_RESOLVED_PROFILE={}",
         build_profile()
     );
+    println!(
+        "cargo:rustc-env=TCL_LSP_FULL_COMMIT={}",
+        revision.unwrap_or_default()
+    );
+    println!(
+        "cargo:rustc-env=TCL_LSP_BUILD_TARGET={}",
+        std::env::var("TARGET").unwrap_or_default()
+    );
+    let compiler = std::env::var_os("RUSTC")
+        .and_then(|rustc| Command::new(rustc).arg("--version").output().ok())
+        .filter(|output| output.status.success())
+        .and_then(|output| String::from_utf8(output.stdout).ok())
+        .unwrap_or_default();
+    println!("cargo:rustc-env=TCL_LSP_BUILD_RUSTC={}", compiler.trim());
 }
 
 /// The Cargo profile this build runs under: `debug`, `release`, `ci`, ….
@@ -147,8 +166,12 @@ fn env_hash() -> Option<String> {
 }
 
 fn git_hash() -> Option<String> {
+    git_revision(&["rev-parse", "--short=8", "HEAD"])
+}
+
+fn git_revision(args: &[&str]) -> Option<String> {
     let out = Command::new("git")
-        .args(["rev-parse", "--short=8", "HEAD"])
+        .args(args)
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .ok()?;

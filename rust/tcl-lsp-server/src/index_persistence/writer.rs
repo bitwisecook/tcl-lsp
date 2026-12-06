@@ -105,6 +105,7 @@ pub(super) struct Target {
     enabled: AtomicBool,
     epoch: AtomicU64,
     replacement_epoch: AtomicU64,
+    source: Option<super::CacheSource>,
 }
 
 impl Target {
@@ -115,6 +116,7 @@ impl Target {
             enabled: true.into(),
             epoch: epoch.unwrap_or(UNKNOWN_EPOCH).into(),
             replacement_epoch: UNKNOWN_EPOCH.into(),
+            source: None,
         }
     }
 
@@ -127,7 +129,15 @@ impl Target {
     }
 
     pub(super) fn renewed(&self, permission: Arc<AtomicBool>) -> Self {
-        Self::new(self.path.clone(), permission, None)
+        Self {
+            source: self.source.clone(),
+            ..Self::new(self.path.clone(), permission, None)
+        }
+    }
+
+    pub(super) fn with_source(mut self, source: super::CacheSource) -> Self {
+        self.source = Some(source);
+        self
     }
 
     fn observe_external_epoch(&self, epoch: u64) {
@@ -146,7 +156,7 @@ pub(crate) struct Fact {
 }
 
 impl Fact {
-    fn encode(&self) -> Option<Entry> {
+    pub(super) fn encode(&self) -> Option<Entry> {
         Entry::encode(
             &self.seed,
             &self.text,
@@ -200,12 +210,33 @@ pub(super) struct Job {
     pub(super) replace: bool,
     pub(super) context: Option<(u128, String)>,
     pub(super) report: Option<super::ScanReport>,
+    pub(super) artifacts: BTreeMap<u128, PendingArtifact>,
+    saved_artifacts: usize,
     db: Option<Arc<IndexCache>>,
     epoch: u64,
     advanced_epoch: bool,
     queued_at: Instant,
     retry_at: Instant,
     failures: u32,
+}
+
+pub(super) enum PendingArtifact {
+    Deferred(Box<dyn FnOnce() -> Option<Vec<u8>> + Send>),
+    Encoded(Option<Vec<u8>>),
+}
+
+impl PendingArtifact {
+    fn encoded(&mut self) -> Option<&[u8]> {
+        if matches!(self, Self::Deferred(_))
+            && let Self::Deferred(encode) = std::mem::replace(self, Self::Encoded(None))
+        {
+            *self = Self::Encoded(encode());
+        }
+        match self {
+            Self::Encoded(bytes) => bytes.as_deref(),
+            Self::Deferred(_) => unreachable!("artifact already encoded"),
+        }
+    }
 }
 
 impl Job {
@@ -219,6 +250,8 @@ impl Job {
             replace: false,
             context: None,
             report: None,
+            artifacts: BTreeMap::new(),
+            saved_artifacts: 0,
             db: None,
             advanced_epoch: false,
             queued_at: now,
@@ -228,7 +261,27 @@ impl Job {
     }
 
     fn has_work(&self) -> bool {
-        !self.rows.is_empty() || self.inventory.is_some() || self.replace
+        !self.rows.is_empty()
+            || self.inventory.is_some()
+            || self.replace
+            || !self.artifacts.is_empty()
+    }
+
+    fn open_db(&self) -> Result<Arc<IndexCache>, String> {
+        if let Some(db) = &self.db {
+            return Ok(Arc::clone(db));
+        }
+        let producer = self
+            .target
+            .source
+            .as_ref()
+            .map(super::CacheSource::producer);
+        IndexCache::open_recovering_with_producer(
+            &self.target.path,
+            Some(producer.as_ref().unwrap_or_else(|| super::index_producer())),
+        )
+        .map(|(db, _)| Arc::new(db))
+        .map_err(|error| error.to_string())
     }
 
     fn same_database(&self, other: &Self) -> bool {
@@ -266,6 +319,10 @@ impl Job {
             }
         }
         self.rows.extend(newer.rows);
+        self.artifacts.extend(newer.artifacts);
+        while self.artifacts.len() > 64 {
+            self.artifacts.pop_first();
+        }
         if newer.context.is_some() {
             self.context = newer.context;
         }
@@ -441,6 +498,15 @@ impl Writer {
             Step::Progress if !job.has_work() => {
                 if let Some(report) = job.report.take() {
                     message = Some(report.finish());
+                } else if let Some(super::CacheSource::Artifact {
+                    namespace, file, ..
+                }) = &job.target.source
+                {
+                    message = Some(format!(
+                        "index: {namespace} saved={} ({})",
+                        job.saved_artifacts,
+                        file.display()
+                    ));
                 }
             }
             Step::Superseded => {}
@@ -513,16 +579,14 @@ fn claim_maintenance(last: &Mutex<Option<Instant>>) -> bool {
 }
 
 fn run_batch(job: &mut Job, idle: &impl Fn() -> bool, limit: usize, shutting_down: bool) -> Step {
-    let allowed = || idle() && job.target.enabled();
+    let target = Arc::clone(&job.target);
+    let allowed = || idle() && target.enabled();
     if !allowed() {
         return Step::Interrupted;
     }
-    let db = match job.db.as_ref().map(Arc::clone).map_or_else(
-        || IndexCache::open_recovering(&job.target.path).map(|(db, _)| Arc::new(db)),
-        Ok,
-    ) {
+    let db = match job.open_db() {
         Ok(db) => db,
-        Err(error) => return Step::Retry(error.to_string()),
+        Err(error) => return Step::Retry(error),
     };
     if job.epoch != UNKNOWN_EPOCH && job.epoch != db.epoch() {
         job.target.observe_external_epoch(db.epoch());
@@ -532,6 +596,10 @@ fn run_batch(job: &mut Job, idle: &impl Fn() -> bool, limit: usize, shutting_dow
     job.epoch = expected;
     job.target.epoch.store(expected, Ordering::Release);
     job.db = Some(Arc::clone(&db));
+
+    if !job.artifacts.is_empty() {
+        return write_artifact(job, &db, allowed);
+    }
 
     let mut entries = BTreeMap::new();
     let mut removed = BTreeSet::new();
@@ -601,6 +669,39 @@ fn run_batch(job: &mut Job, idle: &impl Fn() -> bool, limit: usize, shutting_dow
             }
             _ => Step::Retry("index database changed".to_owned()),
         },
+        Err(error) => {
+            job.db = None;
+            Step::Retry(error.to_string())
+        }
+    }
+}
+
+fn write_artifact(job: &mut Job, db: &IndexCache, allowed: impl Fn() -> bool) -> Step {
+    let Some(mut artifact) = job.artifacts.first_entry() else {
+        return Step::Progress;
+    };
+    let key = *artifact.key();
+    let Some(payload) = artifact.get_mut().encoded() else {
+        artifact.remove();
+        return Step::Progress;
+    };
+    match db.try_write_artifact(key, payload, &allowed) {
+        Ok(true) => {
+            artifact.remove();
+            job.saved_artifacts += 1;
+            job.failures = 0;
+            Step::Progress
+        }
+        Ok(false) if !allowed() => Step::Interrupted,
+        Ok(false) => {
+            if let Ok(epoch) = db.latest_epoch()
+                && epoch != job.epoch
+            {
+                job.target.observe_external_epoch(epoch);
+                return Step::Superseded;
+            }
+            Step::Retry("index database changed".to_owned())
+        }
         Err(error) => {
             job.db = None;
             Step::Retry(error.to_string())

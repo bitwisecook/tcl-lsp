@@ -4848,7 +4848,9 @@ dependencies = [
 name = "tcl-spectcl"
 version = "0.1.0"
 dependencies = [
+ "postcard",
  "rustc-hash",
+ "serde",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
