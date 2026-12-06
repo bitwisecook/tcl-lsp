@@ -42,6 +42,7 @@ fn persists_library_compilation_with_release_and_source_identity() {
         command
             .current_dir(&root)
             .env("TCL_LIBRARY", "library")
+            .env("XDG_CACHE_HOME", root.join("user-cache"))
             .env("TCL_LSP_INDEX_CACHE_DIR", &cache)
             .env_remove("TCL_LSP_INDEX_CACHE_DISABLE")
             .args(["--tcl-version", release]);
