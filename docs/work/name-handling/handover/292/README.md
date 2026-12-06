@@ -13,8 +13,9 @@ registry-aware escape facts and validate body and metadata identity.
 `tcl-codegen` uses it only as a dev-dependency to build real test inputs.
 Emitter-only consumers name `tcl-codegen` for their emitter calls. All
 three plan checks pass. The five integration suites ran on the item 291
-merge. On the subsequent `work` tree, `make rust-check` passed and
-`make prep-pr` is running its Rust smoke tier.
+merge. On the item 292 verification tree, `make rust-check` passed.
+The workspace-wide smoke build in `make prep-pr` exhausted the cloud
+worktree's disk. All 31 smoke tests passed in 15 individual harnesses.
 
 ## Follow-up verification
 
@@ -31,7 +32,15 @@ merge. On the subsequent `work` tree, `make rust-check` passed and
 - `make xtask-gates` passed 50 of 50 on the updated tree. The crate-layer
   gate processed 366 crates and module-layer found zero back-edges. Host
   lockfiles resolve, and `cargo fmt --all --check` and `make format`
-  passed. Strict workspace Clippy passed with warnings denied.
+  passed. Strict workspace Clippy passed with warnings denied. These
+  checks ran before the concurrent item 119 changes expanded the gate
+  inventory.
+- `make prep-pr` completed formatting, generation, lint, type-checking
+  and installer checks. Its workspace-wide smoke build exhausted the
+  32 GB disk, including on retry with an explicit host target. After
+  clearing the failed build's artefacts, the nine integration harnesses
+  from that target ran 24 smoke tests. Cargo ran seven more in the six
+  library harnesses with those packages selected. All 31 passed.
 - In `cargo test --locked -p tcl-diagnostics -p tcl-codegen -p tcl-compile
   --no-run`, the warm control took 0.348 s and compiled zero crates. Adding
   `const _: u32 = 1;` to
