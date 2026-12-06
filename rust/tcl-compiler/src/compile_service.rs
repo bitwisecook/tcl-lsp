@@ -41,8 +41,9 @@ use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::{KeyedVersions, OverlayMiss};
 use tcl_runtime_api::{
-    CommandEvaluation, CompileError, CompileService, FatalTail, ProcedureCompileTarget,
-    ProcedureDispatch, ScriptCommandPlan, ScriptCompileTarget,
+    CommandEvaluation, CompileError, CompileService, ExecutableArtifactStore, FatalTail,
+    FileCompileInput, ProcedureCompileTarget, ProcedureDispatch, ScriptCommandPlan,
+    ScriptCompileTarget,
 };
 
 enum RegistryTarget {
@@ -141,6 +142,16 @@ impl RegistryTarget {
     }
 }
 
+/// Select an executable store for a particular runtime input file.
+pub type FileArtifactStores = Arc<
+    dyn Fn(
+            FileCompileInput<'_>,
+            &'static DialectProfile,
+        ) -> Option<Arc<dyn ExecutableArtifactStore>>
+        + Send
+        + Sync,
+>;
+
 /// A complete compiler-backed [`CompileService`] for the Tcl bytecode VM.
 ///
 /// Construct profile-less/default-registry consumers with [`Self::new`].
@@ -151,6 +162,8 @@ pub struct BytecodeCompileService {
     registry: RegistryTarget,
     config: LexerConfig,
     profile: Option<&'static DialectProfile>,
+    artifacts: Option<Arc<dyn ExecutableArtifactStore>>,
+    file_artifacts: Option<FileArtifactStores>,
 }
 
 impl BytecodeCompileService {
@@ -164,6 +177,8 @@ impl BytecodeCompileService {
             },
             config: LexerConfig::default(),
             profile: None,
+            artifacts: None,
+            file_artifacts: None,
         }
     }
 
@@ -176,6 +191,8 @@ impl BytecodeCompileService {
             ),
             config: LexerConfig::from_grammar(profile.grammar),
             profile: Some(profile),
+            artifacts: None,
+            file_artifacts: None,
         }
     }
 
@@ -206,7 +223,117 @@ impl BytecodeCompileService {
             registry: RegistryTarget::Overlay { profile, overlay },
             config: LexerConfig::from_grammar(profile.grammar),
             profile: Some(profile),
+            artifacts: None,
+            file_artifacts: None,
         })
+    }
+
+    /// Attach an executable cache scoped by the caller to this source,
+    /// registry, sandbox capabilities and trust policy.
+    #[must_use]
+    pub fn with_executable_artifacts(mut self, store: Arc<dyn ExecutableArtifactStore>) -> Self {
+        self.artifacts = Some(store);
+        self
+    }
+
+    /// Attach an application-managed cache only for sourced runtime files.
+    #[must_use]
+    pub fn with_file_artifacts(mut self, stores: FileArtifactStores) -> Self {
+        self.file_artifacts = Some(stores);
+        self
+    }
+
+    fn module_key(
+        profile: &'static DialectProfile,
+        source: &str,
+        namespace: &str,
+        dispatch: u8,
+        parameters: &[String],
+    ) -> u128 {
+        let mut hash = xxhash_rust::xxh3::Xxh3::new();
+        hash.update(&tcl_bytecode::cache::VERSION.to_le_bytes());
+        hash.update(&[dispatch]);
+        for field in [profile.name, source, namespace]
+            .into_iter()
+            .chain(parameters.iter().map(String::as_str))
+        {
+            hash.update(&(field.len() as u64).to_le_bytes());
+            hash.update(field.as_bytes());
+        }
+        hash.digest128()
+    }
+
+    fn restore_module(
+        store: &dyn ExecutableArtifactStore,
+        key: u128,
+        profile: &'static DialectProfile,
+        source: &str,
+        namespace: &str,
+    ) -> Option<tcl_bytecode::ModuleAsm> {
+        let module = tcl_bytecode::cache::decode(&store.restore(key)?)?;
+        (std::ptr::eq(module.profile, profile)
+            && module.source == source
+            && module.source_namespace == namespace)
+            .then_some(module)
+    }
+
+    fn cached_module(
+        store: Option<&dyn ExecutableArtifactStore>,
+        profile: &'static DialectProfile,
+        source: &str,
+        namespace: &str,
+        dispatch: u8,
+        parameters: &[String],
+        compile: impl FnOnce() -> Result<tcl_bytecode::ModuleAsm, CompileError>,
+    ) -> Result<tcl_bytecode::ModuleAsm, CompileError> {
+        let Some(store) = store.filter(|store| store.enabled()) else {
+            return compile();
+        };
+        let key = Self::module_key(profile, source, namespace, dispatch, parameters);
+        if let Some(module) = Self::restore_module(store, key, profile, source, namespace) {
+            return Ok(module);
+        }
+        let started = std::time::Instant::now();
+        let module = compile()?;
+        let rebuild_ms = u64::try_from(started.elapsed().as_millis())
+            .unwrap_or(u64::MAX)
+            .max(1);
+        let saved = module.clone();
+        store.queue(
+            key,
+            rebuild_ms,
+            Box::new(move || tcl_bytecode::cache::encode(&saved)),
+        );
+        Ok(module)
+    }
+
+    fn compile_script_with_artifacts(
+        &self,
+        target: ScriptCompileTarget<'_>,
+        profile: &'static DialectProfile,
+        plain: bool,
+        store: Option<&dyn ExecutableArtifactStore>,
+    ) -> Result<tcl_bytecode::ModuleAsm, CompileError> {
+        let registry = self.registry.registry_for_profile(profile)?;
+        let dispatch =
+            2 * u8::from(plain) + u8::from(target.evaluation == CommandEvaluation::Direct);
+        Self::cached_module(
+            store,
+            profile,
+            target.source,
+            target.namespace,
+            dispatch,
+            &[],
+            || {
+                Self::compile_target_with(
+                    target,
+                    plain,
+                    registry.as_ref(),
+                    LexerConfig::from_grammar(profile.grammar),
+                    Some(profile),
+                )
+            },
+        )
     }
 
     fn compile_target(
@@ -348,13 +475,43 @@ impl CompileService for BytecodeCompileService {
         target: ScriptCompileTarget<'_>,
         profile: &'static DialectProfile,
     ) -> Result<Self::Module, CompileError> {
-        let registry = self.registry.registry_for_profile(profile)?;
-        Self::compile_target_with(
-            target,
-            false,
-            registry.as_ref(),
-            LexerConfig::from_grammar(profile.grammar),
-            Some(profile),
+        self.compile_script_with_artifacts(target, profile, false, self.artifacts.as_deref())
+    }
+
+    fn compile_file_for_profile(
+        &self,
+        target: ScriptCompileTarget<'_>,
+        file: FileCompileInput<'_>,
+        profile: &'static DialectProfile,
+        plain: bool,
+    ) -> Result<Self::Module, CompileError> {
+        let store = self
+            .file_artifacts
+            .as_ref()
+            .and_then(|stores| stores(file, profile));
+        self.compile_script_with_artifacts(target, profile, plain, store.as_deref())
+    }
+
+    fn restore_file_for_profile(
+        &self,
+        target: ScriptCompileTarget<'_>,
+        file: FileCompileInput<'_>,
+        profile: &'static DialectProfile,
+        plain: bool,
+    ) -> Option<Self::Module> {
+        let store = self.file_artifacts.as_ref()?(file, profile)?;
+        if !store.enabled() {
+            return None;
+        }
+        let dispatch =
+            2 * u8::from(plain) + u8::from(target.evaluation == CommandEvaluation::Direct);
+        let key = Self::module_key(profile, target.source, target.namespace, dispatch, &[]);
+        Self::restore_module(
+            store.as_ref(),
+            key,
+            profile,
+            target.source,
+            target.namespace,
         )
     }
 
@@ -375,14 +532,7 @@ impl CompileService for BytecodeCompileService {
         target: ScriptCompileTarget<'_>,
         profile: &'static DialectProfile,
     ) -> Result<Self::Module, CompileError> {
-        let registry = self.registry.registry_for_profile(profile)?;
-        Self::compile_target_with(
-            target,
-            true,
-            registry.as_ref(),
-            LexerConfig::from_grammar(profile.grammar),
-            Some(profile),
-        )
+        self.compile_script_with_artifacts(target, profile, true, self.artifacts.as_deref())
     }
 
     fn script_command_plan_for_profile(
@@ -425,12 +575,23 @@ impl CompileService for BytecodeCompileService {
         dispatch: ProcedureDispatch,
     ) -> Result<Self::Module, CompileError> {
         let registry = self.registry.registry_for_profile(profile)?;
-        Self::compile_procedure_target_with(
-            target,
-            dispatch == ProcedureDispatch::Plain,
-            registry.as_ref(),
-            LexerConfig::from_grammar(profile.grammar),
+        let plain = dispatch == ProcedureDispatch::Plain;
+        Self::cached_module(
+            self.artifacts.as_deref(),
             profile,
+            target.source,
+            target.namespace,
+            if plain { 5 } else { 4 },
+            target.parameters,
+            || {
+                Self::compile_procedure_target_with(
+                    target,
+                    plain,
+                    registry.as_ref(),
+                    LexerConfig::from_grammar(profile.grammar),
+                    profile,
+                )
+            },
         )
     }
 }
@@ -525,6 +686,71 @@ fn fatal_tail_frame(
 mod tests {
     use super::*;
     use crate::lowering::lower_to_ir_for_bytecode_with_dialect;
+
+    #[test]
+    fn executable_artifacts_reuse_procedures_only_under_the_same_compile_inputs() {
+        #[derive(Default)]
+        struct Artifacts(Mutex<std::collections::BTreeMap<u128, Vec<u8>>>);
+        impl ExecutableArtifactStore for Artifacts {
+            fn restore(&self, key: u128) -> Option<Vec<u8>> {
+                self.0.lock().unwrap().get(&key).cloned()
+            }
+
+            fn queue(
+                &self,
+                key: u128,
+                _: u64,
+                encode: Box<dyn FnOnce() -> Option<Vec<u8>> + Send>,
+            ) {
+                let old = self
+                    .0
+                    .lock()
+                    .unwrap()
+                    .insert(key, encode().expect("encodable bytecode"));
+                assert!(
+                    old.is_none(),
+                    "a compatible artifact must bypass compilation"
+                );
+            }
+        }
+
+        let artifacts = Arc::new(Artifacts::default());
+        let profile = DialectProfile::find("tcl8.6").unwrap();
+        let compiler = BytecodeCompileService::for_profile(profile)
+            .with_executable_artifacts(Arc::clone(&artifacts) as Arc<dyn ExecutableArtifactStore>);
+        let parameters = ["n".to_owned()];
+        let procedure = ProcedureCompileTarget {
+            source: "return [expr {$n + 1}]",
+            parameters: &parameters,
+            namespace: "fixture",
+        };
+        let compile = |target, profile| {
+            compiler
+                .compile_procedure_for_profile(target, profile, ProcedureDispatch::Plain)
+                .unwrap()
+        };
+        let cold = compile(procedure, profile);
+        let warm = compile(procedure, profile);
+        assert_eq!(cold.top_level.instructions, warm.top_level.instructions);
+        assert_eq!(artifacts.0.lock().unwrap().len(), 1);
+        let newer = DialectProfile::find("tcl9.0").unwrap();
+        let _ = compile(procedure, newer);
+        let replacement = ProcedureCompileTarget {
+            namespace: "other",
+            ..procedure
+        };
+        let _ = compile(replacement, profile);
+        assert_eq!(artifacts.0.lock().unwrap().len(), 3);
+
+        // A SpecTcl sandbox uses the permissive Tcl VM profile. A saved
+        // procedure for that profile must restore just like a catalogue one.
+        let sandbox = DialectProfile::plain_tcl();
+        let cold = compile(procedure, sandbox);
+        let warm = compile(procedure, sandbox);
+        assert!(std::ptr::eq(warm.profile, sandbox));
+        assert_eq!(cold.top_level.instructions, warm.top_level.instructions);
+        assert_eq!(artifacts.0.lock().unwrap().len(), 4);
+    }
 
     /// The registry a profile-backed service compiles `profile` against.
     fn profile_registry<'a>(
@@ -1106,6 +1332,8 @@ mod tests {
             },
             config: LexerConfig::from_grammar(profile.grammar),
             profile: Some(profile),
+            artifacts: None,
+            file_artifacts: None,
         };
         let source = "set x 1";
         let script = ScriptCompileTarget {

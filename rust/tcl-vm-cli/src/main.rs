@@ -51,6 +51,9 @@ use tcl_dialect::TclVersion;
 use tcl_lexer::script_is_complete;
 use tcl_vm::{CompileService, Value, Vm};
 
+#[cfg(not(target_family = "wasm"))]
+mod warmup;
+
 /// The `CompileService` the VM uses for runtime `eval` / command substitution
 /// (and for the top-level script the driver runs): the real Rust compiler
 /// pipeline (lower → CFG → bytecode). Matches the `eval` / `run_test` examples.
@@ -107,6 +110,8 @@ struct Options {
     /// Give the VM a `load` over the linked-in extensions
     /// (`--static-extensions`).
     static_extensions: bool,
+    /// Reuse compiled bootstrap code through the native artifact cache.
+    persist_warmup: bool,
 }
 
 /// Parse `std::env::args` into a [`Mode`] plus the [`Options`]. Recognises
@@ -129,6 +134,10 @@ fn parse_args_from(mut args: impl Iterator<Item = String>) -> (Mode, Options) {
             Some(flag) if flag == "-i" => (Mode::Repl, options),
             Some(flag) if flag == "--static-extensions" => {
                 options.static_extensions = true;
+                continue;
+            }
+            Some(flag) if flag == "--persist-warmup" => {
+                options.persist_warmup = true;
                 continue;
             }
             Some(flag) if flag == "--tcl-version" => {
@@ -171,7 +180,8 @@ fn usage() {
                                    semantics (default 9.0)\n  \
          --static-extensions       give scripts a `load` over the extensions\n  \
                                    linked into this build (the\n  \
-                                   `static-extensions` feature)"
+                                   `static-extensions` feature)\n  \
+         --persist-warmup          reuse compiled bootstrap and Tcl library code"
     );
 }
 
@@ -184,7 +194,7 @@ fn new_vm(options: &Options) -> Vm {
 /// [`configure_vm`] over a fresh VM writing to `output`, with the `load` the
 /// options ask for.
 fn build_vm(output: Box<dyn Write>, options: &Options) -> Vm {
-    let mut vm = configure_vm(Vm::with_output(output), options.version);
+    let mut vm = configure_vm(Vm::with_output(output), options);
     if options.static_extensions {
         link_static_extensions(&mut vm);
     }
@@ -209,7 +219,7 @@ fn link_static_extensions(_vm: &mut Vm) {}
 /// Attach the compiler/runtime services to an already-created VM. Tests pass
 /// a byte capture here so Tcl-originated REPL results still travel through the
 /// VM's configured standard channel.
-fn configure_vm(mut vm: Vm, version: Option<TclVersion>) -> Vm {
+fn configure_vm(mut vm: Vm, options: &Options) -> Vm {
     // Default to the plain-Tcl 9.0 profile; `--tcl-version <x.y>` selects
     // another release's profile. The profile is resolved once and drives
     // BOTH halves: the runtime semantics (below) and the compiler's
@@ -219,7 +229,7 @@ fn configure_vm(mut vm: Vm, version: Option<TclVersion>) -> Vm {
     // Letting `--tcl-version` name a non-plain-Tcl environment would need a
     // new flag spelling and a wider acceptance set, so the ingress stays
     // release-only here and only its resolution moves.
-    let release = version.unwrap_or_else(|| {
+    let release = options.version.unwrap_or_else(|| {
         tcl_registry::model::resolve_environment("tcl9.0")
             .unit_profile()
             .vm_runtime_version
@@ -230,7 +240,28 @@ fn configure_vm(mut vm: Vm, version: Option<TclVersion>) -> Vm {
     // an execution-time switch, so a numeric literal is resolved for 8.6 while
     // compiling rather than re-read under 8.6 rules at run time — and a
     // grammar fact (`{*}` is 8.5+) is enforced while compiling too.
-    vm.set_compiler(Box::new(Svc::for_profile(profile)));
+    let compiler = Svc::for_profile(profile);
+    #[cfg(not(target_family = "wasm"))]
+    let (compiler, warmup) = {
+        let warmup = options
+            .persist_warmup
+            .then(|| warmup::WarmupCache::open(profile))
+            .flatten();
+        let compiler = if let Some(cache) = &warmup {
+            let compiler = compiler.with_executable_artifacts(
+                Arc::clone(cache) as Arc<dyn tcl_runtime_api::ExecutableArtifactStore>
+            );
+            if let Some(stores) = warmup::library_stores(&vm) {
+                compiler.with_file_artifacts(stores)
+            } else {
+                compiler
+            }
+        } else {
+            compiler
+        };
+        (compiler, warmup)
+    };
+    vm.set_compiler(Box::new(compiler));
     // Enable the real `thread` package: a Send factory each worker calls to
     // build its own compiler, and a thread-safe shared stdout for `puts`.
     vm.enable_threads(
@@ -242,6 +273,10 @@ fn configure_vm(mut vm: Vm, version: Option<TclVersion>) -> Vm {
     );
     // Install the on-demand autoloader so library procs (word.tcl, …) resolve.
     let _ = vm.init_auto_load();
+    #[cfg(not(target_family = "wasm"))]
+    if let Some(warmup) = warmup {
+        warmup.finish();
+    }
     vm
 }
 

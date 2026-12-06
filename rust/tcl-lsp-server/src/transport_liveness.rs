@@ -153,6 +153,8 @@ pub const DEFAULT_HANDLER_CONCURRENCY: usize = 4;
 pub struct DeferredConcurrency<S> {
     inner: S,
     permits: Arc<Semaphore>,
+    #[cfg(not(target_family = "wasm"))]
+    index_activity: Option<Arc<crate::IndexActivity>>,
 }
 
 impl<S> DeferredConcurrency<S> {
@@ -168,7 +170,16 @@ impl<S> DeferredConcurrency<S> {
         Self {
             inner,
             permits: Arc::new(Semaphore::new(limit)),
+            #[cfg(not(target_family = "wasm"))]
+            index_activity: None,
         }
+    }
+    /// Enable foreground activity tracking for idle index persistence.
+    #[cfg(not(target_family = "wasm"))]
+    #[must_use]
+    pub fn with_index_activity(mut self, activity: Arc<crate::IndexActivity>) -> Self {
+        self.index_activity = Some(activity);
+        self
     }
 }
 
@@ -199,8 +210,15 @@ where
         // Construct eagerly, before admission. Besides matching Tower's
         // readiness contract, this lets LspService register a request with its
         // cancellation map before a later `$/cancelRequest` is read.
+        #[cfg(not(target_family = "wasm"))]
+        let activity = self
+            .index_activity
+            .as_ref()
+            .map(crate::index_persistence::IndexActivity::enter);
         let future = self.inner.call(request);
         Box::pin(async move {
+            #[cfg(not(target_family = "wasm"))]
+            let _activity = activity;
             let permit = if is_notification {
                 None
             } else {

@@ -74,6 +74,29 @@ const WORKER_STACK_SIZE: usize = 64 * 1024 * 1024;
 
 #[cfg(not(target_family = "wasm"))]
 fn main() {
+    let mut args = std::env::args_os().skip(1);
+    if args
+        .next()
+        .is_some_and(|arg| arg == "--build-library-index")
+    {
+        let dialect = args.next().filter(|arg| !arg.is_empty());
+        let directories: Vec<std::path::PathBuf> = args.map(Into::into).collect();
+        let build = std::thread::Builder::new()
+            .stack_size(WORKER_STACK_SIZE)
+            .spawn(move || {
+                tcl_lsp_server::build_library_indexes(
+                    &directories,
+                    dialect.as_ref().and_then(|arg| arg.to_str()),
+                )
+            });
+        match build.map(std::thread::JoinHandle::join) {
+            Ok(Ok(Ok(()))) => return,
+            Ok(Ok(Err(error))) => eprintln!("{error}"),
+            Ok(Err(_)) => eprintln!("library index builder panicked"),
+            Err(error) => eprintln!("could not start the library index builder: {error}"),
+        }
+        std::process::exit(1);
+    }
     let code = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .thread_stack_size(WORKER_STACK_SIZE)
@@ -123,6 +146,7 @@ async fn serve() -> i32 {
     // be unbounded.
     let (stdout, stdout_drained) = stdio_pump::pump(tokio::io::stdout());
     let (service, socket) = LspService::new(Backend::new);
+    let index_activity = service.inner().index_activity();
     // Evidence-only watchdog: external-spawn recovery does not work (zero
     // true resumptions), so normal servers do not pay for or rely on it. An
     // evidence run opts in explicitly.
@@ -161,7 +185,8 @@ async fn serve() -> i32 {
     // queue is always drained into pending futures, while the wrapper retains
     // the original four-handler application concurrency for ordinary work.
     // Exit and cancellation remain immediate transport controls.
-    let service = DeferredConcurrency::new(service, DEFAULT_HANDLER_CONCURRENCY);
+    let service = DeferredConcurrency::new(service, DEFAULT_HANDLER_CONCURRENCY)
+        .with_index_activity(index_activity);
     Server::new(stdin, stdout, socket)
         .concurrency_level(UNBOUNDED_TRANSPORT_CONCURRENCY)
         .serve(service)

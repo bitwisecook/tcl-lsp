@@ -1,0 +1,66 @@
+<!doctype html>
+<!--
+tcl-lsp — a language server and toolchain for Tcl
+Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tcl Index Explorer</title>
+  <link rel="stylesheet" href="/compiler.css">
+  <link rel="stylesheet" href="/index-cache.css">
+  <script defer src="/explorer-core.js"></script>
+  <script defer src="/index-cache.js"></script>
+</head>
+<body>
+  <div class="index-app">
+    <header class="index-toolbar">
+      <h1>Tcl Index Explorer</h1>
+      <label class="index-search">
+        <span class="sr-only">Fuzzy search</span>
+        <input id="index-search" type="search" placeholder="Fuzzy search" autocomplete="off">
+        <kbd>/</kbd>
+      </label>
+      <button id="commands" type="button">Commands <kbd id="palette-key">Ctrl ⇧ P</kbd></button>
+    </header>
+    <div class="index-layout">
+      <nav class="index-nav" aria-label="Index navigation">
+        <a href="#">All databases</a>
+        <div id="index-tabs" aria-label="Record type"></div>
+        <div id="index-list"></div>
+      </nav>
+      <main id="index-detail" tabindex="-1"></main>
+    </div>
+    <footer id="index-status" role="status">Reading index databases…</footer>
+  </div>
+  <dialog id="index-palette">
+    <label for="command-search">Commands</label>
+    <input id="command-search" type="search" placeholder="Search commands" autocomplete="off">
+    <div id="command-list"></div>
+  </dialog>
+  <dialog id="index-confirm">
+    <form method="dialog">
+      <h2>Drop saved record?</h2>
+      <p id="drop-label"></p>
+      <button value="cancel" autofocus>Cancel</button>
+      <button value="drop" class="danger">Drop record</button>
+    </form>
+  </dialog>
+</body>
+</html>

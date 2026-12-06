@@ -399,6 +399,14 @@ The extension is also published to **Open VSX**
 code-server, openvscode-server, Gitpod, and Theia point at by default —
 install `tcl-lsp` from their Extensions panel instead of sideloading.
 
+## Workspace index persistence
+
+For desktop editors, the native server can reuse its workspace index across
+restarts. Use **Workspace Scan: Persist Index** in VS Code or **Reuse index
+across restarts** in JetBrains. All editors can opt in through the user
+`config.ini` or project `.tcl-lsp.ini`.
+[Workspace index settings](docs/kcs/kcs-howto-reuse-the-workspace-index.md)
+
 ## Other LSP-capable editors
 
 These editors have a built-in or third-party generic LSP client.

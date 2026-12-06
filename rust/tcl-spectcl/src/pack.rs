@@ -192,6 +192,8 @@ pub struct MergedPack {
     pub trust: WorkspaceTrust,
     /// The files that contributed, in merge (sorted path) order.
     pub files: Vec<PathBuf>,
+    /// Complete original source proof in merge order when persistence is active.
+    pub executable_inputs: Vec<(PathBuf, u128)>,
     /// The pack's human-readable name, from the first file that declares
     /// one (`display_name {IEEE 1801 UPF}`).
     pub display_name: Option<String>,
@@ -465,22 +467,14 @@ pub(crate) fn load_sources(
     // merge below consumes these `Pack`s rather than re-reading the source.
     let mut by_name: BTreeMap<String, Vec<(PackFile, Pack)>> = BTreeMap::new();
     let mut load_errors = Vec::new();
+    let mut source_digests = BTreeMap::new();
     for (file, source) in sources {
-        // A pack carrying `include` rows loads through a file-system
-        // include context scoped to its own directory, and bypasses both
-        // cache tiers — the key hashes only this file's bytes and so cannot
-        // see an included file change under it.
         let file_trust = file.tier.trust_under(trust);
-        let pack = if crate::loader::uses_include(&source) {
-            crate::cache::evaluate_pack_including(
-                &source,
-                file.tier,
-                file_trust,
-                &std::rc::Rc::new(crate::loader::IncludeContext::for_file(&file.path)),
-            )
-        } else {
-            crate::cache::evaluate_pack_cached(&source, file.tier, file_trust)
-        };
+        let pack = crate::cache::evaluate_pack_file(&source, file.tier, file_trust, &file.path);
+        read_any |= stamp_file_includes(&pack, &mut provisioned);
+        if let Some(inputs) = executable_inputs(&file, &source, &pack) {
+            source_digests.insert(file.path.clone(), inputs);
+        }
         if let Some(error) = &pack.load_error {
             load_errors.push((file.path.clone(), error.clone()));
         }
@@ -527,6 +521,15 @@ pub(crate) fn load_sources(
             winners,
             &mut notices,
         );
+        merged.executable_inputs = merged
+            .files
+            .iter()
+            .map(|file| source_digests.remove(file))
+            .collect::<Option<Vec<_>>>()
+            .into_iter()
+            .flatten()
+            .flatten()
+            .collect();
         admit_commands(&mut merged, &mut notices);
         read_any |= provision_beside(&mut merged, store, &mut provisioned, &mut notices);
         crate::loader::derive_implementations(&mut merged.commands, &mut notices);
@@ -583,6 +586,38 @@ pub(crate) fn load_sources(
         crate::registration::extension_routes(&set),
     );
     set
+}
+
+fn stamp_file_includes(pack: &Pack, stamp: &mut xxhash_rust::xxh3::Xxh3) -> bool {
+    if pack.file_includes.is_empty() {
+        return false;
+    }
+    stamp.update(b"SpecTcl file includes v1");
+    for (path, digest) in &pack.file_includes {
+        let path = path.as_os_str().as_encoded_bytes();
+        stamp.update(&(path.len() as u64).to_le_bytes());
+        stamp.update(path);
+        stamp.update(&[u8::from(digest.is_some())]);
+        stamp.update(&digest.unwrap_or_default().to_le_bytes());
+    }
+    true
+}
+
+fn executable_inputs(file: &PackFile, source: &str, pack: &Pack) -> Option<Vec<(PathBuf, u128)>> {
+    if pack.load_error.is_some() || pack.target_dependent {
+        return None;
+    }
+    let root = (
+        file.path.clone(),
+        crate::cache::executable_source_digest(source)?,
+    );
+    std::iter::once(Some(root))
+        .chain(
+            pack.file_includes
+                .iter()
+                .map(|(path, digest)| Some((path.clone(), (*digest)?))),
+        )
+        .collect()
 }
 
 /// What the load reads beside a pack, through the store that read the packs:
@@ -867,6 +902,7 @@ fn merge_group(
         tier,
         trust,
         files: files.iter().map(|(f, _)| f.path.clone()).collect(),
+        executable_inputs: Vec::new(),
         display_name: None,
         file_extensions: Vec::new(),
         ambient_packages: Vec::new(),

@@ -14,6 +14,28 @@ return {
   root_markers = { '.git' },
   single_file_support = true,
 
+  on_attach = function(client, bufnr)
+    local commands = {
+      TclDropIndexes = { 'tcl-lsp.dropIndexes', 'Clear saved Tcl workspace and library indexes' },
+      TclRebuildWorkspaceIndex = { 'tcl-lsp.rebuildWorkspaceIndex', 'Rebuild the Tcl workspace index' },
+    }
+    local provider = client.server_capabilities.executeCommandProvider
+    for name, spec in pairs(commands) do
+      local command, description = unpack(spec)
+      if provider and vim.tbl_contains(provider.commands, command) then
+        vim.api.nvim_buf_create_user_command(bufnr, name, function()
+          client:exec_cmd({ title = description, command = command }, { bufnr = bufnr }, function(err, result)
+            if err then
+              vim.notify(err.message, vim.log.levels.ERROR)
+            elseif type(result) == 'string' then
+              vim.notify(result)
+            end
+          end)
+        end, { desc = description })
+      end
+    end
+  end,
+
   settings = {
     tclLsp = {
       -- <generated: neovim-dialects>

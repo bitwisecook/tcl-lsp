@@ -678,11 +678,105 @@ pub enum Command {
         action: DockerCommand,
     },
 
+    /// Explore or clear the saved language-server indexes.
+    #[cfg(not(target_family = "wasm"))]
+    Index {
+        /// Clear the current user's saved workspace and library index facts.
+        #[arg(long)]
+        drop: bool,
+        /// Inspect a single database shown by `tcl index`.
+        #[arg(long, global = true, value_name = "PATH")]
+        database: Option<PathBuf>,
+        #[command(subcommand)]
+        action: Option<IndexCommand>,
+    },
+
     /// Author `SpecTcl` (.tclspec) command packs.
     Spec {
         #[command(subcommand)]
         action: SpecCommand,
     },
+}
+
+#[cfg(not(target_family = "wasm"))]
+#[derive(Debug, Subcommand)]
+pub enum IndexCommand {
+    /// Prebuild library indexes from directory arguments or a Tcl path list.
+    Build {
+        /// Directories or Tcl lists of directories. Defaults to `TCL_LIBRARY`.
+        #[arg(value_name = "DIRLIST")]
+        directories: Vec<std::ffi::OsString>,
+        /// Language server binary used by the editor. Defaults to a sibling or PATH.
+        #[arg(long)]
+        server: Option<PathBuf>,
+        /// Default dialect for libraries without a dialect declaration.
+        #[arg(long, value_parser = DialectValues::environment())]
+        dialect: Option<String>,
+    },
+    /// Browse the saved indexes in the terminal.
+    Tui,
+    /// Serve the index explorer on the local loopback interface.
+    Serve {
+        /// TCP port to bind. Use 0 for an available port.
+        #[arg(long, default_value_t = 0)]
+        port: u16,
+    },
+    /// Show which language server produced each saved index.
+    Info,
+    /// List saved databases and their sizes.
+    Status,
+    /// List saved library databases.
+    Libs,
+    /// List files and their validation inputs.
+    Files,
+    /// Show the cache inputs recorded for one file.
+    Explain { file: String },
+    /// Show cached facts containing a qualified name.
+    Show { name: String },
+    /// Show one saved file, context or artifact as JSON.
+    Record {
+        /// Table containing the record.
+        #[arg(value_enum)]
+        table: IndexTable,
+        /// File key or hexadecimal record key.
+        key: String,
+    },
+    /// Compare one saved record's inputs with the current source.
+    Validate {
+        /// Table containing the record.
+        #[arg(value_enum)]
+        table: IndexTable,
+        /// File key or hexadecimal record key.
+        key: String,
+    },
+    /// Dump index facts or metadata as JSON lines.
+    Dump {
+        /// Emit file keys and decoded facts in stable order.
+        #[arg(long)]
+        canonical: bool,
+        /// Saved table to emit.
+        #[arg(long, default_value = "facts", value_parser = ["files", "facts", "artifacts", "contexts", "schema"])]
+        table: String,
+        /// Output format.
+        #[arg(long, default_value = "jsonl", value_parser = ["jsonl"])]
+        format: String,
+    },
+    /// Print the stored schema registry.
+    Schema,
+    /// Decode and check the checksum of every saved fact.
+    Verify,
+    /// Clear the current user's saved workspace and library index facts.
+    Clear,
+    /// Sweep fact blobs no file references and compact available databases.
+    Gc,
+}
+
+#[cfg(not(target_family = "wasm"))]
+#[derive(Clone, Copy, Debug, clap::ValueEnum)]
+pub enum IndexTable {
+    Files,
+    Contexts,
+    Artifacts,
 }
 
 #[derive(Debug, Subcommand)]

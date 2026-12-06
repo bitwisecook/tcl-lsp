@@ -137,6 +137,15 @@ pub fn load_embedded() -> PackSet {
     )
 }
 
+/// Return the shipped source named by an embedded pack's synthetic path.
+#[must_use]
+pub fn embedded_source(path: &std::path::Path) -> Option<&'static str> {
+    let name = path.strip_prefix("<embedded>").ok()?.to_str()?;
+    EMBEDDED_PACKS
+        .iter()
+        .find_map(|(file, source)| (*file == name).then_some(*source))
+}
+
 /// [`EMBEDDED_PACKS`] as loader sources.
 ///
 /// The synthetic `<embedded>/…` paths never resolve on disk; they exist

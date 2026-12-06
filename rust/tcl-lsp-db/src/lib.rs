@@ -237,6 +237,11 @@ pub trait TclDb: salsa::Database {
     /// key, then shared).  Immutable for the process lifetime.
     fn registry(&self, dialect: &str) -> &'static CommandRegistry;
 
+    /// Persistent results for call-site scans in the current workspace.
+    fn call_site_snapshots(&self) -> Option<&dyn CallSiteSnapshots> {
+        None
+    }
+
     /// An owning registry handle for a workspace pack generation already
     /// installed by the server. Only `tcl-spectcl` can construct the
     /// overlay's contents, so a generation nothing installed is an
@@ -266,6 +271,37 @@ pub trait TclDb: salsa::Database {
 #[derive(Clone)]
 pub struct TclDatabase {
     storage: salsa::Storage<Self>,
+    call_site_snapshots: Option<Arc<dyn CallSiteSnapshots>>,
+}
+
+/// Optional storage for a file's cross-file call-site contribution.
+/// The caller binds the exact source and every semantic input in the key.
+pub trait CallSiteSnapshots: Send + Sync + std::panic::RefUnwindSafe {
+    /// Retrieve evidence computed for this source and dependency key.
+    fn get(&self, path: &str, key: u128) -> Option<Arc<CallSiteEvidence>>;
+
+    /// Submit evidence for idle validation against the disk source.
+    fn record(&self, path: &str, key: u128, text: u128, evidence: Arc<CallSiteEvidence>);
+
+    /// Whether this overlay's compiler findings are eligible for persistence.
+    fn diagnostics_enabled(&self, overlay: u64) -> bool;
+
+    /// Read compiler findings for this source and semantic input key.
+    fn get_diagnostics(
+        &self,
+        path: &str,
+        key: u128,
+        len: usize,
+    ) -> Option<Arc<CompilerDiagnostics>>;
+
+    /// Submit compiler findings for idle validation and persistence.
+    fn record_diagnostics(
+        &self,
+        path: &str,
+        key: u128,
+        text: u128,
+        findings: Arc<CompilerDiagnostics>,
+    );
 }
 
 /// How many resolved overlay generations the process's queries hold.
@@ -354,7 +390,10 @@ impl TclDatabase {
     /// any query can run: a query that read the epoch's absence would record
     /// no dependency, and a later epoch would never reach it.
     fn with_storage(storage: salsa::Storage<Self>) -> Self {
-        let db = Self { storage };
+        let db = Self {
+            storage,
+            call_site_snapshots: None,
+        };
         let _epoch = EvaluatorEpoch::new(&db, 0);
         let _overlays = OverlayEpoch::new(&db, 0);
         db
@@ -396,6 +435,11 @@ impl TclDatabase {
             }
         })));
         Self::with_storage(storage)
+    }
+
+    /// Attach an optional persistence sink to subsequent snapshots.
+    pub fn set_call_site_snapshots(&mut self, store: Option<Arc<dyn CallSiteSnapshots>>) {
+        self.call_site_snapshots = store;
     }
 }
 
@@ -528,6 +572,10 @@ pub fn database_revision(db: &TclDatabase) -> salsa::Revision {
 
 #[salsa::db]
 impl TclDb for TclDatabase {
+    fn call_site_snapshots(&self) -> Option<&dyn CallSiteSnapshots> {
+        self.call_site_snapshots.as_deref()
+    }
+
     fn registry(&self, dialect: &str) -> &'static CommandRegistry {
         // The environment's **registry generation**, not a locally-assembled
         // registry: the name resolves through the one ingress seam (so an
@@ -774,6 +822,7 @@ pub fn file_analysis(
     file: SourceFile,
     config: AnalyserConfig,
 ) -> Arc<AnalysisResult> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let _sidecar_stubs_epoch = file.sidecar_stubs_epoch(db);
     let disabled: HashSet<String> = config.disabled_diagnostics(db).iter().cloned().collect();
     let extra: HashSet<String> = config.extra_commands(db).iter().cloned().collect();
@@ -791,6 +840,29 @@ pub fn file_analysis(
     Arc::new(analyser.analyse(file.text(db), file.dialect(db)))
 }
 
+#[cfg(not(target_family = "wasm"))]
+type ItemTreeMemo =
+    Arc<std::sync::Mutex<tcl_lsp_core::workspace_index::persistence::ItemTreeSnapshots>>;
+
+#[cfg(not(target_family = "wasm"))]
+thread_local! {
+    static ITEM_TREE_MEMO: std::cell::RefCell<Option<ItemTreeMemo>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Attach validated item-tree snapshots to queries on this startup worker.
+/// Salsa still reads and tracks each input before it considers a saved tree.
+#[cfg(not(target_family = "wasm"))]
+pub fn with_item_tree_snapshots<T>(memo: Option<ItemTreeMemo>, compute: impl FnOnce() -> T) -> T {
+    struct Reset(Option<ItemTreeMemo>);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            ITEM_TREE_MEMO.with(|slot| slot.replace(self.0.take()));
+        }
+    }
+    let _reset = Reset(ITEM_TREE_MEMO.with(|slot| slot.replace(memo)));
+    compute()
+}
+
 /// Offset-stable item tree — the per-item firewall's foundation
 /// (`docs/design/rust/incremental-analysis.md`). One item per declaration, keyed
 /// by stable name + kind so a shifted-but-unedited proc keeps its identity.
@@ -806,6 +878,32 @@ pub fn file_analysis(
 /// is a property of the *file*, so the query key is unchanged).
 #[salsa::tracked(returns(clone))]
 pub fn item_tree(db: &dyn salsa::Database, file: SourceFile) -> Arc<ItemTree> {
+    let text = file.text(db);
+    let dialect = file.dialect(db);
+    let factories = file.workspace_class_factories(db);
+    #[cfg(not(target_family = "wasm"))]
+    let saved = ITEM_TREE_MEMO.with(|slot| {
+        let memo = slot.borrow().clone()?;
+        let key = memo
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .key(
+                file.path(db).as_deref()?,
+                text,
+                dialect,
+                factories.as_deref(),
+            )?;
+        Some((memo, key))
+    });
+    #[cfg(not(target_family = "wasm"))]
+    if let Some((memo, key)) = &saved
+        && let Some(tree) = memo
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .restore(*key, text.len())
+    {
+        return tree;
+    }
     // `structure_only` skips diagnostic emission (the dominant analyse cost)
     // while building the identical declaration/scope structure — a cheap,
     // non-divergent item extractor (gated by `file_decls_corpus`).
@@ -818,12 +916,19 @@ pub fn item_tree(db: &dyn salsa::Database, file: SourceFile) -> Arc<ItemTree> {
         // leaving it out of the item tree would leave it out of `file_decls`
         // too — so cross-file W123 would call `IconList` an unknown command
         // while the full analysis, hover, and the outline all describe it.
-        .with_workspace_class_factories(file.workspace_class_factories(db).clone());
-    let result = analyser.analyse(file.text(db), file.dialect(db));
-    Arc::new(ItemTree::from_analysis(
+        .with_workspace_class_factories(factories.clone());
+    let result = analyser.analyse(text, dialect);
+    let tree = Arc::new(ItemTree::from_analysis(
         &result,
         &analyser.ensemble_namespaces,
-    ))
+    ));
+    #[cfg(not(target_family = "wasm"))]
+    if let Some((memo, key)) = saved {
+        memo.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(key, Arc::clone(&tree));
+    }
+    tree
 }
 
 /// Item signatures — the cross-item-relevant headers, with bodies stripped
@@ -887,6 +992,15 @@ pub fn project_proc_names(
         names.extend(file_decls(db, file).procs.iter().cloned());
     }
     Arc::new(names)
+}
+
+#[cfg(not(target_family = "wasm"))]
+#[salsa::tracked]
+fn project_proc_names_digest(db: &dyn TclDb, project: Project) -> u128 {
+    let names = project_proc_names(db, project);
+    let mut names: Vec<_> = names.iter().collect();
+    names.sort_unstable();
+    tcl_lsp_core::workspace_index::persistence::digest(format!("{names:?}").as_bytes())
 }
 
 /// The **class factories** one file declares — the user-defined `TclOO`
@@ -1179,11 +1293,35 @@ pub fn file_call_site_evidence(
     // reads: a call site sitting in a stub-declared body or behind a
     // stub-declared callback counts for this file exactly as a catalogue one
     // does.
-    let declared = declared_command_surface(db, file);
+    let surface = declared_command_surface(db, file);
+    let local = file_decls(db, file);
+    let text = file.text(db);
+    #[cfg(not(target_family = "wasm"))]
+    let saved = db.call_site_snapshots().and_then(|store| {
+        use tcl_lsp_core::workspace_index::persistence::digest;
+        let path = file.path(db).as_deref()?;
+        let source = digest(text.as_bytes());
+        let names = project_proc_names_digest(db, project);
+        let overlay = overlay_epoch(db);
+        let inputs = digest(
+            format!(
+                "{source}/{names}/{dialect:?}/{overlay}/{reach:?}/{:?}/{surface:?}",
+                local.procs
+            )
+            .as_bytes(),
+        );
+        Some((store, path, inputs, source))
+    });
+    #[cfg(not(target_family = "wasm"))]
+    if let Some((store, path, key, _)) = saved
+        && let Some(evidence) = store.get(path, key)
+    {
+        return evidence;
+    }
     let scanned = tcl_compiler::unit_scope::scan_source_call_sites(
-        file.text(db),
+        text,
         registry,
-        Some(&declared),
+        Some(&surface),
         tcl_lsp_core::profile_for_dialect(&dialect),
         &known,
         &reach,
@@ -1201,12 +1339,16 @@ pub fn file_call_site_evidence(
     // in the other. Excluding self-declared callees keeps the merge to what
     // the query name promises — the call sites a file contributes to *other*
     // files' procedures.
-    let declared = file_decls(db, file);
     let external: Vec<&str> = scanned
         .callees()
-        .filter(|qname| !declared.procs.contains(*qname))
+        .filter(|qname| !local.procs.contains(*qname))
         .collect();
-    Arc::new(scanned.slice_for(external.into_iter()))
+    let evidence = Arc::new(scanned.slice_for(external.into_iter()));
+    #[cfg(not(target_family = "wasm"))]
+    if let Some((store, path, key, source)) = saved {
+        store.record(path, key, source, Arc::clone(&evidence));
+    }
+    evidence
 }
 
 /// The project-wide merge of every file's [`file_call_site_evidence`].
@@ -1633,6 +1775,7 @@ pub fn project_diagnostics(
     config: AnalyserConfig,
     project: Project,
 ) -> Arc<Vec<tcl_compiler::analyser::types::Diagnostic>> {
+    let _hooks = DiagnosticHookUse::observe(db);
     // The analyser's production skip: the synthesised arity codes honour the
     // same production skip as the analyser's own; whether they show is the
     // policy step's decision.
@@ -1855,6 +1998,7 @@ pub struct ItemBodyKey<'db> {
 // LRU-capped: per-item key, see the crate docs' "Deep-memo eviction".
 #[salsa::tracked(lru = 512, returns(clone))]
 pub fn item_body_analysis<'db>(db: &'db dyn TclDb, key: ItemBodyKey<'db>) -> Arc<BodyFragment> {
+    let _hooks = DiagnosticHookUse::observe(db);
     // The isolated analysis works at offset 0 and ignores `body_tok` / scope
     // path (the aggregator supplies the real position when grafting), so a
     // placeholder token is fine.
@@ -2045,6 +2189,7 @@ pub struct FnLatticeKey<'db> {
 // LRU-capped: per-item key, see the crate docs' "Deep-memo eviction".
 #[salsa::tracked(lru = 512, returns(clone))]
 pub fn function_lattice<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<FunctionUnit> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let context = key.context(db);
     let upvar: HashMap<String, UpvarInfo> = context.upvar_ctx(db).iter().cloned().collect();
     let proc_params: HashMap<String, Vec<String>> =
@@ -2660,6 +2805,7 @@ pub fn proc_summary_cascade<'db>(
     lattice_key: FnLatticeKey<'db>,
     deps_key: SummaryDepsKey<'db>,
 ) -> Arc<ReturnTaintSummary> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let fu = function_lattice(db, lattice_key);
     let qname = lattice_key.qname(db);
     let params = lattice_key.params(db);
@@ -2723,6 +2869,7 @@ pub fn proc_summary_cascade<'db>(
 // LRU-capped: per-item key, see the crate docs' "Deep-memo eviction".
 #[salsa::tracked(lru = 512, returns(clone))]
 pub fn function_checks<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<Vec<CompilerCheck>> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let fu = function_lattice(db, key);
     let dialect = key.dialect(db);
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(dialect);
@@ -2812,6 +2959,7 @@ pub fn proc_taint_solve<'db>(
     cfg: LexerCfgKey<'db>,
     overlay: u64,
 ) -> Option<Arc<CheckSolve>> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let dialect = file.dialect(db).clone();
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(&dialect);
     let Ok(registry) = unit_registry(db, &dialect, overlay) else {
@@ -3175,6 +3323,7 @@ pub fn function_optimisations<'db>(
     key: FnLatticeKey<'db>,
     deps: OptDepsKey<'db>,
 ) -> Arc<Vec<Optimisation>> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let fu = function_lattice(db, key);
     let qname = key.qname(db).clone();
     let params = key.params(db).clone();
@@ -3753,6 +3902,7 @@ pub fn compilation_unit<'db>(
     cfg: LexerCfgKey<'db>,
     overlay: u64,
 ) -> Option<Arc<CompilationUnit>> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let dialect = file.dialect(db).clone();
     let Ok(registry) = unit_registry(db, &dialect, overlay) else {
         return abstain();
@@ -3790,6 +3940,7 @@ pub fn file_analysis_incremental(
     file: SourceFile,
     config: AnalyserConfig,
 ) -> Arc<AnalysisResult> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let _sidecar_stubs_epoch = file.sidecar_stubs_epoch(db);
     let disabled_vec = config.disabled_diagnostics(db).clone();
     let non_ascii = config.non_ascii_mode(db);
@@ -3859,6 +4010,49 @@ pub fn file_analysis_incremental(
     Arc::new(analyser.analyse_per_item_with(&text, &dialect, &mut body_fn))
 }
 
+#[salsa::accumulator]
+struct DiagnosticHookUse;
+
+struct ObserveDiagnosticHooks<'db> {
+    db: &'db dyn salsa::Database,
+    observation: tcl_registry::pack_hooks::HookObservation,
+}
+
+impl DiagnosticHookUse {
+    fn observe(db: &dyn salsa::Database) -> ObserveDiagnosticHooks<'_> {
+        ObserveDiagnosticHooks {
+            db,
+            observation: tcl_registry::pack_hooks::HookObservation::begin(),
+        }
+    }
+}
+
+impl Drop for ObserveDiagnosticHooks<'_> {
+    fn drop(&mut self) {
+        use salsa::Accumulator as _;
+        if !std::thread::panicking() && self.observation.was_used() {
+            DiagnosticHookUse.accumulate(self.db);
+        }
+    }
+}
+
+/// Whether the results used by a diagnostic report reached a pack hook.
+/// Salsa retains the evidence through memo hits and incremental body reuse.
+#[must_use]
+pub fn diagnostic_passes_are_hook_free(
+    db: &dyn TclDb,
+    file: SourceFile,
+    config: AnalyserConfig,
+    project: Option<Project>,
+) -> bool {
+    file_analysis_incremental::accumulated::<DiagnosticHookUse>(db, file, config).is_empty()
+        && compiler_check_diagnostics::accumulated::<DiagnosticHookUse>(db, file, config).is_empty()
+        && project.is_none_or(|project| {
+            project_diagnostics::accumulated::<DiagnosticHookUse>(db, file, config, project)
+                .is_empty()
+        })
+}
+
 /// The compiler-checks + optimiser diagnostics for one document, unfiltered.
 ///
 /// Returned by [`compiler_check_diagnostics`]. Unfiltered: every surface
@@ -3909,6 +4103,7 @@ pub fn compiler_check_diagnostics(
     file: SourceFile,
     config: AnalyserConfig,
 ) -> Arc<CompilerDiagnostics> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let dialect = file.dialect(db).clone();
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(&dialect);
     let overlay = config.spec_pack_key(db);
@@ -3918,6 +4113,30 @@ pub fn compiler_check_diagnostics(
         return abstain_diagnostics();
     };
     let registry: &CommandRegistry = &registry;
+    let generic_patterns = config.generic_variable_patterns(db).as_deref();
+    #[cfg(not(target_family = "wasm"))]
+    let saved = db.call_site_snapshots().and_then(|store| {
+        use tcl_lsp_core::workspace_index::persistence::digest;
+        if !store.diagnostics_enabled(overlay) {
+            return None;
+        }
+        let path = file.path(db).as_deref()?;
+        let text = file.text(db);
+        let source = digest(text.as_bytes());
+        let external = file.external_call_sites(db);
+        let surface = declared_command_surface(db, file);
+        let key = digest(
+            format!("{source}/{dialect:?}/{overlay}/{external:?}/{surface:?}/{generic_patterns:?}")
+                .as_bytes(),
+        );
+        Some((store, path, key, source, text.len()))
+    });
+    #[cfg(not(target_family = "wasm"))]
+    if let Some((store, path, key, _, len)) = saved
+        && let Some(findings) = store.get_diagnostics(path, key, len)
+    {
+        return findings;
+    }
     // Share the analyser tail's build via the [`compilation_unit`] query when the
     // dialect's lexer config matches the default (every dialect but `tcl8.4` /
     // `f5-irules`): the optimiser lowers with the dialect config, so a matching
@@ -3939,7 +4158,6 @@ pub fn compiler_check_diagnostics(
         return abstain_diagnostics();
     };
     let mut checks = solve.fn_checks.clone();
-    let generic_patterns = config.generic_variable_patterns(db).as_deref();
     tcl_compiler::compiler_checks::push_taint_and_module_checks(
         &cu,
         registry,
@@ -3949,10 +4167,15 @@ pub fn compiler_check_diagnostics(
         &mut checks,
     );
     tcl_compiler::compiler_checks::sort_diagnostics(&mut checks);
-    Arc::new(CompilerDiagnostics {
+    let findings = Arc::new(CompilerDiagnostics {
         checks,
         optimisations: solve.optimisations.clone(),
-    })
+    });
+    #[cfg(not(target_family = "wasm"))]
+    if let Some((store, path, key, source, _)) = saved {
+        store.record_diagnostics(path, key, source, Arc::clone(&findings));
+    }
+    findings
 }
 
 /// No-salsa-input fallback for [`compiler_check_diagnostics`]: build the unit
@@ -4724,6 +4947,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,
@@ -5159,6 +5383,7 @@ mod tests {
         };
         let db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         (db, log)
     }
@@ -5623,6 +5848,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,
@@ -5685,6 +5911,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,
@@ -6156,6 +6383,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         // Three procedures with no taint-relevant call edges between them.
         let file = SourceFile::new(
@@ -6242,6 +6470,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         // Three independent procs (no foldable cross-proc calls, no pure-non-const
         // proc → the memo path, not the whole-module fallback).
@@ -6309,6 +6538,7 @@ mod tests {
         };
         let db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         // `k` is pure with an argument-independent constant return and `f`
         // prints, so no procedure is an argument-sensitive fold target and the
@@ -6371,6 +6601,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let file = SourceFile::new(
             &db,
@@ -6441,6 +6672,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let file = SourceFile::new(
             &db,
@@ -6526,6 +6758,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let a = SourceFile::new(
             &db,
@@ -6598,6 +6831,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let a = SourceFile::new(
             &db,
@@ -6682,6 +6916,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,
@@ -8024,6 +8259,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let src = "namespace eval ::a { proc x {p} { set q $p; return $q } }\n\
                    namespace eval ::b { proc x {p} { set q $p; return $q } }\n\
@@ -8074,6 +8310,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,
@@ -8138,6 +8375,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,
@@ -8226,6 +8464,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,
@@ -8305,6 +8544,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,

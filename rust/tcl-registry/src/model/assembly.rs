@@ -349,10 +349,9 @@ impl std::error::Error for OverlayMiss {}
 /// same statics, no second copy, no drift while both models coexist.
 ///
 /// Mirrors that function's contract exactly: overlay `0` is the
-/// always-buildable un-overlaid store; a non-zero overlay is **look-up
-/// only** — its contents come from a loader closure only `tcl-spectcl`
-/// can write, so a miss returns `None`, which the generation door reports
-/// as an [`OverlayMiss`].
+/// always-buildable un-overlaid store. A non-zero overlay needs an
+/// installed store or a builder registered by its pack loader. If neither
+/// exists, the generation lookup reports an [`OverlayMiss`].
 fn command_store(
     environment: &EnvironmentDefinition,
     overlay: u64,
@@ -392,8 +391,8 @@ pub fn registry_for_environment(
 /// [`registry_for_environment`] with the pack-overlay content key
 /// threaded — the model mirror of the old
 /// `registry_for_profile_if_built(profile, overlay)` door: overlay `0`
-/// always builds; a non-zero overlay resolves only when its pack-carrying
-/// store has been installed, and a miss is an [`OverlayMiss`] the caller
+/// always builds; a non-zero overlay resolves when its pack-carrying
+/// store or builder has been registered. A miss is an [`OverlayMiss`] the caller
 /// must answer for itself. Nothing here takes the un-overlaid generation
 /// in its place, and nothing caches a pack-less generation under the
 /// pack's key.

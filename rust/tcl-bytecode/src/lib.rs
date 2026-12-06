@@ -29,6 +29,7 @@
 //! (whose only dependency is `tcl-syntax`, for [`BinOp`]/[`UnaryOp`]) lets the
 //! VM depend on the artifact without pulling in the whole compiler.
 
+pub mod cache;
 pub mod format;
 pub mod layout;
 
@@ -114,7 +115,7 @@ pub fn str_class_name(id: u8) -> Option<&'static str> {
 }
 
 /// Tcl 9.0.2 bytecode instruction opcodes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[allow(non_camel_case_types, missing_docs)]
 pub enum Op {
     PUSH1,
@@ -1142,7 +1143,7 @@ impl fmt::Display for Op {
 // Instruction operand
 
 /// An instruction operand: either an immediate integer or a label reference.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Operand {
     /// Integer immediate (literal index, LVT slot, jump offset, etc.).
     Imm(i32),
@@ -1152,7 +1153,7 @@ pub enum Operand {
 
 /// Runtime ingredients for a TIP 348 `INNER` context that cannot be
 /// reconstructed from source text after lowering.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ErrorStackContext {
     /// Build `{head <runtime-result>}` for TIP 348 while using the failing
     /// command itself, rather than its containing lowered instruction, for
@@ -1166,7 +1167,7 @@ pub enum ErrorStackContext {
 /// The command C's `TclLogCommandInfo` names: the command's source up to its
 /// terminator, trailing whitespace included, and for an instruction lowered
 /// from a command substitution the command inside the brackets.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ErrorInfoCommand {
     pub text: String,
     pub line: u32,
@@ -1181,7 +1182,7 @@ pub struct ErrorInfoCommand {
 }
 
 /// Where an error an instruction raises comes from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum ErrorOrigin {
     #[default]
     Execution,
@@ -1218,7 +1219,7 @@ impl Instruction {
 /// This is a typed execution fact rather than a diagnostic-text transition:
 /// nested inline commands can retain an enclosing command's source metadata
 /// without becoming a replay boundary for that enclosing command.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum SourceCommandBoundary {
     /// The instruction does not begin a new source command.
     #[default]
@@ -1254,7 +1255,7 @@ impl From<bool> for SourceCommandBoundary {
 }
 
 /// A single bytecode instruction (labels unresolved until layout).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Instruction {
     /// Opcode.
     pub op: Op,
@@ -1304,6 +1305,7 @@ pub struct Instruction {
     /// direct source (loop-result pushes, fallthrough jumps, padding
     /// NOPs). Stamped at emission time from `CodegenCtx::current_span`;
     /// the explorer maps it to a line:col `range` for click-to-source.
+    #[serde(with = "cache::span")]
     pub source_span: Option<Span>,
     /// Loop-variable groups for `FOREACH_START`/`lmap` only — the analogue of
     /// C Tcl's `ForeachInfo.varLists` (`tclExecute.c` `INST_FOREACH_*`). One
@@ -1376,7 +1378,7 @@ pub struct Instruction {
 /// keeps the commands running bytecode compiled: a body whose owner the
 /// release does not compile into the unit enclosing it runs as a unit of its
 /// own, compiled afresh each time the owner evaluates it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ReleaseBodyEntry {
     /// The body enclosing this one ([`Instruction::release_body`]).
     pub parent: u32,
@@ -1388,7 +1390,7 @@ pub struct ReleaseBodyEntry {
 /// A command the emulated release's compiler compiles with its words, which
 /// the VM runs as the command does where it reads them as that compiled
 /// command would.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ReleaseCompiled {
     /// The word, counting the command word, that the release compiles as a
     /// script with the command whatever it holds (C's `TclCompileCmdWord`,
@@ -1446,7 +1448,7 @@ impl Instruction {
 }
 
 /// How the VM pushes a literal.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum LiteralRep {
     /// A word the VM substitutes as it pushes it (see
     /// `tcl-vm::subst::subst_word`).
@@ -1469,7 +1471,7 @@ pub enum LiteralRep {
 /// retained token; specialised `INVOKE_REPLACE` uses it only to guard the
 /// outer substitution range, then resolves the rewritten implementation word
 /// at the invoke itself.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct EnteredCommandSite {
     pub binding: tcl_runtime_api::CommandBindingIdentity,
     pub end: String,
@@ -1478,7 +1480,7 @@ pub struct EnteredCommandSite {
 // Interning tables
 
 /// Intern pool mapping literal strings to object-array indices.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct LiteralTable {
     entries: Vec<String>,
     index: HashMap<String, usize>,
@@ -1529,7 +1531,7 @@ impl LiteralTable {
 }
 
 /// Maps variable names to local variable table (LVT) slot indices.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct LocalVarTable {
     slots: Vec<String>,
     index: HashMap<String, usize>,
@@ -1612,7 +1614,7 @@ impl LocalVarTable {
 /// `Default` yields an empty function (no instructions) — used as the placeholder
 /// asm for a scanner-driven activation like the VM's `subst` frame, which never
 /// executes bytecode.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct FunctionAsm {
     /// Function name.
     pub name: String,
@@ -1714,7 +1716,7 @@ impl FunctionAsm {
 /// codegen when it folds a literal body inline (so the LSP keeps its inlined
 /// view), consumed by the executor as an error unwinds (see
 /// `FunctionAsm::error_regions`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ErrorRegion {
     /// Start byte offset of the enclosing command's source span (inclusive). An
     /// instruction is covered when its `source_span` lies within `[start, end)`,
@@ -1742,7 +1744,7 @@ pub struct ErrorRegion {
 
 /// The `errorInfo` frame an [`ErrorRegion`] adds, `N` the failing command's
 /// line within the body.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ErrorRegionFrame {
     /// `("LABEL" body line N)`: `eval`, `foreach`, `while`, `for`, `lmap`.
     Body(String),
@@ -1755,11 +1757,12 @@ pub enum ErrorRegionFrame {
 }
 
 /// Assembly for an entire module.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ModuleAsm {
     /// Exact interned dialect profile selected during lowering/codegen.  A VM
     /// must reject an AOT module compiled for another profile rather than
     /// treating its specialised opcodes as belonging to its current surface.
+    #[serde(with = "cache::profile")]
     pub profile: &'static tcl_dialect::DialectProfile,
     /// Original module source, retained so a reusable optimised artifact can
     /// be recompiled through the plain-dispatch capability after invalidation.
@@ -1810,6 +1813,7 @@ pub struct ModuleAsm {
     /// rungs a disagreeing field rests on. Shared, because every unit made
     /// from the module keeps it. `None` for assembly no compiler produced,
     /// which is admitted on its profile and bindings alone.
+    #[serde(with = "cache::manifest")]
     pub manifest: Option<std::sync::Arc<tcl_runtime_api::ArtefactIdentityManifest>>,
 }
 
@@ -1832,7 +1836,7 @@ impl ModuleAsm {
 }
 
 /// Exact source provenance for a compiler-emitted procedure body.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ProcedureProvenance {
     /// Canonical rooted constructed procedure key. This is not a written Tcl
     /// name: consumers remove exactly the leading root marker and must never

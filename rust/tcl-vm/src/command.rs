@@ -342,14 +342,15 @@ fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         .host()
         .filesystem()
         .map_or(Err(tcl_platform::HostError::NotFound), |fs| fs.read(&path));
-    let contents = match read {
-        Ok(bytes) => tcl_cmd_core::channel::decode_text(&bytes, encoding),
+    let bytes = match read {
+        Ok(bytes) => bytes,
         Err(e) => return err(format!("couldn't read file \"{path}\": {}", e.reason())),
     };
+    let contents = tcl_cmd_core::channel::decode_text(&bytes, encoding);
     // Track the path so `info script` (and callers like `[file dirname [info
     // script]]`) resolve relative to the file being sourced.
     vm.push_script(path.to_string());
-    let result = vm.eval_file(&path, &contents, false);
+    let result = vm.eval_sourced_file(&path, &contents, &bytes);
     vm.pop_script();
     result
 }

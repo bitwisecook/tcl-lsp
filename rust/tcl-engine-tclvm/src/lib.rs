@@ -59,6 +59,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use tcl_compiler::compile_service::BytecodeCompileService;
 use tcl_engine_api::{
@@ -67,6 +68,28 @@ use tcl_engine_api::{
 };
 use tcl_registry::CommandRegistry;
 use tcl_vm::{Code, Completion, LimitKind, NativeCommand, Vm};
+
+pub use tcl_runtime_api::ExecutableArtifactStore;
+
+thread_local! {
+    static EXECUTABLE_CACHE: RefCell<Option<Arc<dyn ExecutableArtifactStore>>> = const { RefCell::new(None) };
+}
+
+/// Scope freshly constructed `TclVM` engines to an executable cache. Each
+/// engine still starts with fresh state and installs its own native commands.
+pub fn with_executable_cache<T>(
+    store: Option<Arc<dyn ExecutableArtifactStore>>,
+    run: impl FnOnce() -> T,
+) -> T {
+    struct Reset(Option<Arc<dyn ExecutableArtifactStore>>);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            EXECUTABLE_CACHE.with(|slot| slot.replace(self.0.take()));
+        }
+    }
+    let _reset = Reset(EXECUTABLE_CACHE.with(|slot| slot.replace(store)));
+    run()
+}
 
 /// A compiled unit: the VM procedure the body was defined as.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -457,7 +480,11 @@ impl TclVmEngine {
         // release's grammar for the whole thread.
         let _grammar = GrammarGuard::keep();
         let mut vm = Vm::new();
-        vm.set_compiler(Box::new(BytecodeCompileService::new(registry)));
+        let mut compiler = BytecodeCompileService::new(registry);
+        if let Some(store) = EXECUTABLE_CACHE.with(|slot| slot.borrow().clone()) {
+            compiler = compiler.with_executable_artifacts(store);
+        }
+        vm.set_compiler(Box::new(compiler));
         Self {
             vm,
             budget: Budget::default(),

@@ -605,9 +605,14 @@ message. See [W139](../../kcs/codes/kcs-diagnostic-w139-retired-at-resolved-vers
   where each watch costs a file descriptor (eglot on kqueue). Those packs are
   still discovered and loaded at startup; only the live reload on an external
   edit is lost, exactly as for a client that declines the registration.
-- **Compiled-pack cache in the OS cache directory**
+- **Compiled-pack cache.** With native LSP persistence enabled, the server's
+  shared redb cache holds versioned evaluated registrations. Restore skips
+  evaluation and builds live registry entries from the saved rows. The
+  workspace cache's inspection, idle write and clear commands apply to these
+  artifacts. [Workspace index persistence](../rust/workspace-index-persistence.md)
+- **Segmentation cache in the OS cache directory**
   (`$XDG_CACHE_HOME/tcl-lsp/spectcl/` and platform equivalents): a pack's
-  evaluated snapshot is written keyed by `EvalSnapshotKey` — a
+  parsed statement tree is written keyed by `EvalSnapshotKey` — a
   non-cryptographic hash of the pack source **plus the SpecTcl vocabulary
   version, the loader-eval version, the tier and the workspace trust
   state** — so an edited pack or an upgraded server recompiles exactly

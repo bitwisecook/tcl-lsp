@@ -95,6 +95,7 @@ struct PackRuntime<E: Engine> {
     /// is exactly the documented blast radius: "one library's bad hook costs
     /// that library its hooks, nothing else".
     poisoned: bool,
+    artifacts: Option<std::sync::Arc<dyn crate::ExecutableArtifactStore>>,
 }
 
 /// One pack's engine pinned to one release, with its own compilation of
@@ -156,6 +157,17 @@ impl<E: Engine> HookHost<E> {
     /// it runs only on the engines pinned to a release, built on first use.
     #[must_use]
     pub fn install_pack_hooks(&self, programs: PackPrograms) -> Vec<HookInstallation> {
+        self.install_pack_hooks_cached(programs, None)
+    }
+
+    /// Install a pack on fresh engines with a cache scoped to its exact
+    /// source, provenance and sandbox. The same scope serves release pins.
+    #[must_use]
+    pub fn install_pack_hooks_cached(
+        &self,
+        programs: PackPrograms,
+        artifacts: Option<std::sync::Arc<dyn crate::ExecutableArtifactStore>>,
+    ) -> Vec<HookInstallation> {
         let sink = Rc::new(Sink::default());
         let reading = Rc::new(Reading::default());
         let mut families: Vec<HookFamily> = programs
@@ -165,7 +177,8 @@ impl<E: Engine> HookHost<E> {
             .collect();
         families.sort_unstable();
         families.dedup();
-        let (mut engine, failures) = self.sandboxed_engine(&families, &sink, &reading, None);
+        let (mut engine, failures) =
+            self.sandboxed_engine(&families, &sink, &reading, None, artifacts.clone());
 
         let pack_index = self.packs.borrow().len();
         let mut runtimes = Vec::with_capacity(programs.programs.len());
@@ -200,6 +213,7 @@ impl<E: Engine> HookHost<E> {
             hooks: runtimes,
             pinned: Vec::new(),
             poisoned: false,
+            artifacts,
         });
         installations
     }
@@ -214,8 +228,9 @@ impl<E: Engine> HookHost<E> {
         sink: &Rc<Sink>,
         reading: &Rc<Reading>,
         release: Option<&str>,
+        artifacts: Option<std::sync::Arc<dyn crate::ExecutableArtifactStore>>,
     ) -> (E, Vec<String>) {
-        let mut engine = (self.engine_factory)();
+        let mut engine = crate::with_executable_cache(artifacts, || (self.engine_factory)());
         let mut failures: Vec<String> = Vec::new();
         // Pinned first, as the engine contract asks: after the engine is
         // built and before anything is compiled on it.
@@ -265,8 +280,13 @@ impl<E: Engine> HookHost<E> {
         {
             return index;
         }
-        let (mut engine, failures) =
-            self.sandboxed_engine(&pack.families, &pack.sink, &pack.reading, Some(profile));
+        let (mut engine, failures) = self.sandboxed_engine(
+            &pack.families,
+            &pack.sink,
+            &pack.reading,
+            Some(profile),
+            pack.artifacts.clone(),
+        );
         let mut handles = Vec::with_capacity(pack.hooks.len());
         let engine = if let Some(failure) = failures.first() {
             self.error_log.borrow_mut().push(format!(

@@ -52,7 +52,19 @@
 //!   make a claim stronger.
 
 /// What dropping an unknown word would do to the answers this build gives.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    Default,
+    serde::Serialize,
+    serde::Deserialize,
+)]
 pub enum VocabularyClass {
     /// Prose and labels. Warn and drop.
     #[default]

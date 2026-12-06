@@ -113,7 +113,7 @@ use std::sync::Mutex;
 /// `stat` that *does* follow a symlink, because C Tcl's `auto_path` walk
 /// descends a symlinked package directory. That caller uses
 /// [`SourceStore::is_dir`] instead.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct DirEntry {
     /// The entry's full path.
     pub path: PathBuf,

@@ -463,6 +463,25 @@ fn workspace_scan_max_files_section() {
 }
 
 #[test]
+fn cache_limits_merge_per_setting_across_ini_and_editor_layers() {
+    let global = settings_from_ini(
+        "[workspaceScan.cacheLimits]\nmax_pending_rows = 1000\nmax_artifact_mib = 80\n",
+        Layer::Global,
+    );
+    let editor =
+        json!({"workspaceScan": {"cacheLimits": {"maxPendingRows": 2000, "maxBuilds": 2}}});
+    let project = settings_from_ini(
+        "[workspaceScan.cacheLimits]\nmaxPendingRows = 3000\nmax_library_mib = 0\n",
+        Layer::Project,
+    );
+    let merged = merge_settings(&merge_settings(&global, &editor), &project);
+    assert_eq!(
+        merged["workspaceScan"]["cacheLimits"],
+        json!({"maxPendingRows": 3000, "maxBuilds": 2, "maxArtifactMib": 80})
+    );
+}
+
+#[test]
 fn workspace_scan_project_ini_beats_the_editor_layer() {
     // The documented precedence for every key: the committed project
     // `.tcl-lsp.ini` wins over what the editor sends, which wins over the

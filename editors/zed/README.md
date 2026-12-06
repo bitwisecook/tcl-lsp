@@ -60,6 +60,15 @@ force a dialect, add a Zed setting such as:
 `xilinx-eda-tcl`.
 <!-- </generated> -->
 
+## Workspace index
+
+Set `lsp.tcl-lsp.settings.tclLsp.workspaceScan.persistIndex` to `true` in Zed's
+user or project settings to reuse the native server's workspace index.
+Run `tcl index --drop` in the integrated terminal to clear the saved indexes.
+For a fresh scan, clear the cache and run **editor: restart language server**
+from a Tcl buffer.
+[Workspace index settings](../../docs/kcs/kcs-howto-reuse-the-workspace-index.md)
+
 ## Platforms
 
 Prebuilt servers are published for macOS, Linux, and Windows on x64 and arm64.

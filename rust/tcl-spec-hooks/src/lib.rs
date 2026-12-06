@@ -81,6 +81,7 @@ pub use program::{HookInstallation, HookOwner, HookProgram, PackPrograms};
 pub use sandbox::SANDBOX_COMMANDS;
 
 use tcl_engine_tclvm::TclVmEngine;
+pub use tcl_engine_tclvm::{ExecutableArtifactStore, with_executable_cache};
 
 /// A host running its packs on `tcl-vm` — the canonical engine everywhere
 /// (`docs/design/registry/spec-packs.md`: server, CLI, and studio alike).

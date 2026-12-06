@@ -300,7 +300,9 @@ impl ArrayTarget {
 /// implementation the specialised operation was compiled for. Keeping all
 /// three parts makes aliases and inlined cross-namespace bodies first-class
 /// without teaching a runtime which source names happen to compile specially.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub struct CommandBindingIdentity {
     /// Constructed namespace key in which the source binding resolved.
     ///
@@ -388,7 +390,9 @@ mod command_binding_tests {
 /// the source definition copied into the caller. A runtime may execute that
 /// caller only while the source binding still resolves to that exact command
 /// key and it still holds an equivalent user procedure.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub struct ProcedureBindingIdentity {
     /// Constructed namespace key in which the source invocation resolved.
     ///
@@ -549,6 +553,15 @@ pub struct ScriptCompileTarget<'a> {
     pub evaluation: CommandEvaluation,
 }
 
+/// Original host file behind a runtime `source` invocation.
+#[derive(Clone, Copy)]
+pub struct FileCompileInput<'a> {
+    /// Original path passed to the filesystem host.
+    pub path: &'a str,
+    /// Raw bytes before the runtime's selected source encoding was applied.
+    pub bytes: &'a [u8],
+}
+
 /// How the emulated release evaluates a command.
 ///
 /// `tclsh` compiles every body a command evaluates, every script `source`
@@ -557,7 +570,9 @@ pub struct ScriptCompileTarget<'a> {
 /// compiling them. A release whose compiler reads a literal word apart from
 /// its command (8.6's `TclIndexEncode`) reads such a command's words as the
 /// command does.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
+)]
 pub enum CommandEvaluation {
     /// Compiled.
     #[default]
@@ -571,7 +586,7 @@ pub enum CommandEvaluation {
 /// up when the command runs. Observable only in a release whose running
 /// bytecode keeps the commands it compiled
 /// (`TclVersion::revalidates_running_bytecode`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum ReleaseBinding {
     /// Looked up each time the command runs.
     Invoked,
@@ -834,6 +849,35 @@ pub trait CompileService {
         }
     }
 
+    /// Compile a sourced file. Consumers may use the host file identity to
+    /// select a persistent cache. The default retains ordinary compilation.
+    fn compile_file_for_profile(
+        &self,
+        target: ScriptCompileTarget<'_>,
+        file: FileCompileInput<'_>,
+        profile: &'static tcl_dialect::DialectProfile,
+        plain: bool,
+    ) -> Result<Self::Module, CompileError> {
+        let _ = file;
+        if plain {
+            self.compile_plain_script_for_profile(target, profile)
+        } else {
+            self.compile_script_for_profile(target, profile)
+        }
+    }
+
+    /// Recover a previously compiled, complete sourced script. Callers must
+    /// still verify the returned module against their active runtime.
+    fn restore_file_for_profile(
+        &self,
+        _target: ScriptCompileTarget<'_>,
+        _file: FileCompileInput<'_>,
+        _profile: &'static tcl_dialect::DialectProfile,
+        _plain: bool,
+    ) -> Option<Self::Module> {
+        None
+    }
+
     /// Compile `src` with every registry-driven inline/structured lowering
     /// hook suppressed: every command compiles to a plain dispatch, so
     /// execution traces — including `enterstep`/`leavestep` step traces —
@@ -956,6 +1000,28 @@ pub trait CompileService {
             "CompileService does not support procedure-body compilation".to_string(),
         ))
     }
+}
+
+/// The storage capability for executable compiler artifacts. Implementations
+/// authenticate local compiler output before returning it and treat every
+/// storage failure as a miss. The runtime still performs normal admission
+/// and resolves session-specific handles after decoding.
+pub trait ExecutableArtifactStore: Send + Sync {
+    /// Whether this compile runs within the owner's enabled cache scope.
+    fn enabled(&self) -> bool {
+        true
+    }
+
+    /// Fetch one executable artifact in this source and trust scope.
+    fn restore(&self, key: u128) -> Option<Vec<u8>>;
+
+    /// Submit encoding and storage, with the time spent compiling in milliseconds.
+    fn queue(
+        &self,
+        key: u128,
+        rebuild_ms: u64,
+        encode: Box<dyn FnOnce() -> Option<Vec<u8>> + Send>,
+    );
 }
 
 // -- Family-B role traits --

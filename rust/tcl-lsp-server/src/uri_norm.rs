@@ -298,6 +298,12 @@ pub fn rooted_file_uri(path: &std::path::Path) -> Option<Uri> {
     raw.parse().ok()
 }
 
+/// Resolve an LSP file URI to its native path.
+#[must_use]
+pub fn file_path(uri: &str) -> Option<std::path::PathBuf> {
+    uri.parse::<Uri>().ok()?.to_file_path().map(Cow::into_owned)
+}
+
 /// Percent-encode `path` into `out` with `ls_types`' own file-path rule: keep
 /// `unreserved` (alphanumeric plus `-._~`) and the `/` separator, escape every
 /// other byte — which is what makes `#`, `?`, `%`, `:` and non-ASCII safe.

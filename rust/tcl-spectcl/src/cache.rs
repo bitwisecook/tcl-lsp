@@ -41,7 +41,8 @@
 //!
 //! ## What is cached
 //!
-//! Two tiers, one key. The key is [`crate::loader::EvalSnapshotKey`] —
+//! Both the legacy segmentation cache and the shared native artifact cache
+//! use the inputs of [`crate::loader::EvalSnapshotKey`] —
 //! content hash × vocabulary version × loader-eval version × provenance tier
 //! × workspace trust — stamped with this build ([`stamp_build`]); there is
 //! no second cache identity anywhere in the crate.
@@ -54,6 +55,10 @@
 //!   parses on its way in, which is what makes the *next process* cheap. It is
 //!   the only part of loading that a new process can be spared, and
 //!   `docs/design/registry/spec-packs.md` measures it at 4.28 ms for a 2,000-line pack.
+//! - **Shared native artifacts**: evaluated registrations are replayed through
+//!   the live vocabulary. The native LSP supplies a read-only index and saves
+//!   pending snapshots on its idle writer. Packs with includes or dependent on
+//!   `available?` use ordinary evaluation.
 //!
 //! The in-memory tier is unbounded and never evicted, which is the right
 //! trade here rather than an oversight: a `Pack` is built out of `&'static`
@@ -85,19 +90,206 @@ use std::collections::HashMap;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
 use rustc_hash::FxHashMap;
 use xxhash_rust::xxh3::Xxh3;
 
 use tcl_dialect::model::WorkspaceTrust;
+pub use tcl_runtime_api::ExecutableArtifactStore;
 
 use crate::VOCABULARY_VERSION;
 use crate::discovery::Tier;
+#[cfg(not(target_family = "wasm"))]
+pub use crate::loader::EvaluatedSnapshot;
 use crate::loader::{
     EvalOptions, EvalSnapshotKey, FileBom, IncludeContext, LOADER_EVAL_VERSION, Pack, Stmt, Word,
     eval_snapshot_key,
 };
+#[cfg(not(target_family = "wasm"))]
+use tcl_cache::{ArtifactReader as IndexReader, DropGeneration, ExecutableCache};
+
+/// Version of the persisted evaluated-registration structure.
+#[cfg(not(target_family = "wasm"))]
+pub const EVALUATED_FORMAT_VERSION: u64 = 2;
+
+/// Namespace of the evaluated registration cache.
+#[cfg(not(target_family = "wasm"))]
+/// Cache namespace for evaluated `SpecTcl` source files.
+pub const EVALUATED_NAMESPACE: &str = "spectcl.evaluated";
+
+/// The reusable results of one pack load, to be written when idle.
+#[cfg(not(target_family = "wasm"))]
+#[derive(Default)]
+pub struct EvaluatedCacheReport {
+    /// Valid saved registrations replayed in this load.
+    pub restored: usize,
+    /// Databases whose validated records were used, for coalesced idle touch.
+    pub used: Vec<PathBuf>,
+    /// Fresh evaluations ready to encode and save.
+    pub pending: Vec<EvaluatedArtifact>,
+}
+
+/// One evaluation and the database generation it was built against.
+#[cfg(not(target_family = "wasm"))]
+pub struct EvaluatedArtifact {
+    /// Path of the `SpecTcl` source.
+    pub source: PathBuf,
+    /// Path of its cache database.
+    pub database: PathBuf,
+    /// Clear epoch before evaluation, when a database already existed.
+    pub epoch: Option<u64>,
+    /// Cache-wide clear generation captured before evaluation.
+    pub generation: DropGeneration,
+    /// Name declared by `speclib`.
+    pub pack_name: String,
+    /// `SpecTcl` vocabulary version declared by `speclib`.
+    pub vocabulary_version: String,
+    /// The replayable registrations and the scope for sealing them.
+    pub record: EvaluatedRecord,
+    /// Cost of computing the registrations on the cold path.
+    pub rebuild_ms: u64,
+}
+
+/// A pending registration snapshot bound to its source and trust scope.
+#[cfg(not(target_family = "wasm"))]
+pub struct EvaluatedRecord {
+    cache: ExecutableCache,
+    key: u128,
+    snapshot: EvaluatedSnapshot,
+    source_digest: u128,
+}
+
+#[cfg(not(target_family = "wasm"))]
+impl EvaluatedRecord {
+    /// The key of the authenticated artifact row.
+    #[must_use]
+    pub fn row_key(&self) -> u128 {
+        self.cache.row_key(self.key)
+    }
+
+    /// Authenticate registration data, which can include executable hook bodies.
+    #[must_use]
+    pub fn seal(&self) -> Option<Vec<u8>> {
+        self.cache
+            .seal_evaluation(self.key, self.source_digest, self.snapshot.encode()?)
+    }
+}
+
+/// Show authenticated registrations as saved, without replaying hooks.
+/// Callers must authenticate the artifact envelope before decoding.
+#[cfg(not(target_family = "wasm"))]
+#[must_use]
+pub fn inspect_evaluated(bytes: &[u8]) -> Option<EvaluatedSnapshot> {
+    postcard::from_bytes(bytes).ok()
+}
+
+#[cfg(not(target_family = "wasm"))]
+struct EvaluatedCache {
+    database_for: fn(&Path) -> Option<PathBuf>,
+    force: bool,
+    report: EvaluatedCacheReport,
+}
+
+/// The source and runtime scope a pack's executable cache is bound to.
+pub struct ExecutableSource<'a> {
+    /// Original package source or a synthetic embedded path.
+    pub path: &'a Path,
+    /// Declared pack name when available.
+    pub name: &'a str,
+    /// `SpecTcl` vocabulary version.
+    pub vocabulary: &'a str,
+    /// Sandbox capabilities or hook plan identity.
+    pub scope: &'a str,
+    /// Digest of the source or merge inputs actually evaluated by the loader.
+    pub source_digest: u128,
+    /// All original files for a merged pack. Empty for single-file scopes.
+    pub merged_inputs: &'a [(PathBuf, u128)],
+}
+
+/// Digest the paths and bytes that produced a merged hook plan, in merge order.
+#[must_use]
+pub fn merged_source_digest<'a>(inputs: impl IntoIterator<Item = (&'a Path, u128)>) -> u128 {
+    let mut stamp = xxhash_rust::xxh3::Xxh3::new();
+    stamp.update(b"SpecTcl merged source proof v1");
+    for (path, hash) in inputs {
+        let bytes = path.as_os_str().as_encoded_bytes();
+        stamp.update(&(bytes.len() as u64).to_le_bytes());
+        stamp.update(bytes);
+        stamp.update(&hash.to_le_bytes());
+    }
+    stamp.digest128()
+}
+
+/// Resolve the executable artifact scope of a `SpecTcl` source.
+pub type ExecutableSources =
+    Arc<dyn Fn(ExecutableSource<'_>) -> Option<Arc<dyn ExecutableArtifactStore>> + Send + Sync>;
+
+pub(crate) fn executable_source_digest(source: &str) -> Option<u128> {
+    #[cfg(not(target_family = "wasm"))]
+    if EXECUTABLE_SOURCES.with(|slot| slot.borrow().is_some()) {
+        return Some(xxhash_rust::xxh3::xxh3_128(source.as_bytes()));
+    }
+    let _ = source;
+    None
+}
+
+#[cfg(not(target_family = "wasm"))]
+thread_local! {
+    static EVALUATED: RefCell<Option<EvaluatedCache>> = const { RefCell::new(None) };
+    static EXECUTABLE_SOURCES: RefCell<Option<ExecutableSources>> = const { RefCell::new(None) };
+}
+
+/// Attach the application's executable cache to this pack-loading pass.
+#[cfg(not(target_family = "wasm"))]
+pub fn with_executable_sources<T>(sources: ExecutableSources, load: impl FnOnce() -> T) -> T {
+    struct Reset(Option<ExecutableSources>);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            EXECUTABLE_SOURCES.with(|slot| slot.replace(self.0.take()));
+        }
+    }
+    let _reset = Reset(EXECUTABLE_SOURCES.with(|slot| slot.replace(Some(sources))));
+    load()
+}
+
+/// Load packs with the persistent evaluated-registration cache attached.
+#[cfg(not(target_family = "wasm"))]
+pub fn with_evaluated_cache<T>(
+    database_for: fn(&Path) -> Option<PathBuf>,
+    force: bool,
+    load: impl FnOnce() -> T,
+) -> (T, EvaluatedCacheReport) {
+    struct Reset(Option<EvaluatedCache>);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            EVALUATED.with(|cache| cache.replace(self.0.take()));
+        }
+    }
+    let guard = Reset(EVALUATED.with(|cache| {
+        cache.replace(Some(EvaluatedCache {
+            database_for,
+            force,
+            report: EvaluatedCacheReport::default(),
+        }))
+    }));
+    let loaded = load();
+    let report = EVALUATED
+        .with(RefCell::take)
+        .map_or_else(EvaluatedCacheReport::default, |cache| cache.report);
+    drop(guard);
+    (loaded, report)
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn evaluated_key(root: u64, tier: Tier, trust: WorkspaceTrust) -> u128 {
+    let mut stamp = Xxh3::new();
+    stamp_build(&mut stamp);
+    stamp.update(&EVALUATED_FORMAT_VERSION.to_le_bytes());
+    stamp.update(&root.to_le_bytes());
+    stamp.update(&[tier as u8, tier.trust_under(trust) as u8]);
+    stamp.digest128()
+}
 
 /// Set to `1` to bypass the on-disk cache entirely (still correct, just
 /// slower). For bisecting a suspected cache bug without deleting a user's
@@ -313,6 +505,155 @@ pub fn evaluate_pack_cached(source: &str, tier: Tier, trust: WorkspaceTrust) -> 
         snapshot_put(key, &pack);
     }
     pack
+}
+
+pub(crate) fn evaluate_pack_file(
+    source: &str,
+    tier: Tier,
+    trust: WorkspaceTrust,
+    path: &Path,
+) -> Pack {
+    #[cfg(not(target_family = "wasm"))]
+    if !disabled() {
+        let options = options_for(tier, trust);
+        if let Some(pack) = evaluate_with_snapshot(source, &options, path) {
+            return pack;
+        }
+    }
+    if crate::loader::uses_include(source) {
+        return evaluate_including_file(source, tier, trust, path);
+    }
+    evaluate_pack_cached(source, tier, trust)
+}
+
+fn evaluate_including_file(source: &str, tier: Tier, trust: WorkspaceTrust, path: &Path) -> Pack {
+    let Some(directory) = path.parent().map(Path::to_path_buf) else {
+        return evaluate_pack_including(
+            source,
+            tier,
+            trust,
+            &Rc::new(IncludeContext::for_file(path)),
+        );
+    };
+    let inputs = Rc::new(RefCell::new(Vec::new()));
+    let recorded = Rc::clone(&inputs);
+    let include = Rc::new(IncludeContext::new(move |name| {
+        let path = directory.join(name);
+        let source = std::fs::read_to_string(&path).map_err(|error| error.to_string());
+        let digest = source
+            .as_ref()
+            .ok()
+            .map(|text| xxhash_rust::xxh3::xxh3_128(text.as_bytes()));
+        recorded.borrow_mut().push((path, digest));
+        source
+    }));
+    let mut pack = evaluate_pack_including(source, tier, trust, &include);
+    pack.file_includes = std::mem::take(&mut *inputs.borrow_mut());
+    pack
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn evaluate_with_snapshot(source: &str, options: &EvalOptions, path: &Path) -> Option<Pack> {
+    let (force, database_for) = EVALUATED.with(|cell| {
+        cell.borrow()
+            .as_ref()
+            .map(|cache| (cache.force, cache.database_for))
+    })?;
+    let key = eval_snapshot_key(source, options);
+    let database = database_for(path)?;
+    let generation = DropGeneration::capture_for(&database).ok()?;
+    let reader = IndexReader::open(&database).ok();
+    let epoch = reader.as_ref().and_then(|db| db.epoch().ok());
+    let artifact = evaluated_key(key.content_hash, key.tier, key.trust);
+    let envelope = ExecutableCache::new(database.clone(), EVALUATED_NAMESPACE.as_bytes());
+    let bytes = if force {
+        None
+    } else {
+        reader
+            .as_ref()
+            .and_then(|db| envelope.restore_from(db, artifact))
+    };
+    if let Some(bytes) = bytes.as_deref() {
+        if let Some(hit) = snapshot_get(&key).filter(|pack| pack.load_error.is_none()) {
+            note_evaluated_hit(database, false);
+            return Some(hit);
+        }
+        if let Some(snapshot) = inspect_evaluated(bytes) {
+            let pack = snapshot.load(key.content_hash, options);
+            note_evaluated_hit(database, true);
+            snapshot_put(key, &pack);
+            return Some(pack);
+        }
+    }
+    let executable = EXECUTABLE_SOURCES.with(|slot| {
+        let provider = slot.borrow().clone()?;
+        provider(ExecutableSource {
+            path,
+            name: path
+                .file_stem()
+                .and_then(std::ffi::OsStr::to_str)
+                .unwrap_or_default(),
+            vocabulary: VOCABULARY_VERSION,
+            scope: &format!("pack program/{key:?}/budget={:?}", options.config.budget),
+            source_digest: xxhash_rust::xxh3::xxh3_128(source.as_bytes()),
+            merged_inputs: &[],
+        })
+    });
+    tcl_spec_hooks::with_executable_cache(executable, || {
+        // Only the cold path needs to check whether the original source includes files.
+        if crate::loader::uses_include(source) {
+            return Some(evaluate_including_file(
+                source,
+                options.tier,
+                options.trust,
+                path,
+            ));
+        }
+        let entry = entry_key(&key);
+        let memo = read_entry(&entry_path(entry), entry).unwrap_or_default();
+        let started = std::time::Instant::now();
+        let ((pack, snapshot), _) =
+            with_memo(memo, || crate::loader::evaluate_for_cache(source, options));
+        if let Some(snapshot) = snapshot {
+            EVALUATED.with(|cache| {
+                if let Some(cache) = cache.borrow_mut().as_mut()
+                    && cache.report.pending.len() < 64
+                {
+                    cache.report.pending.push(EvaluatedArtifact {
+                        source: path.to_path_buf(),
+                        database,
+                        epoch,
+                        generation,
+                        pack_name: pack.name.clone(),
+                        vocabulary_version: pack.dsl_version.clone(),
+                        record: EvaluatedRecord {
+                            cache: envelope,
+                            key: artifact,
+                            snapshot,
+                            source_digest: tcl_cache::digest(source.as_bytes()),
+                        },
+                        rebuild_ms: u64::try_from(started.elapsed().as_millis())
+                            .unwrap_or(u64::MAX)
+                            .max(1),
+                    });
+                }
+            });
+        }
+        if !pack.target_dependent {
+            snapshot_put(key, &pack);
+        }
+        Some(pack)
+    })
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn note_evaluated_hit(database: PathBuf, replayed: bool) {
+    EVALUATED.with(|cache| {
+        if let Some(cache) = cache.borrow_mut().as_mut() {
+            cache.report.restored += usize::from(replayed);
+            cache.report.used.push(database);
+        }
+    });
 }
 
 /// [`evaluate_pack_cached`] for a pack carrying `include` rows: the on-disk
@@ -821,6 +1162,55 @@ speclib mylib 1 {
             "the cache never changes what a load produces"
         );
         assert_eq!(cache.entries().len(), 1, "a warm load rewrites nothing");
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    #[test]
+    fn evaluated_rows_replay_templated_packs_and_respect_trust() {
+        use tcl_cache::ArtifactCache as IndexCache;
+
+        let _guard = LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let cache_dir = CacheDir::new("evaluated");
+        let path = cache_dir.0.join("evaluated.redb");
+        let db = IndexCache::open(&path).unwrap();
+        let source = "speclib library 2.0 {\n foreach name {one two} {command library::$name {arity 1}}\n}\n";
+        let locate = |path: &Path| Some(path.to_path_buf());
+        let trusted =
+            || evaluate_pack_file(source, Tier::Workspace, WorkspaceTrust::Trusted, &path);
+        let (cold, report) = with_evaluated_cache(locate, false, trusted);
+        assert_eq!(cold.commands.len(), 2);
+        assert_eq!(report.pending.len(), 1);
+        let record = report.pending.into_iter().next().unwrap().record;
+        let row = record.row_key();
+        let unsealed = record.snapshot.encode().unwrap();
+        assert!(db.try_write_artifact(row, &unsealed, || true).unwrap());
+        forget_snapshots();
+        let (fallback, report) = with_evaluated_cache(locate, false, trusted);
+        assert_eq!(
+            report.restored, 0,
+            "an ordinary row checksum cannot authorize replay"
+        );
+        assert_eq!(report.pending.len(), 1);
+        assert_eq!(shape(&fallback), shape(&cold));
+
+        let bytes = record.seal().unwrap();
+        assert!(db.try_write_artifact(row, &bytes, || true).unwrap());
+        assert!(cache_dir.entries().is_empty());
+        forget_snapshots();
+        let (warm, report) = with_evaluated_cache(locate, false, trusted);
+        assert_eq!(report.restored, 1);
+        assert!(report.pending.is_empty());
+        assert_eq!(shape(&warm), shape(&cold));
+        assert_eq!(
+            crate::export::export_pack(&warm),
+            crate::export::export_pack(&cold)
+        );
+        let (_, report) = with_evaluated_cache(locate, false, || {
+            evaluate_pack_file(source, Tier::Workspace, WorkspaceTrust::Untrusted, &path)
+        });
+        assert_eq!(report.restored, 0);
     }
 
     #[test]

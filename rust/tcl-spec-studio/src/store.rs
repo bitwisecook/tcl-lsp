@@ -1502,6 +1502,7 @@ fn merged(name: &str, pack: &Pack, tier: Tier) -> MergedPack {
         tier,
         trust,
         files: vec![std::path::PathBuf::from(format!("{name}.tclspec"))],
+        executable_inputs: Vec::new(),
         display_name: pack.display_name.clone(),
         file_extensions: pack.file_extensions.clone(),
         ambient_packages: pack.ambient_packages.clone(),

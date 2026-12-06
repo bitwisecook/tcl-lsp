@@ -2050,6 +2050,23 @@ In a project with an "entry" file that runs the `package require`s and then
       src/app.tcl
   ```
 
+The native server can reuse its on-disk workspace index between sessions.
+Enable `tclLsp.workspaceScan.persistIndex` to opt in. Use **Clear Saved Indexes**
+or `tcl index --drop` to clear saved facts, and **Rebuild Workspace Index** to
+rescan the current workspace.
+Run `tcl index` to see the saved indexes, their sources and record counts. Use
+`tcl index --database PATH files` to inspect one database or `tcl index info` to
+see its producer build and platform. Prebuild library facts with
+`tcl index build <dirlist>`.
+Use `tcl index serve` to browse the saved databases in a local browser, or
+`tcl index tui` in a CLI build with the `tui` feature. The explorers show
+source checks, retention scores, and the compiler's disassembly of saved
+SpecTcl and TclVM bytecode. Follow relationships from the fields that
+reference them and share browser links to individual saved properties.
+[Workspace index settings and editor commands](docs/kcs/kcs-howto-reuse-the-workspace-index.md)
+[CLI screenshot](docs/screenshots/workspace-index-cli.png)
+[VS Code screenshot](docs/screenshots/workspace-index-vscode.png)
+
 ## Diagnostic and optimiser codes
 
 Every code has its own page — what it means, why the check exists, a

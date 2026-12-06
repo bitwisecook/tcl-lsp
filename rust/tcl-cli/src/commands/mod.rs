@@ -33,6 +33,9 @@ pub mod graphs;
 pub mod gui;
 pub mod help;
 pub mod highlight;
+mod http;
+#[cfg(not(target_family = "wasm"))]
+pub mod index;
 pub mod lookup;
 pub mod minimize;
 pub mod misc;

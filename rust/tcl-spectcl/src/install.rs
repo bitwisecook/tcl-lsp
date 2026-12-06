@@ -52,6 +52,14 @@ use tcl_registry::pack_origin::PackOrigin;
 use tcl_registry::security_floor::SecurityFloor;
 use tcl_registry::spec::CommandSpec;
 
+/// Make a pack set resolvable by key without assembling unused profiles.
+pub fn register_overlay(packs: Arc<PackSet>) {
+    crate::core_surfaces::ensure();
+    tcl_registry::register_overlay_builder(packs.key, move |profile| {
+        registry_with_packs(profile, &packs)
+    });
+}
+
 /// The registry for `profile` with `packs` installed.
 ///
 /// Cached on `(profile, packs.key)`, so the same pack set resolves to the same
