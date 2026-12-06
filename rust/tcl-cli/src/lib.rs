@@ -35,6 +35,7 @@
 
 mod cli;
 mod commands;
+mod live_entry;
 #[cfg(feature = "tui")]
 mod tui;
 

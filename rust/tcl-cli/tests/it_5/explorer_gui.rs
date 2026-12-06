@@ -115,6 +115,13 @@ fn assert_editor_and_trait_reference(first: &Value) {
 /// keeps its wording, and each record names the arm a member selects and the arm
 /// whose body runs. The shipped `explorer-core.js` runs in a `vm` context over a
 /// real contract payload, so this needs `node` and no browser.
+fn run_pipeline(source: &str, dialect: &str) -> tcl_explorer::ExplorerResult {
+    let registry = tcl_cli_support::registry_for_dialect(dialect);
+    let profile = tcl_registry::model::resolve_environment(dialect).unit_profile();
+    let inputs = tcl_explorer::ExplorerInputs::new(dialect, registry.facts(), profile);
+    tcl_explorer::run_pipeline(source, &inputs)
+}
+
 #[test]
 fn post_ssa_card_words_selected_facts_and_lists_selections() {
     crate::install_surfaces();
@@ -125,7 +132,7 @@ fn post_ssa_card_words_selected_facts_and_lists_selections() {
     let source = "proc pick {} {\n    set s abc\n    switch -glob -- $s {\n        a* {puts A}\n\
                   b* {puts B}\n        default {puts D}\n    }\n}\n\
                   proc fixed {} {\n    set c 1\n    if {$c} {puts yes} else {puts no}\n}\n";
-    let result = tcl_explorer::run_pipeline(source, "tcl8.6");
+    let result = run_pipeline(source, "tcl8.6");
     let payload = serde_json::to_string(&tcl_explorer::serialise_result(&result))
         .expect("explorer payload serialises");
     let out_dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
@@ -329,7 +336,7 @@ fn assert_codegen_pass_toggles(report: &Value) {
 /// the toggles were set, and the repaint assertion would pass on a page that
 /// never rendered.
 fn write_driver_payloads(source: &str) -> (PathBuf, PathBuf) {
-    let result = tcl_explorer::run_pipeline(source, "tcl8.6");
+    let result = run_pipeline(source, "tcl8.6");
     let payload = serde_json::to_string(&tcl_explorer::serialise_result(&result))
         .expect("explorer payload serialises");
     let optimised = serde_json::to_string(&tcl_explorer::serialise_result_with_optimisations(
@@ -587,7 +594,7 @@ fn retained_source_unavailable_payload_renders_without_empty_success_claims() {
         skip("`node` is not on PATH");
         return;
     }
-    let mut result = tcl_explorer::run_pipeline("when HTTP_REQUEST {}", "f5-irules");
+    let mut result = run_pipeline("when HTTP_REQUEST {}", "f5-irules");
     let current = tcl_explorer::serialise_result(&result);
     assert_eq!(current["eventOrder"].as_array().unwrap().len(), 1);
     assert!(current["stats"].is_object());
@@ -678,7 +685,7 @@ fn remaining_actual_cu_unavailable_payload_renders_all_retained_views() {
         skip("`node` is not on PATH");
         return;
     }
-    let mut result = tcl_explorer::run_pipeline("when HTTP_REQUEST {}", "f5-irules");
+    let mut result = run_pipeline("when HTTP_REQUEST {}", "f5-irules");
     let current = tcl_explorer::serialise_result(&result);
     let fields = [
         "asm",

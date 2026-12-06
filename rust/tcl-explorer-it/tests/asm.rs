@@ -16,10 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+#[path = "support/explorer.rs"]
+mod explorer;
 mod support;
 
+use explorer::run_pipeline;
+
 use serde_json::{Value, json};
-use tcl_explorer::{run_pipeline, serialise_result};
+use tcl_explorer::serialise_result;
 
 /// Collect every `kind == "instr"` row across all asm entries.
 fn instr_rows(asm: &Value) -> Vec<&Value> {

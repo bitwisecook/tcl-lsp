@@ -49,6 +49,18 @@ macro_rules! println {
     };
 }
 
+/// Bytecode and WASM emission, disassembly, and instruction data for explorer views.
+pub mod api {
+    pub use crate::codegen::format::{format_function_asm, instruction_operand_text};
+    pub use crate::codegen::wasm::{
+        ValType, WasmCodegenPlan, WasmCompileOptions, WasmFunction, WasmModule, WasmOp,
+        WasmSemanticDecline, compile_wasm,
+    };
+    pub use crate::codegen::{
+        FunctionAsm, Instruction, ModuleAsm, Op, Operand, codegen_module_with_command_mutations,
+    };
+}
+
 pub mod codegen;
 
 #[cfg(test)]

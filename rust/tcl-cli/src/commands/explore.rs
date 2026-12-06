@@ -30,6 +30,8 @@ use tcl_cli_support::{
     write_text_output,
 };
 
+use tcl_explorer::{ExplorerInputs, SemanticOptimisationConfig};
+
 use crate::cli::{ColourArgs, InputArgs};
 
 /// Handle `tcl explore`.
@@ -39,24 +41,20 @@ pub fn run_explore(
     json: bool,
     text: bool,
     tui: bool,
-    optimisations: tcl_explorer::SemanticOptimisationConfig,
+    optimisations: SemanticOptimisationConfig,
     colour: &ColourArgs,
 ) -> anyhow::Result<u8> {
     let documents = input.read_documents()?;
     let dialect = combined_effective_dialect(&documents, input.dialect_profile()?);
     let source = combine_sources(&documents);
 
-    // `tcl-explorer` deliberately resolves the process's active registry so
-    // its pipeline matches the LSP. Initialising the CLI registry publishes
-    // the discovered project pack set (and its hook plan) on that interface.
-    let _registry = tcl_cli_support::registry_for_dialect(dialect.name);
-
+    let registry = tcl_cli_support::registry_for_dialect(dialect.name);
+    let inputs = ExplorerInputs::new(dialect.name, registry.facts(), dialect);
     if tui {
-        return run_tui(&source, dialect, optimisations);
+        return run_tui(&source, &inputs, optimisations);
     }
 
-    let result = tcl_explorer::run_pipeline(&source, dialect.name);
-    let value = tcl_explorer::serialise_result_with_optimisations(&result, optimisations);
+    let value = explore_data(&source, &inputs, optimisations);
 
     let target = OutputTarget::from_arg(input.output.as_deref());
     let output = if json {
@@ -71,22 +69,35 @@ pub fn run_explore(
     Ok(0)
 }
 
+pub(crate) fn explore_data(
+    source: &str,
+    inputs: &ExplorerInputs<'_>,
+    optimisations: SemanticOptimisationConfig,
+) -> Value {
+    let result = tcl_explorer::run_pipeline(source, inputs);
+    tcl_explorer::serialise_result_with_recompiler(
+        &result,
+        optimisations,
+        Some(&crate::live_entry::LiveEntry),
+    )
+}
+
 /// Launch the interactive TUI (feature `tui`), or explain how to enable it.
 #[cfg(feature = "tui")]
 fn run_tui(
     source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
-    optimisations: tcl_explorer::SemanticOptimisationConfig,
+    inputs: &ExplorerInputs<'_>,
+    optimisations: SemanticOptimisationConfig,
 ) -> anyhow::Result<u8> {
-    crate::tui::run(source, dialect, optimisations)?;
+    crate::tui::run(source, inputs, optimisations)?;
     Ok(0)
 }
 
 #[cfg(not(feature = "tui"))]
 fn run_tui(
     _source: &str,
-    _dialect: &'static tcl_dialect::DialectProfile,
-    _optimisations: tcl_explorer::SemanticOptimisationConfig,
+    _inputs: &ExplorerInputs<'_>,
+    _optimisations: SemanticOptimisationConfig,
 ) -> anyhow::Result<u8> {
     anyhow::bail!("the TUI is not compiled in — rebuild with `--features tui`");
 }

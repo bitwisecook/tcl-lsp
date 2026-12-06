@@ -23,7 +23,7 @@
 //! The differential test harness shells out to this and compares
 //! the output key-by-key.
 //!
-//! It deliberately has no dependencies beyond `std`.
+//! It compiles against the installed catalogue without workspace packs.
 
 use std::io::Read;
 
@@ -75,7 +75,14 @@ fn main() {
         }
     });
 
-    let result = tcl_explorer::run_pipeline(&source, &dialect);
+    let environment = tcl_registry::model::resolve_environment(&dialect);
+    let registry = tcl_registry::model::static_context_for_profile(environment.analyser_profile());
+    let inputs = tcl_explorer::ExplorerInputs::new(
+        &dialect,
+        registry.commands().facts(),
+        environment.unit_profile(),
+    );
+    let result = tcl_explorer::run_pipeline(&source, &inputs);
     let value = tcl_explorer::serialise_result(&result);
 
     let out = if let Some(view) = view_tree {

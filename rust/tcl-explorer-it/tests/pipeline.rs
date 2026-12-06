@@ -16,9 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+#[path = "support/explorer.rs"]
+mod explorer;
 mod support;
 
-use tcl_explorer::run_pipeline;
+use explorer::run_pipeline;
 
 #[test]
 fn run_pipeline_top_level_only() {

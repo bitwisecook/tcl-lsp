@@ -121,6 +121,14 @@ async fn compiler_explorer_commands_check_the_open_source_revision() {
     assert_eq!(view["view"], "ir", "{view}");
     assert!(view["lines"].is_array(), "{view}");
 
+    let standalone_view = execute(
+        &mut session,
+        "tcl-lsp.compilerExplorerView",
+        serde_json::json!([source, "tcl8.6", "ir"]),
+    )
+    .await;
+    assert_eq!(standalone_view, view);
+
     session
         .notify(
             "textDocument/didChange",

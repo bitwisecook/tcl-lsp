@@ -28,12 +28,21 @@
 //! interpreter cannot compile.
 
 use tcl_binding::command_binding::ir::Module;
-use tcl_codegen::codegen::ModuleAsm;
+use tcl_codegen::api::ModuleAsm;
+
+/// The native CLI's interpreter-backed disassembly service.
+pub(crate) struct LiveEntry;
+
+impl tcl_explorer::BytecodeRecompile for LiveEntry {
+    fn recompile(&self, ir: &Module, module: &mut ModuleAsm) {
+        recompile_through_live_entry(ir, module);
+    }
+}
 
 /// Replace the procedure bodies of `module`, compiled statically from `ir`,
 /// with the bytecode a fresh interpreter for `ir`'s Tcl release compiles for
 /// them. Any other dialect leaves `module` unchanged.
-pub fn recompile_through_live_entry(ir: &Module, module: &mut ModuleAsm) {
+pub(crate) fn recompile_through_live_entry(ir: &Module, module: &mut ModuleAsm) {
     let Some(mut vm) = ir.dialect_profile.and_then(live_interpreter) else {
         return;
     };

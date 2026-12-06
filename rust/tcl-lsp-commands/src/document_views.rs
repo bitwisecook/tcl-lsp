@@ -18,6 +18,8 @@
 
 //! Read-only projections of supplied Tcl source and retained analysis.
 
+use std::sync::Arc;
+
 use serde_json::{Map, Value, json};
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
@@ -110,18 +112,27 @@ pub fn irule_diagram(
     tcl_diagram::diagram_data_for_dialect(source, registry, profile)
 }
 
-/// Serialise the compiler pipeline, using the exact analysis input when the
-/// source belongs to an open document.
+/// The source context selected by the language-server session.
+pub enum ExplorerContext {
+    /// Retained analysis inputs for an open document.
+    Document(Arc<ResolvedAnalysisInput>),
+    /// Session registry for a standalone source request.
+    Standalone(Arc<CommandRegistry>),
+}
+
+/// Serialise the compiler pipeline using the source context chosen by the host.
 #[must_use]
-pub fn compiler_explorer(
-    source: &str,
-    dialect: &str,
-    input: Option<&ResolvedAnalysisInput>,
-) -> Value {
-    let result = match input {
-        Some(input) => tcl_explorer::run_pipeline_with_analysis_input(source, dialect, input),
-        None => tcl_explorer::run_pipeline(source, dialect),
+pub fn compiler_explorer(source: &str, dialect: &str, context: &ExplorerContext) -> Value {
+    let inputs = match context {
+        ExplorerContext::Document(input) => {
+            tcl_explorer::ExplorerInputs::for_document(dialect, input)
+        }
+        ExplorerContext::Standalone(registry) => {
+            let profile = tcl_registry::model::resolve_environment(dialect).unit_profile();
+            tcl_explorer::ExplorerInputs::new(dialect, registry.facts(), profile)
+        }
     };
+    let result = tcl_explorer::run_pipeline(source, &inputs);
     tcl_explorer::serialise_result(&result)
 }
 
@@ -130,10 +141,10 @@ pub fn compiler_explorer(
 pub fn compiler_explorer_view(
     source: &str,
     dialect: &str,
-    input: Option<&ResolvedAnalysisInput>,
+    context: &ExplorerContext,
     view: &str,
 ) -> Value {
-    let data = compiler_explorer(source, dialect, input);
+    let data = compiler_explorer(source, dialect, context);
     let rendered = tcl_explorer::render::render_view_mapped(view, &data, false);
     json!({
         "view": view,

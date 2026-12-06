@@ -34,7 +34,8 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen(start)]
 pub fn start() {
     console_error_panic_hook::set_once();
-    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM).expect("the shipped list with Jim's surface installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
 }
 
 /// The explorer's `meta` block (dialect list, view-tab table, severity
@@ -80,7 +81,10 @@ pub fn compile_with_optimisations(source: &str, dialect: &str, optimisations: &s
             return serde_json::json!({ "error": message }).to_string();
         }
     };
-    let result = tcl_explorer::run_pipeline(source, dialect);
+    let registry = tcl_spectcl::bundled::active_registry_for_dialect(dialect);
+    let profile = tcl_catalogue::environment_for_dialect(dialect).unit_profile();
+    let inputs = tcl_explorer::ExplorerInputs::new(dialect, registry.facts(), profile);
+    let result = tcl_explorer::run_pipeline(source, &inputs);
     serde_json::to_string(&tcl_explorer::serialise_result_with_optimisations(
         &result, config,
     ))

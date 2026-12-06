@@ -18,9 +18,13 @@
 
 use serde_json::Value;
 use tcl_explorer::view_tree::ViewRange;
-use tcl_explorer::{ViewNode, build_view, run_pipeline, serialise_result};
+use tcl_explorer::{ViewNode, build_view, serialise_result};
 
+#[path = "support/explorer.rs"]
+mod explorer;
 mod support;
+
+use explorer::run_pipeline;
 
 fn data(src: &str) -> Value {
     serialise_result(&run_pipeline(src, "tcl8.6"))

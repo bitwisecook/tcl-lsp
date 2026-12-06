@@ -19,12 +19,16 @@
 use serde_json::{Value, json};
 use tcl_explorer::serialise::{serialise_ir, serialise_semantic};
 use tcl_explorer::{
-    SemanticOptimisationConfig, SemanticOptimisationPassId, run_pipeline, serialise_meta,
-    serialise_result, serialise_result_with_optimisations,
+    SemanticOptimisationConfig, SemanticOptimisationPassId, serialise_meta, serialise_result,
+    serialise_result_with_optimisations,
 };
 use tcl_lexer::LineIndex;
 
+#[path = "support/explorer.rs"]
+mod explorer;
 mod support;
+
+use explorer::run_pipeline;
 
 #[test]
 fn taint_warning_and_replay_sections_are_available_in_the_public_result() {

@@ -35,19 +35,17 @@
 pub mod asm;
 pub mod coverage;
 pub mod cst;
-mod environment;
 pub mod formatters;
-#[cfg(feature = "live-entry")]
-pub mod live_entry;
 pub mod render;
 pub mod serialise;
 pub mod view_tree;
 pub mod views;
 pub mod wasm_explorer;
 
+pub use asm::BytecodeRecompile;
 pub use serialise::{
     serialise_meta, serialise_result, serialise_result_with_optimisations,
-    serialise_semantic_optimisations,
+    serialise_result_with_recompiler, serialise_semantic_optimisations,
 };
 /// The semantic/AOT optimisation configuration the `wasm` views are built
 /// with, re-exported so a front end names passes through the explorer
@@ -57,9 +55,11 @@ pub use tcl_model::semantic_optimisation::{
 };
 pub use view_tree::{ViewNode, build_view};
 
+use tcl_dialect::DialectProfile;
+use tcl_lexer::LexerConfig;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_registry::facts::FactView;
 use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
-// Bundled SpecTcl loadables share the registry used by source diagnostics.
-use tcl_spectcl::bundled::active_registry_for_dialect as registry_for_dialect;
 
 /// Per-function compilation artefacts surfaced by the explorer.
 ///
@@ -206,54 +206,51 @@ impl ExplorerResult {
     }
 }
 
-/// Run the full explorer pipeline on `source` for `dialect`.
-///
-/// Builds the [`CompilationUnit`], including interprocedural analysis, as
-/// `run_pipeline` does. No per-pass graceful degradation is needed because
-/// the Rust passes are infallible — they are run as part of building the unit.
+/// The registry, grammar, and source context chosen by an explorer host.
+pub struct ExplorerInputs<'a> {
+    dialect: &'a str,
+    facts: FactView<'a>,
+    profile: &'static DialectProfile,
+    lexer_config: LexerConfig,
+    source_input: Option<&'a ResolvedAnalysisInput>,
+}
+
+impl<'a> ExplorerInputs<'a> {
+    /// Build standalone inputs from the host's registry and chosen profile.
+    #[must_use]
+    pub fn new(dialect: &'a str, facts: FactView<'a>, profile: &'static DialectProfile) -> Self {
+        Self {
+            dialect,
+            facts,
+            profile,
+            lexer_config: LexerConfig::for_file_grammar(profile.grammar),
+            source_input: None,
+        }
+    }
+
+    /// Use the exact source analysis inputs selected for an open document.
+    #[must_use]
+    pub fn for_document(dialect: &'a str, input: &'a ResolvedAnalysisInput) -> Self {
+        Self {
+            dialect,
+            facts: input.borrowed_context_registry().commands().facts(),
+            profile: input.unit_profile(),
+            lexer_config: input.lexer_config(),
+            source_input: Some(input),
+        }
+    }
+}
+
+/// Run the full explorer pipeline over the inputs supplied by its host.
 #[must_use]
-pub fn run_pipeline(source: &str, dialect: &str) -> ExplorerResult {
-    let registry_held = registry_for_dialect(dialect);
-    let profile = environment::profile_for_dialect(dialect);
-    run_pipeline_with_inputs(
-        source,
+pub fn run_pipeline(source: &str, inputs: &ExplorerInputs<'_>) -> ExplorerResult {
+    let ExplorerInputs {
         dialect,
-        &registry_held,
+        facts,
         profile,
-        tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
-        None,
-    )
-}
-
-/// Run the explorer using the exact immutable source-analysis inputs selected
-/// for an open editor document. The caller supplies the retained document
-/// input, so this path does not resolve a registry again from its display
-/// dialect label.
-#[must_use]
-pub fn run_pipeline_with_analysis_input(
-    source: &str,
-    dialect: &str,
-    input: &tcl_model::input::ResolvedAnalysisInput,
-) -> ExplorerResult {
-    let context = input.context_registry();
-    run_pipeline_with_inputs(
-        source,
-        dialect,
-        context.commands(),
-        input.unit_profile(),
-        input.lexer_config(),
-        Some(input),
-    )
-}
-
-fn run_pipeline_with_inputs(
-    source: &str,
-    dialect: &str,
-    registry: &tcl_registry::CommandRegistry,
-    profile: &'static tcl_dialect::DialectProfile,
-    lexer_config: tcl_lexer::LexerConfig,
-    source_input: Option<&tcl_model::input::ResolvedAnalysisInput>,
-) -> ExplorerResult {
+        lexer_config,
+        source_input,
+    } = *inputs;
     // Build for the requested dialect so every dialect-sensitive layer is
     // honoured: Tcl 8.4 / iRules disable `{*}` expansion, iRules enable the
     // `}{` brace-separator, and the iRules word operators (`contains`, …) are
@@ -269,7 +266,7 @@ fn run_pipeline_with_inputs(
     // surface is out of reach here.
     let declared = tcl_binding::stubs::document_declared_surface(source, None, profile.name);
     let options = tcl_unit::compilation_unit::UnitBuildOptions {
-        registry: registry.facts(),
+        registry: facts,
         defer_top_level: false,
         config: lexer_config,
         dialect: Some(profile),
@@ -280,13 +277,13 @@ fn run_pipeline_with_inputs(
         Some(input) => CompilationUnit::build_with_analysis_input(source, options, None, input),
         None => CompilationUnit::build_with_options(source, options),
     }
-    .with_interprocedural(registry.facts(), Some(profile))
-    .with_retained_memory_ssa(registry.facts())
+    .with_interprocedural(facts, Some(profile))
+    .with_retained_memory_ssa(facts)
     // The ordinary compiler path builds world SSA only when interactive
     // GVN can consume it. Explorer is an explicit inspection surface, so
     // it asks for the complete source-faithful sidecar and displays typed
     // declines rather than silently presenting an empty graph.
-    .with_retained_deep_semantic_analysis(registry.facts());
+    .with_retained_deep_semantic_analysis(facts);
 
     ExplorerResult {
         source: source.to_owned(),

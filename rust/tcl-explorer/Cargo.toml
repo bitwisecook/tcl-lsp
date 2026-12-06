@@ -39,22 +39,14 @@ tcl-lexer = { path = "../tcl-lexer" }
 tcl-syntax = { path = "../tcl-syntax" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-registry = { path = "../tcl-registry" }
-tcl-native-model = { path = "../tcl-native-model" }
-tcl-spectcl = { path = "../tcl-spectcl" }
 tcl-analysis = { path = "../tcl-analysis" }
 tcl-native-plan = { path = "../tcl-native-plan" }
 tcl-unit = { path = "../tcl-unit" }
 tcl-optimiser = { path = "../tcl-optimiser" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-codegen = { path = "../tcl-codegen" }
-tcl-compile = { path = "../tcl-compile" }
-# `live-entry`: disassemble through a live interpreter (native front-ends only).
-tcl-vm = { path = "../tcl-vm", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-
-[features]
-live-entry = ["dep:tcl-vm"]
 
 [lints]
 workspace = true

@@ -1,10 +1,40 @@
 # 294: tcl-explorer's dependencies
 
-Status: designed 26 November 2026. Plan item 294. Builds on the
+Status: completed 6 December 2026. Plan item 294. Builds on the
 [workspace overview](overview.md) (rule 8: callers choose the registry) and
 on [288](288-spectcl-edge.md). Its registry change needs item 264
 (`tcl-catalogue`); its compiler edges follow item 90's extractions.
 [295](295-hub-crates.md) records its effect on `tcl-cli`.
+
+## As implemented
+
+`tcl-explorer::run_pipeline` takes `ExplorerInputs` from its host. The
+standalone form borrows the host's `FactView` and uses the selected profile's
+lexer configuration. The document form retains the exact `ResolvedAnalysisInput`,
+including its independent lexer and unit profile. The iRules event-order view
+reads the retained source and registry snapshot from the built unit.
+
+The CLI uses its discovered project packs. A bound LSP request uses its
+document's retained input and a standalone request uses the session's current
+pack registry. The browser host selects its installed surfaces and shipped
+loadables through its existing static SpecTcl reader. Vendor images are a
+separate registry change. Moving the lookup into the browser entry point keeps
+Jim and the shipped vendor packs available without linking the reader into the
+explorer library.
+
+The live disassembler and compile service are owned by `tcl-cli`. It supplies
+the `BytecodeRecompile` adapter for the original and optimised explorer
+disassembly, and `tcl dis` uses that same interpreter adapter. The editor and
+browser serialisers use the static bytecode emitter. The explorer uses the
+bytecode and WASM surface under `tcl_codegen::api`.
+The iRules flow view uses the checks owned by `tcl-irules`.
+
+The normal explorer tree has 81 packages, 30 of them workspace crates.
+It had 91 packages and 35 workspace crates before this extraction. The browser
+host tree goes from 336 to 335 packages (274 to 273 workspace crates). The
+catalogue and its shipped surfaces belong to the browser host, which accounts
+for the difference from the earlier provisional estimate. The raw wasm-bindgen module from the Makefile’s release build changes from
+30,030,201 to 30,028,540 bytes.
 
 ## Problem
 

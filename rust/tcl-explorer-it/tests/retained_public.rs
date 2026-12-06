@@ -21,10 +21,14 @@ use tcl_explorer::serialise::{
     serialise_cfg_post_ssa, serialise_gvn, serialise_irules_flow, serialise_shimmer,
     serialise_taint,
 };
-use tcl_explorer::{run_pipeline, serialise_result};
+use tcl_explorer::serialise_result;
 use tcl_lexer::LineIndex;
 
+#[path = "support/explorer.rs"]
+mod explorer;
 mod support;
+
+use explorer::run_pipeline;
 
 #[test]
 fn remaining_actual_cu_views_retain_profiles_and_ignore_display_labels() {
@@ -84,7 +88,7 @@ fn remaining_source_range_consumers_refuse_foreign_source_arguments() {
     let source = "puts foreign";
     let li = LineIndex::new(source);
     for (field, value) in [
-        ("asm", serialise_asm(&result, &li, source)),
+        ("asm", serialise_asm(&result, &li, source, None)),
         ("shimmer", serialise_shimmer(&result, &li, source)),
         ("gvn", serialise_gvn(&result, &li, source)),
         ("taintWarnings", serialise_taint(&result, &li, source)),

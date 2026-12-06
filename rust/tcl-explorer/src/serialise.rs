@@ -76,8 +76,7 @@ pub use front_end::{
 pub use interprocedural::{serialise_interproc, serialise_unit_scope};
 use irules::irules_flow_warnings;
 pub use irules::{
-    serialise_connection_scope, serialise_event_order, serialise_event_order_for_result,
-    serialise_irules_flow,
+    serialise_connection_scope, serialise_event_order_for_result, serialise_irules_flow,
 };
 pub use optimiser::{serialise_gvn, serialise_optimisations, serialise_optimiser_passes};
 pub use value_lattices::{
@@ -374,16 +373,26 @@ pub fn serialise_result(result: &ExplorerResult) -> Value {
 /// `semanticOptimisations` view, so a front-end can render a toggle per pass
 /// and read back which ones the shown module was built with. Every other
 /// view is target-neutral and unaffected.
-// Assembles the whole explorer JSON contract field-by-field in one place;
-// each stage adds one top-level key, so the length is inherent to the schema.
 #[must_use]
-#[allow(clippy::too_many_lines)]
 pub fn serialise_result_with_optimisations(
     result: &ExplorerResult,
     optimisations: SemanticOptimisationConfig,
 ) -> Value {
-    let options = tcl_codegen::codegen::wasm::WasmCompileOptions::hosted()
-        .with_semantic_optimisations(optimisations);
+    serialise_result_with_recompiler(result, optimisations, None)
+}
+
+/// Serialise the explorer with an optional host bytecode recompilation service.
+/// The same service is used for the original and optimised disassembly views.
+// Each stage adds one top-level key to the explorer JSON contract.
+#[must_use]
+#[allow(clippy::too_many_lines)]
+pub fn serialise_result_with_recompiler(
+    result: &ExplorerResult,
+    optimisations: SemanticOptimisationConfig,
+    recompiler: Option<&dyn crate::BytecodeRecompile>,
+) -> Value {
+    let options =
+        tcl_codegen::api::WasmCompileOptions::hosted().with_semantic_optimisations(optimisations);
     let li = LineIndex::new(&result.source);
     let mut out = Map::new();
     out.insert("meta".to_owned(), serialise_meta());
@@ -496,7 +505,7 @@ pub fn serialise_result_with_optimisations(
     );
     out.insert(
         "asm".to_owned(),
-        crate::asm::serialise_asm(result, &li, &result.source),
+        crate::asm::serialise_asm(result, &li, &result.source, recompiler),
     );
 
     // Double-pipeline keys: re-run on the optimiser's rewritten source.
@@ -527,7 +536,7 @@ pub fn serialise_result_with_optimisations(
     out.insert(
         "asmOptimised".to_owned(),
         opt.as_ref().map_or(Value::Null, |(r, s)| {
-            crate::asm::serialise_asm(r, &LineIndex::new(s), s)
+            crate::asm::serialise_asm(r, &LineIndex::new(s), s, recompiler)
         }),
     );
 

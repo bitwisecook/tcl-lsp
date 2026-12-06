@@ -16,9 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_explorer::{FunctionSnapshotKind, run_pipeline};
+use tcl_explorer::FunctionSnapshotKind;
 
+#[path = "support/explorer.rs"]
+mod explorer;
 mod support;
+
+use explorer::run_pipeline;
 
 #[test]
 fn snapshots_retain_duplicate_procedures_and_named_top_separately() {
