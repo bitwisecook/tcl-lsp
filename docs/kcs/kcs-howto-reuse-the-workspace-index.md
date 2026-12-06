@@ -33,9 +33,10 @@ user or project settings and set it under the Tcl language server.
 ```
 
 The server checks the current files on each start. It reuses facts from
-unchanged files and analyses changed or newly added files. It keeps separate
-index files for different installed library contents, and Tcl's package
-resolver still selects a version for each requirement.
+unchanged files and analyses changed or newly added files. Projects using
+the same library installation share its saved facts. Tcl's package resolver
+still selects a version for each requirement. The server saves available
+facts in the background when editor activity allows.
 After an editor or server crash, the server validates the last committed
 index against disk and reanalyses any files whose saved facts are missing or
 out of date. Unsaved editor text stays in the live session.
@@ -44,13 +45,14 @@ out of date. Unsaved editor text stays in the live session.
 
 **Clear Saved Indexes** clears the native server's saved workspace and library
 indexes in the configured user cache, including indexes shared by other
-projects. The current session can keep using its in-memory index. A later scan
-or library load can save fresh facts if persistence is enabled.
+projects. The current session can keep using its in-memory index. Later edits,
+scans, and library loads can save fresh facts if persistence is enabled.
 
 **Rebuild Workspace Index** rescans the current workspace from source, refreshes
 package discovery, removes entries for deleted files, and preserves unsaved
-buffers. It saves the rebuilt workspace index if persistence is enabled.
-The previous saved index remains available until the replacement commits.
+buffers. If persistence is enabled, the server saves the rebuilt index in
+batches during idle time. If the session ends before saving finishes, the
+next startup analyses files whose saved facts are missing.
 
 | Editor | Where to run the commands |
 | --- | --- |

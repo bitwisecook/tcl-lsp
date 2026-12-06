@@ -16,18 +16,21 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, btree_map::Entry as MapEntry};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use tcl_lsp_core::workspace_index::{
     DiskIndexSeed,
-    persistence::{self, Entry, IndexCache, Probe},
+    persistence::{self, IndexCache, IndexReader, Probe},
 };
 
 use crate::vfs::{DirEntry, Metadata, SourceStore};
+
+mod writer;
+pub(super) use writer::Fact;
+pub use writer::IndexActivity;
 
 #[derive(Debug)]
 pub(super) struct RecordingStore<'a> {
@@ -86,17 +89,80 @@ impl SourceStore for RecordingStore<'_> {
     }
 }
 
+type ProbeValue = Arc<std::sync::OnceLock<Result<Arc<[u8]>, io::ErrorKind>>>;
+
+/// Share sidecar reads and misses among the files of one disk scan.
+#[derive(Debug)]
+pub(super) struct ScanProbes(Arc<dyn SourceStore>, Mutex<BTreeMap<PathBuf, ProbeValue>>);
+
+impl ScanProbes {
+    pub(super) fn new(store: Arc<dyn SourceStore>) -> Self {
+        Self(store, Mutex::default())
+    }
+}
+
+impl SourceStore for ScanProbes {
+    fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
+        if !path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.ends_with(".tcl.stubs"))
+        {
+            return self.0.read(path);
+        }
+        let slot = Arc::clone(
+            self.1
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .entry(path.to_path_buf())
+                .or_default(),
+        );
+        slot.get_or_init(|| {
+            self.0
+                .read(path)
+                .map(Arc::from)
+                .map_err(|error| error.kind())
+        })
+        .as_ref()
+        .map(|bytes| bytes.to_vec())
+        .map_err(|kind| io::Error::from(*kind))
+    }
+
+    fn read_to_string(&self, path: &Path) -> io::Result<String> {
+        String::from_utf8(self.read(path)?)
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
+    }
+
+    fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
+        self.0.read_dir(path)
+    }
+
+    fn metadata(&self, path: &Path) -> io::Result<Metadata> {
+        self.0.metadata(path)
+    }
+
+    fn write(&self, path: &Path, contents: &[u8]) -> io::Result<()> {
+        self.0.write(path, contents)
+    }
+
+    fn create_dir_all(&self, path: &Path) -> io::Result<()> {
+        self.0.create_dir_all(path)
+    }
+
+    fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
+        self.0.canonicalize(path)
+    }
+}
+
 pub(super) struct ScanCache {
-    pub(super) db: Arc<IndexCache>,
+    reader: Option<IndexReader>,
+    target: Arc<writer::Target>,
     pub(super) context: u128,
-    pub(super) context_description: String,
-    pub(super) analysis: crate::ScanAnalysisInputs,
-    pub(super) report: Mutex<serde_json::Value>,
+    context_description: String,
+    analysis: crate::ScanAnalysisInputs,
+    pub(super) report: Arc<Mutex<serde_json::Value>>,
     pub(super) startup: Mutex<Option<ScanWrite>>,
-    pub(super) enabled: std::sync::atomic::AtomicBool,
-    pub(super) restore_enabled: std::sync::atomic::AtomicBool,
-    pub(super) rebuild: bool,
-    permission: Arc<std::sync::atomic::AtomicBool>,
+    rebuild: bool,
     roots: Vec<String>,
 }
 
@@ -104,47 +170,40 @@ pub(super) fn fingerprint(value: &impl serde::Serialize) -> u128 {
     persistence::digest(&serde_json::to_vec(value).expect("serialisable index inputs"))
 }
 
-pub(super) async fn open_workspace(
+async fn open_workspace(
     roots: Vec<String>,
     inputs: serde_json::Value,
     analysis: crate::ScanAnalysisInputs,
     permission: Arc<std::sync::atomic::AtomicBool>,
     rebuild: bool,
-) -> Result<Option<Arc<ScanCache>>, String> {
+) -> Option<Arc<ScanCache>> {
     crate::rt::spawn_blocking(move || {
         if !permission.load(std::sync::atomic::Ordering::Acquire) {
-            return Ok(None);
+            return None;
         }
-        let Some(path) = IndexCache::workspace_path(roots.iter().map(String::as_str)) else {
-            return Ok(None);
-        };
-        let (db, recovery) = IndexCache::open_recovering(&path)
-            .map_err(|err| format!("{}: {err}", path.display()))?;
-        if let Some(reason) = recovery {
-            eprintln!("index: workspace recovery ({reason})");
-        }
-        let context = fingerprint(&inputs);
-        Ok(Some(Arc::new(ScanCache {
-            db: Arc::new(db),
-            context,
+        let path = IndexCache::workspace_path(roots.iter().map(String::as_str))?;
+        let reader = IndexReader::open(&path).ok();
+        let epoch = reader.as_ref().and_then(|db| db.epoch().ok());
+        Some(Arc::new(ScanCache {
+            target: Arc::new(writer::Target::new(path, permission, epoch)),
+            reader: if rebuild { None } else { reader },
+            context: fingerprint(&(&inputs["packKey"], &inputs["packFingerprint"])),
             context_description: inputs.to_string(),
             analysis,
-            report: Mutex::default(),
+            report: Arc::default(),
             startup: Mutex::new(Some(ScanWrite::default())),
-            enabled: std::sync::atomic::AtomicBool::new(true),
-            restore_enabled: std::sync::atomic::AtomicBool::new(!rebuild),
             rebuild,
-            permission,
             roots,
-        })))
+        }))
     })
     .await
-    .map_err(|err| err.to_string())?
+    .ok()
+    .flatten()
 }
 
 #[derive(Default)]
 pub(super) struct ScanWrite {
-    pub(super) entries: BTreeMap<String, Entry>,
+    pub(super) entries: BTreeMap<String, Fact>,
     pub(super) restored: usize,
     pub(super) analysed: usize,
     pub(super) misses: BTreeMap<persistence::Miss, usize>,
@@ -153,11 +212,41 @@ pub(super) struct ScanWrite {
     pub(super) views_analysed: usize,
 }
 
+pub(super) struct ScanReport {
+    pub(super) stats: ScanWrite,
+    pub(super) destination: Arc<Mutex<serde_json::Value>>,
+    pub(super) saved: usize,
+}
+
+impl ScanReport {
+    fn finish(self) -> String {
+        let write = self.stats;
+        let saved = self.saved;
+        *self
+            .destination
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = serde_json::json!({
+            "restored": write.restored, "analysed": write.analysed,
+            "viewsRestored": write.views_restored, "viewsAnalysed": write.views_analysed,
+            "saved": saved,
+            "misses": write.misses.iter().map(|(reason, count)| (format!("{reason:?}"), count))
+                .collect::<BTreeMap<_, _>>(),
+        });
+        format!(
+            "index: workspace restored={}, analysed={} (views restored={}, analysed={}, saved={saved}, misses={:?})",
+            write.restored,
+            write.analysed,
+            write.views_restored,
+            write.views_analysed,
+            write.misses,
+        )
+    }
+}
+
 #[derive(Default)]
 pub(super) struct WorkspaceCacheRefresh {
-    pending: Arc<Mutex<BTreeSet<PathBuf>>>,
-    task: tokio::sync::Mutex<Option<crate::rt::JoinHandle<()>>>,
-    gate: Arc<tokio::sync::Mutex<()>>,
+    writer: writer::Writer,
+    pending: Mutex<BTreeSet<PathBuf>>,
 }
 
 impl WorkspaceCacheRefresh {
@@ -172,93 +261,68 @@ impl WorkspaceCacheRefresh {
             );
     }
 
-    async fn cancel(&self) {
-        if let Some(task) = self.task.lock().await.take() {
-            task.abort();
+    fn flush_paths(&self) -> BTreeSet<PathBuf> {
+        std::mem::take(
+            &mut *self
+                .pending
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        )
+    }
+}
+
+pub(super) struct DiskRefresh {
+    cache: Arc<ScanCache>,
+    path: PathBuf,
+    store: Arc<dyn SourceStore>,
+    overrides: Arc<std::collections::HashMap<String, String>>,
+}
+
+impl DiskRefresh {
+    fn read(&self) -> Option<writer::Pending> {
+        let inputs = crate::WorkspaceScanInputs {
+            files: Vec::new(),
+            open: std::collections::HashSet::new(),
+            analysis: self.cache.analysis.clone(),
+            cache: Some(Arc::clone(&self.cache)),
+        };
+        match crate::Backend::scan_workspace_file(
+            &self.path,
+            &inputs,
+            &self.overrides,
+            self.store.as_ref(),
+        ) {
+            Some(file) => file.fact.map(writer::Pending::Ready),
+            None => Some(writer::Pending::Remove),
         }
     }
 }
 
-struct CacheFlush {
-    cache: Arc<ScanCache>,
+pub(super) struct ViewRefresh {
+    path: PathBuf,
     store: Arc<dyn SourceStore>,
-    overrides: Arc<std::collections::HashMap<String, String>>,
-    pending: Arc<Mutex<BTreeSet<PathBuf>>>,
-    gate: Arc<tokio::sync::Mutex<()>>,
+    text: Arc<str>,
+    seed: Arc<DiskIndexSeed>,
+    context: u128,
 }
 
-impl CacheFlush {
-    async fn run(&self) -> Result<(), String> {
-        let guard = Arc::clone(&self.gate).lock_owned().await;
-        let cache = Arc::clone(&self.cache);
-        let store = Arc::clone(&self.store);
-        let overrides = Arc::clone(&self.overrides);
-        let pending = Arc::clone(&self.pending);
-        crate::rt::spawn_blocking(move || {
-            // A cancelled timer may have started work already. Keep the
-            // write lane until its blocking task has finished.
-            let _guard = guard;
-            if !cache.is_enabled() {
-                return Ok(());
-            }
-            let paths = std::mem::take(
-                &mut *pending
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner),
-            );
-            let inputs = crate::WorkspaceScanInputs {
-                files: Vec::new(),
-                open: std::collections::HashSet::new(),
-                analysis: cache.analysis.clone(),
-                cache: Some(Arc::clone(&cache)),
-            };
-            let mut removed = BTreeSet::new();
-            let mut entries = BTreeMap::new();
-            for path in &paths {
-                let Some(uri) = crate::canonical_file_uri(path) else {
-                    continue;
-                };
-                if !cache
-                    .roots
-                    .iter()
-                    .any(|root| crate::uri_under_folder(uri.as_str(), root))
-                {
-                    continue;
-                }
-                if let Some(file) =
-                    crate::Backend::scan_workspace_file(path, &inputs, &overrides, store.as_ref())
-                {
-                    if let Some(entry) = file.encoded {
-                        entries.insert(uri.as_str().to_owned(), entry);
-                    }
-                } else {
-                    removed.insert(uri.as_str().to_owned());
-                }
-            }
-            if entries.is_empty() && removed.is_empty() {
-                return Ok(());
-            }
-            match cache
-                .db
-                .write_delta(entries, &removed, || cache.is_enabled())
-            {
-                Ok(true) => Ok(()),
-                Ok(false) => {
-                    cache.stop();
-                    Ok(())
-                }
-                Err(error) => {
-                    pending
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner)
-                        .extend(paths);
-                    Err(error.to_string())
-                }
-            }
+impl ViewRefresh {
+    fn read(&self) -> Option<Fact> {
+        let source_hash = matching_disk_hash(self.store.as_ref(), &self.path, &self.text)?;
+        Some(Fact {
+            seed: Arc::clone(&self.seed),
+            text: Arc::clone(&self.text),
+            source_hash,
+            context: self.context,
+            probes: Vec::new(),
         })
-        .await
-        .map_err(|error| error.to_string())?
     }
+}
+
+fn matching_disk_hash(store: &dyn SourceStore, path: &Path, text: &str) -> Option<u128> {
+    let bytes = store.read(path).ok()?;
+    let (decoded, _) = tcl_lsp_core::source_decode::decode_source(&bytes);
+    (tcl_lexer::normalise_lone_cr(&decoded) == text).then(|| persistence::digest(&bytes))
 }
 
 /// Identify the package directory that owns this implementation file. A
@@ -284,35 +348,6 @@ fn library_root(store: &dyn SourceStore, file: &Path) -> Option<PathBuf> {
         .then(|| parent.to_path_buf())
 }
 
-fn manifest(store: &dyn SourceStore, root: &Path) -> Option<u128> {
-    let mut records = BTreeMap::new();
-    let mut todo = vec![root.to_path_buf()];
-    let mut directories = 0;
-    while let Some(dir) = todo.pop() {
-        // A library path can be misconfigured to point at a whole drive.
-        // Abstain instead of treating a truncated walk as a content identity.
-        directories += 1;
-        if directories > 4096 || records.len() > 32_768 {
-            return None;
-        }
-        for child in store.read_dir(&dir).ok()? {
-            if child.is_dir {
-                todo.push(child.path);
-            } else if crate::is_tcl_source(&child.path)
-                || child
-                    .path
-                    .file_name()
-                    .is_some_and(|name| name.eq_ignore_ascii_case("tclindex"))
-            {
-                let relative = child.path.strip_prefix(root).ok()?.to_str()?;
-                let bytes = store.read(&child.path).ok()?;
-                records.insert(relative.to_owned(), persistence::digest(&bytes).to_string());
-            }
-        }
-    }
-    Some(fingerprint(&records))
-}
-
 struct LibraryInputs {
     pub(super) folders: Vec<crate::Uri>,
     pub(super) open: std::collections::HashSet<crate::Uri>,
@@ -321,47 +356,38 @@ struct LibraryInputs {
     permission: Option<Arc<std::sync::atomic::AtomicBool>>,
 }
 
-struct LibraryWrite {
-    pub(super) db: Arc<IndexCache>,
-    pub(super) entries: BTreeMap<String, Entry>,
-    predecessor: Option<IndexCache>,
-}
-
 struct LibraryBatch {
     files: Vec<crate::LibraryIndexFile>,
-    unchanged: std::collections::HashSet<crate::Uri>,
-    pub(super) fallback: Vec<PathBuf>,
-    pub(super) errors: Vec<String>,
-    pub(super) writes: Vec<LibraryWrite>,
-    pub(super) restored: usize,
+    unchanged: crate::LibraryChecks,
+    fallback: Vec<PathBuf>,
+    databases: BTreeMap<PathBuf, LibraryCache>,
+    restored: usize,
 }
 
-fn open_library(store: &dyn SourceStore, root: &Path, batch: &mut LibraryBatch) -> Option<usize> {
-    let db_path = IndexCache::library_path(manifest(store, root)?)?;
-    let (db, recovery) = match IndexCache::open_recovering(&db_path) {
-        Ok(opened) => opened,
-        Err(err) => {
-            batch.errors.push(format!("{}: {err}", db_path.display()));
-            return None;
-        }
-    };
-    if let Some(reason) = recovery {
-        batch.errors.push(reason);
-    }
-    let name = root.file_name()?.to_string_lossy();
-    let family = name
-        .split_once(|ch: char| ch.is_ascii_digit())
-        .map_or(name.as_ref(), |(prefix, _)| {
-            prefix.trim_end_matches(['-', '_'])
-        });
-    let predecessor = db.library_predecessor(&db_path, family).ok().flatten();
-    let index = batch.writes.len();
-    batch.writes.push(LibraryWrite {
-        db: Arc::new(db),
-        entries: BTreeMap::new(),
-        predecessor,
-    });
-    Some(index)
+struct LibraryCache {
+    reader: Option<IndexReader>,
+    job: writer::Job,
+}
+
+/// Use the physical installation as the cache family. Per-file validation
+/// handles releases and edits without hashing the entire library on a request.
+fn open_library(
+    store: &dyn SourceStore,
+    root: &Path,
+    permission: Arc<std::sync::atomic::AtomicBool>,
+) -> Option<LibraryCache> {
+    let path = store
+        .canonicalize(root)
+        .unwrap_or_else(|_| root.to_path_buf());
+    let identity = persistence::digest(path.to_str()?.as_bytes());
+    let db_path = IndexCache::library_path(identity)?;
+    let reader = IndexReader::open(&db_path).ok();
+    let epoch = reader.as_ref().and_then(|db| db.epoch().ok());
+    let target = writer::Target::new(db_path, permission, epoch);
+    Some(LibraryCache {
+        reader,
+        job: writer::Job::new(Arc::new(target)),
+    })
 }
 
 struct LibrarySource<'a> {
@@ -391,27 +417,13 @@ impl LibrarySource<'_> {
         &self,
         store: &dyn SourceStore,
         inputs: &crate::ScanAnalysisInputs,
-        write: &mut LibraryWrite,
+        cache: &mut LibraryCache,
         relative: &str,
-    ) -> (DiskIndexSeed, bool) {
-        let sidecar = tcl_compiler::analyser::utils::find_sidecar_stubs(
-            Some(self.path),
-            self.dialect,
-            |probe| store.read_to_string(probe),
-        );
-        let sidecar_hash = sidecar
-            .as_ref()
-            .map(|(_, text)| persistence::digest(text.as_bytes()).to_string());
-        let context = fingerprint(&(
-            inputs.pack_key,
-            self.dialect,
-            format!("{:?}", inputs.resource),
-            sidecar_hash,
-        ));
-        let key = format!("{context:032x}/{relative}");
-        let restore = |db: &IndexCache| {
+    ) -> (Arc<DiskIndexSeed>, bool) {
+        let context = fingerprint(&(inputs.pack_key, self.dialect, &inputs.resource));
+        if let Some(seed) = cache.reader.as_ref().and_then(|db| {
             db.restore(
-                &key,
+                relative,
                 self.uri.as_str(),
                 self.text,
                 self.source_hash,
@@ -419,26 +431,22 @@ impl LibrarySource<'_> {
                 store,
             )
             .ok()
-        };
-        if let Some(seed) = restore(&write.db) {
-            return (seed, true);
+        }) {
+            return (Arc::new(seed), true);
         }
-        let saved = write.predecessor.as_ref().and_then(restore);
-        let restored = saved.is_some();
-        let seed = saved.unwrap_or_else(|| {
-            self.analyse(inputs, |probe| {
-                sidecar
-                    .as_ref()
-                    .filter(|(path, _)| probe == path)
-                    .map(|(_, value)| value.clone())
-                    .ok_or(io::ErrorKind::NotFound.into())
-            })
-        });
-        if let Some(entry) = Entry::encode(&seed, self.text, self.source_hash, context, Vec::new())
-        {
-            write.entries.insert(key, entry);
-        }
-        (seed, restored)
+        let recording = RecordingStore::new(store);
+        let seed = Arc::new(self.analyse(inputs, |path| recording.read_to_string(path)));
+        cache.job.rows.insert(
+            relative.to_owned(),
+            writer::Pending::Ready(Fact {
+                seed: Arc::clone(&seed),
+                text: Arc::from(self.text),
+                source_hash: self.source_hash,
+                context,
+                probes: recording.probes(),
+            }),
+        );
+        (seed, false)
     }
 }
 
@@ -446,17 +454,15 @@ fn scan_libraries(
     store: &dyn SourceStore,
     paths: Vec<PathBuf>,
     inputs: &LibraryInputs,
-    expected: &std::collections::HashMap<crate::Uri, Arc<str>>,
+    expected: &std::collections::HashMap<crate::Uri, crate::LibrarySnapshot>,
 ) -> LibraryBatch {
     let mut batch = LibraryBatch {
         files: Vec::new(),
-        unchanged: std::collections::HashSet::new(),
+        unchanged: crate::LibraryChecks::new(),
         fallback: Vec::new(),
-        errors: Vec::new(),
-        writes: Vec::new(),
+        databases: BTreeMap::new(),
         restored: 0,
     };
-    let mut databases: BTreeMap<PathBuf, Option<usize>> = BTreeMap::new();
     for path in paths {
         let Some(uri) = crate::canonical_file_uri(&path) else {
             continue;
@@ -470,6 +476,12 @@ fn scan_libraries(
             batch.fallback.push(path);
             continue;
         }
+        let stamp = crate::library_file_stamp(&uri);
+        let saved = expected.get(&uri);
+        if stamp.is_some() && saved.is_some_and(|snapshot| snapshot.stamp == stamp) {
+            batch.unchanged.insert(uri, stamp);
+            continue;
+        }
         let Some(root) = library_root(store, &path) else {
             batch.fallback.push(path);
             continue;
@@ -479,8 +491,9 @@ fn scan_libraries(
         };
         let (raw, _) = tcl_lsp_core::source_decode::decode_source(&bytes);
         let text = tcl_lexer::normalise_lone_cr(&raw);
-        if expected.get(&uri).is_some_and(|saved| **saved == *text) {
-            batch.unchanged.insert(uri);
+        if saved.is_some_and(|saved| *saved.text == *text) {
+            let stamp = stamp.filter(|stamp| Some(*stamp) == crate::library_file_stamp(&uri));
+            batch.unchanged.insert(uri, stamp);
             continue;
         }
         let dialect = crate::Backend::dialect_for_closed_sync(
@@ -497,34 +510,41 @@ fn scan_libraries(
             dialect: &dialect,
             source_hash: persistence::digest(&bytes),
         };
-        let cache = inputs
-            .permission
-            .as_ref()
-            .is_some_and(|permission| permission.load(std::sync::atomic::Ordering::Acquire))
-            .then(|| {
-                *databases
-                    .entry(root.clone())
-                    .or_insert_with(|| open_library(store, &root, &mut batch))
-            })
-            .flatten();
-        let relative = path.strip_prefix(&root).ok().and_then(Path::to_str);
+        let relative = path
+            .strip_prefix(&root)
+            .ok()
+            .and_then(Path::to_str)
+            .map(str::to_owned);
+        let cache = inputs.permission.as_ref().and_then(|permission| {
+            if !permission.load(std::sync::atomic::Ordering::Acquire) {
+                return None;
+            }
+            match batch.databases.entry(root) {
+                MapEntry::Occupied(slot) => Some(slot.into_mut()),
+                MapEntry::Vacant(slot) => {
+                    let cache = open_library(store, slot.key(), Arc::clone(permission))?;
+                    Some(slot.insert(cache))
+                }
+            }
+        });
         let (seed, restored) = match (cache, relative) {
-            (Some(index), Some(relative)) => source.restore_or_analyse(
-                store,
-                &inputs.analysis,
-                &mut batch.writes[index],
-                relative,
-            ),
+            (Some(cache), Some(relative)) => {
+                source.restore_or_analyse(store, &inputs.analysis, cache, &relative)
+            }
             _ => (
-                source.analyse(&inputs.analysis, |path| store.read_to_string(path)),
+                Arc::new(source.analyse(&inputs.analysis, |path| store.read_to_string(path))),
                 false,
             ),
         };
+        let stamp = stamp.filter(|stamp| Some(*stamp) == crate::library_file_stamp(&source.uri));
         batch.restored += usize::from(restored);
         batch.files.push(crate::LibraryIndexFile {
             uri: source.uri,
             text: Arc::from(text.as_ref()),
             seed,
+            dialect,
+            line_index: Arc::new(tcl_lexer::LineIndex::new_lsp(&text)),
+            stamp,
         });
     }
     batch
@@ -532,18 +552,39 @@ fn scan_libraries(
 
 impl ScanCache {
     pub(super) fn stop(&self) {
-        self.enabled
-            .store(false, std::sync::atomic::Ordering::Release);
+        self.target.stop();
     }
 
     pub(super) fn is_enabled(&self) -> bool {
-        self.enabled.load(std::sync::atomic::Ordering::Acquire)
-            && self.permission.load(std::sync::atomic::Ordering::Acquire)
+        self.target.enabled()
     }
 
-    pub(super) fn finish_rebuild(&self) {
-        self.restore_enabled
-            .store(true, std::sync::atomic::Ordering::Relaxed);
+    pub(super) fn covers(&self, uri: &crate::Uri) -> bool {
+        self.roots
+            .iter()
+            .any(|root| crate::uri_under_folder(uri.as_str(), root))
+    }
+
+    pub(super) fn matches(&self, analysis: &crate::ScanAnalysisInputs) -> bool {
+        self.analysis.pack_key == analysis.pack_key
+            && self.analysis.resource == analysis.resource
+            && self.analysis.folder_resources == analysis.folder_resources
+    }
+
+    pub(super) fn recording_scan(&self) -> bool {
+        self.startup
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .is_some()
+    }
+
+    fn view_context(&self, uri: &crate::Uri, dialect: &str, namespace: &str) -> u128 {
+        fingerprint(&(
+            self.context.to_le_bytes(),
+            dialect,
+            namespace,
+            self.analysis.resource_for(uri),
+        ))
     }
 
     pub(super) fn restore(
@@ -555,14 +596,13 @@ impl ScanCache {
         context: u128,
         store: &dyn SourceStore,
     ) -> Result<tcl_lsp_core::workspace_index::DiskIndexSeed, persistence::Miss> {
-        if !self.is_enabled()
-            || !self
-                .restore_enabled
-                .load(std::sync::atomic::Ordering::Relaxed)
-        {
+        if !self.is_enabled() {
             return Err(persistence::Miss::Absent);
         }
-        self.db.restore(key, uri, text, source_hash, context, store)
+        self.reader
+            .as_ref()
+            .ok_or(persistence::Miss::Absent)?
+            .restore(key, uri, text, source_hash, context, store)
     }
 
     pub(super) fn rehome_views(
@@ -574,24 +614,24 @@ impl ScanCache {
         namespaces: &[String],
         analyse: &impl Fn(&str) -> tcl_lsp_core::workspace_index::DiskIndexSeed,
     ) -> (Vec<tcl_lsp_core::workspace_index::DiskIndexSeed>, usize) {
-        if !self.is_enabled() {
+        if !self.is_enabled() || !self.recording_scan() {
             return (namespaces.iter().map(|ns| analyse(ns)).collect(), 0);
         }
-        let source_hash = uri.to_file_path().and_then(|path| {
-            let bytes = store.read(&path).ok()?;
-            let (decoded, _) = tcl_lsp_core::source_decode::decode_source(&bytes);
-            (tcl_lexer::normalise_lone_cr(&decoded) == text).then(|| persistence::digest(&bytes))
-        });
+        let source_hash = uri
+            .to_file_path()
+            .and_then(|path| matching_disk_hash(store, &path, text));
         let Some(source_hash) = source_hash else {
             return (namespaces.iter().map(|ns| analyse(ns)).collect(), 0);
         };
         let mut entries = BTreeMap::new();
+        let mut inventory = Vec::new();
         let mut restored = 0;
         let views = namespaces
             .iter()
             .map(|ns| {
                 let key = format!("view:{}\0{ns}", uri.as_str());
-                let context = fingerprint(&(self.context.to_string(), dialect, ns));
+                inventory.push(key.clone());
+                let context = self.view_context(uri, dialect, ns);
                 if let Ok(seed) =
                     self.restore(&key, uri.as_str(), text, source_hash, context, store)
                 {
@@ -599,43 +639,65 @@ impl ScanCache {
                     return seed;
                 }
                 let seed = analyse(ns);
-                if let Some(entry) = Entry::encode(&seed, text, source_hash, context, Vec::new()) {
-                    entries.insert(key, entry);
-                }
+                entries.insert(
+                    key,
+                    Fact {
+                        seed: Arc::new(seed.clone()),
+                        text: Arc::from(text),
+                        source_hash,
+                        context,
+                        probes: Vec::new(),
+                    },
+                );
                 seed
             })
             .collect();
+        if let Some(write) = self
+            .startup
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_mut()
         {
-            let mut startup = self
-                .startup
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if let Some(write) = startup.as_mut() {
-                write.entries.extend(entries);
-                write.views_restored += restored;
-                write.views_analysed += namespaces.len() - restored;
-                return (views, restored);
-            }
-        }
-        if !entries.is_empty() {
-            let cache = Arc::clone(self);
-            crate::rt::spawn(async move {
-                if let Ok(Err(error)) = crate::rt::spawn_blocking(move || {
-                    cache
-                        .db
-                        .write_scan(entries, None, false, None, || cache.is_enabled())
-                })
-                .await
-                {
-                    eprintln!("index: could not write source-site views ({error})");
-                }
-            });
+            write.entries.extend(entries);
+            write.inventory.extend(inventory);
+            write.views_restored += restored;
+            write.views_analysed += namespaces.len() - restored;
         }
         (views, restored)
     }
 }
 
 impl crate::Backend {
+    pub(super) fn queue_source_views(
+        &self,
+        cache: &ScanCache,
+        uri: &crate::Uri,
+        doc: &crate::DocumentState,
+        views: impl IntoIterator<Item = (impl AsRef<str>, DiskIndexSeed)>,
+    ) {
+        let Some(path) = uri.to_file_path().filter(|_| cache.covers(uri)) else {
+            return;
+        };
+        let mut job = writer::Job::new(Arc::clone(&cache.target));
+        for (namespace, seed) in views {
+            let namespace = namespace.as_ref();
+            let task = ViewRefresh {
+                path: path.to_path_buf(),
+                store: Arc::clone(&self.store),
+                text: Arc::clone(&doc.text),
+                seed: Arc::new(seed),
+                context: cache.view_context(uri, &doc.dialect, namespace),
+            };
+            job.rows.insert(
+                format!("view:{}\0{namespace}", uri.as_str()),
+                writer::Pending::VerifyView(task),
+            );
+        }
+        self.workspace_cache_refresh
+            .writer
+            .enqueue(job, &self.client);
+    }
+
     pub(super) async fn index_write_permission(
         &self,
     ) -> Option<Arc<std::sync::atomic::AtomicBool>> {
@@ -650,69 +712,47 @@ impl crate::Backend {
         folders: &[crate::Uri],
         packs: &tcl_spectcl::PackSet,
         analysis: &crate::ScanAnalysisInputs,
-        persistence_inputs: Option<(Arc<std::sync::atomic::AtomicBool>, u128)>,
+        permission: Option<Arc<std::sync::atomic::AtomicBool>>,
         rebuild: bool,
     ) -> Option<Arc<ScanCache>> {
-        if let Some((permission, package_world)) = persistence_inputs {
-            let mut dialects: Vec<_> = analysis
-                .folder_dialects
-                .iter()
-                .map(|(uri, name)| (uri.as_str(), name.as_str()))
-                .collect();
-            dialects.sort_unstable();
-            let paths = packs.files();
-            let store = Arc::clone(&self.store);
-            let pack_fingerprint = crate::rt::spawn_blocking(move || {
-                let recording = RecordingStore::new(store.as_ref());
-                for path in paths {
-                    let _ = SourceStore::read(&recording, &path);
-                }
-                fingerprint(&recording.probes()).to_string()
-            })
-            .await
-            .ok();
-            let open = open_workspace(
-                folders
-                    .iter()
-                    .filter(|uri| uri.to_file_path().is_some())
-                    .map(|uri| uri.as_str().to_owned())
-                    .collect(),
-                serde_json::json!({
-                    "defaultDialect": analysis.default_dialect,
-                    "folderDialects": dialects,
-                    "maxFiles": *self.workspace_scan_max_files.lock().await,
-                    "inputs": format!("{:?}", analysis.resource),
-                    "packKey": packs.key,
-                    "packFingerprint": pack_fingerprint,
-                    "packageWorld": package_world.to_string(),
-                }),
-                analysis.clone(),
-                permission,
-                rebuild,
-            );
-            let opened = crate::rt::timeout(Duration::from_secs(5), open)
-                .await
-                .map_err(|_| "timed out opening the workspace database".to_owned())
-                .and_then(std::convert::identity);
-            match opened {
-                Ok(cache) => cache,
-                Err(error) => {
-                    self.client
-                        .log_message(
-                            crate::MessageType::LOG,
-                            format!("index: workspace database unavailable ({error})"),
-                        )
-                        .await;
-                    None
-                }
+        let permission = permission?;
+        let paths = packs.files();
+        let store = Arc::clone(&self.store);
+        let packs = crate::rt::spawn_blocking(move || {
+            let recording = RecordingStore::new(store.as_ref());
+            for path in paths {
+                let _ = SourceStore::read(&recording, &path);
             }
-        } else {
-            None
-        }
+            fingerprint(&recording.probes()).to_string()
+        })
+        .await
+        .ok();
+        let open = open_workspace(
+            folders
+                .iter()
+                .filter(|uri| uri.to_file_path().is_some())
+                .map(|uri| uri.as_str().to_owned())
+                .collect(),
+            serde_json::json!({
+                "inputs": analysis.resource,
+                "packKey": analysis.pack_key,
+                "packFingerprint": packs,
+            }),
+            analysis.clone(),
+            permission,
+            rebuild,
+        );
+        open.await
     }
 
-    pub(super) async fn commit_workspace_cache(&self, cache: &Arc<ScanCache>) {
-        let Some(write) = cache
+    /// The transport uses this to keep optional disk work away from foreground requests.
+    #[must_use]
+    pub fn index_activity(&self) -> Arc<IndexActivity> {
+        Arc::clone(&self.workspace_cache_refresh.writer.activity)
+    }
+
+    pub(super) async fn publish_workspace_cache(&self, cache: &Arc<ScanCache>) {
+        let Some(mut write) = cache
             .startup
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -723,169 +763,147 @@ impl crate::Backend {
         if !cache.is_enabled() {
             return;
         }
-        let count = write.entries.len();
-        let report = serde_json::json!({
-            "restored": write.restored,
-            "analysed": write.analysed,
-            "viewsRestored": write.views_restored,
-            "viewsAnalysed": write.views_analysed,
-            "saved": count,
-            "misses": write.misses.iter().map(|(reason, count)| (format!("{reason:?}"), count))
-                .collect::<BTreeMap<_, _>>(),
+        let mut active = self.workspace_index_cache.lock().await;
+        if !cache.is_enabled() {
+            return;
+        }
+        if let Some(previous) = active.replace(Arc::clone(cache)) {
+            previous.stop();
+        }
+        drop(active);
+        let mut job = writer::Job::new(Arc::clone(&cache.target));
+        job.rows = std::mem::take(&mut write.entries)
+            .into_iter()
+            .map(|(key, fact)| (key, writer::Pending::Ready(fact)))
+            .collect();
+        job.inventory = Some(std::mem::take(&mut write.inventory));
+        job.replace = cache.rebuild;
+        job.context = Some((cache.context, cache.context_description.clone()));
+        job.report = Some(ScanReport {
+            saved: 0,
+            stats: write,
+            destination: Arc::clone(&cache.report),
         });
-        let guard = Arc::clone(&self.workspace_cache_refresh.gate)
-            .lock_owned()
-            .await;
-        let writer = Arc::clone(cache);
-        let active = Arc::clone(&self.workspace_index_cache);
-        let result = crate::rt::spawn_blocking(move || {
-            let _guard = guard;
-            let result = writer.db.write_scan(
-                write.entries,
-                Some(&write.inventory),
-                writer.rebuild,
-                Some((writer.context, &writer.context_description)),
-                || writer.is_enabled(),
-            );
-            if matches!(result, Ok(true)) {
-                writer.finish_rebuild();
-                *writer
-                    .report
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner) = report;
-                // The commit can finish after its LSP request is cancelled.
-                // Install the committed handle before releasing the write lane.
-                let mut active = active.blocking_lock();
-                if writer.is_enabled()
-                    && let Some(previous) = active.replace(Arc::clone(&writer))
-                {
-                    previous.stop();
-                }
-            }
-            result
-        })
-        .await;
-        let message = match result {
-            Ok(Ok(true)) => format!(
-                "index: workspace restored={}, analysed={} (views restored={}, analysed={}, saved={count}, misses={:?})",
-                write.restored,
-                write.analysed,
-                write.views_restored,
-                write.views_analysed,
-                write.misses,
-            ),
-            Ok(Ok(false)) => "index: workspace write superseded".to_owned(),
-            Ok(Err(error)) => format!("index: workspace write failed ({error})"),
-            Err(error) => format!("index: workspace write interrupted ({error})"),
-        };
-        self.client
-            .log_message(crate::MessageType::LOG, message)
-            .await;
-        self.arm_workspace_cache_refresh().await;
+        self.workspace_cache_refresh
+            .writer
+            .enqueue(job, &self.client);
+        self.drain_workspace_refresh_paths(cache).await;
     }
 
     pub(super) async fn schedule_workspace_cache_refresh<'a>(
         &self,
         uris: impl IntoIterator<Item = &'a crate::Uri>,
     ) {
-        if self.index_write_permission().await.is_some() {
-            self.workspace_cache_refresh.queue(uris);
-            self.arm_workspace_cache_refresh().await;
+        if self.index_write_permission().await.is_none() {
+            return;
+        }
+        self.workspace_cache_refresh.queue(uris);
+        let cache = self.workspace_index_cache.lock().await.clone();
+        if let Some(cache) = cache {
+            self.drain_workspace_refresh_paths(&cache).await;
         }
     }
 
-    async fn cache_flush(&self) -> Option<CacheFlush> {
-        let cache = self.workspace_index_cache.lock().await.clone()?;
-        cache.is_enabled().then_some(())?;
-        Some(CacheFlush {
-            cache,
-            store: Arc::clone(&self.store),
-            overrides: self.document_dialect_override_snapshot().await,
-            pending: Arc::clone(&self.workspace_cache_refresh.pending),
-            gate: Arc::clone(&self.workspace_cache_refresh.gate),
-        })
-    }
-
-    async fn arm_workspace_cache_refresh(&self) {
-        if self
-            .workspace_cache_refresh
-            .pending
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .is_empty()
-        {
+    async fn drain_workspace_refresh_paths(&self, cache: &Arc<ScanCache>) {
+        if !cache.is_enabled() {
             return;
         }
-        let Some(flush) = self.cache_flush().await else {
+        let paths = self.workspace_cache_refresh.flush_paths();
+        if paths.is_empty() {
             return;
-        };
-        let client = self.client.clone();
-        let mut task = self.workspace_cache_refresh.task.lock().await;
-        if let Some(previous) = task.take() {
-            previous.abort();
         }
-        *task = Some(crate::rt::spawn(async move {
-            loop {
-                crate::rt::sleep(Duration::from_secs(60)).await;
-                match flush.run().await {
-                    Ok(()) => break,
-                    Err(error) => {
-                        client
-                            .log_message(
-                                crate::MessageType::LOG,
-                                format!("index: workspace idle write failed ({error})"),
-                            )
-                            .await;
-                    }
-                }
+        let overrides = self.document_dialect_override_snapshot().await;
+        let mut job = writer::Job::new(Arc::clone(&cache.target));
+        for path in paths {
+            if let Some(uri) = crate::canonical_file_uri(&path)
+                && cache.covers(&uri)
+            {
+                job.rows.insert(
+                    uri.as_str().to_owned(),
+                    writer::Pending::ReadDisk(DiskRefresh {
+                        cache: Arc::clone(cache),
+                        path,
+                        store: Arc::clone(&self.store),
+                        overrides: Arc::clone(&overrides),
+                    }),
+                );
             }
-        }));
+        }
+        if !job.rows.is_empty() {
+            self.workspace_cache_refresh
+                .writer
+                .enqueue(job, &self.client);
+        }
+    }
+
+    pub(super) fn queue_watched_facts(
+        &self,
+        cache: &ScanCache,
+        facts: impl IntoIterator<Item = (String, Fact)>,
+        removed: &[crate::Uri],
+    ) {
+        let mut job = writer::Job::new(Arc::clone(&cache.target));
+        job.rows.extend(
+            removed
+                .iter()
+                .filter(|uri| cache.covers(uri))
+                .map(|uri| (uri.as_str().to_owned(), writer::Pending::Remove)),
+        );
+        job.rows.extend(
+            facts
+                .into_iter()
+                .map(|(key, fact)| (key, writer::Pending::Ready(fact))),
+        );
+        if !job.rows.is_empty() {
+            self.workspace_cache_refresh
+                .writer
+                .enqueue(job, &self.client);
+        }
     }
 
     pub(super) async fn flush_workspace_cache(&self) {
-        self.edits_settled().await;
-        let Some(flush) = self.cache_flush().await else {
-            return;
-        };
-        // Some clients quit with buffers still open or omit save notifications.
-        // Read their backing files through the same disk-only flush as saves.
-        {
-            let documents = self.documents.lock("flush_workspace_cache").await;
-            self.workspace_cache_refresh.queue(documents.keys());
-        }
-        self.workspace_cache_refresh.cancel().await;
-        if let Err(error) = flush.run().await {
-            self.client
-                .log_message(
-                    crate::MessageType::LOG,
-                    format!("index: workspace shutdown write failed ({error})"),
-                )
-                .await;
-        }
+        self.workspace_cache_refresh
+            .writer
+            .flush_ready(&self.client)
+            .await;
     }
 
     pub(super) async fn drop_saved_indexes(&self) -> Result<usize, String> {
-        self.wait_for_workspace_scan().await;
-        let scan_guard = Arc::clone(&self.workspace_scan_gate).lock_owned().await;
-        {
+        let lane = self.workspace_cache_refresh.writer.exclusive().await;
+        let permission = {
             let mut current = self.workspace_scan_persist_index.lock().await;
-            if let Some(previous) = current.as_mut() {
+            current.as_mut().map(|previous| {
                 previous.store(false, std::sync::atomic::Ordering::Release);
                 *previous = Arc::new(std::sync::atomic::AtomicBool::new(true));
+                Arc::clone(previous)
+            })
+        };
+        self.workspace_cache_refresh.flush_paths();
+        {
+            let mut active = self.workspace_index_cache.lock().await;
+            if let Some(cache) = active.take() {
+                cache.stop();
+                // Later edits may be saved again. They cannot reach disk
+                // until the clear releases the writer lane.
+                *active = permission.map(|permission| {
+                    Arc::new(ScanCache {
+                        target: Arc::new(cache.target.renewed(permission)),
+                        reader: None,
+                        context: cache.context,
+                        context_description: cache.context_description.clone(),
+                        analysis: cache.analysis.clone(),
+                        report: Arc::clone(&cache.report),
+                        startup: Mutex::new(None),
+                        rebuild: false,
+                        roots: cache.roots.clone(),
+                    })
+                });
             }
         }
-        if let Some(cache) = self.workspace_index_cache.lock().await.take() {
-            cache.stop();
-        }
-        self.workspace_cache_refresh.cancel().await;
-        self.workspace_cache_refresh
-            .pending
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clear();
+        self.workspace_cache_refresh.writer.discard_revoked();
         let report = crate::rt::spawn_blocking(move || {
             // The blocking task keeps its place even if the client cancels.
-            let _scan_guard = scan_guard;
+            let _lane = lane;
             persistence::drop_saved_indexes()
         })
         .await
@@ -914,11 +932,11 @@ impl crate::Backend {
     pub(super) async fn read_library_batch(
         &self,
         files: Vec<PathBuf>,
-        expected: std::collections::HashMap<crate::Uri, Arc<str>>,
+        expected: std::collections::HashMap<crate::Uri, crate::LibrarySnapshot>,
     ) -> (
         Vec<PathBuf>,
         Vec<crate::LibraryIndexFile>,
-        std::collections::HashSet<crate::Uri>,
+        crate::LibraryChecks,
     ) {
         let permission = self.index_write_permission().await;
         let inputs = LibraryInputs {
@@ -935,69 +953,34 @@ impl crate::Backend {
                 default_dialect: self.session_dialect().await,
                 pack_key: self.spec_packs().await.key,
                 resource: self.resource_analyser_inputs(None).await,
+                folder_resources: Vec::new(),
             },
             overrides: self.document_dialect_override_snapshot().await,
             permission: permission.clone(),
         };
-        let store = Arc::clone(&self.store);
-        let paths = files.clone();
-        let scan = crate::rt::spawn_blocking(move || {
-            scan_libraries(store.as_ref(), paths, &inputs, &expected)
-        });
-        let Ok(Ok(report)) = crate::rt::timeout(Duration::from_secs(5), scan).await else {
-            return (files, Vec::new(), std::collections::HashSet::new());
+        let store = ScanProbes::new(Arc::clone(&self.store));
+        let scanning =
+            crate::rt::spawn_blocking(move || scan_libraries(&store, files, &inputs, &expected));
+        let Ok(report) = crate::transport_liveness::await_outside_request_admission(scanning).await
+        else {
+            return (Vec::new(), Vec::new(), crate::LibraryChecks::new());
         };
-        for error in report.errors {
+        let restored = report.restored;
+        let analysed = report.files.len() - restored;
+        for cache in report.databases.into_values() {
+            if !cache.job.rows.is_empty() {
+                self.workspace_cache_refresh
+                    .writer
+                    .enqueue(cache.job, &self.client);
+            }
+        }
+        if permission.is_some() && (restored != 0 || analysed != 0) {
             self.client
                 .log_message(
                     crate::MessageType::LOG,
-                    format!("index: library database unavailable ({error})"),
+                    format!("index: library restored={restored}, analysed={analysed}"),
                 )
                 .await;
-        }
-        if !report.writes.is_empty() {
-            let Some(permission) = permission else {
-                return (report.fallback, report.files, report.unchanged);
-            };
-            let client = self.client.clone();
-            let restored = report.restored;
-            let analysed = report.files.len() - restored;
-            crate::rt::spawn(async move {
-                let errors = crate::rt::spawn_blocking(move || {
-                    report
-                        .writes
-                        .into_iter()
-                        .filter(|write| !write.entries.is_empty())
-                        .filter_map(|write| {
-                            write
-                                .db
-                                .write_scan(write.entries, None, false, None, || {
-                                    permission.load(std::sync::atomic::Ordering::Acquire)
-                                })
-                                .err()
-                        })
-                        .collect::<Vec<_>>()
-                })
-                .await
-                .unwrap_or_default();
-                if errors.is_empty() {
-                    client
-                        .log_message(
-                            crate::MessageType::LOG,
-                            format!("index: library restored={restored}, analysed={analysed}"),
-                        )
-                        .await;
-                } else {
-                    for error in errors {
-                        client
-                            .log_message(
-                                crate::MessageType::LOG,
-                                format!("index: library write failed ({error})"),
-                            )
-                            .await;
-                    }
-                }
-            });
         }
         (report.fallback, report.files, report.unchanged)
     }

@@ -20,13 +20,14 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use tcl_compiler::analyser::{AnalysisResult, indirection::in_effect_within};
 use tcl_lsp_core::package_resolver::{PackagePrefer, PackageResolver};
-use tcl_lsp_core::source_graph::{RunEdge, RunOrder, RunPoint};
-use tcl_lsp_core::workspace_index::{WorkspaceIndex, WorkspacePackageRequire};
+use tcl_lsp_core::source_graph::RunPoint;
+use tcl_lsp_core::workspace_index::{SourceOrder, WorkspaceIndex, WorkspacePackageRequire};
 
-use crate::{canonical_file_uri, workspace_source_edges};
+use crate::canonical_file_uri;
 
 pub(super) struct Selection {
     pub(super) revision: u64,
@@ -35,6 +36,10 @@ pub(super) struct Selection {
 }
 
 impl Selection {
+    pub(super) fn excludes(&self, uri: &str) -> bool {
+        self.excluded.contains(uri)
+    }
+
     pub(super) fn retain_definition_targets<T>(
         &self,
         targets: &mut Vec<T>,
@@ -62,8 +67,7 @@ pub(super) struct Navigation<'a> {
     index: &'a WorkspaceIndex,
     resolver: &'a PackageResolver,
     default_prefer: PackagePrefer,
-    edges: Vec<RunEdge>,
-    order: RunOrder,
+    sources: Arc<SourceOrder>,
 }
 
 impl<'a> Navigation<'a> {
@@ -72,14 +76,12 @@ impl<'a> Navigation<'a> {
         resolver: &'a PackageResolver,
         default_prefer: PackagePrefer,
     ) -> Self {
-        let edges = workspace_source_edges(index);
-        let order = RunOrder::build(&edges);
+        let sources = index.source_order();
         Self {
             index,
             resolver,
             default_prefer,
-            edges,
-            order,
+            sources,
         }
     }
 
@@ -291,7 +293,10 @@ impl<'a> Navigation<'a> {
         include_local: bool,
     ) -> HashMap<String, Routes> {
         let mut routes = HashMap::<_, Routes>::new();
-        for require in self.index.package_requires() {
+        for require in self
+            .source_documents(query.uri)
+            .flat_map(|uri| self.index.document_package_requires(uri))
+        {
             if (!include_local && require.uri == query.uri)
                 || names.is_some_and(|names| !names.contains(&require.name))
                 || !self.can_precede(require, query)
@@ -314,8 +319,8 @@ impl<'a> Navigation<'a> {
 
     fn prefer_at(&self, point: RunPoint<'_>) -> PackagePrefer {
         if self.default_prefer == PackagePrefer::Latest
-            || self.index.package_prefers().any(|row| {
-                self.order.has_run(
+            || self.preferences(point).any(|row| {
+                self.sources.order.has_run(
                     RunPoint {
                         uri: &row.uri,
                         at: row.at,
@@ -331,6 +336,23 @@ impl<'a> Navigation<'a> {
         }
     }
 
+    fn preferences<'b>(
+        &'b self,
+        point: RunPoint<'b>,
+    ) -> impl Iterator<Item = &'b tcl_lsp_core::workspace_index::WorkspacePackagePrefer> {
+        self.source_documents(point.uri)
+            .flat_map(|uri| self.index.document_package_prefers(uri))
+    }
+
+    fn source_documents<'b>(&'b self, uri: &'b str) -> impl Iterator<Item = &'b str> {
+        let component = self.sources.component(uri);
+        component
+            .into_iter()
+            .flatten()
+            .map(String::as_str)
+            .chain(component.is_none().then_some(uri))
+    }
+
     fn can_precede(&self, require: &WorkspacePackageRequire, query: RunPoint<'_>) -> bool {
         let event = require_point(require);
         if require.conditional && event.uri != query.uri {
@@ -340,7 +362,7 @@ impl<'a> Navigation<'a> {
             return runs_before_in_document(event, query);
         }
         if event.enclosing_body.is_none()
-            && let Some(already_ran) = self.order.has_run(event, query)
+            && let Some(already_ran) = self.sources.order.has_run(event, query)
         {
             return already_ran;
         }
@@ -350,7 +372,7 @@ impl<'a> Navigation<'a> {
         let mut visited = HashSet::from([query.uri]);
         let mut pending = vec![query.uri];
         while let Some(child) = pending.pop() {
-            for edge in self.edges.iter().filter(|edge| edge.child == child) {
+            for edge in self.sources.edges.iter().filter(|edge| edge.child == child) {
                 if edge.parent == event.uri {
                     let source_site = RunPoint {
                         uri: &edge.parent,

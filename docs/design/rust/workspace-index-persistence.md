@@ -9,12 +9,13 @@ the storage and layout benchmarks. [Issue #2559](https://github.com/bitwisecook/
 Each executable build gets a directory under the user cache's `index`
 directory. Its identity hashes the running executable with XXH3-128. The
 workspace database key hashes the sorted root URIs. A library database key
-hashes a sorted manifest of relative source paths and raw content hashes.
+identifies an installation by its canonical directory. Projects that use the
+same installation share its database. Relative source paths identify rows.
 
 The Rust branch stores its own schema in redb using multi-writer transactions.
 `serde-reflection` describes the stored types and provides their schema
 fingerprint. The schema uses postcard for records and LZ4 for content-addressed
-fact blobs. Source positions in a chunk are relative to that chunk. The
+fact blobs. File rows and fact blobs carry checksums. Source positions in a chunk are relative to that chunk. The
 file's placement list preserves the original fact ordering. Rows that span
 several commands or have no position use a file-level chunk. The names index
 links qualified declarations to the files holding their facts.
@@ -26,46 +27,66 @@ processes. `tcl index gc` sweeps unreachable blobs and compacts when redb
 can acquire the necessary lock.
 
 The native `tcl-lsp.dropIndexes` command uses the same cache discovery and
-drop transactions as the CLI. It serialises with workspace scans and stops
-the active workspace cache's pending writes. Queries continue to use the
-in-memory index. The result reports the number of cleared databases and any
-failures are recorded in the server log.
+drop transactions as the CLI. It serialises with the background writer and
+revokes writes queued before the clear. Queries continue to use the
+in-memory index. Later changes can be saved using the new epoch. The result
+reports the number of cleared databases and records failures in the server log.
 
 ## Workspace restore
 
 The server discovers packages and enumerates candidates through its source
-store. It hashes raw source bytes and validates settings, dialect, pack
-identity, the initial package resolver's inputs, and recorded sidecar reads
-and misses. It decodes the validated seed into plain index rows. The existing
+store. It hashes raw source bytes and validates the file's analyser settings,
+dialect, pack identity, and recorded sidecar reads and misses. Package discovery
+uses the current library paths and registrations independently. The server
+decodes the validated seed into plain index rows. The existing
 disk-publication transaction installs the facts, publishes Salsa source
 inputs and preserves authoritative open buffers. Watched-file and close
-publications read disk after any scan already in progress. A watched package
+publications use the same analysis and sidecar resolution as the cold scan.
+Watched sidecar changes refresh affected closed files. A watched package
 registry or closed script that adds or removes a statically resolvable
 `auto_path` contribution refreshes the package resolver.
 
 A source-site namespace or class-factory oracle has its own view key. The
 cross-file passes still establish which views the current workspace needs.
-A view enters persistence only when the source snapshot matches disk. The
-initial scan commits after these passes. Saves, watched file changes and
-closed documents queue a disk-only refresh after a 60-second quiet period.
-Orderly shutdown gives pending writes and open documents' backing files one
-second to flush. A timeout or abrupt exit leaves a committed snapshot for the
-next startup to validate against disk. The server opens a replacement database
-if redb cannot recover a damaged one, and re-encodes invalid rows or blobs on
-a cache miss. A cache open timeout falls back to source analysis.
+A view enters persistence only when its source snapshot matches disk.
+Interactive rehoming updates the live view and offers it to the idle
+writer for disk validation. The startup scan prunes retired view keys.
 
 `tcl-lsp.rebuildWorkspaceIndex` stages the closed-file scan with workspace and
 view restoration disabled. The live publication installs the new facts, Salsa
 inputs, and package resolver together. Cancellation during analysis leaves the
 prior live generation available. The publication keeps current open buffers
-and retires stale closed entries. On native hosts with persistence enabled,
-one transaction advances the drop epoch and replaces the saved facts after the
-derived views are ready. Shared library databases are opened on demand.
+and retires stale closed entries. Navigation uses the live index while a
+rebuild runs. On native hosts with persistence enabled, the idle writer
+advances the drop epoch and refills the saved facts in batches. If the server
+exits mid-refill, the next start analyses the missing files.
 
 Workspace persistence is session-wide. An explicit project or scoped editor
 opt-out vetoes persistence for a multi-root session. Each transition revokes
 the prior configuration's write permission, including work that started
 before a database handle was installed.
+
+## Idle writes
+
+The server publishes live index results before writing them to disk. A single
+background worker coalesces pending rows by database and file. It opens or
+repairs writable databases, encodes facts, and commits batches after one second
+with no foreground request or workspace scan. After twenty seconds of pending
+work it can use smaller batches between requests, so frequent autosaves can
+still make progress. Contended writes are retried with backoff. A changed
+drop epoch fences older work while later updates use the current epoch.
+
+Orderly shutdown gives already-analysed facts a short, bounded chance to
+commit. Saved-file updates that still require analysis wait until the next
+start. After a timeout, crash, or partial write, the next startup validates
+committed rows against disk and analyses missing or invalid facts. If redb
+cannot recover a damaged database, the writer opens a replacement.
+
+During idle maintenance, the server retains the current and two recent
+builds, evicts older inactive library caches under a limit of 32 databases
+and 256 MiB, and sweeps unreferenced blobs in large databases. Active or
+unverified databases are skipped. Redb can compact when it can acquire the
+necessary lock.
 
 ## Library restore
 
@@ -79,11 +100,12 @@ source paths can load different releases of that command.
 External libraries use standalone analysis with the current registry and
 dialect. Their keys include analysis inputs and the nearest readable
 sidecar's content. An on-demand worker checks the resolver generation and
-affected index rows before publishing. A navigation request rechecks the
-source of an attached library file and uses its matching bytes to translate
-spans. Several projects can reuse the same library facts. When a manifest changes, the server can seed matching files
-from the newest saved database for that library family. Vendored files stay
-in the workspace layer.
+affected index rows before publishing. Navigation to an attached library
+uses its indexed source text and line offsets while its file metadata still
+matches. A changed file is revalidated before the server uses its spans.
+Library lookups open existing caches read-only and queue new facts for the
+idle writer. Editing an installation updates its rows in the same database.
+Vendored files stay in the workspace layer.
 
 ## Inspection
 
@@ -92,4 +114,4 @@ The startup log reports hits, analyses and rejection reasons.
 The MCP tool `index_status` reports the saved databases. `tcl index dump
 --canonical` emits decoded facts in stable file order.
 `TCL_LSP_INDEX_VERIFY=sample` or `all` compares restored workspace rows
-with fresh facts and invalidates the cache on a mismatch.
+with fresh facts and queues a replacement row on a mismatch.

@@ -123,6 +123,7 @@ async fn serve() -> i32 {
     // be unbounded.
     let (stdout, stdout_drained) = stdio_pump::pump(tokio::io::stdout());
     let (service, socket) = LspService::new(Backend::new);
+    let index_activity = service.inner().index_activity();
     // Evidence-only watchdog: external-spawn recovery does not work (zero
     // true resumptions), so normal servers do not pay for or rely on it. An
     // evidence run opts in explicitly.
@@ -161,7 +162,8 @@ async fn serve() -> i32 {
     // queue is always drained into pending futures, while the wrapper retains
     // the original four-handler application concurrency for ordinary work.
     // Exit and cancellation remain immediate transport controls.
-    let service = DeferredConcurrency::new(service, DEFAULT_HANDLER_CONCURRENCY);
+    let service = DeferredConcurrency::new(service, DEFAULT_HANDLER_CONCURRENCY)
+        .with_index_activity(index_activity);
     Server::new(stdin, stdout, socket)
         .concurrency_level(UNBOUNDED_TRANSPORT_CONCURRENCY)
         .serve(service)
