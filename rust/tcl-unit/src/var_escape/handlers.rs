@@ -22,8 +22,6 @@
 //! mutates the supplied `EscapeState`.
 
 #[cfg(test)]
-use crate::var_escape::helpers::is_name_first_command;
-#[cfg(test)]
 use crate::var_escape::helpers::{is_dynamic_token, is_dynamic_upvar_level};
 use crate::var_escape::state::EscapeState;
 use crate::var_escape::types::{Barrier, BarrierKind, EscapeReason, EscapeReasonKind};
@@ -385,40 +383,6 @@ pub(crate) fn handle_source_name_first(
         format!("{command} name value unavailable"),
     ));
     state.escape_all_known();
-}
-
-/// Handle `set` / `incr` / `append` / `lappend` / `unset` whose
-/// first arg is a variable name. If the name is a `$n` reference
-/// and `n` was assigned exactly one literal identifier earlier,
-/// treat the call as targeting that literal (escape just that
-/// name). Otherwise fall back to spilling every known proc-local.
-#[cfg(test)]
-pub fn handle_dynamic_name_first(cmd: &str, args: &[String], state: &mut EscapeState) {
-    debug_assert!(is_name_first_command(cmd));
-    let Some(name) = args.first() else {
-        return;
-    };
-    if !crate::var_escape::helpers::is_dynamic_name(name) {
-        return;
-    }
-    if let Some(literal) = state.resolve_literal(name) {
-        state.escape_with_reason(
-            &literal,
-            EscapeReason::with_detail(
-                EscapeReasonKind::DynNameResolved,
-                format!("{cmd} {name} (resolved to {literal})"),
-            ),
-        );
-    } else {
-        // Fallback: spill every known proc-local *and* record the
-        // dynamic-name barrier so consumers can render the
-        // specific trigger.
-        state.record_barrier(Barrier::with_detail(
-            BarrierKind::DynName,
-            format!("{cmd} {name}"),
-        ));
-        state.escape_all_known();
-    }
 }
 
 #[cfg(test)]

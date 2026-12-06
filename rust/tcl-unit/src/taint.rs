@@ -696,11 +696,6 @@ fn local_instance_classes_with_source(
     classes
 }
 
-#[cfg(test)]
-std::thread_local! {
-    static INSTANCE_CLASS_SOLVES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
-
 /// Local conditional receiver candidates plus source setup advice from the
 /// same complete Module interpretation. The top-level function keeps only
 /// source-ordered local candidates; none proves an existing Native object.
@@ -711,8 +706,6 @@ pub(crate) fn instance_classes_for_function(
     include_globals: bool,
     source: TaintSourceContext<'_>,
 ) -> LocalInstanceClasses {
-    #[cfg(test)]
-    INSTANCE_CLASS_SOLVES.with(|count| count.set(count.get() + 1));
     let initial = if include_globals {
         interproc
             .filter(|analysis| {

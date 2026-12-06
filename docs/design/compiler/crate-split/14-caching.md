@@ -18,6 +18,9 @@ grammar and native function syntax through its regular parse entry point.
 The iRule generator test checks the public output inventory and script setup
 for event-reachable code. Its test-only capture counter and dev-feature edge
 were removed.
+`tcl-unit` no longer keeps the two test-only variable-escape trait sets or
+the write-only taint solve counter. The compiler integration suite exercises
+variable escape through the escape summary and the public registry view.
 
 `cargo xtask memo-type` verifies the disposition and occurrence count for
 each inventoried site. Its `--enforce` mode rejects rows that still need
@@ -28,9 +31,9 @@ No release-latency measurement qualifies a cache for a new query yet.
 
 ## Problem
 
-The memo ledger
-([`ownership/memos.tsv`](../../../work/name-handling/ownership/memos.tsv))
-lists 245 rows:
+The design inventory grouped 245 rows before the test-only removals. The
+[current memo ledger](../../../work/name-handling/ownership/memos.tsv)
+contains 242 rows covering 290 sites.
 
 | Crate | Rows |
 |---|---|

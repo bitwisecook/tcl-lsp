@@ -11,10 +11,16 @@ reported 182 delete/input rows.
 
 The next cleanup removes the iRule source capture counter. The MCP test
 still checks the generated event, pool, data group and command inventories,
-multi-TMM detection and script setup. The updated ledger has 244 rows and
-293 sites, with 18 constant, 45 state, 113 delete and 68 input dispositions.
+multi-TMM detection and script setup. That checkpoint had 244 rows and
+293 sites.
 The focused MCP test and all 52 workspace gates passed.
-`cargo xtask memo-type --enforce` reports 181 pending delete/input rows.
+The next batch removes two unused variable-escape trait sets and one
+write-only taint solve counter from `tcl-unit` test builds. The ledger has
+242 rows and 290 sites, with 18 constant, 45 state, 111 delete and 68 input
+dispositions. The three removed sites were all gated by `cfg(test)`.
+All 219 `tcl-unit` library tests passed. The compiler integration
+variable-escape run passed 106 tests and reproduced the same seven Now 5
+failure names. The isolated taint replay passed.
 Thread each input from its caller or delete the memo as listed in the
 [design](../../../../design/compiler/crate-split/14-caching.md).
 `RetainedModules` remains the explicitly documented `tcl-db` exception pending

@@ -18,61 +18,10 @@
 
 //! Variable-name predicates and original invocation inventories for escape transfer.
 
-#[cfg(test)]
-use std::collections::HashSet;
-#[cfg(test)]
-use std::sync::OnceLock;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_registry::facts::FactView;
-
-#[cfg(test)]
-use tcl_registry::CommandRegistry;
-#[cfg(test)]
-use tcl_registry::prelude::Traits;
-
-use tcl_binding::command_binding::ir::{CommandTokens, Statement};
-
-/// Memoised set of commands carrying the registry's
-/// [`Traits::FIRST_ARG_VARNAME`] trait — the commands whose first arg is
-/// the variable *name* (`set` / `incr` / `append` / `lappend` / `lset` /
-/// `unset`). Used to detect dynamic-name forms like `set $n value`. Sourced
-/// from the registry; cached once because the set
-/// is dialect-agnostic (all entries are core Tcl commands).
-#[cfg(test)]
-fn name_first_set() -> &'static HashSet<String> {
-    static SET: OnceLock<HashSet<String>> = OnceLock::new();
-    SET.get_or_init(|| {
-        CommandRegistry::build_default()
-            .facts()
-            .commands_with_trait(Traits::FIRST_ARG_VARNAME)
-            .into_iter()
-            .map(str::to_owned)
-            .collect()
-    })
-}
-
-/// Memoised set of commands carrying the registry's
-/// [`Traits::FRAMELESS_RUNTIME`] trait — the audited allow-list of
-/// commands whose codegen always uses a dedicated runtime helper (or
-/// a structured IR node) and never falls back to the interpreter, so
-/// a call to one needs no runtime frame in the callee.
-///
-/// Sourced from the registry (the single source of truth) rather than
-/// a hardcoded copy; cached once because the set is dialect-agnostic
-/// (all entries are core Tcl commands present in `build_default`).
-#[cfg(test)]
-fn frameless_runtime_set() -> &'static HashSet<String> {
-    static SET: OnceLock<HashSet<String>> = OnceLock::new();
-    SET.get_or_init(|| {
-        CommandRegistry::build_default()
-            .facts()
-            .commands_with_trait(Traits::FRAMELESS_RUNTIME)
-            .into_iter()
-            .map(str::to_owned)
-            .collect()
-    })
-}
 
 /// Explicit standalone catalogue for raw fixture adapters.
 #[cfg(test)]
@@ -197,35 +146,6 @@ pub fn is_dynamic_name(name: &str) -> bool {
         return true;
     }
     is_dynamic_token(name)
-}
-
-/// Independent compatibility fixture roster; no original handler or frame proof.
-#[must_use]
-#[cfg(test)]
-pub fn is_frameless_runtime_command(cmd: &str) -> bool {
-    frameless_runtime_set().contains(cmd)
-}
-
-/// Catalogue metadata classification for independent compatibility fixtures.
-/// Production eligibility requires the retained original Normal handler.
-#[must_use]
-#[cfg(test)]
-pub fn is_frameless_runtime_command_in(cmd: &str, registry: FactView<'_>) -> bool {
-    registry.get(cmd).is_some_and(|spec| {
-        registry
-            .effective_semantics()
-            .command(spec.descriptor_key().label())
-            .is_some_and(|command| command.has_traits(Traits::FRAMELESS_RUNTIME))
-    })
-}
-
-/// True if *cmd* is one of the five `set` / `incr` / `append` /
-/// `lappend` / `unset` commands whose first arg is a variable
-/// name.
-#[must_use]
-#[cfg(test)]
-pub fn is_name_first_command(cmd: &str) -> bool {
-    name_first_set().contains(cmd)
 }
 
 #[cfg(test)]
