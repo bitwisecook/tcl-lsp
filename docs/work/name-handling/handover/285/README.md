@@ -1,6 +1,6 @@
 # Item 285 — iRules diagnostic rules
 
-**[in progress]** 5 December 2026. Started from `4aaab76deb` on `work`.
+**[completed]** 6 December 2026. Started from `4aaab76deb` on `work`.
 The [plan](../../plan.md) and [step 12](../../../../design/compiler/crate-split/12-diagnostics-optimiser.md)
 define the source ownership and acceptance checks.
 
@@ -52,8 +52,11 @@ The full `tcl-compiler-it` runs at `e2f0bdbc7` and at the checkpoint both
 found 1,576 failures and no new failing names. The sole difference was
 `phi_undef_memo::switch_empty_arm_stages_analyse_in_linear_time`, which
 passed. The baseline recorded a failure at the ten-second timing assertion.
-A focused retry of the merged binary passed in 2.93 seconds. The candidate's
-sorted failset SHA-256 is
+A focused retry of the merged binary passed in 2.93 seconds. A second focused
+retry passed in 2.55 seconds. Item 258 independently reproduced the same
+compiler failset. On 6 December 2026 the repository owner accepted these
+1,576 failing names as the compiler baseline for item 285. Its sorted failset
+SHA-256 is
 `d956eb2722357c63ddc5f27fcefd8ca7a600464bbc770ab7d15036c3165fe958`.
 
 Both starting suites matched the published item 283 counts. The counts

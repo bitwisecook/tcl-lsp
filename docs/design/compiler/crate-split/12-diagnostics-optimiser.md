@@ -22,7 +22,7 @@ the elimination scans (`source_reads`) stay in the unit crate, and the
 literal-number classifiers are `tcl_analysis::literal_numbers`. It does not
 depend on `tcl-diagnostics`. See *As built* below.
 
-**State, 5 December 2026: item 285 in progress.** The domain modules
+**State, 6 December 2026: item 285 completed.** The domain modules
 `irules_checks`, `irules_event_checks` and the resolved-cell checks live in
 `tcl-irules`. Hosts register `tcl_irules::rules()` on their configured analyser
 or construct the registered analyser through `tcl_irules::analyser`.
