@@ -1,0 +1,103 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..4215f6526 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -584,6 +584,13 @@ const RELEASES: [&str; 5] = ["8.4", "8.5", "8.6", "9.0", "9.1"];
+ /// what it printed. A script run from a file exits non-zero on an error,
+ /// where one read from stdin does not.
+ fn run_tclsh(tclsh: &str, script: &str) -> Option<(bool, String)> {
++    run_tclsh_with_input(tclsh, script, b"")
++}
++
++fn run_tclsh_with_input(tclsh: &str, script: &str, input: &[u8]) -> Option<(bool, String)> {
++    use std::io::Write;
++    use std::process::Stdio;
++
+     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+     let path = std::env::temp_dir().join(format!(
+         "value-transfers-cli-{}-{}.tcl",
+@@ -591,9 +598,19 @@ fn run_tclsh(tclsh: &str, script: &str) -> Option<(bool, String)> {
+         NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+     ));
+     std::fs::write(&path, script).ok()?;
+-    let output = Command::new(tclsh).arg(&path).output();
++    let output = (|| {
++        let mut child = Command::new(tclsh)
++            .arg(&path)
++            .stdin(Stdio::piped())
++            .stdout(Stdio::piped())
++            .stderr(Stdio::piped())
++            .spawn()
++            .ok()?;
++        child.stdin.take()?.write_all(input).ok()?;
++        child.wait_with_output().ok()
++    })();
+     let _ = std::fs::remove_file(&path);
+-    let output = output.ok()?;
++    let output = output?;
+     Some((
+         output.status.success(),
+         String::from_utf8_lossy(&output.stdout).into_owned(),
+@@ -1355,6 +1372,62 @@ fn the_nested_equality_decides_through_diag_and_opt() {
+     }
+ }
+ 
++/// #2305. The root frame's bare and absolute spellings address one cell.
++#[test]
++fn root_frame_variable_spellings_do_not_hide_a_reachable_branch() {
++    for series in ["8.6", "9.0"] {
++        let dialect = format!("tcl{series}");
++        let tclsh = tcl_dialect::TclVersion::from_version_string(series)
++            .and_then(tcl_test_support::witness_tclsh);
++        for (write, condition) in [
++            ("set ::go 0", "$go"),
++            ("set ::::go 0", "$go"),
++            ("set go 0", "$go"),
++            ("set go 0", "$::go"),
++        ] {
++            let source = format!(
++                "set go 1\nif {{[gets stdin] eq \"q\"}} {{ {write} }}\nif {{{condition}}} {{puts a}} else {{puts b}}"
++            );
++            let found = diagnostics_at(&source, &dialect, &[]);
++            assert!(
++                !found
++                    .iter()
++                    .any(|(line, _, code)| *line == 3 && code == "I230"),
++                "{dialect}: {source}\n{found:?}"
++            );
++            let rewritten = statements_of(&opt_under(&source, series));
++            assert!(
++                rewritten.contains("puts a") && rewritten.contains("puts b"),
++                "{dialect}: {source}\n{rewritten}"
++            );
++            if let Some(tclsh) = &tclsh {
++                for (input, expected) in [(b"q\n", "b\n"), (b"x\n", "a\n")] {
++                    for script in [&source, &rewritten] {
++                        assert_eq!(
++                            run_tclsh_with_input(&tclsh.path.to_string_lossy(), script, input),
++                            Some((true, expected.to_owned())),
++                            "{dialect}: {script}"
++                        );
++                    }
++                }
++            }
++        }
++        let distinct = r#"set go 1
++if {[gets stdin] eq "q"} {set ::tcl::go 0}
++if {$go} {puts a} else {puts b}
++"#;
++        let found = diagnostics_at(distinct, &dialect, &[]);
++        assert!(
++            found
++                .iter()
++                .any(|(line, _, code)| *line == 3 && code == "I230"),
++            "{dialect}: {found:?}"
++        );
++        let rewritten = statements_of(&opt_under(distinct, series));
++        assert!(!rewritten.contains("puts b"), "{dialect}: {rewritten}");
++    }
++}
++
+ /// The eleven loop programs of the interface page (§ *Bounded-loop
+ /// enumeration*) through the shipped binary: each loop runs to its exit over
+ /// exact state, so `tcl diag` reports I230 on the branch after it (line 2) and

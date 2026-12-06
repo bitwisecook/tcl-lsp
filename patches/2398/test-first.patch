@@ -1,0 +1,66 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..a58acab22 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1813,6 +1813,61 @@ fn rewrite_behaves_alike(source: &str, series: &str, tclsh: &str) -> String {
+     optimised
+ }
+ 
++#[test]
++fn opt_does_not_assume_a_proc_has_replaced_a_builtin() {
++    let controls = [
++        (
++            "proc p {} { set x [string range foobar 0 2]; return $x }\nputs [p]\nproc string {args} { return SHADOW }\nputs [p]\n",
++            "foo\nSHADOW\n",
++            "[string range foobar 0 2]",
++        ),
++        (
++            "proc p {} { set x [::string range foobar 0 2]; return $x }\nputs [p]\nproc string {args} { return SHADOW }\nputs [p]\n",
++            "foo\nSHADOW\n",
++            "[::string range foobar 0 2]",
++        ),
++        (
++            "namespace eval ops {\n    proc p {} {set x [string range foobar 0 2]; return $x}\n}\nputs [ops::p]\nproc ops::string {args} {return SHADOW}\nputs [ops::p]\n",
++            "foo\nSHADOW\n",
++            "[string range foobar 0 2]",
++        ),
++        (
++            "proc p {} {set x [string range foobar 0 2]; return $x}\nputs [catch {proc string {{name x y}} {return SHADOW}}]\nputs [p]\n",
++            "1\nfoo\n",
++            "[string range foobar 0 2]",
++        ),
++        // The conservative gate also leaves the call alone when the shadow is already installed.
++        (
++            "proc string {args} { return SHADOW }\nproc p {} { set x [string range foobar 0 2]; return $x }\nputs [p]\nputs [p]\n",
++            "SHADOW\nSHADOW\n",
++            "[string range foobar 0 2]",
++        ),
++        (
++            "namespace eval ops {proc string {args} {return LOCAL}}\nputs [::ops::string range foobar 0 2]\n",
++            "LOCAL\n",
++            "puts LOCAL",
++        ),
++        (
++            "proc answer {} {return 42}\nputs [answer]\n",
++            "42\n",
++            "puts 42",
++        ),
++    ];
++    for (source, expected, required) in controls {
++        for series in RELEASES {
++            let optimised = statements_of(&opt_under(source, series));
++            assert!(
++                optimised.contains(required),
++                "tcl{series}: {source}\n{optimised}"
++            );
++        }
++        for (series, tclsh) in tclshs_from("8.4") {
++            assert_eq!(run_tclsh(&tclsh, source), Some((true, expected.to_owned())));
++            rewrite_behaves_alike(source, series, &tclsh);
++        }
++    }
++}
++
+ /// An operator or math function the target release lacks folds nothing:
+ /// tclsh 8.4.20 rejects `2**3` (`unexpected operator *`), `in`/`ni`
+ /// (`invalid bareword`) and `max`/`entier`/`isqrt`/`bool` (`unknown math

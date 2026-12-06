@@ -1,0 +1,29 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..f52a2c877 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1431,6 +1431,24 @@ fn the_eleven_loop_witnesses() {
+     }
+ }
+ 
++#[test]
++fn opt_preserves_reads_of_parameters_written_by_frozen_loops() {
++    for loop_code in [
++        "while {[llength $l]} { set l [lrange $l 1 end] }",
++        "for {} {[llength $l]} {set l [lrange $l 1 end]} {}",
++        "for {set l {}} {[llength $l]} {} {}",
++    ] {
++        let source = format!("proc p {{l}} {{ {loop_code}; return $l }}; puts [p {{1 2 3}}]");
++        let output = opt_under(&source, "9.0");
++        let text = statements_of(&output);
++        assert!(text.contains(loop_code), "{output}");
++        assert!(text.contains("return $l"), "{output}");
++    }
++    let source = "proc p {l} {while {[llength $l]} {set k 9; break}; return $l}; puts [p kept]";
++    let output = opt_under(source, "9.0");
++    assert!(statements_of(&output).contains("return kept"), "{output}");
++}
++
+ /// Through the shipped binary, `tcl opt --profile
+ /// full` folds `[p]` to `foo` — `p`'s return computed, the constant read
+ /// from its seedless lattice — and `tcl explore --show interproc` prints the

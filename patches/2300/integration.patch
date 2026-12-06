@@ -1,0 +1,62 @@
+From d573cc941f48a73713bcda7476a1f26fc2b54fbe Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sun, 6 Dec 2026 20:29:46 +0000
+Subject: [PATCH] Fix forgetting imports from the global namespace (#2300)
+
+Construct the namespace forget pattern through the existing root-aware command-name builder. The old join prepended a second separator to a global name, so it matched none of the stored imported command names.
+
+The new regression failed before the fix and passed afterward. Exact, glob, escaped glob and non-global controls agree with pinned Tcl 8.4.20 through 9.1.0 through the rebuilt standalone runtime. All 817 tests in tcl-runtime passed.
+---
+ runtime/rust/src/cmd_namespace.rs | 29 ++++++++++++++++++++++++++---
+ 1 file changed, 26 insertions(+), 3 deletions(-)
+
+diff --git a/runtime/rust/src/cmd_namespace.rs b/runtime/rust/src/cmd_namespace.rs
+index 4f77f265d..54c0f2f06 100644
+--- a/runtime/rust/src/cmd_namespace.rs
++++ b/runtime/rust/src/cmd_namespace.rs
+@@ -484,9 +484,7 @@ fn ns_forget(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+             m.push(b'"');
+             return interp.set_error(&m);
+         };
+-        let mut src_fqn = interp.namespaces().qualified_name(src_ns);
+-        src_fqn.extend_from_slice(b"::");
+-        src_fqn.extend_from_slice(tail_pat);
++        let src_fqn = interp.namespaces().command_fqn_at(src_ns, tail_pat);
+         let victims: Vec<Vec<u8>> = interp
+             .namespaces()
+             .imported_in(dest)
+@@ -1410,6 +1408,31 @@ mod tests {
+         });
+     }
+ 
++    #[test]
++    fn forget_global_imports_matches_the_exact_and_glob_tails() {
++        leak_free(|i| {
++            let script = br#"proc g {} {}
++proc ga {} {}
++proc {g*} {} {}
++namespace eval :: {namespace export g*}
++namespace eval other {proc gOther {} {}; namespace export gOther}
++namespace eval n {namespace import ::g* ::other::gOther}
++lappend seen [list [llength [info commands n::g]] [llength [info commands n::ga]] [llength [info commands {n::g\*}]] [llength [info commands n::gOther]]]
++namespace eval n {namespace forget ::g}
++lappend seen [list [llength [info commands n::g]] [llength [info commands n::ga]] [llength [info commands {n::g\*}]] [llength [info commands n::gOther]]]
++namespace eval n {namespace forget {::g\*}}
++lappend seen [list [llength [info commands n::ga]] [llength [info commands {n::g\*}]] [llength [info commands n::gOther]]]
++namespace eval n {namespace forget ::g*}
++lappend seen [list [llength [info commands n::ga]] [llength [info commands n::gOther]] [llength [info commands ::ga]]]
++namespace eval n {namespace forget ::other::g*}
++lappend seen [list [llength [info commands n::gOther]] [llength [info commands ::other::gOther]]]
++join $seen \n
++"#;
++            assert_eq!(i.eval_str(script), Code::Ok);
++            assert_eq!(i.result_bytes(), b"1 1 1 1\n0 1 1 1\n1 0 1\n0 1 1\n0 1");
++        });
++    }
++
+     #[test]
+     fn reimport_same_source_is_idempotent() {
+         // Re-importing the *same* command from the *same* source is a silent
+-- 
+2.52.0
+

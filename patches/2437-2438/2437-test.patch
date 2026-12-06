@@ -1,0 +1,57 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..3d658944e 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -844,6 +844,52 @@ fn explore_sccp_prints_the_selection() {
+     }
+ }
+ 
++#[test]
++fn diag_uses_the_proven_lrange_result_as_a_container() {
++    let source = r"set l [lrange {a b c d e} 0 2]
++lindex $l 9
++puts [lindex $l 9]
++";
++    let release = r"set l [lrange {a b c d e f g h i j k l} 010 end]
++puts [lindex $l 3]
++";
++    let shadowed = r"namespace eval shadow {
++    proc lrange {args} { return {a b c d e f g h i j} }
++    proc run {} {
++        set l [lrange {a b c d e} 0 2]
++        puts [lindex $l 9]
++    }
++}
++shadow::run
++";
++    for (series, tclsh) in tclshs_from("8.4") {
++        assert_eq!(run_tclsh(&tclsh, source), Some((true, "\n".to_owned())));
++        assert_eq!(run_tclsh(&tclsh, shadowed), Some((true, "j\n".to_owned())));
++        let expected = if series < "9.0" { "l\n" } else { "\n" };
++        assert_eq!(
++            run_tclsh(&tclsh, release),
++            Some((true, expected.to_owned()))
++        );
++    }
++    for series in RELEASES {
++        let dialect = format!("tcl{series}");
++        let bounds = |program| {
++            diagnostics_at(program, &dialect, &[])
++                .into_iter()
++                .filter(|(_, _, code)| code == "W230")
++                .map(|(line, _, _)| line)
++                .collect::<Vec<_>>()
++        };
++        assert_eq!(bounds(source), [2, 3], "{dialect}");
++        assert!(bounds(shadowed).is_empty(), "{dialect}");
++        assert_eq!(
++            bounds(release).len(),
++            usize::from(series >= "9.0"),
++            "{dialect}"
++        );
++    }
++}
++
+ /// The two applied-reachability consumers through `tcl diag`: a loop whose
+ /// header the solver decides is W240 or W241 where W242 hinted at its
+ /// counter, and an iRule's `HTTP::header` after a `HTTP::respond` in an arm

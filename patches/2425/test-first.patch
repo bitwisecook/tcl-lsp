@@ -1,0 +1,44 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..8485c1629 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1431,6 +1431,39 @@ fn the_eleven_loop_witnesses() {
+     }
+ }
+ 
++#[test]
++fn opt_preserves_command_substitution_boundaries_in_interpolation() {
++    let source = r#"puts "x[string length {a]b}]y"
++puts "q[string length "a]b"]r"
++puts "u[string length {a[b}]v"
++puts "e[string length a\]b]f"
++puts "m[string length {a]b}]/[string length "a]b"]n"
++puts [string match -nocase {a]€} {€a}]
++puts [string length {a]€}]
++puts [string length abc]
++puts {z[string length abc]w}
++"#;
++    let expected = "x3y\nq3r\nu3v\ne3f\nm3/3n\n0\n3\n3\nz[string length abc]w\n";
++    for series in ["8.6", "9.0"] {
++        let output = opt_under(source, series);
++        let rewritten = statements_of(&output);
++        assert!(rewritten.contains(r#"puts "x3y""#), "{output}");
++        assert!(rewritten.lines().any(|line| line == "puts 3"), "{output}");
++        for (_, tclsh) in tclshs_from(series)
++            .iter()
++            .filter(|(found, _)| *found == series)
++        {
++            for text in [source, rewritten.as_str()] {
++                assert_eq!(
++                    run_tclsh(tclsh, text),
++                    Some((true, expected.to_owned())),
++                    "tcl{series}:\n{text}"
++                );
++            }
++        }
++    }
++}
++
+ /// Through the shipped binary, `tcl opt --profile
+ /// full` folds `[p]` to `foo` — `p`'s return computed, the constant read
+ /// from its seedless lattice — and `tcl explore --show interproc` prints the

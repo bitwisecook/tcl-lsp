@@ -1,0 +1,144 @@
+diff --git a/runtime/rust/tests/literal_index_encoding.rs b/runtime/rust/tests/literal_index_encoding.rs
+index 2445343fc..422657c89 100644
+--- a/runtime/rust/tests/literal_index_encoding.rs
++++ b/runtime/rust/tests/literal_index_encoding.rs
+@@ -1263,6 +1263,21 @@ lindex $l --1 => 1 <bad index "--1": must be integer?[+-]integer? or end?[+-]int
+ lindex $l 0x => 1 <bad index "0x": must be integer?[+-]integer? or end?[+-]integer?> <TCL VALUE INDEX>
+ lindex $l 1.0 => 1 <bad index "1.0": must be integer?[+-]integer? or end?[+-]integer?> <TCL VALUE INDEX>
+ proc: {1 <bad index "x": must be integer?[+-]integer? or end?[+-]integer?> <TCL VALUE INDEX>} {1 <bad index "y": must be integer?[+-]integer? or end?[+-]integer?> <TCL VALUE INDEX>} 1 {bad index "z": must be integer?[+-]integer? or end?[+-]integer?} 1 {bad index "q": must be integer?[+-]integer? or end?[+-]integer?}
++"#;
++
++    const PARSE_ERROR_FRAME: &str = r#"set c catch
++$c {set a 1; set x "} m
++puts $::errorInfo
++$c {set a 1; set x "uncLOSED} m
++puts $::errorInfo
++"#;
++
++    const PARSE_ERROR_FRAME_84: &str = r#"missing "
++    while compiling
++"set x "
++missing "
++    while compiling
++"set x "uncLOSED"
+ "#;
+ 
+     /// Scripts that print what each release does, as the file and on stdin.
+@@ -1288,6 +1303,11 @@ proc: {1 <bad index "x": must be integer?[+-]integer? or end?[+-]integer?> <TCL
+             script: COMPILE_FAILURES,
+             want: &[(TclVersion::V8_4, COMPILE_FAILURES_84, COMPILE_FAILURES_84)],
+         },
++        Vector {
++            name: "8.4 parse error frame extent",
++            script: PARSE_ERROR_FRAME,
++            want: &[(TclVersion::V8_4, PARSE_ERROR_FRAME_84, PARSE_ERROR_FRAME_84)],
++        },
+         Vector {
+             name: "usage and list error codes",
+             script: ERROR_CODES,
+diff --git a/rust/tcl-vm/tests/cmd_control_e2e.rs b/rust/tcl-vm/tests/cmd_control_e2e.rs
+index 1f9038fd0..1af3befc2 100644
+--- a/rust/tcl-vm/tests/cmd_control_e2e.rs
++++ b/rust/tcl-vm/tests/cmd_control_e2e.rs
+@@ -2061,27 +2061,42 @@ fn the_named_command_stops_at_the_unterminated_delimiter() {
+     }
+ }
+ 
+-/// Where the term cannot be pinned to the construct that failed, no frame is
+-/// logged at all — the bare message, as before the frame existed.
+-///
+-/// A failure inside a `[…]` is reported by the cut owner at the bracket,
+-/// because the word-part decomposition carries no extent for the inner
+-/// construct. So `set x [list "oops]` yields `missing "` with the term on the
+-/// `[`, a pair that cannot be C's: C quotes `set x [list "`. Quoting `set x [`
+-/// (the term as given) or `set x [list "oops]` (the rest of the source) would
+-/// both be wrong, and wrong in a way that reads as right.
+-///
+-/// The check is that the byte the term points at opens the construct the
+-/// message names. When it does not, the text is dropped.
++/// Tcl 8.6.18 and 9.0.4 both name the malformed command through the
++/// inner quote even though the outer command substitution never closes (#2172).
+ #[test]
+-fn an_unpinnable_term_logs_no_frame_rather_than_a_wrong_one() {
+-    // tclsh 9.0.4 logs `missing "` + `while executing` + `"set x [list ""`.
+-    // Matching that needs an inner extent the decomposition does not carry;
+-    // until it does, omitting the frame is the honest answer.
+-    assert_eq!(
+-        run("set c catch; $c {set a 1; set x [list \"oops]} m o; dict get $o -errorinfo").1,
+-        "missing \"",
+-    );
++fn a_nested_parse_error_names_the_delimiter_that_failed() {
++    for (script, message, frame) in [
++        (r#"set x [list "oops]"#, "missing \"", r#"set x [list ""#),
++        ("set x [list {oops]", "missing close-brace", "set x [list {"),
++        (
++            "set x [list ${foo]",
++            "missing close-brace for variable name",
++            "set x [list ${",
++        ),
++        (
++            r#"set x $a([list "oops)"#,
++            "missing \"",
++            r#"set x $a([list ""#,
++        ),
++        ("set x $a(foo", "missing )", "set x $a("),
++        ("list [list [foo", "missing close-bracket", "list [list ["),
++        ("list [list [foo]", "missing close-bracket", "list ["),
++        (
++            "set x $a([set y {a}b])",
++            "extra characters after close-brace",
++            "set x $a([set y {a}b",
++        ),
++    ] {
++        let source = format!(
++            "set c catch; set body {}; $c $body m o; dict get $o -errorinfo",
++            tcl_syntax::list::join_list([format!("set a 1; {script}")])
++        );
++        assert_eq!(
++            run(&source).1,
++            format!("{message}\n    while executing\n\"{frame}\""),
++            "{script}",
++        );
++    }
+ }
+ 
+ /// A straight-line `catch` body compiles into the enclosing procedure rather
+diff --git a/rust/tcl-vm/tests/cross_version_vars_e2e.rs b/rust/tcl-vm/tests/cross_version_vars_e2e.rs
+index ef37a3fd4..411f138ff 100644
+--- a/rust/tcl-vm/tests/cross_version_vars_e2e.rs
++++ b/rust/tcl-vm/tests/cross_version_vars_e2e.rs
+@@ -119,6 +119,34 @@ fn assert_vm_and_tclsh(script: &str, version: TclVersion, expected: &str) {
+     );
+ }
+ 
++#[test]
++fn deferred_parse_frame_uses_the_release_command_extent() {
++    for (version, context, legacy) in [
++        (TclVersion::V8_4, "compiling", true),
++        (TclVersion::V8_5, "executing", true),
++        (TclVersion::V8_6, "executing", false),
++        (TclVersion::V9_0, "executing", false),
++        (TclVersion::V9_1, "executing", false),
++    ] {
++        for (tail, frame) in [
++            (
++                "uncLOSED",
++                if legacy {
++                    "set x \"uncLOSED"
++                } else {
++                    "set x \""
++                },
++            ),
++            ("", if legacy { "set x " } else { "set x \"" }),
++        ] {
++            let source =
++                format!("set c catch\n$c {{set a 1; set x \"{tail}}} m\nputs $::errorInfo\n");
++            let expected = format!("missing \"\n    while {context}\n\"{frame}\"");
++            assert_vm_and_tclsh(&source, version, &expected);
++        }
++    }
++}
++
+ #[test]
+ fn empty_foreach_and_lmap_varlists_raise_before_running_the_body() {
+     let foreach = "puts [catch {foreach {} {x} {puts unexpected}} m]\nputs $m\n";

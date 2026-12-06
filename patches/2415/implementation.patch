@@ -1,0 +1,16 @@
+diff --git a/rust/tcl-compiler/src/cfg_builder/mod.rs b/rust/tcl-compiler/src/cfg_builder/mod.rs
+index 1480deaba..3f451fa06 100644
+--- a/rust/tcl-compiler/src/cfg_builder/mod.rs
++++ b/rust/tcl-compiler/src/cfg_builder/mod.rs
+@@ -1760,6 +1760,11 @@ impl<'a> CfgBuilder<'a> {
+         let upvar = self.upvar_effects_from_commands(&embedded.commands);
+         let opaque_upvar = upvar.opaque_arguments;
+         for name in upvar.defs {
++            // Like statement substitutions, a callee in a condition can
++            // observe the caller cell through its alias. Keep this out of
++            // the condition's read list so an output-only callee does not
++            // fabricate a read before initialising the cell.
++            self.alias_observed_vars.insert(name.clone());
+             if !defs.contains(&name) {
+                 defs.push(name);
+             }

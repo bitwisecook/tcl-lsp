@@ -1,0 +1,50 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..248cfeebb 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -463,6 +463,45 @@ fn assert_the_explorer_folds(workspace: &Path) {
+     assert!(explored.contains("implementation 3"), "{explored}");
+ }
+ 
++#[test]
++fn diag_reports_a_stub_outside_its_block_at_the_directive() {
++    let stub = "stub db_eval {sql script:body}";
++    let body = "proc p {} {\n    db_eval {select 1} {puts row}\n}\np\n";
++    for (header, expected) in [
++        (
++            format!("# tcl-lsp: {stub}\n"),
++            vec![(1, "W153"), (3, "W123")],
++        ),
++        (format!("# {stub}\n"), vec![(3, "W123")]),
++        (
++            "# tcl-lsp: stub expr-func sizeof 1\n".to_owned(),
++            vec![(1, "W153"), (3, "W123")],
++        ),
++        (
++            "# tcl-lsp: stub expr-op contains 2\n".to_owned(),
++            vec![(1, "W153"), (3, "W123")],
++        ),
++        (
++            format!("# tcl-lsp: stubs-begin\n# tcl-lsp: {stub}\n# tcl-lsp: stubs-end\n"),
++            vec![],
++        ),
++    ] {
++        let source = format!("{header}{body}");
++        let output = tcl()
++            .args(["diag", "--json", "--source", &source])
++            .output()
++            .expect("run tcl diag");
++        let documents: serde_json::Value =
++            serde_json::from_slice(&output.stdout).expect("diagnostic report");
++        let diagnostics = documents[0]["diagnostics"].as_array().expect("diagnostics");
++        let actual: Vec<_> = diagnostics
++            .iter()
++            .map(|row| (row["line"].as_u64().unwrap(), row["code"].as_str().unwrap()))
++            .collect();
++        assert_eq!(actual, expected, "{documents}");
++    }
++}
++
+ /// The completion test on the CLI and the pack surfaces
+ /// (`docs/design/compiler/value-transfers.md` § *The completion test*),
+ /// beside `the_completion_test_needs_no_consumer_edit` in the compiler

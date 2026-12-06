@@ -1,0 +1,60 @@
+diff --git a/rust/tcl-lsp-core/src/code_lens.rs b/rust/tcl-lsp-core/src/code_lens.rs
+index 658b4f117..5295d1ab9 100644
+--- a/rust/tcl-lsp-core/src/code_lens.rs
++++ b/rust/tcl-lsp-core/src/code_lens.rs
+@@ -1879,6 +1879,55 @@ mod tests {
+             )
+     }
+ 
++    #[test]
++    fn object_method_lenses_keep_receiver_and_frame_boundaries() {
++        let source = r"oo::class create Parent {method ping {} {return parent}}
++oo::class create C {superclass Parent}
++C create ::one
++C create ::two
++oo::objdefine ::one method ping {} {return one}
++::one ping
++::two ping
++after 0 ::one ping
++namespace eval ::ns {::one ping}
++foreach receiver {::one ::two} {
++    oo::objdefine $receiver method finish {} {return done}
++}
++::one finish
++::two finish
++proc first {} {
++    set o [C new]
++    oo::objdefine $o method ping {} {return first}
++    $o ping
++    after 0 [list $o ping]
++}
++proc second {} {
++    set o [C new]
++    oo::objdefine $o method ping {} {return second}
++    $o ping
++}
++first
++second
++update
++";
++        let lenses = lenses_for(source, "tcl8.6");
++        let mut titles: Vec<_> = lenses
++            .iter()
++            .filter(|lens| lens.qname.contains("::objdefine-method::"))
++            .map(|lens| (lens.range.start_line, lens.command_title.as_str()))
++            .collect();
++        titles.sort_unstable();
++        assert_eq!(
++            titles,
++            [
++                (4, "3 references"),
++                (10, "2 references"),
++                (16, "2 references"),
++                (22, "1 reference"),
++            ]
++        );
++    }
++
+     #[test]
+     fn method_lens_counts_tailcall_forward_and_filter_sites() {
+         // #2590: each names `Start`, unexported, reached through `my`

@@ -1,0 +1,46 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..d5848d009 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1956,3 +1956,41 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
+         rewrite_behaves_alike(source, series, &tclsh);
+     }
+ }
++
++#[test]
++fn a_proc_named_top_does_not_share_the_script_unit() {
++    for source in [
++        "set g 1\nproc top {} {}\n",
++        "set g 1\nproc ::top {} {}\n",
++        "set g 1\nnamespace eval n {proc top {} {}}\n",
++        "set g 1\nproc enclosing {} {proc ::top {} {}}\nenclosing\n",
++        "set g 1\nproc top2 {} {}\n",
++    ] {
++        let _diagnostics = diagnostics_at(source, "tcl8.6", &[]);
++        let output = run_tcl(&[
++            "explore",
++            "--source",
++            source,
++            "--show",
++            "interproc",
++            "--text",
++            "--no-colour",
++        ]);
++        assert!(!output.is_empty(), "{source}");
++    }
++    let top_level = diagnostics_at("set g 1\nproc top {} {}\n", "tcl8.6", &[]);
++    assert!(
++        top_level
++            .iter()
++            .any(|(line, _, code)| *line == 1 && code == "W211"),
++        "{top_level:?}"
++    );
++    let source = "set g 1\nproc top {x} {exec $x}\nset input [gets stdin]\ntop $input\n";
++    let diagnostics = diagnostics_at(source, "tcl8.6", &[]);
++    assert!(
++        diagnostics
++            .iter()
++            .any(|(line, _, code)| *line == 2 && code == "T100"),
++        "{diagnostics:?}"
++    );
++}

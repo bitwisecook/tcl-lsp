@@ -1,0 +1,128 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..818515bbe 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1813,6 +1813,36 @@ fn rewrite_behaves_alike(source: &str, series: &str, tclsh: &str) -> String {
+     optimised
+ }
+ 
++#[test]
++fn opt_preserves_variable_effects_of_foreach_list_words() {
++    let increment = "proc p {} { set n 1; foreach v [incr n] {}; puts $n }\np\n";
++    let unbind = "proc p {} { set x 1; foreach v [unset x] {}; puts [info exists x] }\np\n";
++    let pairs = "proc p {} { set n 1; foreach a [incr n] b [incr n] {}; puts $n }\np\n";
++    let literal = "proc p {} { set n 1; foreach v {[incr n]} {}; puts $n }\np\n";
++    for (series, tclsh) in tclshs_from("8.4") {
++        for (source, expected) in [
++            (increment, "2"),
++            (unbind, "0"),
++            (pairs, "3"),
++            (literal, "1"),
++        ] {
++            assert_eq!(
++                run_tclsh(&tclsh, source),
++                Some((true, format!("{expected}\n")))
++            );
++            rewrite_behaves_alike(source, series, &tclsh);
++        }
++    }
++
++    let lmap = "proc p {} { set n 1; lmap v [incr n] {}; puts $n }\np\n";
++    for (series, tclsh) in tclshs_from("8.6") {
++        assert_eq!(run_tclsh(&tclsh, lmap), Some((true, "2\n".to_owned())));
++        rewrite_behaves_alike(lmap, series, &tclsh);
++    }
++    let rewritten = statements_of(&opt_under(increment, "8.6"));
++    assert!(!rewritten.contains("puts 1"), "{rewritten}");
++}
++
+ /// An operator or math function the target release lacks folds nothing:
+ /// tclsh 8.4.20 rejects `2**3` (`unexpected operator *`), `in`/`ni`
+ /// (`invalid bareword`) and `max`/`entier`/`isqrt`/`bool` (`unknown math
+diff --git a/rust/tcl-compiler/src/cfg_builder/mod.rs b/rust/tcl-compiler/src/cfg_builder/mod.rs
+index 1480deaba..4e77483c8 100644
+--- a/rust/tcl-compiler/src/cfg_builder/mod.rs
++++ b/rust/tcl-compiler/src/cfg_builder/mod.rs
+@@ -2507,21 +2507,33 @@ impl<'a> CfgBuilder<'a> {
+     ) {
+         self.record_caller_frame_barrier(stmt);
+         self.record_alias_observed(stmt);
++        let effects = self.embedded_subst_extras(stmt);
++        self.push_control_word_effects(current, stmt.span(), opaque_reason, effects);
++    }
++
++    /// Publish the effects once, before the control statement dispatches.
++    fn push_control_word_effects(
++        &mut self,
++        current: &str,
++        span: Span,
++        opaque_reason: &str,
++        effects: EmbeddedSubstExtras,
++    ) {
+         let EmbeddedSubstExtras {
+             defs: extras,
+             reads: extra_reads,
+             opaque_global: opaque,
+             unseen,
+-        } = self.embedded_subst_extras(stmt);
++        } = effects;
+ 
+         if unseen {
+             self.block_mut(current)
+                 .statements
+-                .push(Statement::unseen_call_marker(stmt.span()));
++                .push(Statement::unseen_call_marker(span));
+         }
+         if opaque {
+             self.block_mut(current).statements.push(Statement::Barrier {
+-                span: stmt.span(),
++                span,
+                 reason: opaque_reason.to_owned(),
+                 command: "<global-frame-script>".to_owned(),
+                 canonical_command: None,
+@@ -2535,7 +2547,7 @@ impl<'a> CfgBuilder<'a> {
+             self.block_mut(current)
+                 .statements
+                 .push(Statement::word_effects(
+-                    stmt.span(),
++                    span,
+                     (extras, extra_reads),
+                     crate::ir::WordEffectsHost::Dispatch,
+                 ));
+@@ -2847,28 +2859,15 @@ impl<'a> CfgBuilder<'a> {
+             unreachable!();
+         };
+ 
+-        // Foreach/lmap list words are evaluated before the header binds any
+-        // iteration variables. A substitution there can run code the module
+-        // cannot see just like a substitution in an ordinary value or
+-        // condition, so the marker stands before the header executes.
++        // Tcl substitutes the list words once, before the header binds any
++        // iteration variables. The back edge only advances the iterators.
+         let list_effects = self.embedded_subst_extras(stmt);
+-        if list_effects.unseen {
+-            self.block_mut(current)
+-                .statements
+-                .push(Statement::unseen_call_marker(*span));
+-        }
+-        if list_effects.opaque_global {
+-            self.block_mut(current).statements.push(Statement::Barrier {
+-                span: *span,
+-                reason: "foreach list runs an unreadable script at the global frame".to_owned(),
+-                command: "<global-frame-script>".to_owned(),
+-                canonical_command: None,
+-                args: Vec::new(),
+-                tokens: Some(crate::ir::CommandTokens::marker(
+-                    crate::ir::SyntheticMarker::GlobalFrameScript,
+-                )),
+-            });
+-        }
++        self.push_control_word_effects(
++            current,
++            *span,
++            "foreach list runs an unreadable script at the global frame",
++            list_effects,
++        );
+ 
+         // `array for {k v} arr body` (Tcl 9.0): the body runs in the caller's
+         // frame, so the analysis CFG inlines it (shared reaching-defs / const

@@ -1,0 +1,55 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..1a27b92f7 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1467,6 +1467,50 @@ fn o103_summary_path_folds_a_computed_return() {
+     assert!(summary.contains("return shape: const('foo')"), "{summary}");
+ }
+ 
++#[test]
++fn explore_counts_namespace_substitutions_as_reads() {
++    let source = r"
++namespace eval ::ns {}
++proc x {arg} {return $::seen}
++proc qualified {arg} {return $::ns::v}
++proc via_global {arg} {global seen; return $seen}
++proc via_variable {arg} {variable seen; return $seen}
++proc via_set {arg} {return [set ::seen]}
++proc caller {arg} {return [x $arg]}
++proc local {seen} {return $seen}
++proc literal {arg} {return {$::seen}}
++";
++    let output = run_tcl(&[
++        "explore",
++        "--source",
++        source,
++        "--show",
++        "interproc",
++        "--json",
++    ]);
++    let result: serde_json::Value = serde_json::from_str(&output).expect("explorer JSON");
++    let summaries = result["interprocedural"]
++        .as_array()
++        .expect("procedure summaries");
++    for (name, pure) in [
++        ("::x", false),
++        ("::qualified", false),
++        ("::via_global", false),
++        ("::via_variable", false),
++        ("::via_set", false),
++        ("::caller", false),
++        ("::local", true),
++        ("::literal", true),
++    ] {
++        let summary = summaries
++            .iter()
++            .find(|row| row["name"] == name)
++            .expect(name);
++        assert_eq!(summary["pure"].as_bool(), Some(pure), "{summary}");
++        assert_eq!(summary["writesGlobal"].as_bool(), Some(false), "{summary}");
++    }
++}
++
+ /// `tcl explore --show sccp` prints what `bump n` leaves in `::p`'s `n` as
+ /// `const(2)`, the call applying `bump`'s summary.
+ #[test]

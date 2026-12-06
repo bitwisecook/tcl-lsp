@@ -1,0 +1,78 @@
+--- a/rust/tcl-vm/tests/cross_version_vars_e2e.rs
++++ b/rust/tcl-vm/tests/cross_version_vars_e2e.rs
+@@ -41,6 +41,36 @@
+ use tcl_compiler::compile_service::BytecodeCompileService;
+ use tcl_dialect::TclVersion;
+ use tcl_vm::{CompileService, Vm};
++
++/// #2177: compare and equal read the character units of the selected release.
++#[test]
++fn string_comparisons_use_the_runtime_units() {
++    let source = r#"
++proc evidence {literal glyphs other} {
++    set slice [string range x${literal}y 1 end-1]
++    set equal equal
++    set compare compare
++    puts [list [string $equal $literal $slice] [string $compare $literal $slice]]
++    puts [list [string equal $literal $glyphs] [string compare $literal $glyphs]]
++    puts [list [string $equal -length 2 $literal $other] [string compare -length 4 $literal $other]]
++    puts [list [string $equal -nocase İ i] [string equal -nocase Ⱥ ⱥ]]
++    puts [list [string $compare -nocase -length 2 $literal é𝄞Z] [string $equal -length 0 $literal $other]]
++    set a [binary format H* 006180]
++    set b [binary format H* 006181]
++    puts [list [string $compare $a $b] [string $equal -length 2 $a $b] [string $equal -length 3 $a $b]]
++}
++evidence {É𝄞z} "É\u00f0\u009d\u0084\u009ez" {É𝄢z}
++"#;
++    for (release, expected) in [
++        (TclVersion::V8_4, "1 0\n1 0\n1 0\n1 1\n0 1\n-1 1 0"),
++        (TclVersion::V8_5, "1 0\n1 0\n1 0\n1 1\n0 1\n-1 1 0"),
++        (TclVersion::V8_6, "1 0\n0 1\n1 -1\n1 1\n0 1\n-1 1 0"),
++        (TclVersion::V9_0, "1 0\n0 1\n0 -1\n1 1\n0 1\n-1 1 0"),
++        (TclVersion::V9_1, "1 0\n0 1\n0 -1\n1 1\n0 1\n-1 1 0"),
++    ] {
++        assert_vm_and_tclsh(source, release, expected);
++    }
++}
+ 
+ #[derive(Clone, Default)]
+ struct Capture(Rc<RefCell<Vec<u8>>>);
+--- a/rust/tcl-vm/tests/opcode_c_parity.rs
++++ b/rust/tcl-vm/tests/opcode_c_parity.rs
+@@ -1555,6 +1555,36 @@
+     a.push("l").push("hello").op(Op::STR_RFIND, &[]);
+     let (_, c) = run_fresh(a);
+     assert_eq!(ok_str(&c), "3");
++}
++
++/// Tcl 8.4–8.5 compare the four addressed UTF-8 bytes, 8.6 orders
++/// the surrogate pair below U+E000, and Tcl 9 orders the scalar above it.
++#[test]
++fn str_cmp_orders_the_runtime_units() {
++    use tcl_dialect::TclVersion;
++
++    for (release, glyph_order, bmp_order) in [
++        (TclVersion::V8_4, "0", "-1"),
++        (TclVersion::V8_5, "0", "-1"),
++        (TclVersion::V8_6, "1", "-1"),
++        (TclVersion::V9_0, "1", "1"),
++        (TclVersion::V9_1, "1", "1"),
++    ] {
++        let mut vm = Vm::new();
++        vm.set_runtime_version(release);
++        for (right, expected) in [
++            ("\u{f0}\u{9d}\u{84}\u{9e}", glyph_order),
++            ("\u{e000}", bmp_order),
++        ] {
++            let mut asm = Asm::new();
++            asm.push("𝄞").push(right).op(Op::STR_CMP, &[]);
++            assert_eq!(
++                ok_str(&run(&mut vm, asm)),
++                expected,
++                "{release:?} {right:?}"
++            );
++        }
++    }
+ }
+ 
+ /// The opcodes agree with the `string first`/`string last` commands, which

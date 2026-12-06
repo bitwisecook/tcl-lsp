@@ -1,0 +1,2130 @@
+diff --git a/runtime/rust/src/cmd_format.rs b/runtime/rust/src/cmd_format.rs
+index e6b38ef11..f6d9086e1 100644
+--- a/runtime/rust/src/cmd_format.rs
++++ b/runtime/rust/src/cmd_format.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! `format` — thin runtime adapter onto [`tcl_cmd_core::format`].
+diff --git a/rust/bigip-report-gen/rust/src/lifecycle.rs b/rust/bigip-report-gen/rust/src/lifecycle.rs
+index 25277aae5..6db2ea1c7 100644
+--- a/rust/bigip-report-gen/rust/src/lifecycle.rs
++++ b/rust/bigip-report-gen/rust/src/lifecycle.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! BIG-IP software-branch support milestones from F5 K5903.
+diff --git a/rust/bigip-report-gen/rust/src/tls.rs b/rust/bigip-report-gen/rust/src/tls.rs
+index 5823e7d4c..68429985d 100644
+--- a/rust/bigip-report-gen/rust/src/tls.rs
++++ b/rust/bigip-report-gen/rust/src/tls.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Compact `SslicTcl` analysis embedded in the single-file report model.
+diff --git a/rust/bpf-tcl-ir/src/semantic_bridge.rs b/rust/bpf-tcl-ir/src/semantic_bridge.rs
+index 3c5bd4691..9c65f87f4 100644
+--- a/rust/bpf-tcl-ir/src/semantic_bridge.rs
++++ b/rust/bpf-tcl-ir/src/semantic_bridge.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Conservative bridge from common Tcl semantic facts to the BPF-Tcl subset.
+diff --git a/rust/tcl-bigip/src/tls.rs b/rust/tcl-bigip/src/tls.rs
+index 5a4def745..f0efbf318 100644
+--- a/rust/tcl-bigip/src/tls.rs
++++ b/rust/tcl-bigip/src/tls.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Product-neutral TLS projection of BIG-IP SSL profiles and virtual servers.
+diff --git a/rust/tcl-compiler/src/analyser/source_integrity.rs b/rust/tcl-compiler/src/analyser/source_integrity.rs
+index 97ce6ae88..5d360b9ad 100644
+--- a/rust/tcl-compiler/src/analyser/source_integrity.rs
++++ b/rust/tcl-compiler/src/analyser/source_integrity.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Diagnostics derived from the Unicode source text itself.
+diff --git a/rust/tcl-compiler/src/codegen/wasm/semantic_plan.rs b/rust/tcl-compiler/src/codegen/wasm/semantic_plan.rs
+index e5c144712..07e4936a3 100644
+--- a/rust/tcl-compiler/src/codegen/wasm/semantic_plan.rs
++++ b/rust/tcl-compiler/src/codegen/wasm/semantic_plan.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Target planning for a prebuilt-argv executable-IR invocation.
+diff --git a/rust/tcl-compiler/src/common_aot_plan.rs b/rust/tcl-compiler/src/common_aot_plan.rs
+index aad7c4e40..3ece36532 100644
+--- a/rust/tcl-compiler/src/common_aot_plan.rs
++++ b/rust/tcl-compiler/src/common_aot_plan.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Target-neutral proof plans for procedure calls and materialisable SSA slots.
+diff --git a/rust/tcl-compiler/src/existence_query.rs b/rust/tcl-compiler/src/existence_query.rs
+index f7c512623..c3f2f50cf 100644
+--- a/rust/tcl-compiler/src/existence_query.rs
++++ b/rust/tcl-compiler/src/existence_query.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook/tcl-lsp>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Registry-resolved variable-existence query recognition.
+diff --git a/rust/tcl-compiler/src/mixed_region_plan.rs b/rust/tcl-compiler/src/mixed_region_plan.rs
+index 3500a0a33..5b0d3f8c9 100644
+--- a/rust/tcl-compiler/src/mixed_region_plan.rs
++++ b/rust/tcl-compiler/src/mixed_region_plan.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Target-neutral, mixed per-region execution planning.
+diff --git a/rust/tcl-compiler/src/native_integer_proof.rs b/rust/tcl-compiler/src/native_integer_proof.rs
+index dbfdc3ea2..562181163 100644
+--- a/rust/tcl-compiler/src/native_integer_proof.rs
++++ b/rust/tcl-compiler/src/native_integer_proof.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Target-neutral proof objects for native integer addition.
+diff --git a/rust/tcl-compiler/src/native_lowering/tests.rs b/rust/tcl-compiler/src/native_lowering/tests.rs
+index 4b43d1d0d..37f4ab66a 100644
+--- a/rust/tcl-compiler/src/native_lowering/tests.rs
++++ b/rust/tcl-compiler/src/native_lowering/tests.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Lowering contract tests: each pins one decision the native tier takes on a
+diff --git a/rust/tcl-compiler/src/representation_plan.rs b/rust/tcl-compiler/src/representation_plan.rs
+index 1f04a8565..9d7fc00b1 100644
+--- a/rust/tcl-compiler/src/representation_plan.rs
++++ b/rust/tcl-compiler/src/representation_plan.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Target-independent plans for Tcl values at representation boundaries.
+diff --git a/rust/tcl-compiler/src/semantic_analysis.rs b/rust/tcl-compiler/src/semantic_analysis.rs
+index 37a388084..4ed320c28 100644
+--- a/rust/tcl-compiler/src/semantic_analysis.rs
++++ b/rust/tcl-compiler/src/semantic_analysis.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Target-neutral semantic analysis facts owned by one function unit.
+diff --git a/rust/tcl-compiler/src/semantic_optimisation.rs b/rust/tcl-compiler/src/semantic_optimisation.rs
+index a6a88b33e..c6c92f94d 100644
+--- a/rust/tcl-compiler/src/semantic_optimisation.rs
++++ b/rust/tcl-compiler/src/semantic_optimisation.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Target-neutral configuration for semantic and AOT optimisation passes.
+diff --git a/rust/tcl-compiler/src/world_state_ssa.rs b/rust/tcl-compiler/src/world_state_ssa.rs
+index 4c1ff30fa..1832f586b 100644
+--- a/rust/tcl-compiler/src/world_state_ssa.rs
++++ b/rust/tcl-compiler/src/world_state_ssa.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! CFG-aware renaming of registry-owned mutable interpreter state.
+diff --git a/rust/tcl-compiler/tests/differential_group.rs b/rust/tcl-compiler/tests/differential_group.rs
+index 4dd5bab95..da82e2a6f 100644
+--- a/rust/tcl-compiler/tests/differential_group.rs
++++ b/rust/tcl-compiler/tests/differential_group.rs
+@@ -11,6 +11,9 @@
+ // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ // GNU Affero General Public License for more details.
+ //
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Differential harness: the shared boundary owner vs the production
+diff --git a/rust/tcl-compiler/tests/dispatch_proof_architecture.rs b/rust/tcl-compiler/tests/dispatch_proof_architecture.rs
+index 540558ccf..c579bb1a3 100644
+--- a/rust/tcl-compiler/tests/dispatch_proof_architecture.rs
++++ b/rust/tcl-compiler/tests/dispatch_proof_architecture.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Architecture guard for the dispatch-stability proof pass and its GVN
+diff --git a/rust/tcl-compiler/tests/entry_contract_abstention.rs b/rust/tcl-compiler/tests/entry_contract_abstention.rs
+index 3f7ee6e56..4a7239a0d 100644
+--- a/rust/tcl-compiler/tests/entry_contract_abstention.rs
++++ b/rust/tcl-compiler/tests/entry_contract_abstention.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ use tcl_compiler::compilation_unit::CompilationUnit;
+diff --git a/rust/tcl-compiler/tests/mro_lattice_adversarial.rs b/rust/tcl-compiler/tests/mro_lattice_adversarial.rs
+index c7e054492..51a059858 100644
+--- a/rust/tcl-compiler/tests/mro_lattice_adversarial.rs
++++ b/rust/tcl-compiler/tests/mro_lattice_adversarial.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Adversarial check for the class-lattice dispatch resolver
+diff --git a/rust/tcl-compiler/tests/real_job_fixtures.rs b/rust/tcl-compiler/tests/real_job_fixtures.rs
+index 4e67e173b..c8f9dc654 100644
+--- a/rust/tcl-compiler/tests/real_job_fixtures.rs
++++ b/rust/tcl-compiler/tests/real_job_fixtures.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Offline compiler coverage for verbatim, licensed Tcl programs that perform
+diff --git a/rust/tcl-compiler/tests/release_units.rs b/rust/tcl-compiler/tests/release_units.rs
+index 3ee6c6251..dac6c7456 100644
+--- a/rust/tcl-compiler/tests/release_units.rs
++++ b/rust/tcl-compiler/tests/release_units.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! The release-unit metadata codegen stamps for a release that keeps the
+diff --git a/rust/tcl-compiler/tests/wasm_api_architecture.rs b/rust/tcl-compiler/tests/wasm_api_architecture.rs
+index a5b12b54e..b025bdd4f 100644
+--- a/rust/tcl-compiler/tests/wasm_api_architecture.rs
++++ b/rust/tcl-compiler/tests/wasm_api_architecture.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Architecture guard for the single public WASM code-generation pipeline.
+diff --git a/rust/tcl-dialect/build.rs b/rust/tcl-dialect/build.rs
+index 8d2e9e87b..5879bbf86 100644
+--- a/rust/tcl-dialect/build.rs
++++ b/rust/tcl-dialect/build.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ use std::fmt::Write as _;
+diff --git a/rust/tcl-irules/src/event_handlers.rs b/rust/tcl-irules/src/event_handlers.rs
+index b6e57c9f9..84293fe8b 100644
+--- a/rust/tcl-irules/src/event_handlers.rs
++++ b/rust/tcl-irules/src/event_handlers.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Registry-driven extraction of iRules event handlers and effective priorities.
+diff --git a/rust/tcl-irules/src/when_block.rs b/rust/tcl-irules/src/when_block.rs
+index 58c88464a..2e2c5d524 100644
+--- a/rust/tcl-irules/src/when_block.rs
++++ b/rust/tcl-irules/src/when_block.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! iRules `when EVENT { … }` boundary discovery.
+diff --git a/rust/tcl-lexer/tests/differential_boundaries.rs b/rust/tcl-lexer/tests/differential_boundaries.rs
+index 7b3085fe3..461fd4911 100644
+--- a/rust/tcl-lexer/tests/differential_boundaries.rs
++++ b/rust/tcl-lexer/tests/differential_boundaries.rs
+@@ -11,6 +11,9 @@
+ // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ // GNU Affero General Public License for more details.
+ //
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Differential harness: the byte-scanned reparse split points against the
+diff --git a/rust/tcl-lsp-core/examples/tcloo_diag.rs b/rust/tcl-lsp-core/examples/tcloo_diag.rs
+index e5843eae7..e569928cb 100644
+--- a/rust/tcl-lsp-core/examples/tcloo_diag.rs
++++ b/rust/tcl-lsp-core/examples/tcloo_diag.rs
+@@ -1,5 +1,22 @@
+-// tcl-lsp — TclOO unresolved-receiver provenance diagnostic.
++// tcl-lsp — a language server and toolchain for Tcl
++// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
++
++// tcl-lsp — TclOO unresolved-receiver provenance diagnostic.
+ //
+ // Companion to the `tcloo_dispatch` resolution-rate experiment.  Where that one
+ // measures *how many* object-dispatch sites resolve, this one asks *why the rest
+diff --git a/rust/tcl-lsp-core/examples/tcloo_dispatch.rs b/rust/tcl-lsp-core/examples/tcloo_dispatch.rs
+index 8c2625ffa..088e83a93 100644
+--- a/rust/tcl-lsp-core/examples/tcloo_dispatch.rs
++++ b/rust/tcl-lsp-core/examples/tcloo_dispatch.rs
+@@ -1,5 +1,22 @@
+-// tcl-lsp — TclOO object-dispatch resolution-rate experiment.
++// tcl-lsp — a language server and toolchain for Tcl
++// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
++
++// tcl-lsp — TclOO object-dispatch resolution-rate experiment.
+ //
+ // Measures, over a corpus of real Tcl files, what fraction of `TclOO`
+ // object-method dispatch sites the semantic-token resolver resolves (colours
+diff --git a/rust/tcl-lsp-core/src/executable_regions.rs b/rust/tcl-lsp-core/src/executable_regions.rs
+index 69eb0e49c..14f8fcbd7 100644
+--- a/rust/tcl-lsp-core/src/executable_regions.rs
++++ b/rust/tcl-lsp-core/src/executable_regions.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Registry-driven traversal of statically executable Tcl source regions.
+diff --git a/rust/tcl-lsp-core/src/tk_preview.rs b/rust/tcl-lsp-core/src/tk_preview.rs
+index 6922f9eef..3d882c4e4 100644
+--- a/rust/tcl-lsp-core/src/tk_preview.rs
++++ b/rust/tcl-lsp-core/src/tk_preview.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! A conservative, registry-driven static model of a Tk widget tree.
+diff --git a/rust/tcl-lsp-server/src/transport_liveness.rs b/rust/tcl-lsp-server/src/transport_liveness.rs
+index 1d341662f..ebfbd6723 100644
+--- a/rust/tcl-lsp-server/src/transport_liveness.rs
++++ b/rust/tcl-lsp-server/src/transport_liveness.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Keeps the LSP stdin reader independent of handler progress.
+diff --git a/rust/tcl-lsp-server/tests/e2e/issue1345_transport_liveness.rs b/rust/tcl-lsp-server/tests/e2e/issue1345_transport_liveness.rs
+index 976ce00f4..2c73cd191 100644
+--- a/rust/tcl-lsp-server/tests/e2e/issue1345_transport_liveness.rs
++++ b/rust/tcl-lsp-server/tests/e2e/issue1345_transport_liveness.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! End-to-end coverage for the handler/input liveness cycle.
+diff --git a/rust/tcl-mcp/src/environment.rs b/rust/tcl-mcp/src/environment.rs
+index 3a95507d4..2c5b0bbb3 100644
+--- a/rust/tcl-mcp/src/environment.rs
++++ b/rust/tcl-mcp/src/environment.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! The MCP server's dialect ingress — its face of the one shared seam,
+diff --git a/rust/tcl-mcp/src/tk.rs b/rust/tcl-mcp/src/tk.rs
+index 333e1c3f3..80ed46a51 100644
+--- a/rust/tcl-mcp/src/tk.rs
++++ b/rust/tcl-mcp/src/tk.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! MCP projection of the shared, registry-driven static Tk UI model.
+diff --git a/rust/tcl-registry/src/command_prefix_target.rs b/rust/tcl-registry/src/command_prefix_target.rs
+index eb9f954b8..e2d4345d7 100644
+--- a/rust/tcl-registry/src/command_prefix_target.rs
++++ b/rust/tcl-registry/src/command_prefix_target.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Typed static outcomes of a registry-declared command-prefix expression.
+diff --git a/rust/tcl-registry/src/commands/tk/send.rs b/rust/tcl-registry/src/commands/tk/send.rs
+index c9b343cdb..77099a70a 100644
+--- a/rust/tcl-registry/src/commands/tk/send.rs
++++ b/rust/tcl-registry/src/commands/tk/send.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! `send` command.
+diff --git a/rust/tcl-registry/src/commands/tk/ttk__labelframe.rs b/rust/tcl-registry/src/commands/tk/ttk__labelframe.rs
+index 604e087e3..17c204158 100644
+--- a/rust/tcl-registry/src/commands/tk/ttk__labelframe.rs
++++ b/rust/tcl-registry/src/commands/tk/ttk__labelframe.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! `ttk::labelframe` command (Tk 8.5+).
+diff --git a/rust/tcl-registry/src/commands/tk/ttk__scrollbar.rs b/rust/tcl-registry/src/commands/tk/ttk__scrollbar.rs
+index 8a3e3ed13..e9f4a0e30 100644
+--- a/rust/tcl-registry/src/commands/tk/ttk__scrollbar.rs
++++ b/rust/tcl-registry/src/commands/tk/ttk__scrollbar.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! `ttk::scrollbar` command (Tk 8.5+).
+diff --git a/rust/tcl-registry/src/commands/tk/ttk__toggleswitch.rs b/rust/tcl-registry/src/commands/tk/ttk__toggleswitch.rs
+index 0a429fc82..75d0ec4f9 100644
+--- a/rust/tcl-registry/src/commands/tk/ttk__toggleswitch.rs
++++ b/rust/tcl-registry/src/commands/tk/ttk__toggleswitch.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! `ttk::toggleswitch` command (Tk 9.1+).
+diff --git a/rust/tcl-registry/src/deprecation.rs b/rust/tcl-registry/src/deprecation.rs
+index 1fc9fdbe4..34609c2ea 100644
+--- a/rust/tcl-registry/src/deprecation.rs
++++ b/rust/tcl-registry/src/deprecation.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Registry-owned, typed edits for lifecycle deprecations.
+diff --git a/rust/tcl-registry/src/dispatch_stability.rs b/rust/tcl-registry/src/dispatch_stability.rs
+index 87f73b3b0..77655df46 100644
+--- a/rust/tcl-registry/src/dispatch_stability.rs
++++ b/rust/tcl-registry/src/dispatch_stability.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Registry-owned dependencies for proving Tcl dispatch remains stable.
+diff --git a/rust/tcl-registry/src/intrinsic.rs b/rust/tcl-registry/src/intrinsic.rs
+index 38009db97..0074f3c8d 100644
+--- a/rust/tcl-registry/src/intrinsic.rs
++++ b/rust/tcl-registry/src/intrinsic.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Target-neutral identities for registry-declared intrinsic operations.
+diff --git a/rust/tcl-registry/src/literal_validation.rs b/rust/tcl-registry/src/literal_validation.rs
+index 079bbcb1d..f72521a7e 100644
+--- a/rust/tcl-registry/src/literal_validation.rs
++++ b/rust/tcl-registry/src/literal_validation.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Registry-owned validation of relationships between literal arguments.
+diff --git a/rust/tcl-registry/src/release_compilation.rs b/rust/tcl-registry/src/release_compilation.rs
+index 97d02c023..2faddd41a 100644
+--- a/rust/tcl-registry/src/release_compilation.rs
++++ b/rust/tcl-registry/src/release_compilation.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! What a release's bytecode compiler does with an invocation, where it is
+diff --git a/rust/tcl-registry/src/representation.rs b/rust/tcl-registry/src/representation.rs
+index 85c50638f..4a28cc7d9 100644
+--- a/rust/tcl-registry/src/representation.rs
++++ b/rust/tcl-registry/src/representation.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Tcl value-representation effects declared by command specifications.
+diff --git a/rust/tcl-registry/src/result_stability.rs b/rust/tcl-registry/src/result_stability.rs
+index 98a8cc84d..83c12872e 100644
+--- a/rust/tcl-registry/src/result_stability.rs
++++ b/rust/tcl-registry/src/result_stability.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Registry-owned result stability for common semantic optimisation.
+diff --git a/rust/tcl-registry/src/tk_geometry.rs b/rust/tcl-registry/src/tk_geometry.rs
+index 95693a0b0..10b44aff6 100644
+--- a/rust/tcl-registry/src/tk_geometry.rs
++++ b/rust/tcl-registry/src/tk_geometry.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Tk geometry-manager semantics consumed by static UI tooling.
+diff --git a/rust/tcl-runtime-api/src/command_identity.rs b/rust/tcl-runtime-api/src/command_identity.rs
+index 7aa68b840..ea5b96f1d 100644
+--- a/rust/tcl-runtime-api/src/command_identity.rs
++++ b/rust/tcl-runtime-api/src/command_identity.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Shared static command identity projections.
+diff --git a/rust/tcl-runtime-api/src/completion_options.rs b/rust/tcl-runtime-api/src/completion_options.rs
+index 6bd884398..876ed2155 100644
+--- a/rust/tcl-runtime-api/src/completion_options.rs
++++ b/rust/tcl-runtime-api/src/completion_options.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Standard Tcl return-option planning shared by runtime engines.
+diff --git a/rust/tcl-runtime-api/src/error_stack.rs b/rust/tcl-runtime-api/src/error_stack.rs
+index 31d2bab44..b96886bf9 100644
+--- a/rust/tcl-runtime-api/src/error_stack.rs
++++ b/rust/tcl-runtime-api/src/error_stack.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! TIP 348 structured error-stack representation and lifecycle.
+diff --git a/rust/tcl-runtime-api/src/guard.rs b/rust/tcl-runtime-api/src/guard.rs
+index d2d8f3501..da9a7bc01 100644
+--- a/rust/tcl-runtime-api/src/guard.rs
++++ b/rust/tcl-runtime-api/src/guard.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Runtime-issued guards for speculative compiler fast paths.
+diff --git a/rust/tcl-sslictcl/src/bin/sslictcl-data.rs b/rust/tcl-sslictcl/src/bin/sslictcl-data.rs
+index 26011aaaf..9845d29d1 100644
+--- a/rust/tcl-sslictcl/src/bin/sslictcl-data.rs
++++ b/rust/tcl-sslictcl/src/bin/sslictcl-data.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Thin command-line facade for source-data update scripts.
+diff --git a/rust/tcl-sslictcl/src/certificate.rs b/rust/tcl-sslictcl/src/certificate.rs
+index cda2ea75a..2e28b8130 100644
+--- a/rust/tcl-sslictcl/src/certificate.rs
++++ b/rust/tcl-sslictcl/src/certificate.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Rich, owned X.509 projection used by the offline analysis engine.
+diff --git a/rust/tcl-sslictcl/src/chain.rs b/rust/tcl-sslictcl/src/chain.rs
+index 08d85825a..d98303989 100644
+--- a/rust/tcl-sslictcl/src/chain.rs
++++ b/rust/tcl-sslictcl/src/chain.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Certificate path construction and offline RFC 5280-oriented checks.
+diff --git a/rust/tcl-sslictcl/src/config_adapter.rs b/rust/tcl-sslictcl/src/config_adapter.rs
+index 1551a8117..233cf7e10 100644
+--- a/rust/tcl-sslictcl/src/config_adapter.rs
++++ b/rust/tcl-sslictcl/src/config_adapter.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Shared provenance types for static TLS configuration adapters.
+diff --git a/rust/tcl-sslictcl/src/dataset.rs b/rust/tcl-sslictcl/src/dataset.rs
+index 4e176db53..a04744749 100644
+--- a/rust/tcl-sslictcl/src/dataset.rs
++++ b/rust/tcl-sslictcl/src/dataset.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Normalised input schema and deterministic compiler for trust-store updates.
+diff --git a/rust/tcl-sslictcl/src/dsl.rs b/rust/tcl-sslictcl/src/dsl.rs
+index ae25311b6..24b67b23d 100644
+--- a/rust/tcl-sslictcl/src/dsl.rs
++++ b/rust/tcl-sslictcl/src/dsl.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Safe parser for the declarative `.sslictcl` vocabulary.
+diff --git a/rust/tcl-sslictcl/src/emit.rs b/rust/tcl-sslictcl/src/emit.rs
+index 9e625ae97..f36e162a7 100644
+--- a/rust/tcl-sslictcl/src/emit.rs
++++ b/rust/tcl-sslictcl/src/emit.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Deterministic model → `.sslictcl` text.
+diff --git a/rust/tcl-sslictcl/src/estimate.rs b/rust/tcl-sslictcl/src/estimate.rs
+index 5ffc1b54b..3a9845c2e 100644
+--- a/rust/tcl-sslictcl/src/estimate.rs
++++ b/rust/tcl-sslictcl/src/estimate.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Transparent, offline SSL Labs-style estimate and testssl evidence merge.
+diff --git a/rust/tcl-sslictcl/src/key.rs b/rust/tcl-sslictcl/src/key.rs
+index b5d10d1e2..62454b2b5 100644
+--- a/rust/tcl-sslictcl/src/key.rs
++++ b/rust/tcl-sslictcl/src/key.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Offline certificate/private-key public-key correlation.
+diff --git a/rust/tcl-sslictcl/src/lib.rs b/rust/tcl-sslictcl/src/lib.rs
+index 3c11916f0..1f5170735 100644
+--- a/rust/tcl-sslictcl/src/lib.rs
++++ b/rust/tcl-sslictcl/src/lib.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! `SslicTcl` is the data and analysis owner for offline TLS assurance.
+diff --git a/rust/tcl-sslictcl/src/model.rs b/rust/tcl-sslictcl/src/model.rs
+index 952cfd213..6af1e92be 100644
+--- a/rust/tcl-sslictcl/src/model.rs
++++ b/rust/tcl-sslictcl/src/model.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Product-neutral TLS configuration model used by the DSL and adapters.
+diff --git a/rust/tcl-sslictcl/src/nginx.rs b/rust/tcl-sslictcl/src/nginx.rs
+index fe7f98853..ecbf56dd5 100644
+--- a/rust/tcl-sslictcl/src/nginx.rs
++++ b/rust/tcl-sslictcl/src/nginx.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Static nginx TLS configuration adapter.
+diff --git a/rust/tcl-sslictcl/src/openssl_config.rs b/rust/tcl-sslictcl/src/openssl_config.rs
+index 2b32bd6e0..82c51631e 100644
+--- a/rust/tcl-sslictcl/src/openssl_config.rs
++++ b/rust/tcl-sslictcl/src/openssl_config.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Static OpenSSL configuration adapter.
+diff --git a/rust/tcl-sslictcl/src/policy.rs b/rust/tcl-sslictcl/src/policy.rs
+index 2be723538..dbd6b5723 100644
+--- a/rust/tcl-sslictcl/src/policy.rs
++++ b/rust/tcl-sslictcl/src/policy.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Declarative policy evaluation — a phase of its own, never part of loading.
+diff --git a/rust/tcl-sslictcl/src/testssl.rs b/rust/tcl-sslictcl/src/testssl.rs
+index 101fdfd06..e5ee859db 100644
+--- a/rust/tcl-sslictcl/src/testssl.rs
++++ b/rust/tcl-sslictcl/src/testssl.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Lossless import of testssl.sh JSON variants.
+diff --git a/rust/tcl-sslictcl/src/trust.rs b/rust/tcl-sslictcl/src/trust.rs
+index 138b8c490..421d72628 100644
+--- a/rust/tcl-sslictcl/src/trust.rs
++++ b/rust/tcl-sslictcl/src/trust.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Embedded trust-anchor membership data and deterministic trust decisions.
+diff --git a/rust/tcl-sslictcl/src/vocabulary.rs b/rust/tcl-sslictcl/src/vocabulary.rs
+index 05dec9dc9..7cea15ed7 100644
+--- a/rust/tcl-sslictcl/src/vocabulary.rs
++++ b/rust/tcl-sslictcl/src/vocabulary.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! The `SslicTcl` vocabulary as data.
+diff --git a/rust/tcl-sslictcl/tests/config_adapters.rs b/rust/tcl-sslictcl/tests/config_adapters.rs
+index f60c0cf6f..b88a94f6f 100644
+--- a/rust/tcl-sslictcl/tests/config_adapters.rs
++++ b/rust/tcl-sslictcl/tests/config_adapters.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ use tcl_sslictcl::model::{ProtocolVersion, TlsValue};
+diff --git a/rust/tcl-sslictcl/tests/golden.rs b/rust/tcl-sslictcl/tests/golden.rs
+index d0a55d529..70bfa8053 100644
+--- a/rust/tcl-sslictcl/tests/golden.rs
++++ b/rust/tcl-sslictcl/tests/golden.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ use std::fmt::Write as _;
+diff --git a/rust/tcl-sslictcl/tests/registry_pack_drift.rs b/rust/tcl-sslictcl/tests/registry_pack_drift.rs
+index e3edda514..014bbfe3d 100644
+--- a/rust/tcl-sslictcl/tests/registry_pack_drift.rs
++++ b/rust/tcl-sslictcl/tests/registry_pack_drift.rs
+@@ -1,5 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! The `SslicTcl` vocabulary is stated twice, and this holds the two
+diff --git a/rust/tcl-syntax/src/event_handler.rs b/rust/tcl-syntax/src/event_handler.rs
+index fec15e907..f65af6a27 100644
+--- a/rust/tcl-syntax/src/event_handler.rs
++++ b/rust/tcl-syntax/src/event_handler.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Shared boundary parser for Tcl-shaped event-handler commands.
+diff --git a/rust/tcl-syntax/src/expr/substitution.rs b/rust/tcl-syntax/src/expr/substitution.rs
+index fc5b7ed00..3e5cb456d 100644
+--- a/rust/tcl-syntax/src/expr/substitution.rs
++++ b/rust/tcl-syntax/src/expr/substitution.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Live variable- and command-substitution spans in a Tcl expression.
+diff --git a/rust/tcl-syntax/src/formal_params.rs b/rust/tcl-syntax/src/formal_params.rs
+index 9fcbb7c8e..a09d5fe9a 100644
+--- a/rust/tcl-syntax/src/formal_params.rs
++++ b/rust/tcl-syntax/src/formal_params.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Strict, interpreter-independent parsing of Tcl formal parameter lists.
+diff --git a/rust/tcl-version/build.rs b/rust/tcl-version/build.rs
+index f29660156..99b0f53ca 100644
+--- a/rust/tcl-version/build.rs
++++ b/rust/tcl-version/build.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Resolve the version every user-facing binary reports.
+diff --git a/rust/tcl-version/src/git_inputs.rs b/rust/tcl-version/src/git_inputs.rs
+index ebeb881b9..5bc154c5c 100644
+--- a/rust/tcl-version/src/git_inputs.rs
++++ b/rust/tcl-version/src/git_inputs.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Git metadata inputs that can change the version embedded by `build.rs`.
+diff --git a/rust/tcl-version/src/lib.rs b/rust/tcl-version/src/lib.rs
+index 2636fdc69..73cc16e59 100644
+--- a/rust/tcl-version/src/lib.rs
++++ b/rust/tcl-version/src/lib.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! The version every user-facing binary reports.
+diff --git a/rust/tcl-vm-cli/tests/script_errors.rs b/rust/tcl-vm-cli/tests/script_errors.rs
+index ea50825a7..ed0b1fbc2 100644
+--- a/rust/tcl-vm-cli/tests/script_errors.rs
++++ b/rust/tcl-vm-cli/tests/script_errors.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! An error that ends a script file, as `tclsh` reports it: the whole
+diff --git a/rust/tcl-vm/tests/command_mutation_deopt_e2e.rs b/rust/tcl-vm/tests/command_mutation_deopt_e2e.rs
+index eb809e95f..ad788037d 100644
+--- a/rust/tcl-vm/tests/command_mutation_deopt_e2e.rs
++++ b/rust/tcl-vm/tests/command_mutation_deopt_e2e.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Runtime command-mutation invalidation.
+diff --git a/rust/tcl-vm/tests/numeric_tower_e2e.rs b/rust/tcl-vm/tests/numeric_tower_e2e.rs
+index caf837a3a..132ef2a9d 100644
+--- a/rust/tcl-vm/tests/numeric_tower_e2e.rs
++++ b/rust/tcl-vm/tests/numeric_tower_e2e.rs
+@@ -11,6 +11,9 @@
+ // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ // GNU Affero General Public License for more details.
+ //
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Oracle-pinned coverage for the numeric tower on the bytecode VM.
+diff --git a/rust/tcl-vm/tests/release_running_bytecode_e2e.rs b/rust/tcl-vm/tests/release_running_bytecode_e2e.rs
+index d1e2f198d..9c5e721c3 100644
+--- a/rust/tcl-vm/tests/release_running_bytecode_e2e.rs
++++ b/rust/tcl-vm/tests/release_running_bytecode_e2e.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! A command-table change while bytecode runs, as each release sees it.
+diff --git a/rust/tcl-vm/tests/rename_return_source_e2e.rs b/rust/tcl-vm/tests/rename_return_source_e2e.rs
+index df409ec5d..1deac6b3f 100644
+--- a/rust/tcl-vm/tests/rename_return_source_e2e.rs
++++ b/rust/tcl-vm/tests/rename_return_source_e2e.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! `rename`, `return` and `source` as each release has them: which error
+diff --git a/rust/xtask/src/callback_coverage.rs b/rust/xtask/src/callback_coverage.rs
+index f30fb531a..57c192d8b 100644
+--- a/rust/xtask/src/callback_coverage.rs
++++ b/rust/xtask/src/callback_coverage.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! The authored half of the callback-surface gate (issue #1706).
+diff --git a/rust/xtask/src/callback_inventory.rs b/rust/xtask/src/callback_inventory.rs
+index 1bd74cf62..2264bb844 100644
+--- a/rust/xtask/src/callback_inventory.rs
++++ b/rust/xtask/src/callback_inventory.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Registry-backed inventory of executable and callback-valued surfaces.
+diff --git a/rust/xtask/src/licence_headers.rs b/rust/xtask/src/licence_headers.rs
+index 85c78af14..f2f07fa9c 100644
+--- a/rust/xtask/src/licence_headers.rs
++++ b/rust/xtask/src/licence_headers.rs
+@@ -20,10 +20,10 @@
+ //! generated alike (CONTRIBUTING.md).
+ //!
+ //! Every tracked file of a code kind in [`HEADED_KINDS`] must carry an SPDX
+-//! licence line in its opening comment block: `AGPL-3.0-or-later`, the
+-//! project's licence, unless the file names another (the Zed extension is
+-//! `GPL-3.0-or-later`). Generators write the header with
+-//! [`crate::util::license_banner`]. Hand-written Tcl here is mostly
++//! licence line in its opening comment block. Rust source licensed under
++//! `AGPL-3.0-or-later` also carries the full AGPL notice in that block.
++//! Files under other licences keep their own notices. Generators write the
++//! header with [`crate::util::license_banner`]. Hand-written Tcl here is mostly
+ //! test input, corpora and probe iRules run or uploaded verbatim, so a Tcl file
+ //! is held to the header only when that block marks it generated (`@generated`
+ //! or "do not edit"). Exempt: vendored code, test fixtures, corpora, samples,
+@@ -32,16 +32,17 @@
+ //! Zed queries) are not checked.
+ 
+ use std::process::{Command, ExitCode};
++use std::sync::OnceLock;
+ 
+ use anyhow::{Context, Result, bail};
+ 
+-use crate::util::repo_root;
++use crate::util::{license_banner, repo_root};
+ 
+ const SPDX: &str = "SPDX-License-Identifier:";
+ 
+ /// The code kinds whose every file carries the header.
+ const HEADED_KINDS: &[&str] = &[
+-    "c", "css", "el", "h", "js", "kt", "kts", "mjs", "mts", "py", "pyi", "rs", "sh", "ts",
++    "c", "css", "el", "h", "js", "kt", "kts", "mjs", "mts", "py", "pyi", "sh", "ts",
+ ];
+ 
+ /// The code kinds held to the header only where a file is marked generated.
+@@ -70,12 +71,15 @@ const THIRD_PARTY: &[&str] = &[
+ #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+ enum Rule {
+     Always,
++    Rust,
+     WhenGenerated,
+ }
+ 
+ fn rule(path: &str) -> Option<Rule> {
+     let (_, ext) = path.rsplit_once('.')?;
+-    if HEADED_KINDS.contains(&ext) {
++    if ext == "rs" {
++        Some(Rule::Rust)
++    } else if HEADED_KINDS.contains(&ext) {
+         Some(Rule::Always)
+     } else if GENERATED_ONLY_KINDS.contains(&ext) {
+         Some(Rule::WhenGenerated)
+@@ -106,17 +110,42 @@ fn leading_comments(text: &str) -> impl Iterator<Item = &str> {
+     })
+ }
+ 
++/// The AGPL notice paragraphs, ignoring wrapping and comment decoration.
++fn agpl_notice() -> &'static str {
++    static NOTICE: OnceLock<String> = OnceLock::new();
++    NOTICE.get_or_init(|| {
++        license_banner("")
++            .lines()
++            .skip(3)
++            .take_while(|line| !line.contains(SPDX))
++            .flat_map(str::split_whitespace)
++            .collect::<Vec<_>>()
++            .join(" ")
++    })
++}
++
++fn has_agpl_notice(text: &str) -> bool {
++    leading_comments(text)
++        .map(|line| line.trim_start_matches(['/', '*']).trim_end_matches("*/"))
++        .flat_map(str::split_whitespace)
++        .collect::<Vec<_>>()
++        .join(" ")
++        .contains(agpl_notice())
++}
++
+ /// Whether `text` lacks the header `rule` asks of it.
+ fn lacks_header(text: &str, rule: Rule) -> bool {
+     let mut generated = false;
+     for line in leading_comments(text) {
+-        if line.contains(SPDX) {
+-            return false;
++        if let Some((_, licence)) = line.split_once(SPDX) {
++            return rule == Rule::Rust
++                && licence.trim_end_matches("*/").trim() == "AGPL-3.0-or-later"
++                && !has_agpl_notice(text);
+         }
+         let lower = line.to_lowercase();
+         generated |= lower.contains("@generated") || lower.contains("do not edit");
+     }
+-    rule == Rule::Always || generated
++    rule != Rule::WhenGenerated || generated
+ }
+ 
+ fn tracked_files() -> Result<Vec<String>> {
+@@ -157,7 +186,7 @@ pub fn run() -> Result<ExitCode> {
+         return Ok(ExitCode::SUCCESS);
+     }
+     eprintln!(
+-        "{} code file(s) lack a licence header. Copy the AGPL one from a file of the same \
++        "{} code file(s) lack a complete licence header. Copy the AGPL one from a file of the same \
+          kind; a generator writes it with `util::license_banner`. See CONTRIBUTING.md:",
+         missing.len()
+     );
+@@ -194,6 +223,28 @@ mod tests {
+         ));
+     }
+ 
++    #[test]
++    fn agpl_rust_needs_the_full_notice_before_the_code() {
++        let rust = rule("rust/example.rs").unwrap();
++        let notice = crate::util::license_banner("//");
++        assert!(!lacks_header(&format!("{notice}\nfn f() {{}}\n"), rust));
++        assert!(lacks_header(&format!("{HEADER}fn f() {{}}\n"), rust));
++        let truncated = notice.replace(
++            "// You should have received a copy of the GNU Affero General Public License\n\
++             // along with this program.  If not, see <https://www.gnu.org/licenses/>.\n",
++            "",
++        );
++        assert!(lacks_header(&truncated, rust));
++        assert!(lacks_header(
++            &format!("{HEADER}fn f() {{}}\n{notice}"),
++            rust
++        ));
++        assert!(!lacks_header(
++            "// SPDX-License-Identifier: MIT\n\nfn f() {}\n",
++            rust
++        ));
++    }
++
+     #[test]
+     fn tcl_needs_the_header_only_when_marked_generated() {
+         assert!(!lacks_header("set x 1\n", Rule::WhenGenerated));
+diff --git a/rust/xtask/src/registry_oracle.rs b/rust/xtask/src/registry_oracle.rs
+index dcd2fc9ba..752fc4545 100644
+--- a/rust/xtask/src/registry_oracle.rs
++++ b/rust/xtask/src/registry_oracle.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Compare the registry's iRules surface with a local BIG-IP extract.
+diff --git a/rust/xtask/src/runtime_stdlib.rs b/rust/xtask/src/runtime_stdlib.rs
+index da94eb867..39460ba09 100644
+--- a/rust/xtask/src/runtime_stdlib.rs
++++ b/rust/xtask/src/runtime_stdlib.rs
+@@ -6,6 +6,14 @@
+ // the Free Software Foundation, either version 3 of the License, or
+ // (at your option) any later version.
+ //
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! Offline provenance, version, hash, and embedded-file inventory gate for the
+diff --git a/rust/zed-query-check/src/lib.rs b/rust/zed-query-check/src/lib.rs
+index 6da3e6022..b3c163c47 100644
+--- a/rust/zed-query-check/src/lib.rs
++++ b/rust/zed-query-check/src/lib.rs
+@@ -1,6 +1,19 @@
+ // tcl-lsp — a language server and toolchain for Tcl
+ // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+ //
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ //! CI gate for the generated Zed tree-sitter highlight queries.

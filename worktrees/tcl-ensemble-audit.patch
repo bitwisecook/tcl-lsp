@@ -1,0 +1,309 @@
+diff --git a/rust/tcl-compiler/src/analyser/ensemble_exports.rs b/rust/tcl-compiler/src/analyser/ensemble_exports.rs
+index c598e1c8c..9b7ee2e77 100644
+--- a/rust/tcl-compiler/src/analyser/ensemble_exports.rs
++++ b/rust/tcl-compiler/src/analyser/ensemble_exports.rs
+@@ -32,9 +32,9 @@
+ //! ```
+ //!
+ //! The walk follows that rule in source order: the subcommand table filed in
+-//! [`super::types::AnalysisResult::ensemble_subcommand_targets`] is re-derived
+-//! whenever the ensemble is created, its namespace exports a pattern, or the
+-//! namespace gains a proc.  A call site therefore sees exactly the exports
++//! [`super::types::AnalysisResult::ensemble_subcommand_targets`] is rebuilt
++//! when an ensemble is created or its namespace changes the export patterns.
++//! A new procedure only adds its own entry. A call site sees the exports
+ //! and procs written before it — the same visibility every other
+ //! `<ensemble> <sub>` dispatch already has.  Unexported procs never enter the
+ //! table, so they are never reached.
+@@ -47,16 +47,23 @@
+ //! with `unknown or ambiguous subcommand`.  A glob pattern (`*`) names no
+ //! proc and stays untouched.
+ 
++use std::collections::HashMap;
++
+ use tcl_lexer::Span;
++use tcl_syntax::glob::{is_literal, string_match};
++use tcl_syntax::naming::key_holder_and_tail;
+ 
+ use crate::signature_scan::types::EnsembleSubcommandProvenance;
+ 
+ use super::Analyser;
+ use super::types::EnsembleSubcommandTarget;
+ 
+-/// `(tail, qualified name)` of each exported proc, and `(pattern, span)` of
+-/// each literal export pattern in force — see [`Analyser::exported_procs`].
+-type ExportedProcs = (Vec<(String, String)>, Vec<(String, Span)>);
++#[derive(Debug, Clone, Default)]
++pub(super) struct ExportEnsembles {
++    keys: Vec<String>,
++    literal_spans: HashMap<String, Vec<Span>>,
++    globs: Vec<usize>,
++}
+ 
+ impl Analyser {
+     /// Decide, once a `namespace ensemble create|configure` has been read,
+@@ -80,9 +87,9 @@ impl Analyser {
+     /// Track an ensemble created in `ns` under `key` whose subcommands are
+     /// the namespace's exports, and file its current table.
+     fn register_export_ensemble(&mut self, ns: &str, key: &str, offset: u32) {
+-        let entry = (ns.to_owned(), key.to_owned());
+-        if !self.export_ensembles.contains(&entry) {
+-            self.export_ensembles.push(entry);
++        let ensembles = self.export_ensembles.entry(ns.to_owned()).or_default();
++        if !ensembles.keys.iter().any(|existing| existing == key) {
++            ensembles.keys.push(key.to_owned());
+         }
+         self.ensemble_record_offsets
+             .entry(key.to_owned())
+@@ -93,7 +100,10 @@ impl Analyser {
+     /// Stop deriving `key`'s subcommands from exports: a `-map` or
+     /// `-subcommands` configuration replaces the export-derived table.
+     fn unregister_export_ensemble(&mut self, key: &str) {
+-        self.export_ensembles.retain(|(_, k)| k != key);
++        self.export_ensembles.retain(|_, ensembles| {
++            ensembles.keys.retain(|existing| existing != key);
++            !ensembles.keys.is_empty()
++        });
+         if let Some(subs) = self.result.ensemble_subcommand_targets.get_mut(key) {
+             subs.retain(|_, t| t.provenance != EnsembleSubcommandProvenance::Exports);
+         }
+@@ -102,79 +112,88 @@ impl Analyser {
+     /// Re-derive the subcommand table of every export-derived ensemble of
+     /// `ns` from the procs and export patterns recorded so far.
+     pub(super) fn refresh_export_ensembles(&mut self, ns: &str) {
+-        let keys: Vec<String> = self
+-            .export_ensembles
+-            .iter()
+-            .filter(|(n, _)| n == ns)
+-            .map(|(_, k)| k.clone())
+-            .collect();
+-        if keys.is_empty() {
++        let Some(ensembles) = self.export_ensembles.get_mut(ns) else {
+             return;
+-        }
+-        let (exported, literal_exports) = self.exported_procs(ns);
+-        for (pattern, span) in literal_exports {
+-            if let Some((_, target)) = exported.iter().find(|(tail, _)| *tail == pattern)
+-                && self.export_word_references.insert(span.start())
+-            {
+-                let target = target.clone();
+-                self.push_command_reference(pattern, span, target, None);
++        };
++        ensembles.literal_spans.clear();
++        ensembles.globs.clear();
++        for (i, export) in self.result.namespace_exports.iter().enumerate() {
++            if export.ns != ns {
++                continue;
+             }
+-        }
+-        for key in keys {
+-            let subs = self
+-                .result
+-                .ensemble_subcommand_targets
+-                .entry(key)
+-                .or_default();
+-            subs.retain(|_, t| t.provenance != EnsembleSubcommandProvenance::Exports);
+-            for (tail, target) in &exported {
+-                subs.entry(tail.clone())
+-                    .or_insert_with(|| EnsembleSubcommandTarget {
+-                        target: target.clone(),
+-                        provenance: EnsembleSubcommandProvenance::Exports,
+-                    });
+-            }
+-        }
+-    }
+-
+-    /// `(tail, qualified name)` of every proc directly in `ns` that one of
+-    /// the namespace's export patterns in force matches, and the
+-    /// `(pattern, span)` of each of those patterns that is a literal name.
+-    /// A `-clear` revokes every earlier pattern of the namespace.
+-    fn exported_procs(&self, ns: &str) -> ExportedProcs {
+-        let mut in_force: Vec<(&str, Span)> = Vec::new();
+-        for export in self.result.namespace_exports.iter().filter(|e| e.ns == ns) {
+             if export.clears {
+-                in_force.clear();
++                ensembles.literal_spans.clear();
++                ensembles.globs.clear();
++            } else if is_literal(&export.pattern) {
++                ensembles
++                    .literal_spans
++                    .entry(export.pattern.clone())
++                    .or_default()
++                    .push(export.range);
+             } else {
+-                in_force.push((&export.pattern, export.range));
++                ensembles.globs.push(i);
+             }
+         }
+-        if in_force.is_empty() {
+-            return (Vec::new(), Vec::new());
++        for key in &ensembles.keys {
++            if let Some(subs) = self.result.ensemble_subcommand_targets.get_mut(key) {
++                subs.retain(|_, t| t.provenance != EnsembleSubcommandProvenance::Exports);
++            }
+         }
+-        let literals: Vec<(String, Span)> = in_force
+-            .iter()
+-            .filter(|(p, _)| !p.contains(['*', '?', '[', ']', '\\']))
+-            .map(|(p, span)| ((*p).to_owned(), *span))
+-            .collect();
+-        let patterns: Vec<&str> = in_force.iter().map(|(p, _)| *p).collect();
+-        let prefix = format!("{}::", ns.trim_end_matches(':'));
+-        let mut out: Vec<(String, String)> = self
++        if ensembles.literal_spans.is_empty() && ensembles.globs.is_empty() {
++            return;
++        }
++        let mut procs: Vec<String> = self
+             .result
+             .all_procs
+             .keys()
+-            .filter_map(|q| {
+-                let tail = q.strip_prefix(&prefix)?;
+-                (!tail.is_empty()
+-                    && !tail.contains("::")
+-                    && patterns
+-                        .iter()
+-                        .any(|p| tcl_syntax::glob::string_match(p, tail)))
+-                .then(|| (tail.to_owned(), q.clone()))
++            .filter(|qname| {
++                let (holder, tail) = key_holder_and_tail(qname);
++                holder == ns && !tail.is_empty()
+             })
++            .cloned()
+             .collect();
+-        out.sort();
+-        (out, literals)
++        procs.sort_unstable();
++        for qualified in procs {
++            let (_, tail) = key_holder_and_tail(&qualified);
++            self.add_exported_proc(ns, tail, &qualified);
++        }
++    }
++
++    /// A procedure declaration changes one entry in each ensemble of its namespace.
++    pub(super) fn add_exported_proc(&mut self, ns: &str, tail: &str, qualified: &str) {
++        let Some(ensembles) = self.export_ensembles.get(ns) else {
++            return;
++        };
++        if tail.is_empty() {
++            return;
++        }
++        let literal = ensembles.literal_spans.get(tail);
++        let exported = literal.is_some()
++            || ensembles
++                .globs
++                .iter()
++                .any(|&i| string_match(&self.result.namespace_exports[i].pattern, tail));
++        if exported {
++            for key in &ensembles.keys {
++                self.result
++                    .ensemble_subcommand_targets
++                    .entry(key.clone())
++                    .or_default()
++                    .entry(tail.to_owned())
++                    .or_insert_with(|| EnsembleSubcommandTarget {
++                        target: qualified.to_owned(),
++                        provenance: EnsembleSubcommandProvenance::Exports,
++                    });
++            }
++        }
++        let references = literal
++            .into_iter()
++            .flatten()
++            .copied()
++            .filter(|span| self.export_word_references.insert(span.start()))
++            .collect::<Vec<_>>();
++        for span in references {
++            self.push_command_reference(tail.to_owned(), span, qualified.to_owned(), None);
++        }
+     }
+ }
+diff --git a/rust/tcl-compiler/src/analyser/handlers.rs b/rust/tcl-compiler/src/analyser/handlers.rs
+index 10b187096..bd76c7326 100644
+--- a/rust/tcl-compiler/src/analyser/handlers.rs
++++ b/rust/tcl-compiler/src/analyser/handlers.rs
+@@ -2281,10 +2281,8 @@ impl Analyser {
+         self.result
+             .proc_declaration_sites
+             .push((qualified.to_string(), name_span));
+-        if let Some((ns, _)) = qualified.rsplit_once("::") {
+-            let ns = if ns.is_empty() { "::" } else { ns };
+-            self.refresh_export_ensembles(ns);
+-        }
++        let (ns, tail) = tcl_syntax::naming::key_holder_and_tail(qualified);
++        self.add_exported_proc(ns, tail, qualified);
+     }
+ 
+     /// Walks a `proc`'s body in a freshly created child scope: binds formal
+diff --git a/rust/tcl-compiler/src/analyser/snapshot.rs b/rust/tcl-compiler/src/analyser/snapshot.rs
+index 278434739..0e079a47e 100644
+--- a/rust/tcl-compiler/src/analyser/snapshot.rs
++++ b/rust/tcl-compiler/src/analyser/snapshot.rs
+@@ -123,6 +123,10 @@ pub struct AnalyserSnapshot {
+     /// record strictly less than a full one. That divergence is a wrong answer in
+     /// the incremental path, not merely a stale diagnostic.
+     pub(in crate::analyser) deferred_class_creations: Vec<super::types::DeferredClassCreation>,
++    /// Export-derived table updates need the export patterns and ensemble
++    /// names in effect at the restored command boundary.
++    pub(super) export_ensembles: HashMap<String, super::ensemble_exports::ExportEnsembles>,
++    pub(super) export_word_references: HashSet<u32>,
+ }
+ 
+ impl Analyser {
+@@ -162,6 +166,8 @@ impl Analyser {
+             pending_next_arity: self.pending_next_arity.clone(),
+             pending_option_conflicts: self.pending_option_conflicts.clone(),
+             deferred_class_creations: self.deferred_class_creations.clone(),
++            export_ensembles: self.export_ensembles.clone(),
++            export_word_references: self.export_word_references.clone(),
+         }
+     }
+ 
+@@ -199,6 +205,8 @@ impl Analyser {
+         self.pending_next_arity = snap.pending_next_arity;
+         self.pending_option_conflicts = snap.pending_option_conflicts;
+         self.deferred_class_creations = snap.deferred_class_creations;
++        self.export_ensembles = snap.export_ensembles;
++        self.export_word_references = snap.export_word_references;
+     }
+ }
+ 
+diff --git a/rust/tcl-compiler/src/analyser/state.rs b/rust/tcl-compiler/src/analyser/state.rs
+index 993a30c62..e170a38b3 100644
+--- a/rust/tcl-compiler/src/analyser/state.rs
++++ b/rust/tcl-compiler/src/analyser/state.rs
+@@ -855,13 +855,9 @@ pub struct Analyser {
+     /// visibility the whole-file DFS gives a body walked at its definition
+     /// point.  Never merged into the result.
+     pub(super) ensemble_record_offsets: HashMap<String, u32>,
+-    /// `(namespace, ensemble key)` for every ensemble created **without**
+-    /// `-map` / `-subcommands`, whose subcommands are therefore the
+-    /// namespace's exported commands (#2611).  Re-derived into
+-    /// [`super::types::AnalysisResult::ensemble_subcommand_targets`] whenever
+-    /// the namespace gains a proc or an export pattern — see
+-    /// `ensemble_exports.rs`.  Never merged into the result.
+-    pub(super) export_ensembles: Vec<(String, String)>,
++    /// Export-derived ensembles and their current patterns by namespace.
++    /// Populates the subcommand targets as declarations are walked.
++    pub(super) export_ensembles: HashMap<String, super::ensemble_exports::ExportEnsembles>,
+     /// Start offsets of the literal `namespace export` words already recorded
+     /// as references by `ensemble_exports.rs`, so a later refresh of the same
+     /// namespace does not record one twice.
+@@ -1769,7 +1765,7 @@ impl Analyser {
+             ensemble_namespaces: HashSet::new(),
+             ensemble_command_maps: HashMap::new(),
+             ensemble_record_offsets: HashMap::new(),
+-            export_ensembles: Vec::new(),
++            export_ensembles: HashMap::new(),
+             export_word_references: HashSet::new(),
+             pending_ensemble_subcommands: Vec::new(),
+             objdefined_vars: HashSet::new(),
+@@ -3466,6 +3462,8 @@ impl Analyser {
+     pub(super) fn clear_run_state(&mut self) {
+         self.registry = None;
+         self.possible_interp_creates.clear();
++        self.export_ensembles.clear();
++        self.export_word_references.clear();
+         self.context = None;
+         self.environment = None;
+         self.command_trust = None;

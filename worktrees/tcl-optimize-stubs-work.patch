@@ -1,0 +1,328 @@
+diff --git a/docs/design/contracts/dialect-stubs.md b/docs/design/contracts/dialect-stubs.md
+index 7e80af797..1d09b8c81 100644
+--- a/docs/design/contracts/dialect-stubs.md
++++ b/docs/design/contracts/dialect-stubs.md
+@@ -144,10 +144,10 @@ claims a frame effect its author did not state. `W123` ends with a sentence
+ that says so wherever the call widens — where the flow graph marks it as a call
+ to code the module cannot see (`SyntheticMarker::UnseenCall`), the one fact
+ the widening reads (`Analyser::settle_w123_widening`) — and names the
+-declaration that keeps the variables. `tcl opt` does not read stub declarations
+-yet (#2366): `optimise_source_multipass` builds its unit without the
+-document's declared surface, so there a stubbed command is a call to code the
+-module cannot see, whatever the stub states.
++declaration that keeps the variables. The optimiser builds its unit from the
++same document declarations, including the nearest sidecar when the input has a
++file path. It reads the inline declarations from the current source on each
++pass.
+ 
+ **A plain call is a named head.** A declaration names its command to the flow
+ graph when it states its frame effect and states nothing else the flow graph
+diff --git a/docs/kcs/kcs-howto-annotate-commands-with-stubs.md b/docs/kcs/kcs-howto-annotate-commands-with-stubs.md
+index f1a9195e9..cd8237792 100644
+--- a/docs/kcs/kcs-howto-annotate-commands-with-stubs.md
++++ b/docs/kcs/kcs-howto-annotate-commands-with-stubs.md
+@@ -249,9 +249,9 @@ usually a mistake.
+   analyser stops calling it unknown; it does not make tcl-lsp count the
+   arguments you pass. Where a stub shadows a built-in command, it
+   *suppresses* the built-in arity and subcommand checks instead.
+-- **`tcl opt` does not read it yet** (#2366). The optimiser treats a stubbed
+-  command as one it cannot see, whatever the stub states; `tcl diag` and the
+-  editor read it.
++- **`tcl opt` reads the same frame declarations as diagnostics.** A frame
++  declaration can preserve a value at a call for a later fold. File inputs
++  also use their nearest sidecar.
+ - **It does not carry types or options, and its only side effects are the
+   ones its flags state.** The rest needs a real registry entry — see
+   [how to add a library to the command registry](kcs-howto-add-command-registry-package.md).
+diff --git a/rust/tcl-cli/src/commands/transform.rs b/rust/tcl-cli/src/commands/transform.rs
+index 32613c5e7..1f7da9b01 100644
+--- a/rust/tcl-cli/src/commands/transform.rs
++++ b/rust/tcl-cli/src/commands/transform.rs
+@@ -191,8 +191,13 @@ pub fn run_opt(
+         // Profile spec (`profile_spec`): only `aggressive` is multi-pass (max 5
+         // iters); every other profile (including `full`) is a single pass.
+         // Every pass applies only the rewrites the policy shows.
++        let file_path = document
++            .path
++            .as_deref()
++            .map(|path| path.display().to_string());
+         let out = optimise_under_policy(
+             &source,
++            file_path.as_deref(),
+             &registry,
+             Some(dialect),
+             policy.optimiser.profile.max_iterations(),
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..0e475a793 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -463,6 +463,56 @@ fn assert_the_explorer_folds(workspace: &Path) {
+     assert!(explored.contains("implementation 3"), "{explored}");
+ }
+ 
++#[test]
++fn opt_uses_document_stub_frames_from_inline_and_nearest_sidecar() {
++    let body = "proc p {} {\n    set g 5\n    db_query {select 1}\n    if {$g == 5} {puts five} else {puts other}\n}\np\n";
++    let header =
++        "# tcl-lsp: stubs-begin\n# tcl-lsp: stub db_query {sql} -frame own\n# tcl-lsp: stubs-end\n";
++    let exact = format!("{header}{body}");
++    let diag = run_tcl(&["diag", "--source", &exact, "--dialect", "tcl9.0"]);
++    assert!(diag.contains("I230"), "{diag}");
++    let opt = run_tcl(&[
++        "opt",
++        "--source",
++        &exact,
++        "--dialect",
++        "tcl9.0",
++        "--profile",
++        "full",
++    ]);
++    assert!(!statements_of(&opt).contains("puts other"), "{opt}");
++
++    let workspace = scratch_workspace("opt-stub-frames", None);
++    let nested = workspace.join("nested");
++    std::fs::create_dir(&nested).expect("nested input directory");
++    std::fs::write(
++        workspace.join("tcl9.0.tcl.stubs"),
++        "stub db_query {sql} -frame caller\n",
++    )
++    .expect("parent sidecar");
++    std::fs::write(
++        nested.join("tcl9.0.tcl.stubs"),
++        "stub db_query {sql} -frame own\n",
++    )
++    .expect("nearest sidecar");
++    std::fs::write(nested.join("case.tcl"), body).expect("input document");
++    let args = [
++        "opt",
++        "--dialect",
++        "tcl9.0",
++        "--profile",
++        "aggressive",
++        "nested/case.tcl",
++    ];
++    let opt = run_tcl_in(&workspace, &args);
++    assert!(!statements_of(&opt).contains("puts other"), "{opt}");
++
++    let caller = header.replace("-frame own", "-frame caller");
++    std::fs::write(nested.join("case.tcl"), format!("{caller}{body}")).expect("inline override");
++    let opt = run_tcl_in(&workspace, &args);
++    assert!(statements_of(&opt).contains("puts other"), "{opt}");
++}
++
+ /// The completion test on the CLI and the pack surfaces
+ /// (`docs/design/compiler/value-transfers.md` § *The completion test*),
+ /// beside `the_completion_test_needs_no_consumer_edit` in the compiler
+diff --git a/rust/tcl-compiler/src/optimiser/manager.rs b/rust/tcl-compiler/src/optimiser/manager.rs
+index cbbe75df0..58503dac5 100644
+--- a/rust/tcl-compiler/src/optimiser/manager.rs
++++ b/rust/tcl-compiler/src/optimiser/manager.rs
+@@ -35,7 +35,7 @@
+ use tcl_core_types::DiagCode;
+ use tcl_registry::CommandRegistry;
+ 
+-use crate::compilation_unit::CompilationUnit;
++use crate::compilation_unit::{CompilationUnit, UnitBuildOptions};
+ 
+ use super::elimination::DeadStore;
+ use super::helpers::select::select_non_overlapping;
+@@ -63,12 +63,30 @@ pub fn optimise_with_dialect(
+     registry: &CommandRegistry,
+     dialect: Option<&'static tcl_dialect::DialectProfile>,
+ ) -> Vec<Optimisation> {
+-    let profile = match dialect {
+-        Some(profile) => profile,
+-        None => tcl_dialect::DialectProfile::plain_tcl(),
+-    };
+-    let cu = CompilationUnit::build_for_profile(source, registry, false, profile)
+-        .with_interprocedural(registry, dialect);
++    optimise_document(source, None, registry, dialect)
++}
++
++fn optimise_document(
++    source: &str,
++    file_path: Option<&str>,
++    registry: &CommandRegistry,
++    dialect: Option<&'static tcl_dialect::DialectProfile>,
++) -> Vec<Optimisation> {
++    let profile = dialect.unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
++    let declared =
++        crate::analyser::utils::document_declared_surface(source, file_path, profile.name);
++    let cu = CompilationUnit::build_with_options(
++        source,
++        UnitBuildOptions {
++            registry,
++            defer_top_level: false,
++            config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
++            dialect: Some(profile),
++            external_call_sites: None,
++            declared_commands: Some(&declared),
++        },
++    )
++    .with_interprocedural(registry, dialect);
+     optimise_unit(&cu, registry, dialect)
+ }
+ 
+@@ -870,11 +888,18 @@ pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
+     max_iterations: usize,
+     disabled: &std::collections::HashSet<String, S>,
+ ) -> (String, Vec<Optimisation>, usize) {
+-    optimise_source_multipass_admitting(source, registry, dialect, max_iterations, |_, kept| {
+-        kept.into_iter()
+-            .filter(|o| !disabled.contains(o.code.as_str()))
+-            .collect()
+-    })
++    optimise_source_multipass_admitting(
++        source,
++        None,
++        registry,
++        dialect,
++        max_iterations,
++        |_, kept| {
++            kept.into_iter()
++                .filter(|o| !disabled.contains(o.code.as_str()))
++                .collect()
++        },
++    )
+ }
+ 
+ /// The general form behind [`optimise_source_multipass_filtered`]: `admit`
+@@ -893,6 +918,7 @@ pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
+ #[must_use]
+ pub fn optimise_source_multipass_admitting<F>(
+     source: &str,
++    file_path: Option<&str>,
+     registry: &CommandRegistry,
+     dialect: Option<&'static tcl_dialect::DialectProfile>,
+     max_iterations: usize,
+@@ -906,7 +932,7 @@ where
+     let mut iterations = 0;
+     for _ in 0..max_iterations {
+         iterations += 1;
+-        let candidates = optimise_with_dialect(&current, registry, dialect);
++        let candidates = optimise_document(&current, file_path, registry, dialect);
+         let kept = admit(&current, candidates);
+         if kept.is_empty() {
+             break;
+diff --git a/rust/tcl-lsp-core/src/diagnostic_report.rs b/rust/tcl-lsp-core/src/diagnostic_report.rs
+index 455b5b5c5..6f553838c 100644
+--- a/rust/tcl-lsp-core/src/diagnostic_report.rs
++++ b/rust/tcl-lsp-core/src/diagnostic_report.rs
+@@ -305,6 +305,7 @@ pub struct OptimisedSource {
+ #[must_use]
+ pub fn optimise_under_policy(
+     source: &str,
++    file_path: Option<&str>,
+     registry: &CommandRegistry,
+     dialect: Option<&'static DialectProfile>,
+     max_iterations: usize,
+@@ -313,6 +314,7 @@ pub fn optimise_under_policy(
+     let directive_dialect = dialect.map_or("", |d| d.name);
+     let (text, applied, iterations) = optimise_source_multipass_admitting(
+         source,
++        file_path,
+         registry,
+         dialect,
+         max_iterations,
+@@ -604,12 +606,12 @@ mod tests {
+         let mut policy = PolicyBuilder::new().build();
+         policy.optimiser = OptimiserPolicy::all_on();
+         let plain = "set x [expr {1 + 2}]\n";
+-        let folded = optimise_under_policy(plain, &registry, dialect, 1, &policy);
++        let folded = optimise_under_policy(plain, None, &registry, dialect, 1, &policy);
+         assert!(folded.text.contains("set x 3"), "{}", folded.text);
+         assert!(folded.applied.iter().any(|o| o.code == DiagCode::O101));
+ 
+         let marked = "# noqa: O101\nset x [expr {1 + 2}]\n";
+-        let kept = optimise_under_policy(marked, &registry, dialect, 1, &policy);
++        let kept = optimise_under_policy(marked, None, &registry, dialect, 1, &policy);
+         assert_eq!(
+             kept.text, marked,
+             "a `# noqa` on the command keeps the rewrite off"
+@@ -617,12 +619,12 @@ mod tests {
+         assert!(kept.applied.is_empty());
+ 
+         let whole = "# tcl-lsp: disable=*\nset x [expr {1 + 2}]\n";
+-        let untouched = optimise_under_policy(whole, &registry, dialect, 5, &policy);
++        let untouched = optimise_under_policy(whole, None, &registry, dialect, 5, &policy);
+         assert_eq!(untouched.text, whole);
+ 
+         let mut off = policy.clone();
+         off.optimiser.enabled = false;
+-        let switched = optimise_under_policy(plain, &registry, dialect, 5, &off);
++        let switched = optimise_under_policy(plain, None, &registry, dialect, 5, &off);
+         assert_eq!(switched.text, plain, "the master switch reaches a rewrite");
+     }
+ 
+@@ -636,10 +638,10 @@ mod tests {
+         let mut policy = PolicyBuilder::new().build();
+         policy.optimiser = OptimiserPolicy::all_on();
+         let marked = "# noqa: O101\nproc p {} {\n    return [expr {1 + 2}]\n}\nputs [p]\n";
+-        let out = optimise_under_policy(marked, &registry, dialect, 1, &policy);
++        let out = optimise_under_policy(marked, None, &registry, dialect, 1, &policy);
+         assert!(out.text.contains("return [expr {1 + 2}]"), "{}", out.text);
+         let plain = "proc p {} {\n    return [expr {1 + 2}]\n}\nputs [p]\n";
+-        let out = optimise_under_policy(plain, &registry, dialect, 1, &policy);
++        let out = optimise_under_policy(plain, None, &registry, dialect, 1, &policy);
+         assert!(out.text.contains("return 3"), "{}", out.text);
+     }
+ 
+@@ -653,7 +655,7 @@ mod tests {
+         let mut policy = PolicyBuilder::new().build();
+         policy.optimiser = OptimiserPolicy::all_on();
+         let marked = "proc p {y} {\n    set x [llength $y]\n    # noqa\n    puts $x\n}\n";
+-        let out = optimise_under_policy(marked, &registry, dialect, 1, &policy);
++        let out = optimise_under_policy(marked, None, &registry, dialect, 1, &policy);
+         assert!(out.text.contains("set x [llength $y]"), "{}", out.text);
+         assert!(
+             !out.applied.iter().any(|o| o.code == DiagCode::O127),
+@@ -662,7 +664,7 @@ mod tests {
+         );
+         // Positive control: without the directive the pair applies whole.
+         let plain = "proc p {y} {\n    set x [llength $y]\n    puts $x\n}\n";
+-        let out = optimise_under_policy(plain, &registry, dialect, 1, &policy);
++        let out = optimise_under_policy(plain, None, &registry, dialect, 1, &policy);
+         assert_eq!(
+             out.applied
+                 .iter()
+diff --git a/rust/tcl-lsp-server/src/lib.rs b/rust/tcl-lsp-server/src/lib.rs
+index 9950a7e88..d9a1690d5 100644
+--- a/rust/tcl-lsp-server/src/lib.rs
++++ b/rust/tcl-lsp-server/src/lib.rs
+@@ -17466,6 +17466,7 @@ impl Backend {
+         let layers = self.resolved_policy_layers(&uri).await;
+         let text = doc.text.clone();
+         let dialect = doc.dialect.clone();
++        let file_path = uri.to_file_path().map(|path| path.display().to_string());
+         let value = crate::rt::spawn_blocking(move || {
+             tcl_spectcl::hooks::ensure_thread_host();
+             let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(&dialect);
+@@ -17479,8 +17480,14 @@ impl Backend {
+                 .dialect(tcl_lsp_core::profile_for_dialect(&dialect))
+                 .build();
+             let passes = policy.optimiser.profile.max_iterations();
+-            let optimised =
+-                core_report::optimise_under_policy(&text, &registry, dialect_opt, passes, &policy);
++            let optimised = core_report::optimise_under_policy(
++                &text,
++                file_path.as_deref(),
++                &registry,
++                dialect_opt,
++                passes,
++                &policy,
++            );
+             let (source, opts) = (optimised.text, optimised.applied);
+             let line_index = tcl_lexer::LineIndex::new_lsp(&text);
+             let items: Vec<serde_json::Value> = opts
+diff --git a/rust/tcl-mcp/src/tools.rs b/rust/tcl-mcp/src/tools.rs
+index 1d1336400..5d7186744 100644
+--- a/rust/tcl-mcp/src/tools.rs
++++ b/rust/tcl-mcp/src/tools.rs
+@@ -683,6 +683,7 @@ fn optimize_with(args: &Value, inputs: &PolicyInputs) -> Value {
+     let profile = policy.optimiser.profile;
+     let optimised = optimise_under_policy(
+         source,
++        None,
+         &registry(&dialect),
+         Some(dialect_profile),
+         profile.max_iterations(),

@@ -1,0 +1,37 @@
+diff --git a/rust/tcl-compiler/src/compile_service.rs b/rust/tcl-compiler/src/compile_service.rs
+index be6f9b762..fe5ab435a 100644
+--- a/rust/tcl-compiler/src/compile_service.rs
++++ b/rust/tcl-compiler/src/compile_service.rs
+@@ -1235,6 +1235,32 @@ mod tests {
+         assert!(current.fatal_tail.is_none());
+     }
+ 
++    #[test]
++    fn runtime_script_command_plan_accounts_for_f5_if_lookahead() {
++        let profile =
++            tcl_registry::model::ingress::resolve_environment("f5-irules").analyser_profile();
++        let service = BytecodeCompileService::for_profile(profile);
++        for (prefix, tail, count) in [
++            ("set before 1\n", "if 1 {puts ok}\nelse \"x\"tail", 1),
++            (
++                "set before 1\nif 1 {puts ok}\nelse {puts no}\n",
++                "puts \"x\"tail",
++                2,
++            ),
++            ("set before 1\nif 1 {puts ok}\n\n", "else \"x\"tail", 2),
++        ] {
++            let source = format!("{prefix}{tail}");
++            let plan = service.script_command_plan_for_profile(&source, profile);
++            assert_eq!(plan.complete_prefix_len, prefix.len(), "{source}");
++            assert_eq!(plan.complete_prefix_commands, count, "{source}");
++            assert_eq!(
++                plan.fatal_tail.expect("malformed quote").message,
++                "extra characters after close-quote",
++                "{source}",
++            );
++        }
++    }
++
+     #[test]
+     fn catch_keeps_its_binding_and_exact_replay_boundary_after_cfg_lowering() {
+         let source = "proc p {} {mutate; catch {error x} msg; return $msg}";

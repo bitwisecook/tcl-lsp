@@ -1,0 +1,92 @@
+diff --git a/rust/tcl-lsp-core/src/hover.rs b/rust/tcl-lsp-core/src/hover.rs
+index 395b51f4d..9dc3daaff 100644
+--- a/rust/tcl-lsp-core/src/hover.rs
++++ b/rust/tcl-lsp-core/src/hover.rs
+@@ -4839,6 +4839,87 @@ mod tests {
+         assert!(text.contains("No specifiers found"), "{text}");
+     }
+ 
++    #[test]
++    fn registry_hover_handles_literal_format_arguments() {
++        for (src, needle, expected) in [
++            (
++                "clock format $time -format {%Y-%m-%d}\n",
++                "%Y",
++                "| `%Y` | 4-digit year |",
++            ),
++            (
++                "::clock format $time -format \"%Y\"\n",
++                "%Y",
++                "| `%Y` | 4-digit year |",
++            ),
++            (
++                "format {%d items} $count\n",
++                "%d",
++                "| `%d` | Signed decimal integer |",
++            ),
++            (
++                "::format \"%d\" 42\n",
++                "%d",
++                "| `%d` | Signed decimal integer |",
++            ),
++        ] {
++            let mut analyser = tcl_compiler::analyser::Analyser::new();
++            let analysis = analyser.analyse(src, "tcl8.6");
++            let col = u32::try_from(src.find(needle).expect("format literal")).unwrap();
++            let found = hover(src, 0, col, analysis, None).expect("embedded format hover");
++            assert!(found.value.contains(expected), "{src}: {}", found.value);
++        }
++        let src = "puts \"%Y %d\"\n";
++        let mut analyser = tcl_compiler::analyser::Analyser::new();
++        let analysis = analyser.analyse(src, "tcl8.6");
++        for col in [6, 9] {
++            let found = hover(src, 0, col, analysis, None);
++            assert!(
++                found
++                    .as_ref()
++                    .is_none_or(|hover| !hover.value.contains("format string")),
++                "{found:?}"
++            );
++        }
++    }
++
++    #[test]
++    fn registry_hover_labels_binary_arguments() {
++        for (src, needle, expected) in [
++            ("binary format {a4 i} val 1\n", "a4", "| `a4` | val |"),
++            (
++                "::binary scan $buf \"cI\" byte word\n",
++                "cI",
++                "| `c` | byte |",
++            ),
++            (
++                "::binary scan $buf \"cI\" byte word\n",
++                "cI",
++                "| `I` | word |",
++            ),
++        ] {
++            let mut analyser = tcl_compiler::analyser::Analyser::new();
++            let analysis = analyser.analyse(src, "tcl8.6");
++            let col = u32::try_from(src.find(needle).expect("binary literal")).unwrap();
++            let found = hover(src, 0, col, analysis, None).expect("embedded binary hover");
++            assert!(found.value.contains(expected), "{src}: {}", found.value);
++        }
++    }
++
++    #[test]
++    fn registry_hover_uses_the_regsub_replacement_role() {
++        let src = r"::regsub {foo} {bar} {\1-baz} out";
++        let mut analyser = tcl_compiler::analyser::Analyser::new();
++        let analysis = analyser.analyse(src, "tcl8.6");
++        let col = u32::try_from(src.find(r"\1").expect("replacement literal")).unwrap();
++        let found = hover(src, 0, col, analysis, None).expect("substitution-spec hover");
++        assert!(
++            found.value.contains("First capture group"),
++            "{}",
++            found.value
++        );
++    }
++
+     #[test]
+     fn clock_format_string_at_position_detects_braced_literal() {
+         let src = "clock format $time -format {%Y-%m-%d}\n";

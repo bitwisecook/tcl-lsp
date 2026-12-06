@@ -1,0 +1,526 @@
+diff --git a/rust/tcl-compiler/src/compilation_unit.rs b/rust/tcl-compiler/src/compilation_unit.rs
+index 7f38639de..d7f81943e 100644
+--- a/rust/tcl-compiler/src/compilation_unit.rs
++++ b/rust/tcl-compiler/src/compilation_unit.rs
+@@ -2641,7 +2641,7 @@ impl CompilationUnit {
+     /// analyses (regex-source tracking). This is the drop-in replacement
+     /// that closes that gap without reintroducing a guarded body (whose
+     /// trivial lattices would contribute noise, not findings) — see
+-    /// `compiler_checks::push_taint_and_module_checks`.
++    /// `compiler_checks::push_taint_checks`.
+     pub fn analysable_body_function_units(&self) -> impl Iterator<Item = &FunctionUnit> {
+         self.all_body_function_units()
+             .filter(|fu| !fu.complexity_guarded)
+diff --git a/rust/tcl-compiler/src/compiler_checks.rs b/rust/tcl-compiler/src/compiler_checks.rs
+index 9518ce402..db061f2db 100644
+--- a/rust/tcl-compiler/src/compiler_checks.rs
++++ b/rust/tcl-compiler/src/compiler_checks.rs
+@@ -324,7 +324,8 @@ pub fn run_all_checks_with_solved_and_patterns(
+ 
+     // Taint (per-function, reading the interprocedural `solved`) + iRules
+     // module-level checks — the half that is not per-function-pure.
+-    push_taint_and_module_checks(cu, registry, dialect, solved, generic_patterns, &mut out);
++    push_taint_checks(cu, registry, dialect, solved, &mut out);
++    push_irules_flow_checks(cu, registry, dialect, generic_patterns, &mut out);
+ 
+     // Deterministic ordering (producers emit in `HashMap`-iteration order);
+     // see [`sort_diagnostics`].
+@@ -429,16 +430,13 @@ pub fn shimmer_family_checks<S: std::hash::BuildHasher>(
+     out
+ }
+ 
+-/// Append the taint-family warnings (per function, reading the interprocedural
+-/// `solved` taints) and the iRules module-level flow checks — the half of
+-/// [`run_all_checks_with_solved`] that is *not* per-function-pure (taint already
+-/// arrives pre-solved), so the per-procedure cache does not memoise it.
+-pub fn push_taint_and_module_checks(
++/// Append diagnostics that depend on the interprocedural taint solve.
++/// The unit must be the one that allocated the solve's SSA symbols.
++pub fn push_taint_checks(
+     cu: &CompilationUnit,
+     registry: &CommandRegistry,
+     dialect: Option<&'static tcl_dialect::DialectProfile>,
+     solved: &crate::taint_interproc::InterprocTaintResult,
+-    generic_patterns: Option<&[String]>,
+     out: &mut Vec<Diagnostic>,
+ ) {
+     // The interprocedural solve produces colour-aware return summaries and
+@@ -532,9 +530,6 @@ pub fn push_taint_and_module_checks(
+             out.push(shift(fu, Diagnostic::from_taint(&w)));
+         }
+     }
+-
+-    // iRules-dialect non-taint (module-level / control-flow) checks.
+-    push_irules_flow_checks(cu, registry, dialect, generic_patterns, out);
+ }
+ 
+ /// Append the iRules-dialect module-level checks (IRULE5002/5004 +
+@@ -552,7 +547,7 @@ pub fn push_taint_and_module_checks(
+ /// CFG-side scan (`find_unnormalised_getter_warnings`, still used by the
+ /// compiler explorer's own view) here as well double-reported every site
+ /// with a second, wider span.
+-fn push_irules_flow_checks(
++pub fn push_irules_flow_checks(
+     cu: &CompilationUnit,
+     registry: &CommandRegistry,
+     dialect: Option<&'static tcl_dialect::DialectProfile>,
+diff --git a/rust/tcl-lsp-db/src/lib.rs b/rust/tcl-lsp-db/src/lib.rs
+index 2b7a6b0ee..9abfa6cb2 100644
+--- a/rust/tcl-lsp-db/src/lib.rs
++++ b/rust/tcl-lsp-db/src/lib.rs
+@@ -167,7 +167,7 @@
+ //!    every key in the table above non-`LOW`, and none would ever be
+ //!    collected again.
+ //! 2. **The per-body keys are interned from inside a tracked query.**  That is
+-//!    why `memoised_compilation_unit` is crate-private and documented as
++//!    why `memoised_compilation_unit` is private and documented as
+ //!    tracked-query-only: reached from [`compilation_unit`] its interning
+ //!    inherits that query's `LOW` durability, whereas a direct call from
+ //!    untracked code mints immortal slots holding whole `CompilationUnit`
+@@ -215,7 +215,7 @@ use tcl_compiler::unit_scope::CallSiteEvidence;
+ // function the interprocedural fixpoint converges) — aliased to avoid clashing
+ // with this crate's `ProcTaintSummary` (the *interproc-analysis* projection in
+ // `TaintSummaryKey`).  Used to memoise the summary fixpoint per procedure.
+-use tcl_compiler::taint_interproc::{InterprocTaintResult, ProcTaintSummary as ReturnTaintSummary};
++use tcl_compiler::taint_interproc::ProcTaintSummary as ReturnTaintSummary;
+ 
+ use tcl_compiler::analyser::per_item::{BodyFragment, DeferredBody, analyse_proc_body_isolated};
+ use tcl_compiler::analyser::{
+@@ -2185,7 +2185,7 @@ pub fn lower_proc_body<'db>(db: &'db dyn TclDb, key: ProcBodyKey<'db>) -> Arc<Sc
+ ///
+ /// # Must be called from inside a tracked query
+ ///
+-/// This is crate-private, and stays crate-private, because it interns the
++/// This function stays private because it interns the
+ /// per-body keys ([`FnLatticeKey`], [`ProcBodyKey`], [`TaintSummaryKey`],
+ /// [`SummaryDepsKey`], [`OptDepsKey`]) directly.  Salsa stamps an interned slot
+ /// with the minimum durability of the inputs the *active* query has read; with
+@@ -2198,46 +2198,11 @@ pub fn lower_proc_body<'db>(db: &'db dyn TclDb, key: ProcBodyKey<'db>) -> Arc<Sc
+ /// reads [`SourceFile`] (`LOW`) before building.  See the crate docs' "The
+ /// interned garbage collector is load-bearing".
+ #[must_use]
+-pub(crate) fn memoised_compilation_unit(
+-    db: &dyn TclDb,
+-    source: &str,
+-    options: UnitBuildOptions<'_>,
+-) -> CompilationUnit {
+-    build_unit_with_keys(db, source, options).0
+-}
+-
+-/// `qname`'s offset-0 lattice key, when the unit reads its lattice from the
+-/// memo: a lattice that read another procedure of the module was built
+-/// afresh for the unit (`SccpResult::reads_module`), and every reader of the
+-/// memo — the checks, the rewrites, the taint cascade — takes the unit's.
+-fn memo_key<'db>(
+-    db: &'db dyn TclDb,
+-    keys: &HashMap<String, FnLatticeKey<'db>>,
+-    qname: &str,
+-) -> Option<FnLatticeKey<'db>> {
+-    keys.get(qname)
+-        .copied()
+-        .filter(|&key| !function_lattice(db, key).sccp.reads_module)
+-}
+-
+-/// `memoised_compilation_unit` that also returns the per-procedure
+-/// [`FnLatticeKey`] map built during lowering (qname → offset-0 baseline key).
+-///
+-/// [`proc_taint_solve`] needs those keys to memoise the interprocedural summary
+-/// fixpoint per procedure ([`proc_summary_cascade`]), but they **cannot be
+-/// threaded out of the shared [`compilation_unit`] query**: a salsa tracked
+-/// return must be `'static`, and `FnLatticeKey<'db>` is `'db`-interned (the
+-/// finished `CompilationUnit` keeps only the rebased `FunctionUnit`s, not the
+-/// offset-0 bodies the keys are built from).  So the checks path re-derives them
+-/// with this second build — whose per-procedure lattice/cascade demands hit the
+-/// **same** [`function_lattice`] / [`taint_cascade`] memos the shared build
+-/// already populated, making the duplicate build mostly cache hits (~29 ms warm
+-/// vs ~57 ms cold, measured on `linalg.tcl`).
+-fn build_unit_with_keys<'db>(
++fn memoised_compilation_unit<'db>(
+     db: &'db dyn TclDb,
+     source: &str,
+     options: UnitBuildOptions<'_>,
+-) -> (CompilationUnit, HashMap<String, FnLatticeKey<'db>>) {
++) -> CompilationArtifacts<'db> {
+     let UnitBuildOptions { registry, .. } = options;
+     let dialect = options.dialect;
+     // Salsa keys own their fields, so the memo identity is the profile's
+@@ -2370,7 +2335,24 @@ fn build_unit_with_keys<'db>(
+             Some(taint_cascade(db, key, summary_key))
+         },
+     );
+-    (unit, lattice_keys)
++    CompilationArtifacts {
++        unit: Arc::new(unit),
++        lattice_keys,
++    }
++}
++
++/// `qname`'s offset-0 lattice key, when the unit reads its lattice from the
++/// memo: a lattice that read another procedure of the module was built
++/// afresh for the unit (`SccpResult::reads_module`), and every reader of the
++/// memo — the checks, the rewrites, the taint cascade — takes the unit's.
++fn memo_key<'db>(
++    db: &'db dyn TclDb,
++    keys: &HashMap<String, FnLatticeKey<'db>>,
++    qname: &str,
++) -> Option<FnLatticeKey<'db>> {
++    keys.get(qname)
++        .copied()
++        .filter(|&key| !function_lattice(db, key).sccp.reads_module)
+ }
+ 
+ /// The taint-relevant projection of one procedure's [`ProcSummary`], in the
+@@ -2737,17 +2719,12 @@ pub fn function_checks<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<V
+     ))
+ }
+ 
+-/// The checks-path memoised solve for one document: the interprocedural taint
+-/// result **and** the rebased per-procedure non-taint checks, both
+-/// gathered from a single re-derived [`build_unit_with_keys`] so the duplicate
+-/// build is paid once for both halves.  `PartialEq` for salsa early-cutoff.
++/// Checks computed against one compilation unit, with all diagnostic spans
++/// rebased before the solver returns. Salsa compares the results for early cutoff.
+ #[derive(Clone, PartialEq)]
+ pub struct CheckSolve {
+-    /// Interprocedural taint solve (`proc_summary_cascade`-memoised summaries).
+-    pub taints: InterprocTaintResult,
+-    /// Per-procedure non-taint checks (`function_checks`-memoised), already
+-    /// rebased to each procedure's real position.
+-    pub fn_checks: Vec<CompilerCheck>,
++    /// Per-function checks and the interprocedural taint diagnostics.
++    pub checks: Vec<CompilerCheck>,
+     /// The document's optimisations, assembled from the per-procedure
+     /// [`function_optimisations`] memo + the whole-module `finalise_optimisations`
+     /// tail (or the whole-module `optimise_unit` fallback).  Byte-identical to a
+@@ -2755,25 +2732,6 @@ pub struct CheckSolve {
+     pub optimisations: Vec<Optimisation>,
+ }
+ 
+-/// The checks-path memoised solve for one document.
+-///
+-/// Runs on the **checks path only** (demanded by [`compiler_check_diagnostics`],
+-/// never the analyser walk / `semantic_tokens`), so it cannot regress
+-/// time-to-first-tokens.  Re-derives the offset-0 [`FnLatticeKey`]s with its own
+-/// [`build_unit_with_keys`] (they cannot be shared from [`compilation_unit`] —
+-/// salsa returns must be `'static`; the duplicate build is mostly
+-/// `function_lattice` cache hits, ~28 ms warm), then from that one build produces
+-/// both:
+-/// * the interprocedural taint solve via
+-///   [`tcl_compiler::taint_interproc::solve_interprocedural_taints_with`] with an
+-///   `infer` deferring to [`proc_summary_cascade`] (collapses the ~120 ms pass-1
+-///   floor);
+-/// * the per-procedure non-taint checks via [`function_checks`] (an
+-///   unchanged proc's checks are a cache hit), each rebased here by the
+-///   procedure's `body_offset` (`ir_module.procedures[qname].span.start()` — the
+-///   same delta `rebase_function_unit` applies in the whole-module build, since
+-///   `function_checks` returns offset-0 spans).
+-///
+ /// Rebase one memoised offset-0 check onto its procedure's `body_offset` —
+ /// the [`proc_taint_solve`] twin of the whole-module build's
+ /// `rebase_function_unit` delta.
+@@ -2799,6 +2757,8 @@ fn rebase_check(mut d: CompilerCheck, body_offset: u32) -> CompilerCheck {
+     d
+ }
+ 
++/// The checks-path memoised solve for one document. The analyser and semantic
++/// tokens can use the shared compilation unit without running this query.
+ /// Byte-identical to a bare `run_all_checks`, guarded by the `compiler_check`
+ /// corpus differential + the debug fixpoint guard.
+ ///
+@@ -2818,20 +2778,16 @@ pub fn proc_taint_solve<'db>(
+         return abstain();
+     };
+     let registry: &CommandRegistry = &registry;
+-    let external = file.external_call_sites(db).clone();
+-    let declared = declared_command_surface(db, file);
+-    let (cu, lattice_keys) = build_unit_with_keys(
+-        db,
+-        file.text(db),
+-        unit_build_options(db, file, cfg, registry, external.as_deref(), &declared),
+-    );
++    let built = compilation_artifacts(db, file, cfg, overlay).as_ref()?;
++    let cu = built.unit.as_ref();
++    let lattice_keys = &built.lattice_keys;
+     let interproc = cu.interproc.as_ref();
+ 
+     let taints = tcl_compiler::taint_interproc::solve_interprocedural_taints_with(
+-        &cu,
++        cu,
+         registry,
+         dialect_opt,
+-        &mut |qname, params, fu, known, summaries| match memo_key(db, &lattice_keys, qname) {
++        &mut |qname, params, fu, known, summaries| match memo_key(db, lattice_keys, qname) {
+             // Memoised path: the proc has an offset-0 baseline key.
+             Some(lattice_key) => {
+                 let body_source = cu
+@@ -2876,7 +2832,7 @@ pub fn proc_taint_solve<'db>(
+     // (no offset add).
+     let mut fn_checks: Vec<CompilerCheck> = Vec::new();
+     for fu in cu.analysable_functions() {
+-        match memo_key(db, &lattice_keys, &fu.name) {
++        match memo_key(db, lattice_keys, &fu.name) {
+             Some(key) => {
+                 let body_offset = cu
+                     .ir_module
+@@ -2940,16 +2896,18 @@ pub fn proc_taint_solve<'db>(
+         }
+     }
+ 
+-    let optimisations = solve_optimisations(
+-        db,
+-        &cu,
+-        &lattice_keys,
++    let optimisations = solve_optimisations(db, cu, lattice_keys, registry, dialect_opt);
++    // SSA symbols are interned per unit. Consume the solved taints with
++    // their owning unit before publishing diagnostics (#2243).
++    tcl_compiler::compiler_checks::push_taint_checks(
++        cu,
+         registry,
+-        tcl_lsp_core::stated_profile_for_dialect(&dialect),
++        dialect_opt,
++        &taints,
++        &mut fn_checks,
+     );
+     Some(Arc::new(CheckSolve {
+-        taints,
+-        fn_checks,
++        checks: fn_checks,
+         optimisations,
+     }))
+ }
+@@ -3720,19 +3678,45 @@ pub fn declared_command_surface(db: &dyn TclDb, file: SourceFile) -> Arc<Declare
+     ))
+ }
+ 
++/// The unit and the offset-0 lattice keys produced during its build.
++#[derive(PartialEq, salsa::SalsaValue)]
++struct CompilationArtifacts<'db> {
++    unit: Arc<CompilationUnit>,
++    lattice_keys: HashMap<String, FnLatticeKey<'db>>,
++}
++
++/// Build once for each document, lexer configuration and overlay. Interning
++/// records dependencies on the lattice keys, so Salsa revalidates their
++/// generations before reusing this result in a later revision.
++#[salsa::tracked(lru = 512, returns(ref))]
++fn compilation_artifacts<'db>(
++    db: &'db dyn TclDb,
++    file: SourceFile,
++    cfg: LexerCfgKey<'db>,
++    overlay: u64,
++) -> Option<CompilationArtifacts<'db>> {
++    let dialect = file.dialect(db);
++    let Ok(registry) = unit_registry(db, dialect, overlay) else {
++        return abstain();
++    };
++    let external = file.external_call_sites(db);
++    let declared = declared_command_surface(db, file);
++    Some(memoised_compilation_unit(
++        db,
++        file.text(db),
++        unit_build_options(db, file, cfg, &registry, external.as_deref(), &declared),
++    ))
++}
++
+ /// The shared, memoised [`CompilationUnit`] for a document under a given lexer
+ /// config and workspace pack overlay (`0` for none) — built via
+ /// `memoised_compilation_unit` (per-procedure lattices on the salsa-native
+ /// [`function_lattice`] graph) against the overlay's registry, so a pack's
+ /// declarations reach every lattice of the file and a pack edit, which
+ /// changes the overlay, invalidates them.  Tracked + keyed on
+-/// `(file, cfg, overlay)` so the analyser tail ([`file_analysis_incremental`]) and the
+-/// optimiser/compiler-checks pass ([`compiler_check_diagnostics`]) **share one
+-/// build per edit** whenever their configs coincide — every dialect bar
+-/// `tcl8.4` and the three `f5-tcl`-grammar dialects (`f5-irules`, `f5-tmsh`,
+-/// `f5-iapps`, all of which select `GRAMMAR_F5_TCL`);
+-/// for those four the configs differ, so each consumer builds its own.  Byte-identical to a direct
+-/// `memoised_compilation_unit` call.
++/// `(file, cfg, overlay)` so the analyser tail ([`file_analysis_incremental`]) and
++/// the compiler checks ([`compiler_check_diagnostics`]) share the build for
++/// the same document configuration.
+ ///
+ /// **`None` is an abstention, not an error page.** A non-zero `overlay` names a
+ /// pack generation only the pack loader can build, so when nothing has
+@@ -3753,17 +3737,9 @@ pub fn compilation_unit<'db>(
+     cfg: LexerCfgKey<'db>,
+     overlay: u64,
+ ) -> Option<Arc<CompilationUnit>> {
+-    let dialect = file.dialect(db).clone();
+-    let Ok(registry) = unit_registry(db, &dialect, overlay) else {
+-        return abstain();
+-    };
+-    let external = file.external_call_sites(db).clone();
+-    let declared = declared_command_surface(db, file);
+-    Some(Arc::new(memoised_compilation_unit(
+-        db,
+-        file.text(db),
+-        unit_build_options(db, file, cfg, &registry, external.as_deref(), &declared),
+-    )))
++    compilation_artifacts(db, file, cfg, overlay)
++        .as_ref()
++        .map(|built| Arc::clone(&built.unit))
+ }
+ 
+ /// Incremental whole-file analysis: the per-item path with each `proc` body's
+@@ -3898,9 +3874,7 @@ fn compiler_diagnostics_from_unit(
+ /// Compiler-checks + optimiser diagnostics for one document, with the unit's
+ /// per-procedure lattices memoised by the salsa-native [`function_lattice`]
+ /// query (so an unchanged procedure is built once and shared with the analyser
+-/// tail).  The optimiser lowers with the dialect lexer config — distinct from
+-/// the analyser tail's default config, so the two intern different bodies and
+-/// never cross-pollute.  Byte-identical to
++/// tail when it uses the same dialect lexer configuration). Byte-identical to
+ /// [`compiler_check_diagnostics_uncached`].
+ // LRU-capped: per-file key, see the crate docs' "Deep-memo eviction".
+ #[salsa::tracked(lru = 64, returns(clone))]
+@@ -3918,33 +3892,19 @@ pub fn compiler_check_diagnostics(
+         return abstain_diagnostics();
+     };
+     let registry: &CommandRegistry = &registry;
+-    // Share the analyser tail's build via the [`compilation_unit`] query when the
+-    // dialect's lexer config matches the default (every dialect but `tcl8.4` /
+-    // `f5-irules`): the optimiser lowers with the dialect config, so a matching
+-    // config interns the same `LexerCfgKey` and reuses the same per-edit build.
+     let cfg_key = lexer_cfg_key(db, &dialect);
+     let Some(cu) = compilation_unit(db, file, cfg_key, overlay) else {
+         return abstain_diagnostics();
+     };
+-    // Both halves of `run_all_checks` come from the memoised [`proc_taint_solve`]:
+-    // the interprocedural taint solve (`solve.taints`)
+-    // and the per-procedure non-taint checks (`solve.fn_checks`, already rebased),
+-    // so an unchanged procedure contributes neither a re-solve nor a re-check.
+-    // The remaining taint-family + iRules module checks (which read the solved
+-    // taints) are appended over the shared build, then the combined set is sorted
+-    // into the same deterministic order `run_all_checks` produces.  Byte-identical
+-    // to the in-line build; guarded by the corpus differential.  Optimiser
+-    // unchanged.
+     let Some(solve) = proc_taint_solve(db, file, cfg_key, overlay) else {
+         return abstain_diagnostics();
+     };
+-    let mut checks = solve.fn_checks.clone();
++    let mut checks = solve.checks.clone();
+     let generic_patterns = config.generic_variable_patterns(db).as_deref();
+-    tcl_compiler::compiler_checks::push_taint_and_module_checks(
++    tcl_compiler::compiler_checks::push_irules_flow_checks(
+         &cu,
+         registry,
+         dialect_opt,
+-        &solve.taints,
+         generic_patterns,
+         &mut checks,
+     );
+@@ -8285,12 +8245,8 @@ mod tests {
+         );
+     }
+ 
+-    /// Both diagnostics consumers must **share one `compilation_unit` build per
+-    /// edit** when their lexer configs coincide (every dialect but `tcl8.4` /
+-    /// `f5-irules`): demanding `file_analysis_incremental` then
+-    /// `compiler_check_diagnostics` in the same revision executes
+-    /// `compilation_unit` exactly once.  For `tcl8.4` the configs differ
+-    /// (`expand_syntax`), so each consumer builds its own — executed twice.
++    /// Both diagnostics consumers share one build when they request the
++    /// same lexer configuration, including for Tcl 8.4.
+     #[test]
+     fn compilation_unit_shared_across_consumers() {
+         use salsa::Setter as _;
+@@ -8321,7 +8277,7 @@ mod tests {
+         let count_cu = |log: &Arc<Mutex<Vec<String>>>| {
+             std::mem::take(&mut *log.lock().unwrap())
+                 .iter()
+-                .filter(|s| s.contains("compilation_unit"))
++                .filter(|s| s.contains("compilation_artifacts"))
+                 .count()
+         };
+ 
+diff --git a/rust/tcl-lsp-db/tests/compiler_check_corpus.rs b/rust/tcl-lsp-db/tests/compiler_check_corpus.rs
+index 1037405af..4dbaa04db 100644
+--- a/rust/tcl-lsp-db/tests/compiler_check_corpus.rs
++++ b/rust/tcl-lsp-db/tests/compiler_check_corpus.rs
+@@ -181,6 +181,22 @@ fn compiler_check_memo_matches_uncached_tcloo_corpus() {
+     );
+ }
+ 
++/// A taint map is valid only for the SSA that allocated its symbols. The
++/// reduced #2243 witness used to read argv's taint as if argc held it.
++#[test]
++fn compiler_check_memo_keeps_taints_with_their_unit() {
++    let source = "if {$argv0 ne {}} {\n  lassign $argv server user pass\n  if {$argc > 3} {puts big} else {puts small}\n}\n";
++    let dialect = "tcl8.6";
++    for _ in 0..12 {
++        let db = TclDatabase::default();
++        let file = SourceFile::new(&db, source.to_owned(), dialect.to_owned(), None);
++        let got = compiler_check_diagnostics(&db, file, default_config(&db));
++        let want =
++            compiler_check_diagnostics_uncached(source, db.registry(dialect), dialect, None, None);
++        assert_eq!(got.checks, want.checks);
++    }
++}
++
+ #[test]
+ #[ignore = "slow corpus sweep (~100s over tmp/); run with --ignored"]
+ fn compiler_check_memo_matches_uncached_over_corpus() {
+diff --git a/rust/tcl-lsp-server/tests/e2e/diagnostics.rs b/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
+index f14b62bf2..e8d69323f 100644
+--- a/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
++++ b/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
+@@ -986,6 +986,59 @@ fn puts_tainted_data_has_tight_argument_span() {
+     );
+ }
+ 
++#[test]
++fn startup_argc_remains_clean_after_conditional_input_reads() {
++    // Reduced from imap4.tcl (#2243). The startup count stays numeric
++    // while lassign reads the tainted argument list.
++    let source = r#"if {[info script] eq $argv0} {
++    if {[llength $argv] < 3} {return}
++    lassign $argv server user pass
++    if {$argc > 3} {
++        for {set i 3} {$i<$argc} {incr i} {
++            set opt [lindex $argv $i]
++            switch -- $opt {
++                "-debug" {set imap4::debug 1}
++                default {set folder $opt}
++            }
++        }
++    }
++}
++"#;
++    let mut lsp = Lsp::tcl();
++    let timeout = Duration::from_secs(30);
++    let mut diagnostics_for = |source| {
++        let uri = unique_uri("tcl");
++        lsp.open_ready_lang(&uri, source, "tcl8.6");
++        lsp.await_log(&["[timing] deep diagnostics", &uri], timeout, 0);
++        let diags = lsp.await_diagnostics_version(&uri, Some(1), timeout);
++        lsp.close_document(&uri);
++        diags
++    };
++    for _ in 0..12 {
++        let diagnostics = diagnostics_for(source);
++        assert!(!has_code(&diagnostics, "T100"), "{diagnostics:?}");
++    }
++    let diagnostics = diagnostics_for(
++        "proc helper {} {global sample; set sample 3}\nhelper\nif {$argc > 3} {puts big}\n",
++    );
++    assert!(!has_code(&diagnostics, "T100"), "{diagnostics:?}");
++
++    let diagnostics = diagnostics_for("set argc [lindex $argv 0]\nif {$argc > 3} {puts big}\n");
++    let t100: Vec<_> = diagnostics
++        .iter()
++        .filter(|d| code_str(d).as_deref() == Some("T100"))
++        .map(|d| &d["range"])
++        .collect();
++    assert_eq!(
++        t100,
++        vec![&serde_json::json!({
++            "start": {"line": 1, "character": 3},
++            "end": {"line": 1, "character": 13},
++        })],
++        "{diagnostics:?}"
++    );
++}
++
+ // Arity checks apply beyond the builtin registry to same-file proc /
+ // `interp alias` / `rename` calls: the call site itself must be checked, not
+ // just out-of-range variable references inside the proc body (which fire

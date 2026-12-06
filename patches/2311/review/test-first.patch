@@ -1,0 +1,92 @@
+--- a/runtime/rust/tests/run_script_builtin_surface.rs
++++ b/runtime/rust/tests/run_script_builtin_surface.rs
+@@ -40,7 +40,6 @@
+ 
+ use std::path::PathBuf;
+ 
+-#[cfg(have_tommath)]
+ use tcl_runtime::interp::{Code, Interp};
+ 
+ /// Evaluate `script` on a default-constructed interp — the same interpreter
+@@ -106,6 +105,81 @@
+ }
+ 
+ #[test]
++fn upvar_uses_the_selected_callers_variable_scope() {
++    let script = br"
++        set x global
++        set onlyroot root
++        set a(k) globe
++        namespace eval ::ns {
++            variable x world
++            variable a
++            set a(k) names
++            proc up {vn} {upvar 1 $vn v; return $v}
++            set ::original [up x]
++        }
++        proc change {} {
++            upvar 1 x caller
++            upvar #0 x root
++            upvar 1 a(k) element
++            lappend caller seen
++            lappend element seen
++            return [list $caller $root $element]
++        }
++        proc local {} {set x local; ::change_scalar x; return $x}
++        proc change_scalar {vn} {upvar 1 $vn v; lappend v seen}
++        proc default_link {name} {upvar $name v; set v}
++        namespace eval ::ns {
++            set ::changed [::change]
++            set ::fallback [list [catch {::default_link onlyroot} message] $message]
++            upvar 0 x here
++            set ::same $here
++        }
++        namespace eval ::caller {namespace eval rel {variable q caller-qualified}}
++        namespace eval ::callee {
++            namespace eval rel {variable q callee-qualified}
++            proc link {} {upvar 1 rel::q alias; return $alias}
++        }
++        set qualified [namespace eval ::caller {::callee::link}]
++        list $original $changed [local] $x $a(k) $::ns::x $::ns::a(k) $fallback $same $qualified
++    ";
++    for release in tcl_dialect::TclVersion::ALL {
++        let mut interp = Interp::new();
++        interp.set_runtime_version(release);
++        let completion = interp.eval_completion(script);
++        assert_eq!(
++            completion.code,
++            Code::Ok,
++            "{release:?}: {:?}",
++            completion.result
++        );
++        let fallback = if release < tcl_dialect::TclVersion::V9_0 {
++            "{0 root}"
++        } else {
++            r#"{1 {can't read "v": no such variable}}"#
++        };
++        let expected = format!(
++            "world {{{{world seen}} global {{names seen}}}} {{local seen}} global globe \
++             {{world seen}} {{names seen}} {fallback} {{world seen}} caller-qualified"
++        );
++        assert_eq!(completion.result, expected.as_bytes(), "{release:?}");
++    }
++}
++
++#[test]
++fn relative_upvar_zero_honours_the_hidden_invocation_namespace() {
++    let mut interp = Interp::new();
++    let completion = interp.eval_completion(
++        b"set child [interp create]
++          $child eval {namespace eval ns {set v scoped}; set v root}
++          $child hide upvar
++          $child invokehidden -namespace ::ns upvar 0 v link
++          $child eval {namespace eval ::ns {set link}}",
++    );
++    assert_eq!(completion.code, Code::Ok, "{:?}", completion.result);
++    assert_eq!(completion.result, b"scoped");
++}
++
++#[test]
+ fn the_example_bootstraps_through_the_full_builtin_constructor() {
+     let example = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("examples/run_script.rs");
+     let source = std::fs::read_to_string(&example)

@@ -1,0 +1,178 @@
+diff --git a/runtime/rust/src/cmd_fs.rs b/runtime/rust/src/cmd_fs.rs
+index 43226d85f..2e2d79431 100644
+--- a/runtime/rust/src/cmd_fs.rs
++++ b/runtime/rust/src/cmd_fs.rs
+@@ -35,6 +35,7 @@ use std::borrow::Cow;
+ use tcl_cmd_core::error::CmdError;
+ use tcl_cmd_core::path::{self, PathReading};
+ use tcl_dialect::model::{surface_admits, SurfaceQuery};
++use tcl_dialect::TclVersion;
+ use tcl_platform::{Filesystem, HostError};
+ 
+ use crate::interp::{new_string, obj_bytes, Code, Interp};
+@@ -56,29 +57,66 @@ fn as_str(b: &[u8]) -> &str {
+ 
+ // source
+ 
+-/// `source ?-encoding name? ?-nopkg? fileName` — read and evaluate a file.
+-/// We are UTF-8 internally so `-encoding` is accepted and ignored; `-nopkg`
+-/// (Tcl 9's "don't register for `package files`") is likewise a no-op here.
++fn source_args(
++    interp: &mut Interp,
++    args: &[*mut TclObj],
++) -> Result<(*mut TclObj, Option<*mut TclObj>), Code> {
++    let version = interp.runtime_version();
++    let usage: &[u8] = match version {
++        TclVersion::V8_4 => b"source fileName",
++        TclVersion::V8_5 | TclVersion::V8_6 => b"source ?-encoding name? fileName",
++        TclVersion::V9_0 | TclVersion::V9_1 => b"source ?-encoding encoding? fileName",
++    };
++    let (flag, file, encoding) = match args {
++        [file] => return Ok((*file, None)),
++        [flag, file] => (*flag, *file, None),
++        [flag, name, file] => (*flag, *file, Some(*name)),
++        _ => return Err(interp.wrong_args(usage)),
++    };
++    let profile = crate::environment::profile_for_dialect(version.dialect_profile_name());
++    let dialect = Some(crate::environment::surface_point(profile));
++    let spec = crate::environment::store_for_profile(profile)
++        .get("source")
++        .expect("the Tcl registry contains source");
++    // Tcl selects a single option table by the number of supplied words.
++    let Some(option) = spec.options.iter().find(|option| {
++        option.takes_value() == encoding.is_some() && option.supports_dialect(dialect, spec.surface)
++    }) else {
++        return Err(interp.wrong_args(usage));
++    };
++    let names = [option.name];
++    tcl_cmd_core::prefix::OptionTable::exact_only("option", &names)
++        .index_of_in(&obj_bytes(flag), version)
++        .map_err(|error| interp.report_cmd_error(error))?;
++    Ok((file, encoding))
++}
++
++/// Read and evaluate a file in the current frame. The Tcl 9 no-package
++/// form uses the same read path because this runtime does no package bookkeeping.
+ fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+-    const USAGE: &[u8] = b"source ?-encoding encoding? ?-nopkg? fileName";
+-    let mut i = 1;
+-    while i < argv.len() {
+-        match obj_bytes(argv[i]).as_slice() {
+-            b"-encoding" if i + 1 < argv.len() => i += 2,
+-            b"-nopkg" => i += 1,
+-            _ => break,
+-        }
+-    }
+-    if i != argv.len() - 1 {
+-        return interp.wrong_args(USAGE);
+-    }
+-    let path = obj_bytes(argv[i]);
++    let (file, encoding) = match source_args(interp, &argv[1..]) {
++        Ok(words) => words,
++        Err(code) => return code,
++    };
++    let path = obj_bytes(file);
+     let read = interp
+         .host()
+         .filesystem()
+         .map_or(Err(HostError::NotFound), |fs| fs.read(as_str(&path)));
+     match read {
+-        Ok(bytes) => interp.eval_sourced(&bytes, &path),
++        Ok(bytes) => {
++            let name = encoding.map(obj_bytes);
++            let name = name.as_deref().map(String::from_utf8_lossy);
++            match tcl_cmd_core::channel::decode_source_text(
++                &bytes,
++                interp.runtime_version(),
++                interp.system_encoding(),
++                name.as_deref(),
++            ) {
++                Ok(text) => interp.eval_sourced(text.as_bytes(), &path),
++                Err(error) => interp.report_cmd_error(error),
++            }
++        }
+         Err(e) => {
+             let mut m = b"couldn't read file \"".to_vec();
+             m.extend_from_slice(&path);
+diff --git a/rust/tcl-cmd-core/src/channel.rs b/rust/tcl-cmd-core/src/channel.rs
+index 52fcae4b2..9b07ee383 100644
+--- a/rust/tcl-cmd-core/src/channel.rs
++++ b/rust/tcl-cmd-core/src/channel.rs
+@@ -99,6 +99,51 @@ pub fn resolve_system_encoding(value: &str) -> Result<SystemEncoding, CmdError>
+     }
+ }
+ 
++fn resolve_channel_encoding(version: TclVersion, value: &str) -> Result<ChannelEncoding, CmdError> {
++    Ok(match value {
++        "utf-8" => ChannelEncoding::Utf8,
++        "iso8859-1" => ChannelEncoding::Iso88591,
++        "ascii" => ChannelEncoding::Ascii,
++        "unicode" => ChannelEncoding::Unicode,
++        "" | "binary" if version < TclVersion::V9_0 => ChannelEncoding::Tcl8Binary,
++        "" | "binary" => {
++            return Err(CmdError::new(format!(
++                "unknown encoding \"{value}\": No longer supported.\n\tplease use either \"-translation binary\" or \"-encoding iso8859-1\""
++            )));
++        }
++        _ => {
++            return Err(CmdError::with_error_code(
++                format!("unknown encoding \"{value}\""),
++                tcl_syntax::list::join_list(["TCL", "LOOKUP", "ENCODING", value]),
++            ));
++        }
++    })
++}
++
++/// Decode a sourced script in its requested encoding. Tcl 8 defaults to
++/// the system encoding and Tcl 9 defaults to UTF-8.
++///
++/// # Errors
++/// The requested encoding is unknown or its spelling is no longer accepted.
++pub fn decode_source_text(
++    bytes: &[u8],
++    version: TclVersion,
++    system_encoding: SystemEncoding,
++    explicit: Option<&str>,
++) -> Result<String, CmdError> {
++    let encoding = match explicit {
++        Some(name) => match resolve_channel_encoding(version, name)? {
++            ChannelEncoding::Utf8 => SystemEncoding::Utf8,
++            ChannelEncoding::Ascii => SystemEncoding::Ascii,
++            ChannelEncoding::Unicode => SystemEncoding::Unicode,
++            ChannelEncoding::Iso88591 | ChannelEncoding::Tcl8Binary => SystemEncoding::Iso88591,
++        },
++        None if version < TclVersion::V9_0 => system_encoding,
++        None => SystemEncoding::Utf8,
++    };
++    Ok(decode_text(bytes, encoding))
++}
++
+ /// The text a script file's bytes are under `encoding`, for `source`.
+ ///
+ /// UTF-8 is read leniently, an invalid byte becoming U+FFFD; ISO-8859-1 maps
+@@ -370,24 +415,7 @@ impl ChannelConfig {
+     /// # Errors
+     /// An unknown encoding, including Tcl 9's removed empty/`binary` spellings.
+     pub fn set_encoding(&mut self, version: TclVersion, value: &str) -> Result<(), CmdError> {
+-        self.encoding = match value {
+-            "utf-8" => ChannelEncoding::Utf8,
+-            "iso8859-1" => ChannelEncoding::Iso88591,
+-            "ascii" => ChannelEncoding::Ascii,
+-            "unicode" => ChannelEncoding::Unicode,
+-            "" | "binary" if version < TclVersion::V9_0 => ChannelEncoding::Tcl8Binary,
+-            "" | "binary" => {
+-                return Err(CmdError::new(format!(
+-                    "unknown encoding \"{value}\": No longer supported.\n\tplease use either \"-translation binary\" or \"-encoding iso8859-1\""
+-                )));
+-            }
+-            _ => {
+-                return Err(CmdError::with_error_code(
+-                    format!("unknown encoding \"{value}\""),
+-                    tcl_syntax::list::join_list(["TCL", "LOOKUP", "ENCODING", value]),
+-                ));
+-            }
+-        };
++        self.encoding = resolve_channel_encoding(version, value)?;
+         Ok(())
+     }
+ 

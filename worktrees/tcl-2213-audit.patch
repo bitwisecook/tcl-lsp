@@ -1,0 +1,238 @@
+diff --git a/docs/design/contracts/package-loading.md b/docs/design/contracts/package-loading.md
+index 61b5ba50e..d04a6cd72 100644
+--- a/docs/design/contracts/package-loading.md
++++ b/docs/design/contracts/package-loading.md
+@@ -48,6 +48,14 @@ The selected loader's transient provision and circular marker are cleared on
+ failure, while its registration remains available for a later retry. This is
+ owned by `tcl-vm/src/cmd_package.rs`.
+ 
++Both runtimes obtain the requirement words appended to the `package unknown`
++command prefix and package name from
++`tcl_dialect::for_each_package_unknown_requirement`. Tcl 8.4 supplies an
++empty word for an unconstrained request and appends `-exact` after the bare
++version of an exact request. Tcl 8.5 onward supplies `0-` or an exact
++`VERSION-VERSION` range respectively. Explicit requirements retain their
++order, and each runtime quotes the words as individual Tcl arguments.
++
+ Each discovery script runs as a package activation on the VM's explicit
+ stack at level `#0`, mirroring C's `PkgRequireCore` → `SelectPackage` →
+ `SelectPackageFinal` NRE chain, so a coroutine `yield` inside either script
+diff --git a/runtime/rust/src/cmd_package.rs b/runtime/rust/src/cmd_package.rs
+index f76f16b7b..151724c04 100644
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -30,7 +30,7 @@
+ use std::collections::BTreeMap;
+ 
+ use tcl_dialect::{
+-    compare_versions_for, exact_requirement, select_package_version_exact_for,
++    compare_versions_for, for_each_package_unknown_requirement, select_package_version_exact_for,
+     select_package_version_for, validate_requirement_for, validate_version_for,
+     version_matches_exact_for, version_satisfies_for, PackageDiagnostic, PackagePrefer, TclVersion,
+ };
+@@ -311,19 +311,10 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
+             let mut script = handler;
+             script.push(b' ');
+             tcl_syntax::list::append_list_element(&mut script, &name, false);
+-            for requirement in &requirements {
++            for_each_package_unknown_requirement(&requirements, exact, release, |requirement| {
+                 script.push(b' ');
+-                if exact {
+-                    let exact_requirement = exact_requirement(&version_text(requirement));
+-                    tcl_syntax::list::append_list_element(
+-                        &mut script,
+-                        exact_requirement.as_bytes(),
+-                        false,
+-                    );
+-                } else {
+-                    tcl_syntax::list::append_list_element(&mut script, requirement, false);
+-                }
+-            }
++                tcl_syntax::list::append_list_element(&mut script, requirement, false);
++            });
+             if interp.eval_uplevel(0, &script) == Code::Error {
+                 return Code::Error;
+             }
+@@ -774,6 +765,37 @@ mod tests {
+         });
+     }
+ 
++    #[test]
++    fn package_unknown_callback_preserves_prefix_and_release_arguments() {
++        for version in TclVersion::ALL {
++            leak_free(|i| {
++                i.set_runtime_version(version);
++                run(
++                    i,
++                    b"proc discover args {set ::args_seen $args}; package unknown [list discover {fixed words} {}]",
++                );
++                let (default, exact) = if version == TclVersion::V8_4 {
++                    ("{}", "1.2 -exact")
++                } else {
++                    ("0-", "1.2-1.2")
++                };
++                for (request, args) in [
++                    ("package require {missing package}", default),
++                    ("package require {missing package} 1.2", "1.2"),
++                    ("package require -exact {missing package} 1.2", exact),
++                ] {
++                    let src = format!("catch {{{request}}}; set ::args_seen");
++                    let expected = format!("{{fixed words}} {{}} {{missing package}} {args}");
++                    assert_eq!(
++                        run(i, src.as_bytes()),
++                        expected.as_bytes(),
++                        "{version:?}: {request}"
++                    );
++                }
++            });
++        }
++    }
++
+     /// Structured package codes arrive at 8.6 and `package present`'s lookup
+     /// code at 8.5; 8.4 spells an exact requirement bare. Measured on tclsh
+     /// 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0 (#2229).
+diff --git a/rust/tcl-dialect/src/lib.rs b/rust/tcl-dialect/src/lib.rs
+index 2fa2e7115..539ca78ef 100644
+--- a/rust/tcl-dialect/src/lib.rs
++++ b/rust/tcl-dialect/src/lib.rs
+@@ -66,11 +66,11 @@ pub use profile::{DialectFileExtension, DialectProfile, EvaluationEvidence};
+ pub use version::{
+     ByteStringEncoding, CharacterUnits, CorePackage, PackageDiagnostic, PackagePrefer,
+     RequirementValidationError, StringCharacterModel, TclVersion, Ternary, UnitRun,
+-    compare_versions, compare_versions_for, exact_requirement, select_package_version,
+-    select_package_version_exact_for, select_package_version_for, validate_requirement,
+-    validate_requirement_for, validate_version, validate_version_for, version_in_any_window,
+-    version_is_stable, version_is_stable_for, version_matches_exact_for, version_satisfies,
+-    version_satisfies_for,
++    compare_versions, compare_versions_for, exact_requirement,
++    for_each_package_unknown_requirement, select_package_version, select_package_version_exact_for,
++    select_package_version_for, validate_requirement, validate_requirement_for, validate_version,
++    validate_version_for, version_in_any_window, version_is_stable, version_is_stable_for,
++    version_matches_exact_for, version_satisfies, version_satisfies_for,
+ };
+ 
+ /// Crate version string.
+diff --git a/rust/tcl-dialect/src/version.rs b/rust/tcl-dialect/src/version.rs
+index 779498ed3..ef8408ef1 100644
+--- a/rust/tcl-dialect/src/version.rs
++++ b/rust/tcl-dialect/src/version.rs
+@@ -1683,6 +1683,35 @@ pub fn exact_requirement(version: &str) -> String {
+     format!("{version}-{version}")
+ }
+ 
++/// Visit the requirement words passed to a `package unknown` callback,
++/// after the package name. The request has already been validated, including
++/// the single version for an exact request. Tcl 8.4 uses an empty default
++/// version and a separate `-exact` word. Later releases use `0-` and exact
++/// ranges respectively.
++pub fn for_each_package_unknown_requirement(
++    requested: &[impl AsRef<[u8]>],
++    exact: bool,
++    release: TclVersion,
++    mut visit: impl FnMut(&[u8]),
++) {
++    let ranges = release.has_package_requirement_ranges();
++    match requested {
++        [] => visit(if ranges { b"0-" } else { b"" }),
++        [version] if exact && ranges => {
++            let version = String::from_utf8_lossy(version.as_ref());
++            visit(exact_requirement(&version).as_bytes());
++        }
++        requirements => {
++            for requirement in requirements {
++                visit(requirement.as_ref());
++            }
++            if exact {
++                visit(b"-exact");
++            }
++        }
++    }
++}
++
+ /// Which of the two best candidates `package require` takes — C Tcl's
+ /// `package prefer` interpreter state.
+ #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+diff --git a/rust/tcl-vm/src/cmd_package.rs b/rust/tcl-vm/src/cmd_package.rs
+index c5d465a3e..167ff1c21 100644
+--- a/rust/tcl-vm/src/cmd_package.rs
++++ b/rust/tcl-vm/src/cmd_package.rs
+@@ -458,17 +458,17 @@ impl RequireState {
+     fn unknown_callback(&self, mut callback: String) -> String {
+         callback.push(' ');
+         callback.push_str(&tcl_syntax::list::list_element(&self.name));
+-        let exact_requirement;
+-        let requirements = if self.exact {
+-            exact_requirement = [tcl_dialect::exact_requirement(&self.requested[0])];
+-            &exact_requirement[..]
+-        } else {
+-            &self.requested[..]
+-        };
+-        for requirement in requirements {
+-            callback.push(' ');
+-            callback.push_str(&tcl_syntax::list::list_element(requirement));
+-        }
++        tcl_dialect::for_each_package_unknown_requirement(
++            &self.requested,
++            self.exact,
++            self.release,
++            |requirement| {
++                callback.push(' ');
++                callback.push_str(&tcl_syntax::list::list_element(&String::from_utf8_lossy(
++                    requirement,
++                )));
++            },
++        );
+         callback
+     }
+ }
+diff --git a/rust/tcl-vm/tests/package_diagnostics_e2e.rs b/rust/tcl-vm/tests/package_diagnostics_e2e.rs
+index ae7ad48e1..888935977 100644
+--- a/rust/tcl-vm/tests/package_diagnostics_e2e.rs
++++ b/rust/tcl-vm/tests/package_diagnostics_e2e.rs
+@@ -256,6 +256,46 @@ fn loader_error_keeps_its_own_error_code() {
+     }
+ }
+ 
++/// Tcl passes one default requirement word, even when none was requested.
++#[test]
++fn package_unknown_callback_arguments_follow_the_release() {
++    for version in TclVersion::ALL {
++        let (default, exact) = if version == TclVersion::V8_4 {
++            (&[""][..], &["1.2", "-exact"][..])
++        } else {
++            (&["0-"][..], &["1.2-1.2"][..])
++        };
++        let mut cases = vec![
++            ("package require {missing package}", default),
++            ("package require {missing package} 1.2", &["1.2"][..]),
++            ("package require -exact {missing package} 1.2", exact),
++        ];
++        if version != TclVersion::V8_4 {
++            cases.push((
++                "package require {missing package} 1.2- 2.4",
++                &["1.2-", "2.4"],
++            ));
++        }
++        for (request, requirements) in cases {
++            let src = format!(
++                "proc discover args {{set ::args_seen $args}}\n\
++                 package unknown [list discover {{fixed words}} {{}} {{x{{z}}}}]\n\
++                 catch {{{request}}}\nset ::args_seen"
++            );
++            let expected = tcl_syntax::list::join_list(
++                ["fixed words", "", "x{z}", "missing package"]
++                    .into_iter()
++                    .chain(requirements.iter().copied()),
++            );
++            assert_eq!(
++                run_for_version(&src, version),
++                expected,
++                "{version:?}: {request}"
++            );
++        }
++    }
++}
++
+ /// 8.4 predates TIP 268's `exactly` spelling: an `-exact` miss or conflict
+ /// names the bare version there.
+ #[test]

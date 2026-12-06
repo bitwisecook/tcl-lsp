@@ -1,0 +1,385 @@
+diff --git a/runtime/rust/src/cmd_string.rs b/runtime/rust/src/cmd_string.rs
+index ac4d0aa8d..66a121eee 100644
+--- a/runtime/rust/src/cmd_string.rs
++++ b/runtime/rust/src/cmd_string.rs
+@@ -215,7 +215,6 @@ fn string_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+         b"match" => str_match(interp, argv),
+         b"map" => str_map(interp, argv),
+         b"is" => str_is(interp, argv),
+-        b"replace" => str_replace(interp, argv),
+         b"insert" => str_insert(interp, argv),
+         // `wordstart`/`wordend` are handled by the shared core above.
+         _ => unreachable!("index_lookup only yields a known subcommand"),
+@@ -333,32 +332,15 @@ fn compiled_string_replace(
+         Settlement::Empty => interp.set_result_bytes(b""),
+         Settlement::Ranges => return None,
+         Settlement::Runtime => {
+-            let chars = interp.as_chars(&argv[2]).chars().count();
+-            let numbers = release.number_syntax();
+-            let index = |word: *mut TclObj| {
+-                tcl_cmd_core::index::resolve_with(
+-                    &String::from_utf8_lossy(&obj_bytes(word)),
+-                    chars,
+-                    numbers,
+-                )
+-                .ok()
+-            };
+-            let (first, last) = (index(argv[3])?, index(argv[4])?);
+-            let end = i64::try_from(chars).unwrap_or(i64::MAX) - 1;
+-            if last < 0 || first > end || last < first {
+-                return None;
+-            }
+-            if first <= 0 && last >= end {
+-                match replacement {
+-                    Some(replacement) => interp.set_result(replacement),
+-                    None => interp.set_result_bytes(b""),
+-                }
+-                return Some(Code::Ok);
+-            }
+-            if let Some(replacement) = replacement {
+-                crate::list::read_as_string(replacement);
+-            }
+-            return None;
++            return Some(
++                match tcl_cmd_core::string::replace_compiled(interp, &argv[2..], release) {
++                    Ok(value) => {
++                        interp.set_result(value);
++                        Code::Ok
++                    }
++                    Err(error) => interp.report_cmd_error(error),
++                },
++            );
+         }
+     }
+     Some(Code::Ok)
+@@ -454,42 +436,6 @@ fn str_range(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+     Code::Ok
+ }
+ 
+-/// `string replace string first last ?newstring?` — replace the character range
+-/// `[first,last]` with `newstring` (or delete it). Out-of-range / `first>last`
+-/// returns the string unchanged (`StringRplcCmd`).
+-fn str_replace(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+-    if argv.len() != 5 && argv.len() != 6 {
+-        return interp.wrong_args(b"string replace string first last ?string?");
+-    }
+-    let chars: Vec<char> = String::from_utf8_lossy(&obj_bytes(argv[2]))
+-        .chars()
+-        .collect();
+-    let n = chars.len();
+-    let first = match index_spec(&obj_bytes(argv[3]), n) {
+-        Some(i) => i,
+-        None => return bad_index(interp, &obj_bytes(argv[3])),
+-    };
+-    let last = match index_spec(&obj_bytes(argv[4]), n) {
+-        Some(i) => i,
+-        None => return bad_index(interp, &obj_bytes(argv[4])),
+-    };
+-    let lo = first.max(0) as usize;
+-    let hi = last.min(n as isize - 1);
+-    if first > last || first >= n as isize || last < 0 || lo > n {
+-        // No replacement — return the original string unchanged.
+-        interp.set_result(argv[2]);
+-        return Code::Ok;
+-    }
+-    let hi = hi as usize; // inclusive end, guaranteed >= lo here
+-    let mut out: String = chars[..lo].iter().collect();
+-    if argv.len() == 6 {
+-        out.push_str(&String::from_utf8_lossy(&obj_bytes(argv[5])));
+-    }
+-    out.extend(&chars[hi + 1..]);
+-    interp.set_result_bytes(out.as_bytes());
+-    Code::Ok
+-}
+-
+ /// `string insert string index insertString` — insert before character `index`
+ /// (`index == end`/`>= length` appends). `StringInsertCmd`.
+ fn str_insert(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+diff --git a/rust/tcl-cmd-core/src/string.rs b/rust/tcl-cmd-core/src/string.rs
+index aa0f66743..ad43227d9 100644
+--- a/rust/tcl-cmd-core/src/string.rs
++++ b/rust/tcl-cmd-core/src/string.rs
+@@ -609,30 +609,104 @@ pub fn replace<O: ValueOps>(
+     args: &[O::Value],
+     numbers: NumberSyntax,
+ ) -> Result<O::Value, CmdError> {
+-    if args.len() < 3 || args.len() > 4 {
++    replace_value(ops, args, false, |word, len| {
++        index::resolve_with(word, len, numbers)
++    })
++}
++
++/// The bytecode form returns the replacement itself for a whole-value write
++/// and reads a partial replacement by character.
++pub fn replace_compiled<O: ValueOps>(
++    ops: &mut O,
++    args: &[O::Value],
++    release: TclVersion,
++) -> Result<O::Value, CmdError> {
++    replace_in(ops, args, release, true)
++}
++
++fn replace_in<O: ValueOps>(
++    ops: &mut O,
++    args: &[O::Value],
++    release: TclVersion,
++    compiled: bool,
++) -> Result<O::Value, CmdError> {
++    replace_value(ops, args, compiled, |word, len| {
++        index::read_under(word, len, release)
++            .on_this_host()
++            .ok_or_else(|| index::bad_index_under(word, release))
++    })
++}
++
++fn replace_value<O: ValueOps>(
++    ops: &mut O,
++    args: &[O::Value],
++    compiled: bool,
++    resolve: impl Fn(&str, usize) -> Result<i64, CmdError>,
++) -> Result<O::Value, CmdError> {
++    let ([subject, first, last] | [subject, first, last, _]) = args else {
+         return Err(CmdError::wrong_args(
+             "string replace string first last ?string?",
+         ));
+-    }
+-    let chars: Vec<char> = ops.as_chars(&args[0]).chars().collect();
+-    let len = chars.len();
++    };
++    let model = ops.string_character_model();
++    let text = ops.as_character_text(subject);
++    let ascii = text.as_utf8().filter(|text| text.is_ascii());
++    let units = ascii.is_none().then(|| text.index_units(model));
++    let len = units
++        .as_ref()
++        .map_or_else(|| ascii.unwrap_or_default().len(), Vec::len);
++    let first = resolve(&ops.as_str(first), len)?;
++    let last = resolve(&ops.as_str(last), len)?;
+     let end = i64::try_from(len).unwrap_or(i64::MAX) - 1;
+-    let first = index::resolve_with(&ops.as_str(&args[1]), len, numbers)?;
+-    let last = index::resolve_with(&ops.as_str(&args[2]), len, numbers)?;
+-    // A range outside the string leaves the value itself (`StringRplcCmd`).
+     if last < 0 || first > end || last < first {
+-        return Ok(args[0].clone());
++        return Ok(subject.clone());
+     }
+-    let first = first.max(0);
+-    let last = last.min(end);
+-    let lo = usize::try_from(first).unwrap_or(0);
+-    let hi_excl = usize::try_from(last + 1).unwrap_or(0).min(len);
+-    let mut out: String = chars[..lo].iter().collect();
+-    if args.len() == 4 {
+-        out.push_str(&ops.as_str(&args[3]));
++    let replacement = args.get(3);
++    if compiled && first <= 0 && last >= end {
++        return Ok(replacement.map_or_else(|| ops.empty(), Clone::clone));
+     }
+-    out.extend(chars[hi_excl..].iter());
+-    Ok(ops.new_string(out))
++    let replacement = replacement.map_or_else(
++        || TclText::from(""),
++        |value| {
++            if compiled {
++                ops.as_character_text(value)
++            } else {
++                ops.as_text(value)
++            }
++        },
++    );
++    let lo = usize::try_from(first.max(0)).unwrap_or(0);
++    let hi = usize::try_from(last.min(end) + 1).unwrap_or(0);
++    let result = if let Some(ascii) = ascii {
++        if let Some(replacement) = replacement.as_utf8().filter(|text| text.is_ascii()) {
++            return Ok(ops.new_string(format!("{}{replacement}{}", &ascii[..lo], &ascii[hi..])));
++        }
++        let bytes = ascii.as_bytes();
++        splice_units(
++            bytes[..lo].iter().copied().map(u32::from),
++            &replacement,
++            bytes[hi..].iter().copied().map(u32::from),
++            model,
++        )
++    } else {
++        let units = units.as_deref().unwrap_or_default();
++        splice_units(
++            units[..lo].iter().copied(),
++            &replacement,
++            units[hi..].iter().copied(),
++            model,
++        )
++    };
++    Ok(ops.new_text(result))
++}
++
++fn splice_units(
++    prefix: impl Iterator<Item = u32>,
++    replacement: &TclText,
++    suffix: impl Iterator<Item = u32>,
++    model: StringCharacterModel,
++) -> TclText {
++    TclText::from_codepoints(prefix.chain(replacement.index_units(model)).chain(suffix))
+ }
+ 
+ /// `string insert string index insertString` — insert `insertString` before the
+@@ -1153,6 +1227,9 @@ pub fn dispatch_canon_in<O: ValueOps>(
+     rest: &[O::Value],
+     release: TclVersion,
+ ) -> Option<Result<O::Value, CmdError>> {
++    if sub == "replace" {
++        return Some(replace_in(ops, rest, release, false));
++    }
+     if let ("index", [s, idx]) = (sub, rest) {
+         return Some(index_with_model(
+             ops,
+diff --git a/rust/tcl-vm/src/cmd_string.rs b/rust/tcl-vm/src/cmd_string.rs
+index 33e18db4e..29b40ff47 100644
+--- a/rust/tcl-vm/src/cmd_string.rs
++++ b/rust/tcl-vm/src/cmd_string.rs
+@@ -155,46 +155,12 @@ fn cmd_string(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+         },
+         "cat" => ok(Value::concatenate(rest)),
+         "is" => crate::cmd_string_is::string_is(vm, rest),
+-        "replace" => string_replace(rest),
+         "insert" => string_insert(rest),
+         // Resolved to a valid-but-unimplemented subcommand.
+         other => err(format!("string {other} is not yet implemented in this VM")),
+     }
+ }
+ 
+-/// `string replace string first last ?newstring?` — remove chars first..last
+-/// (inclusive), optionally inserting newstring.
+-/// (tclCmdMZ.c): an empty/inverted range leaves the string unchanged, but an
+-/// empty *original* string is replaceable (so `string replace {} -1 0 A` → A).
+-fn string_replace(rest: &[Value]) -> Completion<Value> {
+-    if rest.len() < 3 || rest.len() > 4 {
+-        return err_wrong_args("string replace string first last ?string?");
+-    }
+-    let (s, first, last) = (&rest[0], &rest[1], &rest[2]);
+-    let chars: Vec<char> = s.to_str().chars().collect();
+-    let len = chars.len();
+-    let end = isize::try_from(len).unwrap_or(isize::MAX) - 1;
+-    let Some(first) = resolve_index(&first.to_str(), len) else {
+-        return bad_index(&first.to_str());
+-    };
+-    let Some(last) = resolve_index(&last.to_str(), len) else {
+-        return bad_index(&last.to_str());
+-    };
+-    if last < 0 || first > end || last < first {
+-        return ok(Value::string(s.to_str().to_string()));
+-    }
+-    let first = first.max(0);
+-    let last = last.min(end);
+-    let lo = usize::try_from(first).unwrap_or(0);
+-    let hi_excl = usize::try_from(last + 1).unwrap_or(0).min(len);
+-    let mut out: String = chars[..lo].iter().collect();
+-    if let [_, _, _, repl] = rest {
+-        out.push_str(&repl.to_str());
+-    }
+-    out.extend(chars[hi_excl..].iter());
+-    ok(Value::string(out))
+-}
+-
+ /// `string insert string index insertString` — insert before char `index`.
+ /// Unlike most string ops, `end` denotes the position *after* the last
+ /// character (so `end` appends).
+diff --git a/rust/tcl-vm/src/exec.rs b/rust/tcl-vm/src/exec.rs
+index 80ea77a7b..d37a8ffdf 100644
+--- a/rust/tcl-vm/src/exec.rs
++++ b/rust/tcl-vm/src/exec.rs
+@@ -5395,34 +5395,14 @@ impl Vm {
+                 let last = pop(f);
+                 let first = pop(f);
+                 let value = pop(f);
+-                let string = value.to_char_str().to_string();
+-                let chars: Vec<char> = string.chars().collect();
+-                let len = chars.len();
+-                let from = match checked_index_value(self, &first, len) {
+-                    Ok(i) => i,
+-                    Err(c) => return Tick::Return(c),
+-                };
+-                let to = match checked_index_value(self, &last, len) {
+-                    Ok(i) => i,
+-                    Err(c) => return Tick::Return(c),
+-                };
+-                let slen = isize::try_from(len).unwrap_or(isize::MAX) - 1;
+-                // As `INST_STR_REPLACE`: a range outside the string leaves it,
+-                // the whole string is the replacement itself, and otherwise the
+-                // replacement is read by character.
+-                if to < 0 || from > slen || to < from {
+-                    f.stack.push(value);
+-                } else {
+-                    let from = usize::try_from(from.max(0)).unwrap_or(0);
+-                    let to = usize::try_from(to.min(slen)).unwrap_or(0);
+-                    if from == 0 && usize::try_from(slen).unwrap_or(0) == to {
+-                        f.stack.push(newstr);
+-                    } else {
+-                        let mut out: String = chars[..from].iter().collect();
+-                        out.push_str(&newstr.to_char_str());
+-                        out.extend(&chars[to + 1..]);
+-                        f.stack.push(Value::string(out));
+-                    }
++                let release = self.runtime_version();
++                match tcl_cmd_core::string::replace_compiled(
++                    self,
++                    &[value, first, last, newstr],
++                    release,
++                ) {
++                    Ok(value) => f.stack.push(value),
++                    Err(error) => return Tick::Return(self.cmd_error(error)),
+                 }
+             }
+             // `lset var ?index? value` (single index, or a `{i j …}` index
+diff --git a/rust/tcl-vm/tests/cross_version_vars_e2e.rs b/rust/tcl-vm/tests/cross_version_vars_e2e.rs
+index ef37a3fd4..1f9fc2051 100644
+--- a/rust/tcl-vm/tests/cross_version_vars_e2e.rs
++++ b/rust/tcl-vm/tests/cross_version_vars_e2e.rs
+@@ -1773,3 +1773,49 @@ fn compiled_composite_array_key_matches_real_tclsh() {
+         );
+     }
+ }
++
++// Issue #2177: replacement and deletion count the units addressed by each release.
++#[test]
++fn string_replace_splices_release_units() {
++    let source = r#"
++proc signature {text} {
++    binary scan [encoding convertto utf-8 $text] H* hex
++    return [list [string length $text] $hex]
++}
++proc replacements {text index value} {
++    puts [signature [string replace $text 1 1 Z]]
++    set op replace
++    puts [signature [string $op $text $index $index Z]]
++    puts [signature [string replace abc 1 1 $value]]
++    puts [signature [string replace $text 1 1]]
++    puts [string length [string replace $text 3 2 Z]]
++    puts [signature [string replace {} -1 0 A]]
++    puts [signature [string replace abc 1 1 Z]]
++}
++replacements {a𝄞b} 1 {𝄞}
++"#;
++    for (release, expected) in [
++        (
++            TclVersion::V8_4,
++            "6 615ac29dc284c29e62\n6 615ac29dc284c29e62\n6 61c3b0c29dc284c29e63\n5 61c29dc284c29e62\n6\n1 41\n3 615a63",
++        ),
++        (
++            TclVersion::V8_5,
++            "6 615ac29dc284c29e62\n6 615ac29dc284c29e62\n6 61c3b0c29dc284c29e63\n5 61c29dc284c29e62\n6\n1 41\n3 615a63",
++        ),
++        (
++            TclVersion::V8_6,
++            "4 615aedb49e62\n4 615aedb49e62\n4 61f09d849e63\n3 61edb49e62\n4\n1 41\n3 615a63",
++        ),
++        (
++            TclVersion::V9_0,
++            "3 615a62\n3 615a62\n3 61f09d849e63\n2 6162\n3\n1 41\n3 615a63",
++        ),
++        (
++            TclVersion::V9_1,
++            "3 615a62\n3 615a62\n3 61f09d849e63\n2 6162\n3\n1 41\n3 615a63",
++        ),
++    ] {
++        assert_vm_and_tclsh(source, release, expected);
++    }
++}

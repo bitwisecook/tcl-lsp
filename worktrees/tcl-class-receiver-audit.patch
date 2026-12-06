@@ -1,0 +1,330 @@
+diff --git a/rust/tcl-lsp-core/src/definition.rs b/rust/tcl-lsp-core/src/definition.rs
+index 160cdb0f1..bc541056e 100644
+--- a/rust/tcl-lsp-core/src/definition.rs
++++ b/rust/tcl-lsp-core/src/definition.rs
+@@ -781,6 +781,15 @@ fn instance_method_definition(
+     // `[self class] m` / `[info object class $o] m` — an external call on the
+     // class object the substitution names (#2599).
+     if let Some(class_q) = class_object_receiver_class(analysis, &inst, cursor) {
++        if let Some((_, record)) =
++            crate::references::class_object_method(analysis, source, &class_q, &method)
++        {
++            return Some(if record.def.visibility == DeclaredMemberVisibility::Public.as_str() {
++                vec![span_to_range(source, line_index, record.def.name_span)]
++            } else {
++                Vec::new()
++            });
++        }
+         return Some(method_dispatch_definition(
+             analysis,
+             source,
+diff --git a/rust/tcl-lsp-core/src/references.rs b/rust/tcl-lsp-core/src/references.rs
+index d3e6e89a3..7d2ef4f19 100644
+--- a/rust/tcl-lsp-core/src/references.rs
++++ b/rust/tcl-lsp-core/src/references.rs
+@@ -156,7 +156,7 @@ use crate::hover::find_word_span_at_position;
+ 
+ mod object_methods;
+ pub(crate) use object_methods::{
+-    ObjectMethodSpans, object_method_spans, object_method_spans_checked,
++    ObjectMethodSpans, class_object_method, object_method_spans, object_method_spans_checked,
+     object_method_target_at_cursor, object_method_target_for_decl,
+ };
+ 
+@@ -4088,7 +4088,6 @@ fn scan_obj_method_region(
+     sink: &mut SpanSink<'_>,
+ ) {
+     use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
+-    use tcl_lexer::TokenType;
+     let source = ctx.source;
+     if start >= end || end > source.len() || MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+         return;
+@@ -4100,66 +4099,10 @@ fn scan_obj_method_region(
+         tcl_lexer::LexerConfig::from_grammar(ctx.dialect.grammar),
+     );
+     for cmd in &commands {
+-        // Head + method at argv[1].  Two dispatch shapes resolve to the same
+-        // receiver class: `$v method` (head is a `$`-var whose bare name is in
+-        // `var_set`) and `NAME method` (head is a bare word naming an object
+-        // command in `cmd_set`).
+-        if let (false, Some(head), Some(method_tok)) =
+-            (ctx.callbacks_only, cmd.argv.first(), cmd.argv.get(1))
++        if let Some(span) = direct_object_method_span(ctx, cmd)
++            && sink.seen.insert((span.start(), span.end()))
+         {
+-            let h_start = head.span.start() as usize;
+-            let h_end = head.span.end() as usize;
+-            if h_start < source.len() && h_end <= source.len() {
+-                let raw = &source[h_start..h_end];
+-                let receiver_matches = if head.kind == TokenType::Var {
+-                    ctx.var_receivers_in_scope
+-                        && strip_var_decoration(raw)
+-                            .is_some_and(|name| ctx.var_receiver_matches(name, head.span.start()))
+-                } else if head.kind == TokenType::Cmd {
+-                    // `[self class] m` / `[info object class $o] m`: a
+-                    // class-side call on the class the substitution names
+-                    // (#2599), matched against the same class targets as a
+-                    // written `Factory make`.
+-                    !ctx.receivers.class_targets.is_empty()
+-                        && cmd.texts.first().is_some_and(|text| {
+-                            crate::definition::class_object_receiver_class(
+-                                ctx.analysis,
+-                                text,
+-                                head.span.start(),
+-                            )
+-                            .is_some_and(|class_q| ctx.receivers.class_targets.contains(&class_q))
+-                        })
+-                } else {
+-                    // A bare-word object command (`rex bark`) or class command
+-                    // (`Factory make`).  Both receiver sets hold only plain
+-                    // names, and a braced / bracketed / substituted head's
+-                    // source slice keeps its delimiters (`{rex}`, `[x]`), so
+-                    // neither can admit anything but a genuine bare word.
+-                    ctx.command_receiver_matches(raw, head.span.start())
+-                };
+-                if receiver_matches
+-                    && !(ctx.object_overrides == ObjectOverrides::Exclude
+-                        && object_methods::object_overrides_method(
+-                            ctx.analysis,
+-                            source,
+-                            (raw, head.kind == TokenType::Var),
+-                            ctx.method,
+-                            head.span.start(),
+-                        ))
+-                {
+-                    let m_start = method_tok.span.start() as usize;
+-                    let m_end = method_tok.span.end() as usize;
+-                    if m_start < source.len()
+-                        && m_end <= source.len()
+-                        && &source[m_start..m_end] == ctx.method
+-                    {
+-                        let key = (method_tok.span.start(), method_tok.span.end());
+-                        if sink.seen.insert(key) {
+-                            sink.out.push(method_tok.span);
+-                        }
+-                    }
+-                }
+-            }
++            sink.out.push(span);
+         }
+         if ctx.callback_dispatch_allowed {
+             for span in object_callback_method_spans(ctx, cmd) {
+@@ -4187,6 +4130,68 @@ fn scan_obj_method_region(
+     }
+ }
+ 
++/// Resolve one direct call after checking the cheap method-word filter.
++fn direct_object_method_span(
++    ctx: ObjMethodScan<'_>,
++    cmd: &tcl_compiler::segmenter::SegmentedCommand,
++) -> Option<tcl_lexer::Span> {
++    use tcl_lexer::TokenType;
++    if ctx.callbacks_only {
++        return None;
++    }
++    let head = cmd.argv.first()?;
++    let method = cmd.argv.get(1)?;
++    if source_span_text(ctx.source, method.span) != ctx.method {
++        return None;
++    }
++    let raw = source_span_text(ctx.source, head.span);
++    let offset = head.span.start();
++    let is_variable = head.kind == TokenType::Var;
++    let class_object = match head.kind {
++        TokenType::Cmd => {
++            if ctx.receivers.class_targets.is_empty()
++                || cmd.single_token_word.first() != Some(&true)
++            {
++                return None;
++            }
++            let class_q =
++                crate::definition::class_object_receiver_class(ctx.analysis, cmd.texts.first()?, offset)?;
++            if !ctx.receivers.class_targets.contains(&class_q) {
++                return None;
++            }
++            Some(class_q)
++        }
++        TokenType::Var => {
++            if !ctx.var_receivers_in_scope
++                || !strip_var_decoration(raw).is_some_and(|name| ctx.var_receiver_matches(name, offset))
++            {
++                return None;
++            }
++            None
++        }
++        _ => {
++            if !ctx.command_receiver_matches(raw, offset) {
++                return None;
++            }
++            None
++        }
++    };
++    if ctx.object_overrides == ObjectOverrides::Exclude
++        && (class_object.as_deref().is_some_and(|class_q| {
++            class_object_method(ctx.analysis, ctx.source, class_q, ctx.method).is_some()
++        }) || object_methods::object_overrides_method(
++            ctx.analysis,
++            ctx.source,
++            (raw, is_variable),
++            ctx.method,
++            offset,
++        ))
++    {
++        return None;
++    }
++    Some(method.span)
++}
++
+ /// Whether `class_q`'s own `method` (of the selected table) is exported. A
+ /// class this document does not declare answers `true`: the workspace tier
+ /// that handed the scan its receivers already decided dispatch.
+diff --git a/rust/tcl-lsp-core/src/references/object_methods.rs b/rust/tcl-lsp-core/src/references/object_methods.rs
+index 95e2e19f2..f9a011f94 100644
+--- a/rust/tcl-lsp-core/src/references/object_methods.rs
++++ b/rust/tcl-lsp-core/src/references/object_methods.rs
+@@ -81,6 +81,65 @@ fn key_is_variable(source: &str, key: &str, record: &ObjectMethodDef) -> bool {
+     word.starts_with('$') && super::strip_var_decoration(word) == Some(key)
+ }
+ 
++/// The class object named by a literal per-object declaration receiver.
++fn declared_class_object(
++    analysis: &AnalysisResult,
++    source: &str,
++    key: &str,
++    record: &ObjectMethodDef,
++) -> Option<String> {
++    if key_is_variable(source, key, record) {
++        return None;
++    }
++    class_object_command(analysis, key, record.objdefine_offset)
++}
++
++/// Resolve a written class command in its own lexical namespace.
++pub(super) fn class_object_command(
++    analysis: &AnalysisResult,
++    name: &str,
++    offset: u32,
++) -> Option<String> {
++    if name.starts_with("::") {
++        return analysis.all_classes.get_key_value(name).map(|(key, _)| key.clone());
++    }
++    let ns = crate::definition::namespace_context_at(
++        &analysis.global_scope,
++        offset,
++        &analysis.namespace_overrides,
++    );
++    crate::definition::resolved_command_name(analysis, &ns, name, &|candidate| {
++        analysis.all_classes.contains_key(candidate)
++            || analysis.all_procs.contains_key(candidate)
++    })
++    .filter(|found| analysis.all_classes.contains_key(found))
++}
++
++/// Find a method installed directly on a known class object. A literal
++/// receiver may have been recorded under its qualified or relative spelling.
++pub(crate) fn class_object_method<'a>(
++    analysis: &'a AnalysisResult,
++    source: &str,
++    class_q: &str,
++    method: &str,
++) -> Option<(&'a str, &'a ObjectMethodDef)> {
++    let keys = std::iter::once(class_q).chain(
++        class_q.match_indices("::").map(|(at, _)| &class_q[at + 2..]),
++    );
++    let mut matches = keys.flat_map(|key| {
++        analysis.object_methods.get_key_value(key).into_iter().flat_map(|(key, records)| {
++            records.iter().filter_map(move |record| {
++                (record.def.name == method
++                    && declared_class_object(analysis, source, key, record).as_deref()
++                        == Some(class_q))
++                    .then_some((key.as_str(), record))
++            })
++        })
++    });
++    let target = matches.next()?;
++    matches.next().is_none().then_some(target)
++}
++
+ /// Whether `other` and `record` belong to the same receiver binding: always
+ /// for an object-command receiver (one global command), and the same
+ /// innermost proc / method frame for a variable receiver, so two unrelated
+@@ -103,9 +162,12 @@ fn same_binding_at(
+     record: &ObjectMethodDef,
+     offset: u32,
+ ) -> bool {
+-    !key_is_variable(source, key, record)
+-        || crate::definition::variable_scope_extent(analysis, key, record.objdefine_offset)
+-            == crate::definition::variable_scope_extent(analysis, key, offset)
++    if key_is_variable(source, key, record) {
++        return crate::definition::variable_scope_extent(analysis, key, record.objdefine_offset)
++            == crate::definition::variable_scope_extent(analysis, key, offset);
++    }
++    declared_class_object(analysis, source, key, record)
++        .is_none_or(|class_q| class_object_command(analysis, key, offset).as_ref() == Some(&class_q))
+ }
+ 
+ /// Every declaration record filed under `key` (sorted keys, source order) —
+@@ -170,6 +232,19 @@ pub(crate) fn object_method_target_at_cursor(
+     if crate::definition::is_self_dispatch_keyword(&inst) {
+         return own_method_called_through_my(analysis, source, &method, cursor);
+     }
++    if !is_dollar {
++        let class_q = crate::definition::class_object_receiver_class(analysis, &inst, cursor)
++            .or_else(|| class_object_command(analysis, &inst, cursor));
++        if let Some(class_q) = class_q
++            && let Some((key, record)) = class_object_method(analysis, source, &class_q, &method)
++        {
++            return (record.def.visibility == DeclaredMemberVisibility::Public.as_str()).then(|| {
++                ObjectMethodTarget {
++                    members: vec![(key.to_owned(), record.clone())],
++                }
++            });
++        }
++    }
+     let record = crate::definition::object_method_record_at(
+         analysis, source, &inst, &method, line, character,
+     )?;
+@@ -333,7 +408,9 @@ fn external_call_sites(
+         FxHashSet::default()
+     };
+     let mut receivers = CommandReceivers::default();
+-    if !is_variable {
++    if let Some(class_q) = declared_class_object(analysis, source, key, record) {
++        receivers.add_class_target(&class_q);
++    } else if !is_variable {
+         receivers.object_commands.insert(key.to_owned());
+     }
+     let lattice_family = FxHashSet::default();
+diff --git a/rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs b/rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs
+index 6cbae7115..87e4b2de2 100644
+--- a/rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs
++++ b/rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs
+@@ -146,3 +146,28 @@ fn class_object_receivers_are_class_method_references_2599() {
+         "oo::class create C {\n    self method build {} { return 1 }\n    method go {} { [self class] build }\n}\nset o [C new]\n[info object class $o] build\n",
+     );
+ }
++
++#[test]
++fn class_object_receivers_find_methods_installed_on_the_object_2599() {
++    // Both substitutions dispatch the method on ::lib::C under Tcl 8.6
++    // and 9.0. Another class with the same tail keeps its own method.
++    let src = "namespace eval lib {\n    oo::class create C {\n        method go {} { [self class] make }\n    }\n    oo::objdefine C method make {} { return lib }\n}\nnamespace eval other {\n    oo::class create C {}\n    oo::objdefine C method make {} { return other }\n}\nset o [::lib::C new]\nputs [[info object class $o] make]\nputs [$o go]\nputs [::other::C make]\n";
++    let mut lsp = Lsp::tcl();
++    let uri = unique_uri("tcl");
++    lsp.open_ready(&uri, src);
++    let decl = at(&uri, &[(4, 27)]);
++    let expected = at(&uri, &[(2, 36), (11, 29)]);
++    assert_eq!(sites(&lsp.references(&uri, 4, 27, false)), expected);
++    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &uri, 4));
++    assert_eq!(title, "2 references");
++    assert_eq!(lens_sites, expected);
++    assert_eq!(sites(&lsp.definition(&uri, 2, 37)), decl);
++    assert_eq!(sites(&lsp.definition(&uri, 11, 30)), decl);
++    let edits = rename_edits(&lsp.rename(&uri, 4, 27, "build"));
++    let renamed = apply_edits(src, &edits, &uri);
++    let expected = src
++        .replace("method make {} { return lib }", "method build {} { return lib }")
++        .replace("[self class] make", "[self class] build")
++        .replace("[info object class $o] make", "[info object class $o] build");
++    assert_eq!(renamed, expected);
++}

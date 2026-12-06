@@ -1,0 +1,245 @@
+--- a/rust/tcl-registry/src/registry.rs
++++ b/rust/tcl-registry/src/registry.rs
+@@ -7436,6 +7436,66 @@
+         assert_eq!(won.arity, Arity::exact(2), "later registration wins ties");
+     }
+ 
++    #[test]
++    fn admitted_pack_precedes_core_scope_in_either_registration_order() {
++        let mut registry = CommandRegistry::build_default();
++        let core = synthetic_spec(
++            "pack_scope_probe",
++            Some(SpecSurface::TCL86),
++            Traits::empty(),
++        );
++        let pack = synthetic_spec("pack_scope_probe", None, Traits::empty());
++        registry.insert_pack_origin(pack, origin());
++        for candidates in [[core, pack], [pack, core]] {
++            let selected =
++                registry.best_visible(&candidates, Some(SurfaceQuery::core(Family::Tcl, "8.6")));
++            assert!(selected.is_some_and(|selected| std::ptr::eq(selected, pack)));
++        }
++    }
++
++    #[test]
++    fn pack_precedence_keeps_visibility_and_same_provenance_specificity() {
++        let mut registry = CommandRegistry::build_default();
++        let core = synthetic_spec(
++            "pack_scope_probe",
++            Some(SpecSurface::TCL86_PLUS),
++            Traits::empty(),
++        );
++        let scoped_pack = synthetic_spec(
++            "pack_scope_probe",
++            Some(SpecSurface::TCL86),
++            Traits::empty(),
++        );
++        let wide_pack = synthetic_spec("pack_scope_probe", None, Traits::empty());
++        registry.insert_pack_origin(scoped_pack, origin());
++        registry.insert_pack_origin(wide_pack, origin());
++        let selected = registry.best_visible(
++            &[core, scoped_pack],
++            Some(SurfaceQuery::core(Family::Tcl, "9.0")),
++        );
++        assert!(
++            selected.is_some_and(|selected| std::ptr::eq(selected, core)),
++            "ineligible packs never enter precedence selection"
++        );
++        for candidates in [[wide_pack, scoped_pack], [scoped_pack, wide_pack]] {
++            let selected =
++                registry.best_visible(&candidates, Some(SurfaceQuery::core(Family::Tcl, "8.6")));
++            assert!(
++                selected.is_some_and(|selected| std::ptr::eq(selected, scoped_pack)),
++                "scope still decides within pack provenance"
++            );
++        }
++        let ordinary = synthetic_spec("pack_scope_probe", None, Traits::empty());
++        let selected = registry.best_visible(
++            &[core, ordinary],
++            Some(SurfaceQuery::core(Family::Tcl, "8.6")),
++        );
++        assert!(
++            selected.is_some_and(|selected| std::ptr::eq(selected, core)),
++            "ordinary core selection is unchanged"
++        );
++    }
++
+     fn reference_best_visible(
+         registry: &CommandRegistry,
+         specs: &[&'static CommandSpec],
+@@ -7454,7 +7514,13 @@
+                 );
+                 let scope_tightness =
+                     std::cmp::Reverse(spec.surface.map_or(u32::MAX, surface_breadth));
+-                (spec.surface.is_some(), nearness, scope_tightness, index)
++                (
++                    registry.pack_origin(spec).is_some(),
++                    spec.surface.is_some(),
++                    nearness,
++                    scope_tightness,
++                    index,
++                )
+             })
+             .map(|(_, spec)| *spec)
+     }
+--- a/rust/tcl-spectcl/src/install.rs
++++ b/rust/tcl-spectcl/src/install.rs
+@@ -385,6 +385,14 @@
+             shipped.arity,
+             "the shipped spec is untouched"
+         );
++        assert_eq!(
++            registry
++                .get_for_surface("lsort", registry.own_surface_query())
++                .expect("profile lsort")
++                .arity,
++            shipped.arity,
++            "a non-override pack never acquires lookup precedence",
++        );
+         let notices = crate::pack::collision_notices(&polite, &registry);
+         assert_eq!(notices.len(), 1, "{notices:#?}");
+         assert!(notices[0].message.contains("shipped spec wins"));
+@@ -400,9 +408,59 @@
+             99,
+             "`-override` replaces it"
+         );
++        assert_eq!(
++            overridden
++                .get_for_surface("lsort", overridden.own_surface_query())
++                .expect("profile lsort")
++                .arity
++                .min,
++            99,
++            "an admitted unscoped override wins profile-aware lookup",
++        );
+         let notices = crate::pack::collision_notices(&bold, &overridden);
+         assert!(notices[0].message.contains("replaces the shipped command"));
+         let _ = std::fs::remove_dir_all(&dir);
++    }
++
++    #[test]
++    fn profile_selection_keeps_the_nearest_copy_of_a_pack() {
++        let _cache = cache_guard();
++        let dir = tmpdir("override-tier");
++        let bundled = dir.join("bundled.tclspec");
++        let workspace = dir.join("workspace.tclspec");
++        std::fs::write(
++            &bundled,
++            "speclib probe 2.2 {command lsort -override {dialects tcl8.6; arity 5}}\n",
++        )
++        .unwrap();
++        std::fs::write(
++            &workspace,
++            "speclib probe 2.2 {command lsort -override {arity 7}}\n",
++        )
++        .unwrap();
++        let bundled = PackFile {
++            tier: Tier::Bundled,
++            path: bundled,
++            origin: Origin::Bundled,
++            dependency_tier: None,
++        };
++        let workspace = PackFile {
++            tier: Tier::Workspace,
++            path: workspace,
++            origin: Origin::DotDir,
++            dependency_tier: None,
++        };
++        for files in [[bundled.clone(), workspace.clone()], [workspace, bundled]] {
++            let set = crate::pack::load(&files);
++            assert_eq!(set.packs.len(), 1);
++            assert_eq!(set.packs[0].tier, Tier::Workspace);
++            let registry = registry_for_dialect_with_packs("tcl8.6", &set);
++            let selected = registry
++                .get_for_surface("lsort", registry.own_surface_query())
++                .unwrap();
++            assert_eq!(selected.arity, tcl_registry::Arity::exact(7));
++        }
++        std::fs::remove_dir_all(&dir).ok();
+     }
+ 
+     /// An `ambient_package` row is not a command, so nothing in the command
+--- a/rust/tcl-cli/tests/cli.rs
++++ b/rust/tcl-cli/tests/cli.rs
+@@ -112,6 +112,48 @@
+     let missing: serde_json::Value =
+         serde_json::from_slice(&without_pack.stdout).expect("command-info JSON");
+     assert_eq!(missing["found"], false);
++}
++
++#[test]
++fn command_info_pack_override_respects_profile_eligibility_and_collision_policy() {
++    for (name, override_word, scope, dialect, overrides) in [
++        ("unscoped", "-override", "", "tcl8.6", true),
++        ("scoped", "-override", "dialects tcl8.6", "tcl8.6", true),
++        (
++            "ineligible",
++            "-override",
++            "dialects tcl8.6",
++            "tcl9.0",
++            false,
++        ),
++        ("polite", "", "", "tcl8.6", false),
++    ] {
++        let project = Scratch::new(&format!("pack-override-{name}"));
++        project.write(
++            ".tcl-lsp/override.tclspec",
++            &format!(
++                "speclib probe 2.2 {{\ncommand lindex {override_word} {{\n{scope}\n\
++                 arity 7\nhover {{summary {{AUDIT_OVERRIDE}}}}\n}}\n}}\n",
++            ),
++        );
++        let output = run_tcl_in(
++            &project.0,
++            &["command-info", "lindex", "--dialect", dialect, "--json"],
++        );
++        assert!(
++            output.status.success(),
++            "{name}: {}",
++            String::from_utf8_lossy(&output.stderr)
++        );
++        let info: serde_json::Value =
++            serde_json::from_slice(&output.stdout).expect("command-info JSON");
++        assert_eq!(info["found"], true, "{name}");
++        assert_eq!(
++            info["summary"] == "AUDIT_OVERRIDE",
++            overrides,
++            "{name}: {info}"
++        );
++    }
+ }
+ 
+ #[test]
+--- a/rust/tcl-spectcl/tests/codegen_stamps.rs
++++ b/rust/tcl-spectcl/tests/codegen_stamps.rs
+@@ -454,6 +454,30 @@
+     let admitted = vm.run_module(&module);
+     assert_eq!(admitted.code, Code::Ok, "{}", admitted.result.to_str());
+     assert_eq!(plain.get(), before, "the set's own facts admit it");
++}
++
++#[test]
++fn an_unscoped_pack_fold_keeps_its_pack_fact_claim() {
++    let source = FOLD_PACK
++        .lines()
++        .filter(|line| !line.trim_start().starts_with("dialects "))
++        .collect::<Vec<_>>()
++        .join("\n");
++    let (set, registry) = bundled_source("unscoped-fold", &source);
++    let selected = registry
++        .get_for_surface("llength", registry.own_surface_query())
++        .expect("visible llength");
++    assert!(
++        registry.pack_origin(selected).is_some(),
++        "the installed pack is selected"
++    );
++    let module = compile("set n [llength {a b c}]\nset n\n", &registry);
++    let held = facts(&set);
++    assert_eq!(held.len(), 1);
++    assert_eq!(
++        module.top_level.site_claims,
++        vec![SiteClaim::PackFacts(held[0].clone())]
++    );
+ }
+ 
+ /// Rung 1 on its own: a constant the pack's `const_fold` computed at compile

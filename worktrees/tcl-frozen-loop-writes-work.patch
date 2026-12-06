@@ -1,0 +1,172 @@
+diff --git a/docs/design/compiler/cfg-construction.md b/docs/design/compiler/cfg-construction.md
+index 443d2dde1..99352a518 100644
+--- a/docs/design/compiler/cfg-construction.md
++++ b/docs/design/compiler/cfg-construction.md
+@@ -106,6 +106,12 @@ block's terminator as the back-edge test.  SCCP then prunes the
+ zero-iteration header→`for_end` edge, so a body-assigned variable read
+ after the loop is not a false read-before-set.
+ 
++When a `while` or `for` condition consists of a command substitution, the
++CFG keeps the runtime loop dispatch as a barrier. The analysis CFG places
++the retained scripts' may-definitions after the barrier and uses the
++earlier versions for reads at dispatch. A frozen `for` contributes
++effects from its init, body and step scripts.
++
+ **`foreach` / `lmap`** (`lower_foreach_dispatch` → `lower_foreach`) →
+ header + body + end:
+ 
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..f52a2c877 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1431,6 +1431,24 @@ fn the_eleven_loop_witnesses() {
+     }
+ }
+ 
++#[test]
++fn opt_preserves_reads_of_parameters_written_by_frozen_loops() {
++    for loop_code in [
++        "while {[llength $l]} { set l [lrange $l 1 end] }",
++        "for {} {[llength $l]} {set l [lrange $l 1 end]} {}",
++        "for {set l {}} {[llength $l]} {} {}",
++    ] {
++        let source = format!("proc p {{l}} {{ {loop_code}; return $l }}; puts [p {{1 2 3}}]");
++        let output = opt_under(&source, "9.0");
++        let text = statements_of(&output);
++        assert!(text.contains(loop_code), "{output}");
++        assert!(text.contains("return $l"), "{output}");
++    }
++    let source = "proc p {l} {while {[llength $l]} {set k 9; break}; return $l}; puts [p kept]";
++    let output = opt_under(source, "9.0");
++    assert!(statements_of(&output).contains("return kept"), "{output}");
++}
++
+ /// Through the shipped binary, `tcl opt --profile
+ /// full` folds `[p]` to `foo` — `p`'s return computed, the constant read
+ /// from its seedless lattice — and `tcl explore --show interproc` prints the
+diff --git a/rust/tcl-compiler/src/cfg_builder/mod.rs b/rust/tcl-compiler/src/cfg_builder/mod.rs
+index 1480deaba..5e0882500 100644
+--- a/rust/tcl-compiler/src/cfg_builder/mod.rs
++++ b/rust/tcl-compiler/src/cfg_builder/mod.rs
+@@ -2239,29 +2239,9 @@ impl<'a> CfgBuilder<'a> {
+         result
+     }
+ 
+-    /// Push a "frozen" loop (`for` / `while` whose condition is a command
+-    /// substitution) into `current` as an opaque [`Statement::Barrier`]; the
+-    /// body is kept un-lowered so it is treated as an opaque effect.
+-    ///
+-    /// A `Statement::Barrier` has no `defs` field — its own
+-    /// [`crate::ssa::uses_of`] textually scans *both* `condition` and the
+-    /// un-lowered body text for `$var` reads (attributing them all to the
+-    /// barrier's own span), but nothing analogous computes defs for it
+-    /// beyond the registry's ordinary `VarWrite` role query, which `for` /
+-    /// `while` themselves never declare. So a `catch`/`regexp`/`scan`
+-    /// result var, or a known upvar/global-writing user proc's write,
+-    /// reached only through the frozen condition (`while {[getopt argv
+-    /// $opts opt arg]} { ... }`, tcllib's `cmdline::getoptions`) would be
+-    /// invisible to the def-use graph: the read inside
+-    /// the (un-lowered, but still textually-scanned) body looked
+-    /// read-before-set even though the condition's own command
+-    /// substitution completes — including the write — before the body
+-    /// (or even a second evaluation of the condition) ever runs. Fixed by
+-    /// pushing a synthetic `<cond>` `Statement::Call` carrying those defs
+-    /// immediately before the barrier, exactly mirroring the non-frozen
+-    /// `lower_if`/`lower_while` path's own `condition_out_vars` use — the
+-    /// barrier's textually-scanned read then resolves to this new SSA
+-    /// version instead of the undef origin.
++    /// Keep a loop whose condition is a command substitution as a runtime
++    /// dispatch. The condition's effects precede the barrier so the body's
++    /// reads see the variables the condition may set.
+     fn push_frozen_loop_barrier(
+         &mut self,
+         command: &str,
+@@ -2282,11 +2262,35 @@ impl<'a> CfgBuilder<'a> {
+         });
+     }
+ 
++    /// Project the frozen loop's scripts into the analysis CFG. Put their
++    /// may-definitions after the dispatch so its condition and body still read
++    /// the versions on entry to the loop.
++    fn push_frozen_loop_script_effects(&mut self, span: Span, scripts: &[&Script], current: &str) {
++        if !self.faithful_exceptions {
++            return;
++        }
++        let mut written = BTreeSet::new();
++        for script in scripts {
++            crate::ssa::nested_writes(script, self.registry, &mut written);
++        }
++        let effects = self.opaque_script_effects(
++            span,
++            scripts,
++            written,
++            false,
++            "a command a frozen loop runs may write any name",
++        );
++        self.block_mut(current).statements.extend(effects);
++    }
++
+     /// Lower a `for`, or freeze it as an opaque barrier when its condition is a
+     /// command substitution (`for {…} [cond] {…} {…}`).
+     fn lower_for_or_frozen(&mut self, stmt: &Statement, current: &str) -> Option<String> {
+         if let Statement::For {
++            init,
+             condition,
++            next,
++            body,
+             raw_args,
+             raw_tokens,
+             span,
+@@ -2303,6 +2307,7 @@ impl<'a> CfgBuilder<'a> {
+                 *span,
+                 current,
+             );
++            self.push_frozen_loop_script_effects(*span, &[init, body, next], current);
+             Some(current.to_owned())
+         } else {
+             self.lower_for(stmt, current)
+@@ -2314,6 +2319,7 @@ impl<'a> CfgBuilder<'a> {
+     fn lower_while_or_frozen(&mut self, stmt: &Statement, current: &str) -> String {
+         if let Statement::While {
+             condition,
++            body,
+             raw_args,
+             raw_tokens,
+             span,
+@@ -2330,6 +2336,7 @@ impl<'a> CfgBuilder<'a> {
+                 *span,
+                 current,
+             );
++            self.push_frozen_loop_script_effects(*span, &[body], current);
+             current.to_owned()
+         } else {
+             self.lower_while(stmt, current)
+diff --git a/rust/tcl-compiler/src/ir.rs b/rust/tcl-compiler/src/ir.rs
+index 474dd2393..5e344dd1b 100644
+--- a/rust/tcl-compiler/src/ir.rs
++++ b/rust/tcl-compiler/src/ir.rs
+@@ -436,7 +436,8 @@ pub enum SyntheticMarker {
+     /// into the frame, carried on a statement of its own beside it because the
+     /// scripts are not lowered: what a callee an arm of an opaque `switch`
+     /// calls writes (`zero line` with `upvar 1`), after the `switch`, and every
+-    /// name the body of an opaque `catch` or `try` writes, ahead of the call.
++    /// name the scripts of a frozen loop write, after the loop's barrier.
++    /// An opaque `catch` or `try` has the marker ahead of its call.
+     /// The names are *may*-definitions of the statement, as the writes the arms
+     /// of a `switch` make themselves are ([`crate::ssa::switch_may_defs`]).
+     ArmWrites,
+diff --git a/rust/tcl-compiler/src/ssa.rs b/rust/tcl-compiler/src/ssa.rs
+index 7beba4634..83835b851 100644
+--- a/rust/tcl-compiler/src/ssa.rs
++++ b/rust/tcl-compiler/src/ssa.rs
+@@ -3681,8 +3681,8 @@ pub(crate) fn is_unseen_call_marker(stmt: &Statement) -> bool {
+     )
+ }
+ 
+-/// Whether `stmt` is the marker the CFG builder puts beside an opaque
+-/// `switch`, `catch` or `try` for the names its scripts write
++/// Whether `stmt` is the marker the CFG builder puts beside a frozen
++/// loop or an opaque `switch`, `catch` or `try` for the names its scripts write
+ /// ([`crate::ir::SyntheticMarker::ArmWrites`]).
+ pub(crate) fn is_arm_writes_marker(stmt: &Statement) -> bool {
+     matches!(

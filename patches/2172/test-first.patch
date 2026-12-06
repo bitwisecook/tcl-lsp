@@ -1,0 +1,63 @@
+diff --git a/rust/tcl-vm/tests/cmd_control_e2e.rs b/rust/tcl-vm/tests/cmd_control_e2e.rs
+index 1f9038fd0..4cba7a6d4 100644
+--- a/rust/tcl-vm/tests/cmd_control_e2e.rs
++++ b/rust/tcl-vm/tests/cmd_control_e2e.rs
+@@ -2061,26 +2061,13 @@ fn the_named_command_stops_at_the_unterminated_delimiter() {
+     }
+ }
+ 
+-/// Where the term cannot be pinned to the construct that failed, no frame is
+-/// logged at all — the bare message, as before the frame existed.
+-///
+-/// A failure inside a `[…]` is reported by the cut owner at the bracket,
+-/// because the word-part decomposition carries no extent for the inner
+-/// construct. So `set x [list "oops]` yields `missing "` with the term on the
+-/// `[`, a pair that cannot be C's: C quotes `set x [list "`. Quoting `set x [`
+-/// (the term as given) or `set x [list "oops]` (the rest of the source) would
+-/// both be wrong, and wrong in a way that reads as right.
+-///
+-/// The check is that the byte the term points at opens the construct the
+-/// message names. When it does not, the text is dropped.
++/// Tcl 8.6.18 and 9.0.4 both name the malformed command through the
++/// inner quote even though the outer command substitution never closes (#2172).
+ #[test]
+-fn an_unpinnable_term_logs_no_frame_rather_than_a_wrong_one() {
+-    // tclsh 9.0.4 logs `missing "` + `while executing` + `"set x [list ""`.
+-    // Matching that needs an inner extent the decomposition does not carry;
+-    // until it does, omitting the frame is the honest answer.
++fn a_nested_parse_error_names_the_delimiter_that_failed() {
+     assert_eq!(
+         run("set c catch; $c {set a 1; set x [list \"oops]} m o; dict get $o -errorinfo").1,
+-        "missing \"",
++        "missing \"\n    while executing\n\"set x [list \"\"",
+     );
+ }
+ 
+diff --git a/rust/tcl-vm/tests/cross_version_vars_e2e.rs b/rust/tcl-vm/tests/cross_version_vars_e2e.rs
+index ef37a3fd4..71238f009 100644
+--- a/rust/tcl-vm/tests/cross_version_vars_e2e.rs
++++ b/rust/tcl-vm/tests/cross_version_vars_e2e.rs
+@@ -119,6 +119,23 @@ fn assert_vm_and_tclsh(script: &str, version: TclVersion, expected: &str) {
+     );
+ }
+ 
++#[test]
++fn deferred_parse_frame_uses_the_release_command_extent() {
++    let source = r#"set c catch
++$c {set a 1; set x "uncLOSED} m
++puts $::errorInfo
++"#;
++    for (version, expected) in [
++        (TclVersion::V8_4, "missing \"\n    while compiling\n\"set x \"uncLOSED\""),
++        (TclVersion::V8_5, "missing \"\n    while executing\n\"set x \"uncLOSED\""),
++        (TclVersion::V8_6, "missing \"\n    while executing\n\"set x \"\""),
++        (TclVersion::V9_0, "missing \"\n    while executing\n\"set x \"\""),
++        (TclVersion::V9_1, "missing \"\n    while executing\n\"set x \"\""),
++    ] {
++        assert_vm_and_tclsh(source, version, expected);
++    }
++}
++
+ #[test]
+ fn empty_foreach_and_lmap_varlists_raise_before_running_the_body() {
+     let foreach = "puts [catch {foreach {} {x} {puts unexpected}} m]\nputs $m\n";

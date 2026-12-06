@@ -1,0 +1,2474 @@
+[
+  {
+    "number": 2117,
+    "state": "closed",
+    "title": "W210 variable read before set reports wrongly",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2117"
+  },
+  {
+    "number": 2118,
+    "state": "closed",
+    "title": "A self-call inside a braced `expr` word is invisible to call-site evidence: the specialiser folds the base case away and the program infinite-loops (O122 not firing is the benign symptom)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2118"
+  },
+  {
+    "number": 2119,
+    "state": "closed",
+    "title": "`tcl-lsp.optimiseDocument` ignores the optimiser switch, profile, disabled codes and directives its own field doc promises",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2119"
+  },
+  {
+    "number": 2120,
+    "state": "closed",
+    "title": "`tcl opt` optimises its inputs as one concatenated text, folding across file boundaries",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2120"
+  },
+  {
+    "number": 2121,
+    "state": "closed",
+    "title": "XC diagnostic codes are outside `DiagCode`, so they can never carry an LSP tag and are invisible to every code-table query",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2121"
+  },
+  {
+    "number": 2122,
+    "state": "closed",
+    "title": "`source_decode::should_abstain` has no production caller; the server and the CLI each decide encoding abstention with their own predicate",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2122"
+  },
+  {
+    "number": 2123,
+    "state": "closed",
+    "title": "`diagnostics-calculation.md` § Grouped optimisations describes a `group` field in diagnostic `data` that no publish path carries",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2123"
+  },
+  {
+    "number": 2124,
+    "state": "closed",
+    "title": "`tcl_cmd_core::regex` refuses `regexp -about` on every release and `regsub -command` from Tcl 9.0, both of which C Tcl serves",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2124"
+  },
+  {
+    "number": 2125,
+    "state": "closed",
+    "title": "`switch -nocase`, `lsearch -nocase` and `lsort -nocase` fold ASCII only in tcl-cmd-core; C Tcl folds the full range on every release",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2125"
+  },
+  {
+    "number": 2126,
+    "state": "closed",
+    "title": "`index::resolve` reads an index numeral under the process-wide `runtime_syntax()`, so the string cores cannot be called under a stated profile",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2126"
+  },
+  {
+    "number": 2127,
+    "state": "closed",
+    "title": "`string::repeat` has no allocation bound; C Tcl refuses `string repeat ab 100000000000` before allocating",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2127"
+  },
+  {
+    "number": 2128,
+    "state": "closed",
+    "title": "`StringCharacterModel` is two-valued, but Tcl 8.4 and 8.5 count a supplementary character as four",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2128"
+  },
+  {
+    "number": 2129,
+    "state": "closed",
+    "title": "Script encoding is an unmodelled release axis: the front end decodes UTF-8 where Tcl 8.4–8.6 read the system encoding",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2129"
+  },
+  {
+    "number": 2130,
+    "state": "closed",
+    "title": "`-native ID` on the body hook families is parsed and dropped, and ships in two incompatible spellings",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2130"
+  },
+  {
+    "number": 2131,
+    "state": "closed",
+    "title": "`MathFuncSpec` carries no result classification, so `type_infer.rs` keeps a second name-keyed table of the same functions",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2131"
+  },
+  {
+    "number": 2132,
+    "state": "closed",
+    "title": "O109 and W211 treat `info exists x` as no read: the store is deleted and the program's output changes",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2132"
+  },
+  {
+    "number": 2133,
+    "state": "closed",
+    "title": "S100 false positive: an `unset` on one path is reported as a string/int merge at the join",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2133"
+  },
+  {
+    "number": 2134,
+    "state": "closed",
+    "title": "O100 specialises a callee to its single call site: `upvar 1 $name v` becomes `upvar 1 n v`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2134"
+  },
+  {
+    "number": 2135,
+    "state": "closed",
+    "title": "`regexp_arg_roles` assigns `VarWrite` to every trailing word regardless of `-inline` or `-about`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2135"
+  },
+  {
+    "number": 2136,
+    "state": "closed",
+    "title": "`subst` declares no `reserved_trailing_words`, so a generic leading-option scan treats its string operand as an option candidate",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2136"
+  },
+  {
+    "number": 2137,
+    "state": "closed",
+    "title": "`semantic_operation` is classified `GapKind::DraftOpaque` in the studio although it is a plain enum the loader already parses in full",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2137"
+  },
+  {
+    "number": 2138,
+    "state": "closed",
+    "title": "Stub sidecar flags are parsed and dropped: `StubFlags` has no consumer",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2138"
+  },
+  {
+    "number": 2139,
+    "state": "closed",
+    "title": "Workspace trust: two copies of `untrusted`, a doc comment that contradicts one of them, and a wrong ledger reference",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2139"
+  },
+  {
+    "number": 2140,
+    "state": "closed",
+    "title": "Three spec-DSL and codegen documents disagree with the tree on counts and on what a pack can author",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2140"
+  },
+  {
+    "number": 2141,
+    "state": "closed",
+    "title": "O102 forwards a stale literal past a write nested in a braced `expr`: `puts $x` becomes `puts 1` where the value is 2",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2141"
+  },
+  {
+    "number": 2142,
+    "state": "closed",
+    "title": "A `try` statement erases the definiteness of names bound before it: W210 after `try … finally`, and O109 deletes the `finally` body's store",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2142"
+  },
+  {
+    "number": 2143,
+    "state": "closed",
+    "title": "A proc materialised from a `subst -nocommands` factory has no span: its W214 is anchored at line 1, column 1",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2143"
+  },
+  {
+    "number": 2144,
+    "state": "closed",
+    "title": "O109 deletes a store ahead of `lassign` under a Tcl 8.4 profile, where `lassign` does not exist",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2144"
+  },
+  {
+    "number": 2147,
+    "state": "closed",
+    "title": "`regsub -all` with the literal empty pattern substitutes once too many: `regsub -all {} abc X` gives `XaXbXcX` where every C release gives `XaXbXc`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2147"
+  },
+  {
+    "number": 2149,
+    "state": "closed",
+    "title": "O127 publishes half of an all-or-nothing edit pair as a standalone quick fix, so accepting it runs the forwarded command twice",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2149"
+  },
+  {
+    "number": 2151,
+    "state": "open",
+    "title": "The F5 families' `character_model` is an inference, and #2128 makes it contradict its own stated provenance",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2151"
+  },
+  {
+    "number": 2159,
+    "state": "closed",
+    "title": "The `expr`-trust gate misses a fully-qualified `proc ::n::expr`, so expression rewrites fire inside a namespace that shadows `expr`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2159"
+  },
+  {
+    "number": 2160,
+    "state": "closed",
+    "title": "`::scf::_extract_blocks` does not terminate on tcl-vm: >6m40s CPU where tclsh 8.5 finishes the same input in ~30ms",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2160"
+  },
+  {
+    "number": 2162,
+    "state": "closed",
+    "title": "`format`'s `ll` / `L` size modifiers select Tcl's bignum path, but the renderer's value type is `i64`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2162"
+  },
+  {
+    "number": 2163,
+    "state": "closed",
+    "title": "Remaining format platform widths: Tcl 9 z/t and pre-9 unmodified conversions; I modifiers tracked in #2206",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2163"
+  },
+  {
+    "number": 2164,
+    "state": "closed",
+    "title": "O100 and O103 disagree about a shadowed builtin in one statement: `set v [llength {a b c}]; return $v` becomes `set v 99; return 3`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2164"
+  },
+  {
+    "number": 2165,
+    "state": "open",
+    "title": "`! $x contains \"y\"`: the compiler and the iRule harness group a prefix operator before a custom comparison differently, and neither grouping is measured",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2165"
+  },
+  {
+    "number": 2166,
+    "state": "closed",
+    "title": "Need dialect support for JIM TCL",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2166"
+  },
+  {
+    "number": 2167,
+    "state": "closed",
+    "title": "`CommonAotProofPlan::build` runs escape analysis against a hardcoded `tcl8.6` registry while holding the exact one as a parameter",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2167"
+  },
+  {
+    "number": 2168,
+    "state": "closed",
+    "title": "A computed `rename` still miscompiles a shadowed builtin — and O102 proves the names in the same run without feeding them back",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2168"
+  },
+  {
+    "number": 2170,
+    "state": "closed",
+    "title": "`regsub -all {}` on a supplementary scalar counts positions by scalar, not by the release's character model",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2170"
+  },
+  {
+    "number": 2172,
+    "state": "closed",
+    "title": "A deferred parse error's `-errorinfo` omits the `while executing \\\"<malformed command>\\\"` frame",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2172"
+  },
+  {
+    "number": 2173,
+    "state": "closed",
+    "title": "`info consts` lists a TclOO instance projection the method body actually references, where C stops listing it",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2173"
+  },
+  {
+    "number": 2177,
+    "state": "closed",
+    "title": "`StringCharacterModel` is threaded into `string length` but into no index: every position-addressing command answers in scalars",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2177"
+  },
+  {
+    "number": 2179,
+    "state": "closed",
+    "title": "The IR-walk and interprocedural escape paths still answer `FRAMELESS_RUNTIME` from plain Tcl, and it reaches `pure_leaf`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2179"
+  },
+  {
+    "number": 2181,
+    "state": "open",
+    "title": "SpecTcl issue with having custom pack automatically apply to files in folders and/or workspaces",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2181"
+  },
+  {
+    "number": 2183,
+    "state": "closed",
+    "title": "A parse failure inside `[…]` is reported at the bracket, so its `while executing` frame cannot be built",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2183"
+  },
+  {
+    "number": 2184,
+    "state": "closed",
+    "title": "Tcl 9 format.test exposes portable flag, conversion, and error-reporting gaps",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2184"
+  },
+  {
+    "number": 2185,
+    "state": "closed",
+    "title": "tcltest parity sweep omits 68 upstream Tcl 9 test files, including portable core suites",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2185"
+  },
+  {
+    "number": 2186,
+    "state": "closed",
+    "title": "tclvm: upstream package.test aborts with a stack overflow on circular package loading",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2186"
+  },
+  {
+    "number": 2188,
+    "state": "closed",
+    "title": "tclvm: real Tcl 9 package.test cannot autoload ::pkg::create",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2188"
+  },
+  {
+    "number": 2189,
+    "state": "closed",
+    "title": "tclvm: portable package command validation and discovery differ from Tcl 9",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2189"
+  },
+  {
+    "number": 2193,
+    "state": "closed",
+    "title": "tclvm: a qualified interp alias under a new parent namespace is not dispatchable",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2193"
+  },
+  {
+    "number": 2194,
+    "state": "closed",
+    "title": "tclvm: foreach treats a substituted array index as a literal list word",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2194"
+  },
+  {
+    "number": 2195,
+    "state": "closed",
+    "title": "tclvm: children of a safe interpreter are created unsafe by default",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2195"
+  },
+  {
+    "number": 2199,
+    "state": "closed",
+    "title": "tclvm: normalize package ifneeded completion codes to Tcl PACKAGE BADRESULT",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2199"
+  },
+  {
+    "number": 2200,
+    "state": "closed",
+    "title": "tclvm: allow coroutine suspension through package loading",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2200"
+  },
+  {
+    "number": 2202,
+    "state": "closed",
+    "title": "Record Tcl 9.0.4 reference crash for exact package versions containing plus and dash",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2202"
+  },
+  {
+    "number": 2203,
+    "state": "closed",
+    "title": "tclvm: reject modified percent conversions instead of silently dropping them",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2203"
+  },
+  {
+    "number": 2204,
+    "state": "closed",
+    "title": "tclvm: fixed-width format conversions reject bignums instead of truncating low bits",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2204"
+  },
+  {
+    "number": 2205,
+    "state": "closed",
+    "title": "tclvm: missing tcl::unsupported::representation blocks real format-20.1",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2205"
+  },
+  {
+    "number": 2207,
+    "state": "closed",
+    "title": "`catch` and `info exists` are inlined only in assignment position, so our LVT is smaller than C's",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2207"
+  },
+  {
+    "number": 2209,
+    "state": "closed",
+    "title": "`catch` does not write an array-element result variable",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2209"
+  },
+  {
+    "number": 2210,
+    "state": "closed",
+    "title": "`existStk` re-resolves an already-resolved braced variable name, so `info exists {{zz}}` answers 0",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2210"
+  },
+  {
+    "number": 2212,
+    "state": "closed",
+    "title": "format: preserve zero digits for zero and negative integer precision",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2212"
+  },
+  {
+    "number": 2213,
+    "state": "closed",
+    "title": "runtime package commands retain a second version grammar instead of release-aware shared helpers",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2213"
+  },
+  {
+    "number": 2214,
+    "state": "closed",
+    "title": "A `::`-qualified global written by a nested RMW is missing from the proc's global-write summary: `puts $hits` folds to the stale value",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2214"
+  },
+  {
+    "number": 2216,
+    "state": "closed",
+    "title": "`line_delete_span` leaves a whitespace-only line when the deleted statement had trailing spaces",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2216"
+  },
+  {
+    "number": 2217,
+    "state": "closed",
+    "title": "O103 folds a pure-proc call without the `expr`-trust gate O110 consults: a shadowed `expr` is evaluated as the builtin",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2217"
+  },
+  {
+    "number": 2218,
+    "state": "closed",
+    "title": "A dynamic command head inside a proc body does not switch the module-wide `expr`-trust gate off",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2218"
+  },
+  {
+    "number": 2219,
+    "state": "closed",
+    "title": "tclvm: bignum format accepts Unicode numeric whitespace",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2219"
+  },
+  {
+    "number": 2221,
+    "state": "closed",
+    "title": "tclvm: alternate octal bignum precision adds an extra zero",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2221"
+  },
+  {
+    "number": 2223,
+    "state": "closed",
+    "title": "tclvm: fixed-width unsigned format conversions retain sign flags",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2223"
+  },
+  {
+    "number": 2224,
+    "state": "closed",
+    "title": "compiler: analysis-only registry markers leak into runtime evidence",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2224"
+  },
+  {
+    "number": 2227,
+    "state": "closed",
+    "title": "Constant folding reads a `\"…\"` expression operand as a literal: `expr {\"pre$x\"}` folds to `pre$x`, and `\"$x\" eq \"5\"` folds false",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2227"
+  },
+  {
+    "number": 2228,
+    "state": "closed",
+    "title": "tclvm executes a command substitution inside a braced `return` value: `proc m {} { return {[id 9]} }` runs `id`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2228"
+  },
+  {
+    "number": 2229,
+    "state": "closed",
+    "title": "tclvm: preserve Tcl 8.4 package diagnostic errorCode policy",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2229"
+  },
+  {
+    "number": 2231,
+    "state": "closed",
+    "title": "A `catch` body's reads are invisible to the lattice: I230/O112 decide a branch on a stale value and O109 deletes the store it reads",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2231"
+  },
+  {
+    "number": 2232,
+    "state": "closed",
+    "title": "O100's argument propagation renders a tab as a space: `set r {a<TAB>b}; puts $r` becomes `puts {a b}`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2232"
+  },
+  {
+    "number": 2233,
+    "state": "closed",
+    "title": "A relative builtin spelling (`tcl::dict::set d k v`) is unknown to the registry, so its store is deleted as unread",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2233"
+  },
+  {
+    "number": 2234,
+    "state": "closed",
+    "title": "O100/O103 render a double under a tcl8.4 target as `10000000000000002.0` where tclsh 8.4 prints `1e+16`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2234"
+  },
+  {
+    "number": 2235,
+    "state": "closed",
+    "title": "Compiled `incr x {$n}` raises `can't read \"$n\"` where tclsh raises `expected integer but got \"$n\"`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2235"
+  },
+  {
+    "number": 2236,
+    "state": "closed",
+    "title": "tclvm: exclude analysis-only markers from sealed native program coverage",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2236"
+  },
+  {
+    "number": 2237,
+    "state": "closed",
+    "title": "tclvm: preserve safe scalar facts across source binding and registry effect projection",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2237"
+  },
+  {
+    "number": 2238,
+    "state": "closed",
+    "title": "tclvm: keep incremental and fresh compiler diagnostics aligned with temporal bindings",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2238"
+  },
+  {
+    "number": 2239,
+    "state": "closed",
+    "title": "tclvm: retain foreach body and invocation frames in explicit errorInfo",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2239"
+  },
+  {
+    "number": 2240,
+    "state": "closed",
+    "title": "tclvm: invalidate seeded procedure parameters across registry handler effects",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2240"
+  },
+  {
+    "number": 2241,
+    "state": "closed",
+    "title": "`tcl highlight --format text` expands tabs on a redirected stdout",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2241"
+  },
+  {
+    "number": 2242,
+    "state": "open",
+    "title": "SpecTcl command arity diagnostics work in CLI but not via LSP",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2242"
+  },
+  {
+    "number": 2243,
+    "state": "open",
+    "title": "Memoised compiler checks intermittently report two T100 warnings for `$argc` in `imap4.tcl` that the uncached path never reports",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2243"
+  },
+  {
+    "number": 2246,
+    "state": "closed",
+    "title": "The W210 `dict with` harvest's same-block literal fallback reads through an intervening `dict unset`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2246"
+  },
+  {
+    "number": 2247,
+    "state": "closed",
+    "title": "`::tcl::dict::with` draws W002 and W211 under `tcl8.6` where `dict with` draws neither",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2247"
+  },
+  {
+    "number": 2248,
+    "state": "closed",
+    "title": "O100 writes a computed non-ASCII value into the source under a Tcl 8.x target, where the release reads source bytes differently",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2248"
+  },
+  {
+    "number": 2249,
+    "state": "closed",
+    "title": "O126 / O109 delete an assignment whose value can raise: `set y $x` with `x` unset stops raising",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2249"
+  },
+  {
+    "number": 2250,
+    "state": "closed",
+    "title": "O100 inlines a constant into a braced word inside a command substitution in a quoted string: `\"b:[list {$x}]\"` prints `b:5`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2250"
+  },
+  {
+    "number": 2251,
+    "state": "closed",
+    "title": "O100's string-interpolation rewrite double-encodes non-ASCII text: `puts \"café $x\"` prints `cafÃ© 5`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2251"
+  },
+  {
+    "number": 2253,
+    "state": "closed",
+    "title": "`make rust-check` never runs the dialect-drift gate: `xtask-dialect-drift` sits after the `##` help comment on the `xtask-check` line, and 8 sites on `rust` fail it",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2253"
+  },
+  {
+    "number": 2254,
+    "state": "closed",
+    "title": "hover.rs keeps a dead, test-only hover path that recognises `format`/`scan`/`regexp`/`regsub`/`clock` by whitespace-token spelling under a standing `#[allow(dead_code)]`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2254"
+  },
+  {
+    "number": 2255,
+    "state": "closed",
+    "title": "`tcl_lexer::word_parts::decompose` scans an array index under the caller's substitution flags, where `Tcl_ParseVarName` always scans it with every kind",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2255"
+  },
+  {
+    "number": 2258,
+    "state": "closed",
+    "title": "O126 / O108 delete an assignment whose pure command substitution raises: `set y [lindex $s 0]` with `s` = `{` stops raising",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2258"
+  },
+  {
+    "number": 2259,
+    "state": "closed",
+    "title": "`namespace upvar`'s `otherVar` word carries no `ArgRole`, so every role-driven consumer is blind to the word that names the aliased cell",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2259"
+  },
+  {
+    "number": 2260,
+    "state": "closed",
+    "title": "O126 deletes a store to the empty variable name `{}` when its only read is by name: `set {} 5; puts [set {}]` stops printing",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2260"
+  },
+  {
+    "number": 2261,
+    "state": "closed",
+    "title": "An `uplevel 0 {…}` body records no reads or writes, so O126 and O109 delete stores the body reads",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2261"
+  },
+  {
+    "number": 2262,
+    "state": "closed",
+    "title": "A `foreach` list word's substitution effects are not materialised: `foreach v [incr n] {}` leaves `n` at its old value for the optimiser",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2262"
+  },
+  {
+    "number": 2263,
+    "state": "closed",
+    "title": "A nested `[unset x]` is recorded as a read but not as a kill, so O102 folds a later `$x` to the value the `unset` destroyed",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2263"
+  },
+  {
+    "number": 2264,
+    "state": "closed",
+    "title": "A procedure's implicit result is not a use: `proc p {} {set y 5; set y}` loses `set y 5` to O126 and then raises",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2264"
+  },
+  {
+    "number": 2265,
+    "state": "open",
+    "title": "Semantic tokens off by one for nested command substitution in command position inside an expression",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2265"
+  },
+  {
+    "number": 2266,
+    "state": "closed",
+    "title": "KCS feature note for the MCP server omits `spectcl_check` and `spectcl_expand` and has no gate tying its tool table to the tool catalogue",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2266"
+  },
+  {
+    "number": 2267,
+    "state": "closed",
+    "title": "O108/O109 delete a failing dead `incr` over a malformed prior in every release, turning an erroring procedure into a silent one",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2267"
+  },
+  {
+    "number": 2268,
+    "state": "closed",
+    "title": "W211 reports an array element as never used when a computed-key `info exists` observes it",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2268"
+  },
+  {
+    "number": 2269,
+    "state": "closed",
+    "title": "tclvm: `interp alias` with a qualified alias name does not create the namespace, and the two-argument describe form is missing",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2269"
+  },
+  {
+    "number": 2270,
+    "state": "closed",
+    "title": "An unscoped pack `-override` loses to a scoped shipped spec in every profile-aware lookup (`best_visible` prefers scoped specs)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2270"
+  },
+  {
+    "number": 2271,
+    "state": "closed",
+    "title": "tcl-vm tests assume a UTF-8 system encoding: `run_script::encoding_command`, `ensemble_subcommand_words_resolve_like_tclsh` and the `word_value_resolution_e2e` tests fail under a C/POSIX locale",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2271"
+  },
+  {
+    "number": 2272,
+    "state": "closed",
+    "title": "114 Rust source files carry a truncated AGPL header (missing the \"You should have received a copy\" paragraph) and no gate checks the notice",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2272"
+  },
+  {
+    "number": 2273,
+    "state": "closed",
+    "title": "tclvm: interp exists and issafe ignore nested interpreter paths",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2273"
+  },
+  {
+    "number": 2274,
+    "state": "closed",
+    "title": "tclvm: preserve C Tcl inline foreach error context across catch compilation boundaries",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2274"
+  },
+  {
+    "number": 2275,
+    "state": "closed",
+    "title": "tclvm: child interpreter commands lack alias and aliases subcommands",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2275"
+  },
+  {
+    "number": 2276,
+    "state": "closed",
+    "title": "tclvm: interp create treats a multi-component interpreter path as a literal child name",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2276"
+  },
+  {
+    "number": 2277,
+    "state": "closed",
+    "title": "tclvm test runner: forward focused test arguments to child interpreters through argv",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2277"
+  },
+  {
+    "number": 2279,
+    "state": "closed",
+    "title": "Update Salsa past RUSTSEC-2026-0308 to restore Tcl VM PR dependency checks",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2279"
+  },
+  {
+    "number": 2286,
+    "state": "open",
+    "title": "W210 false triggering",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2286"
+  },
+  {
+    "number": 2287,
+    "state": "closed",
+    "title": "Issue with `namespace import` inside namespace evaluation block",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2287"
+  },
+  {
+    "number": 2288,
+    "state": "open",
+    "title": "Bind without braces",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2288"
+  },
+  {
+    "number": 2289,
+    "state": "open",
+    "title": "Child interpreter created in different procedure",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2289"
+  },
+  {
+    "number": 2290,
+    "state": "open",
+    "title": "Another W210 false positive",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2290"
+  },
+  {
+    "number": 2291,
+    "state": "closed",
+    "title": "tclvm: `return` pushes a backslash-escaped word as raw source text (`return \\101` yields `\\101`, not `A`)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2291"
+  },
+  {
+    "number": 2292,
+    "state": "closed",
+    "title": "tcl-vm: the `Namespace` and `UnknownHandling` guard domains move on fewer events than the runtime's, and `namespace unknown` never invalidates",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2292"
+  },
+  {
+    "number": 2293,
+    "state": "closed",
+    "title": "scripts/dev/ensure-test-deps.sh: the wasi-sdk checksum comment still cites the `wasi-sdk-25` release while the pin is 34.0",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2293"
+  },
+  {
+    "number": 2294,
+    "state": "closed",
+    "title": "Analyser per-item path drops proven-word checks inside procedure bodies (W230, W303 missing from `analyse_per_item`)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2294"
+  },
+  {
+    "number": 2295,
+    "state": "closed",
+    "title": "Flaky e2e test under load: `workspace_symbol_waits_out_the_startup_scan` (tcl-lsp-server document_symbols)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2295"
+  },
+  {
+    "number": 2296,
+    "state": "closed",
+    "title": "W220 false positive: an assignment read only through a computed array key is reported as never read",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2296"
+  },
+  {
+    "number": 2297,
+    "state": "closed",
+    "title": "W220 false positive: a global assignment read by a procedure through `upvar` is reported as never read",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2297"
+  },
+  {
+    "number": 2299,
+    "state": "closed",
+    "title": "Security floor does not reach subcommand and command-form hooks: a workspace override can swap `array for`'s lowering hook or drop `string length`'s intrinsic",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2299"
+  },
+  {
+    "number": 2300,
+    "state": "closed",
+    "title": "runtime/rust: `namespace forget` of a command imported from the global namespace removes nothing",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2300"
+  },
+  {
+    "number": 2301,
+    "state": "closed",
+    "title": "The wasm hosts' own Cargo.lock files are stale: `cargo metadata --locked` fails in tcl-spec-studio-wasm and its three sibling host crates",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2301"
+  },
+  {
+    "number": 2302,
+    "state": "closed",
+    "title": "tcl-spectcl cache tests flake when several test runs share the per-user cache directory",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2302"
+  },
+  {
+    "number": 2303,
+    "state": "closed",
+    "title": "Packs shipped by installed dependencies are never discovered on Unix: `tcl pkg install` materialises symlinks and the manifest hunt does not follow them",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2303"
+  },
+  {
+    "number": 2305,
+    "state": "closed",
+    "title": "SSA treats `::name` and `name` as different places at the top level: wrong I230/O112 fold, false W210 and W211",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2305"
+  },
+  {
+    "number": 2306,
+    "state": "closed",
+    "title": "A same-frame `upvar 0` alias write is not a write of its target: false I230 and W241",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2306"
+  },
+  {
+    "number": 2307,
+    "state": "closed",
+    "title": "O107 with O101 rewrites a `for` whose test folds false into `for {} {0}  {  }`, which no tclsh accepts",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2307"
+  },
+  {
+    "number": 2308,
+    "state": "closed",
+    "title": "O109 deletes a store that a `vwait` or a deferred script still reads: `vwait`'s operand counts as a kill, and callback reads are not tracked",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2308"
+  },
+  {
+    "number": 2309,
+    "state": "closed",
+    "title": "E002 false positive: `socket -server command port` counted as too few positional arguments",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2309"
+  },
+  {
+    "number": 2310,
+    "state": "closed",
+    "title": "Bytecode for a flattened `switch` over a command-substitution subject ignores the pre-8.5 option scan",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2310"
+  },
+  {
+    "number": 2311,
+    "state": "closed",
+    "title": "runtime/rust: `upvar 1` from a procedure called inside `namespace eval` cannot read the namespace-eval frame's variable",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2311"
+  },
+  {
+    "number": 2312,
+    "state": "closed",
+    "title": "tclvm accepts `string reverse` under the 8.4 profile, where tclsh 8.4 rejects the subcommand",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2312"
+  },
+  {
+    "number": 2313,
+    "state": "closed",
+    "title": "Both engines let `incr` create an unset variable under the 8.4 profile, where tclsh 8.4 raises an error",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2313"
+  },
+  {
+    "number": 2314,
+    "state": "closed",
+    "title": "`tk` has no runnable compile target: a module compiled for the tk environment states `tcl/9.0`, and a VM pinned to tk refuses it",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2314"
+  },
+  {
+    "number": 2315,
+    "state": "closed",
+    "title": "Subcommand availability gates in both runtimes answer one question three ways (release name, surface profile name, gate profile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2315"
+  },
+  {
+    "number": 2316,
+    "state": "closed",
+    "title": "tclvm: a thread worker pins only the profile form of the parent's context, losing the package floors and overlay of a context pin",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2316"
+  },
+  {
+    "number": 2323,
+    "state": "closed",
+    "title": "Writes inside a `catch` body nested in a command substitution are invisible to the value lattice: wrong I230 and false W210",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2323"
+  },
+  {
+    "number": 2324,
+    "state": "open",
+    "title": "A computed command head inside a command substitution is not resolved: `puts [$e configure]` with `$e` a known widget path",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2324"
+  },
+  {
+    "number": 2325,
+    "state": "closed",
+    "title": "A `-command` callback passed through `{*}$options` is invisible to the deferred-script scan",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2325"
+  },
+  {
+    "number": 2327,
+    "state": "closed",
+    "title": "O125 code sinking moves a store past an intervening write or an unseen call in the target body (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2327"
+  },
+  {
+    "number": 2328,
+    "state": "closed",
+    "title": "Unseen code inside an own-frame body nested in a command substitution is not marked: `set x [apply {{} {foo}}]` keeps folding `$g`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2328"
+  },
+  {
+    "number": 2330,
+    "state": "closed",
+    "title": "runtime/rust: `source -encoding NAME` is parsed and then ignored, so a Latin-1 file is read as raw bytes",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2330"
+  },
+  {
+    "number": 2331,
+    "state": "closed",
+    "title": "tcl-sandbox: `detect_confinement()` always answers the portable baseline, so `fs_read` and \"no network\" are recorded but never enforced",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2331"
+  },
+  {
+    "number": 2332,
+    "state": "closed",
+    "title": "Interprocedural summary records a global read through `[set ::g]` but not through `$::g`, so a body reading a global is judged pure",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2332"
+  },
+  {
+    "number": 2333,
+    "state": "closed",
+    "title": "tclvm release emulation diverges from tclsh 8.4–8.6 on integer width, float formatting, unset `incr`, list bounds and index forms",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2333"
+  },
+  {
+    "number": 2334,
+    "state": "closed",
+    "title": "O101 rewrites a bare `expr {…}` statement whose value folds into the bare value, which Tcl then runs as a command",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2334"
+  },
+  {
+    "number": 2335,
+    "state": "closed",
+    "title": "W210 false positive: a read inside a loop after a call the module cannot see is reported as read before set",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2335"
+  },
+  {
+    "number": 2337,
+    "state": "closed",
+    "title": "VM loses the value of a structured command nested in an `if` arm as the script's value",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2337"
+  },
+  {
+    "number": 2338,
+    "state": "closed",
+    "title": "VM codegen interpolates a braced `return` value: `return {[string length $x]}` evaluates the brackets",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2338"
+  },
+  {
+    "number": 2339,
+    "state": "closed",
+    "title": "An assignment's target word that substitutes a command is in no definition, so O126 deletes the whole statement",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2339"
+  },
+  {
+    "number": 2340,
+    "state": "closed",
+    "title": "O100 folds a quoted `return` word to its constant variable alone, dropping the rest of the word",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2340"
+  },
+  {
+    "number": 2341,
+    "state": "closed",
+    "title": "I230's message for an always-false `if` names the wrong branch as unreachable",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2341"
+  },
+  {
+    "number": 2342,
+    "state": "closed",
+    "title": "tclvm: variable errors carry no C Tcl `-errorcode` (`NONE` where C Tcl says `TCL LOOKUP VARNAME`, `TCL READ VARNAME`, `TCL WRITE VARNAME`)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2342"
+  },
+  {
+    "number": 2343,
+    "state": "closed",
+    "title": "runtime/rust: \"invalid command name\" carries `-errorcode NONE` where C Tcl gives `TCL LOOKUP COMMAND name`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2343"
+  },
+  {
+    "number": 2344,
+    "state": "closed",
+    "title": "runtime/rust stores a NUL inside a value as one raw byte, so C code reading it as a C string stops early",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2344"
+  },
+  {
+    "number": 2345,
+    "state": "closed",
+    "title": "runtime/rust: integer overflow raises `ARITH IOVERFLOW` without C Tcl's message word",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2345"
+  },
+  {
+    "number": 2346,
+    "state": "closed",
+    "title": "O126 removes an unused assignment whose substituted value raises, so a `catch` around the procedure stops reporting the error",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2346"
+  },
+  {
+    "number": 2347,
+    "state": "closed",
+    "title": "O107 deletes a whole `try` when one of its handlers can never run, because the handler's binding statement carries the try's span",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2347"
+  },
+  {
+    "number": 2348,
+    "state": "closed",
+    "title": "A `try` handler is reached only from the dead code after the body's `return` or `break`, so the handler and the code after the `try` are removed",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2348"
+  },
+  {
+    "number": 2349,
+    "state": "closed",
+    "title": "runtime: `regexp` reports a failed match-variable store as `couldn't set match variable`; C Tcl leaves the variable's own error",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2349"
+  },
+  {
+    "number": 2350,
+    "state": "closed",
+    "title": "O109 deletes a scalar store that a later element store on the same name depends on: `set y 0; set y(c) 3` stops raising",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2350"
+  },
+  {
+    "number": 2351,
+    "state": "closed",
+    "title": "O126 removes an unused assignment inside a flattened `catch` body whose later element store depended on it, so the catch stops reporting the error",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2351"
+  },
+  {
+    "number": 2352,
+    "state": "closed",
+    "title": "A literal forwarded into `[expr {$m …}]` inside a quoted word is inlined as a bareword: `puts \"e=[expr {$m eq {}}]\"` stops running",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2352"
+  },
+  {
+    "number": 2353,
+    "state": "closed",
+    "title": "cshim: `Tcl_GetIntFromObj` accepts `-4294967295` to `-2147483649` where C Tcl reports `integer value too large to represent`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2353"
+  },
+  {
+    "number": 2354,
+    "state": "closed",
+    "title": "runtime: the boolean reader trims surrounding whitespace, so `if {\"yes \"} {}` is accepted where C Tcl says `expected boolean value but got \"yes \"`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2354"
+  },
+  {
+    "number": 2355,
+    "state": "closed",
+    "title": "cshim: `Tcl_NumUtfChars` and `Tcl_UtfNcmp` do not decode malformed bytes as C Tcl does (naked trail bytes, cut-short and overlong sequences)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2355"
+  },
+  {
+    "number": 2356,
+    "state": "closed",
+    "title": "An iRules `when` handler's binding walk runs in `::when` while its binding sites are recorded in `::`, so every command in the handler looks unbound",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2356"
+  },
+  {
+    "number": 2357,
+    "state": "closed",
+    "title": "`return -level 0 -code …` is lowered as a procedure exit, so the statements after it are deleted and `try` handlers for its code are skipped",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2357"
+  },
+  {
+    "number": 2358,
+    "state": "closed",
+    "title": "`tcl opt` reports O100 rewrites inside a quoted word that it does not apply, so the count and the source disagree",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2358"
+  },
+  {
+    "number": 2365,
+    "state": "closed",
+    "title": "A `# tcl-lsp: stub` line outside a `stubs-begin`/`stubs-end` block is ignored without any diagnostic",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2365"
+  },
+  {
+    "number": 2366,
+    "state": "closed",
+    "title": "`tcl opt` builds its unit without the document's stub declarations, so a fact a stub states shows in `tcl diag` and the editor but never in `tcl opt`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2366"
+  },
+  {
+    "number": 2367,
+    "state": "closed",
+    "title": "A procedure's global-write summary misses a plain write inside its `namespace eval ::` body, so a caller's read of that global is folded",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2367"
+  },
+  {
+    "number": 2368,
+    "state": "closed",
+    "title": "W230 reads a numeric guard as a bound on a list index that may be a non-numeric index word such as `end`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2368"
+  },
+  {
+    "number": 2369,
+    "state": "closed",
+    "title": "W230 reads a boolean word in a guard as an integer bound, though Tcl compares it as a string",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2369"
+  },
+  {
+    "number": 2370,
+    "state": "closed",
+    "title": "A `::name` write in the top-level body does not alias the plain `name`, so O102, O109 and O100 fold the stale value",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2370"
+  },
+  {
+    "number": 2371,
+    "state": "closed",
+    "title": "W210 is silent on a read after `unset` inside an `info exists` guard",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2371"
+  },
+  {
+    "number": 2372,
+    "state": "closed",
+    "title": "The W210 KCS note promises `info vars` and `catch {set _ $X}` idiom narrowing that the analyser does not do",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2372"
+  },
+  {
+    "number": 2373,
+    "state": "closed",
+    "title": "Without `--dialect`, `tcl opt` reads release-dependent numerals under the 8.6 grammar and folds a comparison the 9.x releases decide the other way",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2373"
+  },
+  {
+    "number": 2374,
+    "state": "closed",
+    "title": "W210 never reports an array element read once any element of the array is set",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2374"
+  },
+  {
+    "number": 2375,
+    "state": "closed",
+    "title": "A decided `if` inside or just after a `switch` is reported as I231 \"Switch arm condition\" by the block-name heuristic",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2375"
+  },
+  {
+    "number": 2376,
+    "state": "closed",
+    "title": "W210 fires on the short-circuited read inside an `info exists` guard's own condition, and its per-variable dedupe then hides a real unguarded read",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2376"
+  },
+  {
+    "number": 2378,
+    "state": "closed",
+    "title": "BPF007 takes its span from an arbitrary loop node, and from an empty span when the only loop is a `while`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2378"
+  },
+  {
+    "number": 2379,
+    "state": "closed",
+    "title": "W210 reports `array size`, `array names` and `array get` on a possibly unset array as a read before set; tclsh returns 0 or the empty list",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2379"
+  },
+  {
+    "number": 2381,
+    "state": "closed",
+    "title": "W241 reports a `for` loop as provably infinite when its only `break` is an unbraced word, as in `if {$i < 0} break`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2381"
+  },
+  {
+    "number": 2382,
+    "state": "closed",
+    "title": "O101 rewrites a single-pass `for` loop's condition to `{0}` from its step-side test, so the optimised loop never runs (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2382"
+  },
+  {
+    "number": 2383,
+    "state": "closed",
+    "title": "O112 drops the closing brace when a folded `if` body ends with a braced word, leaving a program no tclsh parses",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2383"
+  },
+  {
+    "number": 2384,
+    "state": "closed",
+    "title": "W240 \"body never executes\" on a rotated `for` whose body runs once and moves the counter past its bound",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2384"
+  },
+  {
+    "number": 2385,
+    "state": "closed",
+    "title": "A `foreach` with a `::`-qualified binder is lowered as an opaque call whose body writes are invisible, so O109 and O100 fold a stale value (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2385"
+  },
+  {
+    "number": 2386,
+    "state": "closed",
+    "title": "A call site inside a command substitution seeds the callee's parameter with the argument's braced spelling, braces included (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2386"
+  },
+  {
+    "number": 2387,
+    "state": "closed",
+    "title": "W230 does not read a `lindex` nested in a quoted word, and an `lrange` past the end draws nothing",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2387"
+  },
+  {
+    "number": 2388,
+    "state": "closed",
+    "title": "O103 folds a literal `return` through a re-spelled, trimmed value: `return 1.0` becomes `puts 1`, `return \" 5\"` loses its space, `return {$x}` is read as a variable",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2388"
+  },
+  {
+    "number": 2389,
+    "state": "closed",
+    "title": "O103's summary path folds a call to a constant-returning procedure without evaluating its argument words (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2389"
+  },
+  {
+    "number": 2390,
+    "state": "closed",
+    "title": "O103 folds a call whose callee raises before its `return`, on both the summary path and the argument-sensitive re-run (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2390"
+  },
+  {
+    "number": 2391,
+    "state": "closed",
+    "title": "O100 rewrites a braced `return {$x}` to the variable's value, as if the braces substituted",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2391"
+  },
+  {
+    "number": 2392,
+    "state": "closed",
+    "title": "The optimiser's word renderer emits a whitespace-padded integer as a bare word, so O100, O102 and O103 drop the padding",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2392"
+  },
+  {
+    "number": 2393,
+    "state": "closed",
+    "title": "O103's argument-sensitive re-run folds a call to the final `return` past a `return` inside a `switch` arm the CFG keeps whole (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2393"
+  },
+  {
+    "number": 2394,
+    "state": "closed",
+    "title": "O103 folds a call past a `return` inside a command substitution: `set x [expr {[return 7] + 1}]; return 2` folds to 2 (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2394"
+  },
+  {
+    "number": 2395,
+    "state": "closed",
+    "title": "Under `--dialect tcl8.4` a computed non-integral double is folded in the 8.5+ shortest spelling, where tclsh 8.4 prints `tcl_precision` 12 digits",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2395"
+  },
+  {
+    "number": 2396,
+    "state": "closed",
+    "title": "`string length` over a word holding two command substitutions reads the text between them as its argument (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2396"
+  },
+  {
+    "number": 2397,
+    "state": "closed",
+    "title": "`array for` (9.0+) is lowered as a `foreach` over the array's name (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2397"
+  },
+  {
+    "number": 2398,
+    "state": "closed",
+    "title": "O103 folds a builtin's call through a same-named `proc` defined later in the file, where the earlier call ran the builtin (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2398"
+  },
+  {
+    "number": 2399,
+    "state": "closed",
+    "title": "O109 deletes a top-level store read by a procedure through `global` when the name is later `unset` (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2399"
+  },
+  {
+    "number": 2400,
+    "state": "closed",
+    "title": "The expression and index routes accept 8.5+ grammar under `--dialect tcl8.4` and fold where tclsh 8.4 raises",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2400"
+  },
+  {
+    "number": 2401,
+    "state": "closed",
+    "title": "`tcl opt` and `tcl diag` panic on `abs(-9223372036854775808)` under every dialect but tcl8.4 (unreachable code in mathfunc.rs)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2401"
+  },
+  {
+    "number": 2402,
+    "state": "closed",
+    "title": "W241 reports a loop as provably infinite when its body word is a variable, and when a `for`'s init returns",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2402"
+  },
+  {
+    "number": 2403,
+    "state": "closed",
+    "title": "O107 drops a word of `for {return 1} {1} {} {}` instead of emptying it (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2403"
+  },
+  {
+    "number": 2404,
+    "state": "closed",
+    "title": "The purity scan takes a `foreach` over a qualified variable as pure, so O103 folds the call and drops the global write (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2404"
+  },
+  {
+    "number": 2405,
+    "state": "closed",
+    "title": "The explorer's SCCP view spells a lattice boolean as `True` and a double with Rust's `{:?}`, unlike the interprocedural view",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2405"
+  },
+  {
+    "number": 2406,
+    "state": "closed",
+    "title": "O100 reports inlining a proved read inside a quoted word but the rewrite is never applied",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2406"
+  },
+  {
+    "number": 2407,
+    "state": "closed",
+    "title": "A procedure that calls one defined later in the file has no transfer summary, so mutual recursion never summarises",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2407"
+  },
+  {
+    "number": 2408,
+    "state": "open",
+    "title": "A module that rebinds any builtin has no transfer summaries for any of its procedures",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2408"
+  },
+  {
+    "number": 2409,
+    "state": "closed",
+    "title": "tcllib declared implementations await the tcllib specs' move to SpecTcl packs",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2409"
+  },
+  {
+    "number": 2410,
+    "state": "closed",
+    "title": "A callee's write through a `::`-qualified `upvar` name argument, or a caller's `upvar #0` alias passed as one, is not a global write: the top level forwards and deletes the stale store (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2410"
+  },
+  {
+    "number": 2411,
+    "state": "closed",
+    "title": "O122 turns a tail call inside an `if` with no `else` into `while {1}` with no exit, so the optimised program never ends (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2411"
+  },
+  {
+    "number": 2412,
+    "state": "closed",
+    "title": "O126 removes a bare write to a `::`-qualified `variable`'s tail as an unused assignment, and W211 reports it (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2412"
+  },
+  {
+    "number": 2413,
+    "state": "closed",
+    "title": "iRules: a `sharedvar` variable's writes are deleted as unused or dead stores, with false W211 and W220 (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2413"
+  },
+  {
+    "number": 2414,
+    "state": "closed",
+    "title": "W220 false positive: a caller's local is reported never read when a callee writes a same-named namespace variable through `variable`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2414"
+  },
+  {
+    "number": 2415,
+    "state": "closed",
+    "title": "O109 deletes the store feeding a procedure call's `upvar` name argument inside an `if` or `elseif` condition, and W220 reports it never read (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2415"
+  },
+  {
+    "number": 2416,
+    "state": "closed",
+    "title": "An `upvar` name parameter's default names a caller place that no definition records: O102 forwards and O100 folds across the call (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2416"
+  },
+  {
+    "number": 2417,
+    "state": "closed",
+    "title": "`tcl explore` and `tcl diag` panic (index out of bounds in `ssa.rs`) on a module with a procedure named `top`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2417"
+  },
+  {
+    "number": 2418,
+    "state": "closed",
+    "title": "O129 folds `split \"\"` to a one-element list `{{}}` where tclsh gives the empty list (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2418"
+  },
+  {
+    "number": 2419,
+    "state": "closed",
+    "title": "tcllib `struct::set` and `struct::list` mutators declare no variable write, so `tcl opt` folds the stale value after them (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2419"
+  },
+  {
+    "number": 2420,
+    "state": "closed",
+    "title": "Both runtimes read a leading `//` in a path the 8.x way under every emulated release, where Tcl 9.0 keeps it",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2420"
+  },
+  {
+    "number": 2421,
+    "state": "closed",
+    "title": "Both runtimes read a `~` path element the 9.0 way under every emulated release, where Tcl 8.x prefixes `./`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2421"
+  },
+  {
+    "number": 2422,
+    "state": "closed",
+    "title": "`CommandRegistry::script_timing` is quadratic in a command's word count, so a large literal command substitution dominates analysis time",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2422"
+  },
+  {
+    "number": 2423,
+    "state": "closed",
+    "title": "A `proc` replacing an ensemble implementation (`::tcl::dict::size`) does not stop the O129 fold of `dict size` or its qualified spelling (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2423"
+  },
+  {
+    "number": 2424,
+    "state": "closed",
+    "title": "A `proc` whose namespace does not exist is taken as defined, where every tclsh raises `unknown namespace`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2424"
+  },
+  {
+    "number": 2425,
+    "state": "closed",
+    "title": "O129's interpolation fold cuts a command substitution at a `]` inside a braced argument, splicing the answer over a truncated span (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2425"
+  },
+  {
+    "number": 2426,
+    "state": "closed",
+    "title": "Use structured payloads for all diagnostics and eliminate message parsing in consumers",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2426"
+  },
+  {
+    "number": 2427,
+    "state": "closed",
+    "title": "T100 is lost for a procedure called both before (caught) and after its Tk receiver's constructor: one early invocation withdraws the receiver from every later call",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2427"
+  },
+  {
+    "number": 2428,
+    "state": "closed",
+    "title": "W231 takes an `lset` index equal to the list's length as an append under every release, where tclsh 8.4 and 8.5 raise `list index out of range`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2428"
+  },
+  {
+    "number": 2429,
+    "state": "closed",
+    "title": "tclvm under 8.6 emulation reads an `end+N` offset past INT_MAX the 9.0 way, where tclsh 8.6 wraps a run-time index and encodes only a compiled literal as \"after the end\"",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2429"
+  },
+  {
+    "number": 2430,
+    "state": "closed",
+    "title": "O129 folds a `string` subcommand the named release lacks: `string cat` under tcl8.4 and tcl8.5, `string reverse` under tcl8.4 (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2430"
+  },
+  {
+    "number": 2431,
+    "state": "closed",
+    "title": "Under the release-less `tcl` profile the optimiser folds where the releases disagree: numerals, operators and subcommands take one release's answer instead of declining",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2431"
+  },
+  {
+    "number": 2432,
+    "state": "closed",
+    "title": "A folded double is not spelled as Tcl spells it: `expr {1e15 + 0.3}` folds to `1000000000000000.3` where every tclsh prints `…0.2`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2432"
+  },
+  {
+    "number": 2433,
+    "state": "closed",
+    "title": "O129 folds a command substitution inside a braced word: `puts {[string length abc]}` becomes `puts 3` (miscompile)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2433"
+  },
+  {
+    "number": 2434,
+    "state": "closed",
+    "title": "O129 splices a folded digit directly after a `\\x` escape: `puts \"\\x41[string length abc]\"` becomes `puts \"\\x413\"`, a different character under tcl8.4 and tcl8.5",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2434"
+  },
+  {
+    "number": 2435,
+    "state": "closed",
+    "title": "`string is double 1e400` folds to `1` under tcl8.4, where tclsh 8.4 prints `0` (overflow is not a double on 8.4)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2435"
+  },
+  {
+    "number": 2436,
+    "state": "closed",
+    "title": "No diagnostic for `extra characters after close-brace`: `puts [list {a b}c]` passes `tcl diag` clean where every tclsh raises",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2436"
+  },
+  {
+    "number": 2437,
+    "state": "closed",
+    "title": "A container built by a command with no value route (`lrange`, `lreverse`, `lrepeat`, `concat`, `join`) is never a proven value for diagnostics: W230 is silent after `set l [lrange …]` where the optimiser folds it",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2437"
+  },
+  {
+    "number": 2438,
+    "state": "closed",
+    "title": "W230 / W232 do not check a container written as a command substitution: `lindex [list a b c] 9` and `string index [string repeat a 3] 9` draw nothing",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2438"
+  },
+  {
+    "number": 2439,
+    "state": "closed",
+    "title": "`tcl opt` lists rewrites it did not apply: the summary counts every admitted candidate, not the ones that changed the text",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2439"
+  },
+  {
+    "number": 2440,
+    "state": "closed",
+    "title": "W121 reports a mask literal twice: once at the literal and once at the braced `proc` / `when` body word that contains it",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2440"
+  },
+  {
+    "number": 2441,
+    "state": "closed",
+    "title": "W210 is silent on a read after a `foreach` over an empty list, although I230 already decides `[info exists x]` false there",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2441"
+  },
+  {
+    "number": 2442,
+    "state": "closed",
+    "title": "O100 folds `return ${a b}` to `return 3}`: the replacement span stops before the braced variable reference's closing `}` (invalid optimised program)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2442"
+  },
+  {
+    "number": 2443,
+    "state": "closed",
+    "title": "`TclVmEngine` forgets a caught command or value-size budget failure: `catch {exhausted}; return exact` returns `exact`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2443"
+  },
+  {
+    "number": 2444,
+    "state": "closed",
+    "title": "The engine's value-size budget is enforced by `string repeat` only: `string cat` and `lrepeat` build values over `max_value_bytes`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2444"
+  },
+  {
+    "number": 2445,
+    "state": "closed",
+    "title": "The C extension ABI page claims shipped `TclOOStubs`/`TclStubs` shapes and a `pkgooa.c` compile check that do not exist",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2445"
+  },
+  {
+    "number": 2446,
+    "state": "closed",
+    "title": "The annotations reference says a stub's argument count is checked; `flush_arity_diagnostics` skips stubbed names",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2446"
+  },
+  {
+    "number": 2447,
+    "state": "closed",
+    "title": "The suppression how-to reverses the reload advice: the project `.tcl-lsp.ini` is watched, the global config is not",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2447"
+  },
+  {
+    "number": 2448,
+    "state": "closed",
+    "title": "The configuration KCS recommends a \"local-only ignore list\" that does not exist",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2448"
+  },
+  {
+    "number": 2449,
+    "state": "closed",
+    "title": "The pack quickstart calls vocabulary 2.0 the current one; the loader's newest is 2.2",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2449"
+  },
+  {
+    "number": 2450,
+    "state": "closed",
+    "title": "The W210 KCS page narrates what the code did before it was registry-driven",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2450"
+  },
+  {
+    "number": 2451,
+    "state": "closed",
+    "title": "W102 narrows by a proven `subst` switch only when `subst` is a statement; `set r [subst $opt $x]` keeps the unnarrowed finding",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2451"
+  },
+  {
+    "number": 2452,
+    "state": "closed",
+    "title": "W240–W242 read only a literal loop bound and step: `while {$i < $n} {incr i -1}` with a proven `n` reports nothing",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2452"
+  },
+  {
+    "number": 2453,
+    "state": "closed",
+    "title": "A pack command's declared option relations (W147/W152) read only literal option words, not a proven `$o`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2453"
+  },
+  {
+    "number": 2454,
+    "state": "closed",
+    "title": "A braced `expr` in value position declines a nested call whose word substitutes a variable: `set n [expr {[string length $s] * 2}]` leaves `n` unknown",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2454"
+  },
+  {
+    "number": 2455,
+    "state": "closed",
+    "title": "W220 false positive: `set s abc` is \"never read\" when its only read is inside a nested `[expr {[string length $s] * 2}]` in an `if` condition",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2455"
+  },
+  {
+    "number": 2456,
+    "state": "closed",
+    "title": "`tcl diag` spends about 4 s on an unanchored `regexp {(a+)+b}` over 300 characters before the route declines; tclsh answers in 7 ms",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2456"
+  },
+  {
+    "number": 2473,
+    "state": "closed",
+    "title": "runtime/rust under 8.6 reads a compiled literal `end±N` past the 32-bit range at run time, where tclsh 8.6 encodes it as \\\"after the end\\\"",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2473"
+  },
+  {
+    "number": 2474,
+    "state": "closed",
+    "title": "tclvm: remaining 8.4 `catch` and 8.6 compiled-vs-direct gaps after #2465",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2474"
+  },
+  {
+    "number": 2483,
+    "state": "closed",
+    "title": "8.4: an out-of-range double held as a string is accepted as a number by both engines, where tclsh 8.4 refuses it",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2483"
+  },
+  {
+    "number": 2484,
+    "state": "closed",
+    "title": "8.4: a double read as a string is read back from its 12-digit text, but both engines keep the exact value",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2484"
+  },
+  {
+    "number": 2485,
+    "state": "closed",
+    "title": "8.4/8.5 print the most negative wide integer as `-8`; both engines print `-9223372036854775808`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2485"
+  },
+  {
+    "number": 2489,
+    "state": "closed",
+    "title": "tclvm: errorLine of a multi-command substitution takes the first identical copy in its statement",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2489"
+  },
+  {
+    "number": 2490,
+    "state": "closed",
+    "title": "Bytecode: a braced [expr {…}] in a generic command's argument is invoked at run time instead of compiled inline",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2490"
+  },
+  {
+    "number": 2497,
+    "state": "open",
+    "title": "Incorrect reference count for methods called through my in inherited TclOO classes",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2497"
+  },
+  {
+    "number": 2498,
+    "state": "open",
+    "title": "False positive S100 diagnostic for numeric values retrieved from a list",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2498"
+  },
+  {
+    "number": 2499,
+    "state": "open",
+    "title": "False positive W212 diagnostic for dynamic variable names",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2499"
+  },
+  {
+    "number": 2500,
+    "state": "open",
+    "title": "False positive S100 and S102 diagnostics when initializing a variable with -Inf",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2500"
+  },
+  {
+    "number": 2501,
+    "state": "open",
+    "title": "False positive W210 diagnostic for variables assigned through lassign command",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2501"
+  },
+  {
+    "number": 2502,
+    "state": "open",
+    "title": "False positive W210 diagnostics for variables introduced by dict with command",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2502"
+  },
+  {
+    "number": 2503,
+    "state": "open",
+    "title": "False positive W114 diagnostic for nested expr inside a quoted expression",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2503"
+  },
+  {
+    "number": 2504,
+    "state": "open",
+    "title": "False positive S101 diagnostic for numeric values iterated over a list",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2504"
+  },
+  {
+    "number": 2505,
+    "state": "open",
+    "title": "W301 diagnostic incorrectly triggered by multiline list command",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2505"
+  },
+  {
+    "number": 2506,
+    "state": "open",
+    "title": "False positive T100 diagnostic for boolean values used in an expression",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2506"
+  },
+  {
+    "number": 2507,
+    "state": "open",
+    "title": "Suggest scan as an alternative for unbraced hexadecimal expr conversions",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2507"
+  },
+  {
+    "number": 2522,
+    "state": "closed",
+    "title": "O100 seeds a procedure's parameter from its own recursive call when nothing else in the file calls it (miscompile for library files)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2522"
+  },
+  {
+    "number": 2523,
+    "state": "closed",
+    "title": "Counter-based W241 never fires: the loop settle sees every counter as written by unseen code and with no proven start",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2523"
+  },
+  {
+    "number": 2524,
+    "state": "closed",
+    "title": "A stub's `-frame own` / `-frame none` no longer keeps the caller's variables: the declared command is unresolved again in the flow graph",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2524"
+  },
+  {
+    "number": 2528,
+    "state": "closed",
+    "title": "iRules: `set` in a `when` handler is never lowered to an assignment, so I230 and W220 cannot fire there",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2528"
+  },
+  {
+    "number": 2529,
+    "state": "closed",
+    "title": "tclvm 8.5: an error in an expression's command substitution drops the `expr` and `set` frames from errorInfo (script_errors red)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2529"
+  },
+  {
+    "number": 2530,
+    "state": "closed",
+    "title": "A variable read after any loop is reported tainted (T100/T101 false positive): its positioned read receipt has no SSA version",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2530"
+  },
+  {
+    "number": 2531,
+    "state": "closed",
+    "title": "T100 false positive: a value computed by `[expr {…}]` around a nested command is tainted, even from constants",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2531"
+  },
+  {
+    "number": 2532,
+    "state": "open",
+    "title": "Workspace proc overrides spec-pack LANGUAGE_KEYWORD classification (token flips between keyword and function) in tcl-lsp 2.2.5",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2532"
+  },
+  {
+    "number": 2533,
+    "state": "closed",
+    "title": "A stub with a `script:body` word no longer lowers to the barrier `time {…}` lowers to",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2533"
+  },
+  {
+    "number": 2534,
+    "state": "closed",
+    "title": "After a top-level counted loop, a list operation on a variable withdraws the command world (loop join exhausts the representation-stamp sequence)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2534"
+  },
+  {
+    "number": 2535,
+    "state": "closed",
+    "title": "tclvm 8.5–9.0: a compiled `expr` whose constant folding fails starts errorInfo with \"while executing\", not \"invoked from within\"",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2535"
+  },
+  {
+    "number": 2536,
+    "state": "closed",
+    "title": "tclvm: a script starts with `::errorInfo` holding a caught init error (\"no library has been specified for Tcl\") and `::errorCode` NONE",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2536"
+  },
+  {
+    "number": 2542,
+    "state": "closed",
+    "title": "Bytecode: the Tcl 9.1 profile emits 9.0 operand widths, so byte offsets differ from tclsh 9.1 in every compiled body",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2542"
+  },
+  {
+    "number": 2543,
+    "state": "open",
+    "title": "server: memory grows without bound while open documents are re-analysed after pack changes",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2543"
+  },
+  {
+    "number": 2544,
+    "state": "closed",
+    "title": "Bytecode: the Tcl 9.1 profile dispatches `try` handlers as 9.0 does; tclsh 9.1 uses a `jumpTableNum`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2544"
+  },
+  {
+    "number": 2545,
+    "state": "open",
+    "title": "Bytecode: codegen corpus matches tclsh on 62/63/64/63 of 72 snippets (8.5/8.6/9.0/9.1)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2545"
+  },
+  {
+    "number": 2546,
+    "state": "open",
+    "title": "server: a request that touches no document can take 18–20 s while many open documents are re-analysed",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2546"
+  },
+  {
+    "number": 2547,
+    "state": "open",
+    "title": "tcl-spectcl tests leave a pack cache directory in the system temp directory for every test process",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2547"
+  },
+  {
+    "number": 2551,
+    "state": "open",
+    "title": "Analyse script arguments to procedures that run them (uplevel/eval wrappers)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2551"
+  },
+  {
+    "number": 2555,
+    "state": "open",
+    "title": "False positive: W103 with result of [file normalize]",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2555"
+  },
+  {
+    "number": 2559,
+    "state": "open",
+    "title": "Feature request: Persist the workspace index across server restarts (to reduce startup CPU usage)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2559"
+  },
+  {
+    "number": 2573,
+    "state": "closed",
+    "title": "the number of references appears three times (TclOO method)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2573"
+  },
+  {
+    "number": 2574,
+    "state": "closed",
+    "title": "W002 does not account for conditionally defined compatibility commands",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2574"
+  },
+  {
+    "number": 2575,
+    "state": "closed",
+    "title": "False positive S101 diagnostic for indices returned by lsearch -all",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2575"
+  },
+  {
+    "number": 2576,
+    "state": "open",
+    "title": "False positive W210 diagnostic for variables initialized through a custom upvar procedure",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2576"
+  },
+  {
+    "number": 2577,
+    "state": "open",
+    "title": "False positive T100 diagnostic for numeric comparison in a for loop condition",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2577"
+  },
+  {
+    "number": 2579,
+    "state": "closed",
+    "title": "W214 anchored at 1:1 for an unterminated proc body",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2579"
+  },
+  {
+    "number": 2580,
+    "state": "closed",
+    "title": "False positive S101 when a foreach reuses a counted loop's variable",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2580"
+  },
+  {
+    "number": 2581,
+    "state": "closed",
+    "title": "False positive S101 for indices returned by lsort -indices",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2581"
+  },
+  {
+    "number": 2582,
+    "state": "closed",
+    "title": "False positive S101/S102 when a nested loop pair reuses a counter variable",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2582"
+  },
+  {
+    "number": 2583,
+    "state": "closed",
+    "title": "S101 false positives for int-index lists held in a variable or built by lseq",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2583"
+  },
+  {
+    "number": 2584,
+    "state": "closed",
+    "title": "Dynamic TclOO class name ($n) is registered as a literal class and its lens counts the foreach variable as a reference",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2584"
+  },
+  {
+    "number": 2585,
+    "state": "closed",
+    "title": "Method reference count misses calls on instances of a renamed TclOO class",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2585"
+  },
+  {
+    "number": 2588,
+    "state": "closed",
+    "title": "Method references miss calls on command-named instances from other files and on ::qualified instance names",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2588"
+  },
+  {
+    "number": 2589,
+    "state": "closed",
+    "title": "Method references miss callback forms: [list [self] m], [list [self object] m], callback, mymethod",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2589"
+  },
+  {
+    "number": 2590,
+    "state": "closed",
+    "title": "Method references miss tailcall my m, forward … my m, and filter m",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2590"
+  },
+  {
+    "number": 2593,
+    "state": "closed",
+    "title": "Add `tcl report` and a VS Code \"Tcl: Generate Issue Report\" command (rust)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2593"
+  },
+  {
+    "number": 2594,
+    "state": "open",
+    "title": "TclOO class rename and references miss `oo::define Cls …` in the same file, so rename breaks the program",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2594"
+  },
+  {
+    "number": 2595,
+    "state": "open",
+    "title": "Cross-file `oo::define Cls export|unexport|filter|forward … my m` member words are not method references, so method rename breaks the program",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2595"
+  },
+  {
+    "number": 2596,
+    "state": "open",
+    "title": "`next` / `nextto` are credited to the wrong method in references and code lenses",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2596"
+  },
+  {
+    "number": 2597,
+    "state": "open",
+    "title": "Per-object methods (`oo::objdefine … method`, `oo::define C self { method … }`) have no references, code lens or document symbol",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2597"
+  },
+  {
+    "number": 2598,
+    "state": "open",
+    "title": "Method callbacks with an object receiver (`[list $o m]`, `[list obj m]`, `after 10 obj m`) are not method references",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2598"
+  },
+  {
+    "number": 2599,
+    "state": "open",
+    "title": "Class-method dispatch through `[self class] m` and `[info object class $o] m` is not a method reference",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2599"
+  },
+  {
+    "number": 2600,
+    "state": "open",
+    "title": "Class name arguments to `oo::objdefine $o class X` and `info class|object … X` are not class references; cross-file class lens disagrees with Find References",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2600"
+  },
+  {
+    "number": 2601,
+    "state": "open",
+    "title": "Go-to-definition on the class name in `mixin M` does nothing (works for `superclass`)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2601"
+  },
+  {
+    "number": 2602,
+    "state": "open",
+    "title": "Completion after `my ` inside a method offers every command instead of the object's methods",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2602"
+  },
+  {
+    "number": 2603,
+    "state": "open",
+    "title": "W308 (unknown method) is silent for every class that has a superclass or mixin, even when all ancestors are known; class-object dispatch is never validated",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2603"
+  },
+  {
+    "number": 2604,
+    "state": "open",
+    "title": "No diagnostic for calling an unexported or private method from outside the object",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2604"
+  },
+  {
+    "number": 2605,
+    "state": "open",
+    "title": "`my m …` and `[self] m …` calls are not arity-checked (only `$obj m …` is)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2605"
+  },
+  {
+    "number": 2606,
+    "state": "closed",
+    "title": "Malformed TclOO definitions are not diagnosed: wrong word counts for `method`/`constructor`, unknown definition keywords, and `oo::define`/`oo::objdefine` on undefined targets",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2606"
+  },
+  {
+    "number": 2607,
+    "state": "closed",
+    "title": "No read-before-set warning (W210) for variables read in TclOO method bodies",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2607"
+  },
+  {
+    "number": 2608,
+    "state": "open",
+    "title": "Tcl 9 `oo::configurable`: `configure -nope` with an undeclared property is not diagnosed",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2608"
+  },
+  {
+    "number": 2609,
+    "state": "open",
+    "title": "W307 false positives on objects produced by `oo::copy $o`, `{*}[callback m]`, and methods that return instances",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2609"
+  },
+  {
+    "number": 2610,
+    "state": "open",
+    "title": "Regression of #1075: `[namespace code [list proc]]` / `[namespace code proc]` callbacks in `after` and `fileevent` are not proc references",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2610"
+  },
+  {
+    "number": 2611,
+    "state": "open",
+    "title": "Calls through an exported-subcommand ensemble (`namespace ensemble create` without `-map`) are not proc references",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2611"
+  },
+  {
+    "number": 2612,
+    "state": "closed",
+    "title": "S101 false positives remain for int-index lists that flow through procs, list operations, `lmap`, or branch joins",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2612"
+  },
+  {
+    "number": 2613,
+    "state": "closed",
+    "title": "Cross-file definitions: tcl diag doesn't share procs/classes between inputs; W308/arity unchecked on instances of classes from another file (CLI and LSP)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2613"
+  },
+  {
+    "number": 2614,
+    "state": "closed",
+    "title": "Bytecode: empty foreach and lmap variable lists execute the body",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2614"
+  },
+  {
+    "number": 2615,
+    "state": "closed",
+    "title": "Bytecode: foreach treats a computed varlist as a literal binding name",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2615"
+  },
+  {
+    "number": 2616,
+    "state": "closed",
+    "title": "Bytecode parity: compiled Tcl 9.1 switch -integer -nocase rejects a literal call",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2616"
+  },
+  {
+    "number": 2617,
+    "state": "closed",
+    "title": "tclvm: namespace eval absorbs return from the enclosing procedure",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2617"
+  },
+  {
+    "number": 2618,
+    "state": "closed",
+    "title": "O112 emits a dangling quote when inlining a quoted if body",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2618"
+  },
+  {
+    "number": 2619,
+    "state": "closed",
+    "title": "O126 and W211 miss a read through a same-frame upvar 0 alias",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2619"
+  },
+  {
+    "number": 2620,
+    "state": "closed",
+    "title": "O109 deletes an array-element assignment that raises on a scalar base",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2620"
+  },
+  {
+    "number": 2621,
+    "state": "closed",
+    "title": "O100 changes a braced backslash-newline literal when propagating it under Jim",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2621"
+  },
+  {
+    "number": 2622,
+    "state": "closed",
+    "title": "O112 treats a user-defined replacement for if as the builtin",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2622"
+  },
+  {
+    "number": 2623,
+    "state": "closed",
+    "title": "O100 consumes the wrong delimiter when replacing a braced variable reference",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2623"
+  },
+  {
+    "number": 2624,
+    "state": "closed",
+    "title": "Minifier strips quotes around a literal ] inside command substitution",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2624"
+  },
+  {
+    "number": 2625,
+    "state": "closed",
+    "title": "Minifier freezes computed array indices by bracing the whole variable reference",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2625"
+  },
+  {
+    "number": 2626,
+    "state": "closed",
+    "title": "Formatter changes whitespace inside a braced backslash-newline literal",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2626"
+  },
+  {
+    "number": 2627,
+    "state": "closed",
+    "title": "Aggressive minification reads a top-level argument alias from a procedure local scope",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2627"
+  },
+  {
+    "number": 2628,
+    "state": "closed",
+    "title": "Minifier changes a braced string operand while stripping expr whitespace",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2628"
+  },
+  {
+    "number": 2629,
+    "state": "closed",
+    "title": "Compact and aggressive minification rename the special variadic parameter args",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2629"
+  },
+  {
+    "number": 2630,
+    "state": "closed",
+    "title": "Extract Variable moves a substitution out of its loop",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2630"
+  },
+  {
+    "number": 2631,
+    "state": "closed",
+    "title": "Extract Variable inserts an inert variable reference in a braced string",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2631"
+  },
+  {
+    "number": 2632,
+    "state": "closed",
+    "title": "Aggressive minification emits dict subcommand prefixes rejected by Jim",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2632"
+  },
+  {
+    "number": 2633,
+    "state": "closed",
+    "title": "Inline Variable splices a semicolon or quote into a containing word without escaping it",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2633"
+  },
+  {
+    "number": 2634,
+    "state": "closed",
+    "title": "Inline Variable moves evaluation past a write to an input variable",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2634"
+  },
+  {
+    "number": 2635,
+    "state": "closed",
+    "title": "Extract Variable emits an invalid set when the selection spans two words",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2635"
+  },
+  {
+    "number": 2636,
+    "state": "closed",
+    "title": "Convert to Dict Lookup reverses duplicate switch-pattern precedence",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2636"
+  },
+  {
+    "number": 2637,
+    "state": "closed",
+    "title": "Convert to Switch changes numeric equality into exact string matching",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2637"
+  },
+  {
+    "number": 2638,
+    "state": "closed",
+    "title": "Convert to Dict Lookup evaluates the RHS of an unselected switch arm",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2638"
+  },
+  {
+    "number": 2639,
+    "state": "closed",
+    "title": "W241 reports loops as provably infinite when a substitution or computed command exits",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2639"
+  },
+  {
+    "number": 2640,
+    "state": "closed",
+    "title": "W231 uses a stale list length across an intervening script write",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2640"
+  },
+  {
+    "number": 2641,
+    "state": "closed",
+    "title": "Convert to Dict Lookup errors when a switch without a default has no matching arm",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2641"
+  },
+  {
+    "number": 2642,
+    "state": "closed",
+    "title": "E005 rejects the valid switch -ex option abbreviation",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2642"
+  },
+  {
+    "number": 2643,
+    "state": "closed",
+    "title": "W210 reports an uninitialised variable inside a switch -matchvar arm",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2643"
+  },
+  {
+    "number": 2644,
+    "state": "closed",
+    "title": "E002 rejects an option-shaped switch subject",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2644"
+  },
+  {
+    "number": 2645,
+    "state": "closed",
+    "title": "E002 and E003 mishandle puts option positions",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2645"
+  },
+  {
+    "number": 2646,
+    "state": "closed",
+    "title": "W100 quick fix produces invalid Tcl",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2646"
+  },
+  {
+    "number": 2647,
+    "state": "closed",
+    "title": "E002 consumes a literal -- operand",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2647"
+  },
+  {
+    "number": 2648,
+    "state": "closed",
+    "title": "W230 uses the outer list for every nested index",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2648"
+  },
+  {
+    "number": 2649,
+    "state": "closed",
+    "title": "W126 rejects a valid channel name held in a variable",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2649"
+  },
+  {
+    "number": 2650,
+    "state": "closed",
+    "title": "W230 counts the source spelling of escaped list spaces",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2650"
+  },
+  {
+    "number": 2651,
+    "state": "closed",
+    "title": "W230 applies built-in bounds to a shadowing procedure",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2651"
+  },
+  {
+    "number": 2652,
+    "state": "closed",
+    "title": "W232 describes negative string insert as empty or a no-op",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2652"
+  },
+  {
+    "number": 2653,
+    "state": "closed",
+    "title": "W232 counts Unicode scalars instead of interpreter index units",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2653"
+  },
+  {
+    "number": 2654,
+    "state": "closed",
+    "title": "W210 visits a short-circuited expr operand",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2654"
+  },
+  {
+    "number": 2655,
+    "state": "closed",
+    "title": "W230 predicts lreplace append on releases that raise",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2655"
+  },
+  {
+    "number": 2656,
+    "state": "closed",
+    "title": "W210 misses definitions from a literal argument expansion",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2656"
+  },
+  {
+    "number": 2657,
+    "state": "closed",
+    "title": "W210 still reports valid array probes as undefined reads after #2379",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2657"
+  },
+  {
+    "number": 2658,
+    "state": "closed",
+    "title": "W210 and W213 lose a same-frame upvar binding",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2658"
+  },
+  {
+    "number": 2659,
+    "state": "closed",
+    "title": "W210 misses a read after an explicit array unset",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2659"
+  },
+  {
+    "number": 2660,
+    "state": "closed",
+    "title": "I230 and W210 treat a rebound if as control flow",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2660"
+  },
+  {
+    "number": 2661,
+    "state": "closed",
+    "title": "W210 misses a statically visible uplevel 0 write",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2661"
+  },
+  {
+    "number": 2662,
+    "state": "closed",
+    "title": "W210 and W213 overstate the exception path before a literal store",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2662"
+  },
+  {
+    "number": 2663,
+    "state": "closed",
+    "title": "W210 diagnoses code after an escaping namespace return",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2663"
+  },
+  {
+    "number": 2664,
+    "state": "closed",
+    "title": "Minifier inserts spaces into a braced Arabic variable name in an expression",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2664"
+  },
+  {
+    "number": 2665,
+    "state": "closed",
+    "title": "Compact minifier renames parameters while leaving braced references at the old name",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2665"
+  },
+  {
+    "number": 2666,
+    "state": "closed",
+    "title": "Minifier removes the variable boundary before a Unicode suffix in Jim",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2666"
+  },
+  {
+    "number": 2667,
+    "state": "closed",
+    "title": "Formatter and minifier make a literal dollar before a Unicode glyph invalid on C Tcl",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2667"
+  },
+  {
+    "number": 2668,
+    "state": "closed",
+    "title": "Isolated minification renames a namespaced procedure without updating its qualified call",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2668"
+  },
+  {
+    "number": 2669,
+    "state": "closed",
+    "title": "Aggressive minification folds braced variable writes while leaving stale reads",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2669"
+  },
+  {
+    "number": 2670,
+    "state": "closed",
+    "title": "Aggressive minification puts an adjacent emoji inside a generated alias name in Jim",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2670"
+  },
+  {
+    "number": 2671,
+    "state": "closed",
+    "title": "LSP Rename leaves a dangling brace in braced variable declarations",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2671"
+  },
+  {
+    "number": 2672,
+    "state": "closed",
+    "title": "tclvm string index and split differ from C Tcl on supplementary characters",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2672"
+  },
+  {
+    "number": 2673,
+    "state": "closed",
+    "title": "W210 misses a read of string is -failindex after a successful class test",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2673"
+  },
+  {
+    "number": 2674,
+    "state": "closed",
+    "title": "E002 and E003 miss procedure arity after literal argument expansion",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2674"
+  },
+  {
+    "number": 2675,
+    "state": "closed",
+    "title": "W231 misses an out-of-range index in a literal nested lset path",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2675"
+  },
+  {
+    "number": 2676,
+    "state": "closed",
+    "title": "E002 omits arity checks for a locally imported procedure alias",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2676"
+  },
+  {
+    "number": 2684,
+    "state": "closed",
+    "title": "False W210/W220 for variables set by `uplevel 0 script` (runs in the current frame, like eval)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2684"
+  },
+  {
+    "number": 2685,
+    "state": "closed",
+    "title": "Default to tcl8.6 in MCP and Spec Studio; require product-surface regression tests (rust)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2685"
+  }
+]

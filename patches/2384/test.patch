@@ -1,0 +1,51 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..f3855a5fd 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -879,6 +879,46 @@ fn diag_reads_the_decided_loop_header_and_the_dead_respond() {
+     assert_eq!(irules(live), 1);
+ }
+ 
++#[test]
++fn diag_uses_the_entry_test_of_a_rotated_for() {
++    let source = r"for {set i 0} {$i < 3} {incr i} {set i 5}
++puts $i
++for {set j 3} {$j < 3} {incr j} {error unexpected}
++puts $j
++proc maybe_break {stop} {
++    for {set count 0} {$count < 3} {incr count} {
++        if {$stop} break
++        set count 5
++    }
++    return $count
++}
++proc maybe_continue {skip} {
++    for {set count 0} {$count < 3} {incr count} {
++        set count 5
++        if {$skip} continue
++    }
++    return $count
++}
++puts [list [maybe_break 0] [maybe_break 1] [maybe_continue 0] [maybe_continue 1]]
++";
++    for (series, tclsh) in tclshs_from("8.4") {
++        assert_eq!(
++            run_tclsh(&tclsh, source),
++            Some((true, "6\n3\n6 0 6 6\n".to_owned())),
++            "tclsh{series}"
++        );
++    }
++    for series in RELEASES {
++        let found = diagnostics_at(source, &format!("tcl{series}"), &["W242"]);
++        let loops: Vec<_> = found
++            .iter()
++            .filter(|(_, _, code)| matches!(code.as_str(), "W240" | "W241" | "W242"))
++            .map(|(line, column, code)| (*line, *column, code.as_str()))
++            .collect();
++        assert_eq!(loops, [(3, 15, "W240")], "tcl{series}: {found:?}");
++    }
++}
++
+ /// `tcl opt --profile full` over `source` under `series`' dialect: the
+ /// rewritten program, with the report the verb appends as comments.
+ fn opt_under(source: &str, series: &str) -> String {

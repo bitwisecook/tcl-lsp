@@ -1,0 +1,369 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..73703313b 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -844,6 +844,114 @@ fn explore_sccp_prints_the_selection() {
+     }
+ }
+ 
++const BRANCH_STORE_CASES: [(&str, &str, &str, &str, bool); 7] = [
++    (
++        "glob switch",
++        r#"set a 1
++switch -glob -- $argv x { } default {
++    set a 2
++    if {$a == 1} {puts one} else {puts two}
++}
++"#,
++        "",
++        "two\n",
++        false,
++    ),
++    (
++        "unseen command",
++        r#"set a 1; if {[gets stdin] eq "x"} { } else { foo; puts $a }
++"#,
++        "proc foo {} {set ::a 2}\n",
++        "2\n",
++        false,
++    ),
++    (
++        "computed command",
++        r#"set cmd foo; set a 1; if {[gets stdin] eq "x"} { } else { $cmd; puts $a }
++"#,
++        "proc foo {} {set ::a 2}\n",
++        "2\n",
++        false,
++    ),
++    (
++        "exact switch",
++        r#"set a 1
++switch -exact -- $argv x {} default {
++    foo
++    puts $a
++}
++"#,
++        "proc foo {} {set ::a 2}\n",
++        "2\n",
++        false,
++    ),
++    (
++        "upvar callee",
++        r#"proc change {} {upvar 1 a alias; set alias 2}
++proc run {c} {
++    set a 1
++    if {$c eq "x"} {} else {
++        change
++        puts $a
++    }
++}
++run [gets stdin]
++"#,
++        "",
++        "2\n",
++        false,
++    ),
++    (
++        "safe if",
++        r#"set a 1
++if {$argv eq "x"} {puts $a} else {
++    set sibling 2
++    puts $sibling
++}
++"#,
++        "set argv x\n",
++        "1\n",
++        true,
++    ),
++    (
++        "safe glob switch",
++        r#"set a 1
++switch -glob -- $argv x {puts $a} default {puts no}
++"#,
++        "set argv x\n",
++        "1\n",
++        true,
++    ),
++];
++
++#[test]
++fn opt_preserves_stores_before_a_branch_can_change_them() {
++    for (series, tclsh) in tclshs_from("8.6")
++        .into_iter()
++        .filter(|(series, _)| matches!(*series, "8.6" | "9.0"))
++    {
++        for (name, source, prefix, expected, safe_sink) in BRANCH_STORE_CASES {
++            let rewritten = opt_under(source, series);
++            let expected = Some((true, expected.to_owned()));
++            assert_eq!(
++                run_tclsh(&tclsh, &format!("{prefix}{source}")),
++                expected,
++                "{series} {name} original"
++            );
++            assert_eq!(
++                run_tclsh(&tclsh, &format!("{prefix}{rewritten}")),
++                expected,
++                "{series} {name}\n{rewritten}"
++            );
++            assert_eq!(
++                rewritten.contains("# O125"),
++                safe_sink,
++                "{series} {name}\n{rewritten}"
++            );
++        }
++    }
++}
++
+ /// The two applied-reachability consumers through `tcl diag`: a loop whose
+ /// header the solver decides is W240 or W241 where W242 hinted at its
+ /// counter, and an iRule's `HTTP::header` after a `HTTP::respond` in an arm
+diff --git a/rust/tcl-compiler/src/optimiser/code_sinking.rs b/rust/tcl-compiler/src/optimiser/code_sinking.rs
+index 9cd04f46c..3b471d2fb 100644
+--- a/rust/tcl-compiler/src/optimiser/code_sinking.rs
++++ b/rust/tcl-compiler/src/optimiser/code_sinking.rs
+@@ -52,6 +52,10 @@
+ //! and [`Statement::AssignExpr`] whose expression has no
+ //! command substitution.
+ 
++use std::cell::OnceCell;
++
++use rustc_hash::{FxHashMap, FxHashSet};
++
+ use crate::compilation_unit::{CompilationUnit, FunctionUnit};
+ use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
+ use crate::expr_ast::ExprNode;
+@@ -69,30 +73,141 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
+     // variable under a spelling the textual `$var` scans below cannot see,
+     // so the whole function abstains from sinking — the same barrier
+     // O109 / O126 elimination and SCCP already consult.
+-    if !cu.top_level.dynamic_barrier_blocks_value_motion() {
+-        walk_script(ctx, &cu.ir_module.top_level, 0);
+-    }
++    walk_unit(ctx, &cu.top_level, &cu.ir_module.top_level);
+     for (qname, proc) in &cu.ir_module.procedures {
+-        if cu
+-            .procedures
+-            .get(qname)
+-            .is_none_or(FunctionUnit::dynamic_barrier_blocks_value_motion)
++        if let Some(unit) = cu.procedures.get(qname) {
++            walk_unit(ctx, unit, &proc.body);
++        }
++    }
++}
++
++fn walk_unit(ctx: &mut PassContext<'_>, unit: &FunctionUnit, script: &Script) {
++    if unit.complexity_guarded || unit.dynamic_barrier_blocks_value_motion() {
++        return;
++    }
++    let safety = SinkSafety {
++        unit,
++        effects: OnceCell::new(),
++    };
++    walk_script(ctx, script, 0, &safety);
++}
++
++struct SinkSafety<'a> {
++    unit: &'a FunctionUnit,
++    effects: OnceCell<SinkEffects<'a>>,
++}
++
++/// Absolute source positions of the writes and opaque effects already modelled
++/// by the CFG and SSA. The index is built once, on the first sink checked.
++struct SinkEffects<'a> {
++    writes: FxHashMap<&'a str, Vec<u32>>,
++    opaque: Vec<u32>,
++    observed_stores: FxHashSet<(&'a str, u32)>,
++    aliases: std::collections::HashSet<String>,
++}
++
++fn write_key(name: &str, top_level: bool) -> &str {
++    let base = crate::naming::normalise_var_name(name);
++    if top_level {
++        base.trim_start_matches("::")
++    } else {
++        base
++    }
++}
++
++impl<'a> SinkEffects<'a> {
++    fn new(unit: &'a FunctionUnit, registry: &tcl_registry::CommandRegistry) -> Self {
++        let mut writes = FxHashMap::<_, Vec<_>>::default();
++        let mut opaque = Vec::new();
++        let mut observed_stores = FxHashSet::default();
++        for statement in unit.ssa.blocks.values().flat_map(|block| &block.statements) {
++            let at = unit.abs_pos(statement.statement.span().start());
++            if crate::ssa::is_unseen_call_marker(&statement.statement)
++                || matches!(
++                    statement.statement,
++                    Statement::Barrier { .. } | Statement::UpFrame { .. }
++                )
++            {
++                opaque.push(at);
++                continue;
++            }
++            for (&symbol, &version) in &statement.defs {
++                let name = write_key(unit.ssa.var_name(symbol), unit.name == "::top");
++                writes.entry(name).or_default().push(at);
++                if unit.ssa.is_observed_by_unseen_call(symbol, version) {
++                    observed_stores.insert((name, at));
++                }
++            }
++        }
++        opaque.sort_unstable();
++        for offsets in writes.values_mut() {
++            offsets.sort_unstable();
++        }
++        Self {
++            writes,
++            opaque,
++            observed_stores,
++            aliases: super::elimination::scan_scope_aliases(&unit.cfg, registry),
++        }
++    }
++}
++
++impl SinkSafety<'_> {
++    fn blocks(
++        &self,
++        ctx: &PassContext<'_>,
++        variable: &str,
++        store: tcl_lexer::Span,
++        decision: tcl_lexer::Span,
++    ) -> bool {
++        let base = crate::naming::normalise_var_name(variable);
++        let name = write_key(variable, self.unit.name == "::top");
++        let aliases = &self.unit.cfg.alias_observed_vars;
++        if aliases.contains(variable)
++            || aliases.contains(base)
++            || ctx.ir_module.is_some_and(|module| {
++                module.has_dynamic_variable_trace
++                    || module
++                        .traced_variables
++                        .contains(base.trim_start_matches("::"))
++            })
+         {
+-            continue;
++            return true;
+         }
+-        walk_script(ctx, &proc.body, 0);
++        let registry = ctx.registry.unwrap_or_else(|| {
++            tcl_registry::model::ingress::static_context_for("tcl8.6").commands()
++        });
++        let effects = self
++            .effects
++            .get_or_init(|| SinkEffects::new(self.unit, registry));
++        // Opaque arms can observe the original store even when no textual use
++        // selects that arm as a target. Decline the entire move in that case.
++        let in_decision = |offsets: &[u32]| {
++            let start = offsets.partition_point(|&offset| offset < decision.start());
++            offsets
++                .get(start)
++                .is_some_and(|&offset| offset <= decision.end())
++        };
++        effects.aliases.contains(variable)
++            || effects.aliases.contains(base)
++            || effects.observed_stores.contains(&(name, store.start()))
++            || in_decision(&effects.opaque)
++            || effects
++                .writes
++                .get(name)
++                .is_some_and(|offsets| in_decision(offsets))
+     }
+ }
+ 
+ /// `depth` is the nesting level of `script` — see
+ /// [`super::MAX_OPTIMISER_WALK_DEPTH`].
+-fn walk_script(ctx: &mut PassContext<'_>, script: &Script, depth: u32) {
++fn walk_script(ctx: &mut PassContext<'_>, script: &Script, depth: u32, safety: &SinkSafety<'_>) {
+     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+         return;
+     }
+     let stmts = &script.statements;
+     for i in 0..stmts.len().saturating_sub(1) {
+-        consider_sink_at(ctx, stmts, i, depth);
++        consider_sink_at(ctx, stmts, i, depth, safety);
+     }
+ 
+     // Recurse into nested compound statements.
+@@ -102,34 +217,34 @@ fn walk_script(ctx: &mut PassContext<'_>, script: &Script, depth: u32) {
+                 clauses, else_body, ..
+             } => {
+                 for c in clauses {
+-                    walk_script(ctx, &c.body, depth + 1);
++                    walk_script(ctx, &c.body, depth + 1, safety);
+                 }
+                 if let Some(b) = else_body {
+-                    walk_script(ctx, b, depth + 1);
++                    walk_script(ctx, b, depth + 1, safety);
+                 }
+             }
+             Statement::For {
+                 init, next, body, ..
+             } => {
+-                walk_script(ctx, init, depth + 1);
+-                walk_script(ctx, next, depth + 1);
+-                walk_script(ctx, body, depth + 1);
++                walk_script(ctx, init, depth + 1, safety);
++                walk_script(ctx, next, depth + 1, safety);
++                walk_script(ctx, body, depth + 1, safety);
+             }
+             Statement::While { body, .. }
+             | Statement::Catch { body, .. }
+-            | Statement::Foreach { body, .. } => walk_script(ctx, body, depth + 1),
++            | Statement::Foreach { body, .. } => walk_script(ctx, body, depth + 1, safety),
+             Statement::Try {
+                 body,
+                 handlers,
+                 finally_body,
+                 ..
+             } => {
+-                walk_script(ctx, body, depth + 1);
++                walk_script(ctx, body, depth + 1, safety);
+                 for h in handlers {
+-                    walk_script(ctx, &h.body, depth + 1);
++                    walk_script(ctx, &h.body, depth + 1, safety);
+                 }
+                 if let Some(fb) = finally_body {
+-                    walk_script(ctx, fb, depth + 1);
++                    walk_script(ctx, fb, depth + 1, safety);
+                 }
+             }
+             Statement::Switch {
+@@ -137,11 +252,11 @@ fn walk_script(ctx: &mut PassContext<'_>, script: &Script, depth: u32) {
+             } => {
+                 for a in arms {
+                     if let Some(b) = &a.body {
+-                        walk_script(ctx, b, depth + 1);
++                        walk_script(ctx, b, depth + 1, safety);
+                     }
+                 }
+                 if let Some(b) = default_body {
+-                    walk_script(ctx, b, depth + 1);
++                    walk_script(ctx, b, depth + 1, safety);
+                 }
+             }
+             _ => {}
+@@ -151,7 +266,13 @@ fn walk_script(ctx: &mut PassContext<'_>, script: &Script, depth: u32) {
+ 
+ /// Evaluate `stmts[i]` as a sink candidate whose decision is `stmts[i + 1]`,
+ /// emitting the O125 when every gate passes. Extracted from [`walk_script`].
+-fn consider_sink_at(ctx: &mut PassContext<'_>, stmts: &[Statement], i: usize, depth: u32) {
++fn consider_sink_at(
++    ctx: &mut PassContext<'_>,
++    stmts: &[Statement],
++    i: usize,
++    depth: u32,
++    safety: &SinkSafety<'_>,
++) {
+     let stmt = &stmts[i];
+     let Some((var, span)) = sinkable_assignment(stmt) else {
+         return;
+@@ -176,7 +297,7 @@ fn consider_sink_at(ctx: &mut PassContext<'_>, stmts: &[Statement], i: usize, de
+         return;
+     }
+     let decision = &stmts[i + 1];
+-    if !is_decision(decision) {
++    if !is_decision(decision) || safety.blocks(ctx, &var, span, decision.span()) {
+         return;
+     }
+     if decision_condition_uses_var(decision, &var, braced_var) {

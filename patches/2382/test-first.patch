@@ -1,0 +1,26 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..2668e177d 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1431,6 +1431,21 @@ fn the_eleven_loop_witnesses() {
+     }
+ }
+ 
++#[test]
++fn opt_preserves_the_condition_of_a_for_that_runs_once() {
++    let source = "for {set i 0} {$i < 1} {incr i} { set r q }\nputs $r\n";
++    let proc_source =
++        "proc p {} {for {set i 0} {$i < 1} {incr i} {set r q}; return $r}\nputs [p]\n";
++    for input in [source, proc_source] {
++        let output = opt_under(input, "9.0");
++        assert!(statements_of(&output).contains("{$i < 1}"), "{output}");
++    }
++    let never = "for {set i 0} {$i < 0} {incr i} {puts never}; puts done";
++    let output = opt_under(never, "9.0");
++    assert!(!statements_of(&output).contains("puts never"), "{output}");
++    assert!(statements_of(&output).contains("puts done"), "{output}");
++}
++
+ /// Through the shipped binary, `tcl opt --profile
+ /// full` folds `[p]` to `foo` — `p`'s return computed, the constant read
+ /// from its seedless lattice — and `tcl explore --show interproc` prints the

@@ -1,0 +1,65 @@
+From b08f072fe11aa4acfb738a5010825cebd43a36a0 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sun, 6 Dec 2026 18:32:25 +0000
+Subject: [PATCH] Describe the shipped C extension ABI compile coverage (#2445)
+
+---
+ docs/design/runtime/c-extension-abi.md | 27 ++++++++++++++------------
+ 1 file changed, 15 insertions(+), 12 deletions(-)
+
+diff --git a/docs/design/runtime/c-extension-abi.md b/docs/design/runtime/c-extension-abi.md
+index b374c2606..dfc4eca9c 100644
+--- a/docs/design/runtime/c-extension-abi.md
++++ b/docs/design/runtime/c-extension-abi.md
+@@ -269,16 +269,14 @@ allocator so all boundary-crossing memory is single-owner.
+ 
+ A minority of extensions read the stub table as *data* rather than just calling
+ through it. The canonical example is `pkgooa.c`, which compares
+-`Tcl_CopyObjectInstance == tclOOStubsPtr->tcl_CopyObjectInstance`. Under our
+-direct-ABI model there is no live stub table, so:
++`Tcl_CopyObjectInstance == tclOOStubsPtr->tcl_CopyObjectInstance`. It
++requires `tclOO.h` and the `TclOOStubs` and `TclStubs` shapes. Those
++declarations are outside the shipped header subset (§4.1), so the WASM
++compile check excludes `pkgooa.c`.
+ 
+-- We ship the `TclOOStubs` / `TclStubs` struct *shapes* so such source
+-  *compiles* (validated: `pkgooa.c` compiles in the compile-check).
+-- For such an extension to *behave*, the runtime should expose a **nominal**
+-  stub table — a real struct populated with our function pointers — even though
+-  ordinary calls do not route through it. This is the one place our "no binary
+-  ABI" stance needs a small concession, and it is a fixed, write-once cost, not
+-  per-extension.
++Supporting this introspection would add the struct declarations and a
++nominal stub table populated with the runtime's function pointers. Ordinary
++calls would continue to use direct imports (§4.3).
+ 
+ ## 7. Header scope
+ 
+@@ -425,7 +423,7 @@ halves and partial in the `Tcl_Obj`/shared-memory layer, which is inherently
+ The durable artefact is *this ABI plus the headers*, which is reusable
+ whichever language the runtime is written in.
+ 
+-## 11. The extension corpus this ABI is held to
++## 11. The reference corpus and current compile check
+ 
+ The reference corpus is the nine in-tree Tcl 9.0.4 dltest extensions
+ (`pkga`–`pkge`, `pkgt`, `pkgua`, `pkgπ`, `pkgooa`) plus two synthetic probes.
+@@ -440,8 +438,13 @@ under-specify:
+ - the synthetic probes — static `Tcl_ObjType` / `Tcl_ChannelType` /
+   `Tcl_Filesystem` tables of function pointers.
+ 
+-`embtest.c` is deliberately excluded: it *embeds* Tcl (`main()` +
+-`Tcl_FindExecutable`), which is the opposite of extending it.
++The [WASM compile check](../../../scripts/check_c_extension_wasm.py)
++covers `layout.c`, `pkga.c`, `doors.c`, and two one-line probes for the
++host-specific declarations. The reference corpus also includes work
++beyond the current compile gate, such as stub-table introspection (§6).
++
++`embtest.c` exercises embedding through `main()` and `Tcl_FindExecutable`
++and sits outside the extension corpus.
+ 
+ ## 12. The seam, against the real runtime
+ 
+-- 
+2.52.0
+

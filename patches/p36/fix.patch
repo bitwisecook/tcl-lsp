@@ -1,0 +1,58 @@
+diff --git a/rust/xtask/src/smoke_targets.rs b/rust/xtask/src/smoke_targets.rs
+index 6ccf74e0e..6d65d263c 100644
+--- a/rust/xtask/src/smoke_targets.rs
++++ b/rust/xtask/src/smoke_targets.rs
+@@ -141,11 +141,21 @@ struct LexedToken {
+ #[derive(Clone, Debug)]
+ struct CargoRuntime {
+     target: String,
++    configured_target: Option<String>,
+     target_directory: PathBuf,
+     runner: Option<PathAndArgs>,
+     rustc: PathAndArgs,
+ }
+ 
++impl CargoRuntime {
++    fn target_after_overlap(&self) -> Result<&str> {
++        if let Some(target) = &self.configured_target {
++            bail!("build-script environments are ambiguous for configured Cargo target {target}");
++        }
++        Ok(&self.target)
++    }
++}
++
+ #[derive(Debug, Eq, PartialEq)]
+ struct BuildEnvironment {
+     out_dir: PathBuf,
+@@ -243,11 +253,16 @@ fn cargo_runtime(root: &Path) -> Result<CargoRuntime> {
+         bail!("the smoke fallback requires one Cargo build target, found {targets:?}");
+     }
+     let target = targets.pop().context("Cargo resolved no build target")?;
++    let configured_target = config
++        .build_target_for_cli(std::iter::empty::<&str>())
++        .context("resolving configured Cargo build target")?
++        .pop();
+     let runner = config
+         .runner(&target)
+         .context("resolving Cargo target runner")?;
+     Ok(CargoRuntime {
+         target: target.triple().to_owned(),
++        configured_target,
+         target_directory: config
+             .build
+             .target_dir
+@@ -1911,11 +1926,13 @@ fn cargo_test_artifacts(
+     let target_directory = lexically_normalise(&target_directory);
+     let mut artifacts = cargo_test_executables(root, args, None, extra_env)?;
+     artifacts.target_directory.clone_from(&target_directory);
++    artifacts.explicit_target_context = runtime.configured_target.is_some();
+     if !artifacts.needs_explicit_target(targets)? {
+         return Ok(artifacts);
+     }
++    let retry_target = runtime.target_after_overlap()?;
+     println!("==> Cargo build-script contexts overlap; rebuilding for the resolved target");
+-    let mut rebuilt = cargo_test_executables(root, args, Some(&runtime.target), extra_env)?;
++    let mut rebuilt = cargo_test_executables(root, args, Some(retry_target), extra_env)?;
+     rebuilt.target_directory = target_directory;
+     if rebuilt.needs_explicit_target(targets)? {
+         bail!("build-script environments remain ambiguous under explicit target selection");

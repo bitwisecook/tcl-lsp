@@ -1,0 +1,59 @@
+diff --git a/rust/tcl-cli/tests/report.rs b/rust/tcl-cli/tests/report.rs
+index 392f48c67..9eb59d8e3 100644
+--- a/rust/tcl-cli/tests/report.rs
++++ b/rust/tcl-cli/tests/report.rs
+@@ -237,6 +237,28 @@ fn assert_package_edges(bundle: &Value) {
+     assert_eq!(missing["reason"], "packageNotFound");
+ }
+ 
++#[test]
++fn replay_keeps_the_identity_of_an_outside_autoload_target() {
++    let scratch = Scratch::new("outside-autoload");
++    let outside = scratch.dir.join("outside");
++    scratch.write(
++        "outside/tclIndex",
++        "# Tcl autoload index file, version 2.0\n\
++         set auto_index(external_probe) [list source [file join $dir external.tcl]]\n",
++    );
++    scratch.write("outside/external.tcl", "proc external_probe {} {}\n");
++    scratch.write(
++        "ws/main.tcl",
++        format!("lappend auto_path {{{}}}\nexternal_probe\n", outside.display()),
++    );
++    let (_, bundle) = scratch.report(&["main.tcl"]);
++    let external = edge(&bundle, "autoLoad", "external_probe");
++    assert_eq!(external["reason"], "outsideWorkspace");
++    assert_eq!(external["target"], "external.tcl");
++    assert_eq!(external["targetBase"], "tclIndex");
++    scratch.assert_replays();
++}
++
+ #[test]
+ fn every_edge_of_the_load_tree_is_recorded_and_replays() {
+     let scratch = Scratch::new("edges");
+diff --git a/rust/tcl-lsp-server/src/issue_report/load_tree.rs b/rust/tcl-lsp-server/src/issue_report/load_tree.rs
+index 248bf1238..559f061d9 100644
+--- a/rust/tcl-lsp-server/src/issue_report/load_tree.rs
++++ b/rust/tcl-lsp-server/src/issue_report/load_tree.rs
+@@ -1027,6 +1027,21 @@ pub(super) fn line_column(text: &str, offset: u32) -> (usize, usize) {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn outside_autoload_targets_are_anchored_to_the_external_index() {
++        let edge = json!({"tclIndex": "/usr/share/tcl/tclIndex"});
++        let root = Path::new("/tmp/work/project");
++        let target = outside_target(&edge, Path::new("/usr/share/tcl/tm.tcl"), root);
++        assert_eq!(target, json!({"target": "tm.tcl", "targetBase": "tclIndex"}));
++        let different = outside_target(&edge, Path::new("/usr/share/other/tm.tcl"), root);
++        assert_ne!(target, different);
++        let relocated = outside_target(&edge, Path::new("/usr/share/tcl/tm.tcl"), Path::new("/tmp/replay"));
++        assert_eq!(target, relocated);
++        let local_index = json!({"tclIndex": "/tmp/work/project/tclIndex"});
++        let local_target = outside_target(&local_index, Path::new("/tmp/work/other.tcl"), root);
++        assert_eq!(local_target, json!({"target": "../other.tcl"}));
++    }
++
+     #[tokio::test]
+     async fn the_walk_reads_no_file_past_its_cap() {
+         use std::fmt::Write as _;

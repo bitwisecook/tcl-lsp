@@ -1,0 +1,117 @@
+diff --git a/runtime/rust/tests/literal_index_encoding.rs b/runtime/rust/tests/literal_index_encoding.rs
+index 2445343fc..7c4b43da6 100644
+--- a/runtime/rust/tests/literal_index_encoding.rs
++++ b/runtime/rust/tests/literal_index_encoding.rs
+@@ -1263,10 +1263,60 @@ lindex $l --1 => 1 <bad index "--1": must be integer?[+-]integer? or end?[+-]int
+ lindex $l 0x => 1 <bad index "0x": must be integer?[+-]integer? or end?[+-]integer?> <TCL VALUE INDEX>
+ lindex $l 1.0 => 1 <bad index "1.0": must be integer?[+-]integer? or end?[+-]integer?> <TCL VALUE INDEX>
+ proc: {1 <bad index "x": must be integer?[+-]integer? or end?[+-]integer?> <TCL VALUE INDEX>} {1 <bad index "y": must be integer?[+-]integer? or end?[+-]integer?> <TCL VALUE INDEX>} 1 {bad index "z": must be integer?[+-]integer? or end?[+-]integer?} 1 {bad index "q": must be integer?[+-]integer? or end?[+-]integer?}
++"#;
++
++    const SUBST_INDEX_FLAGS: &str = r#"proc b {} { incr ::calls; return k }
++set b k; set a(k) v
++set ::calls 0
++puts [subst -nocommands {$a([b])}]
++puts [list [subst -nocommands {[b] $a([b])}] $::calls]
++puts [list [subst -nobackslashes {\n $a(\x6b)}]]
++puts [list [subst -novariables {$a($b)}] [subst -novariables {$a([b])}] $::calls]
++puts [list [subst -nocommands -nobackslashes {$a([b]) $a(\x6b)}]]
++puts [list [subst -nocommands -novariables -nobackslashes {$a([b]) \x6b}] $::calls]
++"#;
++
++    const SUBST_INDEX_FLAGS_OUTPUT: &str = r#"v
++{[b] v} 2
++{\n v}
++{$a($b)} {$a(k)} 3
++{v v}
++{$a([b]) \x6b} 4
+ "#;
+ 
+     /// Scripts that print what each release does, as the file and on stdin.
+     const PRINTED: &[Vector] = &[
++        Vector {
++            name: "subst flags and array indices",
++            script: SUBST_INDEX_FLAGS,
++            want: &[
++                (
++                    TclVersion::V8_4,
++                    SUBST_INDEX_FLAGS_OUTPUT,
++                    SUBST_INDEX_FLAGS_OUTPUT,
++                ),
++                (
++                    TclVersion::V8_5,
++                    SUBST_INDEX_FLAGS_OUTPUT,
++                    SUBST_INDEX_FLAGS_OUTPUT,
++                ),
++                (
++                    TclVersion::V8_6,
++                    SUBST_INDEX_FLAGS_OUTPUT,
++                    SUBST_INDEX_FLAGS_OUTPUT,
++                ),
++                (
++                    TclVersion::V9_0,
++                    SUBST_INDEX_FLAGS_OUTPUT,
++                    SUBST_INDEX_FLAGS_OUTPUT,
++                ),
++                (
++                    TclVersion::V9_1,
++                    SUBST_INDEX_FLAGS_OUTPUT,
++                    SUBST_INDEX_FLAGS_OUTPUT,
++                ),
++            ],
++        },
+         Vector {
+             name: "catch's arity",
+             script: CATCH_ARITY,
+diff --git a/rust/tcl-lexer/src/word_parts.rs b/rust/tcl-lexer/src/word_parts.rs
+index e1f4b03a8..73e5abb17 100644
+--- a/rust/tcl-lexer/src/word_parts.rs
++++ b/rust/tcl-lexer/src/word_parts.rs
+@@ -1164,6 +1164,47 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn subst_flags_apply_to_the_template_outside_array_indices() {
++        let flags = SubstFlags {
++            cmds: false,
++            backslashes: false,
++            ..SubstFlags::default()
++        };
++        let source = br"[b] \n $a([b])$a(\x6b)$a($i)";
++        assert_eq!(
++            decompose(source, flags, nine()),
++            WordBody::Parts(vec![
++                text(br"[b] \n "),
++                WordPart::Variable(VarRef {
++                    name: b"a",
++                    index: Some(vec![WordPart::Command(b"b")]),
++                }),
++                WordPart::Variable(VarRef {
++                    name: b"a",
++                    index: Some(vec![text(b"k")]),
++                }),
++                WordPart::Variable(VarRef {
++                    name: b"a",
++                    index: Some(vec![scalar(b"i")]),
++                }),
++            ])
++        );
++
++        let no_vars = SubstFlags {
++            vars: false,
++            ..SubstFlags::default()
++        };
++        assert_eq!(
++            decompose(b"$a($i)", no_vars, nine()),
++            WordBody::Literal(b"$a($i)")
++        );
++        assert_eq!(
++            decompose(b"$a([b])", no_vars, nine()),
++            WordBody::Parts(vec![text(b"$a("), WordPart::Command(b"b"), text(b")")])
++        );
++    }
++
+     /// The compiled-word flavour (`tcl-vm`'s `PUSH` operands): the compiler
+     /// has already inlined or normalised every real variable reference, so a
+     /// surviving bare `$` is data while `${…}` and `[…]` still substitute.

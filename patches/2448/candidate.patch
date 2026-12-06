@@ -1,0 +1,29 @@
+From 6970f2b8df4fd3ca07ef64e04fcd460b72655a49 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sun, 6 Dec 2026 18:32:26 +0000
+Subject: [PATCH] Remove the unsupported project ignore-list advice (#2448)
+
+---
+ docs/kcs/kcs-qa-how-tcl-lsp-loads-configuration.md | 6 ------
+ 1 file changed, 6 deletions(-)
+
+diff --git a/docs/kcs/kcs-qa-how-tcl-lsp-loads-configuration.md b/docs/kcs/kcs-qa-how-tcl-lsp-loads-configuration.md
+index 8064f3d18..a495fd4a8 100644
+--- a/docs/kcs/kcs-qa-how-tcl-lsp-loads-configuration.md
++++ b/docs/kcs/kcs-qa-how-tcl-lsp-loads-configuration.md
+@@ -54,12 +54,6 @@ language server, ESLint, and clangd all resolve the same conflict the
+ same way. The rationale and the survey behind it are in
+ [`docs/design/contracts/config-precedence.md`](../design/contracts/config-precedence.md).
+ 
+-If you want a personal override of a setting your team has pinned in
+-`.tcl-lsp.ini`, the project file is the wrong layer to fight. Edit
+-`.tcl-lsp.ini` itself (and discuss the change with the team), or set
+-the override in your editor and add the same key to the project file's
+-local-only ignore list.
+-
+ In addition to these three configuration layers, two **document-level
+ directives** apply on top of the merged config for a single file:
+ inline `# noqa` on the line above a command, and top-of-file
+-- 
+2.52.0
+

@@ -1,0 +1,120 @@
+diff --git a/rust/tcl-lsp-core/src/references.rs b/rust/tcl-lsp-core/src/references.rs
+index d3e6e89a3..362cf589e 100644
+--- a/rust/tcl-lsp-core/src/references.rs
++++ b/rust/tcl-lsp-core/src/references.rs
+@@ -4244,7 +4244,7 @@ fn object_callback_method_spans(
+     slots.sort_unstable();
+     slots.dedup();
+     if slots.is_empty() {
+-        return concatenated_script_slot(ctx.registry, resolved, &args)
++        return concatenated_script_slot(ctx, resolved, &args, cmd)
+             .filter(|&first| positions_are_literal_through(cmd, first + 2))
+             .and_then(|first| object_receiver_method_word(ctx, cmd, first + 1))
+             .into_iter()
+@@ -4288,18 +4288,51 @@ fn object_callback_method_spans(
+ /// the same shape. Only a script of at least two words (a receiver and a
+ /// method) qualifies.
+ fn concatenated_script_slot(
+-    registry: &tcl_registry::CommandRegistry,
++    ctx: ObjMethodScan<'_>,
+     resolved: &str,
+     args: &[&str],
++    cmd: &tcl_compiler::segmenter::SegmentedCommand,
+ ) -> Option<usize> {
+-    (0..args.len().saturating_sub(1)).find(|&first| {
+-        let joined = args[first..].join(" ");
+-        let mut probe: Vec<&str> = args[..first].to_vec();
+-        probe.push(&joined);
+-        registry
+-            .arg_indices_for_role(resolved, &probe, tcl_registry::ArgRole::Body)
++    use tcl_lexer::TokenType;
++    use tcl_registry::ArgRole;
++
++    if !ctx.registry.may_have_arg_role(resolved, ArgRole::Body) {
++        return None;
++    }
++    // A receiver needs one word before its method. Preserve earlier probes:
++    // the first registry-declared script may start before that receiver and
++    // disqualify it. No probe after the last possible method can match.
++    let last = cmd
++        .argv
++        .iter()
++        .rposition(|word| {
++            word.kind == TokenType::Esc
++                && !word.in_quote
++                && source_span_text(ctx.source, word.span) == ctx.method
++        })?
++        .checked_sub(2)?;
++    let limit = last.min(args.len().checked_sub(2)?);
++
++    // Every collapsed tail is a suffix of the same string. Advance its byte
++    // offset and grow the probe prefix once, keeping the resolver's input
++    // identical to joining and copying a new argv at each position.
++    let joined = args.join(" ");
++    let mut probe = Vec::with_capacity(limit + 1);
++    let mut offset = 0;
++    for (first, word) in args.iter().take(limit + 1).enumerate() {
++        probe.push(&joined[offset..]);
++        if ctx
++            .registry
++            .arg_indices_for_role(resolved, &probe, ArgRole::Body)
+             .contains(&first)
+-    })
++        {
++            return Some(first);
++        }
++        probe.pop();
++        probe.push(word);
++        offset += word.len() + 1;
++    }
++    None
+ }
+ 
+ /// The method word at `builder.argv[recv + 1]` when `builder.argv[recv]` is a
+diff --git a/rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs b/rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs
+index 6cbae7115..c88a4ff40 100644
+--- a/rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs
++++ b/rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs
+@@ -121,6 +121,42 @@ fn object_receiver_callbacks_are_method_references_2598() {
+     );
+ }
+ 
++#[test]
++fn variadic_callback_references_skip_data_words_and_expanded_positions() {
++    let source = format!(
++        "oo::class create T {{
++    method tick {{args}} {{ return 0 }}
++    method Hidden {{}} {{}}
++}}
++T create tt
++set o [T new]
++after 10 tt tick one two
++after idle tt tick one two
++after 10 [list tt tick]
++trace add variable ::v write [list $o tick]
++lsort -command [list $o tick] {{b a}}
++proc schedule {{}} {{ set o [T new]; after 10 [list $o tick] }}
++list{} tt tick
++after cancel tt tick
++after {{*}}[list 10] tt tick
++after 10 [list $unknown tick]
++after 10 [list tt Hidden]
++",
++        " word".repeat(512),
++    );
++    let mut lsp = Lsp::tcl();
++    let uri = unique_uri("tcl");
++    lsp.open_ready_lang(&uri, &source, "tcl8.6");
++    assert_eq!(
++        sites(&lsp.references(&uri, 1, 12, false)),
++        at(
++            &uri,
++            &[(6, 12), (7, 14), (8, 18), (9, 38), (10, 24), (11, 52)]
++        ),
++    );
++    assert!(lsp.references(&uri, 2, 12, false).is_empty());
++}
++
+ // #2599 — `[self class] m` / `[info object class $o] m` are class-method
+ // references.
+ 

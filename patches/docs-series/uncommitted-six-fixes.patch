@@ -1,0 +1,180 @@
+diff --git a/docs/design/runtime/c-extension-abi.md b/docs/design/runtime/c-extension-abi.md
+index b374c2606..dfc4eca9c 100644
+--- a/docs/design/runtime/c-extension-abi.md
++++ b/docs/design/runtime/c-extension-abi.md
+@@ -269,16 +269,14 @@ allocator so all boundary-crossing memory is single-owner.
+ 
+ A minority of extensions read the stub table as *data* rather than just calling
+ through it. The canonical example is `pkgooa.c`, which compares
+-`Tcl_CopyObjectInstance == tclOOStubsPtr->tcl_CopyObjectInstance`. Under our
+-direct-ABI model there is no live stub table, so:
++`Tcl_CopyObjectInstance == tclOOStubsPtr->tcl_CopyObjectInstance`. It
++requires `tclOO.h` and the `TclOOStubs` and `TclStubs` shapes. Those
++declarations are outside the shipped header subset (§4.1), so the WASM
++compile check excludes `pkgooa.c`.
+ 
+-- We ship the `TclOOStubs` / `TclStubs` struct *shapes* so such source
+-  *compiles* (validated: `pkgooa.c` compiles in the compile-check).
+-- For such an extension to *behave*, the runtime should expose a **nominal**
+-  stub table — a real struct populated with our function pointers — even though
+-  ordinary calls do not route through it. This is the one place our "no binary
+-  ABI" stance needs a small concession, and it is a fixed, write-once cost, not
+-  per-extension.
++Supporting this introspection would add the struct declarations and a
++nominal stub table populated with the runtime's function pointers. Ordinary
++calls would continue to use direct imports (§4.3).
+ 
+ ## 7. Header scope
+ 
+@@ -425,7 +423,7 @@ halves and partial in the `Tcl_Obj`/shared-memory layer, which is inherently
+ The durable artefact is *this ABI plus the headers*, which is reusable
+ whichever language the runtime is written in.
+ 
+-## 11. The extension corpus this ABI is held to
++## 11. The reference corpus and current compile check
+ 
+ The reference corpus is the nine in-tree Tcl 9.0.4 dltest extensions
+ (`pkga`–`pkge`, `pkgt`, `pkgua`, `pkgπ`, `pkgooa`) plus two synthetic probes.
+@@ -440,8 +438,13 @@ under-specify:
+ - the synthetic probes — static `Tcl_ObjType` / `Tcl_ChannelType` /
+   `Tcl_Filesystem` tables of function pointers.
+ 
+-`embtest.c` is deliberately excluded: it *embeds* Tcl (`main()` +
+-`Tcl_FindExecutable`), which is the opposite of extending it.
++The [WASM compile check](../../../scripts/check_c_extension_wasm.py)
++covers `layout.c`, `pkga.c`, `doors.c`, and two one-line probes for the
++host-specific declarations. The reference corpus also includes work
++beyond the current compile gate, such as stub-table introspection (§6).
++
++`embtest.c` exercises embedding through `main()` and `Tcl_FindExecutable`
++and sits outside the extension corpus.
+ 
+ ## 12. The seam, against the real runtime
+ 
+diff --git a/docs/kcs/kcs-howto-suppress-diagnostics.md b/docs/kcs/kcs-howto-suppress-diagnostics.md
+index bea3591e2..6fb85947f 100644
+--- a/docs/kcs/kcs-howto-suppress-diagnostics.md
++++ b/docs/kcs/kcs-howto-suppress-diagnostics.md
+@@ -167,14 +167,14 @@ directive, or a config file.
+ 
+ - For inline and file-level directives: the squiggle or hint
+   disappears as soon as you save. No server restart needed.
+-- For project config changes: save the `.tcl-lsp.ini` file and run
+-  **Tcl: Restart Language Server** (or the equivalent for your
+-  editor) so the server reloads it. New documents opened after the
+-  restart pick the rules up automatically.
+-- For editor or global config changes: most editors re-send settings
+-  to the server within a second; diagnostics refresh automatically.
+-  When in doubt, see
+-  [kcs-qa-when-to-restart-server.md](kcs-qa-when-to-restart-server.md).
++- Save the project `.tcl-lsp.ini`. The editor's file watcher tells the
++  server to reload it and refresh diagnostics for open documents.
++- Editor settings take effect when the editor sends the updated settings
++  to the server.
++- After editing the global `config.ini`, run **Tcl: Restart Language
++  Server** or the equivalent command in your editor. The global file
++  is outside the workspace watcher.
++  [When should I restart the server?](kcs-qa-when-to-restart-server.md)
+ - For the CLI and the MCP tools: run `tcl diag --show-suppressed` (or
+   `tcl lint --show-suppressed`) to list every hidden finding as a
+   `hidden` row, with its reason. A code a layer turned off appears too,
+diff --git a/docs/kcs/kcs-howto-write-a-tclspec-pack.md b/docs/kcs/kcs-howto-write-a-tclspec-pack.md
+index 16a2bef70..a711357ea 100644
+--- a/docs/kcs/kcs-howto-write-a-tclspec-pack.md
++++ b/docs/kcs/kcs-howto-write-a-tclspec-pack.md
+@@ -42,13 +42,14 @@ speclib mylib 2.0 {
+ }
+ ```
+ 
+-The version word is the *vocabulary's*, not your library's: `2.0` is the
+-current one, and it is what `tcl spec upgrade` rewrites an older pack to
+-(`--check` only reports; `--restyle` re-emits the result in canonical form,
+-dropping comments and your own layout — a pack that runs code rather than
+-listing declarations is refused rather than rewritten). Older packs keep
+-loading unchanged — the words a 1.x pack spells still mean what they
+-meant.
++The version in `speclib` selects the DSL vocabulary for your pack. This
++example uses `2.0`. The newest vocabulary the loader supports is `2.2`,
++and 1.x packs still load with their original meanings.
++
++A complete `tcl spec upgrade` rewrites a 1.0 pack to 2.0 by default.
++Use `--check` to see what would change. With `--restyle`, the command
++rewrites the pack in canonical form and drops comments and custom layout.
++That option refuses packs that run code to build their declarations.
+ 
+ Save it as `mylib.tclspec`. Because `.tclspec` is its own dialect, opening
+ it in any supported editor gives you highlighting, completion, and
+diff --git a/docs/kcs/kcs-qa-how-tcl-lsp-loads-configuration.md b/docs/kcs/kcs-qa-how-tcl-lsp-loads-configuration.md
+index 8064f3d18..a495fd4a8 100644
+--- a/docs/kcs/kcs-qa-how-tcl-lsp-loads-configuration.md
++++ b/docs/kcs/kcs-qa-how-tcl-lsp-loads-configuration.md
+@@ -54,12 +54,6 @@ language server, ESLint, and clangd all resolve the same conflict the
+ same way. The rationale and the survey behind it are in
+ [`docs/design/contracts/config-precedence.md`](../design/contracts/config-precedence.md).
+ 
+-If you want a personal override of a setting your team has pinned in
+-`.tcl-lsp.ini`, the project file is the wrong layer to fight. Edit
+-`.tcl-lsp.ini` itself (and discuss the change with the team), or set
+-the override in your editor and add the same key to the project file's
+-local-only ignore list.
+-
+ In addition to these three configuration layers, two **document-level
+ directives** apply on top of the merged config for a single file:
+ inline `# noqa` on the line above a command, and top-of-file
+diff --git a/docs/kcs/kcs-qa-tcl-lsp-annotations.md b/docs/kcs/kcs-qa-tcl-lsp-annotations.md
+index 0ec5447ab..353256e6f 100644
+--- a/docs/kcs/kcs-qa-tcl-lsp-annotations.md
++++ b/docs/kcs/kcs-qa-tcl-lsp-annotations.md
+@@ -73,10 +73,9 @@ The same syntax works in a workspace-wide `<dialect>.tcl.stubs` file, with
+ the `# tcl-lsp:` prefix optional.
+ 
+ Argument roles are `body` (a Tcl script), `expr`, `var`, `var_read`,
+-`name`, `pattern`, `channel`, and the default `value`. Roles and arity give
+-the analyser a shape for the call: the argument count is checked, and each
+-word is read as the kind of thing its role names rather than as an opaque
+-string.
++`name`, `pattern`, `channel`, and the default `value`. The analyser uses
++the roles to interpret the argument words. Calls to stubbed commands are
++exempt from argument-count diagnostics.
+ 
+ Seven flags are accepted — `-barrier`, `-loop`, `-pure`, `-mutator`,
+ `-unsafe`, `-scope_alias`, and `-extension`. Each states a fact about the
+@@ -104,8 +103,8 @@ proc dump {} {
+ 
+ Without the block, `sqlite_eval` draws
+ [W123](codes/kcs-diagnostic-w123-unresolved-command.md) — "Unknown command".
+-With it, the call is recognised, its argument count is checked, and the
+-trailing word is read as a script.
++With the stub, the analyser recognises the call and reads the trailing
++word as a script.
+ 
+ Full syntax and more examples live in
+ [kcs-howto-annotate-commands-with-stubs.md](kcs-howto-annotate-commands-with-stubs.md).
+diff --git a/scripts/dev/ensure-test-deps.sh b/scripts/dev/ensure-test-deps.sh
+index 5671ff848..6836f2ce1 100755
+--- a/scripts/dev/ensure-test-deps.sh
++++ b/scripts/dev/ensure-test-deps.sh
+@@ -1030,19 +1030,10 @@ ensure_wasi_sdk() {
+ 
+     # Integrity pins, per platform, matching what every other tool here carries.
+     #
+-    # Why pinned rather than verified against an upstream sidecar: wasi-sdk
+-    # publishes **no checksums at all**.  There is no `SHA256SUMS` asset on the
+-    # `wasi-sdk-25` release (the URL 404s), no per-asset `.sha256`, no hashes in
+-    # the release body, and the GitHub API reports `digest: null` for the
+-    # assets.  The same is true of every wasi-sdk release, so there is no
+-    # sidecar to fetch and verify against — a fail-closed check against one
+-    # would fire on every run, making wasi-sdk uninstallable that way.
+-    #
+-    # These values were computed from the published tarballs and then
+-    # corroborated against independent third parties that pin the same
+-    # artefacts, so they are not merely trust-on-first-use from one download:
+-    # `spack/spack-packages` records the identical sha256 for 25.0 x86_64-linux,
+-    # and `wevm/ox`'s `wasm/toolchain.json` records all four.
++    # The wasi-sdk-34 release has no SHA256SUMS or per-tarball .sha256
++    # assets. The release API publishes SHA-256 digests that match all four
++    # 34.0 tarball pins below. The installer verifies each download against
++    # the checked-in pin without a separate API request.
+     #
+     # To move `WASI_SDK_VERSION`: download each tarball, hash it, and replace
+     # the four values below — mismatches are fatal by design.

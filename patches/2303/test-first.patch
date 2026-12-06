@@ -1,0 +1,104 @@
+--- a/rust/tcl-spectcl/src/discovery.rs
++++ b/rust/tcl-spectcl/src/discovery.rs
+@@ -1192,6 +1192,101 @@
+         }
+     }
+ 
++    #[cfg(unix)]
++    #[test]
++    fn installed_dependency_links_keep_workspace_paths_and_tiers() {
++        use std::os::unix::fs::symlink;
++        for explicit in [false, true] {
++            let root = tmpdir(if explicit {
++                "installed-link-explicit"
++            } else {
++                "installed-link"
++            });
++            installed_workspace(&root, &[]);
++            write(
++                &root.join("tclpkg.lock"),
++                &lockfile_text(&[("json", &[], false)]),
++            );
++            let target = root.join(".cas/json");
++            let directive = if explicit {
++                "spec {packs {json.tclspec}}\n"
++            } else {
++                ""
++            };
++            write(
++                &target.join("tclpkg.tcl"),
++                &format!("package json\nversion 1.0.0\n{directive}"),
++            );
++            write(&target.join("json.tclspec"), "speclib json 1 {}\n");
++            std::fs::create_dir_all(root.join("lib")).unwrap();
++            let installed = root.join("lib/json-1.0.0");
++            symlink(&target, &installed).unwrap();
++            let found = discover_workspace(&root);
++            let package = found
++                .iter()
++                .find(|pack| pack.path.ends_with("json.tclspec"))
++                .expect("installed dependency pack");
++            assert_eq!(package.path, installed.join("json.tclspec"));
++            assert_eq!(package.dependency_tier, Some(DependencyTier::Direct));
++            assert_eq!(package.origin, Origin::BesideManifest);
++            std::fs::remove_file(&installed).unwrap();
++            std::fs::create_dir_all(&installed).unwrap();
++            write(
++                &installed.join("tclpkg.tcl"),
++                &format!("package json\nversion 1.0.0\n{directive}"),
++            );
++            write(&installed.join("json.tclspec"), "speclib json 1 {}\n");
++            assert_eq!(
++                discover_workspace(&root),
++                found,
++                "copy and symlink installations agree"
++            );
++            std::fs::remove_dir_all(&root).ok();
++        }
++    }
++
++    #[cfg(unix)]
++    #[test]
++    fn installed_dependency_links_skip_cycles_broken_links_and_duplicate_targets() {
++        use std::os::unix::fs::symlink;
++        let root = tmpdir("installed-link-controls");
++        installed_workspace(&root, &[]);
++        write(
++            &root.join("tclpkg.lock"),
++            &lockfile_text(&[("json", &[], false)]),
++        );
++        let target = root.join(".cas/json");
++        write(&target.join("tclpkg.tcl"), "package json\nversion 1.0.0\n");
++        write(&target.join("json.tclspec"), "speclib json 1 {}\n");
++        std::fs::create_dir_all(root.join("lib")).unwrap();
++        symlink(&target, root.join("lib/b-json")).unwrap();
++        symlink(&target, root.join("lib/a-json")).unwrap();
++        symlink(&root, root.join("lib/cycle")).unwrap();
++        symlink(root.join("missing"), root.join("lib/broken")).unwrap();
++        symlink(root.join("lib"), target.join("nested-cycle")).unwrap();
++        symlink(&target, root.join("ordinary-link")).unwrap();
++        let found = discover_workspace(&root);
++        let json: Vec<_> = found
++            .iter()
++            .filter(|pack| pack.path.ends_with("json.tclspec"))
++            .collect();
++        assert_eq!(json.len(), 1, "duplicate targets are traversed only once");
++        assert_eq!(json[0].path, root.join("lib/a-json/json.tclspec"));
++        assert_eq!(
++            discover_workspace(&root),
++            found,
++            "lexical traversal is deterministic"
++        );
++        std::fs::remove_file(root.join("tclpkg.lock")).unwrap();
++        assert!(
++            !discover_workspace(&root)
++                .iter()
++                .any(|pack| pack.path.ends_with("json.tclspec")),
++            "ordinary directory symlinks remain outside manifest discovery"
++        );
++        std::fs::remove_dir_all(&root).ok();
++    }
++
+     fn discover_workspace(root: &Path) -> Vec<PackFile> {
+         discover(&DiscoveryOptions {
+             workspace_roots: vec![root.to_path_buf()],

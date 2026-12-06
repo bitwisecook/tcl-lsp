@@ -1,0 +1,29 @@
+diff --git a/rust/tcl-lsp-server/tests/e2e/diagnostics.rs b/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
+index f14b62bf2..5600502fd 100644
+--- a/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
++++ b/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
+@@ -5350,3 +5350,24 @@ fn w212_still_published_for_a_directly_written_looped_name() {
+         "a written `$` in a name position is still W212: {diags:?}"
+     );
+ }
++
++#[test]
++fn computed_array_name_read_keeps_element_live() {
++    let mut lsp = Lsp::tcl();
++    let control_uri = unique_uri("tcl");
++    let control =
++        "proc p {k} { set a(x) 1; if {[info exists a(y)]} {puts yes} else {puts no} }\np x\n";
++    lsp.open_ready(&control_uri, control);
++    let control_diags = lsp.await_diagnostics_settled(&control_uri, Duration::from_secs(20), |d| {
++        has_code(d, "W211")
++    });
++    assert!(has_code(&control_diags, "W211"), "{control_diags:?}");
++
++    let uri = unique_uri("tcl");
++    let source =
++        "proc p {k} { set a(x) 1; if {[info exists a($k)]} {puts yes} else {puts no} }\np x\n";
++    lsp.open_ready(&uri, source);
++    let diags =
++        lsp.await_diagnostics_settled(&uri, Duration::from_secs(20), |d| !has_code(d, "W211"));
++    assert!(!has_code(&diags, "W211"), "{diags:?}");
++}

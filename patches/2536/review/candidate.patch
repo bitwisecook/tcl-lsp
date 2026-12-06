@@ -1,0 +1,74 @@
+--- a/rust/tcl-vm-cli/tests/script_errors.rs
++++ b/rust/tcl-vm-cli/tests/script_errors.rs
+@@ -51,10 +51,49 @@
+ }
+ 
+ #[test]
++fn startup_error_globals_follow_the_release() {
++    let dir = scratch("startup");
++    let path = write(
++        &dir,
++        "startup.tcl",
++        concat!(
++            "puts [info exists ::errorCode]/[info exists ::errorInfo]\n",
++            "if {[info exists ::errorInfo]} {puts [string range $::errorInfo 0 80]}\n",
++            "if {[info exists ::errorCode]} {puts $::errorCode}\n",
++            "set rc [catch {error boom {real trace} {APP REAL}} message]\n",
++            "puts [list $rc $message $::errorInfo $::errorCode]\n",
++        ),
++    );
++    for release in RELEASES {
++        let start = if release == "8.4" {
++            "1/1\n\n\n"
++        } else {
++            "0/0\n"
++        };
++        assert_eq!(
++            run(&path, release),
++            (
++                format!("{start}1 boom {{real trace}} {{APP REAL}}\n"),
++                String::new(),
++                false
++            ),
++            "{release}",
++        );
++    }
++    let _ = std::fs::remove_dir_all(&dir);
++}
++
++#[test]
+ fn an_uncaught_error_reports_its_trace_and_where_in_the_file() {
+     let dir = scratch("trace");
+     let cases = [
+         (
++            "refusal.tcl",
++            "source {no-script-for-2536.tcl}\n",
++            "",
++            "couldn't read file \"no-script-for-2536.tcl\": no such file or directory\n    while executing\n\"source {no-script-for-2536.tcl}\"\n    (file \"PATH\" line 1)\n",
++        ),
++        (
+             "proc.tcl",
+             "set x 1\n\nproc p {} {\n  error boom\n}\np\n",
+             "",
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -2780,8 +2780,17 @@
+         };
+         let bootstrap = AUTO_LOAD_BOOTSTRAP.replace("@LOOKUP_ERRORCODE@", errorcode);
+         match self.eval_source(&bootstrap) {
+-            Ok(c) => c,
+-            Err(e) => err(e.message),
++            Ok(completion) => {
++                if completion.code.is_ok() && self.runtime_version == tcl_dialect::TclVersion::V8_4
++                {
++                    // Tcl 8.4's init.tcl creates these empty startup globals.
++                    let empty = Value::empty();
++                    self.write_scalar_raw("::errorCode", empty.clone());
++                    self.write_scalar_raw("::errorInfo", empty);
++                }
++                completion
++            }
++            Err(error) => err(error.message),
+         }
+     }
+ 

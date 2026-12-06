@@ -1,0 +1,143 @@
+diff --git a/rust/tcl-compiler/src/optimiser/propagation.rs b/rust/tcl-compiler/src/optimiser/propagation.rs
+index e471dde41..27c077c46 100644
+--- a/rust/tcl-compiler/src/optimiser/propagation.rs
++++ b/rust/tcl-compiler/src/optimiser/propagation.rs
+@@ -1791,35 +1791,40 @@ fn parse_static_call_args(
+     )
+ }
+ 
+-/// Resolve a call's head word to a procedure qname that has an
+-/// interprocedural summary, following Tcl's real bareword command
+-/// resolution via [`crate::naming::bareword_resolution_candidates`] —
+-/// current namespace first, then global, exactly two levels, never every
+-/// enclosing ancestor namespace (Tcl's own command lookup does not walk
+-/// intermediate namespaces absent an explicit `namespace path`, which this
+-/// analysis does not model — a body using it is more conservatively left
+-/// unresolved here rather than risk folding to the wrong proc).
++/// Resolve an O103 head under the ordinary namespace lookup order.
+ ///
+-/// Shared with the analyser's identical same-file resolution chase
+-/// (`Analyser::resolve_indirect_call_target`) so the two can't diverge on
+-/// the same rule: a relative dotted word (`inner::p`) must not resolve
+-/// straight to `::inner::p`, rooted at global, because real Tcl (and the
+-/// analyser side) tries the *current* namespace first
+-/// (`{namespace}::inner::p`); two procs of that shape in different
+-/// namespaces could fold a call to the wrong one's constant return.
+-///
+-/// Returns the first candidate that has a summary, else `None`.
++/// A module-wide procedure summary does not prove that the defining command
++/// has run at the call site. A registry command at any lexical candidate can
++/// still win before the definition, even when the procedure has higher lookup
++/// priority. The guarded resolution also declines when the module changes
++/// relative lookup or may replace a candidate (#2398).
+ fn resolve_proc_qname(
+     command: &str,
+     namespace: &str,
+     ia: &crate::interprocedural::InterproceduralAnalysis,
++    ctx: Option<&PassContext<'_>>,
+ ) -> Option<String> {
+     if command.is_empty() {
+         return None;
+     }
+-    crate::naming::resolve_command_with::<&str, _>(namespace, &[], command, |qname| {
+-        ia.procedures.contains_key(qname)
+-    })
++    let candidates = crate::naming::command_resolution_candidates::<&str>(namespace, &[], command);
++    let mut procedures = candidates
++        .iter()
++        .filter(|candidate| ia.procedures.contains_key(*candidate));
++    let first = procedures.next()?;
++    if let Some(ctx) = ctx {
++        let registry = ctx.registry?;
++        if (!command.starts_with("::") && ctx.command_mutations.changes_command_resolution())
++            || procedures.next().is_some()
++            || candidates.iter().any(|candidate| {
++                registry.declares_command_at(candidate)
++                    || !ctx.command_mutations.observed_proc_binding(candidate)
++            })
++        {
++            return None;
++        }
++    }
++    Some(first.clone())
+ }
+ 
+ /// O103: if `command` resolves to a proc with `can_fold_static_calls`
+@@ -1836,7 +1841,7 @@ fn try_fold_static_proc_call(
+     let Some(ia) = cu.interproc.as_ref() else {
+         return;
+     };
+-    let Some(qname) = resolve_proc_qname(command, namespace, ia) else {
++    let Some(qname) = resolve_proc_qname(command, namespace, ia, Some(ctx)) else {
+         return;
+     };
+     let Some(summary) = ia.procedures.get(&qname) else {
+@@ -2314,7 +2319,7 @@ fn try_o103_proc_fold(
+ ) -> Option<(String, String)> {
+     let ia = cu.interproc.as_ref()?;
+     let head = parse_cmd_subst_head(inner)?;
+-    let qname = resolve_proc_qname(head, namespace, ia)?;
++    let qname = resolve_proc_qname(head, namespace, ia, Some(ctx))?;
+     let summary = ia.procedures.get(&qname)?;
+     // A redefined proc has an ambiguous body — never fold its calls.
+     if cu.ir_module.redefined_procedures.contains(&qname) {
+@@ -3139,19 +3144,19 @@ mod tests {
+             ia.procedures.keys().collect::<Vec<_>>(),
+         );
+         assert_eq!(
+-            resolve_proc_qname("inner", "::ns", &ia).as_deref(),
++            resolve_proc_qname("inner", "::ns", &ia, None).as_deref(),
+             Some("::ns::inner"),
+             "bare call should resolve against the enclosing namespace",
+         );
+         // An absolute spelling is taken as-is.
+         assert_eq!(
+-            resolve_proc_qname("::ns::inner", "::other", &ia).as_deref(),
++            resolve_proc_qname("::ns::inner", "::other", &ia, None).as_deref(),
+             Some("::ns::inner"),
+         );
+         // A bare call with no matching namespace candidate fails to resolve.
+-        assert_eq!(resolve_proc_qname("missing", "::ns", &ia), None);
++        assert_eq!(resolve_proc_qname("missing", "::ns", &ia, None), None);
+         // From the root namespace a bare `inner` does *not* reach `::ns::inner`.
+-        assert_eq!(resolve_proc_qname("inner", "::", &ia), None);
++        assert_eq!(resolve_proc_qname("inner", "::", &ia, None), None);
+     }
+ 
+     #[test]
+@@ -3180,7 +3185,7 @@ mod tests {
+             ia.procedures.keys().collect::<Vec<_>>(),
+         );
+         assert_eq!(
+-            resolve_proc_qname("foo", "::a::b::c", &ia),
++            resolve_proc_qname("foo", "::a::b::c", &ia, None),
+             None,
+             "a grandparent-namespace proc must not resolve for a bare call",
+         );
+@@ -3198,7 +3203,7 @@ mod tests {
+             None,
+         );
+         assert_eq!(
+-            resolve_proc_qname("foo", "::a::b::c", &ia2).as_deref(),
++            resolve_proc_qname("foo", "::a::b::c", &ia2, None).as_deref(),
+             Some("::a::b::c::foo"),
+         );
+     }
+@@ -3228,7 +3233,7 @@ mod tests {
+         assert!(ia.procedures.contains_key("::ns2::inner"));
+         assert!(ia.procedures.contains_key("::ns::ns2::inner"));
+         assert_eq!(
+-            resolve_proc_qname("ns2::inner", "::ns", &ia).as_deref(),
++            resolve_proc_qname("ns2::inner", "::ns", &ia, None).as_deref(),
+             Some("::ns::ns2::inner"),
+             "a relative dotted call must prefer the current-namespace proc \
+              over the root one",
+@@ -3236,7 +3241,7 @@ mod tests {
+         // Falls back to the root proc when there is no current-namespace
+         // candidate.
+         assert_eq!(
+-            resolve_proc_qname("ns2::inner", "::other", &ia).as_deref(),
++            resolve_proc_qname("ns2::inner", "::other", &ia, None).as_deref(),
+             Some("::ns2::inner"),
+         );
+     }

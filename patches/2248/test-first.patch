@@ -1,0 +1,60 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..cbe9e60fe 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1956,3 +1956,55 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
+         rewrite_behaves_alike(source, series, &tclsh);
+     }
+ }
++
++#[test]
++fn optimised_non_ascii_values_keep_release_source_encoding() {
++    let programs = [
++        "set s [format %c 233]\nputs $s\n",
++        "set s [string range \"héllo\" 0 1]\nputs $s\n",
++        "set s [string toupper \"\\u00e9\"]; puts $s\n",
++        "set s \"é\"\nputs $s\n",
++        "proc p {} {return [expr {\"\\u00e9\"}]}\nputs [p]\n",
++    ];
++    let directory = scratch_workspace("source-encoding-2248", None);
++    for (series, tclsh) in tclshs_from("8.4") {
++        let dialect = format!("tcl{series}");
++        for (index, source) in programs.iter().enumerate() {
++            let optimised = run_tcl(&[
++                "opt",
++                "--dialect",
++                &dialect,
++                "--profile",
++                "full",
++                "--source",
++                source,
++            ]);
++            let original_path = directory.join(format!("{series}-{index}-original.tcl"));
++            let rewritten_path = directory.join(format!("{series}-{index}-rewritten.tcl"));
++            std::fs::write(&original_path, source).unwrap();
++            std::fs::write(&rewritten_path, &optimised).unwrap();
++            for locale in ["C", "C.UTF-8"] {
++                let run = |path: &std::path::Path| {
++                    Command::new(&tclsh)
++                        .env("LC_ALL", locale)
++                        .env("LANG", locale)
++                        .arg(path)
++                        .output()
++                        .expect("tclsh")
++                };
++                let before = run(&original_path);
++                let after = run(&rewritten_path);
++                assert_eq!(
++                    before.status.code(),
++                    after.status.code(),
++                    "{series} {locale}: {source} -> {optimised}"
++                );
++                assert_eq!(
++                    before.stdout, after.stdout,
++                    "{series} {locale}: {source} -> {optimised}"
++                );
++            }
++        }
++    }
++    let _ = std::fs::remove_dir_all(directory);
++}

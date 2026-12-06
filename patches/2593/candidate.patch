@@ -1,0 +1,130 @@
+diff --git a/docs/design/contracts/issue-report.md b/docs/design/contracts/issue-report.md
+index 1925ad6ab..ce49572b3 100644
+--- a/docs/design/contracts/issue-report.md
++++ b/docs/design/contracts/issue-report.md
+@@ -97,7 +97,9 @@ verbatim ones (`text`, `written`):
+ 
+ 1. The workspace root, as a path or a `file://` URI, becomes a relative path
+    (`.` for the root itself); a target outside it is written relative with
+-   `..` steps.
++   `..` steps. An outside autoload target whose `tclIndex` is also outside
++   the workspace is instead relative to the index's directory, identified by
++   `targetBase: "tclIndex"`. This preserves its identity across replay roots.
+ 2. The home directory becomes `~`.
+ 3. A value whose key ends in `token`, `secret`, `password`, `passwd`,
+    `apikey`, `api_key`, `credential(s)`, `privatekey` or `private_key` becomes
+diff --git a/rust/tcl-cli/tests/report.rs b/rust/tcl-cli/tests/report.rs
+index 392f48c67..9eb59d8e3 100644
+--- a/rust/tcl-cli/tests/report.rs
++++ b/rust/tcl-cli/tests/report.rs
+@@ -237,6 +237,28 @@ fn assert_package_edges(bundle: &Value) {
+     assert_eq!(missing["reason"], "packageNotFound");
+ }
+ 
++#[test]
++fn replay_keeps_the_identity_of_an_outside_autoload_target() {
++    let scratch = Scratch::new("outside-autoload");
++    let outside = scratch.dir.join("outside");
++    scratch.write(
++        "outside/tclIndex",
++        "# Tcl autoload index file, version 2.0\n\
++         set auto_index(external_probe) [list source [file join $dir external.tcl]]\n",
++    );
++    scratch.write("outside/external.tcl", "proc external_probe {} {}\n");
++    scratch.write(
++        "ws/main.tcl",
++        format!("lappend auto_path {{{}}}\nexternal_probe\n", outside.display()),
++    );
++    let (_, bundle) = scratch.report(&["main.tcl"]);
++    let external = edge(&bundle, "autoLoad", "external_probe");
++    assert_eq!(external["reason"], "outsideWorkspace");
++    assert_eq!(external["target"], "external.tcl");
++    assert_eq!(external["targetBase"], "tclIndex");
++    scratch.assert_replays();
++}
++
+ #[test]
+ fn every_edge_of_the_load_tree_is_recorded_and_replays() {
+     let scratch = Scratch::new("edges");
+diff --git a/rust/tcl-lsp-server/src/issue_report/load_tree.rs b/rust/tcl-lsp-server/src/issue_report/load_tree.rs
+index 248bf1238..c08048a99 100644
+--- a/rust/tcl-lsp-server/src/issue_report/load_tree.rs
++++ b/rust/tcl-lsp-server/src/issue_report/load_tree.rs
+@@ -782,7 +782,7 @@ impl<'a> Walker<'a> {
+             return;
+         }
+         if self.outside(&path).await {
+-            let edge = with(&edge, json!({ "target": relative_to(&path, &self.root) }));
++            let edge = with(&edge, outside_target(&edge, &path, &self.root));
+             self.unresolved(&edge, Unresolved::OutsideWorkspace, None);
+             return;
+         }
+@@ -852,7 +852,7 @@ impl<'a> Walker<'a> {
+             return;
+         }
+         if self.outside(&path).await {
+-            let edge = with(&edge, json!({ "target": relative_to(&path, &self.root) }));
++            let edge = with(&edge, outside_target(&edge, &path, &self.root));
+             self.unresolved(&edge, Unresolved::OutsideWorkspace, None);
+             return;
+         }
+@@ -993,6 +993,20 @@ fn absolute(name: &str) -> String {
+     }
+ }
+ 
++/// An external autoload index anchors its target independently of the
++/// workspace's depth. Other outside paths remain workspace-relative.
++fn outside_target(edge: &Value, path: &Path, root: &Path) -> Value {
++    if let Some(index) = edge.get("tclIndex").and_then(Value::as_str) {
++        let index = lexically_normalise(Path::new(index));
++        if !index.starts_with(root)
++            && let Some(base) = index.parent()
++        {
++            return json!({"target": relative_to(path, base), "targetBase": "tclIndex"});
++        }
++    }
++    json!({"target": relative_to(path, root)})
++}
++
+ /// `path` relative to `root` with `/` separators, climbing out of `root`
+ /// with `..` when it must; as written only when the two share no prefix (a
+ /// different drive).
+@@ -1027,6 +1041,21 @@ pub(super) fn line_column(text: &str, offset: u32) -> (usize, usize) {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn outside_autoload_targets_are_anchored_to_the_external_index() {
++        let edge = json!({"tclIndex": "/usr/share/tcl/tclIndex"});
++        let root = Path::new("/tmp/work/project");
++        let target = outside_target(&edge, Path::new("/usr/share/tcl/tm.tcl"), root);
++        assert_eq!(target, json!({"target": "tm.tcl", "targetBase": "tclIndex"}));
++        let different = outside_target(&edge, Path::new("/usr/share/other/tm.tcl"), root);
++        assert_ne!(target, different);
++        let relocated = outside_target(&edge, Path::new("/usr/share/tcl/tm.tcl"), Path::new("/tmp/replay"));
++        assert_eq!(target, relocated);
++        let local_index = json!({"tclIndex": "/tmp/work/project/tclIndex"});
++        let local_target = outside_target(&local_index, Path::new("/tmp/work/other.tcl"), root);
++        assert_eq!(local_target, json!({"target": "../other.tcl"}));
++    }
++
+     #[tokio::test]
+     async fn the_walk_reads_no_file_past_its_cap() {
+         use std::fmt::Write as _;
+diff --git a/rust/tcl-lsp-server/src/issue_report/markdown.rs b/rust/tcl-lsp-server/src/issue_report/markdown.rs
+index 819821b06..b0a98b6a7 100644
+--- a/rust/tcl-lsp-server/src/issue_report/markdown.rs
++++ b/rust/tcl-lsp-server/src/issue_report/markdown.rs
+@@ -403,7 +403,11 @@ fn edge_line(edge: &Value, by_id: &HashMap<u64, &Value>) -> String {
+         "unresolved" => {
+             let mut text = format!("unresolved: {}", str_of(&edge["reason"]));
+             if let Some(path) = edge["target"].as_str() {
+-                let _ = write!(text, " ({path})");
++                if edge["targetBase"] == "tclIndex" {
++                    let _ = write!(text, " ({path} relative to {})", str_of(&edge["tclIndex"]));
++                } else {
++                    let _ = write!(text, " ({path})");
++                }
+             }
+             if let Some(detail) = edge["detail"].as_str() {
+                 let _ = write!(text, "; {detail}");

@@ -1,0 +1,22 @@
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -2780,8 +2780,17 @@
+         };
+         let bootstrap = AUTO_LOAD_BOOTSTRAP.replace("@LOOKUP_ERRORCODE@", errorcode);
+         match self.eval_source(&bootstrap) {
+-            Ok(c) => c,
+-            Err(e) => err(e.message),
++            Ok(completion) => {
++                if completion.code.is_ok() && self.runtime_version == tcl_dialect::TclVersion::V8_4
++                {
++                    // Tcl 8.4's init.tcl creates these empty startup globals.
++                    let empty = Value::empty();
++                    self.write_scalar_raw("::errorCode", empty.clone());
++                    self.write_scalar_raw("::errorInfo", empty);
++                }
++                completion
++            }
++            Err(error) => err(error.message),
+         }
+     }
+ 

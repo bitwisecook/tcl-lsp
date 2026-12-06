@@ -1,0 +1,159 @@
+diff --git a/docs/design/compiler/cfg-construction.md b/docs/design/compiler/cfg-construction.md
+index 443d2dde1..3aa76f20d 100644
+--- a/docs/design/compiler/cfg-construction.md
++++ b/docs/design/compiler/cfg-construction.md
+@@ -99,12 +99,13 @@ own.  An empty init or step clause gets a placeholder `<empty_clause>`
+ 
+ **Loop rotation (analysis builds only).**  When `for_runs_at_least_once`
+ proves the condition holds on entry, `lower_for` rotates the loop: the
+-header's terminator is replaced with a synthetic always-true `Branch`
+-(span `None`, so the optimiser's constant-branch source rewriter leaves
+-the source condition alone), and the real condition moves to the step
+-block's terminator as the back-edge test.  SCCP then prunes the
+-zero-iteration header→`for_end` edge, so a body-assigned variable read
+-after the loop is not a false read-before-set.
++header's terminator becomes a synthetic always-true `Branch` with no
++source span. The real condition moves to the step block's terminator as
++the back-edge test. The condition's source owner retains the synthetic
++entry block. A false latch fact cannot replace the condition word, since
++the same word was true at entry. SCCP prunes the zero-iteration
++header→`for_end` edge and removes its uninitialised input from the
++reaching definition after the loop.
+ 
+ **`foreach` / `lmap`** (`lower_foreach_dispatch` → `lower_foreach`) →
+ header + body + end:
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..2668e177d 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1431,6 +1431,21 @@ fn the_eleven_loop_witnesses() {
+     }
+ }
+ 
++#[test]
++fn opt_preserves_the_condition_of_a_for_that_runs_once() {
++    let source = "for {set i 0} {$i < 1} {incr i} { set r q }\nputs $r\n";
++    let proc_source =
++        "proc p {} {for {set i 0} {$i < 1} {incr i} {set r q}; return $r}\nputs [p]\n";
++    for input in [source, proc_source] {
++        let output = opt_under(input, "9.0");
++        assert!(statements_of(&output).contains("{$i < 1}"), "{output}");
++    }
++    let never = "for {set i 0} {$i < 0} {incr i} {puts never}; puts done";
++    let output = opt_under(never, "9.0");
++    assert!(!statements_of(&output).contains("puts never"), "{output}");
++    assert!(statements_of(&output).contains("puts done"), "{output}");
++}
++
+ /// Through the shipped binary, `tcl opt --profile
+ /// full` folds `[p]` to `foo` — `p`'s return computed, the constant read
+ /// from its seedless lattice — and `tcl explore --show interproc` prints the
+diff --git a/rust/tcl-compiler/src/cfg.rs b/rust/tcl-compiler/src/cfg.rs
+index f98fcfacf..c376b1665 100644
+--- a/rust/tcl-compiler/src/cfg.rs
++++ b/rust/tcl-compiler/src/cfg.rs
+@@ -208,6 +208,9 @@ pub struct ConditionOwner {
+     /// condition that is one literal constant never runs (`TclCompileIfCmd`,
+     /// `TclCompileWhileCmd`); `TclCompileForCmd` compiles every clause.
+     pub skips_constant_dead_script: bool,
++    /// Synthetic always-true entry test of a rotated `for`. The branch
++    /// bearing this source condition's span is the latch in that case.
++    pub rotated_for_entry: Option<BlockId>,
+ }
+ 
+ /// Source site and Tcl error context for a command body flattened into a CFG.
+diff --git a/rust/tcl-compiler/src/cfg_builder/cfg_lower.rs b/rust/tcl-compiler/src/cfg_builder/cfg_lower.rs
+index 1535c6720..9fc4c9d17 100644
+--- a/rust/tcl-compiler/src/cfg_builder/cfg_lower.rs
++++ b/rust/tcl-compiler/src/cfg_builder/cfg_lower.rs
+@@ -336,6 +336,7 @@ impl CfgBuilder<'_> {
+                 crate::cfg::ConditionOwner {
+                     command: *span,
+                     skips_constant_dead_script: true,
++                    rotated_for_entry: None,
+                 },
+             );
+             self.block_mut(&dispatch).terminator = Some(Terminator::Branch {
+@@ -442,13 +443,6 @@ impl CfgBuilder<'_> {
+ 
+         let body_id = self.bid(&body_block);
+         let end_id = self.bid(&end_block);
+-        self.condition_owners.insert(
+-            *condition_span,
+-            crate::cfg::ConditionOwner {
+-                command: stmt.span(),
+-                skips_constant_dead_script: matches!(stmt, Statement::While { .. }),
+-            },
+-        );
+         self.block_mut(&header).terminator = Some(Terminator::Branch {
+             condition: condition.clone(),
+             true_target: body_id,
+@@ -473,9 +467,9 @@ impl CfgBuilder<'_> {
+         // Analysis builds rotate a `for` whose condition is statically true on
+         // entry: the step re-checks the condition
+         // (back-edge) instead of looping to the header, and the header is demoted
+-        // to a synthetic always-true entry guard (span `None`, so the optimiser's
+-        // constant-branch source rewriter never folds the loop's source
+-        // condition). SCCP then prunes the zero-iteration header→end edge, and
++        // to a synthetic always-true entry guard. The original source word
++        // belongs to both tests, so retain the entry proof alongside its span.
++        // SCCP then prunes the zero-iteration header→end edge, and
+         // the dead-edge phi filter ignores the version-0 operand it carried,
+         // so a body-assigned variable read after the loop is no longer a false
+         // read-before-set. `break`/`continue` stay real edges (partial-def exits
+@@ -483,8 +477,10 @@ impl CfgBuilder<'_> {
+         // the solver enumerates the loop from the same state.
+         let rotate = self.faithful_exceptions && self.for_runs_at_least_once(stmt);
+         let step_tail = self.lower_body(owner.as_ref(), next, &step_block);
++        let mut rotated_for_entry = None;
+         if let Some(step_tail) = step_tail {
+             if rotate {
++                rotated_for_entry = Some(self.bid(&header));
+                 self.block_mut(&header).terminator = Some(Terminator::Branch {
+                     condition: literal_true_expr(),
+                     true_target: body_id,
+@@ -504,6 +500,14 @@ impl CfgBuilder<'_> {
+             }
+         }
+ 
++        self.condition_owners.insert(
++            *condition_span,
++            crate::cfg::ConditionOwner {
++                command: stmt.span(),
++                skips_constant_dead_script: false,
++                rotated_for_entry,
++            },
++        );
+         let entry_block = self.bid(block_name);
+         let start = self.bid(&init_tail);
+         self.loop_nodes.insert(
+@@ -575,6 +579,7 @@ impl CfgBuilder<'_> {
+             crate::cfg::ConditionOwner {
+                 command: stmt.span(),
+                 skips_constant_dead_script: matches!(stmt, Statement::While { .. }),
++                rotated_for_entry: None,
+             },
+         );
+         self.block_mut(&header).terminator = Some(Terminator::Branch {
+diff --git a/rust/tcl-compiler/src/optimiser/branch_folding.rs b/rust/tcl-compiler/src/optimiser/branch_folding.rs
+index 6856dea5c..04c18517d 100644
+--- a/rust/tcl-compiler/src/optimiser/branch_folding.rs
++++ b/rust/tcl-compiler/src/optimiser/branch_folding.rs
+@@ -309,6 +309,17 @@ fn fold_constant_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
+         if is_switch_dispatch(condition, cb) {
+             continue;
+         }
++        // A rotated loop already proved the source condition true on entry.
++        // A false latch fact therefore cannot replace the shared source word.
++        if !cb.value
++            && fu
++                .cfg
++                .condition_owners
++                .get(span)
++                .is_some_and(|owner| owner.rotated_for_entry.is_some())
++        {
++            continue;
++        }
+ 
+         // `span` is carried by `fu.cfg`'s terminator, so it is relative to the
+         // unit's `base_offset` (0 for a real-position build, the body offset for

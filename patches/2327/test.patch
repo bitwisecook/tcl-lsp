@@ -1,0 +1,119 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..73703313b 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -844,6 +844,114 @@ fn explore_sccp_prints_the_selection() {
+     }
+ }
+ 
++const BRANCH_STORE_CASES: [(&str, &str, &str, &str, bool); 7] = [
++    (
++        "glob switch",
++        r#"set a 1
++switch -glob -- $argv x { } default {
++    set a 2
++    if {$a == 1} {puts one} else {puts two}
++}
++"#,
++        "",
++        "two\n",
++        false,
++    ),
++    (
++        "unseen command",
++        r#"set a 1; if {[gets stdin] eq "x"} { } else { foo; puts $a }
++"#,
++        "proc foo {} {set ::a 2}\n",
++        "2\n",
++        false,
++    ),
++    (
++        "computed command",
++        r#"set cmd foo; set a 1; if {[gets stdin] eq "x"} { } else { $cmd; puts $a }
++"#,
++        "proc foo {} {set ::a 2}\n",
++        "2\n",
++        false,
++    ),
++    (
++        "exact switch",
++        r#"set a 1
++switch -exact -- $argv x {} default {
++    foo
++    puts $a
++}
++"#,
++        "proc foo {} {set ::a 2}\n",
++        "2\n",
++        false,
++    ),
++    (
++        "upvar callee",
++        r#"proc change {} {upvar 1 a alias; set alias 2}
++proc run {c} {
++    set a 1
++    if {$c eq "x"} {} else {
++        change
++        puts $a
++    }
++}
++run [gets stdin]
++"#,
++        "",
++        "2\n",
++        false,
++    ),
++    (
++        "safe if",
++        r#"set a 1
++if {$argv eq "x"} {puts $a} else {
++    set sibling 2
++    puts $sibling
++}
++"#,
++        "set argv x\n",
++        "1\n",
++        true,
++    ),
++    (
++        "safe glob switch",
++        r#"set a 1
++switch -glob -- $argv x {puts $a} default {puts no}
++"#,
++        "set argv x\n",
++        "1\n",
++        true,
++    ),
++];
++
++#[test]
++fn opt_preserves_stores_before_a_branch_can_change_them() {
++    for (series, tclsh) in tclshs_from("8.6")
++        .into_iter()
++        .filter(|(series, _)| matches!(*series, "8.6" | "9.0"))
++    {
++        for (name, source, prefix, expected, safe_sink) in BRANCH_STORE_CASES {
++            let rewritten = opt_under(source, series);
++            let expected = Some((true, expected.to_owned()));
++            assert_eq!(
++                run_tclsh(&tclsh, &format!("{prefix}{source}")),
++                expected,
++                "{series} {name} original"
++            );
++            assert_eq!(
++                run_tclsh(&tclsh, &format!("{prefix}{rewritten}")),
++                expected,
++                "{series} {name}\n{rewritten}"
++            );
++            assert_eq!(
++                rewritten.contains("# O125"),
++                safe_sink,
++                "{series} {name}\n{rewritten}"
++            );
++        }
++    }
++}
++
+ /// The two applied-reachability consumers through `tcl diag`: a loop whose
+ /// header the solver decides is W240 or W241 where W242 hinted at its
+ /// counter, and an iRule's `HTTP::header` after a `HTTP::respond` in an arm

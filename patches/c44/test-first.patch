@@ -1,0 +1,90 @@
+diff --git a/runtime/rust/src/cmd_package.rs b/runtime/rust/src/cmd_package.rs
+index f76f16b7b..04a4fb0b5 100644
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -774,6 +774,28 @@ mod tests {
+         });
+     }
+ 
++    #[test]
++    fn ifneeded_preserves_the_error_info_frame_for_each_release() {
++        for version in TclVersion::ALL {
++            leak_free(|i| {
++                i.set_runtime_version(version);
++                let loader = if version == TclVersion::V8_4 {
++                    "package ifneeded"
++                } else {
++                    "package ifneeded theme 2.1"
++                };
++                let expected = format!(
++                    "ordinary\n    while executing\n\"error ordinary\"\n    (\"{loader}\" script)\n    invoked from within\n\"package require theme 2.1\""
++                );
++                assert_eq!(
++                    run(i, b"package ifneeded theme 2.1 {error ordinary}; catch {package require theme 2.1}; set ::errorInfo"),
++                    expected.as_bytes(),
++                    "{version:?}"
++                );
++            });
++        }
++    }
++
+     /// Structured package codes arrive at 8.6 and `package present`'s lookup
+     /// code at 8.5; 8.4 spells an exact requirement bare. Measured on tclsh
+     /// 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0 (#2229).
+diff --git a/rust/tcl-vm/tests/package_diagnostics_e2e.rs b/rust/tcl-vm/tests/package_diagnostics_e2e.rs
+index ae7ad48e1..02d4cd3e5 100644
+--- a/rust/tcl-vm/tests/package_diagnostics_e2e.rs
++++ b/rust/tcl-vm/tests/package_diagnostics_e2e.rs
+@@ -256,6 +256,52 @@ fn loader_error_keeps_its_own_error_code() {
+     }
+ }
+ 
++/// A failed loader preserves the trace it raised and adds its release's frame.
++#[test]
++fn ifneeded_error_info_names_the_loader_from_tcl_85() {
++    let cases = [
++        (
++            r#"package provide theme 2.1; foreach x 1 {error "ifneeded test" EI}"#,
++            r#"EI
++    ("foreach" body line 1)
++    invoked from within
++"foreach x 1 {error "ifneeded test" EI}""#,
++        ),
++        (
++            "error ordinary",
++            "ordinary\n    while executing\n\"error ordinary\"",
++        ),
++        (
++            "break",
++            "attempt to provide package theme 2.1 failed: bad return code: 3",
++        ),
++        (
++            "",
++            "attempt to provide package theme 2.1 failed: no version of package theme provided",
++        ),
++    ];
++    for version in TclVersion::ALL {
++        let loader = if version == TclVersion::V8_4 {
++            "package ifneeded"
++        } else {
++            "package ifneeded theme 2.1"
++        };
++        for (body, prefix) in cases {
++            let src = format!(
++                "package ifneeded theme 2.1 {{{body}}}\ncatch {{package require theme 2.1}}\nset ::errorInfo"
++            );
++            let expected = format!(
++                "{prefix}\n    (\"{loader}\" script)\n    invoked from within\n\"package require theme 2.1\""
++            );
++            assert_eq!(
++                run_for_version(&src, version),
++                expected,
++                "{version:?}: {body}"
++            );
++        }
++    }
++}
++
+ /// 8.4 predates TIP 268's `exactly` spelling: an `-exact` miss or conflict
+ /// names the bare version there.
+ #[test]

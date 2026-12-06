@@ -1,0 +1,133 @@
+diff --git a/rust/tcl-cli/tests/cli.rs b/rust/tcl-cli/tests/cli.rs
+index ff7d1abb4..01486eff2 100644
+--- a/rust/tcl-cli/tests/cli.rs
++++ b/rust/tcl-cli/tests/cli.rs
+@@ -2187,6 +2187,59 @@ fn opt_keeps_a_store_a_noqa_o109_marks() {
+     assert!(removed.contains("O109"), "{removed}");
+ }
+ 
++#[test]
++fn opt_dead_store_removes_its_whole_line_when_standalone() {
++    let source = concat!(
++        "proc f {} {\n",
++        "    set p \"again\"   \n",
++        "    set p \"final\"\n",
++        "    return $p\n",
++        "}\n",
++        "puts [f]\n",
++        "proc multiline {} {\n",
++        "    set p [\n",
++        "        expr {1 + 2}\n",
++        "    ]\t \n",
++        "    set p final\n",
++        "    return $p\n",
++        "}\n",
++        "proc shared_line {} {\n",
++        "    puts keep; set p again\n",
++        "    set p final\n",
++        "    return $p\n",
++        "}\n",
++        "proc with_comment {} {\n",
++        "    set p again; # keep this comment\n",
++        "    set p final\n",
++        "    return $p\n",
++        "}\n",
++    );
++    let rendered = String::from_utf8(run_tcl(&[
++        "opt",
++        "--source",
++        source,
++        "--dialect",
++        "tcl9.0",
++        "--profile",
++        "full",
++    ]))
++    .expect("utf-8 output");
++    assert!(
++        rendered.starts_with("proc f {} {\n    set p \"final\"\n"),
++        "{rendered:?}"
++    );
++    assert!(
++        rendered.contains("proc multiline {} {\n    set p final\n"),
++        "{rendered:?}"
++    );
++    assert!(
++        rendered.contains("puts keep; \n    set p final\n"),
++        "{rendered:?}"
++    );
++    assert!(rendered.contains("; # keep this comment"), "{rendered:?}");
++    assert!(!rendered.contains("set p again"), "{rendered:?}");
++}
++
+ /// `tcl opt` writes a tab in a value as a tab, not a run of spaces, when
+ /// stdout is not a terminal: tab expansion belongs to the highlighted
+ /// terminal rendering, never to the plain text a redirected or
+diff --git a/rust/tcl-compiler/src/optimiser/elimination.rs b/rust/tcl-compiler/src/optimiser/elimination.rs
+index 526e9b590..847f5d8ce 100644
+--- a/rust/tcl-compiler/src/optimiser/elimination.rs
++++ b/rust/tcl-compiler/src/optimiser/elimination.rs
+@@ -70,7 +70,7 @@ use crate::ir::Statement;
+ use crate::sccp::{SccpResult, cfg_order};
+ use crate::side_effects::classify_side_effects;
+ 
+-use super::helpers::spans::full_rewrite_span;
++use super::helpers::spans::{full_rewrite_span, standalone_line_delete_span};
+ use super::{Optimisation, PassContext};
+ 
+ /// True when `text` (a Tcl word body) contains a command substitution
+@@ -1375,7 +1375,8 @@ fn emit_dse_entries(
+         // Record O109 dead stores (not O126 unused vars) so tools can show
+         // them from where Rust determines them. `run` collects these into
+         // `ctx.dead_stores`.
+-        if e.code == DiagCode::O109 {
++        let span = full_rewrite_span(ctx.source, e.span);
++        let span = if e.code == DiagCode::O109 {
+             ctx.dead_stores.push(DeadStore {
+                 function: fu.name.clone(),
+                 block: e.block.clone(),
+@@ -1383,13 +1384,11 @@ fn emit_dse_entries(
+                 variable: e.key.0.clone(),
+                 version: e.key.1,
+             });
+-        }
+-        ctx.report(Optimisation::new(
+-            e.code,
+-            e.msg,
+-            full_rewrite_span(ctx.source, e.span),
+-            "",
+-        ));
++            standalone_line_delete_span(ctx.source, span)
++        } else {
++            span
++        };
++        ctx.report(Optimisation::new(e.code, e.msg, span, ""));
+         removed.insert(e.key);
+     }
+     removed
+diff --git a/rust/tcl-compiler/src/optimiser/helpers/spans.rs b/rust/tcl-compiler/src/optimiser/helpers/spans.rs
+index cdb22c3fd..2a11d1b28 100644
+--- a/rust/tcl-compiler/src/optimiser/helpers/spans.rs
++++ b/rust/tcl-compiler/src/optimiser/helpers/spans.rs
+@@ -147,6 +147,22 @@ pub fn line_delete_span(source: &str, span: Span) -> Span {
+     )
+ }
+ 
++/// Take the line's indentation and ending only if the statement occupies
++/// its own line. Leave any surrounding commands and comments in place.
++#[must_use]
++pub fn standalone_line_delete_span(source: &str, span: Span) -> Span {
++    let line = line_delete_span(source, span);
++    let bytes = source.as_bytes();
++    if line.end() > span.end()
++        && bytes.get(line.end() as usize - 1) == Some(&b'\n')
++        && (line.start() == 0 || bytes.get(line.start() as usize - 1) == Some(&b'\n'))
++    {
++        line
++    } else {
++        span
++    }
++}
++
+ /// Compute the deletion range for a statement being removed, swallowing
+ /// the trailing run of whitespace plus one statement separator (`\n` /
+ /// `;`) so the surviving text closes up cleanly.

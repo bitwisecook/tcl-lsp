@@ -1,0 +1,216 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..4d8519225 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1813,6 +1813,32 @@ fn rewrite_behaves_alike(source: &str, series: &str, tclsh: &str) -> String {
+     optimised
+ }
+ 
++#[test]
++fn opt_does_not_propagate_the_result_of_an_unavailable_subcommand() {
++    let source = "proc p {} {
++    set x [string cat a b c]
++    set y [string length $x]
++    return $y
++}
++puts [p]
++";
++    let unavailable = statements_of(&opt_under(source, "8.5"));
++    assert!(
++        unavailable.contains("set x [string cat a b c]"),
++        "{unavailable}"
++    );
++    assert!(
++        unavailable.contains("set y [string length $x]"),
++        "{unavailable}"
++    );
++    assert!(unavailable.contains("return $y"), "{unavailable}");
++
++    let available = statements_of(&opt_under(source, "8.6"));
++    assert!(available.contains("set x abc"), "{available}");
++    assert!(available.contains("set y 3"), "{available}");
++    assert!(available.contains("return 3"), "{available}");
++}
++
+ /// An operator or math function the target release lacks folds nothing:
+ /// tclsh 8.4.20 rejects `2**3` (`unexpected operator *`), `in`/`ni`
+ /// (`invalid bareword`) and `max`/`entier`/`isqrt`/`bool` (`unknown math
+diff --git a/rust/tcl-compiler/src/analyser/handlers.rs b/rust/tcl-compiler/src/analyser/handlers.rs
+index 10b187096..408dfad3f 100644
+--- a/rust/tcl-compiler/src/analyser/handlers.rs
++++ b/rust/tcl-compiler/src/analyser/handlers.rs
+@@ -1227,9 +1227,8 @@ impl Analyser {
+         {
+             return None;
+         }
+-        let version = (!self.result.dialect.is_empty())
+-            .then(|| self.profile.const_fold_version())
+-            .flatten();
++        let profile = (!self.result.dialect.is_empty()).then_some(self.profile);
++        let version = profile.and_then(tcl_dialect::DialectProfile::const_fold_version);
+         let trusts = |name: &str| trust.trusts(name);
+         let lookup = |name: &str| {
+             self.lookup_dominating_const_string(name, scope_path)
+@@ -1242,7 +1241,9 @@ impl Analyser {
+             defining_class: defining_class.as_deref(),
+             trusts: &trusts,
+             lookup_var: &lookup,
+-            availability: None,
++            availability: registry
++                .own_surface_query()
++                .or_else(|| profile.map(tcl_dialect::DialectProfile::surface_query)),
+         }
+         .fold_cmd_subst(inner)
+     }
+diff --git a/rust/tcl-compiler/src/codegen/values.rs b/rust/tcl-compiler/src/codegen/values.rs
+index 81fbdaee1..d2fbc528c 100644
+--- a/rust/tcl-compiler/src/codegen/values.rs
++++ b/rust/tcl-compiler/src/codegen/values.rs
+@@ -85,7 +85,10 @@ impl CodegenCtx<'_> {
+                     defining_class: None,
+                     trusts: &trusts,
+                     lookup_var: &lookup,
+-                    availability: None,
++                    availability: self
++                        .registry
++                        .own_surface_query()
++                        .or_else(|| self.dialect.map(tcl_dialect::DialectProfile::surface_query)),
+                 }
+                 .fold_cmd_subst_resolved(inner)
+             })
+@@ -993,6 +996,26 @@ mod tests {
+         assert!(v90.try_emit_constant_fold(lrange));
+     }
+ 
++    #[test]
++    fn value_fold_respects_subcommand_availability() {
++        let registry = CommandRegistry::build_default();
++        for (dialect, value, folds) in [
++            ("tcl8.4", "[string reverse abc]", false),
++            ("tcl8.5", "[string reverse abc]", true),
++            ("tcl8.5", "[string cat a b c]", false),
++            ("tcl8.6", "[string cat a b c]", true),
++            ("tcl8.6", "[list [string cat a b c]]", true),
++        ] {
++            let mut ctx = CodegenCtx::new(false, &[], &registry);
++            ctx.dialect = tcl_dialect::DialectProfile::find(dialect);
++            assert_eq!(
++                ctx.try_emit_constant_fold(value),
++                folds,
++                "{dialect}: {value}"
++            );
++        }
++    }
++
+     #[test]
+     fn nested_value_fold_retains_every_resolved_command_binding() {
+         let registry = CommandRegistry::build_default();
+diff --git a/rust/tcl-compiler/src/const_subst.rs b/rust/tcl-compiler/src/const_subst.rs
+index 112d90450..d6c75bd02 100644
+--- a/rust/tcl-compiler/src/const_subst.rs
++++ b/rust/tcl-compiler/src/const_subst.rs
+@@ -103,8 +103,9 @@ pub struct ConstSubstCtx<'a> {
+     pub lookup_var: &'a dyn Fn(&str) -> Option<String>,
+     /// The target release's command surface, when the consumer has one: a
+     /// command or subcommand it lacks (`string cat` under 8.4) raises there,
+-    /// so it never folds (#2430). `None` folds surface-blind.
+-    pub availability: Option<&'a tcl_registry::model::ResolvedContext>,
++    /// so it never folds (#2430). `None` adds no check beyond invocation
++    /// resolution.
++    pub availability: Option<tcl_dialect::model::SurfaceQuery<'a>>,
+ }
+ 
+ /// A registry-resolved constant command substitution.
+@@ -189,17 +190,11 @@ impl ConstSubstCtx<'_> {
+             self.registry
+                 .resolve_call(head, &arg_refs, self.registry.own_surface_query())?;
+         let spec = resolved.spec;
+-        if let Some(context) = self.availability {
+-            let query = context.authoring_query();
+-            let available = match resolved.sub {
+-                Some(sub) => context.subcommand_available(spec, sub),
+-                None => spec
+-                    .surface
+-                    .is_none_or(|gate| tcl_dialect::model::surface_admits(gate, Some(&query))),
+-            };
+-            if !available {
+-                return None;
+-            }
++        let gate = resolved.sub.and_then(|sub| sub.surface).or(spec.surface);
++        if let (Some(query), Some(gate)) = (&self.availability, gate)
++            && !tcl_dialect::model::surface_admits(gate, Some(query))
++        {
++            return None;
+         }
+         // A keyword whose value the enclosing `TclOO` method frame fixes
+         // (`[self class]`) answers from the frame rather than from its
+diff --git a/rust/tcl-compiler/src/optimiser/propagation.rs b/rust/tcl-compiler/src/optimiser/propagation.rs
+index e471dde41..b5ac383f7 100644
+--- a/rust/tcl-compiler/src/optimiser/propagation.rs
++++ b/rust/tcl-compiler/src/optimiser/propagation.rs
+@@ -2496,7 +2496,9 @@ fn fold_builtin_cmd_subst_raw(
+         trusts: &trusts,
+         lookup_var: &lookup,
+         availability: dialect.map(|profile| {
+-            tcl_registry::model::ingress::static_context_for_profile(profile).context()
++            tcl_registry::model::ingress::static_context_for_profile(profile)
++                .context()
++                .authoring_query()
+         }),
+     }
+     .fold_cmd_subst(inner)
+@@ -2531,7 +2533,9 @@ fn literal_words(
+         trusts: &trusts,
+         lookup_var: &lookup,
+         availability: dialect.map(|profile| {
+-            tcl_registry::model::ingress::static_context_for_profile(profile).context()
++            tcl_registry::model::ingress::static_context_for_profile(profile)
++                .context()
++                .authoring_query()
+         }),
+     }
+     .literal_words(inner)
+diff --git a/rust/tcl-compiler/src/value_transfer.rs b/rust/tcl-compiler/src/value_transfer.rs
+index d1cb2848e..6170ec644 100644
+--- a/rust/tcl-compiler/src/value_transfer.rs
++++ b/rust/tcl-compiler/src/value_transfer.rs
+@@ -3836,7 +3836,10 @@ impl<'a> LatticeDriver<'a> {
+             defining_class: f.defining_class,
+             trusts: &trusts,
+             lookup_var: &lookup,
+-            availability: None,
++            availability: f
++                .registry
++                .own_surface_query()
++                .or_else(|| f.dialect.map(tcl_dialect::DialectProfile::surface_query)),
+         }
+         .fold_cmd_subst(inner)?;
+         Some((exact_to_lattice(&ExactValue::from_literal(&folded)), None))
+diff --git a/rust/tcl-vm/tests/cross_version_vars_e2e.rs b/rust/tcl-vm/tests/cross_version_vars_e2e.rs
+index ef37a3fd4..49c17e63b 100644
+--- a/rust/tcl-vm/tests/cross_version_vars_e2e.rs
++++ b/rust/tcl-vm/tests/cross_version_vars_e2e.rs
+@@ -119,6 +119,23 @@ fn assert_vm_and_tclsh(script: &str, version: TclVersion, expected: &str) {
+     );
+ }
+ 
++/// #2430: native bytecode must leave a release-rejected substitution to
++/// the runtime. In Tcl 8.5, the literal and computed names both raise.
++#[test]
++fn string_substitution_uses_the_release_subcommand_surface() {
++    let source = r#"set sub cat
++puts [list [catch {puts [string cat a b c]} static] [string match {*subcommand \"cat\"*} $static]]
++puts [list [catch {puts [string $sub a b c]} dynamic] [string match {*subcommand \"cat\"*} $dynamic]]
++puts [list [catch {string cat a b c} direct] [string match {*subcommand \"cat\"*} $direct]]
++"#;
++    for (version, expected) in [
++        (TclVersion::V8_5, "1 1\n1 1\n1 1"),
++        (TclVersion::V8_6, "abc\n0 0\nabc\n0 0\n0 0"),
++    ] {
++        assert_vm_and_tclsh(source, version, expected);
++    }
++}
++
+ #[test]
+ fn empty_foreach_and_lmap_varlists_raise_before_running_the_body() {
+     let foreach = "puts [catch {foreach {} {x} {puts unexpected}} m]\nputs $m\n";

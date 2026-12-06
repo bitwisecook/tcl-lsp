@@ -1,0 +1,281 @@
+diff --git a/docs/design/contracts/dialect-stubs.md b/docs/design/contracts/dialect-stubs.md
+index 7e80af797..eff319d12 100644
+--- a/docs/design/contracts/dialect-stubs.md
++++ b/docs/design/contracts/dialect-stubs.md
+@@ -34,7 +34,7 @@ stub expr-func sizeof 1
+ 
+ Stub blocks are bracketed by `# tcl-lsp: stubs-begin` and
+ `# tcl-lsp: stubs-end` markers.  Multiple blocks per file are supported.
+-Stubs outside a block are ignored.
++A prefixed stub declaration outside a block produces W153 and has no effect.
+ 
+ ```tcl
+ # tcl-lsp: stubs-begin
+diff --git a/docs/kcs/codes/README.md b/docs/kcs/codes/README.md
+index b19ceb05d..23fd1b41f 100644
+--- a/docs/kcs/codes/README.md
++++ b/docs/kcs/codes/README.md
+@@ -90,6 +90,7 @@ This index lists every per-code KCS page.
+ - [W148 — numeral spelling is not accepted by the target Tcl release](kcs-diagnostic-w148-numeral-release.md)
+ - [W149 — this call matches a different release of the command](kcs-diagnostic-w149-arity-matches-other-version.md)
+ - [W152 — option relation unmet](kcs-diagnostic-w152-option-relation-unmet.md)
++- [W153 — stub declaration outside a stubs block](kcs-diagnostic-w153-stub-outside-block.md)
+ - [W200 — binary format modifier needs a newer Tcl](kcs-diagnostic-w200-binary-format-modifier-needs-newer-tcl.md)
+ - [W201 — manual path concatenation](kcs-diagnostic-w201-manual-path-concatenation.md)
+ - [W202 — binary field letter needs a newer Tcl](kcs-diagnostic-w202-binary-field-letter-needs-newer-tcl.md)
+diff --git a/docs/kcs/codes/kcs-diagnostic-w153-stub-outside-block.md b/docs/kcs/codes/kcs-diagnostic-w153-stub-outside-block.md
+new file mode 100644
+index 000000000..7fb90944c
+--- /dev/null
++++ b/docs/kcs/codes/kcs-diagnostic-w153-stub-outside-block.md
+@@ -0,0 +1,34 @@
++# KCS: W153 — Why is my stub declaration outside a stubs block?
++
++> **Audience:** User
++> **Type:** Diagnostic
++
++## Applies to
++
++all-editors, diagnostic, command-walk
++
++## Profiles
++
++default
++
++## Question
++
++Why does the analyser warn on my `# tcl-lsp: stub` declaration?
++
++## Why
++
++Inline stubs take effect inside a stubs block. W153 marks an explicit stub
++directive that the analyser found outside one. A call to the command may also
++show W123 because the declaration has no effect there.
++
++## Fix
++
++Wrap the declaration in a stubs block.
++
++```tcl
++# tcl-lsp: stubs-begin
++# tcl-lsp: stub db_eval {sql script:body}
++# tcl-lsp: stubs-end
++```
++
++See [how to annotate commands with stubs](../kcs-howto-annotate-commands-with-stubs.md).
+diff --git a/docs/kcs/kcs-howto-annotate-commands-with-stubs.md b/docs/kcs/kcs-howto-annotate-commands-with-stubs.md
+index f1a9195e9..05520aea9 100644
+--- a/docs/kcs/kcs-howto-annotate-commands-with-stubs.md
++++ b/docs/kcs/kcs-howto-annotate-commands-with-stubs.md
+@@ -41,7 +41,7 @@ command as if it were built in.
+ ### Inline stubs (one file)
+ 
+ Wrap the declarations in a `# tcl-lsp: stubs-begin` / `# tcl-lsp: stubs-end`
+-block. Stubs outside the markers are ignored.
++block. A prefixed stub declaration outside the markers produces W153 and has no effect.
+ 
+ ```tcl
+ # tcl-lsp: stubs-begin
+diff --git a/docs/kcs/kcs-qa-tcl-lsp-annotations.md b/docs/kcs/kcs-qa-tcl-lsp-annotations.md
+index 0ec5447ab..679a969da 100644
+--- a/docs/kcs/kcs-qa-tcl-lsp-annotations.md
++++ b/docs/kcs/kcs-qa-tcl-lsp-annotations.md
+@@ -60,7 +60,7 @@ Stubs declare the signature of a command the analyser cannot see —
+ typically a third-party library, an instance command created by a factory
+ (like `sqlite3 db1`), or a vendor builtin (EDA tools, F5 iApps). They go
+ inside a `# tcl-lsp: stubs-begin` / `# tcl-lsp: stubs-end` block. Stubs
+-outside the markers are ignored.
++outside the markers produce W153 and have no effect when explicitly prefixed.
+ 
+ ```tcl
+ # tcl-lsp: stubs-begin
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..248cfeebb 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -463,6 +463,45 @@ fn assert_the_explorer_folds(workspace: &Path) {
+     assert!(explored.contains("implementation 3"), "{explored}");
+ }
+ 
++#[test]
++fn diag_reports_a_stub_outside_its_block_at_the_directive() {
++    let stub = "stub db_eval {sql script:body}";
++    let body = "proc p {} {\n    db_eval {select 1} {puts row}\n}\np\n";
++    for (header, expected) in [
++        (
++            format!("# tcl-lsp: {stub}\n"),
++            vec![(1, "W153"), (3, "W123")],
++        ),
++        (format!("# {stub}\n"), vec![(3, "W123")]),
++        (
++            "# tcl-lsp: stub expr-func sizeof 1\n".to_owned(),
++            vec![(1, "W153"), (3, "W123")],
++        ),
++        (
++            "# tcl-lsp: stub expr-op contains 2\n".to_owned(),
++            vec![(1, "W153"), (3, "W123")],
++        ),
++        (
++            format!("# tcl-lsp: stubs-begin\n# tcl-lsp: {stub}\n# tcl-lsp: stubs-end\n"),
++            vec![],
++        ),
++    ] {
++        let source = format!("{header}{body}");
++        let output = tcl()
++            .args(["diag", "--json", "--source", &source])
++            .output()
++            .expect("run tcl diag");
++        let documents: serde_json::Value =
++            serde_json::from_slice(&output.stdout).expect("diagnostic report");
++        let diagnostics = documents[0]["diagnostics"].as_array().expect("diagnostics");
++        let actual: Vec<_> = diagnostics
++            .iter()
++            .map(|row| (row["line"].as_u64().unwrap(), row["code"].as_str().unwrap()))
++            .collect();
++        assert_eq!(actual, expected, "{documents}");
++    }
++}
++
+ /// The completion test on the CLI and the pack surfaces
+ /// (`docs/design/compiler/value-transfers.md` § *The completion test*),
+ /// beside `the_completion_test_needs_no_consumer_edit` in the compiler
+diff --git a/rust/tcl-compiler/src/analyser/per_item.rs b/rust/tcl-compiler/src/analyser/per_item.rs
+index eefcd8c50..f00a6e105 100644
+--- a/rust/tcl-compiler/src/analyser/per_item.rs
++++ b/rust/tcl-compiler/src/analyser/per_item.rs
+@@ -525,7 +525,8 @@ impl Analyser {
+             &mut self.result.suppressed_lines,
+             super::utils::parse_noqa_line_suppressions_for_dialect(source, self.profile),
+         );
+-        let (stub_cmds, stub_exprs) = super::utils::scan_source_for_stubs(source);
++        let (stub_cmds, stub_exprs) =
++            super::utils::scan_stubs_reporting(source, Some(&mut self.result.diagnostics));
+         self.declared_commands = Some(super::types::build_declared_surface(&stub_cmds));
+         self.result.stub_commands = stub_cmds;
+         self.result.stub_expr_defs = stub_exprs;
+diff --git a/rust/tcl-compiler/src/analyser/state.rs b/rust/tcl-compiler/src/analyser/state.rs
+index 993a30c62..97743f366 100644
+--- a/rust/tcl-compiler/src/analyser/state.rs
++++ b/rust/tcl-compiler/src/analyser/state.rs
+@@ -2279,8 +2279,12 @@ impl Analyser {
+         // overlay so analyser / compiler queries see the
+         // user-declared stubs as first-class commands (without
+         // mutating the global registry).
+-        let (overlay_cmds, overlay_exprs) =
+-            super::utils::document_stub_declarations(source, self.file_path.as_deref(), dialect);
++        let (overlay_cmds, overlay_exprs) = super::utils::document_stubs_reporting(
++            source,
++            self.file_path.as_deref(),
++            dialect,
++            Some(&mut self.result.diagnostics),
++        );
+         self.declared_commands = Some(super::types::build_declared_surface(&overlay_cmds));
+         self.result.stub_commands = overlay_cmds;
+         self.result.stub_expr_defs = overlay_exprs;
+@@ -2827,8 +2831,12 @@ impl Analyser {
+         // Stub-directive pre-scan + overlay, matching ``analyse`` so command
+         // resolution (W123 / W307 / param-trait inference) sees the same stub
+         // surface and ``analyse_commands`` stays byte-identical to ``analyse``.
+-        let (overlay_cmds, overlay_exprs) =
+-            super::utils::document_stub_declarations(source, self.file_path.as_deref(), dialect);
++        let (overlay_cmds, overlay_exprs) = super::utils::document_stubs_reporting(
++            source,
++            self.file_path.as_deref(),
++            dialect,
++            Some(&mut self.result.diagnostics),
++        );
+         self.declared_commands = Some(super::types::build_declared_surface(&overlay_cmds));
+         self.result.stub_commands = overlay_cmds;
+         self.result.stub_expr_defs = overlay_exprs;
+diff --git a/rust/tcl-compiler/src/analyser/utils.rs b/rust/tcl-compiler/src/analyser/utils.rs
+index 86673d54c..dcdba8c50 100644
+--- a/rust/tcl-compiler/src/analyser/utils.rs
++++ b/rust/tcl-compiler/src/analyser/utils.rs
+@@ -1046,6 +1046,16 @@ pub fn scan_source_for_stubs(
+ ) -> (
+     Vec<super::types::StubCommandDef>,
+     Vec<super::types::StubExprDef>,
++) {
++    scan_stubs_reporting(source, None)
++}
++
++pub(super) fn scan_stubs_reporting(
++    source: &str,
++    mut diagnostics: Option<&mut Vec<super::types::Diagnostic>>,
++) -> (
++    Vec<super::types::StubCommandDef>,
++    Vec<super::types::StubExprDef>,
+ ) {
+     let mut cmds = Vec::new();
+     let mut exprs = Vec::new();
+@@ -1072,12 +1082,22 @@ pub fn scan_source_for_stubs(
+             in_block = false;
+             continue;
+         }
++        let after_prefix = strip_tcl_lsp_prefix(body);
+         if !in_block {
++            if let Some(diagnostics) = diagnostics.as_deref_mut()
++                && after_prefix != body
++                && (parse_expr_stub(after_prefix).is_some()
++                    || parse_command_stub(after_prefix, span).is_some())
++            {
++                diagnostics.push(super::types::Diagnostic::new(
++                    tcl_core_types::DiagCode::W153,
++                    span,
++                    "Stub declaration is outside a stubs block. Wrap it in # tcl-lsp: stubs-begin and # tcl-lsp: stubs-end directives.",
++                    tcl_core_types::Severity::Warning,
++                ));
++            }
+             continue;
+         }
+-        // ``# tcl-lsp:`` prefix is optional inside a stubs block —
+-        // strip it once if present.
+-        let after_prefix = strip_tcl_lsp_prefix(body);
+         // Try the expr-func / expr-op shape first because ``stub
+         // expr-func NAME`` would otherwise match the command shape
+         // with NAME == "expr-func".
+@@ -1844,7 +1864,19 @@ pub fn document_stub_declarations(
+     Vec<super::types::StubCommandDef>,
+     Vec<super::types::StubExprDef>,
+ ) {
+-    let (inline_cmds, inline_exprs) = scan_source_for_stubs(source);
++    document_stubs_reporting(source, file_path, dialect, None)
++}
++
++pub(super) fn document_stubs_reporting(
++    source: &str,
++    file_path: Option<&str>,
++    dialect: &str,
++    diagnostics: Option<&mut Vec<super::types::Diagnostic>>,
++) -> (
++    Vec<super::types::StubCommandDef>,
++    Vec<super::types::StubExprDef>,
++) {
++    let (inline_cmds, inline_exprs) = scan_stubs_reporting(source, diagnostics);
+     let (mut cmds, mut exprs) = scan_sidecar_stubs(file_path, dialect);
+     // The document-local declaration is nearest in scope and wins over a
+     // workspace sidecar with the same name — `DeclaredSurface::declare`
+diff --git a/rust/tcl-core-types/src/diag_code.rs b/rust/tcl-core-types/src/diag_code.rs
+index 5f75ec3d1..08a59f104 100644
+--- a/rust/tcl-core-types/src/diag_code.rs
++++ b/rust/tcl-core-types/src/diag_code.rs
+@@ -627,6 +627,7 @@ diagnostic_codes! {
+     W150 => "W150", diag(Warning, true, "Not available across the project's declared version-target range — the item resolves at the primary target but is missing from one or more declared targets (range targeting).");
+     W151 => "W151", diag(Warning, true, "Numeral changes meaning or validity across the project's declared version-target range — e.g. a leading-zero literal is octal under Tcl 8.x targets and decimal under 9.0.");
+     W152 => "W152", diag(Warning, true, "A registry-declared option relation is unmet — an option or argument the call supplied requires a companion option or argument it did not (`-command` without `-channel`), or the invocation supplies none of a required set.");
++    W153 => "W153", diag(Warning, true, "Stub declaration is outside a stubs block.");
+     W200 => "W200", diag(Warning, true, "Unsigned (`u`) suffix on a `binary format`/`binary scan` field requires a newer Tcl release.");
+     W201 => "W201", diag(Warning, true, "Manual path concatenation — use `file join` instead.");
+     W202 => "W202", diag(Warning, true, "`binary format`/`binary scan` field letter requires a newer Tcl release — `t`, `n`, `m`, `r`, `R`, `q` and `Q` arrive in Tcl 8.5.");
+diff --git a/rust/xtask/src/kcs_index_links.rs b/rust/xtask/src/kcs_index_links.rs
+index fdfe74835..4176fee91 100644
+--- a/rust/xtask/src/kcs_index_links.rs
++++ b/rust/xtask/src/kcs_index_links.rs
+@@ -232,6 +232,7 @@ const EXPECTED_DIAGNOSTIC_STAGES: &[(&str, &str)] = &[
+     ("W150", "command-walk"),
+     ("W151", "command-walk"),
+     ("W152", "command-walk"),
++    ("W153", "command-walk"),
+     ("W200", "command-walk"),
+     ("W201", "taint"),
+     ("W202", "command-walk"),

@@ -1,0 +1,180 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..12e9e92d8 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1956,3 +1956,36 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
+         rewrite_behaves_alike(source, series, &tclsh);
+     }
+ }
++
++#[test]
++fn optimisation_keeps_implicit_script_results() {
++    let programs = [
++        "proc p {} {set go 0; for {} {$go} {} {puts x}; incr go}\nputs [p]\n",
++        "proc p {} {set go 0; for {puts init} {$go} {} {error body}; incr go}\nputs [p]\n",
++        "proc p {} {set go 0; for {} {$go} {} {error body}; incr go; return done}\nputs [p]\n",
++        "proc p {c} {if {$c} {set x 4} else {set x 7}}\nputs [p 0]\nputs [p 1]\n",
++        "proc p {} {set x 0; incr x}\nset command p\nputs [$command]\n",
++        "proc p {} {set x 5}\nset command p\nputs [$command]\n",
++        "proc p {} {for {return 1} {1} {} {}; return none}\nset command p\nputs [$command]\n",
++        "proc p {go} {for {incr go} {0} {} {}; return $go}\nputs [p 4]\n",
++    ];
++    for (series, tclsh) in tclshs_from("8.4") {
++        let dialect = format!("tcl{series}");
++        for source in programs {
++            let optimised = run_tcl(&[
++                "opt",
++                "--dialect",
++                &dialect,
++                "--profile",
++                "full",
++                "--source",
++                source,
++            ]);
++            assert_eq!(
++                run_tclsh(&tclsh, source),
++                run_tclsh(&tclsh, &optimised),
++                "{dialect}: {source} -> {optimised}"
++            );
++        }
++    }
++}
+diff --git a/rust/tcl-compiler/src/optimiser/elimination.rs b/rust/tcl-compiler/src/optimiser/elimination.rs
+index 526e9b590..b2c1a35b4 100644
+--- a/rust/tcl-compiler/src/optimiser/elimination.rs
++++ b/rust/tcl-compiler/src/optimiser/elimination.rs
+@@ -806,6 +806,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
+     let proc_index = crate::interprocedural::build_proc_index_from_summaries(&ctx.interproc);
+ 
+     if deep_analysis_available(&cu.top_level) {
++        let result_span = final_command_span(&cu.ir_module.top_level);
+         emit_unreachable(ctx, &cu.top_level);
+         let purity = PurityCtx {
+             registry: ctx.registry,
+@@ -821,8 +822,9 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
+             purity,
+             None,
+             &proc_index,
++            result_span,
+         );
+-        emit_adce(ctx, &cu.top_level, &baseline, purity, None);
++        emit_adce(ctx, &cu.top_level, &baseline, purity, None, result_span);
+     }
+ 
+     // `manager::build_pass_context` populates this shared safety fact once,
+@@ -847,8 +849,14 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
+             enclosing_class: None,
+             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
+         };
+-        let baseline = emit_dead_stores_and_unused(ctx, fu, false, purity, None, &proc_index);
+-        emit_adce(ctx, fu, &baseline, purity, None);
++        let result_span = cu
++            .ir_module
++            .procedures
++            .get(qname)
++            .and_then(|procedure| final_command_span(&procedure.body));
++        let baseline =
++            emit_dead_stores_and_unused(ctx, fu, false, purity, None, &proc_index, result_span);
++        emit_adce(ctx, fu, &baseline, purity, None, result_span);
+     }
+     ctx.cross_event_vars = saved_proc_cross;
+ 
+@@ -877,13 +885,38 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
+             enclosing_class,
+             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
+         };
+-        let baseline =
+-            emit_dead_stores_and_unused(ctx, fu, false, purity, execution_namespace, &proc_index);
+-        emit_adce(ctx, fu, &baseline, purity, execution_namespace);
++        let result_span = ir_method.and_then(|method| final_command_span(&method.body));
++        let baseline = emit_dead_stores_and_unused(
++            ctx,
++            fu,
++            false,
++            purity,
++            execution_namespace,
++            &proc_index,
++            result_span,
++        );
++        emit_adce(ctx, fu, &baseline, purity, execution_namespace, result_span);
+     }
+     ctx.cross_event_vars = saved_cross;
+ }
+ 
++/// A script's final command supplies its implicit result. Conservatively
++/// retain definitions in that command, including its nested script bodies.
++fn final_command_span(script: &crate::ir::Script) -> Option<tcl_lexer::Span> {
++    script.statements.last().map(crate::ir::Statement::span)
++}
++
++fn contributes_to_final_command(
++    fu: &FunctionUnit,
++    statement: &crate::ir::Statement,
++    result_span: Option<tcl_lexer::Span>,
++) -> bool {
++    let span = fu.abs_span(statement.span());
++    result_span.is_some_and(|result| {
++        !span.is_empty() && result.start() <= span.start() && span.end() <= result.end()
++    })
++}
++
+ /// Whether `fu`'s lattices are real facts this pass may read.
+ ///
+ /// A unit the complexity guard excludes from deep analysis
+@@ -1045,6 +1078,7 @@ fn emit_dead_stores_and_unused(
+     purity: PurityCtx<'_>,
+     execution_namespace: Option<&crate::ir::ExecutionNamespace>,
+     proc_index: &crate::interprocedural::ProcIndex,
++    result_span: Option<tcl_lexer::Span>,
+ ) -> HashSet<(String, u32)> {
+     // A dynamic read (`[set $name]`, `subst $tmpl`) can observe *any* store,
+     // so no assignment in this function is provably dead.  Deleting one would
+@@ -1122,6 +1156,9 @@ fn emit_dead_stores_and_unused(
+         let Some(stmt) = block.statements.get(idx) else {
+             continue;
+         };
++        if contributes_to_final_command(fu, stmt, result_span) {
++            continue;
++        }
+         // O109/O126 closure: gate deletion on RHS purity. The def is
+         // dead at the SSA level, but its RHS may have observable side
+         // effects (`set unused [puts X]` prints, `set unused [my
+@@ -1402,8 +1439,9 @@ fn emit_adce(
+     baseline: &HashSet<(String, u32)>,
+     purity: PurityCtx<'_>,
+     execution_namespace: Option<&crate::ir::ExecutionNamespace>,
++    result_span: Option<tcl_lexer::Span>,
+ ) {
+-    let (consumer_stmt_keys, keep_forever) = build_adce_consumers(fu);
++    let (consumer_stmt_keys, keep_forever) = build_adce_consumers(fu, result_span);
+     let stmt_to_defs = build_stmt_to_defs(fu);
+     let raise_proof = RaiseProof::new(ctx, fu, execution_namespace);
+     let removed = run_adce_fixpoint(
+@@ -1423,7 +1461,10 @@ fn emit_adce(
+ 
+ type ConsumerMap = HashMap<(String, u32), Vec<(String, usize)>>;
+ 
+-fn build_adce_consumers(fu: &FunctionUnit) -> (ConsumerMap, HashSet<(String, u32)>) {
++fn build_adce_consumers(
++    fu: &FunctionUnit,
++    result_span: Option<tcl_lexer::Span>,
++) -> (ConsumerMap, HashSet<(String, u32)>) {
+     use crate::def_use::UseKind;
+     let mut consumer_stmt_keys: ConsumerMap = HashMap::new();
+     let mut keep_forever: HashSet<(String, u32)> = HashSet::new();
+@@ -1431,6 +1472,15 @@ fn build_adce_consumers(fu: &FunctionUnit) -> (ConsumerMap, HashSet<(String, u32
+         if chain.definition.kind != DefKind::Statement {
+             continue;
+         }
++        if let Ok(index) = usize::try_from(chain.definition.statement_index)
++            && let Some(statement) = fu
++                .cfg
++                .block_by_name(&chain.definition.block)
++                .and_then(|block| block.statements.get(index))
++            && contributes_to_final_command(fu, statement, result_span)
++        {
++            keep_forever.insert(chain.key.clone());
++        }
+         let mut key = chain.key.clone();
+         if let Some(symbol) = fu.ssa.var_symbol(&key.0) {
+             key.1 = fu.ssa.binding_version(symbol, key.1);

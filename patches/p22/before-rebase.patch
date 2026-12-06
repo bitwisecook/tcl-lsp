@@ -1,0 +1,795 @@
+diff --git a/runtime/rust/src/cmd_string.rs b/runtime/rust/src/cmd_string.rs
+index ac4d0aa8d..1987d829e 100644
+--- a/runtime/rust/src/cmd_string.rs
++++ b/runtime/rust/src/cmd_string.rs
+@@ -210,8 +210,6 @@ fn string_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+         b"trim" => str_trim(interp, argv, true, true),
+         b"trimleft" => str_trim(interp, argv, true, false),
+         b"trimright" => str_trim(interp, argv, false, true),
+-        b"first" => str_first_last(interp, argv, true),
+-        b"last" => str_first_last(interp, argv, false),
+         b"match" => str_match(interp, argv),
+         b"map" => str_map(interp, argv),
+         b"is" => str_is(interp, argv),
+@@ -952,63 +950,6 @@ fn str_trim(interp: &mut Interp, argv: &[*mut TclObj], left: bool, right: bool)
+     Code::Ok
+ }
+ 
+-fn str_first_last(interp: &mut Interp, argv: &[*mut TclObj], first: bool) -> Code {
+-    if argv.len() < 4 || argv.len() > 5 {
+-        return interp.wrong_args(if first {
+-            b"string first needleString haystackString ?startIndex?"
+-        } else {
+-            b"string last needleString haystackString ?lastIndex?"
+-        });
+-    }
+-    let needle = obj_bytes(argv[2]);
+-    let hay = obj_bytes(argv[3]);
+-    let n = char_count(&hay);
+-
+-    // Optional bound index (char-based, `end`/`end±N` aware).
+-    let bound = if argv.len() == 5 {
+-        let spec = obj_bytes(argv[4]);
+-        match index_spec(&spec, n) {
+-            Some(i) => Some(i),
+-            None => return bad_index(interp, &spec),
+-        }
+-    } else {
+-        None
+-    };
+-
+-    // Empty needles never match ("We don't find empty substrings" — C's
+-    // TclStringFirst/TclStringLast both bail out for a zero-length needle).
+-    if char_count(&needle) == 0 {
+-        interp.set_result(obj::new_wide_int_obj(-1));
+-        return Code::Ok;
+-    }
+-    let nlen = char_count(&needle);
+-
+-    // Byte search restricted by the bound, then convert to a char index.
+-    let byte_pos = if first {
+-        // `startIndex`: search at or after it (clamp negatives to 0).
+-        let start_char = bound.map_or(0, |i| i.max(0) as usize).min(n);
+-        let start_byte = char_to_byte(&hay, start_char);
+-        find_sub(&hay[start_byte..], &needle).map(|bp| bp + start_byte)
+-    } else {
+-        // `lastIndex` (default `end`) caps the index of the match's *final*
+-        // character: the latest start is `last + 1 - nlen`, so scan the prefix
+-        // ending just past `last` for the rightmost needle.
+-        let mut last: isize = bound.unwrap_or(n as isize - 1);
+-        if last >= n as isize {
+-            last = n as isize - 1;
+-        }
+-        if last + 1 < nlen as isize {
+-            None
+-        } else {
+-            let slice_end = char_to_byte(&hay, (last + 1) as usize);
+-            rfind_sub(&hay[..slice_end], &needle)
+-        }
+-    };
+-    let result = byte_pos.map_or(-1, |bp| char_count(&hay[..bp]) as i64);
+-    interp.set_result(obj::new_wide_int_obj(result));
+-    Code::Ok
+-}
+-
+ /// `string match ?-nocase? pattern string` — glob match (the shared
+ /// `tcl_syntax::glob` engine, so the dialect never drifts from the compiler /
+ /// `switch -glob` / `lsearch -glob`).
+@@ -1218,25 +1159,6 @@ fn char_to_byte(s: &[u8], ci: usize) -> usize {
+     i
+ }
+ 
+-fn find_sub(hay: &[u8], needle: &[u8]) -> Option<usize> {
+-    if needle.is_empty() {
+-        return Some(0);
+-    }
+-    hay.windows(needle.len()).position(|w| w == needle)
+-}
+-
+-fn rfind_sub(hay: &[u8], needle: &[u8]) -> Option<usize> {
+-    if needle.is_empty() {
+-        return Some(hay.len());
+-    }
+-    if needle.len() > hay.len() {
+-        return None;
+-    }
+-    (0..=hay.len() - needle.len())
+-        .rev()
+-        .find(|&i| &hay[i..i + needle.len()] == needle)
+-}
+-
+ /// `int` / `end` / `end-N` / `end+N` index spec against `len` chars.
+ // Index specs (`end`, `int±int`, `end±int`, …) share the full
+ // `TclGetIntForIndex` grammar with the list commands — reuse one parser.
+diff --git a/rust/tcl-cmd-core/src/string.rs b/rust/tcl-cmd-core/src/string.rs
+index aa0f66743..4ce500802 100644
+--- a/rust/tcl-cmd-core/src/string.rs
++++ b/rust/tcl-cmd-core/src/string.rs
+@@ -719,8 +719,7 @@ pub fn trim<O: ValueOps>(
+     ops.new_string(trimmed.to_string())
+ }
+ 
+-/// `string first needleString haystackString ?startIndex?` — the character index
+-/// of the first occurrence of `needle` at or after `start` (default 0), or -1.
++/// `string first needleString haystackString ?startIndex?`.
+ pub fn first<O: ValueOps>(
+     ops: &mut O,
+     needle: &O::Value,
+@@ -728,68 +727,148 @@ pub fn first<O: ValueOps>(
+     start: Option<&O::Value>,
+     numbers: NumberSyntax,
+ ) -> Result<O::Value, CmdError> {
+-    let hay: Vec<char> = ops.as_chars(haystack).chars().collect();
+-    let needle: Vec<char> = ops.as_chars(needle).chars().collect();
+-    let start = match start {
+-        None => 0,
+-        Some(s) => usize::try_from(index::resolve_with(&ops.as_str(s), hay.len(), numbers)?.max(0))
+-            .unwrap_or(0),
+-    };
+-    if needle.is_empty() {
+-        return Ok(ops.new_int(-1));
+-    }
+-    let mut idx: i64 = -1;
+-    if needle.len() <= hay.len() {
+-        for i in start..=hay.len() - needle.len() {
+-            if hay[i..i + needle.len()] == needle[..] {
+-                idx = i64::try_from(i).unwrap_or(i64::MAX);
+-                break;
+-            }
+-        }
+-    }
+-    Ok(ops.new_int(idx))
++    search_value(ops, needle, haystack, start, false, |spec, len| {
++        index::resolve_with(spec, len, numbers)
++    })
+ }
+ 
+-/// `string last needleString haystackString ?lastIndex?` — the character index of
+-/// the last occurrence ending at or before `lastIndex` (default end), or -1.
++/// `string last needleString haystackString ?lastIndex?`.
+ pub fn last<O: ValueOps>(
+     ops: &mut O,
+     needle: &O::Value,
+     haystack: &O::Value,
+-    last_index: Option<&O::Value>,
++    last: Option<&O::Value>,
+     numbers: NumberSyntax,
+ ) -> Result<O::Value, CmdError> {
+-    let hay: Vec<char> = ops.as_chars(haystack).chars().collect();
+-    let needle: Vec<char> = ops.as_chars(needle).chars().collect();
+-    let last: i64 = match last_index {
+-        None => i64::try_from(hay.len()).unwrap_or(i64::MAX) - 1,
+-        Some(s) => index::resolve_with(&ops.as_str(s), hay.len(), numbers)?,
++    search_value(ops, needle, haystack, last, true, |spec, len| {
++        index::resolve_with(spec, len, numbers)
++    })
++}
++
++fn search_value<O: ValueOps>(
++    ops: &mut O,
++    needle: &O::Value,
++    hay: &O::Value,
++    bound: Option<&O::Value>,
++    last: bool,
++    resolve: impl FnOnce(&str, usize) -> Result<i64, CmdError>,
++) -> Result<O::Value, CmdError> {
++    let model = ops.string_character_model();
++    let needle = ops.as_character_text(needle);
++    let hay = ops.as_character_text(hay);
++    let bound = bound
++        .map(|value| resolve(&ops.as_str(value), hay.char_len(model)))
++        .transpose()?;
++    Ok(ops.new_int(search_text(&hay, &needle, bound, model, last)))
++}
++
++/// Search in the indexed units of the release. A last-index bound is an
++/// inclusive limit on the end of the match. Empty needles never match.
++#[must_use]
++pub fn search_text(
++    hay: &TclText,
++    needle: &TclText,
++    bound: Option<i64>,
++    model: StringCharacterModel,
++    last: bool,
++) -> i64 {
++    if needle.as_bytes().is_empty() || hay.as_bytes().is_empty() {
++        return -1;
++    }
++    if let (Some(hay), Some(needle)) = (hay.as_utf8(), needle.as_utf8()) {
++        // An ASCII needle cannot match part of a supplementary character.
++        // With no bound, only the prefix up to the match needs counting.
++        let compatible = model == StringCharacterModel::UnicodeScalars
++            || (bound.is_none()
++                && (model == StringCharacterModel::Utf16CodeUnits || needle.is_ascii()))
++            || (needle.is_ascii() && hay.is_ascii());
++        if compatible {
++            return search_utf8(hay, needle, bound, model, last);
++        }
++    }
++    let mut needle = needle.index_units(model);
++    let result = if last {
++        let limit = search_limit(bound.unwrap_or(i64::MAX).saturating_add(1));
++        let window: Vec<_> = hay.indexed_units(model).take(limit).collect();
++        if needle.len() > window.len() {
++            return -1;
++        }
++        needle.reverse();
++        linear_search(window.iter().rev().copied(), &needle)
++            .map(|reversed| window.len() - reversed - needle.len())
++    } else {
++        let start = search_limit(bound.unwrap_or(0));
++        linear_search(hay.indexed_units(model).skip(start), &needle).map(|index| start + index)
++    };
++    result.map_or(-1, |index| i64::try_from(index).unwrap_or(i64::MAX))
++}
++
++fn search_limit(index: i64) -> usize {
++    usize::try_from(index.max(0)).unwrap_or(usize::MAX)
++}
++
++fn search_utf8(
++    hay: &str,
++    needle: &str,
++    bound: Option<i64>,
++    model: StringCharacterModel,
++    last: bool,
++) -> i64 {
++    let range = bound.map_or(0..hay.len(), |bound| {
++        let at = search_limit(if last { bound.saturating_add(1) } else { bound });
++        let byte_limit = at.min(hay.len());
++        let byte = if hay.as_bytes()[..byte_limit].is_ascii() {
++            byte_limit
++        } else {
++            hay.char_indices()
++                .nth(at)
++                .map_or(hay.len(), |(byte, _)| byte)
++        };
++        if last { 0..byte } else { byte..hay.len() }
++    });
++    let offset = range.start;
++    let window = &hay[range];
++    let result = if last {
++        window.rfind(needle)
++    } else {
++        window.find(needle)
+     };
+-    // An empty haystack can hold no non-empty needle — return -1 before the
+-    // clamp below, whose `saturating_sub(1)` would otherwise yield index 0 and
+-    // panic when the search slices `hay[0..needle.len()]` (e.g.
+-    // `string last a {} 0`).
+-    if needle.is_empty() || last < 0 || hay.is_empty() {
+-        return Ok(ops.new_int(-1));
++    result.map_or(-1, |index| {
++        let prefix = &hay[..offset + index];
++        let units = if prefix.is_ascii() {
++            prefix.len()
++        } else {
++            model.count(prefix)
++        };
++        i64::try_from(units).unwrap_or(i64::MAX)
++    })
++}
++
++/// Knuth–Morris–Pratt over addressable units. Reversed iteration makes the
++/// same routine stop at the rightmost match for `string last`.
++fn linear_search(mut hay: impl Iterator<Item = u32>, pattern: &[u32]) -> Option<usize> {
++    if let [unit] = pattern {
++        return hay.position(|candidate| candidate == *unit);
+     }
+-    let last = usize::try_from(last)
+-        .unwrap_or(0)
+-        .min(hay.len().saturating_sub(1));
+-    let mut idx: i64 = -1;
+-    // `needle.len() <= hay.len()` guards the `hay[i..i + needle.len()]` slice:
+-    // without it, an empty (or too-short) haystack with an explicit index
+-    // (`string last a "" 0`) drives `last` to 0, passes `last + 1 >= needle`,
+-    // and slices past the end. `string first` has the same guard.
+-    if needle.len() <= hay.len() && last + 1 >= needle.len() {
+-        let hi = last + 1 - needle.len();
+-        for i in (0..=hi).rev() {
+-            if hay[i..i + needle.len()] == needle[..] {
+-                idx = i64::try_from(i).unwrap_or(i64::MAX);
+-                break;
+-            }
++    let mut prefixes = vec![0; pattern.len()];
++    for i in 1..pattern.len() {
++        prefixes[i] = step_prefix(pattern, &prefixes, prefixes[i - 1], pattern[i]);
++    }
++    let mut matched = 0;
++    for (index, unit) in hay.enumerate() {
++        matched = step_prefix(pattern, &prefixes, matched, unit);
++        if matched == pattern.len() {
++            return Some(index + 1 - matched);
+         }
+     }
+-    Ok(ops.new_int(idx))
++    None
++}
++
++fn step_prefix(pattern: &[u32], prefixes: &[usize], mut matched: usize, unit: u32) -> usize {
++    while matched > 0 && pattern[matched] != unit {
++        matched = prefixes[matched - 1];
++    }
++    matched + usize::from(pattern[matched] == unit)
+ }
+ 
+ /// `string match ?-nocase? pattern string` — glob match, returning a boolean.
+@@ -1162,19 +1241,40 @@ pub fn dispatch_canon_in<O: ValueOps>(
+             release.string_character_model(),
+         ));
+     }
+-    if matches!(sub, "first" | "last") && !matches!(rest.len(), 2 | 3) {
+-        let usage = match release {
+-            TclVersion::V8_4 => format!("string {sub} subString string ?startIndex?"),
+-            TclVersion::V9_0 | TclVersion::V9_1 if sub == "last" => {
+-                "string last needleString haystackString ?lastIndex?".to_owned()
+-            }
+-            _ => format!("string {sub} needleString haystackString ?startIndex?"),
++    if matches!(sub, "first" | "last") {
++        let [needle, hay, ..] = rest else {
++            return Some(Err(search_usage(sub, release)));
+         };
+-        return Some(Err(CmdError::wrong_args(&usage)));
++        if rest.len() > 3 {
++            return Some(Err(search_usage(sub, release)));
++        }
++        return Some(search_value(
++            ops,
++            needle,
++            hay,
++            rest.get(2),
++            sub == "last",
++            |spec, len| {
++                index::read_under(spec, len, release)
++                    .on_this_host()
++                    .ok_or_else(|| index::bad_index_under(spec, release))
++            },
++        ));
+     }
+     dispatch_canon(ops, sub, rest, release.number_syntax())
+ }
+ 
++fn search_usage(sub: &str, release: TclVersion) -> CmdError {
++    let usage = match release {
++        TclVersion::V8_4 => format!("string {sub} subString string ?startIndex?"),
++        TclVersion::V9_0 | TclVersion::V9_1 if sub == "last" => {
++            "string last needleString haystackString ?lastIndex?".to_owned()
++        }
++        _ => format!("string {sub} needleString haystackString ?startIndex?"),
++    };
++    CmdError::wrong_args(&usage)
++}
++
+ /// Dispatch a `string` subcommand from the raw argument vector (`args[0]` is the
+ /// subcommand). Convenience over [`dispatch_canon`] for a runtime that does not
+ /// pre-resolve abbreviations; exact subcommand names only.
+diff --git a/rust/tcl-registry/src/value_transfer/builtins.rs b/rust/tcl-registry/src/value_transfer/builtins.rs
+index 97cf07bfd..6bde20dfe 100644
+--- a/rust/tcl-registry/src/value_transfer/builtins.rs
++++ b/rust/tcl-registry/src/value_transfer/builtins.rs
+@@ -147,9 +147,10 @@ impl CommandSemantics for StringIsSemantics {
+ /// shared cores over `ConstOps`.
+ const LIST_AND_LENGTH_REVISION: u64 = 1;
+ 
+-/// The revision of the registry-owned `split`, `string first` and `string
+-/// match` evaluators.
++/// The revision of the registry-owned `split` and `string match` evaluators.
+ const SEARCH_REVISION: u64 = 1;
++/// The revision of the registry-owned `string first` evaluator.
++const STRING_FIRST_REVISION: u64 = 2;
+ 
+ /// Operand `index`'s exact value, or the answer that stands in for one that
+ /// is not ([`super::inputs::FactView::exact`]).
+@@ -688,32 +689,59 @@ impl CommandSemantics for StringFirstSemantics {
+         match run_core(
+             input,
+             budget,
+-            (NativeEvalId::StringFirst, SEARCH_REVISION),
++            (NativeEvalId::StringFirst, STRING_FIRST_REVISION),
+             Self::NEEDS,
+             |ops| {
+                 let needle_text = ops.admissible_text(needle)?;
+                 let text = ops.admissible_text(haystack)?;
+-                let len = text.chars().count();
+-                // The naive search's comparisons, at worst.
+-                let work = needle_text.chars().count().saturating_mul(len);
++                let model = match ops.target().character_model {
++                    Some(model) => model,
++                    None if needle_text.is_ascii() && text.is_ascii() => {
++                        tcl_dialect::StringCharacterModel::UnicodeScalars
++                    }
++                    None => return Err(DeclineReason::ReleaseAmbiguous(Axis::CharIndexing)),
++                };
++                let work = needle_text
++                    .len()
++                    .saturating_add(text.len())
++                    .saturating_mul(4);
+                 ops.charge(u64::try_from(work).unwrap_or(u64::MAX))?;
+-                let start = match start {
+-                    Some(start) => Some(ops.index(start, len)?),
++                let bound = match start {
++                    Some(start) => {
++                        let len = if text.is_ascii() {
++                            text.len()
++                        } else {
++                            model.count(&text)
++                        };
++                        let bound = ops.index(start, len)?;
++                        Some(
++                            bound
++                                .as_utf8()
++                                .and_then(|value| value.parse::<i64>().ok())
++                                .ok_or(DeclineReason::MalformedAnswer)?,
++                        )
++                    }
+                     None => None,
+                 };
+-                let numbers = ops.index_numbers();
+-                tcl_cmd_core::string::first(ops, needle, haystack, start.as_ref(), numbers)
+-                    .map_err(|error| ops.decline(&error))
++                let index = tcl_cmd_core::string::search_text(
++                    &tcl_syntax::text::TclText::utf8(text),
++                    &tcl_syntax::text::TclText::utf8(needle_text),
++                    bound,
++                    model,
++                    false,
++                );
++                Ok(ConstValue::int(index))
+             },
+         ) {
+             Ok((value, target)) => pure_outcome(
+                 NativeEvalId::StringFirst,
+-                SEARCH_REVISION,
++                STRING_FIRST_REVISION,
+                 value,
+                 TclType::Int,
+                 DependencyEvidence {
+                     numerals: target.numerals,
+                     release: target.release,
++                    characters: target.character_model,
+                     ..DependencyEvidence::default()
+                 },
+             ),
+diff --git a/rust/tcl-syntax/src/text.rs b/rust/tcl-syntax/src/text.rs
+index 865423d91..3792fe96b 100644
+--- a/rust/tcl-syntax/src/text.rs
++++ b/rust/tcl-syntax/src/text.rs
+@@ -121,13 +121,22 @@ impl TclText {
+ 
+     /// Indexable units. Tcl 8.6 indexes the two halves of a supplementary
+     /// character separately. Operations such as split use code points instead.
++    pub fn indexed_units(&self, model: StringCharacterModel) -> impl Iterator<Item = u32> + '_ {
++        self.codepoints().flat_map(move |point| {
++            let mut buffer = [0; 4];
++            let count = model.address_codepoint(point, &mut buffer);
++            buffer.into_iter().take(count)
++        })
++    }
++
++    /// Collect the indexable units for a caller that needs random access.
+     #[must_use]
+     pub fn index_units(&self, model: StringCharacterModel) -> Vec<u32> {
+         let mut units = Vec::new();
+         for point in self.codepoints() {
+             let mut buffer = [0; 4];
+-            let addressed = model.address_codepoint(point, &mut buffer);
+-            units.extend_from_slice(&buffer[..addressed]);
++            let count = model.address_codepoint(point, &mut buffer);
++            units.extend_from_slice(&buffer[..count]);
+         }
+         units
+     }
+@@ -148,8 +157,16 @@ impl TclText {
+ 
+     #[must_use]
+     pub fn char_len(&self, model: StringCharacterModel) -> usize {
+-        self.as_utf8()
+-            .map_or_else(|| self.index_units(model).len(), |text| model.count(text))
++        self.as_utf8().map_or_else(
++            || self.indexed_units(model).count(),
++            |text| {
++                if text.is_ascii() {
++                    text.len()
++                } else {
++                    model.count(text)
++                }
++            },
++        )
+     }
+ }
+ 
+diff --git a/rust/tcl-vm/src/cmd_string.rs b/rust/tcl-vm/src/cmd_string.rs
+index 33e18db4e..62fcc65d6 100644
+--- a/rust/tcl-vm/src/cmd_string.rs
++++ b/rust/tcl-vm/src/cmd_string.rs
+@@ -80,10 +80,6 @@ fn string_op(vm: &mut Vm, sub: &str, args: &[Value]) -> Completion<Value> {
+     cmd_string(vm, &full)
+ }
+ 
+-fn ilen(n: usize) -> i64 {
+-    i64::try_from(n).unwrap_or(i64::MAX)
+-}
+-
+ /// Resolve a (possibly abbreviated) `string` subcommand among `subs`, the
+ /// release's, as `release`'s `string` does
+ /// ([`tcl_cmd_core::string::select_subcommand`]).
+@@ -139,8 +135,6 @@ fn cmd_string(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+     }
+     match canon {
+         "match" => string_match(rest),
+-        "first" => string_first(rest),
+-        "last" => string_last(rest),
+         "tolower" => case_convert(rest, "tolower"),
+         "toupper" => case_convert(rest, "toupper"),
+         "totitle" => case_convert(rest, "totitle"),
+@@ -301,80 +295,6 @@ fn bad_index(spec: &str) -> Completion<Value> {
+     ))
+ }
+ 
+-/// `string first needle haystack ?startIndex?` — first occurrence at or after
+-/// `startIndex` (character index, or -1).
+-fn string_first(rest: &[Value]) -> Completion<Value> {
+-    let (needle, hay, start_spec) = match rest {
+-        [n, h] => (n, h, None),
+-        [n, h, s] => (n, h, Some(s)),
+-        _ => {
+-            return err_wrong_args("string first needleString haystackString ?startIndex?");
+-        }
+-    };
+-    let hay: Vec<char> = hay.to_str().chars().collect();
+-    let needle: Vec<char> = needle.to_str().chars().collect();
+-    let start = match start_spec {
+-        None => 0,
+-        Some(s) => match resolve_index(&s.to_str(), hay.len()) {
+-            Some(i) => usize::try_from(i).unwrap_or(0),
+-            None => return bad_index(&s.to_str()),
+-        },
+-    };
+-    if needle.is_empty() {
+-        return ok(Value::int(-1));
+-    }
+-    let mut idx = -1;
+-    if needle.len() <= hay.len() {
+-        for i in start..=hay.len() - needle.len() {
+-            if hay[i..i + needle.len()] == needle[..] {
+-                idx = ilen(i);
+-                break;
+-            }
+-        }
+-    }
+-    ok(Value::int(idx))
+-}
+-
+-/// `string last needle haystack ?lastIndex?` — last occurrence starting at or
+-/// before `lastIndex` (character index, or -1).
+-fn string_last(rest: &[Value]) -> Completion<Value> {
+-    let (needle, hay, last_spec) = match rest {
+-        [n, h] => (n, h, None),
+-        [n, h, s] => (n, h, Some(s)),
+-        _ => {
+-            return err_wrong_args("string last needleString haystackString ?lastIndex?");
+-        }
+-    };
+-    let hay: Vec<char> = hay.to_str().chars().collect();
+-    let needle: Vec<char> = needle.to_str().chars().collect();
+-    // `lastIndex` is the index of the last character considered; the match must
+-    // end at or before it.
+-    let last: isize = match last_spec {
+-        None => isize::try_from(hay.len()).unwrap_or(isize::MAX) - 1,
+-        Some(s) => match resolve_index(&s.to_str(), hay.len()) {
+-            Some(i) => i,
+-            None => return bad_index(&s.to_str()),
+-        },
+-    };
+-    if needle.is_empty() || last < 0 {
+-        return ok(Value::int(-1));
+-    }
+-    let last = usize::try_from(last)
+-        .unwrap_or(0)
+-        .min(hay.len().saturating_sub(1));
+-    let mut idx = -1;
+-    if !needle.is_empty() && last + 1 >= needle.len() {
+-        let hi = last + 1 - needle.len();
+-        for i in (0..=hi).rev() {
+-            if hay[i..i + needle.len()] == needle[..] {
+-                idx = ilen(i);
+-                break;
+-            }
+-        }
+-    }
+-    ok(Value::int(idx))
+-}
+-
+ /// The default `string trim` set — every Unicode space character plus NUL
+ /// (`tclDefaultTrimSet`, TIP #413).
+ const DEFAULT_TRIM_SET: &[char] = &[
+diff --git a/rust/tcl-vm/src/exec.rs b/rust/tcl-vm/src/exec.rs
+index 80ea77a7b..97a4dd8d5 100644
+--- a/rust/tcl-vm/src/exec.rs
++++ b/rust/tcl-vm/src/exec.rs
+@@ -1122,27 +1122,15 @@ fn slice(items: &[Value], lo: isize, hi: isize) -> Value {
+     Value::list(items[lo..=hi].to_vec())
+ }
+ 
+-/// Character index of `needle` in `hay` (`string first`/`last`), or -1.
+-///
+-/// An **empty needle is a miss**: both C helpers open with an explicit
+-/// `if (ln == 0) { /* We don't find empty substrings.  Bizarre! */ goto …End; }`
+-/// that leaves the result at `-1` (`tclStringObj.c:3853-3858` `TclStringFirst`,
+-/// `:3948-3956` `TclStringLast`). Rust's `str::find`/`rfind` instead *do* match
+-/// the empty needle, at 0 and at the haystack length respectively, so
+-/// `INST_STR_FIND`/`INST_STR_FIND_LAST` returned `0`/`len` where C returns `-1`
+-/// (and where our own `string first`/`last` builtins already returned `-1`).
++#[cfg(test)]
+ fn char_find(hay: &str, needle: &str, last: bool) -> i64 {
+-    if needle.is_empty() {
+-        return -1;
+-    }
+-    let byte = if last {
+-        hay.rfind(needle)
+-    } else {
+-        hay.find(needle)
+-    };
+-    byte.map_or(-1, |b| {
+-        i64::try_from(hay[..b].chars().count()).unwrap_or(-1)
+-    })
++    tcl_cmd_core::string::search_text(
++        &tcl_syntax::text::TclText::from(hay),
++        &tcl_syntax::text::TclText::from(needle),
++        None,
++        tcl_dialect::StringCharacterModel::UnicodeScalars,
++        last,
++    )
+ }
+ 
+ fn label_to_idx(asm: &FunctionAsm, off2idx: &HashMap<i32, usize>, label: &str) -> Option<usize> {
+@@ -4670,15 +4658,17 @@ impl Vm {
+                     &chars, lo as i64, hi as i64,
+                 )));
+             }
+-            Op::STR_FIND => {
+-                let s = pop(f).to_char_str();
+-                let needle = pop(f).to_char_str();
+-                f.stack.push(Value::int(char_find(&s, &needle, false)));
+-            }
+-            Op::STR_RFIND => {
+-                let s = pop(f).to_char_str();
+-                let needle = pop(f).to_char_str();
+-                f.stack.push(Value::int(char_find(&s, &needle, true)));
++            Op::STR_FIND | Op::STR_RFIND => {
++                let hay = pop(f).to_char_text();
++                let needle = pop(f).to_char_text();
++                let index = tcl_cmd_core::string::search_text(
++                    &hay,
++                    &needle,
++                    None,
++                    self.runtime_version().string_character_model(),
++                    instr.op == Op::STR_RFIND,
++                );
++                f.stack.push(Value::int(index));
+             }
+             // `INST_STR_MATCH` reads both by character only where either is
+             // already a string, converting the other.
+diff --git a/rust/tcl-vm/tests/cross_version_vars_e2e.rs b/rust/tcl-vm/tests/cross_version_vars_e2e.rs
+index ef37a3fd4..16c2e4e1d 100644
+--- a/rust/tcl-vm/tests/cross_version_vars_e2e.rs
++++ b/rust/tcl-vm/tests/cross_version_vars_e2e.rs
+@@ -1261,6 +1261,75 @@ fn index_and_split_use_the_legacy_supplementary_byte_units() {
+     }
+ }
+ 
++/// The Tcl 8.4 and 8.5 results count the supplementary byte units, Tcl 8.6
++/// counts surrogate halves, and Tcl 9 counts the scalar (#2177).
++#[test]
++fn string_search_addresses_the_runtime_units() {
++    let source = r#"
++        set s {a𝄞ba𝄞b}
++        set first first
++        set last last
++        puts [list [string first b $s] [string $first b $s] [string last b $s] [string $last b $s]]
++        puts [list [string $first b $s end] [string $last b $s end-1] \
++                   [string $first {} $s] [string $last x {} 0]]
++        set half [string index $s 1]
++        puts [list [scan $half %c] [string $first $half $s] [string $last $half $s]]
++    "#;
++    for (release, expected) in [
++        (TclVersion::V8_4, "5 5 11 11\n11 5 -1 -1\n240 1 7"),
++        (TclVersion::V8_5, "5 5 11 11\n11 5 -1 -1\n240 1 7"),
++        (TclVersion::V8_6, "3 3 7 7\n7 3 -1 -1\n55348 1 5"),
++        (TclVersion::V9_0, "2 2 5 5\n5 2 -1 -1\n119070 1 4"),
++        (TclVersion::V9_1, "2 2 5 5\n5 2 -1 -1\n119070 1 4"),
++    ] {
++        assert_vm_and_tclsh(source, release, expected);
++    }
++}
++
++#[test]
++fn string_search_resolves_bounds_under_the_runtime_release() {
++    let source = r#"
++        set op first
++        catch {string $op b abc 0xffffffffffffffff+1} result
++        puts $result
++        catch {string $op {} {} {  nope  }} result
++        puts $result
++    "#;
++    for (release, result, grammar) in [
++        (
++            TclVersion::V8_4,
++            "bad index \"0xffffffffffffffff+1\": must be integer or end?-integer?",
++            "integer or end?-integer?",
++        ),
++        (
++            TclVersion::V8_5,
++            "1",
++            "integer?[+-]integer? or end?[+-]integer?",
++        ),
++        (
++            TclVersion::V8_6,
++            "bad index \"0xffffffffffffffff+1\": must be integer?[+-]integer? or end?[+-]integer?",
++            "integer?[+-]integer? or end?[+-]integer?",
++        ),
++        (
++            TclVersion::V9_0,
++            "-1",
++            "integer?[+-]integer? or end?[+-]integer?",
++        ),
++        (
++            TclVersion::V9_1,
++            "-1",
++            "integer?[+-]integer? or end?[+-]integer?",
++        ),
++    ] {
++        assert_vm_and_tclsh(
++            source,
++            release,
++            &format!("{result}\nbad index \"  nope  \": must be {grammar}"),
++        );
++    }
++}
++
+ #[test]
+ fn tcl86_indexed_surrogates_survive_string_and_list_round_trips() {
+     let script = r#"
+diff --git a/rust/tcl-vm/tests/opcode_c_parity.rs b/rust/tcl-vm/tests/opcode_c_parity.rs
+index efeeb7748..a35edc1e2 100644
+--- a/rust/tcl-vm/tests/opcode_c_parity.rs
++++ b/rust/tcl-vm/tests/opcode_c_parity.rs
+@@ -1577,6 +1577,38 @@ fn str_find_matches_string_first_last_commands() {
+     }
+ }
+ 
++#[test]
++fn str_find_opcodes_report_release_units() {
++    for (release, first, last) in [
++        (tcl_dialect::TclVersion::V8_4, "5", "11"),
++        (tcl_dialect::TclVersion::V8_5, "5", "11"),
++        (tcl_dialect::TclVersion::V8_6, "3", "7"),
++        (tcl_dialect::TclVersion::V9_0, "2", "5"),
++        (tcl_dialect::TclVersion::V9_1, "2", "5"),
++    ] {
++        let mut vm = Vm::new();
++        vm.set_runtime_version(release);
++        for (opcode, expected) in [(Op::STR_FIND, first), (Op::STR_RFIND, last)] {
++            let mut a = Asm::new();
++            a.push("b").push("a𝄞ba𝄞b").op(opcode, &[]);
++            let top_level = a.build();
++            let module = tcl_bytecode::ModuleAsm {
++                profile: vm.dialect_profile(),
++                source: String::new(),
++                source_namespace: String::new(),
++                plain_command_dispatch: false,
++                top_level_body: top_level.clone(),
++                top_level,
++                procedures: HashMap::new(),
++                procedure_provenance: HashMap::new(),
++                manifest: None,
++            };
++            let result = vm.run_module(&module);
++            assert_eq!(ok_str(&result), expected, "{release:?} {opcode:?}");
++        }
++    }
++}
++
+ // `strupper` / `strlower` / `strtitle`.
+ 
+ /// C `INST_STR_UPPER`/`LOWER`/`TITLE` (`tclExecute.c:5284-5334`) call

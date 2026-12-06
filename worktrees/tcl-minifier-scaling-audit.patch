@@ -1,0 +1,168 @@
+diff --git a/rust/tcl-lsp-core/src/minify.rs b/rust/tcl-lsp-core/src/minify.rs
+index 013d7bec2..db612af57 100644
+--- a/rust/tcl-lsp-core/src/minify.rs
++++ b/rust/tcl-lsp-core/src/minify.rs
+@@ -1067,15 +1067,11 @@ fn find_rename_barriers(
+     out
+ }
+ 
+-/// Next short name avoiding existing and claimed names.
+-fn next_unused_name(
+-    r#gen: &mut NameGenerator,
+-    existing: &FxHashSet<String>,
+-    claimed: &FxHashSet<String>,
+-) -> Option<String> {
++/// Next short name avoiding names already present in this scope.
++fn next_unused_name(r#gen: &mut NameGenerator, existing: &FxHashSet<String>) -> Option<String> {
+     for _ in 0..1000 {
+         let short = r#gen.next_name();
+-        if !existing.contains(&short) && !claimed.contains(&short) {
++        if !existing.contains(&short) {
+             return Some(short);
+         }
+     }
+@@ -1227,26 +1223,53 @@ fn slice(source: &str, span: Span) -> &str {
+     }
+ }
+ 
+-/// Call sites of the proc `name` / `qualified_name`.
+-fn find_proc_call_sites(name: &str, qualified_name: &str, analysis: &AnalysisResult) -> Vec<Span> {
+-    let qn_no_prefix = qualified_name.strip_prefix("::").unwrap_or(qualified_name);
+-    let mut out = Vec::new();
+-    let mut seen: FxHashSet<(u32, u32)> = FxHashSet::default();
+-    for inv in &analysis.command_invocations {
+-        // An indirect site (a constant `$cmd` head) carries no written name
+-        // at its span — the minifier must not rewrite it.
+-        if inv.indirect {
+-            continue;
+-        }
+-        let matches = match &inv.resolved_qualified_name {
+-            Some(resolved) => resolved == qualified_name,
+-            None => inv.name == name || inv.name == qualified_name || inv.name == qn_no_prefix,
+-        };
+-        if matches && seen.insert((inv.range.start(), inv.range.end())) {
+-            out.push(inv.range);
++/// Mutable source invocations, indexed once by resolved identity and by
++/// literal spelling when resolution was unavailable.
++#[derive(Default)]
++struct CompactProcCalls<'a> {
++    resolved: FxHashMap<&'a str, Vec<Span>>,
++    unresolved: FxHashMap<&'a str, Vec<Span>>,
++}
++
++impl<'a> CompactProcCalls<'a> {
++    fn new(analysis: &'a AnalysisResult) -> Self {
++        let mut calls = Self::default();
++        for inv in &analysis.command_invocations {
++            if inv.indirect {
++                continue;
++            }
++            let sites = match inv.resolved_qualified_name.as_deref() {
++                Some(name) => calls.resolved.entry(name).or_default(),
++                None => calls.unresolved.entry(&inv.name).or_default(),
++            };
++            sites.push(inv.range);
+         }
++        calls
++    }
++
++    fn sites(&self, name: &str, qualified: &str) -> impl Iterator<Item = Span> + '_ {
++        let relative = qualified.strip_prefix("::").unwrap_or(qualified);
++        let unresolved = [name, qualified, relative];
++        self.resolved
++            .get(qualified)
++            .into_iter()
++            .flatten()
++            .chain(
++                unresolved
++                    .into_iter()
++                    .enumerate()
++                    .flat_map(move |(i, spelling)| {
++                        if unresolved[..i].contains(&spelling) {
++                            None
++                        } else {
++                            self.unresolved.get(spelling)
++                        }
++                        .into_iter()
++                        .flatten()
++                    }),
++            )
++            .copied()
+     }
+-    out
+ }
+ 
+ /// Compact proc-local (and, when `isolated`, global) variable and
+@@ -1271,9 +1294,15 @@ fn compact_names(
+     let rmw_targets = rmw_target_var_names(source, dialect, registry);
+     let builtin_names: FxHashSet<&str> = registry.command_names().collect();
+ 
++    let mut procs_by_body = FxHashMap::default();
++    for procedure in analysis.all_procs.values() {
++        procs_by_body
++            .entry(procedure.body_span)
++            .or_insert(procedure);
++    }
+     let scope_ctx = ScopeCtx {
+         source,
+-        analysis: &analysis,
++        procs_by_body: &procs_by_body,
+         isolated,
+         barriers: &barriers,
+         rmw_targets: &rmw_targets,
+@@ -1300,6 +1329,7 @@ fn compact_names(
+     // asserts a closed world (`isolated`) AND no command-name
+     // reflection or computed command name is present.
+     if isolated && !barriers.procs {
++        let call_sites = CompactProcCalls::new(&analysis);
+         let mut proc_gen = NameGenerator::new();
+         let mut used_proc_names: FxHashSet<String> = analysis
+             .all_procs
+@@ -1336,7 +1366,7 @@ fn compact_names(
+             if actual == *name {
+                 edits.push((r.start() as usize, actual.len(), short.clone()));
+             }
+-            for call in find_proc_call_sites(name, &proc_def.qualified_name, &analysis) {
++            for call in call_sites.sites(name, &proc_def.qualified_name) {
+                 let call_text = slice(source, call);
+                 let tail = tcl_syntax::naming::written_command_tail(call_text.as_bytes());
+                 let tail_start = call.start() as usize + call_text.len() - tail.len();
+@@ -1359,7 +1389,7 @@ fn compact_names(
+ #[derive(Clone, Copy)]
+ struct ScopeCtx<'a> {
+     source: &'a str,
+-    analysis: &'a AnalysisResult,
++    procs_by_body: &'a FxHashMap<Span, &'a ProcDef>,
+     isolated: bool,
+     barriers: &'a RenameBarriers,
+     rmw_targets: &'a FxHashSet<String>,
+@@ -1393,7 +1423,7 @@ fn scope_has_substituted_array_index(source: &str, scope: &Scope) -> bool {
+ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut ScopeOut<'_>) {
+     let ScopeCtx {
+         source,
+-        analysis,
++        procs_by_body,
+         isolated,
+         barriers,
+         rmw_targets,
+@@ -1417,7 +1447,7 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut
+         let proc_def = if scope.kind == ScopeKind::Proc {
+             scope
+                 .body_span
+-                .and_then(|bs| analysis.all_procs.values().find(|pd| pd.body_span == bs))
++                .and_then(|body| procs_by_body.get(&body).copied())
+         } else {
+             None
+         };
+@@ -1473,8 +1503,9 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut
+             if rmw_targets.contains(var_name.as_str()) {
+                 continue;
+             }
+-            let claimed: FxHashSet<String> = var_map.values().cloned().collect();
+-            let Some(short) = next_unused_name(&mut var_gen, &existing, &claimed) else {
++            // The generator advances on every candidate and only visits each
++            // name once, so prior assignments cannot collide with this one.
++            let Some(short) = next_unused_name(&mut var_gen, &existing) else {
+                 continue;
+             };
+             if short.len() >= var_name.len() {

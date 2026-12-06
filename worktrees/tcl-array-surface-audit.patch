@@ -1,0 +1,97 @@
+diff --git a/rust/tcl-compiler/src/codegen/emitter/bytecoded.rs b/rust/tcl-compiler/src/codegen/emitter/bytecoded.rs
+index 8147d26e8..a304e9e2a 100644
+--- a/rust/tcl-compiler/src/codegen/emitter/bytecoded.rs
++++ b/rust/tcl-compiler/src/codegen/emitter/bytecoded.rs
+@@ -111,9 +111,13 @@ fn registry_codegen_hook(
+     // profile-built registry suppresses the specialised emission of a
+     // command its release does not have, keeping it on the generic invoke
+     // where the runtime's availability gate can reject it.
+-    let resolved = ctx
+-        .registry
+-        .resolve_call(cmd, &arg_refs, ctx.registry.own_surface_query())?;
++    let surface_query = ctx.registry.own_surface_query();
++    let resolved = ctx.registry.resolve_call(cmd, &arg_refs, surface_query)?;
++    if let Some(surface) = resolved.sub.and_then(|sub| sub.surface)
++        && !tcl_dialect::model::surface_admits(surface, surface_query.as_ref())
++    {
++        return None;
++    }
+     let hook = resolved.codegen_hook?;
+     // The builtin a pack command is, when the hook is that builtin's own
+     // (`alias_of`, the one admissible source): the VM's alias hop resolves
+@@ -1141,6 +1145,22 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn array_for_rewrite_requires_the_subcommand_on_the_target() {
++        // Tcl 8.5.19 and 8.6.18 reject `array for`; Tcl 9.0.4 runs it.
++        for (dialect, available) in [("tcl8.5", false), ("tcl8.6", false), ("tcl9.0", true)] {
++            let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
++            let mut ctx = CodegenCtx::new(false, &[], registry);
++            let args = ["for", "k v", "a", "set result $v"].map(str::to_owned);
++            let mut used = false;
++            assert_eq!(
++                try_bytecoded(&mut ctx, "array", &args, &mut used),
++                available,
++                "{dialect}"
++            );
++        }
++    }
++
+     #[test]
+     fn array_in_proc_context_rejects() {
+         let registry = CommandRegistry::build_default();
+diff --git a/rust/tcl-vm/tests/cmd_collections_e2e.rs b/rust/tcl-vm/tests/cmd_collections_e2e.rs
+index 27b79d40e..fb4557c1b 100644
+--- a/rust/tcl-vm/tests/cmd_collections_e2e.rs
++++ b/rust/tcl-vm/tests/cmd_collections_e2e.rs
+@@ -218,6 +218,48 @@ fn array_for_iterates() {
+     );
+ }
+ 
++/// A compiled `array for` must use the same release surface as a runtime
++/// invocation. Tcl 8.5.19 and 8.6.18 reject the subcommand. Tcl 9 runs it.
++#[test]
++fn compiled_array_for_respects_the_runtime_surface() {
++    use tcl_compiler::compile_service::BytecodeCompileService;
++    use tcl_dialect::TclVersion;
++    use tcl_vm::{CompileService as _, Vm};
++
++    let source = "array set a {a 1}; catch {array for {k v} a {set result $v}}";
++    for (release, expected) in [
++        (TclVersion::V8_5, "1"),
++        (TclVersion::V8_6, "1"),
++        (TclVersion::V9_0, "0"),
++    ] {
++        let profile =
++            tcl_registry::model::resolve_environment(release.dialect_name()).unit_profile();
++        let compiler = BytecodeCompileService::for_profile(profile);
++        let module = compiler
++            .compile_for_profile(source, profile)
++            .expect("source compiles");
++        let mut vm = Vm::new();
++        vm.set_runtime_version(release);
++        vm.set_compiler(Box::new(compiler));
++        let result = vm.run_module(&module);
++        assert!(
++            result.code.is_ok(),
++            "{release:?}: {}",
++            result.result.to_str()
++        );
++        assert_eq!(result.result.to_str().as_ref(), expected, "{release:?}");
++        let Some(tclsh) = tcl_test_support::witness_tclsh(release) else {
++            continue;
++        };
++        let observed =
++            tcl_test_support::run_script(&tclsh.path, format!("puts [{source}]\n").as_bytes())
++                .expect("tclsh runs")
++                .strict_text()
++                .expect("tclsh answers");
++        assert_eq!(observed, expected, "{release:?} oracle");
++    }
++}
++
+ /// `array for` honours `break` and `continue` in the body.
+ #[test]
+ fn array_for_break_continue() {

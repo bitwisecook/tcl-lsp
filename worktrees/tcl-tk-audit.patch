@@ -1,0 +1,129 @@
+diff --git a/rust/tcl-compiler/src/analyser/commands.rs b/rust/tcl-compiler/src/analyser/commands.rs
+index 2a5e3851e..03c8bcc94 100644
+--- a/rust/tcl-compiler/src/analyser/commands.rs
++++ b/rust/tcl-compiler/src/analyser/commands.rs
+@@ -2595,7 +2595,7 @@ impl Analyser {
+                     cmd_name,
+                     body_text,
+                     body_tok,
+-                    is_single_token,
++                    (is_single_token, spec_traits),
+                     scope_path,
+                     body_scope,
+                 );
+@@ -2888,6 +2888,7 @@ impl Analyser {
+             &words[0],
+             *first_tok,
+             arg_single.get(first).copied().unwrap_or(false),
++            tcl_registry::Traits::empty(),
+         );
+         let Some((script, span)) = super::utils::concat_script_window(words, tokens, &self.source)
+         else {
+@@ -2926,11 +2927,11 @@ impl Analyser {
+         cmd_name: &str,
+         body_text: &str,
+         body_tok: Token,
+-        is_single_token: bool,
++        (is_single_token, traits): (bool, tcl_registry::Traits),
+         scope_path: &[usize],
+         body_scope: Option<&'static tcl_registry::scoped::ScopedCommandEnv>,
+     ) {
+-        self.emit_w105_unbraced_body(cmd_name, body_text, body_tok, is_single_token);
++        self.emit_w105_unbraced_body(cmd_name, body_text, body_tok, is_single_token, traits);
+         // A bareword body (`if {$cond} mymod::foo`, `uplevel 1
+         // mymod::qux`) is a single, statically-known zero-arg command
+         // call — a legitimate alternative form real Tcl accepts
+diff --git a/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs b/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
+index ea77ee5ed..013390ba6 100644
+--- a/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
++++ b/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
+@@ -240,6 +240,20 @@ bind $frameName <Destroy> +[list [self] destroy]
+     );
+ }
+ 
++#[test]
++fn additive_callback_syntax_does_not_apply_to_eval_2288() {
++    // Tcl 8.6 and 9.0 read the variable when evaluating this generated script.
++    let source = r#"proc build {} { return "puts \$::missing" }
++eval +[build]
++"#;
++    let result = Analyser::new().analyse(source, "tcl8.6");
++    assert!(
++        result.diagnostics.iter().any(|d| d.code == DiagCode::W105),
++        "{:?}",
++        result.diagnostics
++    );
++}
++
+ #[test]
+ fn created_child_interpreter_2289() {
+     assert_absent(
+diff --git a/rust/tcl-compiler/src/analyser/diagnostics/usage.rs b/rust/tcl-compiler/src/analyser/diagnostics/usage.rs
+index ae516cd10..863829fe4 100644
+--- a/rust/tcl-compiler/src/analyser/diagnostics/usage.rs
++++ b/rust/tcl-compiler/src/analyser/diagnostics/usage.rs
+@@ -55,6 +55,7 @@ impl Analyser {
+         body_text: &str,
+         body_tok: tcl_lexer::Token,
+         is_single_token: bool,
++        traits: tcl_registry::Traits,
+     ) {
+         // Already braced — `Str` token kind means the source
+         // started with ``{``.
+@@ -84,7 +85,9 @@ impl Analyser {
+             return;
+         }
+         // An additive callback is built by one substitution, like a whole-word body.
+-        if let Some(script_word) = body_text.strip_prefix('+') {
++        if traits.contains(tcl_registry::Traits::APPENDS_CALLBACK_WITH_PLUS)
++            && let Some(script_word) = body_text.strip_prefix("+[").map(|_| &body_text[1..])
++        {
+             use tcl_lexer::word_parts::{SubstFlags, WordPart, decompose_spanned};
+             let parts = decompose_spanned(
+                 script_word.as_bytes(),
+diff --git a/rust/tcl-registry/src/commands/tk/bind.rs b/rust/tcl-registry/src/commands/tk/bind.rs
+index cd32c8237..920881419 100644
+--- a/rust/tcl-registry/src/commands/tk/bind.rs
++++ b/rust/tcl-registry/src/commands/tk/bind.rs
+@@ -74,14 +74,7 @@ pub fn spec() -> CommandSpec {
+         script_timing_resolver: Some(bind_script_timing),
+         callback_taint_inputs: &[(2, USER_EVENT_INPUTS)],
+         body_kind: BodyKind::Structural,
+-        // `DEFERS_BODY` — the "deferred event-handler body" above, said where
+-        // a consumer asking "can this body stop control reaching my next
+-        // statement?" can read it. Documentary rather
+-        // than oracle-measured: this environment is headless, so `package
+-        // require Tk` is unavailable. Tk's `bind.n` is unambiguous — the
+-        // script is *associated* with the tag and sequence, and "will be
+-        // evaluated whenever the given event sequence occurs".
+-        traits: Traits::DEFERS_BODY,
++        traits: Traits::DEFERS_BODY.union(Traits::APPENDS_CALLBACK_WITH_PLUS),
+         hover: Some(HoverSnippet {
+             summary: "Arrange for X event bindings on windows or tags.",
+             synopsis: &[
+diff --git a/rust/tcl-registry/src/traits.rs b/rust/tcl-registry/src/traits.rs
+index a44540cc7..6726bfe56 100644
+--- a/rust/tcl-registry/src/traits.rs
++++ b/rust/tcl-registry/src/traits.rs
+@@ -1291,6 +1291,10 @@ declare_traits! {
+     /// Can set a fallback returned by reads of missing elements of the
+     /// array named in its [ArgRole::VarWrite](crate::ArgRole::VarWrite) operand.
+     ConfiguresArrayDefault => CONFIGURES_ARRAY_DEFAULT, Names, "can supply a value for reads of absent array elements";
++
++    /// An initial plus sign on a script argument appends the remaining
++    /// script to the existing callback.
++    AppendsCallbackWithPlus => APPENDS_CALLBACK_WITH_PLUS, ControlFlow, "accepts a leading plus to append a callback";
+ }
+ 
+ /// Declare the required end-to-end example for every behavioural trait.
+@@ -1426,6 +1430,10 @@ declare_trait_examples! {
+     BodyRunsInOwnFrame => flow!("set count 1\nproc bump {} { set count 2 }\nafter idle { set count 3 }\nbump\nputs $count"; (1, "proc"); (1, "proc bump {} { set count 2 }", "stores a definition body, which runs in a frame of its own"), (1, "set count 2", "writes the procedure's local, never the global"), (2, "after idle { set count 3 }", "stores a callback, whose plain name is the global"), (4, "$count", "reads the global, which only the callback can change"));
+     ToleratesAbsentVarRead => flow!("proc countItems {} { return [array size items] }\nputs [countItems]"; (0, "array size"); (0, "array size items", "returns zero when the local array is absent"), (1, "[countItems]", "prints zero"));
+     ConfiguresArrayDefault => flow!("array default set items fallback\nputs $items(missing)"; (0, "array default"); (0, "array default set items fallback", "sets an array-wide fallback"), (1, "$items(missing)", "reads the fallback for a missing element"));
++    AppendsCallbackWithPlus => flow!("frame .panel
++bind .panel <Destroy> {puts first}
++bind .panel <Destroy> +[list puts second]
++destroy .panel"; (2, "bind"); (1, "{puts first}", "sets the first callback"), (2, "+[list puts second]", "appends the generated script"), (3, "destroy .panel", "runs both callbacks in order"));
+ }
+ 
+ /// Every trait that widens a file's caller set beyond the file itself — the

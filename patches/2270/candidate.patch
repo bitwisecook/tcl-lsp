@@ -1,0 +1,123 @@
+--- a/rust/tcl-registry/src/registry.rs
++++ b/rust/tcl-registry/src/registry.rs
+@@ -1884,6 +1884,7 @@
+     ) {
+         self.pack_origins
+             .insert(std::ptr::from_ref(spec).addr(), origin);
++        self.invalidate_effective_semantics();
+     }
+ 
+     /// The spec pack `spec` was installed from, or `None` for a shipped spec
+@@ -2668,8 +2669,9 @@
+     }
+ 
+     /// The single spec-selection rule (§5.3, D6): among the specs of one
+-    /// name visible under `dialect`, pick the **most specific** — a
+-    /// dialect-scoped spec beats a catch-all (`surface: None`), a spec
++    /// name visible under `dialect`, an admitted pack spec precedes a
++    /// compiled-in spec. Within that provenance pick the **most specific** —
++    /// a dialect-scoped spec beats a catch-all (`surface: None`), a spec
+     /// offered by a nearer core point of the query beats one offered only
+     /// by a farther one (a document's own family over its ancestry
+     /// anchor), a narrower surface beats a wider one, and among equals the
+@@ -2682,7 +2684,7 @@
+         specs: &[&'static CommandSpec],
+         dialect: Option<SurfaceQuery<'_>>,
+     ) -> Option<&'static CommandSpec> {
+-        let mut best: Option<(usize, &CommandSpec)> = None;
++        let mut best: Option<(usize, &CommandSpec, bool)> = None;
+         // Breadth only breaks a tie between two scoped candidates. Most names
+         // have one visible spec, so calculating it before a tie is known
+         // repeatedly walks their authored availability windows for no effect.
+@@ -2703,27 +2705,38 @@
+             if !self.spec_visible(spec, dialect) {
+                 continue;
+             }
+-            let Some((best_index, best_spec)) = best else {
+-                best = Some((index, spec));
++            let pack = self.pack_origin(spec).is_some();
++            let Some((best_index, best_spec, best_pack)) = best else {
++                best = Some((index, spec, pack));
+                 continue;
+             };
++            // Admission, trust and collision rules ran before an origin was
++            // installed. Provenance ranks before scope among visible specs.
++            if pack != best_pack {
++                if pack {
++                    best = Some((index, spec, pack));
++                    best_breadth = None;
++                    best_nearness = None;
++                }
++                continue;
++            }
+             match (best_spec.surface, spec.surface) {
+                 (None, Some(_)) => {
+-                    best = Some((index, spec));
++                    best = Some((index, spec, pack));
+                     best_breadth = None;
+                     best_nearness = None;
+                 }
+                 (Some(_), None) => {}
+                 (None, None) => {
+                     // Equal catch-all scopes still use last registration.
+-                    best = Some((index, spec));
++                    best = Some((index, spec, pack));
+                 }
+                 (Some(best_rows), Some(rows)) => {
+                     let held = *best_nearness.get_or_insert_with(|| nearness(best_rows));
+                     let candidate = nearness(rows);
+                     match candidate.cmp(&held) {
+                         Ordering::Less => {
+-                            best = Some((index, spec));
++                            best = Some((index, spec, pack));
+                             best_breadth = None;
+                             best_nearness = Some(candidate);
+                         }
+@@ -2735,7 +2748,7 @@
+                             if breadth < old_breadth
+                                 || (breadth == old_breadth && index > best_index)
+                             {
+-                                best = Some((index, spec));
++                                best = Some((index, spec, pack));
+                                 best_breadth = Some(breadth);
+                             }
+                         }
+@@ -2743,7 +2756,7 @@
+                 }
+             }
+         }
+-        best.map(|(_, spec)| spec)
++        best.map(|(_, spec, _)| spec)
+     }
+ 
+     /// Whether `spec` is visible to any of `providers` — the coarse,
+--- a/rust/tcl-spectcl/tests/codegen_stamps.rs
++++ b/rust/tcl-spectcl/tests/codegen_stamps.rs
+@@ -235,9 +235,8 @@
+ 
+ /// `llength` overridden by a bundled pack whose `const_fold` names the
+ /// shipped folder: a constant computed at compile time from the pack's facts.
+-/// The `dialects` row scopes the override to the release the test compiles
+-/// for: a profile's resolution prefers a scoped spec over a catch-all one,
+-/// so an unscoped override would lose to the shipped `llength`'s own scope.
++/// This fixture exercises a scoped declaration. The unscoped regression
++/// below separately pins provenance before compiled-in scope specificity.
+ const FOLD_PACK: &str = "speclib vendor 2.0 {\n    \
+      command llength -override {\n        \
+          dialects tcl9.0\n        \
+--- a/docs/design/registry/spec-packs.md
++++ b/docs/design/registry/spec-packs.md
+@@ -578,6 +578,13 @@
+   read each leave it transitive, the least a package gets. The tier is part
+   of the pack set's key, so a package moving in the lockfile's graph reloads
+   what its packs may declare.
++- **Admitted overrides precede compiled-in specificity.** A visible pack
++  command installed with `-override` wins profile-aware lookup even when it
++  has no `dialects` or `available` row. Scope specificity, provider nearness
++  and registration order still decide between candidates of the same
++  provenance. Visibility is checked first; a pack outside the selected
++  profile cannot displace its core command. Collision and capability checks
++  run before installation, so lookup does not admit a refused declaration.
+ - **A package names its packs with a `spec` directive.** A manifest that says
+   `spec { packs {rules.tclspec vendor/more.tclspec} tier direct }` names the
+   `.tclspec` files it ships, as paths relative to the manifest and inside the

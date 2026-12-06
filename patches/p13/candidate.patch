@@ -1,0 +1,839 @@
+diff --git a/rust/tcl-lsp-core/src/code_lens.rs b/rust/tcl-lsp-core/src/code_lens.rs
+index 658b4f117..9a0a62183 100644
+--- a/rust/tcl-lsp-core/src/code_lens.rs
++++ b/rust/tcl-lsp-core/src/code_lens.rs
+@@ -266,6 +266,10 @@ fn emit_object_method_lenses(
+     line_index: &LineIndex,
+     lenses: &mut Vec<(CodeLens, usize)>,
+ ) {
++    if analysis.object_methods.is_empty() {
++        return;
++    }
++    let index = crate::references::ObjectMethodLensIndex::new(source, dialect, analysis);
+     let mut keys: Vec<&String> = analysis.object_methods.keys().collect();
+     keys.sort();
+     let mut done: std::collections::HashSet<u32> = std::collections::HashSet::new();
+@@ -275,14 +279,7 @@ fn emit_object_method_lenses(
+             if name_span.is_empty() || unresolved_name(key) || !done.insert(name_span.start()) {
+                 continue;
+             }
+-            let Some(target) =
+-                crate::references::object_method_target_for_decl(analysis, name_span)
+-            else {
+-                continue;
+-            };
+-            let (_decls, calls) =
+-                crate::references::object_method_spans(source, dialect, analysis, &target);
+-            let count = calls.len();
++            let count = index.call_count(source, dialect, analysis, name_span);
+             let start = line_index.position_at_utf16(name_span.start(), source);
+             let end = line_index.position_at_utf16(name_span.end(), source);
+             lenses.push((
+@@ -1879,6 +1876,55 @@ mod tests {
+             )
+     }
+ 
++    #[test]
++    fn object_method_lenses_keep_receiver_and_frame_boundaries() {
++        let source = r"oo::class create Parent {method ping {} {return parent}}
++oo::class create C {superclass Parent}
++C create ::one
++C create ::two
++oo::objdefine ::one method ping {} {return one}
++::one ping
++::two ping
++after 0 ::one ping
++namespace eval ::ns {::one ping}
++foreach receiver {::one ::two} {
++    oo::objdefine $receiver method finish {} {return done}
++}
++::one finish
++::two finish
++proc first {} {
++    set o [C new]
++    oo::objdefine $o method ping {} {return first}
++    $o ping
++    after 0 [list $o ping]
++}
++proc second {} {
++    set o [C new]
++    oo::objdefine $o method ping {} {return second}
++    $o ping
++}
++first
++second
++update
++";
++        let lenses = lenses_for(source, "tcl8.6");
++        let mut titles: Vec<_> = lenses
++            .iter()
++            .filter(|lens| lens.qname.contains("::objdefine-method::"))
++            .map(|lens| (lens.range.start_line, lens.command_title.as_str()))
++            .collect();
++        titles.sort_unstable();
++        assert_eq!(
++            titles,
++            [
++                (4, "3 references"),
++                (10, "2 references"),
++                (16, "2 references"),
++                (22, "1 reference"),
++            ]
++        );
++    }
++
+     #[test]
+     fn method_lens_counts_tailcall_forward_and_filter_sites() {
+         // #2590: each names `Start`, unexported, reached through `my`
+diff --git a/rust/tcl-lsp-core/src/references.rs b/rust/tcl-lsp-core/src/references.rs
+index d3e6e89a3..fc5a3440c 100644
+--- a/rust/tcl-lsp-core/src/references.rs
++++ b/rust/tcl-lsp-core/src/references.rs
+@@ -156,8 +156,8 @@ use crate::hover::find_word_span_at_position;
+ 
+ mod object_methods;
+ pub(crate) use object_methods::{
+-    ObjectMethodSpans, object_method_spans, object_method_spans_checked,
+-    object_method_target_at_cursor, object_method_target_for_decl,
++    ObjectMethodLensIndex, ObjectMethodSpans, object_method_spans, object_method_spans_checked,
++    object_method_target_at_cursor,
+ };
+ 
+ /// Byte spans of every call site the namespace-aware proc resolver
+@@ -2482,7 +2482,7 @@ fn collect_stored_callback_writes(
+ }
+ 
+ /// Scan a brace-delimited body span for `my method` call sites (stripping the
+-/// surrounding braces first), mirroring [`scan_obj_method_body`].
++/// surrounding braces first), mirroring [`walk_object_dispatches`].
+ fn scan_my_method_body(ctx: MyMethodScan<'_>, body_span: tcl_lexer::Span, sink: &mut SpanSink<'_>) {
+     if body_span.is_empty() {
+         return;
+@@ -2501,7 +2501,7 @@ fn scan_my_method_body(ctx: MyMethodScan<'_>, body_span: tcl_lexer::Span, sink:
+ /// ([`nested_dispatch_regions`]) so a dispatch nested inside `return [my …]`,
+ /// an `if` / `while` / `foreach` / `switch` / `try` / `catch` body, or any
+ /// combination of the two, is found too. This is the same
+-/// recursion [`scan_obj_method_region`] performs, keeping intra-class `my`
++/// recursion [`walk_obj_method_region`] performs, keeping intra-class `my`
+ /// dispatch and external `$obj` dispatch at parity.  The declaration span
+ /// (`ctx.skip`) and already-seen spans are elided.  `depth` guards against
+ /// runaway recursion on pathological input — see [`MAX_DISPATCH_SCAN_DEPTH`].
+@@ -3721,23 +3721,93 @@ fn obj_method_sites(
+ /// The top-level scan skips braced body arguments, so the bodies a command
+ /// defines are descended into explicitly.
+ fn scan_document_regions(ctx: ObjMethodScan<'_>, sink: &mut SpanSink<'_>) {
+-    scan_obj_method_region(ctx, 0, ctx.source.len(), 0, sink);
+-    for proc_def in ctx.analysis.all_procs.values() {
+-        scan_obj_method_body(ctx, proc_def.body_span, sink);
++    let document = ObjDispatchDocument::from(ctx);
++    walk_object_dispatches(document, ctx.receivers.has_any(), &mut |cmd, same_frame| {
++        let ctx = ObjMethodScan {
++            var_receivers_in_scope: ctx.var_receivers_in_scope && same_frame,
++            ..ctx
++        };
++        if let (false, Some(&head), Some(&method)) =
++            (ctx.callbacks_only, cmd.argv.first(), cmd.argv.get(1))
++            && let Some(span) =
++                direct_object_method_span(ctx, head, method, cmd.texts.first().map(String::as_str))
++            && sink.seen.insert((span.start(), span.end()))
++        {
++            sink.out.push(span);
++        }
++        if ctx.callback_dispatch_allowed {
++            for (head, method) in object_callback_words(document, cmd) {
++                if let Some(span) = callback_object_method_span(ctx, head, method)
++                    && sink.seen.insert((span.start(), span.end()))
++                {
++                    sink.out.push(span);
++                }
++            }
++        }
++    });
++}
++
++type SegmentedDispatch = tcl_compiler::segmenter::SegmentedCommand;
++
++#[derive(Clone, Copy)]
++struct ObjDispatchDocument<'source, 'a> {
++    source: &'source str,
++    dialect: &'static tcl_dialect::DialectProfile,
++    registry: &'a tcl_registry::CommandRegistry,
++    identities: &'a tcl_compiler::realm::CommandBindingRealm,
++    analysis: &'a AnalysisResult,
++}
++
++impl<'a> From<ObjMethodScan<'a>> for ObjDispatchDocument<'a, 'a> {
++    fn from(ctx: ObjMethodScan<'a>) -> Self {
++        Self {
++            source: ctx.source,
++            dialect: ctx.dialect,
++            registry: ctx.registry,
++            identities: ctx.identities,
++            analysis: ctx.analysis,
++        }
+     }
+-    for class_def in ctx.analysis.all_classes.values() {
+-        for m in class_def
++}
++
++fn walk_object_dispatches(
++    document: ObjDispatchDocument<'_, '_>,
++    scan_shifted: bool,
++    visit: &mut impl FnMut(&SegmentedDispatch, bool),
++) {
++    walk_obj_method_region(
++        document,
++        (0, document.source.len()),
++        (0, true),
++        scan_shifted,
++        visit,
++    );
++    let mut body = |span| {
++        walk_obj_method_region(
++            document,
++            strip_outer_braces(document.source, span),
++            (0, true),
++            scan_shifted,
++            visit,
++        );
++    };
++    let analysis = document.analysis;
++    for proc_def in analysis.all_procs.values() {
++        body(proc_def.body_span);
++    }
++    for class_def in analysis.all_classes.values() {
++        for method in class_def
+             .methods
+             .values()
+             .chain(class_def.class_methods.values())
+             .chain(class_def.constructors.iter())
+             .chain(class_def.destructor.iter())
+         {
+-            scan_obj_method_body(ctx, m.body_span, sink);
++            body(method.body_span);
+         }
+     }
+-    for record in ctx.analysis.object_methods.values().flatten() {
+-        scan_obj_method_body(ctx, record.def.body_span, sink);
++    for record in analysis.object_methods.values().flatten() {
++        body(record.def.body_span);
+     }
+ }
+ 
+@@ -4006,22 +4076,6 @@ struct ObjMethodScan<'a> {
+ }
+ 
+ impl ObjMethodScan<'_> {
+-    /// This context as it applies inside a frame-shifting region.
+-    fn frame_shifted(self) -> Self {
+-        Self {
+-            var_receivers_in_scope: false,
+-            ..self
+-        }
+-    }
+-
+-    /// Whether this context can still match anything — a frame-shifted scan
+-    /// with no command receivers to look for has nothing left to do.
+-    fn has_receivers(&self) -> bool {
+-        self.receivers.has_any()
+-            || (self.var_receivers_in_scope
+-                && !(self.var_set.is_empty() && self.lattice_family.is_empty()))
+-    }
+-
+     /// Whether the `$var` receiver `name` at `offset` dispatches the method:
+     /// bound by the analyser's `instance_classes` walk (`var_set`), or
+     /// singleton-resolved by the object-type lattice's scope-keyed map to a
+@@ -4055,138 +4109,174 @@ struct SpanSink<'a> {
+     seen: &'a mut FxHashSet<(u32, u32)>,
+ }
+ 
+-/// Scan a brace-delimited body span for `$v method` call sites
+-/// (stripping the surrounding braces first).
+-fn scan_obj_method_body(
+-    ctx: ObjMethodScan<'_>,
+-    body_span: tcl_lexer::Span,
+-    sink: &mut SpanSink<'_>,
+-) {
+-    if body_span.is_empty() {
+-        return;
+-    }
+-    let (start, end) = strip_outer_braces(ctx.source, body_span);
+-    if start >= end {
+-        return;
+-    }
+-    scan_obj_method_region(ctx, start, end, 0, sink);
+-}
+-
+-/// Segment `source[start..end]` and record every `$v method` call site,
+-/// recursing into command-substitution (`[...]`) args **and** every
+-/// same-frame (`Plain` `BodyKind`) control-flow / `eval` body argument
+-/// ([`nested_dispatch_regions`]), so a dispatch nested inside an `if` /
+-/// `while` / `foreach` / `switch` / `try` / `catch` body is found too
+-/// `var_set` holds the bare names of
+-/// in-scope instance variables.  `depth` guards against runaway recursion
+-/// — see [`MAX_DISPATCH_SCAN_DEPTH`].
+-fn scan_obj_method_region(
+-    ctx: ObjMethodScan<'_>,
+-    start: usize,
+-    end: usize,
+-    depth: u32,
+-    sink: &mut SpanSink<'_>,
++/// Visit dispatch candidates in this region and its nested scripts. The frame flag
++/// follows the path through the registry-declared scripts to each candidate.
++fn walk_obj_method_region(
++    document: ObjDispatchDocument<'_, '_>,
++    (start, end): (usize, usize),
++    (depth, same_frame): (u32, bool),
++    scan_shifted: bool,
++    visit: &mut impl FnMut(&SegmentedDispatch, bool),
+ ) {
+     use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
+-    use tcl_lexer::TokenType;
+-    let source = ctx.source;
++    let source = document.source;
+     if start >= end || end > source.len() || MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+         return;
+     }
+-    let region = &source[start..end];
+     let commands = segment_commands_with_offset_and_config(
+-        region,
++        &source[start..end],
+         u32::try_from(start).unwrap_or(0),
+-        tcl_lexer::LexerConfig::from_grammar(ctx.dialect.grammar),
++        tcl_lexer::LexerConfig::from_grammar(document.dialect.grammar),
+     );
+     for cmd in &commands {
+-        // Head + method at argv[1].  Two dispatch shapes resolve to the same
+-        // receiver class: `$v method` (head is a `$`-var whose bare name is in
+-        // `var_set`) and `NAME method` (head is a bare word naming an object
+-        // command in `cmd_set`).
+-        if let (false, Some(head), Some(method_tok)) =
+-            (ctx.callbacks_only, cmd.argv.first(), cmd.argv.get(1))
+-        {
+-            let h_start = head.span.start() as usize;
+-            let h_end = head.span.end() as usize;
+-            if h_start < source.len() && h_end <= source.len() {
+-                let raw = &source[h_start..h_end];
+-                let receiver_matches = if head.kind == TokenType::Var {
+-                    ctx.var_receivers_in_scope
+-                        && strip_var_decoration(raw)
+-                            .is_some_and(|name| ctx.var_receiver_matches(name, head.span.start()))
+-                } else if head.kind == TokenType::Cmd {
+-                    // `[self class] m` / `[info object class $o] m`: a
+-                    // class-side call on the class the substitution names
+-                    // (#2599), matched against the same class targets as a
+-                    // written `Factory make`.
+-                    !ctx.receivers.class_targets.is_empty()
+-                        && cmd.texts.first().is_some_and(|text| {
+-                            crate::definition::class_object_receiver_class(
+-                                ctx.analysis,
+-                                text,
+-                                head.span.start(),
+-                            )
+-                            .is_some_and(|class_q| ctx.receivers.class_targets.contains(&class_q))
+-                        })
+-                } else {
+-                    // A bare-word object command (`rex bark`) or class command
+-                    // (`Factory make`).  Both receiver sets hold only plain
+-                    // names, and a braced / bracketed / substituted head's
+-                    // source slice keeps its delimiters (`{rex}`, `[x]`), so
+-                    // neither can admit anything but a genuine bare word.
+-                    ctx.command_receiver_matches(raw, head.span.start())
+-                };
+-                if receiver_matches
+-                    && !(ctx.object_overrides == ObjectOverrides::Exclude
+-                        && object_methods::object_overrides_method(
+-                            ctx.analysis,
+-                            source,
+-                            (raw, head.kind == TokenType::Var),
+-                            ctx.method,
+-                            head.span.start(),
+-                        ))
+-                {
+-                    let m_start = method_tok.span.start() as usize;
+-                    let m_end = method_tok.span.end() as usize;
+-                    if m_start < source.len()
+-                        && m_end <= source.len()
+-                        && &source[m_start..m_end] == ctx.method
+-                    {
+-                        let key = (method_tok.span.start(), method_tok.span.end());
+-                        if sink.seen.insert(key) {
+-                            sink.out.push(method_tok.span);
+-                        }
+-                    }
+-                }
+-            }
+-        }
+-        if ctx.callback_dispatch_allowed {
+-            for span in object_callback_method_spans(ctx, cmd) {
+-                if sink.seen.insert((span.start(), span.end())) {
+-                    sink.out.push(span);
+-                }
+-            }
+-        }
+-        for (inner_start, inner_end) in nested_dispatch_regions_with_identities(
++        visit(cmd, same_frame);
++        for region in nested_dispatch_regions_with_identities(
+             source,
+-            ctx.dialect,
+-            ctx.registry,
+-            ctx.identities,
++            document.dialect,
++            document.registry,
++            document.identities,
+             cmd,
+         ) {
+-            scan_obj_method_region(ctx, inner_start, inner_end, depth + 1, sink);
++            walk_obj_method_region(
++                document,
++                region,
++                (depth + 1, same_frame),
++                scan_shifted,
++                visit,
++            );
+         }
+-        let shifted = ctx.frame_shifted();
+-        if shifted.has_receivers() {
+-            for (inner_start, inner_end) in frame_shifted_dispatch_regions(source, ctx.dialect, cmd)
+-            {
+-                scan_obj_method_region(shifted, inner_start, inner_end, depth + 1, sink);
++        if scan_shifted {
++            for region in frame_shifted_dispatch_regions(source, document.dialect, cmd) {
++                walk_obj_method_region(document, region, (depth + 1, false), scan_shifted, visit);
+             }
+         }
+     }
+ }
+ 
++fn direct_object_method_span(
++    ctx: ObjMethodScan<'_>,
++    head: tcl_lexer::Token,
++    method: tcl_lexer::Token,
++    written_head: Option<&str>,
++) -> Option<tcl_lexer::Span> {
++    use tcl_lexer::TokenType;
++    if source_span_text(ctx.source, method.span) != ctx.method {
++        return None;
++    }
++    let raw = source_span_text(ctx.source, head.span);
++    let offset = head.span.start();
++    let receiver_matches = match head.kind {
++        TokenType::Var => {
++            ctx.var_receivers_in_scope
++                && strip_var_decoration(raw)
++                    .is_some_and(|name| ctx.var_receiver_matches(name, offset))
++        }
++        // `[self class] m` / `[info object class $o] m` dispatch through the class object.
++        TokenType::Cmd => {
++            !ctx.receivers.class_targets.is_empty()
++                && written_head.is_some_and(|text| {
++                    crate::definition::class_object_receiver_class(ctx.analysis, text, offset)
++                        .is_some_and(|class_q| ctx.receivers.class_targets.contains(&class_q))
++                })
++        }
++        _ => ctx.command_receiver_matches(raw, offset),
++    };
++    (receiver_matches
++        && !(ctx.object_overrides == ObjectOverrides::Exclude
++            && object_methods::object_overrides_method(
++                ctx.analysis,
++                ctx.source,
++                (raw, head.kind == TokenType::Var),
++                ctx.method,
++                offset,
++            )))
++    .then_some(method.span)
++}
++
++#[derive(Clone, Copy, PartialEq, Eq, Hash)]
++enum ObjectDispatchReceiver<'a> {
++    Command(&'a str),
++    Variable(&'a str, Option<(u32, u32)>),
++}
++
++struct ObjectDispatchEvent {
++    head: tcl_lexer::Token,
++    method: tcl_lexer::Token,
++    callback: bool,
++}
++
++/// Method and receiver candidates for a batch of per-object lenses. Variable
++/// receivers are confined to the same lexical frame and are excluded from
++/// frame-shifting scripts. The resolver still applies the dispatch predicates.
++struct ObjectDispatchIndex<'a>(
++    FxHashMap<(&'a str, ObjectDispatchReceiver<'a>), Vec<ObjectDispatchEvent>>,
++);
++
++impl<'a> ObjectDispatchIndex<'a> {
++    fn new(document: ObjDispatchDocument<'a, '_>) -> Self {
++        use tcl_lexer::TokenType;
++        let mut events = FxHashMap::<_, Vec<_>>::default();
++        walk_object_dispatches(document, true, &mut |cmd, same_frame| {
++            let mut add = |head: tcl_lexer::Token, method: tcl_lexer::Token, callback| {
++                let name = source_span_text(document.source, method.span);
++                let raw = source_span_text(document.source, head.span);
++                let receiver = match head.kind {
++                    TokenType::Var if same_frame => {
++                        let Some(var) = strip_var_decoration(raw) else {
++                            return;
++                        };
++                        let frame = crate::definition::variable_scope_extent(
++                            document.analysis,
++                            var,
++                            method.span.start(),
++                        );
++                        ObjectDispatchReceiver::Variable(var, frame)
++                    }
++                    // A computed class-object head can only match class targets.
++                    TokenType::Var | TokenType::Cmd => return,
++                    _ => ObjectDispatchReceiver::Command(raw),
++                };
++                events
++                    .entry((name, receiver))
++                    .or_default()
++                    .push(ObjectDispatchEvent {
++                        head,
++                        method,
++                        callback,
++                    });
++            };
++            if let (Some(&head), Some(&method)) = (cmd.argv.first(), cmd.argv.get(1)) {
++                add(head, method, false);
++            }
++            for (head, method) in object_callback_words(document, cmd) {
++                add(head, method, true);
++            }
++        });
++        Self(events)
++    }
++
++    fn call_sites(
++        &self,
++        ctx: ObjMethodScan<'_>,
++        receiver: ObjectDispatchReceiver<'_>,
++    ) -> Vec<tcl_lexer::Span> {
++        self.0
++            .get(&(ctx.method, receiver))
++            .into_iter()
++            .flatten()
++            .filter_map(|event| {
++                if event.callback {
++                    ctx.callback_dispatch_allowed
++                        .then(|| callback_object_method_span(ctx, event.head, event.method))
++                        .flatten()
++                } else {
++                    direct_object_method_span(ctx, event.head, event.method, None)
++                }
++            })
++            .collect()
++    }
++}
++
+ /// Whether `class_q`'s own `method` (of the selected table) is exported. A
+ /// class this document does not declare answers `true`: the workspace tier
+ /// that handed the scan its receivers already decided dispatch.
+@@ -4220,33 +4310,34 @@ fn externally_exported(
+ /// Slots come from the registry roles ([`tcl_registry::ArgRole::Body`] /
+ /// [`tcl_registry::ArgRole::CommandPrefix`]) and builders from
+ /// `BUILDS_COMMAND_PREFIX`, as for the `[self]` forms; no command is named.
+-fn object_callback_method_spans(
+-    ctx: ObjMethodScan<'_>,
+-    cmd: &tcl_compiler::segmenter::SegmentedCommand,
+-) -> Vec<tcl_lexer::Span> {
++fn object_callback_words(
++    document: ObjDispatchDocument<'_, '_>,
++    cmd: &SegmentedDispatch,
++) -> Vec<(tcl_lexer::Token, tcl_lexer::Token)> {
+     use tcl_lexer::TokenType;
+     use tcl_registry::ArgRole;
+     let (Some(head), Some(written)) = (cmd.argv.first(), cmd.texts.first()) else {
+         return Vec::new();
+     };
+-    let resolved = ctx
++    let resolved = document
+         .identities
+         .head_words(written, head.span.start())
+         .resolved;
+     let args: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
+-    let mut slots = ctx
++    let mut slots = document
+         .registry
+         .arg_indices_for_role(resolved, &args, ArgRole::Body);
+     slots.extend(
+-        ctx.registry
++        document
++            .registry
+             .arg_indices_for_role(resolved, &args, ArgRole::CommandPrefix),
+     );
+     slots.sort_unstable();
+     slots.dedup();
+     if slots.is_empty() {
+-        return concatenated_script_slot(ctx.registry, resolved, &args)
++        return concatenated_script_slot(document.registry, resolved, &args)
+             .filter(|&first| positions_are_literal_through(cmd, first + 2))
+-            .and_then(|first| object_receiver_method_word(ctx, cmd, first + 1))
++            .and_then(|first| object_receiver_method_words(cmd, first + 1))
+             .into_iter()
+             .collect();
+     }
+@@ -4262,15 +4353,15 @@ fn object_callback_method_spans(
+             continue;
+         }
+         for builder in command_prefix_builders(
+-            ctx.source,
+-            ctx.dialect,
+-            ctx.registry,
+-            ctx.identities,
++            document.source,
++            document.dialect,
++            document.registry,
++            document.identities,
+             word,
+             0,
+         ) {
+-            if let Some(span) = object_receiver_method_word(ctx, &builder, 1) {
+-                out.push(span);
++            if let Some(words) = object_receiver_method_words(&builder, 1) {
++                out.push(words);
+             }
+         }
+     }
+@@ -4302,36 +4393,41 @@ fn concatenated_script_slot(
+     })
+ }
+ 
+-/// The method word at `builder.argv[recv + 1]` when `builder.argv[recv]` is a
+-/// receiver this scan matches and the method word names `ctx.method`.
+-fn object_receiver_method_word(
+-    ctx: ObjMethodScan<'_>,
+-    builder: &tcl_compiler::segmenter::SegmentedCommand,
++fn object_receiver_method_words(
++    builder: &SegmentedDispatch,
+     recv: usize,
++) -> Option<(tcl_lexer::Token, tcl_lexer::Token)> {
++    use tcl_lexer::TokenType;
++    let (&receiver, &method) = (builder.argv.get(recv)?, builder.argv.get(recv + 1)?);
++    (builder.single_token_word.get(recv) == Some(&true)
++        && builder.single_token_word.get(recv + 1) == Some(&true)
++        && method.kind == TokenType::Esc
++        && !method.in_quote
++        && !receiver.in_quote)
++        .then_some((receiver, method))
++}
++
++fn callback_object_method_span(
++    ctx: ObjMethodScan<'_>,
++    receiver: tcl_lexer::Token,
++    method: tcl_lexer::Token,
+ ) -> Option<tcl_lexer::Span> {
+     use tcl_lexer::TokenType;
+-    let receiver = builder.argv.get(recv)?;
+-    let method_tok = builder.argv.get(recv + 1)?;
+-    if builder.single_token_word.get(recv) != Some(&true)
+-        || builder.single_token_word.get(recv + 1) != Some(&true)
+-        || method_tok.kind != TokenType::Esc
+-        || method_tok.in_quote
+-        || receiver.in_quote
+-        || source_span_text(ctx.source, method_tok.span) != ctx.method
+-    {
++    if source_span_text(ctx.source, method.span) != ctx.method {
+         return None;
+     }
+     let raw = source_span_text(ctx.source, receiver.span);
++    let offset = receiver.span.start();
+     let matches = match receiver.kind {
+         TokenType::Var => {
+             ctx.var_receivers_in_scope
+                 && strip_var_decoration(raw)
+-                    .is_some_and(|name| ctx.var_receiver_matches(name, receiver.span.start()))
++                    .is_some_and(|name| ctx.var_receiver_matches(name, offset))
+         }
+-        TokenType::Esc => ctx.command_receiver_matches(raw, receiver.span.start()),
++        TokenType::Esc => ctx.command_receiver_matches(raw, offset),
+         _ => false,
+     };
+-    matches.then_some(method_tok.span)
++    matches.then_some(method.span)
+ }
+ 
+ /// The `BUILDS_COMMAND_PREFIX` builder commands a sole command-substitution
+diff --git a/rust/tcl-lsp-core/src/references/object_methods.rs b/rust/tcl-lsp-core/src/references/object_methods.rs
+index 95e2e19f2..95bdab959 100644
+--- a/rust/tcl-lsp-core/src/references/object_methods.rs
++++ b/rust/tcl-lsp-core/src/references/object_methods.rs
+@@ -31,14 +31,14 @@
+ //! Resolution, lens counts and rename all read this one scan, so they cannot
+ //! drift from each other.
+ 
+-use rustc_hash::FxHashSet;
++use rustc_hash::{FxHashMap, FxHashSet};
+ use tcl_compiler::analyser::{AnalysisResult, ObjectMethodDef};
+ use tcl_lexer::Span;
+ use tcl_registry::definer::DeclaredMemberVisibility;
+ 
+ use super::{
+-    CommandReceivers, ObjMethodScan, ObjectOverrides, SpanSink, scan_document_regions,
+-    scan_method_sites,
++    CommandReceivers, ObjDispatchDocument, ObjMethodScan, ObjectDispatchIndex,
++    ObjectDispatchReceiver, ObjectOverrides, SpanSink, scan_document_regions, scan_method_sites,
+ };
+ 
+ /// The per-object method declaration a cursor or a lens names: every
+@@ -122,6 +122,64 @@ fn sorted_records(analysis: &AnalysisResult) -> Vec<(&str, &ObjectMethodDef)> {
+         .collect()
+ }
+ 
++/// Reuses document dispatch events and groups declarations by their shared
++/// anchor for one code-lens request.
++pub(crate) struct ObjectMethodLensIndex<'a> {
++    targets: FxHashMap<(u32, u32), ObjectMethodTarget>,
++    identities: tcl_compiler::realm::CommandBindingRealm,
++    dispatches: ObjectDispatchIndex<'a>,
++}
++
++impl<'a> ObjectMethodLensIndex<'a> {
++    pub(crate) fn new(
++        source: &'a str,
++        dialect: &'static tcl_dialect::DialectProfile,
++        analysis: &AnalysisResult,
++    ) -> Self {
++        let mut targets = FxHashMap::<_, ObjectMethodTarget>::default();
++        for (key, record) in sorted_records(analysis) {
++            let span = record.def.name_span;
++            targets
++                .entry((span.start(), span.end()))
++                .or_insert_with(|| ObjectMethodTarget {
++                    members: Vec::new(),
++                })
++                .members
++                .push((key.to_owned(), record.clone()));
++        }
++        let registry = crate::registry_for_dialect_profile(dialect);
++        let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
++        let dispatches = ObjectDispatchIndex::new(ObjDispatchDocument {
++            source,
++            dialect,
++            registry,
++            identities: &identities,
++            analysis,
++        });
++        Self {
++            targets,
++            identities,
++            dispatches,
++        }
++    }
++
++    pub(crate) fn call_count(
++        &self,
++        source: &str,
++        dialect: &'static tcl_dialect::DialectProfile,
++        analysis: &AnalysisResult,
++        span: Span,
++    ) -> usize {
++        self.targets
++            .get(&(span.start(), span.end()))
++            .map_or(0, |target| {
++                collect_object_method_spans(source, dialect, analysis, target, Some(self))
++                    .calls
++                    .len()
++            })
++    }
++}
++
+ /// The target whose declaration name span is `name_span` — every key the
+ /// declaration is filed under.
+ pub(crate) fn object_method_target_for_decl(
+@@ -237,6 +295,16 @@ pub(crate) fn object_method_spans_checked(
+     dialect: &'static tcl_dialect::DialectProfile,
+     analysis: &AnalysisResult,
+     target: &ObjectMethodTarget,
++) -> ObjectMethodSpans {
++    collect_object_method_spans(source, dialect, analysis, target, None)
++}
++
++fn collect_object_method_spans(
++    source: &str,
++    dialect: &'static tcl_dialect::DialectProfile,
++    analysis: &AnalysisResult,
++    target: &ObjectMethodTarget,
++    index: Option<&ObjectMethodLensIndex<'_>>,
+ ) -> ObjectMethodSpans {
+     let mut decls: Vec<Span> = Vec::new();
+     let mut calls: Vec<Span> = Vec::new();
+@@ -262,7 +330,7 @@ pub(crate) fn object_method_spans_checked(
+                 decls.push(other.def.name_span);
+             }
+         }
+-        for span in external_call_sites(source, dialect, analysis, key, record) {
++        for span in external_call_sites(source, dialect, analysis, key, record, index) {
+             if seen_calls.insert((span.start(), span.end())) {
+                 calls.push(span);
+             }
+@@ -325,6 +393,7 @@ fn external_call_sites(
+     analysis: &AnalysisResult,
+     key: &str,
+     record: &ObjectMethodDef,
++    index: Option<&ObjectMethodLensIndex<'_>>,
+ ) -> Vec<Span> {
+     let is_variable = key_is_variable(source, key, record);
+     let var_set: FxHashSet<&str> = if is_variable {
+@@ -338,12 +407,18 @@ fn external_call_sites(
+     }
+     let lattice_family = FxHashSet::default();
+     let registry = crate::registry_for_dialect_profile(dialect);
+-    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
++    let identities;
++    let realm = if let Some(index) = index {
++        &index.identities
++    } else {
++        identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
++        &identities
++    };
+     let ctx = ObjMethodScan {
+         source,
+         dialect,
+         registry,
+-        identities: &identities,
++        identities: realm,
+         analysis,
+         var_set: &var_set,
+         lattice_family: &lattice_family,
+@@ -355,17 +430,27 @@ fn external_call_sites(
+         callbacks_only: false,
+         object_overrides: ObjectOverrides::Include,
+     };
+-    let mut out: Vec<Span> = Vec::new();
+-    let mut seen: FxHashSet<(u32, u32)> = FxHashSet::default();
+-    let mut sink = SpanSink {
+-        out: &mut out,
+-        seen: &mut seen,
++    let receiver = if is_variable {
++        ObjectDispatchReceiver::Variable(
++            key,
++            crate::definition::variable_scope_extent(analysis, key, record.objdefine_offset),
++        )
++    } else {
++        ObjectDispatchReceiver::Command(key)
+     };
+-    scan_document_regions(ctx, &mut sink);
+-    if is_variable {
+-        // The scan matches the variable's spelling; only a site in the same
+-        // frame as the objdefine names the same variable.
+-        let home = crate::definition::variable_scope_extent(analysis, key, record.objdefine_offset);
++    if let Some(index) = index {
++        return index.dispatches.call_sites(ctx, receiver);
++    }
++    let mut out = Vec::new();
++    let mut seen = FxHashSet::default();
++    scan_document_regions(
++        ctx,
++        &mut SpanSink {
++            out: &mut out,
++            seen: &mut seen,
++        },
++    );
++    if let ObjectDispatchReceiver::Variable(_, home) = receiver {
+         out.retain(|span| {
+             crate::definition::variable_scope_extent(analysis, key, span.start()) == home
+         });

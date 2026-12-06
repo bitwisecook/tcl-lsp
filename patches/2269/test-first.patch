@@ -1,0 +1,49 @@
+diff --git a/rust/tcl-vm/tests/cross_interp_alias_e2e.rs b/rust/tcl-vm/tests/cross_interp_alias_e2e.rs
+index cd7a45db3..e39405466 100644
+--- a/rust/tcl-vm/tests/cross_interp_alias_e2e.rs
++++ b/rust/tcl-vm/tests/cross_interp_alias_e2e.rs
+@@ -113,6 +113,44 @@ struct Vector {
+ }
+ 
+ const VECTORS: &[Vector] = &[
++    Vector {
++        name: "describe aliases by registration token in their source interpreter",
++        script: r#"namespace eval N {}
++interp alias {} ::N::a {} list {two words} {}
++puts [list root [interp alias {} ::N::a] [interp alias {} N::a] [interp alias {} :::N::a]]
++puts [namespace eval N {list lexical [interp alias {} a] [interp alias {} ::N::a]}]
++rename ::N::a ::N::b
++puts [list renamed [interp alias {} ::N::a] [interp alias {} ::N::b]]
++rename ::N::b {}
++puts [list retired [interp alias {} ::N::a]]
++interp alias {} kept {} ::list {late target} {}
++interp hide {} kept hiddenAlias
++puts [list hidden [interp alias {} kept] [interp alias {} hiddenAlias]]
++interp expose {} hiddenAlias exposedAlias
++proc exposedAlias {} {}
++puts [list replaced [interp alias {} kept] [interp alias {} exposedAlias]]
++interp create branch
++interp eval branch {interp create -safe leaf}
++interp alias {} down {branch leaf} list nested
++interp alias {branch leaf} up {} list {two words} {}
++interp eval {branch leaf} {interp alias {} local {} list inside}
++puts [list nested [interp alias {} down] [interp alias {branch leaf} up] [interp alias {branch leaf} local]]
++puts [interp eval {branch leaf} {list safe [interp issafe] [interp alias {} up] [interp alias {} local] [interp alias {} down]}]
++puts [list missing [catch {interp alias {branch missing} up} detail] $detail]
++interp delete branch
++puts [list target-deleted [interp alias {} down]]
++"#,
++        want: r#"root {list {two words} {}} {} {}
++lexical {} {list {two words} {}}
++renamed {list {two words} {}} {}
++retired {}
++hidden {::list {late target} {}} {}
++replaced {} {}
++nested {list nested} {list {two words} {}} {list inside}
++safe 1 {list {two words} {}} {list inside} {}
++missing 1 {could not find interpreter "branch missing"}
++target-deleted {}"#,
++    },
+     // Loop prevention (`TclPreventAliasLoop`).
+     Vector {
+         name: "a self-alias is refused AND destroys the proc it clobbered",

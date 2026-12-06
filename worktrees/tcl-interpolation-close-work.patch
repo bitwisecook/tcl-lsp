@@ -1,0 +1,185 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..8485c1629 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1431,6 +1431,39 @@ fn the_eleven_loop_witnesses() {
+     }
+ }
+ 
++#[test]
++fn opt_preserves_command_substitution_boundaries_in_interpolation() {
++    let source = r#"puts "x[string length {a]b}]y"
++puts "q[string length "a]b"]r"
++puts "u[string length {a[b}]v"
++puts "e[string length a\]b]f"
++puts "m[string length {a]b}]/[string length "a]b"]n"
++puts [string match -nocase {a]€} {€a}]
++puts [string length {a]€}]
++puts [string length abc]
++puts {z[string length abc]w}
++"#;
++    let expected = "x3y\nq3r\nu3v\ne3f\nm3/3n\n0\n3\n3\nz[string length abc]w\n";
++    for series in ["8.6", "9.0"] {
++        let output = opt_under(source, series);
++        let rewritten = statements_of(&output);
++        assert!(rewritten.contains(r#"puts "x3y""#), "{output}");
++        assert!(rewritten.lines().any(|line| line == "puts 3"), "{output}");
++        for (_, tclsh) in tclshs_from(series)
++            .iter()
++            .filter(|(found, _)| *found == series)
++        {
++            for text in [source, rewritten.as_str()] {
++                assert_eq!(
++                    run_tclsh(tclsh, text),
++                    Some((true, expected.to_owned())),
++                    "tcl{series}:\n{text}"
++                );
++            }
++        }
++    }
++}
++
+ /// Through the shipped binary, `tcl opt --profile
+ /// full` folds `[p]` to `foo` — `p`'s return computed, the constant read
+ /// from its seedless lattice — and `tcl explore --show interproc` prints the
+diff --git a/rust/tcl-compiler/src/optimiser/propagation.rs b/rust/tcl-compiler/src/optimiser/propagation.rs
+index e471dde41..f060650d3 100644
+--- a/rust/tcl-compiler/src/optimiser/propagation.rs
++++ b/rust/tcl-compiler/src/optimiser/propagation.rs
+@@ -2580,45 +2580,6 @@ fn visit_call_tokens(
+     }
+ }
+ 
+-/// True when `inside` is exactly one bracket-balanced `[…]` covering the
+-/// whole word (a free-standing command substitution), as opposed to a
+-/// sub embedded in surrounding interpolation text.
+-fn is_whole_word_cmd_subst(inside: &str) -> bool {
+-    let b = inside.as_bytes();
+-    if b.first() != Some(&b'[') {
+-        return false;
+-    }
+-    let mut depth = 0u32;
+-    let mut i = 0;
+-    while i < b.len() {
+-        match b[i] {
+-            b'\\' => i += 1,
+-            b'[' => depth += 1,
+-            b']' => {
+-                depth -= 1;
+-                if depth == 0 {
+-                    return i == b.len() - 1;
+-                }
+-            }
+-            _ => {}
+-        }
+-        i += 1;
+-    }
+-    false
+-}
+-
+-/// Fold a pure-builtin command substitution
+-/// embedded *inside* an interpolation string, splicing the raw result
+-/// into the surrounding `"…"` (O129): `puts "v=[string length abc]"` →
+-/// `puts "v=5"`.
+-///
+-/// Each `[cmd …]` whose head resolves to a const-foldable builtin with
+-/// clean literal args is folded via [`fold_builtin_cmd_subst_raw`] and
+-/// the raw result spliced in.  Soundness guards: the result must not
+-/// reintroduce a substitution into the `"…"` context — a result
+-/// carrying `$`, `[`, `]`, `\`, or `"` is left unfolded.  `$var`
+-/// substitutions and any non-foldable `[cmd]` are kept verbatim; at
+-/// least one successful fold is required to emit.
+ /// Whether splicing `result` directly after `prefix` would let a backslash
+ /// escape in `prefix` (`\x41` under 8.4/8.5, `\u4`, `\12`) read the result's
+ /// leading characters as more of its own: the substitution boundary ends the
+@@ -2655,6 +2616,18 @@ fn escape_would_absorb(
+     })
+ }
+ 
++/// Fold a pure-builtin command substitution
++/// embedded *inside* an interpolation string, splicing the raw result
++/// into the surrounding `"…"` (O129): `puts "v=[string length abc]"` →
++/// `puts "v=5"`.
++///
++/// Each `[cmd …]` whose head resolves to a const-foldable builtin with
++/// clean literal args is folded via [`fold_builtin_cmd_subst_raw`] and
++/// the raw result spliced in.  Soundness guards: the result must not
++/// reintroduce a substitution into the `"…"` context — a result
++/// carrying `$`, `[`, `]`, `\`, or `"` is left unfolded.  `$var`
++/// substitutions and any non-foldable `[cmd]` are kept verbatim; at
++/// least one successful fold is required to emit.
+ fn visit_string_interpolation_cmd_subs(
+     ctx: &mut PassContext<'_>,
+     span: tcl_lexer::Span,
+@@ -2671,12 +2644,6 @@ fn visit_string_interpolation_cmd_subs(
+     if !inside.contains('[') {
+         return;
+     }
+-    // A whole-word `[…]` cmd-sub is already folded by
+-    // `visit_call_cmd_subst_folds`; this path only handles a sub *embedded* in
+-    // surrounding interpolation text (else we'd emit a duplicate O129).
+-    if is_whole_word_cmd_subst(inside) {
+-        return;
+-    }
+     // Byte scan is UTF-8-safe: the structural bytes we match (`[`, `]`,
+     // `\`, `"`) are all < 0x80, so they never occur inside a multi-byte
+     // sequence.  Text runs are flushed as `&str` slices (char-boundary
+@@ -2693,28 +2660,14 @@ fn visit_string_interpolation_cmd_subs(
+             b'\\' => i += 2, // skip an escaped pair (so `\[` is not a sub)
+             b'[' => {
+                 let start = i;
+-                let mut depth = 0u32;
+-                let mut j = i;
+-                let mut close = None;
+-                while j < n {
+-                    match bytes[j] {
+-                        b'\\' => j += 1,
+-                        b'[' => depth += 1,
+-                        b']' => {
+-                            depth -= 1;
+-                            if depth == 0 {
+-                                close = Some(j);
+-                                break;
+-                            }
+-                        }
+-                        _ => {}
+-                    }
+-                    j += 1;
+-                }
+-                let Some(close) = close else {
+-                    break; // unbalanced — leave the rest in `[last..]`
++                let Some(end) = tcl_lexer::command_substitution_end(inside, start) else {
++                    break;
+                 };
+-                let cmd = &inside[start + 1..close];
++                // The whole-word path owns a standalone command substitution.
++                if start == 0 && end == n {
++                    return;
++                }
++                let cmd = &inside[start + 1..end - 1];
+                 if let Some(result) = fold_builtin_cmd_subst_raw(
+                     registry,
+                     &ctx.command_mutations,
+@@ -2737,11 +2690,11 @@ fn visit_string_interpolation_cmd_subs(
+                     {
+                         out.push_str(&inside[last..start]);
+                         out.push_str(&result);
+-                        last = close + 1;
++                        last = end;
+                         folded_any = true;
+                     }
+                 }
+-                i = close + 1;
++                i = end;
+             }
+             _ => i += 1,
+         }
+@@ -2826,7 +2779,7 @@ fn visit_string_interpolation(
+     // span to a non-existent close-quote both corrupt the output (e.g.
+     // `puts [expr {$a + $b}]` → `puts "[expr {3 + 4}]"]`). Whole-word subs
+     // are folded by `visit_call_cmd_subst_folds`; leave them alone here.
+-    if is_whole_word_cmd_subst(inside) {
++    if tcl_lexer::command_substitution_end(inside, 0) == Some(inside.len()) {
+         return;
+     }
+     let Some(rewritten) = substitute_dollar_refs(

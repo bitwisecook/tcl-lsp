@@ -1,0 +1,111 @@
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index e1ccf283e..a09fee5c7 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -3371,7 +3371,13 @@ impl Vm {
+                 .into_owned();
+         let namespace = if qualified {
+             let path = self.command_namespace_path_from_written(written);
+-            self.definition_namespace_token_at_path(&path, written.starts_with("::"))
++            let absolute = written.starts_with("::");
++            // A registration can create its containing namespaces. Publish
++            // their child edges before the command becomes visible (#2188).
++            if !self.namespace_exists_path(&path) {
++                self.declare_namespace_path_with_origin(path.clone(), absolute);
++            }
++            self.definition_namespace_token_at_path(&path, absolute)
+         } else {
+             self.ns_id_stack.last().copied().unwrap_or(ROOT_NS)
+         };
+@@ -4148,11 +4154,19 @@ impl Vm {
+                 words: Rc::clone(&words),
+             }
+         };
+-        // The written source name qualifies in the SOURCE interp to the
+-        // canonical unrooted key (`interp alias {} ::a::f {} g` creates
+-        // `a::f`; a raw registration would corrupt colon names).
++        // Tcl_CreateObjCommand creates a bare name in the source
++        // interpreter's global namespace. Qualified names resolve from the
++        // source interpreter's active namespace and may create their holder.
+         let src_key = self.in_interp(src, |vm| {
+-            let src_key = vm.register_written_command(src_cmd, cmd);
++            let src_key = if tcl_syntax::naming::is_qualified(src_cmd.as_bytes()) {
++                vm.register_written_command(src_cmd, cmd)
++            } else {
++                let slot = CommandSlot {
++                    namespace: ROOT_NS,
++                    simple: src_cmd.to_owned(),
++                };
++                vm.register_command_in_slot(slot, cmd)
++            };
+             if src != target {
+                 vm.note_alias_backref(&src_key, target);
+             }
+diff --git a/rust/tcl-vm/tests/cross_version_vars_e2e.rs b/rust/tcl-vm/tests/cross_version_vars_e2e.rs
+index ef37a3fd4..9e1a353e0 100644
+--- a/rust/tcl-vm/tests/cross_version_vars_e2e.rs
++++ b/rust/tcl-vm/tests/cross_version_vars_e2e.rs
+@@ -119,6 +119,35 @@ fn assert_vm_and_tclsh(script: &str, version: TclVersion, expected: &str) {
+     );
+ }
+ 
++#[test]
++fn new_command_bindings_publish_their_enclosing_namespaces() {
++    // Tcl 8.4.20 through 9.1.0 create namespaces for aliases and rename.
++    // A qualified proc definition still requires an existing namespace (#2188).
++    let source = r#"proc p {} {namespace current}
++rename p ::new::nested::p
++puts [list [namespace exists ::new] [namespace which ::new::nested::p] [catch {::new::nested::p} msg] $msg]
++interp alias {} ::fresh::hello {} list good
++puts [list [namespace exists ::fresh] [namespace which ::fresh::hello] [catch {::fresh::hello} msg] $msg]
++namespace eval ::present {}
++interp alias {} ::present::hello {} list good
++puts [list [namespace exists ::present] [namespace which ::present::hello] [catch {::present::hello} msg] $msg]
++puts [list [catch {proc ::missing::p {} {}} msg] $msg [namespace exists ::missing]]
++namespace eval ::caller {interp alias {} nested::hello {} list good; interp alias {} unqualified {} list global}
++puts [list [namespace which ::caller::nested::hello] [namespace which ::caller::unqualified] [namespace which ::unqualified]]
++"#;
++    for version in TclVersion::ALL {
++        assert_vm_and_tclsh(
++            source,
++            version,
++            "1 ::new::nested::p 0 ::new::nested\n\
++             1 ::fresh::hello 0 good\n\
++             1 ::present::hello 0 good\n\
++             1 {can't create procedure \"::missing::p\": unknown namespace} 0\n\
++             ::caller::nested::hello {} ::unqualified",
++        );
++    }
++}
++
+ #[test]
+ fn empty_foreach_and_lmap_varlists_raise_before_running_the_body() {
+     let foreach = "puts [catch {foreach {} {x} {puts unexpected}} m]\nputs $m\n";
+diff --git a/rust/tcl-vm/tests/tcltest_load.rs b/rust/tcl-vm/tests/tcltest_load.rs
+index 27570730a..7ea73b979 100644
+--- a/rust/tcl-vm/tests/tcltest_load.rs
++++ b/rust/tcl-vm/tests/tcltest_load.rs
+@@ -174,6 +174,23 @@ fn real_tcl_9_0_4_init_discovers_tcltest_via_package_require() {
+     );
+ }
+ 
++/// The real library loads its qualified alias inside the ordinary autoload
++/// callback. Tcl 9.0.4 runs all 16 of these upstream cases successfully (#2188).
++#[test]
++fn upstream_package_create_autoloads_after_real_startup() {
++    let Some((ok, error, output)) = run_upstream_definitions(
++        "package.test",
++        "test package-1.1 {",
++        "test package-2.1 {",
++        "tcltest-package-create",
++    ) else {
++        eprintln!("skipping: no Tcl 9.0.4 source tree available");
++        return;
++    };
++    assert!(ok, "upstream package creation failed: {error}\n{output}");
++    assert!(output.contains("Total\t16\tPassed\t16\tSkipped\t0\tFailed\t0"), "{output}");
++}
++
+ /// Run the Tcl 9.0.4 package loader completion cases verbatim, including
+ /// break, continue, return, and custom return codes in both discovery hooks.
+ #[test]

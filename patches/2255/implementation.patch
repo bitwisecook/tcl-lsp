@@ -1,0 +1,29 @@
+diff --git a/rust/tcl-lexer/src/word_parts.rs b/rust/tcl-lexer/src/word_parts.rs
+index e1f4b03a8..36aafef89 100644
+--- a/rust/tcl-lexer/src/word_parts.rs
++++ b/rust/tcl-lexer/src/word_parts.rs
+@@ -396,8 +396,7 @@ pub fn scan_var_ref(
+             // is: C reports that inner error, not the missing `)`.
+             // `subst {$a([foo)}` is `missing close-bracket` on 8.6.16/9.0.4.
+             ArrayIndexEnd::Unterminated => {
+-                // An index substitutes commands and variables as the
+-                // surrounding source word does.
++                // Tcl_ParseVarName enables every substitution in an index.
+                 Err(
+                     error_inside_unterminated(&src[name_end + 1..], SubstFlags::default(), config)
+                         .unwrap_or(MISSING_PAREN),
+@@ -499,7 +498,13 @@ fn scan_parts(
+                         if past_cap {
+                             vec![WordPart::Text(Cow::Borrowed(idx))]
+                         } else {
+-                            match body_of(decompose_at_depth(idx, flags, config, depth + 1)) {
++                            // Tcl_ParseVarName parses the index with TCL_SUBST_ALL.
++                            match body_of(decompose_at_depth(
++                                idx,
++                                SubstFlags::default(),
++                                config,
++                                depth + 1,
++                            )) {
+                                 WordBody::Literal(b) => vec![WordPart::Text(Cow::Borrowed(b))],
+                                 WordBody::Parts(p) => p,
+                             }

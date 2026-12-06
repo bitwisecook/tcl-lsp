@@ -1,0 +1,213 @@
+diff --git a/rust/tcl-vm/src/command.rs b/rust/tcl-vm/src/command.rs
+index eb81f15c1..c96a846e7 100644
+--- a/rust/tcl-vm/src/command.rs
++++ b/rust/tcl-vm/src/command.rs
+@@ -1101,6 +1101,7 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+         "create" => interp_create_cmd(vm, rest),
+         // interp alias srcPath srcCmd targetPath targetCmd ?arg ...?
+         "alias" => match rest {
++            [src_path, token] => vm.interp_alias_describe(&src_path.to_str(), &token.to_str()),
+             [src_path, src_cmd, target_path, target @ ..] if !target.is_empty() => {
+                 // Routing (same-interp / parent→child / child→parent), the
+                 // written-name → key qualification, and C's
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index e1ccf283e..e02321bb7 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -437,6 +437,51 @@ struct AliasBackref {
+     target: InterpId,
+ }
+ 
++/// Alias descriptions are keyed by the exact Tcl registration token. The
++/// command generation lets retirement remove the record after rename, hide,
++/// or expose has moved the command to another table entry.
++#[derive(Default)]
++struct AliasDescriptions {
++    by_token: HashMap<String, (u64, Rc<Vec<Value>>)>,
++    token_by_generation: HashMap<u64, String>,
++}
++
++impl AliasDescriptions {
++    fn record(
++        &mut self,
++        mut name: String,
++        generation: u64,
++        words: Rc<Vec<Value>>,
++        version: tcl_dialect::TclVersion,
++    ) {
++        // C Tcl 8.5+ gives a reused token a new spelling by prepending
++        // "::". In Tcl 8.4 the replacement owns the original token.
++        if version == tcl_dialect::TclVersion::V8_4 {
++            if let Some((old_generation, _)) = self.by_token.get(&name) {
++                self.token_by_generation.remove(old_generation);
++            }
++        } else {
++            while self.by_token.contains_key(&name) {
++                name.insert_str(0, "::");
++            }
++        }
++        self.token_by_generation.insert(generation, name.clone());
++        self.by_token.insert(name, (generation, words));
++    }
++
++    fn remove(&mut self, generation: u64) {
++        if let Some(token) = self.token_by_generation.remove(&generation) {
++            self.by_token.remove(&token);
++        }
++    }
++
++    fn describe(&self, token: &str) -> Value {
++        self.by_token
++            .get(token)
++            .map_or_else(Value::empty, |(_, words)| Value::list((**words).clone()))
++    }
++}
++
+ /// Canonicalise a command name's separators into the VM's key form: a run of
+ /// two or more colons is **one** separator (C's `TclGetNamespaceForQualName` —
+ /// `foo:::bar` names `foo::bar`), the leading root drops (keys are unrooted),
+@@ -1621,6 +1666,7 @@ struct CommandIdentityIndex {
+     generations: HashMap<String, u64>,
+     next_generation: u64,
+     handles: RefCell<CmdArena>,
++    alias_descriptions: AliasDescriptions,
+     /// Under a release that keeps the commands running bytecode compiled, what
+     /// each change to a key the release may compile found there, so that an
+     /// invocation the release compiled into a unit entered before the change
+@@ -4116,6 +4162,17 @@ impl Vm {
+         Some(command)
+     }
+ 
++    /// `interp alias srcPath token` reads the registration, independently
++    /// of the command's current name or the querying frame's namespace.
++    pub(crate) fn interp_alias_describe(&self, src_path: &str, token: &str) -> Completion<Value> {
++        match self.resolve_interp_path(src_path) {
++            Ok(src) => ok(self.st_of(src).map_or_else(Value::empty, |state| {
++                state.command_identity.alias_descriptions.describe(token)
++            })),
++            Err(completion) => completion,
++        }
++    }
++
+     /// `interp alias srcPath srcCmd targetPath target…` — route the alias by
+     /// its two `interp` paths (`{}` = this interp, else a path reachable from
+     /// it), install it in the SOURCE interp's table, and refuse a loop the way
+@@ -4151,27 +4208,42 @@ impl Vm {
+         // The written source name qualifies in the SOURCE interp to the
+         // canonical unrooted key (`interp alias {} ::a::f {} g` creates
+         // `a::f`; a raw registration would corrupt colon names).
+-        let src_key = self.in_interp(src, |vm| {
++        self.in_interp(src, |vm| {
+             let src_key = vm.register_written_command(src_cmd, cmd);
+             if src != target {
+                 vm.note_alias_backref(&src_key, target);
+             }
+-            src_key
+-        });
+-        if self.alias_chain_loops(src, &src_key) {
+-            let tail = self
+-                .st_of(src)
+-                .and_then(|state| state.command_identity.slot_by_key.get(&src_key))
+-                .map_or_else(String::new, |slot| slot.simple.clone());
+-            self.in_interp(src, |vm| {
++            if vm.alias_chain_loops(src, &src_key) {
++                let tail = vm
++                    .command_identity
++                    .slot_by_key
++                    .get(&src_key)
++                    .map_or_else(String::new, |slot| slot.simple.clone());
+                 vm.remove_command_exact(&src_key);
+                 vm.drop_alias_backref(&src_key);
+-            });
+-            return err(format!(
+-                "cannot define or rename alias \"{tail}\": would create a loop"
+-            ));
+-        }
+-        ok(Value::string(src_cmd))
++                return err(format!(
++                    "cannot define or rename alias \"{tail}\": would create a loop"
++                ));
++            }
++
++            // Registration can run delete traces, including when a retained
++            // namespace retires the new token. Describe only this live alias.
++            let key = CommandSidecarKey::visible(&src_key);
++            if let Some(Command::Alias(bound) | Command::CrossAlias { words: bound, .. }) =
++                vm.command_at_sidecar_key(&key)
++                && Rc::ptr_eq(bound, &words)
++                && let Some(token) = vm.command_token_identity(&key)
++            {
++                let version = vm.runtime_version();
++                vm.command_identity.alias_descriptions.record(
++                    src_cmd.to_owned(),
++                    token.generation,
++                    words,
++                    version,
++                );
++            }
++            ok(Value::string(src_cmd))
++        })
+     }
+ 
+     /// C's `TclPreventAliasLoop` (8.6 `tclInterp.c`), on the just-installed
+@@ -7815,6 +7887,11 @@ impl Vm {
+         command: &Command,
+         replacing: bool,
+     ) {
++        if matches!(command, Command::Alias(_) | Command::CrossAlias { .. }) {
++            self.command_identity
++                .alias_descriptions
++                .remove(source.generation);
++        }
+         crate::cmd_coro::on_command_deleted(self, &source.key);
+         // TclOO state belongs to the command token, so every true command
+         // retirement — explicit deletion, namespace teardown, interpreter
+diff --git a/rust/tcl-vm/tests/cross_interp_alias_e2e.rs b/rust/tcl-vm/tests/cross_interp_alias_e2e.rs
+index cd7a45db3..e39405466 100644
+--- a/rust/tcl-vm/tests/cross_interp_alias_e2e.rs
++++ b/rust/tcl-vm/tests/cross_interp_alias_e2e.rs
+@@ -113,6 +113,44 @@ struct Vector {
+ }
+ 
+ const VECTORS: &[Vector] = &[
++    Vector {
++        name: "describe aliases by registration token in their source interpreter",
++        script: r#"namespace eval N {}
++interp alias {} ::N::a {} list {two words} {}
++puts [list root [interp alias {} ::N::a] [interp alias {} N::a] [interp alias {} :::N::a]]
++puts [namespace eval N {list lexical [interp alias {} a] [interp alias {} ::N::a]}]
++rename ::N::a ::N::b
++puts [list renamed [interp alias {} ::N::a] [interp alias {} ::N::b]]
++rename ::N::b {}
++puts [list retired [interp alias {} ::N::a]]
++interp alias {} kept {} ::list {late target} {}
++interp hide {} kept hiddenAlias
++puts [list hidden [interp alias {} kept] [interp alias {} hiddenAlias]]
++interp expose {} hiddenAlias exposedAlias
++proc exposedAlias {} {}
++puts [list replaced [interp alias {} kept] [interp alias {} exposedAlias]]
++interp create branch
++interp eval branch {interp create -safe leaf}
++interp alias {} down {branch leaf} list nested
++interp alias {branch leaf} up {} list {two words} {}
++interp eval {branch leaf} {interp alias {} local {} list inside}
++puts [list nested [interp alias {} down] [interp alias {branch leaf} up] [interp alias {branch leaf} local]]
++puts [interp eval {branch leaf} {list safe [interp issafe] [interp alias {} up] [interp alias {} local] [interp alias {} down]}]
++puts [list missing [catch {interp alias {branch missing} up} detail] $detail]
++interp delete branch
++puts [list target-deleted [interp alias {} down]]
++"#,
++        want: r#"root {list {two words} {}} {} {}
++lexical {} {list {two words} {}}
++renamed {list {two words} {}} {}
++retired {}
++hidden {::list {late target} {}} {}
++replaced {} {}
++nested {list nested} {list {two words} {}} {list inside}
++safe 1 {list {two words} {}} {list inside} {}
++missing 1 {could not find interpreter "branch missing"}
++target-deleted {}"#,
++    },
+     // Loop prevention (`TclPreventAliasLoop`).
+     Vector {
+         name: "a self-alias is refused AND destroys the proc it clobbered",

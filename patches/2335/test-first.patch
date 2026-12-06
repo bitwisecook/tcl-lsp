@@ -1,0 +1,26 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..9065ebb1d 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1956,3 +1956,21 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
+         rewrite_behaves_alike(source, series, &tclsh);
+     }
+ }
++
++#[test]
++fn unseen_call_can_define_loop_entry_binding() {
++    let source = "foo\nwhile {1} {\n puts $g\n if {$g == 1} break\n set g 1\n}\n";
++    for dialect in ["tcl8.6", "tcl9.0"] {
++        let diagnostics = diagnostics_at(source, dialect, &[]);
++        assert!(!diagnostics.iter().any(|(_, _, code)| code == "W210"), "{diagnostics:?}");
++        for control in [
++            "while {1} { puts $g; if {$g == 1} break; set g 1 }\n",
++            "while {1} { puts $g; foo; if {$g == 1} break; set g 1 }\n",
++            "foo\nunset -nocomplain g\nwhile {1} { puts $g; if {$g == 1} break; set g 1 }\n",
++            "if {[gets stdin] eq {q}} {foo}\nwhile {1} { puts $g; if {$g == 1} break; set g 1 }\n",
++        ] {
++            let diagnostics = diagnostics_at(control, dialect, &[]);
++            assert!(diagnostics.iter().any(|(_, _, code)| code == "W210"), "{control}: {diagnostics:?}");
++        }
++    }
++}

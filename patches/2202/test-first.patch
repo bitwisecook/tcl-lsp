@@ -1,0 +1,56 @@
+From 9b96cc41dae072f516dba16395b3011aee97ae1e Mon Sep 17 00:00:00 2001
+From: Codex <codex@example.invalid>
+Date: Sun, 6 Dec 2026 19:42:11 +0000
+Subject: [PATCH] test(fuzz): distinguish Unix signal from Tcl exit
+
+---
+ rust/tcl-fuzz/src/harness.rs | 33 +++++++++++++++++++++++++++++++++
+ 1 file changed, 33 insertions(+)
+
+diff --git a/rust/tcl-fuzz/src/harness.rs b/rust/tcl-fuzz/src/harness.rs
+index 7b05d43..17b4611 100644
+--- a/rust/tcl-fuzz/src/harness.rs
++++ b/rust/tcl-fuzz/src/harness.rs
+@@ -239,6 +239,39 @@ mod tests {
+         assert_eq!(compare(&ran("x", true), &ran("y", true)), Verdict::Match);
+     }
+ 
++    #[cfg(unix)]
++    #[test]
++    fn signal_is_not_an_ordinary_exit() {
++        let run = |command: &str| {
++            run_backend(
++                Path::new("/bin/sh"),
++                &["-c".to_owned(), command.to_owned()],
++                Path::new("unused.tcl"),
++                Duration::from_secs(2),
++            )
++        };
++        let success = run("exit 0");
++        let failure = run("exit 1");
++        // Shells may encode a signal in an ordinary exit value. Only a
++        // signal reported by the OS counts as a signal termination.
++        let encoded_exit = run("exit 143");
++        let killed = run("kill -TERM $$");
++        assert_eq!(success, ran("", false));
++        assert_eq!(failure, ran("", true));
++        assert_eq!(encoded_exit, failure);
++        assert_ne!(killed, failure);
++        assert_eq!(
++            format!("{:?}", compare(&killed, &success)),
++            "ReferenceCrash"
++        );
++        assert_eq!(
++            format!("{:?}", compare(&killed, &failure)),
++            "ReferenceCrash"
++        );
++        assert_eq!(compare(&success, &killed), Verdict::StatusMismatch);
++        assert_eq!(compare(&failure, &killed), Verdict::StatusMismatch);
++    }
++
+     #[test]
+     fn subject_timeout_flagged_reference_timeout_skipped() {
+         assert_eq!(
+-- 
+2.52.0
+

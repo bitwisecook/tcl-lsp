@@ -1,0 +1,68 @@
+diff --git a/runtime/rust/src/cmd_package.rs b/runtime/rust/src/cmd_package.rs
+index 04a4fb0b5..446b901a0 100644
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -294,8 +294,12 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
+     }
+     for attempt in 0..2 {
+         if let Some(version) = best_ifneeded(interp, &name, exact, &requirements) {
+-            let script = interp.packages.borrow().ifneeded[&(name.clone(), version)].clone();
++            let key = (name.clone(), version);
++            let script = interp.packages.borrow().ifneeded[&key].clone();
+             if interp.eval_uplevel(0, &script) == Code::Error {
++                let frame =
++                    tcl_cmd_core::error::package_ifneeded_frame_text(&name, &key.1, release);
++                interp.append_frame_noline(&frame);
+                 return Code::Error;
+             }
+             if let Some(Ok(version)) = check_provided(interp, &name, exact, &requirements) {
+diff --git a/rust/tcl-cmd-core/src/error.rs b/rust/tcl-cmd-core/src/error.rs
+index d74792ebb..0f6a6f474 100644
+--- a/rust/tcl-cmd-core/src/error.rs
++++ b/rust/tcl-cmd-core/src/error.rs
+@@ -197,6 +197,25 @@ pub fn return_option_error(name: &[u8], release: tcl_dialect::TclVersion) -> Opt
+     })
+ }
+ 
++/// The text inside an error frame for a `package ifneeded` script. Tcl 8.4
++/// names only the subcommand. From 8.5 the frame identifies the loader.
++#[must_use]
++pub fn package_ifneeded_frame_text(
++    name: &[u8],
++    version: &[u8],
++    release: tcl_dialect::TclVersion,
++) -> Vec<u8> {
++    let mut text = b"\"package ifneeded".to_vec();
++    if release != tcl_dialect::TclVersion::V8_4 {
++        text.push(b' ');
++        text.extend_from_slice(name);
++        text.push(b' ');
++        text.extend_from_slice(version);
++    }
++    text.extend_from_slice(b"\" script");
++    text
++}
++
+ /// The text of the `(file "PATH" line N)` frame an error leaving a sourced
+ /// file adds, before ` line N`: the path cut at 150 bytes, with `...` after a
+ /// cut from 8.5 (`Tcl_FSEvalFileEx`; 8.4's `%.150s` adds none).
+diff --git a/rust/tcl-vm/src/cmd_package.rs b/rust/tcl-vm/src/cmd_package.rs
+index c5d465a3e..2e71cbaf8 100644
+--- a/rust/tcl-vm/src/cmd_package.rs
++++ b/rust/tcl-vm/src/cmd_package.rs
+@@ -784,7 +784,14 @@ fn bad_return_code(
+ 
+ fn append_loader_error_frame(vm: &mut Vm, message: &str, loader: Option<(&str, &str)>) {
+     let frame = match loader {
+-        Some((name, version)) => format!("\n    (\"package ifneeded {name} {version}\" script)"),
++        Some((name, version)) => {
++            let frame = tcl_cmd_core::error::package_ifneeded_frame_text(
++                name.as_bytes(),
++                version.as_bytes(),
++                vm.runtime_version(),
++            );
++            format!("\n    ({})", String::from_utf8_lossy(&frame))
++        }
+         None => "\n    (\"package unknown\" script)".to_owned(),
+     };
+     vm.seed_error_info_frame(message, &frame);

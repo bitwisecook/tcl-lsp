@@ -1,0 +1,33 @@
+diff --git a/rust/xtask/src/licence_headers.rs b/rust/xtask/src/licence_headers.rs
+index 85c78af14..53cd3d10d 100644
+--- a/rust/xtask/src/licence_headers.rs
++++ b/rust/xtask/src/licence_headers.rs
+@@ -194,6 +194,28 @@ mod tests {
+         ));
+     }
+ 
++    #[test]
++    fn agpl_rust_needs_the_full_notice_before_the_code() {
++        let rust = rule("rust/example.rs").unwrap();
++        let notice = crate::util::license_banner("//");
++        assert!(!lacks_header(&format!("{notice}\nfn f() {{}}\n"), rust));
++        assert!(lacks_header(&format!("{HEADER}fn f() {{}}\n"), rust));
++        let truncated = notice.replace(
++            "// You should have received a copy of the GNU Affero General Public License\n\
++             // along with this program.  If not, see <https://www.gnu.org/licenses/>.\n",
++            "",
++        );
++        assert!(lacks_header(&truncated, rust));
++        assert!(lacks_header(
++            &format!("{HEADER}fn f() {{}}\n{notice}"),
++            rust
++        ));
++        assert!(!lacks_header(
++            "// SPDX-License-Identifier: MIT\n\nfn f() {}\n",
++            rust
++        ));
++    }
++
+     #[test]
+     fn tcl_needs_the_header_only_when_marked_generated() {
+         assert!(!lacks_header("set x 1\n", Rule::WhenGenerated));

@@ -1,0 +1,87 @@
+diff --git a/rust/tcl-vm/tests/safe_interp_e2e.rs b/rust/tcl-vm/tests/safe_interp_e2e.rs
+index 0646791b0..3de545a8b 100644
+--- a/rust/tcl-vm/tests/safe_interp_e2e.rs
++++ b/rust/tcl-vm/tests/safe_interp_e2e.rs
+@@ -529,3 +529,82 @@ fn children_of_a_safe_interp_inherit_safety() {
+     assert!(ok, "safe-inheritance script failed: {out}");
+     assert_eq!(out, "1 1 1 0 1\n0");
+ }
++
++#[test]
++fn interp_exists_and_issafe_resolve_nested_paths() {
++    let script = r#"interp create a
++a eval {interp create -safe b; interp create u}
++puts [interp exists {a b}]
++puts [catch {interp issafe {a b}} msg]
++puts $msg
++puts [list [interp exists {"a" {b}}] [interp issafe {a u}] [interp exists a] [interp issafe a]]
++puts [list [interp exists] [interp exists {}] [interp exists { }] [interp issafe] [interp issafe {}]]
++puts [list [interp exists {a missing}] [catch {interp issafe {a missing}} msg] $msg]
++puts [list [interp exists \{] [catch {interp issafe \{} msg] $msg]
++a eval {b eval {interp create d}}
++puts [list [interp exists {a b d}] [interp issafe {a b d}]]
++catch {interp issafe {a missing}}
++puts $::errorCode
++"#;
++    let expected = r#"1
++0
++1
++1 0 1 0
++1 1 1 0 0
++0 1 {could not find interpreter "a missing"}
++0 1 {unmatched open brace in list}
++1 1"#;
++    for version in TclVersion::ALL {
++        let (ok, out) = run_at(version, script);
++        assert!(ok, "nested query failed under {version:?}: {out}");
++        let error_code = if version == TclVersion::V8_4 {
++            "NONE"
++        } else {
++            "TCL LOOKUP INTERP {a missing}"
++        };
++        assert_eq!(out, format!("{expected}\n{error_code}"), "{version:?}");
++    }
++}
++
++#[test]
++fn interp_subcommands_dispatch_to_the_resolved_interpreter() {
++    let script = r#"interp create a
++a eval {interp create b; b eval {interp create leaf; proc ping {} {return pong}}}
++puts [interp slaves {a b}]
++set childCode [catch {interp children {a b}} children]
++puts [list $childCode [expr {$childCode ? [string match {bad option "children":*} $children] : $children}]]
++puts [list [interp recursionlimit {a b} 64] [interp recursionlimit {a b}] [a eval {b recursionlimit}]]
++interp hide {a b} ping token
++puts [list [interp hidden {a b}] [interp invokehidden {a b} token] [interp eval {a b} {info commands ping}]]
++interp expose {a b} token ping
++puts [list [interp hidden {a b}] [interp eval {a b} ping]]
++a eval {interp create -safe s}
++puts [list [interp issafe {a s}] [interp marktrusted {a s}] [interp issafe {a s}]]
++puts [list [catch {interp marktrusted {a missing}} msg] $msg]
++interp create -safe q
++puts [q eval {
++    interp create child
++    set checks {}
++    foreach s {{interp hide child set} {interp expose child source} {interp invokehidden child source} {interp marktrusted child}} {
++        lappend checks [catch $s m] $m
++    }
++    set checks
++}]
++"#;
++    for version in TclVersion::ALL {
++        let (ok, out) = run_at(version, script);
++        assert!(ok, "nested dispatch failed under {version:?}: {out}");
++        let children = if version < TclVersion::V8_6 {
++            "1 1"
++        } else {
++            "0 leaf"
++        };
++        let tail = r#"64 64 64
++token pong {}
++{} pong
++1 {} 0
++1 {could not find interpreter "a missing"}
++1 {permission denied: safe interpreter cannot hide commands} 1 {permission denied: safe interpreter cannot expose commands} 1 {not allowed to invoke hidden commands from safe interpreter} 1 {permission denied: safe interpreter cannot mark trusted}"#;
++        assert_eq!(out, format!("leaf\n{children}\n{tail}"), "{version:?}");
++    }
++}

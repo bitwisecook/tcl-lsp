@@ -1,0 +1,466 @@
+diff --git a/rust/tcl-vm/src/command.rs b/rust/tcl-vm/src/command.rs
+index eb81f15c1..a891e35e4 100644
+--- a/rust/tcl-vm/src/command.rs
++++ b/rust/tcl-vm/src/command.rs
+@@ -732,12 +732,14 @@ fn interp_recursionlimit_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+         [path, nl] => (path.to_str(), Some(nl)),
+         _ => return err("wrong # args: should be \"interp recursionlimit path ?newlimit?\""),
+     };
+-    let result = if path.is_empty() {
++    let id = match vm.resolve_interp_path(&path) {
++        Ok(id) => id,
++        Err(c) => return c,
++    };
++    let result = if id == vm.cur_interp() {
+         vm.recursion_limit_apply(newlimit)
+-    } else if let Some(r) = vm.child_recursion_limit_apply(&path, newlimit) {
+-        r
+     } else {
+-        return err(format!("could not find interpreter \"{path}\""));
++        vm.in_interp(id, |vm| vm.recursion_limit_apply(newlimit))
+     };
+     // C answers a new limit with the word it was given.
+     match result {
+@@ -824,22 +826,22 @@ fn interp_delete_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+     ok(Value::empty())
+ }
+ 
+-/// `interp bgerror path ?cmdPrefix?` — get/set the background-error handler.
+-/// `interp children ?path?` — children of the current interp, or (one level
+-/// down) of the named child.
+-fn interp_children_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+-    let names = match rest {
+-        [] => vm.child_names(),
+-        [path] if path.to_str().is_empty() => vm.child_names(),
+-        [path] => match vm.child_child_names(&path.to_str()) {
+-            Some(names) => names,
+-            None => return err(format!("could not find interpreter \"{}\"", path.to_str())),
+-        },
+-        _ => return err("wrong # args: should be \"interp children ?path?\""),
++/// `interp children|slaves ?path?` — children of the resolved interpreter.
++fn interp_children_cmd(vm: &Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
++    let path = match rest {
++        [] => None,
++        [path] => Some(path.to_str()),
++        _ => return err(format!("wrong # args: should be \"interp {sub} ?path?\"")),
+     };
+-    ok(Value::list(names.into_iter().map(Value::string).collect()))
++    match vm.resolve_interp_path(path.as_deref().unwrap_or_default()) {
++        Ok(id) => ok(Value::list(
++            vm.child_names(id).into_iter().map(Value::string).collect(),
++        )),
++        Err(c) => c,
++    }
+ }
+ 
++/// `interp bgerror path ?cmdPrefix?` — get/set the background-error handler.
+ fn interp_bgerror_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+     let (path, bargs) = match rest {
+         [path] | [path, _] => (path.to_str(), &rest[1..]),
+@@ -884,17 +886,18 @@ fn interp_debug_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+ 
+ /// `interp hidden ?path?` — the hidden-command names of the current or named
+ /// interp.
+-fn interp_hidden_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+-    let path = rest.first().map_or_default(|v| v.to_str().to_string());
+-    let names = if path.is_empty() {
+-        vm.own_hidden_names()
+-    } else {
+-        match vm.child_hidden_names(&path) {
+-            Some(n) => n,
+-            None => return err(format!("could not find interpreter \"{path}\"")),
+-        }
++fn interp_hidden_cmd(vm: &Vm, rest: &[Value]) -> Completion<Value> {
++    let path = match rest {
++        [] => None,
++        [path] => Some(path.to_str()),
++        _ => return err("wrong # args: should be \"interp hidden ?path?\""),
+     };
+-    ok(Value::list(names.into_iter().map(Value::string).collect()))
++    match vm.resolve_interp_path(path.as_deref().unwrap_or_default()) {
++        Ok(id) => ok(Value::list(
++            vm.hidden_names(id).into_iter().map(Value::string).collect(),
++        )),
++        Err(c) => c,
++    }
+ }
+ 
+ /// `interp hide|expose path cmd` — move a command between the (current or
+@@ -922,22 +925,13 @@ fn interp_hidectl_cmd(vm: &mut Vm, hide: bool, rest: &[Value]) -> Completion<Val
+             "permission denied: safe interpreter cannot {verb} commands"
+         ));
+     }
+-    if path.is_empty() {
+-        let result = if hide {
+-            vm.hide_command(&cmd, &token)
+-        } else {
+-            vm.expose_own_command(&cmd, &token)
+-        };
+-        match result {
+-            Ok(()) => ok(Value::empty()),
+-            Err(problem) => problem.into_completion(),
+-        }
+-    } else {
+-        match vm.child_hide(&path, &cmd, &token, hide) {
+-            Ok(true) => ok(Value::empty()),
+-            Ok(false) => err(format!("could not find interpreter \"{path}\"")),
+-            Err(problem) => problem.into_completion(),
+-        }
++    let id = match vm.resolve_interp_path(&path) {
++        Ok(id) => id,
++        Err(c) => return c,
++    };
++    match vm.child_hide_by_id(id, &cmd, &token, hide) {
++        Ok(()) => ok(Value::empty()),
++        Err(problem) => problem.into_completion(),
+     }
+ }
+ 
+@@ -1003,7 +997,7 @@ fn interp_invokehidden_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+     };
+     let p = path.to_str();
+     vm.invoke_hidden_in_child(&p, &cmd.to_str(), &tail[i + 1..])
+-        .unwrap_or_else(|| err(format!("could not find interpreter \"{p}\"")))
++        .unwrap_or_else(|c| c)
+ }
+ 
+ /// `interp`'s subcommand words, in C table order (`options[]`, `tclInterp.c`).
+@@ -1049,15 +1043,16 @@ pub(crate) const INTERP_OPTIONS: &[&str] = &[
+ /// release: 9.0 retired `slaves` from the advertised list (C reports the miss
+ /// against its own `optionsNoSlaves[]`) while still dispatching it.
+ fn interp_option_choices(vm: &Vm) -> Vec<&'static str> {
+-    if vm.runtime_version() >= tcl_dialect::TclVersion::V9_0 {
+-        INTERP_OPTIONS
+-            .iter()
+-            .copied()
+-            .filter(|name| *name != "slaves")
+-            .collect()
+-    } else {
+-        INTERP_OPTIONS.to_vec()
+-    }
++    let omitted = match vm.runtime_version() {
++        TclVersion::V8_4 | TclVersion::V8_5 => Some("children"),
++        TclVersion::V8_6 => None,
++        _ => Some("slaves"),
++    };
++    INTERP_OPTIONS
++        .iter()
++        .copied()
++        .filter(|name| Some(*name) != omitted)
++        .collect()
+ }
+ 
+ /// Resolve an `interp`-family subcommand word through the shared owner:
+@@ -1065,7 +1060,7 @@ fn interp_option_choices(vm: &Vm) -> Vec<&'static str> {
+ /// (possibly shorter) table the miss message enumerates — C splits the two the
+ /// same way for `slaves`.
+ pub(crate) fn resolve_interp_option(
+-    dispatch: &'static [&'static str],
++    dispatch: &[&'static str],
+     advertised: &[&'static str],
+     word: &str,
+ ) -> Result<&'static str, String> {
+@@ -1093,7 +1088,12 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+         return err("wrong # args: should be \"interp cmd ?arg ...?\"");
+     };
+     let choices = interp_option_choices(vm);
+-    let sub = match resolve_interp_option(INTERP_OPTIONS, &choices, &sub.to_str()) {
++    let dispatch = if vm.runtime_version() < TclVersion::V8_6 {
++        &choices
++    } else {
++        INTERP_OPTIONS
++    };
++    let sub = match resolve_interp_option(dispatch, &choices, &sub.to_str()) {
+         Ok(name) => name,
+         Err(m) => return err(m),
+     };
+@@ -1123,10 +1123,7 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+         },
+         "exists" => match rest {
+             [] => ok(Value::int(1)),
+-            [path] => {
+-                let p = path.to_str();
+-                ok(Value::bool(p.is_empty() || vm.child_exists(&p)))
+-            }
++            [path] => ok(Value::bool(vm.resolve_interp_path(&path.to_str()).is_ok())),
+             _ => err("wrong # args: should be \"interp exists ?path?\""),
+         },
+         // interp eval path arg ?arg ...? — empty path is the current interp
+@@ -1136,20 +1133,13 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+         "delete" => interp_delete_cmd(vm, rest),
+         "issafe" => match rest {
+             [] => ok(Value::bool(vm.is_safe())),
+-            [path] => {
+-                let p = path.to_str();
+-                if p.is_empty() {
+-                    ok(Value::bool(vm.is_safe()))
+-                } else {
+-                    match vm.child_is_safe(&p) {
+-                        Some(s) => ok(Value::bool(s)),
+-                        None => err(format!("could not find interpreter \"{p}\"")),
+-                    }
+-                }
+-            }
++            [path] => match vm.resolve_interp_path(&path.to_str()) {
++                Ok(id) => ok(Value::bool(vm.is_interp_safe(id))),
++                Err(c) => c,
++            },
+             _ => err("wrong # args: should be \"interp issafe ?path?\""),
+         },
+-        "slaves" | "children" => interp_children_cmd(vm, rest),
++        "slaves" | "children" => interp_children_cmd(vm, sub, rest),
+         "recursionlimit" => interp_recursionlimit_cmd(vm, rest),
+         // interp hide path cmd / interp expose path cmd
+         "hide" | "expose" => interp_hidectl_cmd(vm, sub == "hide", rest),
+@@ -1165,8 +1155,13 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+                 if vm.is_safe() {
+                     return err("permission denied: safe interpreter cannot mark trusted");
+                 }
+-                vm.child_mark_trusted(&path.to_str());
+-                ok(Value::empty())
++                match vm.resolve_interp_path(&path.to_str()) {
++                    Ok(id) => {
++                        vm.mark_interp_trusted(id);
++                        ok(Value::empty())
++                    }
++                    Err(c) => c,
++                }
+             }
+             _ => err("wrong # args: should be \"interp marktrusted path\""),
+         },
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index e1ccf283e..92888dbcd 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -2588,24 +2588,25 @@ impl Vm {
+         let needs_split = path
+             .bytes()
+             .any(|b| b.is_ascii_whitespace() || matches!(b, b'{' | b'}' | b'"' | b'\\'));
+-        let elems: Vec<String> = if needs_split {
+-            match tcl_syntax::list::split_list(path) {
+-                Ok(e) => e.into_iter().map(std::borrow::Cow::into_owned).collect(),
+-                Err(_) => {
+-                    return Err(err(format!("could not find interpreter \"{path}\"")));
+-                }
+-            }
++        let elems = if needs_split {
++            tcl_syntax::list::split_list(path).map_err(|error| err(error.full_message(path)))?
+         } else {
+-            vec![path.to_string()]
++            vec![std::borrow::Cow::Borrowed(path)]
+         };
+         let mut cur = self.cur;
+         for name in &elems {
+             let next = self
+                 .st_of(cur)
+-                .and_then(|st| st.children.get(name.as_str()).copied());
++                .and_then(|st| st.children.get(name.as_ref()).copied());
+             match next {
+                 Some(c) if self.interp_alive(c) => cur = c,
+-                _ => return Err(err(format!("could not find interpreter \"{path}\""))),
++                _ => {
++                    return Err(lookup_error(
++                        format!("could not find interpreter \"{path}\""),
++                        "INTERP",
++                        path,
++                    ));
++                }
+             }
+         }
+         Ok(cur)
+@@ -4858,66 +4859,38 @@ impl Vm {
+         }
+     }
+ 
+-    /// Sorted names of this interp's direct children (`interp children`).
+-    pub(crate) fn child_names(&self) -> Vec<String> {
+-        let mut names: Vec<String> = self.children.keys().cloned().collect();
++    /// Sorted names of the addressed interpreter's direct children.
++    pub(crate) fn child_names(&self, id: InterpId) -> Vec<String> {
++        let mut names: Vec<String> = self
++            .st_of(id)
++            .map_or_default(|st| st.children.keys().cloned().collect());
+         names.sort();
+         names
+     }
+ 
+-    /// `interp children path` — the direct child names of the named child interp
+-    /// (one level down), or `None` when that child does not exist.
+-    pub(crate) fn child_child_names(&self, name: &str) -> Option<Vec<String>> {
+-        let id = self.child_id(name)?;
+-        let mut names: Vec<String> = self.st_of(id)?.children.keys().cloned().collect();
+-        names.sort();
+-        Some(names)
+-    }
+-
+-    /// `interp issafe ?path?` for the current interp.
++    /// Whether the current interpreter is safe.
+     pub(crate) fn is_safe(&self) -> bool {
+         self.state.is_safe
+     }
+ 
+-    /// Whether the named child is safe (`$child issafe` / `interp issafe path`).
+-    pub(crate) fn child_is_safe(&self, name: &str) -> Option<bool> {
+-        let id = self.child_id(name)?;
+-        self.st_of(id).map(|st| st.is_safe)
++    /// Whether an addressed interpreter is safe.
++    pub(crate) fn is_interp_safe(&self, id: InterpId) -> bool {
++        self.st_of(id).is_some_and(|st| st.is_safe)
+     }
+ 
+-    /// Get/set a child's recursion limit; `None` if the child does not exist.
+-    pub(crate) fn child_recursion_limit_apply(
+-        &mut self,
+-        name: &str,
+-        newlimit: Option<&Value>,
+-    ) -> Option<Result<i64, TclError>> {
+-        let id = self.child_id(name)?;
+-        Some(self.in_interp(id, |vm| vm.recursion_limit_apply(newlimit)))
+-    }
+-
+-    /// Sorted hidden-command names of a child (`interp hidden path`).
+-    pub(crate) fn child_hidden_names(&self, name: &str) -> Option<Vec<String>> {
+-        let id = self.child_id(name)?;
+-        let mut names: Vec<String> = self.st_of(id)?.hidden_commands.keys().cloned().collect();
+-        names.sort();
+-        Some(names)
+-    }
+-
+-    /// `interp invokehidden path cmd ?arg ...?` — invoke a hidden command inside
+-    /// the child. The command is temporarily restored to the child's visible
+-    /// table for the call (then the previous binding is put back), so it runs in
+-    /// the child without permanently un-hiding it. `None` if the child is gone.
++    /// Invoke a hidden command in the interpreter addressed by `path`.
+     pub(crate) fn invoke_hidden_in_child(
+         &mut self,
+-        name: &str,
++        path: &str,
+         cmd: &str,
+         args: &[Value],
+-    ) -> Option<Completion<Value>> {
+-        if name.is_empty() {
+-            return Some(self.invoke_own_hidden(cmd, args));
++    ) -> Result<Completion<Value>, Completion<Value>> {
++        let id = self.resolve_interp_path(path)?;
++        if id == self.cur {
++            Ok(self.invoke_own_hidden(cmd, args))
++        } else {
++            Ok(self.in_interp(id, |vm| vm.invoke_own_hidden(cmd, args)))
+         }
+-        let id = self.child_id(name).filter(|&id| self.interp_alive(id))?;
+-        Some(self.in_interp(id, |vm| vm.invoke_own_hidden(cmd, args)))
+     }
+ 
+     /// Invoke one of this interpreter's hidden commands without making its
+@@ -4944,16 +4917,8 @@ impl Vm {
+         self.invoked_sidecar.take()
+     }
+ 
+-    /// `interp marktrusted path` — clear a child's safe flag (exposing every
+-    /// hidden command). A no-op if the child does not exist.
+-    pub(crate) fn child_mark_trusted(&mut self, name: &str) {
+-        let Some(id) = self.child_id(name) else {
+-            return;
+-        };
+-        self.mark_interp_trusted(id);
+-    }
+-
+-    fn mark_interp_trusted(&mut self, id: InterpId) {
++    /// Clear a resolved interpreter's safe flag, exposing hidden commands.
++    pub(crate) fn mark_interp_trusted(&mut self, id: InterpId) {
+         let names: Vec<String> = self
+             .st_of(id)
+             .map_or_default(|state| state.hidden_commands.keys().cloned().collect());
+@@ -5392,38 +5357,15 @@ impl Vm {
+         Ok(())
+     }
+ 
+-    /// Sorted hidden-command names of *this* interp (`interp hidden {}`).
+-    pub(crate) fn own_hidden_names(&self) -> Vec<String> {
+-        let mut names: Vec<String> = self.hidden_commands.keys().cloned().collect();
++    /// Sorted hidden-command names of the addressed interpreter.
++    pub(crate) fn hidden_names(&self, id: InterpId) -> Vec<String> {
++        let mut names: Vec<String> = self
++            .st_of(id)
++            .map_or_default(|st| st.hidden_commands.keys().cloned().collect());
+         names.sort();
+         names
+     }
+ 
+-    /// `interp hide|expose path cmd ?token?` on a child. When hiding, the
+-    /// command `cmd` is filed under `token`; when exposing, the hidden `cmd` is
+-    /// restored as the command `token`.
+-    pub(crate) fn child_hide(
+-        &mut self,
+-        name: &str,
+-        cmd: &str,
+-        token: &str,
+-        hide: bool,
+-    ) -> Result<bool, CommandVisibilityError> {
+-        let Some(id) = self.child_id(name) else {
+-            return Ok(false);
+-        };
+-        // Enter the child so public hide uses the same visibility-aware
+-        // removal seam as `rename` and same-interpreter `interp hide`.
+-        self.in_interp(id, |vm| {
+-            if hide {
+-                vm.hide_command(cmd, token)
+-            } else {
+-                vm.expose_own_command(cmd, token)
+-            }
+-        })?;
+-        Ok(true)
+-    }
+-
+     /// Make this interp safe (`interp create -safe`): hide the commands that
+     /// reach the host (filesystem, processes, sockets, the interpreter loader).
+     /// Hidden commands move to `hidden_commands`, invocable via
+@@ -5876,18 +5818,17 @@ impl Vm {
+                 let evaluation = self.script_evaluation(rest);
+                 self.eval_in_interp(id, &script, evaluation)
+             }
+-            "issafe" => ok(Value::bool(self.st_of(id).is_some_and(|st| st.is_safe))),
++            "issafe" => ok(Value::bool(self.is_interp_safe(id))),
+             "delete" => {
+                 self.delete_interp(id);
+                 ok(Value::empty())
+             }
+-            "hidden" => {
+-                let mut names: Vec<String> = self
+-                    .st_of(id)
+-                    .map_or_default(|st| st.hidden_commands.keys().cloned().collect());
+-                names.sort();
+-                ok(Value::list(names.into_iter().map(Value::string).collect()))
+-            }
++            "hidden" => ok(Value::list(
++                self.hidden_names(id)
++                    .into_iter()
++                    .map(Value::string)
++                    .collect(),
++            )),
+             "hide" | "expose" => {
+                 let hide = sub == "hide";
+                 // `$child hide   cmdName    ?hiddenCmdName?`
+@@ -6015,19 +5956,17 @@ impl Vm {
+         }
+     }
+ 
+-    /// [`Self::child_hide`] addressing the child by id (the `$child hide/expose`
+-    /// form, whose id is already resolved).
+-    fn child_hide_by_id(
++    /// Hide or expose a command in the addressed interpreter.
++    pub(crate) fn child_hide_by_id(
+         &mut self,
+         id: InterpId,
+         cmd: &str,
+         token: &str,
+         hide: bool,
+     ) -> Result<(), CommandVisibilityError> {
+-        if !self.interp_alive(id) {
++        if id != self.cur && !self.interp_alive(id) {
+             return Err(CommandVisibilityError::InterpreterGone);
+         }
+-        // This is the `$child hide` spelling of the same public operation.
+         self.in_interp(id, |vm| {
+             if hide {
+                 vm.hide_command(cmd, token)

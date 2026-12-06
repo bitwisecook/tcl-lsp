@@ -1,0 +1,15 @@
+diff --git a/runtime/rust/src/cmd_namespace.rs b/runtime/rust/src/cmd_namespace.rs
+index 37873a2c3..54c0f2f06 100644
+--- a/runtime/rust/src/cmd_namespace.rs
++++ b/runtime/rust/src/cmd_namespace.rs
+@@ -484,9 +484,7 @@ fn ns_forget(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+             m.push(b'"');
+             return interp.set_error(&m);
+         };
+-        let mut src_fqn = interp.namespaces().qualified_name(src_ns);
+-        src_fqn.extend_from_slice(b"::");
+-        src_fqn.extend_from_slice(tail_pat);
++        let src_fqn = interp.namespaces().command_fqn_at(src_ns, tail_pat);
+         let victims: Vec<Vec<u8>> = interp
+             .namespaces()
+             .imported_in(dest)

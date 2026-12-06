@@ -1,0 +1,55 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..2df8d1ba8 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1956,3 +1956,19 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
+         rewrite_behaves_alike(source, series, &tclsh);
+     }
+ }
++
++#[test]
++fn computed_array_name_reads_keep_elements_live() {
++    for dialect in ["tcl8.6", "tcl9.0"] {
++        for query in ["info exists a($k)", "info exists a([set k])", "array get a", "array names a"] {
++            let source = format!("proc p {{k}} {{set a(x) 1; if {{[{query}]}} {{puts yes}}}}\np x\n");
++            let found = diagnostics_at(&source, dialect, &[]);
++            assert!(!found.iter().any(|(_, _, code)| code == "W211"), "{source}: {found:?}");
++        }
++        for query in ["info exists a(y)", "info exists {a($k)}"] {
++            let source = format!("proc p {{k}} {{set a(x) 1; if {{[{query}]}} {{puts yes}}}}\np x\n");
++            let found = diagnostics_at(&source, dialect, &[]);
++            assert!(found.iter().any(|(_, _, code)| code == "W211"), "{source}: {found:?}");
++        }
++    }
++}
+diff --git a/rust/tcl-compiler/src/var_refs.rs b/rust/tcl-compiler/src/var_refs.rs
+index 647356808..8b57cafc9 100644
+--- a/rust/tcl-compiler/src/var_refs.rs
++++ b/rust/tcl-compiler/src/var_refs.rs
+@@ -979,6 +979,26 @@ mod tests {
+         assert_eq!(scan_var_ref_forms_cfg("[foo $b]"), vec!["b".to_owned()]);
+     }
+ 
++    #[test]
++    fn variable_name_roles_keep_computed_array_keys_dynamic() {
++        let registry = default_registry();
++        let options = VarScanOptions {
++            include_var_read_roles: true,
++            recurse_cmd_substitutions: true,
++            element_qualified: true,
++            ..Default::default()
++        };
++        for (script, expected) in [
++            ("info exists a($k)", "a"),
++            ("info exists a([set k])", "a"),
++            ("info exists a(y)", "a(y)"),
++            ("info exists {a($k)}", "a($k)"),
++        ] {
++            let names = VarReferenceScanner::new(options).scan_script(script, &registry);
++            assert!(names.contains(expected), "{script}: {names:?}");
++        }
++    }
++
+     #[test]
+     fn local_scans_normalize_offsets_bom_and_keep_jim_grammar() {
+         let config = LexerConfig {

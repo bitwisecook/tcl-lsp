@@ -1,0 +1,462 @@
+diff --git a/rust/tcl-cmd-core/src/regex.rs b/rust/tcl-cmd-core/src/regex.rs
+index 84bc577f5..ffce88677 100644
+--- a/rust/tcl-cmd-core/src/regex.rs
++++ b/rust/tcl-cmd-core/src/regex.rs
+@@ -23,22 +23,13 @@
+ //! pattern, find matches in a codepoint string) and the **command plumbing**
+ //! (option parsing, the match/advance loop, `-indices`/`-inline`/`-start`/`-all`
+ //! handling, submatch-variable assignment, the `regsub` substitution-spec
+-//! expansion, and the match-count return semantics). The two runtimes share the
+-//! same engine *contract* but **not the same engine**: `runtime/rust` links the
+-//! real Tcl 9 Henry-Spencer ARE engine (so it is byte-for-byte tclsh), while the
+-//! bytecode VM drives the Rust `regex` crate (approximate — it does not
+-//! implement full ARE syntax such as `\m`/`\M`/`[[:<:]]`). This module is
+-//! everything *except* the engine: written once, run by both, so both runtimes
+-//! share one option set and the same char-offset semantics.
++//! expansion, and the match-count return semantics). The native and WASM
++//! runtimes use the Tcl ARE engine through the same provider contract as
++//! constant analysis.
+ //!
+-//! All offsets here are **character** (codepoint) offsets, matching Tcl's index
+-//! model; [`decode_utf8`] maps the subject to codepoints plus a char→byte table
+-//! so the plumbing can slice the original bytes. The engine presents matches in
+-//! char offsets too (the FFI engine is natively codepoint-based; the VM's
+-//! crate-based engine translates byte↔char behind the seam).
+-//!
+-//! Semantics follow tclsh 9.0, which `runtime/rust`'s linked ARE engine
+-//! reproduces exactly.
++//! Engine offsets count entries in the supplied subject. `regexp` supplies
++//! the release's indexed units. Other callers that supply Unicode codepoints
++//! can use [`decode_utf8`]'s byte offsets to slice the original bytes.
+ 
+ use std::any::Any;
+ use std::cell::{Cell, RefCell};
+@@ -47,6 +38,7 @@ use std::rc::Rc;
+ use std::sync::atomic::AtomicBool;
+ 
+ use tcl_dialect::{ByteStringEncoding, StringCharacterModel, TclVersion};
++use tcl_syntax::text::TclText;
+ use tcl_syntax::value::ValueOps;
+ 
+ use crate::error::CmdError;
+@@ -241,6 +233,21 @@ pub trait RegexEngine {
+     /// The engine's compile-error detail for a malformed pattern.
+     fn compile(pattern: &[u8], flags: RegexFlags) -> Result<Self::Regex, Vec<u8>>;
+ 
++    /// Compile pattern text in the release's indexed units. Engines whose
++    /// compiler takes Unicode text can use the default for scalar units.
++    ///
++    /// # Errors
++    /// The compile-error detail, including a unit the engine cannot represent.
++    fn compile_units(pattern: &[u32], flags: RegexFlags) -> Result<Self::Regex, Vec<u8>> {
++        let text: String = pattern
++            .iter()
++            .copied()
++            .map(char::from_u32)
++            .collect::<Option<_>>()
++            .ok_or_else(|| b"invalid UTF-8 in regular expression".to_vec())?;
++        Self::compile(text.as_bytes(), flags)
++    }
++
+     /// Number of capturing subexpressions (so the whole match plus this many).
+     fn nsub(re: &Self::Regex) -> usize;
+ 
+@@ -425,6 +432,9 @@ pub struct PatternCacheKey {
+     /// The target's character model and byte-string encoding, the two axes
+     /// that change what a pattern matches.
+     pub target: (Option<StringCharacterModel>, Option<ByteStringEncoding>),
++    /// Unit model actually used to compile this pattern, if it differs from
++    /// the scalar path.
++    pattern_model: Option<StringCharacterModel>,
+ }
+ 
+ /// The most compiled-pattern bytes one thread's cache retains. The bound is
+@@ -569,9 +579,29 @@ impl Run<'_, '_> {
+     where
+         E::Regex: 'static,
+     {
++        self.compile_with_pattern_model::<E>(pattern, flags, version, None)
++    }
++
++    fn compile_with_pattern_model<E: RegexEngine>(
++        &mut self,
++        pattern: &[u8],
++        flags: RegexFlags,
++        version: TclVersion,
++        pattern_model: Option<StringCharacterModel>,
++    ) -> Result<Rc<RefCell<E::Regex>>, RegexFailure>
++    where
++        E::Regex: 'static,
++    {
++        let compile = || match pattern_model {
++            Some(model) if TclText::is_text(pattern) => {
++                let pattern = TclText::from_bytes(pattern.to_vec()).index_units(model);
++                E::compile_units(&pattern, flags)
++            }
++            Some(_) => Err(b"invalid UTF-8 in regular expression".to_vec()),
++            None => E::compile(pattern, flags),
++        };
+         let Self::Analysis(analysis) = self else {
+-            let re =
+-                E::compile(pattern, flags).map_err(|detail| compile_error(version, &detail))?;
++            let re = compile().map_err(|detail| compile_error(version, &detail))?;
+             return Ok(Rc::new(RefCell::new(re)));
+         };
+         let key = PatternCacheKey {
+@@ -579,6 +609,7 @@ impl Run<'_, '_> {
+             flags: flags.packed(),
+             engine: E::IDENTITY,
+             target: analysis.target,
++            pattern_model,
+         };
+         if let Some(hit) = PATTERN_CACHE.with(|cache| cache.borrow_mut().get(&key))
+             && let Ok(re) = hit.downcast::<RefCell<E::Regex>>()
+@@ -589,7 +620,7 @@ impl Run<'_, '_> {
+         if !(analysis.charge)(length.saturating_mul(length)) {
+             return Err(RegexFailure::Declined(PrecisionDecline::Cancelled));
+         }
+-        let re = E::compile(pattern, flags).map_err(|detail| {
++        let re = compile().map_err(|detail| {
+             RegexFailure::Declined(PrecisionDecline::PatternError(compile_error(
+                 version, &detail,
+             )))
+@@ -908,6 +939,9 @@ where
+     }
+ 
+     let pattern = rest[0];
++    let model = version.string_character_model();
++    let pattern_model =
++        (model != StringCharacterModel::UnicodeScalars && !pattern.is_ascii()).then_some(model);
+     if about {
+         // `TclRegAbout` (`tclRegexp.c`): a two-element list of the
+         // subexpression count and the engine's `re_info` flag names. The
+@@ -916,7 +950,7 @@ where
+         // command runs: no subject decode, no `-start`, no match loop, and
+         // `-indices`/`-all` are simply ignored (all tclsh-verified, 8.4.20
+         // through 9.1b0).
+-        let re = run.compile::<E>(pattern, c.flags, version)?;
++        let re = run.compile_with_pattern_model::<E>(pattern, c.flags, version, pattern_model)?;
+         let re = re.borrow();
+         let nsubs = i64::try_from(E::nsub(&re)).unwrap_or(i64::MAX);
+         let count = ops.new_int(nsubs);
+@@ -931,12 +965,11 @@ where
+         // every adapter would have to learn.
+         return Ok(RegexpResult::Inline(ops.new_list(vec![count, info])));
+     }
+-    let str_bytes = rest[1];
+-    let (cps, byteoff) = decode_utf8(str_bytes);
+-    let char_len = cps.len();
++    let subject = RegexpSubject::new(rest[1], model);
++    let char_len = subject.units.len();
+     let match_vars = &rest[2..];
+ 
+-    let re = run.compile::<E>(pattern, c.flags, version)?;
++    let re = run.compile_with_pattern_model::<E>(pattern, c.flags, version, pattern_model)?;
+     let nsubs = E::nsub(&re.borrow());
+ 
+     let mut offset = c
+@@ -950,8 +983,8 @@ where
+     let mut last_matches: Option<Vec<RegMatch>> = None;
+ 
+     loop {
+-        let notbol = notbol_at(&cps, offset);
+-        let answer = run.exec::<E>(&re, &cps, offset, notbol);
++        let notbol = notbol_at(&subject.units, offset);
++        let answer = run.exec::<E>(&re, &subject.units, offset, notbol);
+         if let RegexpPrecision::Declined(decline) = answer {
+             return Err(RegexFailure::Declined(decline));
+         }
+@@ -972,9 +1005,7 @@ where
+         let m0 = matches[0];
+         if inline {
+             for k in 0..=nsubs {
+-                inline_items.push(build_match_item(
+-                    ops, &matches, k, nsubs, indices, str_bytes, &byteoff,
+-                ));
++                inline_items.push(build_match_item(ops, &matches, k, nsubs, indices, &subject));
+             }
+         } else {
+             last_matches = Some(matches);
+@@ -1004,7 +1035,7 @@ where
+         .iter()
+         .enumerate()
+         .map(|(k, &name)| {
+-            let v = build_match_item(ops, &lm, k, nsubs, indices, str_bytes, &byteoff);
++            let v = build_match_item(ops, &lm, k, nsubs, indices, &subject);
+             (name.to_vec(), v)
+         })
+         .collect();
+@@ -1027,6 +1058,46 @@ fn slice_match<'a>(str_bytes: &'a [u8], byteoff: &[usize], so: usize, eo: usize)
+     }
+ }
+ 
++/// Subject units supplied to the engine. The scalar path keeps its original
++/// byte spans; a legacy match may split one source character between units.
++struct RegexpSubject<'a> {
++    units: Vec<i32>,
++    bytes: &'a [u8],
++    byte_offsets: Option<Vec<usize>>,
++}
++
++impl<'a> RegexpSubject<'a> {
++    fn new(bytes: &'a [u8], model: StringCharacterModel) -> Self {
++        let (units, byte_offsets) =
++            if model == StringCharacterModel::UnicodeScalars || bytes.is_ascii() {
++                let (units, offsets) = decode_utf8(bytes);
++                (units, Some(offsets))
++            } else {
++                let units = TclText::from_bytes(bytes.to_vec())
++                    .indexed_units(model)
++                    .map(u32::cast_signed)
++                    .collect();
++                (units, None)
++            };
++        Self {
++            units,
++            bytes,
++            byte_offsets,
++        }
++    }
++
++    fn match_text<O: ValueOps>(&self, ops: &mut O, from: usize, to: usize) -> O::Value {
++        if let Some(offsets) = &self.byte_offsets {
++            ops.new_bytes(slice_match(self.bytes, offsets, from, to))
++        } else {
++            let units = self.units.get(from..to).unwrap_or_default();
++            ops.new_text(TclText::from_codepoints(
++                units.iter().map(|unit| unit.unsigned_abs()),
++            ))
++        }
++    }
++}
++
+ /// Build the value for match item `k`: an `{start end}` index pair (`-indices`)
+ /// or the matched substring (default). A non-participating group yields
+ /// `{-1 -1}` / the empty string, per `Tcl_RegexpObjCmd`.
+@@ -1039,8 +1110,7 @@ fn build_match_item<O: ValueOps>(
+     k: usize,
+     nsubs: usize,
+     indices: bool,
+-    str_bytes: &[u8],
+-    byteoff: &[usize],
++    subject: &RegexpSubject<'_>,
+ ) -> O::Value {
+     let m = if k <= nsubs {
+         matches.get(k).copied()
+@@ -1057,9 +1127,7 @@ fn build_match_item<O: ValueOps>(
+         ops.new_list(vec![a, b])
+     } else {
+         match m {
+-            Some(rm) if rm.so != NO_MATCH && rm.eo > 0 => {
+-                ops.new_bytes(slice_match(str_bytes, byteoff, rm.so, rm.eo))
+-            }
++            Some(rm) if rm.so != NO_MATCH && rm.eo > 0 => subject.match_text(ops, rm.so, rm.eo),
+             _ => ops.new_bytes(b""),
+         }
+     }
+@@ -1902,6 +1970,41 @@ mod tests {
+         ));
+     }
+ 
++    #[test]
++    fn regexp_indexed_patterns_do_not_reuse_scalar_patterns_from_the_cache() {
++        let subject = "a𝄞b".as_bytes();
++        let pattern = "𝄞".as_bytes();
++        let mut ledger = Vec::new();
++        let mut charge = |units| {
++            ledger.push(units);
++            true
++        };
++        let mut analysis = AnalysisMatch {
++            target: (Some(StringCharacterModel::BmpCharsElseUtf8Bytes), None),
++            charge: &mut charge,
++            limits: MatchLimits::default(),
++        };
++        let mut ops = ListOps;
++
++        let scalar = regsub_analysis::<LiteralEngine>(
++            &[pattern, subject, b"x"],
++            TclVersion::V8_4,
++            &mut analysis,
++        )
++        .expect("regsub uses the scalar pattern");
++        assert_eq!(scalar.text, b"axb");
++        for _ in 0..2 {
++            let indexed = regexp_analysis::<ListOps, LiteralEngine>(
++                &mut ops,
++                &[b"-indices", b"-inline", pattern, subject],
++                TclVersion::V8_4,
++                &mut analysis,
++            );
++            assert!(matches!(indexed, Ok(RegexpResult::Inline(text)) if text == "{1 4}"));
++        }
++        assert_eq!(ledger, [16, 16]);
++    }
++
+     /// The cache's bound is retained bytes: filling it past
+     /// [`PATTERN_CACHE_BYTES`] evicts the coldest entries, and it never
+     /// holds more.
+diff --git a/rust/tcl-regex/src/cmd_core.rs b/rust/tcl-regex/src/cmd_core.rs
+index 2230effe4..ed8a93a17 100644
+--- a/rust/tcl-regex/src/cmd_core.rs
++++ b/rust/tcl-regex/src/cmd_core.rs
+@@ -36,6 +36,13 @@ impl RegexEngine for AreEngine {
+     type Regex = Regex;
+ 
+     fn compile(pattern: &[u8], flags: RegexFlags) -> Result<Regex, Vec<u8>> {
++        let text = core::str::from_utf8(pattern)
++            .map_err(|_| b"invalid UTF-8 in regular expression".to_vec())?;
++        let cps: Vec<u32> = text.chars().map(u32::from).collect();
++        Self::compile_units(&cps, flags)
++    }
++
++    fn compile_units(pattern: &[u32], flags: RegexFlags) -> Result<Regex, Vec<u8>> {
+         let mut cflags = defs::REG_ADVANCED;
+         if flags.nocase {
+             cflags |= defs::REG_ICASE;
+@@ -52,10 +59,7 @@ impl RegexEngine for AreEngine {
+         if flags.z_anchor {
+             cflags |= defs::REG_ZANCHOR;
+         }
+-        let text = core::str::from_utf8(pattern)
+-            .map_err(|_| b"invalid UTF-8 in regular expression".to_vec())?;
+-        let cps: Vec<u32> = text.chars().map(|c| c as u32).collect();
+-        Regex::compile(&cps, cflags).map_err(|e| e.message().as_bytes().to_vec())
++        Regex::compile(pattern, cflags).map_err(|e| e.message().as_bytes().to_vec())
+     }
+ 
+     fn nsub(re: &Regex) -> usize {
+diff --git a/rust/tcl-registry/src/value_transfer/regex.rs b/rust/tcl-registry/src/value_transfer/regex.rs
+index 20d448f32..393ec94f8 100644
+--- a/rust/tcl-registry/src/value_transfer/regex.rs
++++ b/rust/tcl-registry/src/value_transfer/regex.rs
+@@ -52,9 +52,9 @@ use super::publication::{
+ };
+ use super::route::{EvalRoute, NativeEvalId};
+ 
+-/// This module's revision of the two routes; the engine's own revision is
+-/// folded in beside it ([`route_revision`]).
+-const ROUTE_REVISION: u64 = 1;
++/// The command-specific revisions are combined with the engine revision.
++const REGSUB_ROUTE_REVISION: u64 = 1;
++const REGEXP_ROUTE_REVISION: u64 = 2;
+ 
+ /// The axes the two routes read: the ARE feature set and its limits, the
+ /// character indices `-indices` and `-start` count in, the source decoding
+@@ -68,8 +68,13 @@ const NEEDS: Needs = Needs::REGEXP_FEATURES
+ /// The routes' revision: this module's in the high half and the engine's in
+ /// the low, so a change to either invalidates an answer computed under the
+ /// other.
+-fn route_revision() -> u64 {
+-    (ROUTE_REVISION << 32) | u64::from(<AreEngine as RegexEngine>::IDENTITY.revision)
++fn route_revision(id: NativeEvalId) -> u64 {
++    let revision = if id == NativeEvalId::RegexpMatch {
++        REGEXP_ROUTE_REVISION
++    } else {
++        REGSUB_ROUTE_REVISION
++    };
++    (revision << 32) | u64::from(<AreEngine as RegexEngine>::IDENTITY.revision)
+ }
+ 
+ /// Where `args`' option run ends and the `-start` values it holds, scanned
+@@ -197,7 +202,7 @@ pub(super) fn failure_reason(ops: &ConstOps<'_>, failure: &RegexFailure) -> Decl
+ fn failed(ops: &ConstOps<'_>, failure: &RegexFailure, id: NativeEvalId) -> EvalAnswer {
+     let reason = failure_reason(ops, failure);
+     if reason == DeclineReason::WrongRepresentation && ops.fault().is_none() {
+-        return raised_outcome(id, route_revision(), ops.target(), Raised::unproven());
++        return raised_outcome(id, route_revision(id), ops.target(), Raised::unproven());
+     }
+     EvalAnswer::Declined(reason)
+ }
+@@ -310,7 +315,7 @@ impl RegexpSemantics {
+             ops,
+             Some(checked),
+             NativeEvalId::RegexpMatch,
+-            route_revision(),
++            route_revision(NativeEvalId::RegexpMatch),
+         )
+     }
+ }
+@@ -413,7 +418,7 @@ impl RegsubSemantics {
+             ops,
+             Some(checked),
+             NativeEvalId::RegsubSubstitute,
+-            route_revision(),
++            route_revision(NativeEvalId::RegsubSubstitute),
+         )
+     }
+ }
+diff --git a/rust/tcl-vm/src/cmd_regexp.rs b/rust/tcl-vm/src/cmd_regexp.rs
+index d7b8bd7fc..82d84cdc3 100644
+--- a/rust/tcl-vm/src/cmd_regexp.rs
++++ b/rust/tcl-vm/src/cmd_regexp.rs
+@@ -89,11 +89,11 @@ pub(crate) fn register(vm: &mut Vm) {
+ }
+ 
+ fn cmd_regexp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+-    let bytes: Vec<Vec<u8>> = args
++    let texts: Vec<_> = args.iter().map(Value::to_text).collect();
++    let refs: Vec<&[u8]> = texts
+         .iter()
+-        .map(|v| v.to_str().as_bytes().to_vec())
++        .map(tcl_syntax::text::TclText::as_bytes)
+         .collect();
+-    let refs: Vec<&[u8]> = bytes.iter().map(Vec::as_slice).collect();
+     let version = vm.runtime_version();
+     let result = core_re::regexp::<Vm, CrateEngine>(vm, &refs, version);
+     if result.is_ok() {
+diff --git a/rust/tcl-vm/tests/cross_version_vars_e2e.rs b/rust/tcl-vm/tests/cross_version_vars_e2e.rs
+index 65a731747..3879f6b29 100644
+--- a/rust/tcl-vm/tests/cross_version_vars_e2e.rs
++++ b/rust/tcl-vm/tests/cross_version_vars_e2e.rs
+@@ -1330,6 +1330,50 @@ fn string_search_resolves_bounds_under_the_runtime_release() {
+     }
+ }
+ 
++#[test]
++fn regexp_matches_and_returns_indices_in_the_release_units() {
++    let script = r#"
++        encoding system utf-8
++        set s "a𝄞b"
++        puts [regexp -indices -inline b $s]
++        regexp -indices {(b)(z)?} $s match capture optional
++        puts [list $match $capture $optional]
++        puts [regexp -indices -inline {𝄞} $s]
++        puts [regexp -all -indices -inline {[𝄞]} $s]
++        puts [regexp -start 3 -indices -inline b $s]
++        puts [list [llength [regexp -all -indices -inline {} $s]] [llength [regexp -all -indices -inline . $s]]]
++        set piece [lindex [regexp -all -inline . $s] 1]
++        binary scan [encoding convertto utf-8 $piece] H* hex
++        puts [list [string length $piece] $hex]
++        puts [list [regexp -indices -inline b "aéb"] [regexp -indices -inline z $s]]
++    "#;
++    let bmp_or_bytes = "{5 5}\n{5 5} {5 5} {-1 -1}\n{1 4}\n{1 1} {2 2} {3 3} {4 4}\n{5 5}\n6 6\n1 c3b0\n{{2 2}} {}";
++    let utf16 = "{3 3}\n{3 3} {3 3} {-1 -1}\n{1 2}\n{1 1} {2 2}\n{3 3}\n4 4\n1 eda0b4\n{{2 2}} {}";
++    let scalars = "{2 2}\n{2 2} {2 2} {-1 -1}\n{1 1}\n{1 1}\n\n3 3\n1 f09d849e\n{{2 2}} {}";
++    for (release, expected) in [
++        (TclVersion::V8_4, bmp_or_bytes),
++        (TclVersion::V8_5, bmp_or_bytes),
++        (TclVersion::V8_6, utf16),
++        (TclVersion::V9_0, scalars),
++        (TclVersion::V9_1, scalars),
++    ] {
++        assert_vm_and_tclsh(script, release, expected);
++    }
++}
++
++#[test]
++fn regexp_preserves_isolated_surrogate_operands() {
++    let script = r#"
++        encoding system utf-8
++        set s "𝄞"
++        set hi [string index $s 0]
++        set lo [string index $s 1]
++        puts [list [regexp -indices -inline $hi $s] [regexp -indices -inline $lo $s]]
++        puts [list [regexp -indices -inline $lo $hi] [regexp -indices -inline $lo $lo]]
++    "#;
++    assert_vm_and_tclsh(script, TclVersion::V8_6, "{{0 0}} {{1 1}}\n{} {{0 0}}");
++}
++
+ #[test]
+ fn tcl86_indexed_surrogates_survive_string_and_list_round_trips() {
+     let script = r#"

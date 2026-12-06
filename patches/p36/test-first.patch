@@ -1,0 +1,48 @@
+diff --git a/rust/xtask/src/smoke_targets.rs b/rust/xtask/src/smoke_targets.rs
+index 65b6987c9..6ccf74e0e 100644
+--- a/rust/xtask/src/smoke_targets.rs
++++ b/rust/xtask/src/smoke_targets.rs
+@@ -3429,12 +3429,43 @@ fn verify_fixture_binary_environment(
+     Ok(())
+ }
+ 
++fn verify_cargo_target_retry(host: &str) -> Result<()> {
++    let fixture = Fixture::new()?;
++    let runtime = cargo_runtime(&fixture.root)?;
++    if runtime.target_after_overlap()? != host {
++        bail!("an implicit host build should retry with the resolved host triple");
++    }
++
++    // Only configuration resolution is under test. The custom target does not
++    // need a sysroot or to be accepted by rustc.
++    let spec = fixture.root.join("specs/smoke-custom.json");
++    for configured in [host, spec.to_str().context("encoding fixture target spec")?] {
++        fixture.write(
++            ".cargo/config.toml",
++            &format!("[build]\ntarget = {}\n", serde_json::to_string(configured)?),
++        )?;
++        let runtime = cargo_runtime(&fixture.root)?;
++        let error = runtime
++            .target_after_overlap()
++            .expect_err("configured target cannot retry");
++        if error.to_string()
++            != format!(
++                "build-script environments are ambiguous for configured Cargo target {configured}"
++            )
++        {
++            bail!("configured target retry self-test failed: {error}");
++        }
++    }
++    Ok(())
++}
++
+ fn cargo_fixture_self_test_inner() -> Result<()> {
+     let fixture = Fixture::new()?;
+     for &(relative, contents) in CARGO_FIXTURE_FILES {
+         fixture.write(relative, contents)?;
+     }
+     let host = rustc_host(&fixture.root)?;
++    verify_cargo_target_retry(&host)?;
+     // macOS purges every DYLD_* variable when it execs an Apple-signed binary,
+     // and a Cargo runner is always one, so the harness could never hand the
+     // dynamic library path through a runner to the test on this platform. Run

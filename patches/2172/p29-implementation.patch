@@ -1,0 +1,129 @@
+diff --git a/rust/tcl-compiler/src/lowering/mod.rs b/rust/tcl-compiler/src/lowering/mod.rs
+index 67649ffaf..6af6db765 100644
+--- a/rust/tcl-compiler/src/lowering/mod.rs
++++ b/rust/tcl-compiler/src/lowering/mod.rs
+@@ -5193,11 +5193,16 @@ pub(crate) fn command_at_time_script_with_config(
+     source: &str,
+     config: tcl_lexer::LexerConfig,
+ ) -> CommandAtTimeScript {
+-    let fatal = first_fatal_parse_cut(source, config);
+-    let mut commands = crate::segmenter::segment_commands_with_offset_and_config(source, 0, config);
+-    let fatal_index = fatal
+-        .map(|cut| cut.command)
+-        .or_else(|| commands.iter().position(|command| command.is_partial));
++    let (mut commands, cut) = crate::segmenter::segment_with_first_cut(source, config);
++    // F5 lookahead can fold the raw command into its preceding `if`.
++    let fatal_index = if let Some((start, _)) = cut {
++        commands
++            .iter()
++            .position(|command| command.span.start() <= start && start < command.span.end())
++    } else {
++        commands.iter().position(|command| command.is_partial)
++    };
++    let fatal = cut.map(|(_, cut)| cut);
+     let fatal_tail = match (fatal, fatal_index) {
+         (fatal, Some(index)) => {
+             let Some(command) = commands.get(index) else {
+diff --git a/rust/tcl-compiler/src/parsing/syntax/build.rs b/rust/tcl-compiler/src/parsing/syntax/build.rs
+index ca794f085..f16dd51d8 100644
+--- a/rust/tcl-compiler/src/parsing/syntax/build.rs
++++ b/rust/tcl-compiler/src/parsing/syntax/build.rs
+@@ -46,7 +46,7 @@
+ //! and leaves the anchoring to the red [`super::red::SyntaxTree`].
+ 
+ use tcl_lexer::script::{CommandSpan, group_commands};
+-use tcl_lexer::{LexWarning, Lexer, LexerConfig, SourceMap, Token, TokenType};
++use tcl_lexer::{LexWarning, Lexer, LexerConfig, ParseCut, SourceMap, Token, TokenType};
+ 
+ use super::green::{GreenElement, GreenNode, GreenToken, GreenTrivia, TokenTrivia, TriviaKind};
+ 
+@@ -76,6 +76,27 @@ pub fn build_document_with_ghosts(
+     config: LexerConfig,
+     ghosts: std::collections::BTreeMap<u32, u8>,
+ ) -> (GreenNode, Vec<LexWarning>) {
++    let (document, warnings, _) = build(source, config, ghosts, false);
++    (document, warnings)
++}
++
++/// Build the CST and locate its first parse cut using the same token stream.
++/// The accompanying offset is the raw grouped command's start, so callers
++/// can locate the command even after folding continuation lines.
++pub(crate) fn build_document_with_first_cut(
++    source: &str,
++    config: LexerConfig,
++) -> (GreenNode, Option<(u32, ParseCut)>) {
++    let (document, _, cut) = build(source, config, std::collections::BTreeMap::new(), true);
++    (document, cut)
++}
++
++fn build(
++    source: &str,
++    config: LexerConfig,
++    ghosts: std::collections::BTreeMap<u32, u8>,
++    find_cut: bool,
++) -> (GreenNode, Vec<LexWarning>, Option<(u32, ParseCut)>) {
+     let config = LexerConfig {
+         base_offset: 0,
+         base_line: 0,
+@@ -85,13 +106,24 @@ pub fn build_document_with_ghosts(
+     let sm = SourceMap::new(source);
+     let lexer = Lexer::with_source_map(SourceMap::new(source), config).with_ghosts(ghosts);
+     let Ok((tokens, warnings)) = lexer.tokenise_all_with_warnings() else {
+-        return (GreenNode::document(Vec::new(), Vec::new()), Vec::new());
++        return (
++            GreenNode::document(Vec::new(), Vec::new()),
++            Vec::new(),
++            None,
++        );
+     };
+     // Ask the boundary owner where the commands and words are, then shape
+     // the CST around its answer.
+-    let plan = Plan::new(&group_commands(&tokens, source, config), &tokens, source);
++    let commands = group_commands(&tokens, source, config);
++    let cut = if find_cut {
++        tcl_lexer::first_parse_cut_in(&commands, &tokens, source, config)
++            .map(|cut| (commands[cut.command].span.start(), cut))
++    } else {
++        None
++    };
++    let plan = Plan::new(&commands, &tokens, source);
+     let document = Builder::new(source, &sm, &tokens, plan).run();
+-    (document, warnings)
++    (document, warnings, cut)
+ }
+ 
+ /// [`group_commands`]'s answers, projected onto the token stream so the
+diff --git a/rust/tcl-compiler/src/segmenter.rs b/rust/tcl-compiler/src/segmenter.rs
+index 097918c13..223c55239 100644
+--- a/rust/tcl-compiler/src/segmenter.rs
++++ b/rust/tcl-compiler/src/segmenter.rs
+@@ -1010,9 +1010,28 @@ pub(crate) fn segment_with_source_map(
+ ) -> Vec<SegmentedCommand> {
+     let source = sm.source();
+     let (document, _warnings) = crate::parsing::syntax::build::build_document(source, config);
++    segments_from_document(document, sm, config)
++}
++
++/// Segment a script and retain the first raw parse cut from the CST's inputs.
++pub(crate) fn segment_with_first_cut(
++    source: &str,
++    config: LexerConfig,
++) -> (Vec<SegmentedCommand>, Option<(u32, tcl_lexer::ParseCut)>) {
++    let (document, cut) =
++        crate::parsing::syntax::build::build_document_with_first_cut(source, config);
++    let segments = segments_from_document(document, &SourceMap::new(source), config);
++    (segments, cut)
++}
++
++fn segments_from_document(
++    document: crate::parsing::syntax::green::GreenNode,
++    sm: &SourceMap<'_>,
++    config: LexerConfig,
++) -> Vec<SegmentedCommand> {
+     let segments = crate::parsing::syntax::segment::segments_from_document(document, sm);
+     if config.brace_line_continuation.continues() {
+-        return merge_f5_if_else_lookahead(source, segments);
++        return merge_f5_if_else_lookahead(sm.source(), segments);
+     }
+     segments
+ }

@@ -1,0 +1,207 @@
+diff --git a/Makefile b/Makefile
+index b615daf45..0fa1298c4 100644
+--- a/Makefile
++++ b/Makefile
+@@ -214,7 +214,7 @@ TS_SRCS  := $(shell find $(EXT_DIR)/src -name '*.ts' 2>/dev/null)
+ .PHONY: rust-check check-all prep-pr _prep-pr-checks _prep-pr-tests _prep-pr-smoke _prep-pr-smoke-tier
+ # Tests
+ .PHONY: test test-ext test-ext-partition test-ext-multi-folder test-emacs test-jetbrains test-rust rust-server rust-tcl rust-f5 rust-mcp rust-clis ensure-server-cross-deps server-cross-build server-cross-build-all mcp-cross-build-all cli-cross-build-all server-cross-test server-cross-test-build print-server-targets-all print-server-targets-jetbrains
+-.PHONY: xtask-check xtask-editor-extensions xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-editor-configs xtask-gen-environment-docs xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-command-backing xtask-audit-option-dialects xtask-registry-oracle xtask-sslictcl-data xtask-runtime-stdlib tcltest-sweep tcltest-sweep-check xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-api-ownership check-c-extension-wasm
++.PHONY: check-host-lockfiles xtask-check xtask-editor-extensions xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-editor-configs xtask-gen-environment-docs xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-command-backing xtask-audit-option-dialects xtask-registry-oracle xtask-sslictcl-data xtask-runtime-stdlib tcltest-sweep tcltest-sweep-check xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-api-ownership check-c-extension-wasm
+ .PHONY: xtask-workflow-sync xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-value-transfers xtask-registry-axes xtask-gen-tmlanguage-keywords xtask-option-registry-drift xtask-callback-inventory check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-vscode-test-partitions check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph xtask-dialect-drift xtask-segmentation-drift
+ # Lint / format / typecheck
+ .PHONY: lint format lint-ts format-ts typecheck-ts check-rust check-rust-pr _check-rust-pr rust-deny
+@@ -895,7 +895,7 @@ coverage-ext: compile $(NPM_STAMP) ensure-vscode-test-deps ## Run VS Code extens
+ # --- Native (cargo xtask) check gates.  These need the Rust toolchain, so CI
+ # runs them in the rust-tests-shard matrix and its stable rust-tests aggregate
+ # (ci.yml). `xtask-check` is the CI aggregate.
+-xtask-check: check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph check-vsix-web-assets-contract xtask-workflow-sync xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-tmlanguage-keywords xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-segmentation-drift xtask-value-transfers xtask-registry-axes xtask-command-backing xtask-callback-inventory xtask-option-registry-drift xtask-sslictcl-data xtask-runtime-stdlib xtask-editor-extensions xtask-gen-editor-configs xtask-gen-environment-docs xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-extension-wasm ## Rust-side check gates (docs index coverage + generated-table/catalog drift) xtask-dialect-drift
++xtask-check: check-host-lockfiles check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph check-vsix-web-assets-contract xtask-workflow-sync xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-tmlanguage-keywords xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-segmentation-drift xtask-value-transfers xtask-registry-axes xtask-command-backing xtask-callback-inventory xtask-option-registry-drift xtask-sslictcl-data xtask-runtime-stdlib xtask-editor-extensions xtask-gen-editor-configs xtask-gen-environment-docs xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-extension-wasm ## Rust-side check gates (docs index coverage + generated-table/catalog drift) xtask-dialect-drift
+ 
+ check-lsp-wasi-lto: ## Verify functional WASI uses thin LTO and tags retain fat LTO
+ 	@bash scripts/dev/test-lsp-wasi-lto.sh
+@@ -1030,6 +1030,10 @@ xtask-number-drift: ## Check Tcl numeral parser and expression-boundary scanner
+ 	@echo "==> Checking for numeric-grammar drift (cargo xtask)"
+ 	cd $(ROOT) && cargo xtask number-drift
+ 
++check-host-lockfiles: ## Check the four standalone WASM/WASI host lockfiles without compiling
++	@python3 scripts/dev/test-host-lockfiles.py
++	@bash scripts/dev/check-host-lockfiles.sh
++
+ xtask-dialect-drift: ## Check that document text is re-read under the ingress-resolved grammar only (dialect-grammar drift gate)
+ 	@echo "==> Checking for dialect-grammar drift (cargo xtask)"
+ 	cd $(ROOT) && cargo xtask dialect-drift
+diff --git a/docs/design/contracts/test-tiers-and-ci-gates.md b/docs/design/contracts/test-tiers-and-ci-gates.md
+index b747365ff..823bee28a 100644
+--- a/docs/design/contracts/test-tiers-and-ci-gates.md
++++ b/docs/design/contracts/test-tiers-and-ci-gates.md
+@@ -136,6 +136,13 @@ until the map assigns it.
+    middle of a ten-minute run is lost to a 50-line tail, and summary lines get
+    pushed off by skip spam:
+ 
++   `check-host-lockfiles`, under `xtask-check`, asks Cargo for locked metadata
++   in the four standalone explorer, LSP browser, spec-studio and LSP WASI host
++   directories covered by #2301. It does not resolve the main workspace or
++   unrelated lockfiles again. Its fixture tests substitute Cargo and check scope,
++   failure reporting and the metadata-only invocation.
++
++
+    ```
+    make test-rust 2>&1 | tee /tmp/test-rust-<branch>.log
+    grep -nE 'FAIL|ERROR|panicked|error\[|^E ' /tmp/test-rust-<branch>.log
+diff --git a/scripts/dev/check-host-lockfiles.sh b/scripts/dev/check-host-lockfiles.sh
+new file mode 100644
+index 000000000..7c9552c4d
+--- /dev/null
++++ b/scripts/dev/check-host-lockfiles.sh
+@@ -0,0 +1,48 @@
++#!/usr/bin/env bash
++# tcl-lsp — a language server and toolchain for Tcl
++# Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++#
++# This program is free software: you can redistribute it and/or modify
++# it under the terms of the GNU Affero General Public License as published by
++# the Free Software Foundation, either version 3 of the License, or
++# (at your option) any later version.
++#
++# This program is distributed in the hope that it will be useful,
++# but WITHOUT ANY WARRANTY; without even the implied warranty of
++# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++# GNU Affero General Public License for more details.
++#
++# You should have received a copy of the GNU Affero General Public License
++# along with this program.  If not, see <https://www.gnu.org/licenses/>.
++#
++# SPDX-License-Identifier: AGPL-3.0-or-later
++
++# The four independently locked WASM/WASI hosts covered by issue #2301.
++set -euo pipefail
++
++script_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
++repo_root="${1:-$script_root}"
++hosts=(
++    rust/tcl-explorer-wasm
++    rust/tcl-lsp-server-wasm
++    rust/tcl-spec-studio-wasm
++    rust/tcl-lsp-server-wasi
++)
++failures=0
++for directory in "${hosts[@]}"; do
++    if [[ ! -f "$repo_root/$directory/Cargo.toml" ]]; then
++        echo "FAIL: missing $directory/Cargo.toml" >&2
++        failures=$((failures + 1))
++    elif [[ ! -f "$repo_root/$directory/Cargo.lock" ]]; then
++        echo "FAIL: missing $directory/Cargo.lock" >&2
++        failures=$((failures + 1))
++    elif ! (cd -- "$repo_root/$directory" && cargo metadata --locked --format-version 1 > /dev/null); then
++        echo "FAIL: locked metadata needs attention in $directory/Cargo.lock" >&2
++        failures=$((failures + 1))
++    fi
++done
++
++if ((failures != 0)); then
++    exit 1
++fi
++echo "ok: locked metadata is current in ${#hosts[@]} standalone hosts"
+diff --git a/scripts/dev/test-host-lockfiles.py b/scripts/dev/test-host-lockfiles.py
+new file mode 100644
+index 000000000..ba0cc6938
+--- /dev/null
++++ b/scripts/dev/test-host-lockfiles.py
+@@ -0,0 +1,96 @@
++#!/usr/bin/env python3
++# tcl-lsp — a language server and toolchain for Tcl
++# Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++#
++# This program is free software: you can redistribute it and/or modify
++# it under the terms of the GNU Affero General Public License as published by
++# the Free Software Foundation, either version 3 of the License, or
++# (at your option) any later version.
++#
++# This program is distributed in the hope that it will be useful,
++# but WITHOUT ANY WARRANTY; without even the implied warranty of
++# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++# GNU Affero General Public License for more details.
++#
++# You should have received a copy of the GNU Affero General Public License
++# along with this program.  If not, see <https://www.gnu.org/licenses/>.
++#
++# SPDX-License-Identifier: AGPL-3.0-or-later
++
++"""Exercise the four-host lockfile scope with a Cargo stand-in that cannot compile."""
++
++import json
++import os
++import subprocess
++import tempfile
++import unittest
++from pathlib import Path
++
++
++class HostLockfiles(unittest.TestCase):
++    def setUp(self):
++        self.scratch = tempfile.TemporaryDirectory()
++        self.addCleanup(self.scratch.cleanup)
++        self.root = Path(self.scratch.name) / "checkout with spaces"
++        self.root.mkdir()
++        self.script = Path(__file__).with_name("check-host-lockfiles.sh")
++        self.hosts = [
++            "rust/tcl-explorer-wasm", "rust/tcl-lsp-server-wasm",
++            "rust/tcl-spec-studio-wasm", "rust/tcl-lsp-server-wasi",
++        ]
++        for name in [".", "unrelated host", *self.hosts]:
++            directory = self.root / name
++            directory.mkdir(parents=True, exist_ok=True)
++            (directory / "Cargo.toml").write_text("[package]\nname='fixture'\nversion='0.1.0'\n")
++            (directory / "Cargo.lock").write_text("version = 4\n")
++        self.bin = self.root / "bin"
++        self.bin.mkdir()
++        cargo = self.bin / "cargo"
++        cargo.write_text("""#!/usr/bin/env python3
++import json, os, pathlib, sys
++root = pathlib.Path.cwd()
++with open(os.environ['HOST_CALLS'], 'a') as log:
++    log.write(json.dumps({'cwd': str(root), 'args': sys.argv[1:]}) + '\\n')
++sys.exit(101 if (root / 'STALE').exists() else 0)
++""")
++        cargo.chmod(0o755)
++        self.calls = self.root / "calls.jsonl"
++        self.env = os.environ | {
++            "PATH": str(self.bin) + os.pathsep + os.environ["PATH"],
++            "HOST_CALLS": str(self.calls),
++        }
++
++    def run_gate(self):
++        return subprocess.run(
++            ["bash", str(self.script), str(self.root)],
++            env=self.env, capture_output=True, text=True, check=False,
++        )
++
++    def test_only_the_four_issue_hosts_use_metadata_without_compilation(self):
++        result = self.run_gate()
++        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
++        calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
++        self.assertEqual(
++            {row["cwd"] for row in calls},
++            {str(self.root / host) for host in self.hosts},
++        )
++        self.assertEqual(len(calls), 4)
++        for call in calls:
++            self.assertEqual(call["args"], ["metadata", "--locked", "--format-version", "1"])
++
++    def test_failure_names_the_stale_host_and_still_checks_the_other_hosts(self):
++        (self.root / "rust/tcl-explorer-wasm/STALE").touch()
++        result = self.run_gate()
++        self.assertNotEqual(result.returncode, 0)
++        self.assertIn("rust/tcl-explorer-wasm/Cargo.lock", result.stdout + result.stderr)
++        self.assertEqual(len(self.calls.read_text().splitlines()), 4)
++
++    def test_missing_manifest_is_a_named_failure(self):
++        (self.root / "rust/tcl-explorer-wasm/Cargo.toml").unlink()
++        result = self.run_gate()
++        self.assertNotEqual(result.returncode, 0)
++        self.assertIn("rust/tcl-explorer-wasm/Cargo.toml", result.stdout + result.stderr)
++
++
++if __name__ == "__main__":
++    unittest.main()

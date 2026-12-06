@@ -1,0 +1,41 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..12e9e92d8 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1956,3 +1956,36 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
+         rewrite_behaves_alike(source, series, &tclsh);
+     }
+ }
++
++#[test]
++fn optimisation_keeps_implicit_script_results() {
++    let programs = [
++        "proc p {} {set go 0; for {} {$go} {} {puts x}; incr go}\nputs [p]\n",
++        "proc p {} {set go 0; for {puts init} {$go} {} {error body}; incr go}\nputs [p]\n",
++        "proc p {} {set go 0; for {} {$go} {} {error body}; incr go; return done}\nputs [p]\n",
++        "proc p {c} {if {$c} {set x 4} else {set x 7}}\nputs [p 0]\nputs [p 1]\n",
++        "proc p {} {set x 0; incr x}\nset command p\nputs [$command]\n",
++        "proc p {} {set x 5}\nset command p\nputs [$command]\n",
++        "proc p {} {for {return 1} {1} {} {}; return none}\nset command p\nputs [$command]\n",
++        "proc p {go} {for {incr go} {0} {} {}; return $go}\nputs [p 4]\n",
++    ];
++    for (series, tclsh) in tclshs_from("8.4") {
++        let dialect = format!("tcl{series}");
++        for source in programs {
++            let optimised = run_tcl(&[
++                "opt",
++                "--dialect",
++                &dialect,
++                "--profile",
++                "full",
++                "--source",
++                source,
++            ]);
++            assert_eq!(
++                run_tclsh(&tclsh, source),
++                run_tclsh(&tclsh, &optimised),
++                "{dialect}: {source} -> {optimised}"
++            );
++        }
++    }
++}

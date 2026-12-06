@@ -1,0 +1,60 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..f60a06212 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1956,3 +1956,28 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
+         rewrite_behaves_alike(source, series, &tclsh);
+     }
+ }
++
++#[test]
++fn existence_guard_does_not_cover_a_later_unset() {
++    let source = "proc p {} {\n set x 1\n if {[info exists x]} {\n  unset x\n  puts $x\n }\n}\np\n";
++    for dialect in ["tcl8.6", "tcl9.0"] {
++        let diagnostics = diagnostics_at(source, dialect, &[]);
++        assert!(
++            diagnostics
++                .iter()
++                .any(|(line, _, code)| *line == 5 && code == "W210"),
++            "{diagnostics:?}"
++        );
++        for control in [
++            "proc p {} {set x 1; if {[info exists x]} {puts $x}}\np\n",
++            "proc p {} {set x 1; unset x; if {[info exists x]} {puts $x}}\np\n",
++            "proc p {} {set x 1; if {[info exists x]} {unset x; set x 2; puts $x}}\np\n",
++        ] {
++            let diagnostics = diagnostics_at(control, dialect, &[]);
++            assert!(
++                !diagnostics.iter().any(|(_, _, code)| code == "W210"),
++                "{control}: {diagnostics:?}"
++            );
++        }
++    }
++}
+diff --git a/rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs b/rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs
+index b9ddcb6c2..e80cd77a2 100644
+--- a/rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs
++++ b/rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs
+@@ -1727,10 +1727,12 @@ file; this call falls through to the 'unknown' handler."
+             if is_existence_query_word(stmt_opt, var, self.registry.as_deref(), self.lexer_config())
+                 || self.tolerates_absent_read(stmt_opt, var, span)
+                 || self.expression_guards_use(stmt_opt, block.terminator.as_ref(), var, span)
+-                || fu
++                || (fu
+                     .cfg
+                     .block_id(&use_site.block)
+                     .is_some_and(|block| fu.sccp.guarded(&fu.ssa, var, block))
++                    && reportable_link_or_place(fu, use_site, var, linked)
++                        != Some(Existence::Unbound))
+             {
+                 continue;
+             }
+@@ -2245,6 +2247,8 @@ file; this call falls through to the 'unknown' handler."
+         // An existence guard whose region holds the return proves the
+         // variable defined here.
+         !fu.sccp.guarded(&fu.ssa, name, bn)
++            || reportable(&place_fact(fu, fu.cfg.block_name(bn), -1, name))
++                == Some(Existence::Unbound)
+     }
+ 
+     /// I230 / I231 — constant branch / switch-arm condition.

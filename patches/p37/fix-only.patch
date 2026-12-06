@@ -1,0 +1,295 @@
+From 7e96d7ff70df0c2667c7de2b412d65591bd5f299 Mon Sep 17 00:00:00 2001
+From: Codex <codex@example.invalid>
+Date: Sun, 6 Dec 2026 20:01:25 +0000
+Subject: [PATCH] fix(fuzz): drain Unix child output under the process deadline
+
+---
+ Cargo.lock                                    |   1 +
+ docs/design/contracts/differential-fuzzing.md |   6 +
+ rust/tcl-fuzz/Cargo.toml                      |   4 +
+ rust/tcl-fuzz/src/harness.rs                  | 206 ++++++++++++++----
+ 4 files changed, 179 insertions(+), 38 deletions(-)
+
+diff --git a/Cargo.lock b/Cargo.lock
+index 65eb524..0d2241b 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -4515,6 +4515,7 @@ dependencies = [
+  "bpf-tcl-codegen",
+  "bpf-tcl-ir",
+  "clap",
++ "nix 0.32.0",
+  "serde",
+  "serde_json",
+  "tcl-bytecode",
+diff --git a/docs/design/contracts/differential-fuzzing.md b/docs/design/contracts/differential-fuzzing.md
+index d5829cc..a7f101f 100644
+--- a/docs/design/contracts/differential-fuzzing.md
++++ b/docs/design/contracts/differential-fuzzing.md
+@@ -74,6 +74,12 @@ Four arms exist, each answering a different question:
+    - error *text* is compared only when explicitly enabled
+      (`ErrorTextMismatch`), because C Tcl's wording is a separate conformance
+      question from behaviour.
++   On Unix, capture drains both pipes in bounded reads until EOF and applies
++   the same wall-clock deadline to a pipe held open by a descendant after
++   the direct child exits. The harness kills and reaps the direct child on
++   timeout and closes its read descriptors. Other platforms still drain
++   after the child exits, so capture there can block when either pipe fills.
++
+    Tcl 9.0.4 has a reported oracle crash when resolving an exact package
+    version containing both a plus and a dash ([#2202](https://github.com/bitwisecook/tcl-lsp/issues/2202)).
+    The harness tests the signal case with a harmless child process. Package
+diff --git a/rust/tcl-fuzz/Cargo.toml b/rust/tcl-fuzz/Cargo.toml
+index cc1fdf8..3658854 100644
+--- a/rust/tcl-fuzz/Cargo.toml
++++ b/rust/tcl-fuzz/Cargo.toml
+@@ -69,5 +69,9 @@ bpf-tcl-ir = { path = "../bpf-tcl-ir" }
+ # features (component-model, async, gc, cache, …) are off.
+ wasmtime = { version = "51.0.1", default-features = false, features = ["cranelift", "runtime", "gc-drc"] }
+ 
++[target.'cfg(unix)'.dependencies]
++# Drain both child pipes under the same wall-clock deadline as the process.
++nix = { version = "0.32", default-features = false, features = ["fs", "poll"] }
++
+ [lints]
+ workspace = true
+diff --git a/rust/tcl-fuzz/src/harness.rs b/rust/tcl-fuzz/src/harness.rs
+index 234b62b..6254fab 100644
+--- a/rust/tcl-fuzz/src/harness.rs
++++ b/rust/tcl-fuzz/src/harness.rs
+@@ -26,11 +26,15 @@
+ //! pair (`tclvm`↔`tclsh`, `runtime/rust`↔`tclsh`, `tclvm`↔`runtime/rust`; see
+ //! `engine.rs`).
+ 
+-use std::io::Write as _;
++#[cfg(unix)]
++use std::io::Read;
++use std::io::{self, Write as _};
++#[cfg(unix)]
++use std::os::fd::AsFd;
+ #[cfg(unix)]
+ use std::os::unix::process::ExitStatusExt as _;
+ use std::path::Path;
+-use std::process::{Command, Stdio};
++use std::process::{Child, Command, Output, Stdio};
+ use std::time::{Duration, Instant};
+ 
+ /// One backend's outcome on a script.
+@@ -101,7 +105,7 @@ pub fn run_backend(
+     script_file: &Path,
+     timeout: Duration,
+ ) -> Outcome {
+-    let mut child = match Command::new(binary)
++    let child = match Command::new(binary)
+         .args(args)
+         .arg(script_file)
+         .stdin(Stdio::null())
+@@ -113,44 +117,170 @@ pub fn run_backend(
+         Err(e) => return Outcome::Unavailable(format!("{}: {e}", binary.display())),
+     };
+ 
+-    // Poll for completion up to the timeout, then kill.
++    #[cfg(unix)]
++    let out = capture_with_deadline(child, timeout);
++    #[cfg(not(unix))]
++    let out = capture_after_exit(child, timeout);
++    let out = match out {
++        Ok(Some(out)) => out,
++        Ok(None) => return Outcome::Timeout,
++        Err(error) => return Outcome::Unavailable(format!("capture: {error}")),
++    };
++    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
++    let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
++    #[cfg(unix)]
++    if let Some(signal) = out.status.signal() {
++        return Outcome::Signalled {
++            signal,
++            stdout,
++            stderr,
++        };
++    }
++    Outcome::Ran {
++        stdout,
++        stderr,
++        errored: !out.status.success(),
++    }
++}
++
++const CHILD_POLL_INTERVAL: Duration = Duration::from_millis(5);
++
++#[cfg(unix)]
++fn capture_with_deadline(mut child: Child, timeout: Duration) -> io::Result<Option<Output>> {
++    let result = capture(&mut child, timeout);
++    if !matches!(result, Ok(Some(_))) && !matches!(child.try_wait(), Ok(Some(_))) {
++        let _ = child.kill();
++        let _ = child.wait();
++    }
++    result
++}
++
++#[cfg(unix)]
++fn capture(child: &mut Child, timeout: Duration) -> io::Result<Option<Output>> {
+     let start = Instant::now();
++    let mut stdout_pipe = child.stdout.take();
++    let mut stderr_pipe = child.stderr.take();
++    for pipe in [
++        stdout_pipe.as_ref().map(AsFd::as_fd),
++        stderr_pipe.as_ref().map(AsFd::as_fd),
++    ]
++    .into_iter()
++    .flatten()
++    {
++        use nix::fcntl::{FcntlArg, OFlag, fcntl};
++        let flags = OFlag::from_bits_retain(fcntl(pipe, FcntlArg::F_GETFL)?);
++        fcntl(pipe, FcntlArg::F_SETFL(flags | OFlag::O_NONBLOCK))?;
++    }
++
++    let mut stdout = Vec::new();
++    let mut stderr = Vec::new();
++    let mut status = None;
++    let mut buffer = [0; 8192];
+     loop {
+-        match child.try_wait() {
+-            Ok(Some(status)) => {
+-                let out = child
+-                    .wait_with_output()
+-                    .unwrap_or_else(|_| std::process::Output {
+-                        status,
+-                        stdout: Vec::new(),
+-                        stderr: Vec::new(),
+-                    });
+-                let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+-                let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+-                #[cfg(unix)]
+-                if let Some(signal) = status.signal() {
+-                    return Outcome::Signalled {
+-                        signal,
+-                        stdout,
+-                        stderr,
+-                    };
+-                }
+-                return Outcome::Ran {
+-                    stdout,
+-                    stderr,
+-                    errored: !status.success(),
+-                };
+-            }
+-            Ok(None) => {
+-                if start.elapsed() >= timeout {
+-                    let _ = child.kill();
+-                    let _ = child.wait();
+-                    return Outcome::Timeout;
+-                }
+-                std::thread::sleep(Duration::from_millis(5));
+-            }
+-            Err(e) => return Outcome::Unavailable(format!("wait: {e}")),
++        // Read at most one chunk from each descriptor before checking the
++        // deadline, even when a writer is continuously producing output.
++        let read_stdout = read_capture(&mut stdout_pipe, &mut stdout, &mut buffer)?;
++        let read_stderr = read_capture(&mut stderr_pipe, &mut stderr, &mut buffer)?;
++        if status.is_none() {
++            status = child.try_wait()?;
++        }
++        if let Some(status) = status
++            && stdout_pipe.is_none()
++            && stderr_pipe.is_none()
++        {
++            return Ok(Some(Output {
++                status,
++                stdout,
++                stderr,
++            }));
++        }
++        // A descendant can keep either descriptor open after the direct
++        // child exits. Its remaining output is subject to the same deadline.
++        let remaining = timeout.saturating_sub(start.elapsed());
++        if remaining.is_zero() {
++            return Ok(None);
++        }
++        if !read_stdout && !read_stderr {
++            wait_for_output(
++                stdout_pipe.as_ref().map(AsFd::as_fd),
++                stderr_pipe.as_ref().map(AsFd::as_fd),
++                remaining.min(CHILD_POLL_INTERVAL),
++            )?;
++        }
++    }
++}
++
++#[cfg(unix)]
++fn read_capture(
++    pipe: &mut Option<impl Read>,
++    output: &mut Vec<u8>,
++    buffer: &mut [u8],
++) -> io::Result<bool> {
++    let Some(reader) = pipe else {
++        return Ok(false);
++    };
++    match reader.read(buffer) {
++        Ok(0) => {
++            *pipe = None;
++            Ok(false)
++        }
++        Ok(count) => {
++            output.extend_from_slice(&buffer[..count]);
++            Ok(true)
++        }
++        Err(error)
++            if matches!(
++                error.kind(),
++                io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
++            ) =>
++        {
++            Ok(false)
++        }
++        Err(error) => Err(error),
++    }
++}
++
++#[cfg(unix)]
++fn wait_for_output(
++    stdout: Option<std::os::fd::BorrowedFd<'_>>,
++    stderr: Option<std::os::fd::BorrowedFd<'_>>,
++    delay: Duration,
++) -> io::Result<()> {
++    use nix::poll::{PollFd, PollFlags, PollTimeout, poll};
++    let reader = |fd| PollFd::new(fd, PollFlags::POLLIN);
++    let timeout = PollTimeout::try_from(delay.as_millis().max(1))
++        .expect("poll delay is at most five milliseconds");
++    let result = match (stdout, stderr) {
++        (Some(out), Some(err)) => poll(&mut [reader(out), reader(err)], timeout),
++        (Some(fd), None) | (None, Some(fd)) => poll(&mut [reader(fd)], timeout),
++        // EOF can be observed just before the process becomes waitable.
++        // Recheck promptly when neither pipe can wake the poll.
++        (None, None) => poll(&mut [], 1_u8),
++    };
++    match result {
++        Ok(_) | Err(nix::errno::Errno::EINTR) => Ok(()),
++        Err(error) => Err(error.into()),
++    }
++}
++
++#[cfg(not(unix))]
++fn capture_after_exit(mut child: Child, timeout: Duration) -> io::Result<Option<Output>> {
++    // The portable Child pipes do not provide cancellable reads.
++    let start = Instant::now();
++    loop {
++        if let Some(status) = child.try_wait()? {
++            return Ok(Some(child.wait_with_output().unwrap_or_else(|_| Output {
++                status,
++                stdout: Vec::new(),
++                stderr: Vec::new(),
++            })));
++        }
++        if start.elapsed() >= timeout {
++            let _ = child.kill();
++            let _ = child.wait();
++            return Ok(None);
+         }
++        std::thread::sleep(CHILD_POLL_INTERVAL);
+     }
+ }
+ 
+-- 
+2.52.0
+

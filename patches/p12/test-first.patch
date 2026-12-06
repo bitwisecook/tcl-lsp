@@ -1,0 +1,47 @@
+diff --git a/rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs b/rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs
+index 6cbae7115..c88a4ff40 100644
+--- a/rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs
++++ b/rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs
+@@ -121,6 +121,42 @@ fn object_receiver_callbacks_are_method_references_2598() {
+     );
+ }
+ 
++#[test]
++fn variadic_callback_references_skip_data_words_and_expanded_positions() {
++    let source = format!(
++        "oo::class create T {{
++    method tick {{args}} {{ return 0 }}
++    method Hidden {{}} {{}}
++}}
++T create tt
++set o [T new]
++after 10 tt tick one two
++after idle tt tick one two
++after 10 [list tt tick]
++trace add variable ::v write [list $o tick]
++lsort -command [list $o tick] {{b a}}
++proc schedule {{}} {{ set o [T new]; after 10 [list $o tick] }}
++list{} tt tick
++after cancel tt tick
++after {{*}}[list 10] tt tick
++after 10 [list $unknown tick]
++after 10 [list tt Hidden]
++",
++        " word".repeat(512),
++    );
++    let mut lsp = Lsp::tcl();
++    let uri = unique_uri("tcl");
++    lsp.open_ready_lang(&uri, &source, "tcl8.6");
++    assert_eq!(
++        sites(&lsp.references(&uri, 1, 12, false)),
++        at(
++            &uri,
++            &[(6, 12), (7, 14), (8, 18), (9, 38), (10, 24), (11, 52)]
++        ),
++    );
++    assert!(lsp.references(&uri, 2, 12, false).is_empty());
++}
++
+ // #2599 — `[self class] m` / `[info object class $o] m` are class-method
+ // references.
+ 

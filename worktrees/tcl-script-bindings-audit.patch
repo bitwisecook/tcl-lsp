@@ -1,0 +1,341 @@
+diff --git a/rust/tcl-compiler/src/script_binds.rs b/rust/tcl-compiler/src/script_binds.rs
+index b8ddf24bd..7b87fd3a7 100644
+--- a/rust/tcl-compiler/src/script_binds.rs
++++ b/rust/tcl-compiler/src/script_binds.rs
+@@ -65,6 +65,8 @@
+ //!   `{first` and `last}` and matches neither, leaving the false W210 this
+ //!   module exists to remove.
+ 
++use rustc_hash::FxHashSet;
++use tcl_lexer::{LexerConfig, SourceMap, TokenType};
+ use tcl_registry::{ArgRole, CommandRegistry};
+ 
+ /// How deep to follow nested script words.
+@@ -101,7 +103,7 @@ pub(crate) fn script_binds_name(
+     name: &str,
+     ownership: Ownership,
+     registry: &CommandRegistry,
+-    config: tcl_lexer::LexerConfig,
++    config: LexerConfig,
+ ) -> bool {
+     // A script that never spells the name cannot bind it, and segmenting is
+     // the expensive half. The callers reach here having found the name in the
+@@ -109,22 +111,49 @@ pub(crate) fn script_binds_name(
+     if !word.contains(name) {
+         return false;
+     }
+-    binds(word, name, ownership, registry, config, MAX_DEPTH)
++    script_owned_names(word, ownership, registry, config).contains(name)
+ }
+ 
+-fn binds(
++/// Collect the names owned by one opaque script word in a single walk.
++pub(crate) fn script_owned_names(
++    word: &str,
++    ownership: Ownership,
++    registry: &CommandRegistry,
++    config: LexerConfig,
++) -> FxHashSet<String> {
++    let mut names = FxHashSet::default();
++    collect_owned_names(word, ownership, registry, config, MAX_DEPTH, &mut names);
++    names
++}
++
++fn collect_owned_names(
+     script: &str,
+-    name: &str,
+     ownership: Ownership,
+     registry: &CommandRegistry,
+-    config: tcl_lexer::LexerConfig,
++    config: LexerConfig,
+     depth: u8,
+-) -> bool {
++    names: &mut FxHashSet<String>,
++) {
+     if depth == 0 {
+-        return false;
++        return;
+     }
++    let sm = SourceMap::new(script);
+     let list_rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
+-    for segment in crate::segmenter::segment_commands_with_offset_and_config(script, 0, config) {
++    for segment in crate::segmenter::segment_with_source_map(&sm, config) {
++        // A command substitution runs in the current frame. The segment's
++        // tokens already distinguish it from brackets in literal words.
++        for token in &segment.all_tokens {
++            if token.kind == TokenType::Cmd {
++                collect_owned_names(
++                    sm.token_text(*token),
++                    ownership,
++                    registry,
++                    config,
++                    depth - 1,
++                    names,
++                );
++            }
++        }
+         let Some((command, args)) = segment.texts.split_first() else {
+             continue;
+         };
+@@ -139,15 +168,14 @@ fn binds(
+             Ownership::Bindings => &[ArgRole::VarWrite],
+             Ownership::BindingsOrNameReads => &[ArgRole::VarWrite, ArgRole::VarRead],
+         };
+-        if name_roles
+-            .iter()
+-            .copied()
+-            .flat_map(&at)
+-            .filter_map(|index| args.get(index))
+-            .any(|word| crate::naming::normalise_var_name(word) == name)
+-        {
+-            return true;
+-        }
++        names.extend(
++            name_roles
++                .iter()
++                .copied()
++                .flat_map(&at)
++                .filter_map(|index| args.get(index))
++                .map(|word| crate::naming::normalise_var_name(word).to_owned()),
++        );
+         // A loop's own variables: `foreach {k v} $pairs …` binds `k` and `v`.
+         //
+         // Split with the dialect's own list grammar, as the SSA
+@@ -155,15 +183,14 @@ fn binds(
+         // `foreach {{first last}} …` binds one variable whose name contains a
+         // space, and a whitespace split reads it as the two fragments
+         // `{first` and `last}` and finds neither.
+-        if at(ArgRole::LoopVarList)
+-            .into_iter()
+-            .filter_map(|index| args.get(index))
+-            .filter_map(|list| list_rules.split_list(list).ok())
+-            .flatten()
+-            .any(|word| crate::naming::normalise_var_name(&word) == name)
+-        {
+-            return true;
+-        }
++        names.extend(
++            at(ArgRole::LoopVarList)
++                .into_iter()
++                .filter_map(|index| args.get(index))
++                .filter_map(|list| list_rules.split_list(list).ok())
++                .flatten()
++                .map(|word| crate::naming::normalise_var_name(&word).to_owned()),
++        );
+         // Recurse only into a body that runs in *this* script's own frame.
+         //
+         // `plain_body_arg_indices` is the registry's generic answer to "is a
+@@ -178,16 +205,12 @@ fn binds(
+         //
+         // `ArgRole::OpaqueScript` goes with it: the registry's contract is
+         // that such a word is not executed here at all.
+-        if registry
+-            .plain_body_arg_indices(command, &args)
+-            .into_iter()
+-            .filter_map(|index| args.get(index))
+-            .any(|body| binds(body, name, ownership, registry, config, depth - 1))
+-        {
+-            return true;
++        for index in registry.plain_body_arg_indices(command, &args) {
++            if let Some(body) = args.get(index) {
++                collect_owned_names(body, ownership, registry, config, depth - 1, names);
++            }
+         }
+     }
+-    false
+ }
+ 
+ #[cfg(test)]
+@@ -233,6 +256,13 @@ mod tests {
+         assert!(!binds(body, "items"), "`items` is only read");
+     }
+ 
++    #[test]
++    fn only_a_substituted_catch_output_binds_2117() {
++        assert!(binds("set rc [catch {risky} err]\nlist $err", "err"));
++        assert!(!binds("set rc {[catch {risky} err]}\nlist $err", "err"));
++        assert!(!binds("proc p {} {set rc [catch {risky} err]}\nlist $err", "err"));
++    }
++
+     /// Depth, in both directions: a write far enough down is not found, which
+     /// is the conservative answer rather than a wrong one.
+     #[test]
+diff --git a/rust/tcl-compiler/src/ssa.rs b/rust/tcl-compiler/src/ssa.rs
+index 7beba4634..f65c99379 100644
+--- a/rust/tcl-compiler/src/ssa.rs
++++ b/rust/tcl-compiler/src/ssa.rs
+@@ -156,9 +156,7 @@ pub enum UseClass {
+     /// here and now.
+     Substituted,
+     /// Carried only inside a brace-quoted word this call site does not
+-    /// substitute and that nothing evaluates in this frame — see
+-    /// [`braced_word_class`] for the three kinds a braced word falls into and
+-    /// which of them land here. Kept as a use so liveness stays conservative;
++    /// substitute. Kept as a use so liveness stays conservative;
+     /// ignored by read-before-set.
+     Quoted,
+     /// Named rather than substituted: the statement reaches the cell through a
+@@ -2213,8 +2211,8 @@ fn scan_command_words(
+         registry.arg_indices_for_role(lookup, &arg_strs, tcl_registry::ArgRole::Expr);
+     // Whether the registry describes this command at all — the difference
+     // between a braced word that is known **data** and one that is merely
+-    // *unclassified*. See [`braced_word_class`].
+-    let described = registry_describes(registry, lookup);
++    // *unclassified* script. Its local names need not exist in this frame.
++    let described = canonical_command == Some("") || registry_describes(registry, lookup);
+     for (idx, arg) in args.iter().enumerate() {
+         if body_indices.contains(&idx) || name_role_braced.contains(&idx) {
+             continue;
+@@ -2226,23 +2224,25 @@ fn scan_command_words(
+                 .extend(scanner.scan_expression(&expr, registry));
+             continue;
+         }
+-        for name in scanner.scan_word(arg, registry) {
+-            let class = braced_word_class(&BracedWordSite {
+-                braced,
+-                evaluated_in_frame: in_frame_braced.contains(&idx),
+-                described: described || canonical_command == Some(""),
+-                word: arg,
+-                name: &name,
++        let names = scanner.scan_word(arg, registry);
++        if !braced || in_frame_braced.contains(&idx) {
++            out.substituted.extend(names);
++        } else if described {
++            out.quoted.extend(names);
++        } else if !names.is_empty() {
++            let bound = crate::script_binds::script_owned_names(
++                arg,
++                crate::script_binds::Ownership::Bindings,
+                 registry,
+-                config: tcl_lexer::LexerConfig::for_profile(registry.profile()),
+-            });
+-            match class {
+-                UseClass::Quoted => out.quoted.insert(name),
+-                UseClass::Substituted => out.substituted.insert(name),
+-                // `braced_word_class` classifies a *word*, and a word is
+-                // never a name argument — those never reach the scanner.
+-                UseClass::Name => out.by_name.insert(name),
+-            };
++                scanner.lexer_config(),
++            );
++            for name in names {
++                if bound.contains(&name) {
++                    out.quoted.insert(name);
++                } else {
++                    out.substituted.insert(name);
++                }
++            }
+         }
+     }
+     scan_nested_substitution_words(tokens, scanner, registry, &mut out.substituted);
+@@ -2393,68 +2393,6 @@ fn registry_describes(registry: &CommandRegistry, name: &str) -> bool {
+     })
+ }
+ 
+-/// One `(argument word, name found in it)` pair, with the facts
+-/// [`braced_word_class`] decides on.
+-struct BracedWordSite<'a> {
+-    /// The word is a brace-quoted literal — Tcl substitutes nothing in it.
+-    braced: bool,
+-    /// The registry gives this position a role whose word the callee
+-    /// re-evaluates in the *calling* frame (`Body` / `Expr`).
+-    evaluated_in_frame: bool,
+-    /// The registry has a `CommandSpec` for this command at all.
+-    described: bool,
+-    /// The word's text (braces already stripped).
+-    word: &'a str,
+-    /// The name the scan found inside it.
+-    name: &'a str,
+-    /// The registry, asked which words of the word's own commands bind a
+-    /// variable — see [`crate::script_binds::script_binds_name`].
+-    registry: &'a CommandRegistry,
+-    /// The document's lexing configuration — the word is re-segmented as a
+-    /// script below, and that re-read must draw the same word boundaries the
+-    /// document's own grammar draws.
+-    config: tcl_lexer::LexerConfig,
+-}
+-
+-/// How this statement consumes `site.name`.
+-///
+-/// Tcl substitutes nothing inside `{…}`, so a braced word is never read *at*
+-/// the call site. What the word then **is** falls into three kinds, and the
+-/// answer differs per kind:
+-///
+-/// - **script, this frame** — `expr {$a + $b}`, `if {$c} …`: the callee
+-///   re-evaluates the text where the caller's variables are in scope, so the
+-///   name really is read here. [`UseClass::Substituted`].
+-/// - **data** — a braced word of a command the registry *describes*, at a
+-///   role that never evaluates it: `puts {$y}`, `string match {$pat*} …`,
+-///   `lsort -command {cmp $x}`. The registry is the authority that nothing
+-///   here evaluates the word in this frame, so there is no read.
+-///   [`UseClass::Quoted`].
+-/// - **unclassified** — a braced word of a command the registry does *not*
+-///   describe: a user proc, an unknown definer. It may be a script, and if it
+-///   is it may run in this frame — a wrapper that hands it to an
+-///   `uplevel`-ing worker does exactly that, and tclsh then errors on an
+-///   unset name — so the read stands. **Unless** the word binds the name
+-///   itself: then the read is of that script's own local whichever frame it
+-///   runs in, which is the shape an un-hooked definer body takes.
+-fn braced_word_class(site: &BracedWordSite<'_>) -> UseClass {
+-    if !site.braced || site.evaluated_in_frame {
+-        return UseClass::Substituted;
+-    }
+-    if site.described
+-        || crate::script_binds::script_binds_name(
+-            site.word,
+-            site.name,
+-            crate::script_binds::Ownership::Bindings,
+-            site.registry,
+-            site.config,
+-        )
+-    {
+-        return UseClass::Quoted;
+-    }
+-    UseClass::Substituted
+-}
+-
+ /// Reads of a non-lowered (`-glob`/`-regexp`, or `-exact` with a fall-through
+ /// arm) `switch` kept opaque in a CFG block: the subject word, every arm
+ /// pattern, and the *free* reads of each arm/default body.
+diff --git a/rust/tcl-lsp-server/tests/e2e/diagnostics.rs b/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
+index f4698ce75..da37f887e 100644
+--- a/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
++++ b/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
+@@ -275,6 +275,37 @@ fn unbraced_expr_inside_tcltest_body_is_w100() {
+     assert!(has_code(&lsp.open_ready(&uri, src), "W100"));
+ }
+ 
++#[test]
++fn imported_tcltest_body_binds_catch_output_in_set_2117() {
++    let src = r#"package require tcltest
++namespace import tcltest::test
++
++test test1 {
++    activate and expire store nothing outside of a trafficsign
++} -body {
++    foreach {key funcThatErrors} {key1 val1 key2 val2} {
++        set rc [catch {someProc} err]
++        assert {$rc == 0} "$key failed with <$err>"
++    }
++    return "Success"
++} -result {Success}
++"#;
++    let mut lsp = Lsp::tcl();
++    let uri = unique_uri("test");
++    let diagnostics = lsp.open_ready(&uri, src);
++    assert!(!has_code(&diagnostics, "W210"), "{diagnostics:?}");
++
++    let uri = unique_uri("test");
++    let missing = src.replace("<$err>", "<$err> $missing");
++    let diagnostics = lsp.open_ready(&uri, &missing);
++    let warnings: Vec<_> = diagnostics
++        .iter()
++        .filter(|diagnostic| code_str(diagnostic).as_deref() == Some("W210"))
++        .collect();
++    assert_eq!(warnings.len(), 1, "{warnings:?}");
++    assert!(warnings[0]["message"].as_str().unwrap().contains("'missing'"));
++}
++
+ // `file link -symbolic linkName target` is valid Tcl — the optional
+ // `-linktype` flag precedes the two positionals — so the arity check must
+ // skip declared option flags before counting positionals, or a valid call

@@ -1,0 +1,240 @@
+From dbbadb9d089cd1b43a8edd24bb236875b471defd Mon Sep 17 00:00:00 2001
+From: Codex <codex@example.invalid>
+Date: Sun, 6 Dec 2026 19:42:58 +0000
+Subject: [PATCH] fix(fuzz): count reference signal termination separately
+
+---
+ docs/design/contracts/differential-fuzzing.md | 11 ++++++-
+ rust/tcl-fuzz/src/campaign.rs                 |  3 ++
+ rust/tcl-fuzz/src/findings.rs                 | 13 ++++++--
+ rust/tcl-fuzz/src/harness.rs                  | 31 +++++++++++++++++--
+ rust/tcl-fuzz/src/linked_wasm.rs              |  3 +-
+ rust/tcl-fuzz/src/main.rs                     | 10 +++++-
+ 6 files changed, 63 insertions(+), 8 deletions(-)
+
+diff --git a/docs/design/contracts/differential-fuzzing.md b/docs/design/contracts/differential-fuzzing.md
+index 69f9bba..d5829cc 100644
+--- a/docs/design/contracts/differential-fuzzing.md
++++ b/docs/design/contracts/differential-fuzzing.md
+@@ -60,7 +60,12 @@ Four arms exist, each answering a different question:
+    is restored, differing recorded versus current backend patchlevels remain a
+    warning: they are build provenance, not a substitute for the release check.
+ 7. **Comparison rules** (`harness::compare_outcomes`) are fixed:
+-   - either side unavailable → **skipped**;
++   - a reference process terminated by an OS-reported signal counts as a
++     **reference crash** and produces no subject finding. A subject terminated
++     by signal against a completed reference produces `StatusMismatch`, even
++     when the reference returned a Tcl error. Unix provides this distinction;
++     ordinary exit codes alone do not identify a signal;
++   - an unavailable backend → **skipped** when the reference did not crash;
+    - a *reference* timeout means the script is pathological → **skipped**,
+      never blamed on the subject; a *subject* timeout is a finding;
+    - differing error status → `StatusMismatch`;
+@@ -69,6 +74,10 @@ Four arms exist, each answering a different question:
+    - error *text* is compared only when explicitly enabled
+      (`ErrorTextMismatch`), because C Tcl's wording is a separate conformance
+      question from behaviour.
++   Tcl 9.0.4 has a reported oracle crash when resolving an exact package
++   version containing both a plus and a dash ([#2202](https://github.com/bitwisecook/tcl-lsp/issues/2202)).
++   The harness tests the signal case with a harmless child process. Package
++   comparison tests can continue to use adjacent valid Tcl inputs.
+ 8. **A two-way native pair has no oracle.** `tcl-vm` ↔ `runtime/rust` detects
+    drift but both backends can agree on the same bug, so the three-way
+    characterisation classifies every run against C Tcl 9: only `tcl-vm`
+diff --git a/rust/tcl-fuzz/src/campaign.rs b/rust/tcl-fuzz/src/campaign.rs
+index ec42fc0..9257847 100644
+--- a/rust/tcl-fuzz/src/campaign.rs
++++ b/rust/tcl-fuzz/src/campaign.rs
+@@ -45,6 +45,8 @@ pub struct Stats {
+     pub error_text_mismatch: u64,
+     /// subject-timeout findings.
+     pub timeout: u64,
++    /// Runs with a reference process terminated by signal.
++    pub reference_crashes: u64,
+     /// Runs skipped (reference timeout / backend unavailable).
+     pub skipped: u64,
+     /// New findings recorded this campaign.
+@@ -135,6 +137,7 @@ impl Campaign<'_> {
+         match verdict {
+             Verdict::Match => stats.matched += 1,
+             Verdict::Skipped => stats.skipped += 1,
++            Verdict::ReferenceCrash => stats.reference_crashes += 1,
+             Verdict::StdoutMismatch => stats.stdout_mismatch += 1,
+             Verdict::StatusMismatch => stats.status_mismatch += 1,
+             Verdict::ErrorTextMismatch => stats.error_text_mismatch += 1,
+diff --git a/rust/tcl-fuzz/src/findings.rs b/rust/tcl-fuzz/src/findings.rs
+index 5301f6b..76918da 100644
+--- a/rust/tcl-fuzz/src/findings.rs
++++ b/rust/tcl-fuzz/src/findings.rs
+@@ -48,7 +48,7 @@ pub enum Category {
+ }
+ 
+ impl Category {
+-    /// Map a non-`Match`/`Skipped` verdict to a category.
++    /// Map a verdict that represents a subject divergence to its category.
+     #[must_use]
+     pub fn from_verdict(v: Verdict) -> Option<Self> {
+         match v {
+@@ -56,7 +56,7 @@ impl Category {
+             Verdict::StatusMismatch => Some(Self::StatusMismatch),
+             Verdict::ErrorTextMismatch => Some(Self::ErrorTextMismatch),
+             Verdict::Timeout => Some(Self::Timeout),
+-            Verdict::Match | Verdict::Skipped => None,
++            Verdict::Match | Verdict::Skipped | Verdict::ReferenceCrash => None,
+         }
+     }
+ }
+@@ -343,6 +343,15 @@ fn unpack(o: &Outcome) -> (String, String, bool) {
+             stderr,
+             errored,
+         } => (stdout.clone(), stderr.clone(), *errored),
++        Outcome::Signalled {
++            signal,
++            stdout,
++            stderr,
++        } => (
++            stdout.clone(),
++            format!("<terminated by signal {signal}>\n{stderr}"),
++            true,
++        ),
+         Outcome::Timeout => ("<timeout>".to_owned(), String::new(), true),
+         Outcome::Unavailable(m) => (format!("<unavailable: {m}>"), String::new(), true),
+     }
+diff --git a/rust/tcl-fuzz/src/harness.rs b/rust/tcl-fuzz/src/harness.rs
+index 17b4611..f306a7e 100644
+--- a/rust/tcl-fuzz/src/harness.rs
++++ b/rust/tcl-fuzz/src/harness.rs
+@@ -27,6 +27,8 @@
+ //! `engine.rs`).
+ 
+ use std::io::Write as _;
++#[cfg(unix)]
++use std::os::unix::process::ExitStatusExt as _;
+ use std::path::Path;
+ use std::process::{Command, Stdio};
+ use std::time::{Duration, Instant};
+@@ -52,6 +54,15 @@ pub enum Outcome {
+         /// Whether the engine reported an error (non-zero exit).
+         errored: bool,
+     },
++    /// The operating system reports that a signal terminated the process.
++    Signalled {
++        /// Signal number reported by the OS.
++        signal: i32,
++        /// Partial stdout captured before termination.
++        stdout: String,
++        /// Partial stderr captured before termination.
++        stderr: String,
++    },
+     /// The process exceeded the wall-clock timeout (a hang).
+     Timeout,
+     /// The backend could not be launched (binary missing / spawn error).
+@@ -66,7 +77,7 @@ pub enum Verdict {
+     Match,
+     /// stdout differed.
+     StdoutMismatch,
+-    /// One engine errored and the other did not.
++    /// The subject terminated by signal or the engines reported different error status.
+     StatusMismatch,
+     /// Both engines errored, but their error message text differed — only
+     /// produced when error-text comparison is explicitly requested (see
+@@ -75,6 +86,8 @@ pub enum Verdict {
+     ErrorTextMismatch,
+     /// One engine hung.
+     Timeout,
++    /// The reference terminated by signal, leaving no result to compare.
++    ReferenceCrash,
+     /// A backend was unavailable — the script is skipped, not a finding.
+     Skipped,
+ }
+@@ -112,9 +125,19 @@ pub fn run_backend(
+                         stdout: Vec::new(),
+                         stderr: Vec::new(),
+                     });
++                let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
++                let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
++                #[cfg(unix)]
++                if let Some(signal) = status.signal() {
++                    return Outcome::Signalled {
++                        signal,
++                        stdout,
++                        stderr,
++                    };
++                }
+                 return Outcome::Ran {
+-                    stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
+-                    stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
++                    stdout,
++                    stderr,
+                     errored: !status.success(),
+                 };
+             }
+@@ -150,11 +173,13 @@ pub fn compare_outcomes(
+     compare_error_text: bool,
+ ) -> Verdict {
+     match (reference, subject) {
++        (Outcome::Signalled { .. }, _) => Verdict::ReferenceCrash,
+         (Outcome::Unavailable(_), _) | (_, Outcome::Unavailable(_)) => Verdict::Skipped,
+         // A reference timeout means the *script* is pathological; skip it
+         // rather than blame the subject.
+         (Outcome::Timeout, _) => Verdict::Skipped,
+         (_, Outcome::Timeout) => Verdict::Timeout,
++        (_, Outcome::Signalled { .. }) => Verdict::StatusMismatch,
+         (
+             Outcome::Ran {
+                 stdout: rs,
+diff --git a/rust/tcl-fuzz/src/linked_wasm.rs b/rust/tcl-fuzz/src/linked_wasm.rs
+index 3ab2a68..a875c35 100644
+--- a/rust/tcl-fuzz/src/linked_wasm.rs
++++ b/rust/tcl-fuzz/src/linked_wasm.rs
+@@ -241,7 +241,7 @@ pub fn check(
+     let _ = std::fs::remove_file(bootstrap_path);
+ 
+     match (&oracle_outcome, &wasm_outcome) {
+-        (Outcome::Ran { .. }, Outcome::Ran { .. }) => {
++        (Outcome::Ran { .. }, Outcome::Ran { .. } | Outcome::Signalled { .. }) => {
+             if matches!(
+                 compare_outcomes(&oracle_outcome, &wasm_outcome, true),
+                 Verdict::Match
+@@ -269,6 +269,7 @@ fn outcome_summary(outcome: &Outcome) -> String {
+             stderr,
+             errored,
+         } => format!("ran (errored={errored}, stdout={stdout:?}, stderr={stderr:?})"),
++        Outcome::Signalled { signal, .. } => format!("terminated by signal {signal}"),
+         Outcome::Timeout => "timed out".to_owned(),
+         Outcome::Unavailable(message) => format!("unavailable: {message}"),
+     }
+diff --git a/rust/tcl-fuzz/src/main.rs b/rust/tcl-fuzz/src/main.rs
+index 97f0dfb..59f83d1 100644
+--- a/rust/tcl-fuzz/src/main.rs
++++ b/rust/tcl-fuzz/src/main.rs
+@@ -1542,6 +1542,13 @@ fn render(o: &Outcome) -> String {
+                 format!("[errored={errored}]\n{stdout}--- stderr ---\n{stderr}")
+             }
+         }
++        Outcome::Signalled {
++            signal,
++            stdout,
++            stderr,
++        } => {
++            format!("[terminated by signal {signal}]\n{stdout}--- stderr ---\n{stderr}")
++        }
+         Outcome::Timeout => "<timeout>".to_owned(),
+         Outcome::Unavailable(m) => format!("<unavailable: {m}>"),
+     }
+@@ -1565,10 +1572,11 @@ fn parse_tcl_version(raw: &str) -> Result<TclVersion, String> {
+ 
+ fn print_stats(stats: &Stats) {
+     eprintln!(
+-        "\ncampaign complete:\n  total {} | matched {} | skipped {}\n  findings: stdout {} | status {} | error-text {} | timeout {} (new this run: {})",
++        "\ncampaign complete:\n  total {} | matched {} | skipped {} | reference crashes {}\n  findings: stdout {} | status {} | error-text {} | timeout {} (new this run: {})",
+         stats.total,
+         stats.matched,
+         stats.skipped,
++        stats.reference_crashes,
+         stats.stdout_mismatch,
+         stats.status_mismatch,
+         stats.error_text_mismatch,
+-- 
+2.52.0
+

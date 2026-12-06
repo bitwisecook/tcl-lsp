@@ -1,0 +1,75 @@
+diff --git a/rust/tcl-lsp-core/src/refactor/extract_variable.rs b/rust/tcl-lsp-core/src/refactor/extract_variable.rs
+index deb0ea196..f380044f1 100644
+--- a/rust/tcl-lsp-core/src/refactor/extract_variable.rs
++++ b/rust/tcl-lsp-core/src/refactor/extract_variable.rs
+@@ -25,6 +25,32 @@ use tcl_registry::CommandRegistry;
+ use super::{RefactorEdit, Refactoring, find_command_at};
+ use crate::code_actions::ActionKind;
+ 
++/// Choose a local name absent from the source. Scan for exact existing
++/// spellings and suffixed forms together so collisions do not rescan it.
++fn available_variable_name<'a>(source: &str, name: &'a str) -> Option<std::borrow::Cow<'a, str>> {
++    if !tcl_syntax::naming::is_bare_var_name(name) {
++        return None;
++    }
++    let mut occurrences = source.match_indices(name);
++    let Some(first) = occurrences.next() else {
++        return Some(name.into());
++    };
++    // A qualified name was chosen explicitly. Preserve that identity.
++    if name.contains("::") {
++        return None;
++    }
++    let used: rustc_hash::FxHashSet<usize> = std::iter::once(first)
++        .chain(occurrences)
++        .filter_map(|(start, _)| {
++            let tail = source[start + name.len()..].strip_prefix('_')?;
++            let digits = tail.as_bytes().iter().take_while(|b| b.is_ascii_digit()).count();
++            tail[..digits].parse().ok()
++        })
++        .collect();
++    let suffix = (2..).find(|suffix| !used.contains(suffix))?;
++    Some(format!("{name}_{suffix}").into())
++}
++
+ /// Extract one complete argument word into an assignment in its own script.
+ /// The argument must be evaluated before any other substituted word.
+ #[must_use]
+@@ -56,6 +82,7 @@ pub fn extract_variable(
+         return None;
+     }
+ 
++    let var_name = available_variable_name(source, var_name)?;
+     let command_start = command.span.start();
+     let before = source.get(..command_start as usize)?;
+     let line_start = before.rfind('\n').map_or(0, |nl| nl + 1);
+diff --git a/rust/tcl-lsp-core/tests/code_actions_depth.rs b/rust/tcl-lsp-core/tests/code_actions_depth.rs
+index af312e3e6..21af91251 100644
+--- a/rust/tcl-lsp-core/tests/code_actions_depth.rs
++++ b/rust/tcl-lsp-core/tests/code_actions_depth.rs
+@@ -1653,6 +1653,25 @@ fn extract_variable_rejects_multiple_words_2635() {
+     );
+ }
+ 
++#[test]
++fn extract_variable_preserves_an_existing_result_cell_2635() {
++    let source = "set result old\nputs [string length abc]\nputs $result\n";
++    let analysis = analyse(source);
++    let actions = code_actions(
++        source,
++        selection(1, 5, 24),
++        Some(&analysis),
++        &report_of(&analysis, source),
++    );
++    let action = find(&actions, "Extract into variable").expect("extract complete argument");
++    // All reference interpreters print 3 and old. Reusing the existing
++    // result cell changes the second line to 3.
++    assert_eq!(
++        apply(action, source),
++        "set result old\nset result_2 [string length abc]\nputs $result_2\nputs $result\n",
++    );
++}
++
+ #[test]
+ fn dict_lookup_rejects_duplicate_keys_and_unavailable_dict_2636() {
+     let source =

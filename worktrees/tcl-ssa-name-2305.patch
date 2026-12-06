@@ -1,0 +1,305 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..4215f6526 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -584,6 +584,13 @@ const RELEASES: [&str; 5] = ["8.4", "8.5", "8.6", "9.0", "9.1"];
+ /// what it printed. A script run from a file exits non-zero on an error,
+ /// where one read from stdin does not.
+ fn run_tclsh(tclsh: &str, script: &str) -> Option<(bool, String)> {
++    run_tclsh_with_input(tclsh, script, b"")
++}
++
++fn run_tclsh_with_input(tclsh: &str, script: &str, input: &[u8]) -> Option<(bool, String)> {
++    use std::io::Write;
++    use std::process::Stdio;
++
+     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+     let path = std::env::temp_dir().join(format!(
+         "value-transfers-cli-{}-{}.tcl",
+@@ -591,9 +598,19 @@ fn run_tclsh(tclsh: &str, script: &str) -> Option<(bool, String)> {
+         NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+     ));
+     std::fs::write(&path, script).ok()?;
+-    let output = Command::new(tclsh).arg(&path).output();
++    let output = (|| {
++        let mut child = Command::new(tclsh)
++            .arg(&path)
++            .stdin(Stdio::piped())
++            .stdout(Stdio::piped())
++            .stderr(Stdio::piped())
++            .spawn()
++            .ok()?;
++        child.stdin.take()?.write_all(input).ok()?;
++        child.wait_with_output().ok()
++    })();
+     let _ = std::fs::remove_file(&path);
+-    let output = output.ok()?;
++    let output = output?;
+     Some((
+         output.status.success(),
+         String::from_utf8_lossy(&output.stdout).into_owned(),
+@@ -1355,6 +1372,62 @@ fn the_nested_equality_decides_through_diag_and_opt() {
+     }
+ }
+ 
++/// #2305. The root frame's bare and absolute spellings address one cell.
++#[test]
++fn root_frame_variable_spellings_do_not_hide_a_reachable_branch() {
++    for series in ["8.6", "9.0"] {
++        let dialect = format!("tcl{series}");
++        let tclsh = tcl_dialect::TclVersion::from_version_string(series)
++            .and_then(tcl_test_support::witness_tclsh);
++        for (write, condition) in [
++            ("set ::go 0", "$go"),
++            ("set ::::go 0", "$go"),
++            ("set go 0", "$go"),
++            ("set go 0", "$::go"),
++        ] {
++            let source = format!(
++                "set go 1\nif {{[gets stdin] eq \"q\"}} {{ {write} }}\nif {{{condition}}} {{puts a}} else {{puts b}}"
++            );
++            let found = diagnostics_at(&source, &dialect, &[]);
++            assert!(
++                !found
++                    .iter()
++                    .any(|(line, _, code)| *line == 3 && code == "I230"),
++                "{dialect}: {source}\n{found:?}"
++            );
++            let rewritten = statements_of(&opt_under(&source, series));
++            assert!(
++                rewritten.contains("puts a") && rewritten.contains("puts b"),
++                "{dialect}: {source}\n{rewritten}"
++            );
++            if let Some(tclsh) = &tclsh {
++                for (input, expected) in [(b"q\n", "b\n"), (b"x\n", "a\n")] {
++                    for script in [&source, &rewritten] {
++                        assert_eq!(
++                            run_tclsh_with_input(&tclsh.path.to_string_lossy(), script, input),
++                            Some((true, expected.to_owned())),
++                            "{dialect}: {script}"
++                        );
++                    }
++                }
++            }
++        }
++        let distinct = r#"set go 1
++if {[gets stdin] eq "q"} {set ::tcl::go 0}
++if {$go} {puts a} else {puts b}
++"#;
++        let found = diagnostics_at(distinct, &dialect, &[]);
++        assert!(
++            found
++                .iter()
++                .any(|(line, _, code)| *line == 3 && code == "I230"),
++            "{dialect}: {found:?}"
++        );
++        let rewritten = statements_of(&opt_under(distinct, series));
++        assert!(!rewritten.contains("puts b"), "{dialect}: {rewritten}");
++    }
++}
++
+ /// The eleven loop programs of the interface page (§ *Bounded-loop
+ /// enumeration*) through the shipped binary: each loop runs to its exit over
+ /// exact state, so `tcl diag` reports I230 on the branch after it (line 2) and
+diff --git a/rust/tcl-compiler/src/cfg.rs b/rust/tcl-compiler/src/cfg.rs
+index f98fcfacf..87c422d36 100644
+--- a/rust/tcl-compiler/src/cfg.rs
++++ b/rust/tcl-compiler/src/cfg.rs
+@@ -323,6 +323,8 @@ impl BodyScript {
+ pub struct Function {
+     /// Fully qualified procedure name (e.g. `"::top"`, `"::ns::proc"`).
+     pub name: String,
++    /// Whether bare variable names resolve in the interpreter's root namespace.
++    pub(crate) initial_global_frame: bool,
+     /// Id of the entry block.
+     pub entry: BlockId,
+     /// All blocks in the function, keyed by block id.
+@@ -436,6 +438,7 @@ impl Function {
+     pub fn new(name: impl Into<String>, entry: impl Into<String>) -> Self {
+         let mut f = Self {
+             name: name.into(),
++            initial_global_frame: false,
+             entry: BlockId(0),
+             blocks: HashMap::new(),
+             loop_nodes: HashMap::new(),
+diff --git a/rust/tcl-compiler/src/cfg_builder/mod.rs b/rust/tcl-compiler/src/cfg_builder/mod.rs
+index 1480deaba..9468f2496 100644
+--- a/rust/tcl-compiler/src/cfg_builder/mod.rs
++++ b/rust/tcl-compiler/src/cfg_builder/mod.rs
+@@ -3621,7 +3621,9 @@ fn build_cfg_inner_with_context(
+         .with_invocation_namespace(crate::ir::ExecutionNamespace::exact(top_namespace.clone()))
+         .with_source_binding_timeline(top_timeline.clone())
+         .with_top_level_proc_body(module.top_level_kind == crate::ir::TopLevelKind::ProcedureBody);
+-    let top_cfg = top_builder.build_function("::top", &module.top_level);
++    let mut top_cfg = top_builder.build_function("::top", &module.top_level);
++    top_cfg.initial_global_frame =
++        top_namespace == "::" && module.top_level_kind == crate::ir::TopLevelKind::Script;
+ 
+     let mut proc_cfgs = HashMap::new();
+     for (qname, proc) in &module.procedures {
+diff --git a/rust/tcl-compiler/src/optimiser/chain_fold.rs b/rust/tcl-compiler/src/optimiser/chain_fold.rs
+index 7dbdc1512..bbcb73fe4 100644
+--- a/rust/tcl-compiler/src/optimiser/chain_fold.rs
++++ b/rust/tcl-compiler/src/optimiser/chain_fold.rs
+@@ -249,6 +249,7 @@ fn protected_vars(
+     registry: &CommandRegistry,
+ ) -> HashSet<String> {
+     let mut set = analyse_var_observability(&fu.cfg, registry).escaping_var_names();
++    set.extend(fu.ssa.root_frame_peers.iter().cloned());
+     set.extend(cross_event.iter().cloned());
+     set
+ }
+diff --git a/rust/tcl-compiler/src/optimiser/elimination.rs b/rust/tcl-compiler/src/optimiser/elimination.rs
+index 526e9b590..4db408015 100644
+--- a/rust/tcl-compiler/src/optimiser/elimination.rs
++++ b/rust/tcl-compiler/src/optimiser/elimination.rs
+@@ -1235,7 +1235,9 @@ pub(super) fn store_is_seen_elsewhere(
+         &chain.definition.block,
+         chain.definition.statement_index,
+         var,
+-    ) || scope_aliases.contains(var)
++    ) || fu.ssa.root_frame_peers.contains(var)
++        || fu.ssa.root_frame_peers.contains(var_base)
++        || scope_aliases.contains(var)
+         || scope_aliases.contains(var_base)
+         || fu.cfg.alias_observed_vars.contains(var)
+         || fu.cfg.alias_observed_vars.contains(var_base)
+diff --git a/rust/tcl-compiler/src/optimiser/propagation.rs b/rust/tcl-compiler/src/optimiser/propagation.rs
+index e471dde41..fc7ff3891 100644
+--- a/rust/tcl-compiler/src/optimiser/propagation.rs
++++ b/rust/tcl-compiler/src/optimiser/propagation.rs
+@@ -274,6 +274,7 @@ fn run_load_forwarding(
+     let mut escaping = crate::var_observability::analyse_var_observability(&fu.cfg, trace.registry)
+         .escaping_var_names();
+     escaping.extend(extra_escaping.iter().cloned());
++    escaping.extend(fu.ssa.root_frame_peers.iter().cloned());
+     trace.extend_module_escaping(&mut escaping);
+ 
+     for chain in fu.def_use.chains.values() {
+diff --git a/rust/tcl-compiler/src/sccp.rs b/rust/tcl-compiler/src/sccp.rs
+index a810fb1c0..f6a060616 100644
+--- a/rust/tcl-compiler/src/sccp.rs
++++ b/rust/tcl-compiler/src/sccp.rs
+@@ -1073,7 +1073,7 @@ fn solve(inputs: &SolveInputs<'_>, round: &Round) -> Solved {
+         .map_or_else(tcl_dialect::LexerGrammar::default, |p| p.grammar);
+     seed_live_in_roots(cfg, ssa, &mut values, grammar);
+ 
+-    let escaping = escaping_names(cfg, &trace, extra_escaping, inputs.module.owned);
++    let escaping = escaping_names(cfg, ssa, &trace, extra_escaping, inputs.module.owned);
+     // Every command-specific answer below comes from the registry's
+     // declaration for the resolved invocation, through one driver whose
+     // context is this run's identity.
+@@ -1251,6 +1251,7 @@ fn settled_result(
+ /// callback script may reach.
+ fn escaping_names(
+     cfg: &CfgFunction,
++    ssa: &SsaFunction,
+     trace: &TraceInputs<'_>,
+     extra_escaping: &HashSet<String>,
+     owned: Option<&HashSet<String>>,
+@@ -1258,6 +1259,7 @@ fn escaping_names(
+     let mut escaping = crate::var_observability::analyse_var_observability(cfg, trace.registry)
+         .escaping_var_names_with_owned(owned);
+     escaping.extend(extra_escaping.iter().cloned());
++    escaping.extend(ssa.root_frame_peers.iter().cloned());
+     trace.extend_module_escaping(&mut escaping);
+     escaping
+ }
+diff --git a/rust/tcl-compiler/src/shimmer/sharing.rs b/rust/tcl-compiler/src/shimmer/sharing.rs
+index 412e90ff3..32c7f6b59 100644
+--- a/rust/tcl-compiler/src/shimmer/sharing.rs
++++ b/rust/tcl-compiler/src/shimmer/sharing.rs
+@@ -199,6 +199,7 @@ pub(crate) fn find_sharing_warnings<S: std::hash::BuildHasher>(
+ ) -> Vec<SharingWarning> {
+     let mut excluded_names =
+         crate::var_observability::analyse_var_observability(cfg, registry).escaping_var_names();
++    excluded_names.extend(ssa.root_frame_peers.iter().cloned());
+     if let Some(extra) = extra_scope_aliases {
+         excluded_names.extend(extra.iter().cloned());
+     }
+diff --git a/rust/tcl-compiler/src/ssa.rs b/rust/tcl-compiler/src/ssa.rs
+index 7beba4634..afd9f3ff3 100644
+--- a/rust/tcl-compiler/src/ssa.rs
++++ b/rust/tcl-compiler/src/ssa.rs
+@@ -236,6 +236,8 @@ pub struct SsaFunction {
+     /// reaches may read it, so a store to it is observed. What the code writes
+     /// is the fresh version after the marker ([`Self::value_clobbers`]).
+     unseen_call_versions: HashSet<(Symbol, Version)>,
++    /// Root-frame variable bases used through both relative and absolute names.
++    pub(crate) root_frame_peers: HashSet<String>,
+ }
+ 
+ /// Analysis value transitions: prior and fresh versions at each marker.
+@@ -292,6 +294,7 @@ impl SsaFunction {
+             var_names: Vec::new(),
+             var_to_symbol: FxHashMap::default(),
+             unseen_call_versions: HashSet::new(),
++            root_frame_peers: HashSet::new(),
+         }
+     }
+ 
+@@ -3425,9 +3428,36 @@ pub(crate) fn build_ssa_for_entry(
+         })
+         .collect();
+     result.dominator_tree = tree;
++    if func.initial_global_frame {
++        result.root_frame_peers = root_frame_peers(result.var_names());
++    }
+     result
+ }
+ 
++/// Two spellings in the root frame can access the same variable cell.
++/// Where both occur, protect their bases from independent SSA reasoning.
++/// Use the base so writes to an array or its elements also protect peers.
++fn root_frame_peers(names: &[String]) -> HashSet<String> {
++    let absolute: FxHashSet<String> = names
++        .iter()
++        .filter(|name| name.starts_with("::"))
++        .map(|name| crate::naming::split_array_name_braced(name, true).0)
++        .map(crate::naming::normalise_qualified_name)
++        .collect();
++    if absolute.is_empty() {
++        return HashSet::new();
++    }
++    let mut peers = HashSet::new();
++    for name in names.iter().filter(|name| !name.starts_with("::")) {
++        let base = crate::naming::split_array_name_braced(name, true).0;
++        if absolute.contains(&crate::naming::normalise_qualified_name(base)) {
++            peers.insert(base.to_owned());
++            peers.insert(name.clone());
++        }
++    }
++    peers
++}
++
+ fn unseen_call_clobbers(
+     func: &cfg::Function,
+     initial: &SsaFunction,
+@@ -3589,6 +3619,7 @@ fn build_ssa_inner(
+         var_names: walk.interner.names,
+         var_to_symbol: walk.interner.to_symbol,
+         unseen_call_versions,
++        root_frame_peers: HashSet::new(),
+     }
+ }
+ 
+@@ -3867,6 +3898,7 @@ mod tests {
+             var_names: Vec::new(),
+             var_to_symbol: rustc_hash::FxHashMap::default(),
+             unseen_call_versions: HashSet::new(),
++            root_frame_peers: HashSet::new(),
+         };
+         assert_eq!(func.name, "::test");
+     }
+diff --git a/rust/tcl-compiler/src/type_infer.rs b/rust/tcl-compiler/src/type_infer.rs
+index 1a5f02e0b..00b9947a6 100644
+--- a/rust/tcl-compiler/src/type_infer.rs
++++ b/rust/tcl-compiler/src/type_infer.rs
+@@ -2067,6 +2067,7 @@ pub(crate) fn propagate_types_in_module<S: std::hash::BuildHasher>(
+     if !extra_global_escaping.is_empty() {
+         escaping.extend(extra_global_escaping.iter().cloned());
+     }
++    escaping.extend(ssa.root_frame_peers.iter().cloned());
+     escaping.extend(trace_facts.traced_variables.iter().cloned());
+     escaping.extend(trace_facts.deferred_writes.names.iter().cloned());
+     // Constructor heads written `[Foo new]` inside this function resolve

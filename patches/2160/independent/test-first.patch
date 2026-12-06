@@ -1,0 +1,40 @@
+diff --git a/rust/tcl-vm-cli/tests/top_level_e2e.rs b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+index 0b5de30fb..dafa9cf5c 100644
+--- a/rust/tcl-vm-cli/tests/top_level_e2e.rs
++++ b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+@@ -349,3 +349,35 @@ z
+         ),
+     );
+ }
++
++// Issue #2160: entering the inner foreach must initialise its own iterator.
++#[test]
++fn nested_foreach_enters_complex_inner_loop() {
++    let script = r#"proc parse {props sat_props} {
++    set snat_type ""
++    set snatpool ""
++    foreach {k v} $props {
++        switch -exact -- $k {
++            pool { set pool $v }
++            source-address-translation {
++                puts [list entered $sat_props]
++                foreach {sk sv} $sat_props {
++                    puts [list inner $sk $sv]
++                    if {$sk eq "type"} { set snat_type $sv }
++                    if {$sk eq "pool"} { set snatpool $sv }
++                }
++            }
++        }
++    }
++    return [list $snat_type $snatpool]
++}
++puts [parse {pool direct source-address-translation value} {type snat pool /Common/sp_out}]
++"#;
++    let expected = "entered {type snat pool /Common/sp_out}\ninner type snat\ninner pool /Common/sp_out\nsnat /Common/sp_out\n";
++    assert_releases(
++        &["8.4", "8.5", "8.6", "9.0", "9.1"],
++        script,
++        false,
++        (expected, "", 0),
++    );
++}

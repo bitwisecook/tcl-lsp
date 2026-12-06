@@ -1,0 +1,102 @@
+diff --git a/rust/xtask/src/smoke_targets.rs b/rust/xtask/src/smoke_targets.rs
+index 65b6987c9..6d65d263c 100644
+--- a/rust/xtask/src/smoke_targets.rs
++++ b/rust/xtask/src/smoke_targets.rs
+@@ -141,11 +141,21 @@ struct LexedToken {
+ #[derive(Clone, Debug)]
+ struct CargoRuntime {
+     target: String,
++    configured_target: Option<String>,
+     target_directory: PathBuf,
+     runner: Option<PathAndArgs>,
+     rustc: PathAndArgs,
+ }
+ 
++impl CargoRuntime {
++    fn target_after_overlap(&self) -> Result<&str> {
++        if let Some(target) = &self.configured_target {
++            bail!("build-script environments are ambiguous for configured Cargo target {target}");
++        }
++        Ok(&self.target)
++    }
++}
++
+ #[derive(Debug, Eq, PartialEq)]
+ struct BuildEnvironment {
+     out_dir: PathBuf,
+@@ -243,11 +253,16 @@ fn cargo_runtime(root: &Path) -> Result<CargoRuntime> {
+         bail!("the smoke fallback requires one Cargo build target, found {targets:?}");
+     }
+     let target = targets.pop().context("Cargo resolved no build target")?;
++    let configured_target = config
++        .build_target_for_cli(std::iter::empty::<&str>())
++        .context("resolving configured Cargo build target")?
++        .pop();
+     let runner = config
+         .runner(&target)
+         .context("resolving Cargo target runner")?;
+     Ok(CargoRuntime {
+         target: target.triple().to_owned(),
++        configured_target,
+         target_directory: config
+             .build
+             .target_dir
+@@ -1911,11 +1926,13 @@ fn cargo_test_artifacts(
+     let target_directory = lexically_normalise(&target_directory);
+     let mut artifacts = cargo_test_executables(root, args, None, extra_env)?;
+     artifacts.target_directory.clone_from(&target_directory);
++    artifacts.explicit_target_context = runtime.configured_target.is_some();
+     if !artifacts.needs_explicit_target(targets)? {
+         return Ok(artifacts);
+     }
++    let retry_target = runtime.target_after_overlap()?;
+     println!("==> Cargo build-script contexts overlap; rebuilding for the resolved target");
+-    let mut rebuilt = cargo_test_executables(root, args, Some(&runtime.target), extra_env)?;
++    let mut rebuilt = cargo_test_executables(root, args, Some(retry_target), extra_env)?;
+     rebuilt.target_directory = target_directory;
+     if rebuilt.needs_explicit_target(targets)? {
+         bail!("build-script environments remain ambiguous under explicit target selection");
+@@ -3429,12 +3446,43 @@ fn verify_fixture_binary_environment(
+     Ok(())
+ }
+ 
++fn verify_cargo_target_retry(host: &str) -> Result<()> {
++    let fixture = Fixture::new()?;
++    let runtime = cargo_runtime(&fixture.root)?;
++    if runtime.target_after_overlap()? != host {
++        bail!("an implicit host build should retry with the resolved host triple");
++    }
++
++    // Only configuration resolution is under test. The custom target does not
++    // need a sysroot or to be accepted by rustc.
++    let spec = fixture.root.join("specs/smoke-custom.json");
++    for configured in [host, spec.to_str().context("encoding fixture target spec")?] {
++        fixture.write(
++            ".cargo/config.toml",
++            &format!("[build]\ntarget = {}\n", serde_json::to_string(configured)?),
++        )?;
++        let runtime = cargo_runtime(&fixture.root)?;
++        let error = runtime
++            .target_after_overlap()
++            .expect_err("configured target cannot retry");
++        if error.to_string()
++            != format!(
++                "build-script environments are ambiguous for configured Cargo target {configured}"
++            )
++        {
++            bail!("configured target retry self-test failed: {error}");
++        }
++    }
++    Ok(())
++}
++
+ fn cargo_fixture_self_test_inner() -> Result<()> {
+     let fixture = Fixture::new()?;
+     for &(relative, contents) in CARGO_FIXTURE_FILES {
+         fixture.write(relative, contents)?;
+     }
+     let host = rustc_host(&fixture.root)?;
++    verify_cargo_target_retry(&host)?;
+     // macOS purges every DYLD_* variable when it execs an Apple-signed binary,
+     // and a Cargo runner is always one, so the harness could never hand the
+     // dynamic library path through a runner to the test on this platform. Run

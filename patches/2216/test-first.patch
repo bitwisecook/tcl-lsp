@@ -1,0 +1,64 @@
+diff --git a/rust/tcl-cli/tests/cli.rs b/rust/tcl-cli/tests/cli.rs
+index ff7d1abb4..01486eff2 100644
+--- a/rust/tcl-cli/tests/cli.rs
++++ b/rust/tcl-cli/tests/cli.rs
+@@ -2187,6 +2187,59 @@ fn opt_keeps_a_store_a_noqa_o109_marks() {
+     assert!(removed.contains("O109"), "{removed}");
+ }
+ 
++#[test]
++fn opt_dead_store_removes_its_whole_line_when_standalone() {
++    let source = concat!(
++        "proc f {} {\n",
++        "    set p \"again\"   \n",
++        "    set p \"final\"\n",
++        "    return $p\n",
++        "}\n",
++        "puts [f]\n",
++        "proc multiline {} {\n",
++        "    set p [\n",
++        "        expr {1 + 2}\n",
++        "    ]\t \n",
++        "    set p final\n",
++        "    return $p\n",
++        "}\n",
++        "proc shared_line {} {\n",
++        "    puts keep; set p again\n",
++        "    set p final\n",
++        "    return $p\n",
++        "}\n",
++        "proc with_comment {} {\n",
++        "    set p again; # keep this comment\n",
++        "    set p final\n",
++        "    return $p\n",
++        "}\n",
++    );
++    let rendered = String::from_utf8(run_tcl(&[
++        "opt",
++        "--source",
++        source,
++        "--dialect",
++        "tcl9.0",
++        "--profile",
++        "full",
++    ]))
++    .expect("utf-8 output");
++    assert!(
++        rendered.starts_with("proc f {} {\n    set p \"final\"\n"),
++        "{rendered:?}"
++    );
++    assert!(
++        rendered.contains("proc multiline {} {\n    set p final\n"),
++        "{rendered:?}"
++    );
++    assert!(
++        rendered.contains("puts keep; \n    set p final\n"),
++        "{rendered:?}"
++    );
++    assert!(rendered.contains("; # keep this comment"), "{rendered:?}");
++    assert!(!rendered.contains("set p again"), "{rendered:?}");
++}
++
+ /// `tcl opt` writes a tab in a value as a tab, not a run of spaces, when
+ /// stdout is not a terminal: tab expansion belongs to the highlighted
+ /// terminal rendering, never to the plain text a redirected or

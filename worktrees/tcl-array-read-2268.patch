@@ -1,0 +1,115 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..5f3067923 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1956,3 +1956,32 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
+         rewrite_behaves_alike(source, series, &tclsh);
+     }
+ }
++
++#[test]
++fn computed_array_name_reads_keep_elements_live() {
++    for dialect in ["tcl8.6", "tcl9.0"] {
++        for query in [
++            "info exists a($k)",
++            "info exists a([set k])",
++            "array get a",
++            "array names a",
++        ] {
++            let source =
++                format!("proc p {{k}} {{set a(x) 1; if {{[{query}]}} {{puts yes}}}}\np x\n");
++            let found = diagnostics_at(&source, dialect, &[]);
++            assert!(
++                !found.iter().any(|(_, _, code)| code == "W211"),
++                "{source}: {found:?}"
++            );
++        }
++        for query in ["info exists a(y)", "info exists {a($k)}"] {
++            let source =
++                format!("proc p {{k}} {{set a(x) 1; if {{[{query}]}} {{puts yes}}}}\np x\n");
++            let found = diagnostics_at(&source, dialect, &[]);
++            assert!(
++                found.iter().any(|(_, _, code)| code == "W211"),
++                "{source}: {found:?}"
++            );
++        }
++    }
++}
+diff --git a/rust/tcl-compiler/src/var_refs.rs b/rust/tcl-compiler/src/var_refs.rs
+index 647356808..088895614 100644
+--- a/rust/tcl-compiler/src/var_refs.rs
++++ b/rust/tcl-compiler/src/var_refs.rs
+@@ -775,7 +775,13 @@ fn scan_var_read_role_names(
+                 prev_is_sep = true;
+             }
+             _ => {
+-                let text = source_map.token_text(*tok);
++                // Preserve substitution markers in a name word so the shared
++                // place resolver can distinguish a dynamic key from a literal.
++                let text = if matches!(tok.kind, TokenType::Var | TokenType::Cmd) {
++                    source_map.text(tok.span)
++                } else {
++                    source_map.token_text(*tok)
++                };
+                 if prev_is_sep {
+                     words.push((text.to_owned(), tok.kind == TokenType::Str));
+                 } else if let Some(last) = words.last_mut() {
+@@ -979,6 +985,29 @@ mod tests {
+         assert_eq!(scan_var_ref_forms_cfg("[foo $b]"), vec!["b".to_owned()]);
+     }
+ 
++    #[test]
++    fn variable_name_roles_keep_computed_array_keys_dynamic() {
++        let registry = default_registry();
++        let options = VarScanOptions {
++            include_var_read_roles: true,
++            recurse_cmd_substitutions: true,
++            element_qualified: true,
++            ..Default::default()
++        };
++        for (script, expected) in [
++            ("info exists a($k)", "a"),
++            ("info exists a([set k])", "a"),
++            ("info exists a(y)", "a(y)"),
++            ("info exists {a($k)}", "a($k)"),
++        ] {
++            let names = VarReferenceScanner::new(options).scan_script(script, &registry);
++            assert!(names.contains(expected), "{script}: {names:?}");
++            if script == "info exists a($k)" {
++                assert!(!names.contains("a(k)"), "{script}: {names:?}");
++            }
++        }
++    }
++
+     #[test]
+     fn local_scans_normalize_offsets_bom_and_keep_jim_grammar() {
+         let config = LexerConfig {
+diff --git a/rust/tcl-lsp-server/tests/e2e/diagnostics.rs b/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
+index f14b62bf2..5600502fd 100644
+--- a/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
++++ b/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
+@@ -5350,3 +5350,24 @@ fn w212_still_published_for_a_directly_written_looped_name() {
+         "a written `$` in a name position is still W212: {diags:?}"
+     );
+ }
++
++#[test]
++fn computed_array_name_read_keeps_element_live() {
++    let mut lsp = Lsp::tcl();
++    let control_uri = unique_uri("tcl");
++    let control =
++        "proc p {k} { set a(x) 1; if {[info exists a(y)]} {puts yes} else {puts no} }\np x\n";
++    lsp.open_ready(&control_uri, control);
++    let control_diags = lsp.await_diagnostics_settled(&control_uri, Duration::from_secs(20), |d| {
++        has_code(d, "W211")
++    });
++    assert!(has_code(&control_diags, "W211"), "{control_diags:?}");
++
++    let uri = unique_uri("tcl");
++    let source =
++        "proc p {k} { set a(x) 1; if {[info exists a($k)]} {puts yes} else {puts no} }\np x\n";
++    lsp.open_ready(&uri, source);
++    let diags =
++        lsp.await_diagnostics_settled(&uri, Duration::from_secs(20), |d| !has_code(d, "W211"));
++    assert!(!has_code(&diags, "W211"), "{diags:?}");
++}

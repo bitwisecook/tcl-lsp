@@ -1,0 +1,140 @@
+--- a/runtime/rust/src/vars.rs
++++ b/runtime/rust/src/vars.rs
+@@ -43,7 +43,7 @@
+ //! namespace tree (the two var-table owners) from the interp.
+ 
+ use tcl_runtime_api::{FrameLinkOrigin, VarId};
+-use tcl_syntax::naming::is_qualified;
++use tcl_syntax::naming::{is_qualified, split_element_ref_bytes};
+ 
+ use crate::frame::{FrameStack, Link, Var, VarError, VarHome, VarTable};
+ use crate::namespace::{Namespaces, NsId, GLOBAL};
+@@ -299,6 +299,32 @@
+     })
+ }
+ 
++/// Select the cell an `upvar` target names in the requested variable frame.
++/// Keep the selected home and spelling so the existing link machinery
++/// handles alias chains, lifetime checks and undefined targets.
++pub(crate) fn upvar_target_at(
++    frames: &FrameStack,
++    ns: &Namespaces,
++    spelling: &[u8],
++    level: usize,
++    current_ns: Option<NsId>,
++) -> Option<Link> {
++    let (base, elem) = split_element_ref_bytes(spelling)
++        .map_or((spelling, None), |(base, elem)| (base, Some(elem.to_vec())));
++    let selected = match current_ns {
++        Some(current_ns) => classify(frames, ns, current_ns, base),
++        None => classify_at(frames, ns, base, level),
++    };
++    let Resolved::Place(place) = selected else {
++        return None;
++    };
++    Some(Link {
++        home: place.home,
++        name: place.name,
++        elem,
++    })
++}
++
+ /// Frame-addressed [`resolve`]: classify `name` as if `level` were the active
+ /// frame (`FrameId`-addressed access), then follow links.
+ fn resolve_at(frames: &FrameStack, ns: &Namespaces, name: &[u8], level: usize) -> Resolved {
+--- a/runtime/rust/src/interp.rs
++++ b/runtime/rust/src/interp.rs
+@@ -6334,6 +6334,23 @@
+         None
+     }
+ 
++    pub(crate) fn upvar_target_at(
++        &self,
++        level: usize,
++        relative_here: bool,
++        spelling: &[u8],
++    ) -> Option<Link> {
++        crate::vars::upvar_target_at(
++            &self.frames.borrow(),
++            &self.namespaces.borrow(),
++            spelling,
++            level,
++            // `interp invokehidden -namespace` can set the current namespace
++            // without altering the frame saved at this level.
++            relative_here.then(|| self.current_ns()),
++        )
++    }
++
+     /// `upvar` — link `local` in the current frame to the resolved `target`.
+     pub(crate) fn make_upvar(&mut self, target: Link, local: &[u8]) {
+         self.note_variable_link(local, &target.name);
+--- a/runtime/rust/src/cmd_var.rs
++++ b/runtime/rust/src/cmd_var.rs
+@@ -39,7 +39,7 @@
+ 
+ use tcl_syntax::naming::is_qualified;
+ 
+-use crate::frame::{split_array_ref, Link, VarHome};
++use crate::frame::split_array_ref;
+ use crate::interp::{obj_bytes, Code, Interp};
+ use crate::namespace::GLOBAL;
+ use crate::obj::TclObj;
+@@ -278,8 +278,8 @@
+ 
+ /// `upvar ?level? otherVar localVar ?otherVar localVar ...?` — link each
+ /// `localVar` in the current frame to `otherVar`. The optional level is `#N`
+-/// (absolute) or `N` (relative, default `1`); a namespace-qualified `otherVar`
+-/// links to that namespace var regardless of level.
++/// (absolute) or `N` (relative, default `1`); the chosen frame supplies the
++/// variable and namespace context for `otherVar`.
+ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+     let usage = b"upvar ?level? otherVar localVar ?otherVar localVar ...?";
+     if argv.len() < 3 {
+@@ -302,43 +302,15 @@
+         Ok(FrameLevel::Default(_)) => return bad_level(interp, &obj_bytes(argv[1])),
+         Err(code) => return code,
+     };
+-    // A *relative* `upvar 0` at namespace-eval scope (no proc frame) resolves an
+-    // unqualified other-var against the current namespace, not the global frame
+-    // — e.g. `upvar 0 Option(-debug) debug` inside `namespace eval`. (`#0` is
+-    // absolute and always means the global level.)
+-    let relative_here = level_word.is_some_and(|word| !obj_bytes(word).starts_with(b"#"))
+-        && !interp.in_proc()
+-        && interp.current_ns() != GLOBAL
+-        && level == interp.current_level();
++    let relative_here = level == interp.current_level()
++        && level_word.is_some_and(|word| !obj_bytes(word).starts_with(b"#"));
+ 
+     let mut i = pairs_start;
+     while i + 1 < argv.len() {
+         let other = obj_bytes(argv[i]);
+         let local = obj_bytes(argv[i + 1]);
+-        let (base, elem) = split_array_ref(&other);
+-
+-        let link = if is_qualified(&base) {
+-            // A qualified other-var names a namespace var at any level.
+-            match interp.resolve_var_target(interp.current_ns(), &base) {
+-                Some((ns, simple)) => Link {
+-                    home: VarHome::Namespace(ns),
+-                    name: simple,
+-                    elem,
+-                },
+-                None => return no_namespace(interp, b"access", &other),
+-            }
+-        } else {
+-            // A frame-local other-var at the resolved level.
+-            let home = if relative_here {
+-                VarHome::Namespace(interp.current_ns())
+-            } else {
+-                VarHome::Frame(level)
+-            };
+-            Link {
+-                home,
+-                name: base,
+-                elem,
+-            }
++        let Some(link) = interp.upvar_target_at(level, relative_here, &other) else {
++            return no_namespace(interp, b"access", &other);
+         };
+         // C resolves the other-variable first, then rejects a namespace alias
+         // to a procedure cell before inspecting the alias's element shape or

@@ -1,0 +1,66 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..7e3f9aee7 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -663,6 +663,61 @@ fn diagnostics_at(source: &str, dialect: &str, enable: &[&str]) -> Vec<(u64, u64
+         .collect()
+ }
+ 
++#[test]
++fn diag_respects_same_frame_alias_writes_during_word_evaluation() {
++    let source = |words| {
++        format!("proc p {{}} {{\n    upvar 0 target alias\n    puts [list {words}]\n}}\np\n")
++    };
++    let earlier_write = source("[set alias 7] $target");
++    let later_write = source("$target [set alias 7]");
++    let earlier_name_read = source("[set target] [set alias 7] $target");
++
++    for (series, tclsh) in tclshs_from("8.6")
++        .into_iter()
++        .filter(|(series, _)| matches!(*series, "8.6" | "9.0"))
++    {
++        assert_eq!(
++            run_tclsh(&tclsh, &earlier_write),
++            Some((true, "7 7\n".to_owned())),
++            "tclsh{series}"
++        );
++        assert_eq!(
++            run_tclsh(&tclsh, &later_write),
++            Some((false, String::new())),
++            "tclsh{series}"
++        );
++        assert_eq!(
++            run_tclsh(&tclsh, &earlier_name_read),
++            Some((false, String::new())),
++            "tclsh{series}"
++        );
++    }
++
++    for dialect in ["tcl8.6", "tcl9.0"] {
++        let w210 = |script: &str| {
++            diagnostics_at(script, dialect, &[])
++                .into_iter()
++                .filter(|(_, _, code)| code == "W210")
++                .collect::<Vec<_>>()
++        };
++        assert_eq!(
++            w210(&later_write),
++            [(3, 16, "W210".to_owned())],
++            "{dialect}: reverse order"
++        );
++        assert!(
++            w210(&earlier_name_read)
++                .iter()
++                .any(|(line, _, _)| *line == 3),
++            "{dialect}: the getter reads the target before the setter"
++        );
++        assert!(
++            w210(&earlier_write).is_empty(),
++            "{dialect}: the setter runs before the read"
++        );
++    }
++}
++
+ /// Program (4) yields I231 on the dead arm for every form of `switch`,
+ /// through the shipped binary: `tcl diag` reports the arm — `baz`'s pattern
+ /// at line 3, and `qux`'s at line 4 in the shared-body form — and `tcl opt

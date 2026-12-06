@@ -1,0 +1,104 @@
+diff --git a/rust/tcl-compiler/src/codegen/emitter/terminator.rs b/rust/tcl-compiler/src/codegen/emitter/terminator.rs
+index 9ef3b48f6..557fb451f 100644
+--- a/rust/tcl-compiler/src/codegen/emitter/terminator.rs
++++ b/rust/tcl-compiler/src/codegen/emitter/terminator.rs
+@@ -30,6 +30,7 @@
+ 
+ use crate::cfg::{Function as CfgFunction, Terminator};
+ use crate::expr_ast::ExprNode;
++use crate::ir::{WordExpr, WordPart};
+ use crate::word_subst::whole_word_command_tokens;
+ 
+ use super::super::cmd_subst::is_pure_cmd_subst;
+@@ -79,11 +80,17 @@ impl CodegenCtx<'_> {
+             }
+             Terminator::Return {
+                 value,
++                value_word,
+                 expr,
+                 braced,
+                 ..
+             } => {
+-                self.emit_return(value.as_deref(), expr.as_ref(), *braced);
++                self.emit_return(
++                    value.as_deref(),
++                    value_word.as_ref(),
++                    expr.as_ref(),
++                    *braced,
++                );
+             }
+         }
+     }
+@@ -191,19 +198,21 @@ impl CodegenCtx<'_> {
+         }
+     }
+ 
+-    fn emit_return(&mut self, value: Option<&str>, expr: Option<&ExprNode>, braced: bool) {
++    fn emit_return(
++        &mut self,
++        value: Option<&str>,
++        word: Option<&WordExpr>,
++        expr: Option<&ExprNode>,
++        braced: bool,
++    ) {
+         if let Some(e) = expr {
+             // Proc with `return [expr {...}]` lowered to an expression
+             let guaranteed_numeric = self.emit_expr(e);
+             if !guaranteed_numeric {
+                 self.emit(Op::TRY_CVT_TO_NUMERIC, vec![]);
+             }
+-        } else if braced {
+-            // See `emit_proc_return`: a braced value is literal text.
+-            self.push_lit_verbatim(value.unwrap_or(""));
+         } else {
+-            let val = value.unwrap_or("");
+-            self.emit_value(val, true);
++            self.emit_return_word(value.unwrap_or(""), word, braced);
+         }
+         if self.is_proc {
+             self.emit(Op::DONE, vec![]);
+@@ -222,6 +231,29 @@ impl CodegenCtx<'_> {
+         }
+     }
+ 
++    fn emit_return_word(&mut self, value: &str, word: Option<&WordExpr>, braced: bool) {
++        if braced {
++            self.push_lit_verbatim(value);
++            return;
++        }
++        // An aligned lexical text part is raw source. Opaque snapshots and
++        // generated values keep the compatibility path.
++        if value.contains('\\')
++            && let Some(WordExpr::Template {
++                parts,
++                rejected: None,
++                ..
++            }) = word
++            && let [WordPart::Text { text, .. }] = parts.as_slice()
++            && text == value
++        {
++            // Escapes may produce brackets or dollars that belong to the value.
++            self.push_lit_exact(&tcl_lexer::backslash_subst_in(text, self.escapes));
++        } else {
++            self.emit_value(value, true);
++        }
++    }
++
+     /// Emit a proc-body `return` with `startCommand` wrapping and
+     /// dead-code jumps.
+     ///
+@@ -314,13 +346,8 @@ impl CodegenCtx<'_> {
+                 )
+             });
+             self.emit_inline_cmd_subst_with_tokens(val, tokens.as_ref());
+-        } else if *braced {
+-            // Literal text, pushed verbatim so the VM's runtime word
+-            // substitution leaves it alone; `emit_value` would interpolate
+-            // `a [id 9] b` into `a RAN b`.
+-            self.push_lit_verbatim(val);
+         } else {
+-            self.emit_value(val, true);
++            self.emit_return_word(val, value_word.as_ref(), *braced);
+         }
+         self.emit(Op::DONE, vec![]);
+ 

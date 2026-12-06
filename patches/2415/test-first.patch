@@ -1,0 +1,63 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..67dc11cf2 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1355,6 +1355,58 @@ fn the_nested_equality_decides_through_diag_and_opt() {
+     }
+ }
+ 
++/// #2415. The condition's callee can observe the old value of a cell it
++/// names through a caller-frame alias.
++#[test]
++fn condition_aliases_preserve_the_stores_they_can_read() {
++    let source = r#"proc bump {name {by 1}} {upvar 1 $name v; incr v $by}
++set n 1
++if {[bump n] == 2} {puts yes} else {puts no}
++puts $n
++
++proc branch {} {
++    set m 1
++    if {[bump m] == 2} {puts yes} else {puts no}
++    puts $m
++}
++branch
++
++set alternate 1
++if {0} {puts no} elseif {[bump alternate] == 2} {puts alternate}
++puts $alternate
++
++proc peek {name} {upvar 1 $name v; return $v}
++set read_only 4
++if {[peek read_only] == 4} {puts seen}
++
++proc initialise {name} {upvar 1 $name v; set v 7}
++proc output_only {} {
++    if {[initialise out] == 7} {puts $out}
++}
++output_only
++"#;
++    let found = diagnostics_at(source, "tcl8.6", &[]);
++    assert!(
++        !found
++            .iter()
++            .any(|(_, _, code)| matches!(code.as_str(), "W210" | "W211" | "W220")),
++        "{found:?}"
++    );
++    let rewritten = statements_of(&opt_under(source, "8.6"));
++    for store in ["set n 1", "set m 1", "set alternate 1", "set read_only 4"] {
++        assert!(rewritten.contains(store), "{store}:\n{rewritten}");
++    }
++    for (series, tclsh) in tclshs_from("8.4") {
++        for program in [source, rewritten.as_str()] {
++            assert_eq!(
++                run_tclsh(&tclsh, program),
++                Some((true, "yes\n2\nyes\n2\nalternate\n2\nseen\n7\n".to_owned())),
++                "tclsh{series}:\n{program}"
++            );
++        }
++    }
++}
++
+ /// The eleven loop programs of the interface page (§ *Bounded-loop
+ /// enumeration*) through the shipped binary: each loop runs to its exit over
+ /// exact state, so `tcl diag` reports I230 on the branch after it (line 2) and

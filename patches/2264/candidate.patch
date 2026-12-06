@@ -1,0 +1,116 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..f0d2ee515 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1956,3 +1956,47 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
+         rewrite_behaves_alike(source, series, &tclsh);
+     }
+ }
++
++#[test]
++fn named_variable_reads_keep_their_feeding_store() {
++    let programs = [
++        "proc p {} { set y 5; set y }; puts [p]\n",
++        "proc p {} { set y 5; ::set y }; puts [p]\n",
++        "proc p {} { set {$x} 5; set {$x} }; puts [p]\n",
++        "proc p {} { set y 5; set y; return ok }; puts [p]\n",
++        "proc p {} { set y 5; return $y }; puts [p]\n",
++        "proc p {} { set y 5; incr y }; puts [p]\n",
++        "proc p {} { set y 5; append y }; puts [p]\n",
++        "proc p {n} { set y 5; set $n }; puts [p y]\n",
++        "proc p {} { set missing }; puts [catch p m]; puts $m\n",
++    ];
++    for (series, tclsh) in tclshs_from("8.4") {
++        let dialect = format!("tcl{series}");
++        for source in programs {
++            let optimised = run_tcl(&[
++                "opt",
++                "--dialect",
++                &dialect,
++                "--profile",
++                "full",
++                "--source",
++                source,
++            ]);
++            assert_eq!(
++                run_tclsh(&tclsh, source),
++                run_tclsh(&tclsh, &optimised),
++                "{dialect}: {source} -> {optimised}"
++            );
++        }
++        let diagnostics = diagnostics_at(programs[0], &dialect, &[]);
++        assert!(
++            !diagnostics.iter().any(|(_, _, code)| code == "W211"),
++            "{dialect}: {diagnostics:?}"
++        );
++        let missing = diagnostics_at(programs[8], &dialect, &[]);
++        assert!(
++            missing.iter().any(|(_, _, code)| code == "W210"),
++            "{dialect}: {missing:?}"
++        );
++    }
++}
+diff --git a/rust/tcl-compiler/src/lowering/mod.rs b/rust/tcl-compiler/src/lowering/mod.rs
+index 67649ffaf..7bfb7d0d3 100644
+--- a/rust/tcl-compiler/src/lowering/mod.rs
++++ b/rust/tcl-compiler/src/lowering/mod.rs
+@@ -8083,6 +8083,19 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn variable_getter_uses_the_registry_read_role() {
++        for (source, expected) in [("set y", "y"), ("::set y", "y"), ("set {$x}", "$x")] {
++            let module = lower_to_ir(source, &reg());
++            let statement = &module.top_level.statements[0];
++            assert!(
++                matches!(statement, Statement::Call { reads, defs, .. }
++                    if reads == &[expected] && defs.is_empty()),
++                "{source}: {statement:?}"
++            );
++        }
++    }
++
+     #[test]
+     fn registry_dispatch_unknown_command_falls_through_to_default() {
+         // `lower_command` has no per-
+diff --git a/rust/tcl-compiler/src/lowering_hooks.rs b/rust/tcl-compiler/src/lowering_hooks.rs
+index a55319208..bad5449a5 100644
+--- a/rust/tcl-compiler/src/lowering_hooks.rs
++++ b/rust/tcl-compiler/src/lowering_hooks.rs
+@@ -225,6 +225,13 @@ pub fn dispatch_lowering_hook(
+         LoweringHookId::Return => {
+             crate::lowering::hooks::control::try_lower_return(cmd, aliases, registry, context)
+         }
++        // The getter is an ordinary variable-name read. Let the generic
++        // lowering carry the registry's VarRead role into the call and SSA.
++        LoweringHookId::Set
++            if cmd.args.len() == 1 && !has_expansion(cmd) && cmd.arg_is_static_literal(0) =>
++        {
++            None
++        }
+         LoweringHookId::Set => Some(lower_set(cmd, aliases, registry, context)),
+         LoweringHookId::Incr => Some(crate::lowering::hooks::incr::try_lower_incr(
+             cmd,
+diff --git a/rust/tcl-lsp-server/tests/e2e/diagnostics.rs b/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
+index f14b62bf2..740ce12c8 100644
+--- a/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
++++ b/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
+@@ -5350,3 +5350,17 @@ fn w212_still_published_for_a_directly_written_looped_name() {
+         "a written `$` in a name position is still W212: {diags:?}"
+     );
+ }
++
++#[test]
++fn named_read_of_a_local_is_not_unused() {
++    let mut lsp = Lsp::tcl();
++    let uri = unique_uri("tcl");
++    let source = "proc p {} { set y 5; set y }\nputs [p]\n";
++    lsp.open_ready(&uri, source);
++    let diags =
++        lsp.await_diagnostics_settled(&uri, Duration::from_secs(20), |d| !has_code(d, "W211"));
++    assert!(!has_code(&diags, "W211"), "{diags:?}");
++    let unused_uri = unique_uri("tcl");
++    let unused = lsp.open_ready(&unused_uri, "proc q {} { set unused 5; return ok }\n");
++    assert!(has_code(&unused, "W211"), "{unused:?}");
++}

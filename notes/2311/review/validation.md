@@ -1,0 +1,12 @@
+# #2311 runtime variable-frame selection
+
+The standalone example used for these tests is the immutable native run_script at ../../runtime-proof-review/run_script-4df95ee01-regexp, SHA256 971a0a0d413a33a2051be79e8a27931bfcb4c3c0a7a19c612c9005751eeedfec. This is base 4df95ee01 plus the independent regexp patch. Pinned Tcl comparisons use Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0, with TCL_LIBRARY set to the matching tree.
+
+- 2311.tcl is the reported namespace-eval caller and adds write-through and proc-local checks. Tcl prints world, then the expected local values, and exits 0. Standalone raises can't read "v": no such variable and exits 1 in every release.
+- 2311-controls.tcl keeps procedure-local and actual root-level callers in the same file. Those controls agree, while the namespace mutation erroneously starts from an empty frame cell.
+- 2311-frames.tcl independently exercises an explicit root target, a namespace array element, release-specific global fallback and a relative qualified spelling across distinct caller/callee namespaces. The fresh standalone binary fails namespace array and qualified target selection and misses the Tcl 8.x fallback. The relative-zero namespace control still works.
+- 2311-hidden.tcl validates that an existing direct hidden invocation with a namespace override treats relative upvar 0 as its active scope. This agrees with Tcl and standalone today for Tcl 9.0 and is preserved by the candidate.
+
+The fix adapts the existing frame-addressed variable classifier to an upvar link target. It selects a frame table for procedures, a namespace table for namespace-eval and root frames, and applies the same Tcl 8.x namespace fallback already owned by that classifier. The selected frame also supplies the namespace for relative qualification. Relative zero keeps the active context, including a direct hidden invocation that changes namespace without pushing a frame. The alias installation, existing target-link walk, namespace lifetime validation and error precedence still take their existing routes. No new resolver or frame traversal.
+
+The test-first patch uses the standalone interpreter's public eval_completion surface. Its expected output was verified by extracting the Tcl body and running it through all five pinned interpreters. Proposed Rust gate after applying the patches is cargo test -p tcl-runtime --test run_script_builtin_surface, followed by existing standalone runtime suites and repository gates. Formatting and apply checks passed. Candidate Rust execution remains pending.

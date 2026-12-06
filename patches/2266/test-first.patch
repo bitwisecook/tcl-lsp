@@ -1,0 +1,122 @@
+--- a/rust/tcl-mcp/src/tools.rs
++++ b/rust/tcl-mcp/src/tools.rs
+@@ -2394,6 +2394,101 @@
+         .collect()
+ }
+ 
++/// The KCS tool table is a projection of the product catalogue.
++#[cfg(test)]
++mod kcs_note_tests {
++    use serde_json::Value;
++
++    const BEGIN: &str = "<!-- BEGIN GENERATED: tcl-mcp tool table -->\n";
++    const END: &str = "<!-- END GENERATED: tcl-mcp tool table -->";
++
++    fn cell(text: &str) -> String {
++        text.replace('|', "\\|").replace(['\n', '\r'], " ")
++    }
++
++    fn tool_table(tools: &[(&str, &str, Value)]) -> String {
++        let mut table = String::from(
++            "| Tool | Description | Arguments |\n|------|-------------|-----------|\n",
++        );
++        for (name, description, schema) in tools {
++            let arguments: Vec<String> = schema["properties"]
++                .as_object()
++                .expect("tool schema properties")
++                .iter()
++                .map(|(name, property)| {
++                    let mut argument = format!("`{name}`");
++                    if schema["required"].as_array().is_some_and(|required| {
++                        required.iter().any(|value| value.as_str() == Some(name))
++                    }) {
++                        argument.push('*');
++                    }
++                    // The dialect catalogue has its own generated documentation.
++                    if name != super::DIALECT_PARAM
++                        && let Some(values) = property["enum"].as_array()
++                    {
++                        let values: Vec<String> = values
++                            .iter()
++                            .map(|value| {
++                                value
++                                    .as_str()
++                                    .map_or_else(|| value.to_string(), str::to_owned)
++                            })
++                            .collect();
++                        argument.push_str(&format!(" ({})", values.join(", ")));
++                    }
++                    argument
++                })
++                .collect();
++            table.push_str(&format!(
++                "| `{name}` | {} | {} |\n",
++                cell(description),
++                cell(&arguments.join(", ")),
++            ));
++        }
++        table
++    }
++
++    #[test]
++    fn kcs_note_tool_table_matches_the_catalogue() {
++        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
++            .join("../../docs/kcs/features/kcs-feature-mcp-server.md");
++        let note = std::fs::read_to_string(&path).expect("MCP KCS note");
++        let start = note.find(BEGIN).expect("generated-table start") + BEGIN.len();
++        let end = start + note[start..].find(END).expect("generated-table end");
++        let table = tool_table(&super::tool_schemas());
++        if note[start..end] == table {
++            return;
++        }
++        if std::env::var_os("TCL_MCP_BLESS").is_some_and(|value| value == "1") {
++            std::fs::write(&path, format!("{}{table}{}", &note[..start], &note[end..]))
++                .expect("rewrite the MCP KCS tool table");
++            return;
++        }
++        assert_eq!(
++            &note[start..end],
++            table,
++            "stale MCP KCS table; run TCL_MCP_BLESS=1 cargo test -p tcl-mcp kcs_note",
++        );
++    }
++
++    #[test]
++    fn kcs_note_arguments_keep_required_flags_enums_and_table_escaping() {
++        let schema = serde_json::json!({
++            "properties": {
++                "mode": {"enum": ["one", "two"]},
++                "source": {},
++                "dialect": {"enum": ["tcl8.6"]}
++            },
++            "required": ["source"]
++        });
++        assert_eq!(
++            tool_table(&[("probe", "A | B\nC", schema)]),
++            "| Tool | Description | Arguments |\n|------|-------------|-----------|\n\
++             | `probe` | A \\| B C | `mode` (one, two), `source`*, `dialect` |\n",
++        );
++    }
++}
++
+ /// Run a tool by name against its JSON `arguments`, returning the raw JSON
+ /// result — or `None` when the tool is unknown.
+ pub fn dispatch(name: &str, args: &Value) -> Option<Value> {
+--- a/docs/kcs/features/kcs-feature-mcp-server.md
++++ b/docs/kcs/features/kcs-feature-mcp-server.md
+@@ -23,6 +23,7 @@
+ 
+ The MCP server communicates over stdio using JSON-RPC 2.0. Connect any MCP-compatible AI client and the tools become available:
+ 
++<!-- BEGIN GENERATED: tcl-mcp tool table -->
+ | Tool | Description |
+ |------|-------------|
+ | `analyze` | Full analysis: diagnostics (the analyser, the compiler checks, and the source-style pass), symbols, events, event metadata; `disable` / `enable` turn codes off or back on |
+@@ -50,6 +51,7 @@
+ | `tk_layout` | Tk widget tree extraction |
+ | `set_dialect` | Set active Tcl dialect |
+ | `help` | Feature catalogue |
++<!-- END GENERATED: tcl-mcp tool table -->
+ 
+ A fresh session uses Tcl 8.6 when the call and source supply no dialect.
+ Use `set_dialect` to change the session's fallback.

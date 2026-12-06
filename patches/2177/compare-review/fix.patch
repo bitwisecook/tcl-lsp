@@ -1,0 +1,133 @@
+--- a/rust/tcl-cmd-core/src/string.rs
++++ b/rust/tcl-cmd-core/src/string.rs
+@@ -355,26 +355,14 @@
+         }
+     }
+ 
+-    let key = |ops: &mut O, value: &O::Value| {
+-        let text = ops.as_text(value);
+-        let mut chars: Vec<u32> = text.codepoints().collect();
+-        if nocase {
+-            chars = chars
+-                .into_iter()
+-                .flat_map(|point| {
+-                    char::from_u32(point).map_or_else(
+-                        || vec![point],
+-                        |ch| ch.to_lowercase().map(u32::from).collect(),
+-                    )
+-                })
+-                .collect();
+-        }
+-        if let Some(n) = length {
+-            chars.truncate(n);
+-        }
+-        chars
+-    };
+-    let ordering = key(ops, &args[i]).cmp(&key(ops, &args[i + 1]));
++    let ordering = if length == Some(0) {
++        core::cmp::Ordering::Equal
++    } else {
++        let model = ops.string_character_model();
++        let left = ops.as_text(&args[i]);
++        let right = ops.as_text(&args[i + 1]);
++        compare_text(&left, &right, model, nocase, length)
++    };
+     Ok(match mode {
+         CompareMode::Equal => ops.new_bool(ordering.is_eq()),
+         CompareMode::Compare => ops.new_int(match ordering {
+@@ -383,6 +371,32 @@
+             core::cmp::Ordering::Greater => 1,
+         }),
+     })
++}
++
++/// Compare Tcl text under the release's addressed units and prefix limit.
++#[must_use]
++pub fn compare_text(
++    left: &TclText,
++    right: &TclText,
++    model: StringCharacterModel,
++    nocase: bool,
++    length: Option<usize>,
++) -> core::cmp::Ordering {
++    if model == StringCharacterModel::UnicodeScalars && !nocase && length.is_none() {
++        return left.as_bytes().cmp(right.as_bytes());
++    }
++    let lower = |unit| {
++        if nocase {
++            char::from_u32(unit).map_or(unit, |c| u32::from(simple_lower_mapping(c)))
++        } else {
++            unit
++        }
++    };
++    let limit = length.unwrap_or(usize::MAX);
++    left.indexed_units(model)
++        .take(limit)
++        .map(lower)
++        .cmp(right.indexed_units(model).take(limit).map(lower))
+ }
+ 
+ /// Which case conversion [`case_convert`] performs.
+@@ -481,7 +495,7 @@
+ /// expansion alone is wrong for it.
+ fn simple(c: char, mut full: impl Iterator<Item = char>) -> char {
+     match (full.next(), full.next()) {
+-        (Some(m), None) => fit(c, m),
++        (Some(m), None) => m,
+         _ => c,
+     }
+ }
+@@ -504,16 +518,18 @@
+ /// `Tcl_UniCharToUpper` — the simple uppercase mapping of one character.
+ #[must_use]
+ pub fn simple_upper(c: char) -> char {
+-    simple(c, c.to_uppercase())
++    fit(c, simple(c, c.to_uppercase()))
+ }
+ 
+ /// `Tcl_UniCharToLower` — the simple lowercase mapping of one character.
+ #[must_use]
+ pub fn simple_lower(c: char) -> char {
+-    if let Some(m) = simple_lower_exception(c) {
+-        return fit(c, m);
+-    }
+-    simple(c, c.to_lowercase())
++    fit(c, simple_lower_mapping(c))
++}
++
++// Unlike case conversion, comparison can use a mapping of any UTF-8 width.
++fn simple_lower_mapping(c: char) -> char {
++    simple_lower_exception(c).unwrap_or_else(|| simple(c, c.to_lowercase()))
+ }
+ 
+ /// The character at byte offset `i` of `bytes`, with its encoded length — one
+--- a/rust/tcl-compiler/src/codegen/cmd_subst.rs
++++ b/rust/tcl-compiler/src/codegen/cmd_subst.rs
+@@ -2207,7 +2207,9 @@
+                     self.emit(Op::STR_RANGE, vec![]);
+                 }
+             }
+-            "equal" if sargs.len() == 2 => {
++            // STR_EQ also implements expression equality. Legacy string
++            // equal uses command dispatch for its release-specific units.
++            "equal" if sargs.len() == 2 && self.vm_release() >= tcl_dialect::TclVersion::V9_0 => {
+                 self.emit_inline_string_2arg_op(prev_inline, sargs, Op::STR_EQ);
+             }
+             "compare" if sargs.len() == 2 => {
+--- a/rust/tcl-vm/src/exec.rs
++++ b/rust/tcl-vm/src/exec.rs
+@@ -4563,7 +4563,13 @@
+             Op::STR_CMP => {
+                 let b = pop(f);
+                 let a = pop(f);
+-                let ord = a.to_text().as_bytes().cmp(b.to_text().as_bytes());
++                let ord = tcl_cmd_core::string::compare_text(
++                    &a.to_text(),
++                    &b.to_text(),
++                    self.runtime_version().string_character_model(),
++                    false,
++                    None,
++                );
+                 f.stack.push(Value::int(match ord {
+                     std::cmp::Ordering::Less => -1,
+                     std::cmp::Ordering::Equal => 0,

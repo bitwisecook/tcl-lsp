@@ -1,0 +1,25 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 30071aafa..ff7b76819 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1956,3 +1956,20 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
+         rewrite_behaves_alike(source, series, &tclsh);
+     }
+ }
++
++#[test]
++fn existence_guard_does_not_cover_a_later_unset() {
++    let source = "proc p {} {\n set x 1\n if {[info exists x]} {\n  unset x\n  puts $x\n }\n}\np\n";
++    for dialect in ["tcl8.6", "tcl9.0"] {
++        let diagnostics = diagnostics_at(source, dialect, &[]);
++        assert!(diagnostics.iter().any(|(line, _, code)| *line == 5 && code == "W210"), "{diagnostics:?}");
++        for control in [
++            "proc p {} {set x 1; if {[info exists x]} {puts $x}}\np\n",
++            "proc p {} {set x 1; unset x; if {[info exists x]} {puts $x}}\np\n",
++            "proc p {} {set x 1; if {[info exists x]} {unset x; set x 2; puts $x}}\np\n",
++        ] {
++            let diagnostics = diagnostics_at(control, dialect, &[]);
++            assert!(!diagnostics.iter().any(|(_, _, code)| code == "W210"), "{control}: {diagnostics:?}");
++        }
++    }
++}

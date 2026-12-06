@@ -1,0 +1,343 @@
+diff --git a/rust/tcl-cmd-core/src/index.rs b/rust/tcl-cmd-core/src/index.rs
+index a6a64de40..20bc446e8 100644
+--- a/rust/tcl-cmd-core/src/index.rs
++++ b/rust/tcl-cmd-core/src/index.rs
+@@ -86,7 +86,17 @@ impl IndexReading {
+ /// # Errors
+ /// `bad index` for a spec `numbers` does not read as an index on this host.
+ pub fn resolve_with(spec: &str, len: usize, numbers: NumberSyntax) -> Result<i64, CmdError> {
+-    read_with(spec, len, numbers)
++    resolve_with_length(spec, numbers, || len)
++}
++
++/// Read an index without computing the container length for an absolute
++/// index. An end-relative index still reads the length under the same rules.
++pub(crate) fn resolve_with_length(
++    spec: &str,
++    numbers: NumberSyntax,
++    length: impl FnOnce() -> usize,
++) -> Result<i64, CmdError> {
++    read(spec, numbers, Range::of_numbers(numbers), length)
+         .on_this_host()
+         .ok_or_else(|| bad_index_with(spec.trim(), numbers))
+ }
+@@ -130,7 +140,7 @@ pub fn resolve_opt_with(spec: &str, len: usize, numbers: NumberSyntax) -> Option
+ /// the grammar 8.5 and 8.6 share names neither release.
+ #[must_use]
+ pub fn read_with(spec: &str, len: usize, numbers: NumberSyntax) -> IndexReading {
+-    read(spec, len, numbers, Range::of_numbers(numbers))
++    read(spec, numbers, Range::of_numbers(numbers), || len)
+ }
+ 
+ /// One index `spec` against `len` as `release` reads it.
+@@ -138,9 +148,9 @@ pub fn read_with(spec: &str, len: usize, numbers: NumberSyntax) -> IndexReading
+ pub fn read_under(spec: &str, len: usize, release: TclVersion) -> IndexReading {
+     read(
+         spec,
+-        len,
+         release.number_syntax(),
+         Range::of_release(release),
++        || len,
+     )
+ }
+ 
+@@ -667,15 +677,17 @@ impl Range {
+ ///   offset after `end` name `end+1` (`lset` appends there), a larger `end+N`
+ ///   any index past it. This is the 64-bit `Tcl_Size` build every oracle is;
+ ///   a 32-bit one bounds an index at 2^31 − 1.
+-fn read(spec: &str, len: usize, numbers: NumberSyntax, range: Range) -> IndexReading {
++fn read(
++    spec: &str,
++    numbers: NumberSyntax,
++    range: Range,
++    length: impl FnOnce() -> usize,
++) -> IndexReading {
+     match range {
+-        Range::Tcl84 => read_84(spec, len, numbers, range),
+-        Range::Tcl85 | Range::Tcl86 | Range::Tcl85Or86 => read_85(spec, len, numbers, range),
+-        Range::Wide => read_90(spec, len, numbers),
+-        Range::Jim => {
+-            let end = i64::try_from(len).unwrap_or(i64::MAX) - 1;
+-            jim(spec, end, numbers).map_or(IndexReading::Bad, IndexReading::At)
+-        }
++        Range::Tcl84 => read_84(spec, numbers, range, length),
++        Range::Tcl85 | Range::Tcl86 | Range::Tcl85Or86 => read_85(spec, numbers, range, length),
++        Range::Wide => read_90(spec, numbers, length),
++        Range::Jim => jim(spec, numbers, length).map_or(IndexReading::Bad, IndexReading::At),
+     }
+ }
+ 
+@@ -691,17 +703,21 @@ const fn wrap_32(value: i64) -> i64 {
+ 
+ /// 8.4: `Tcl_GetInt` on the word; then `e`, `en`, `end`, or `end-` and a
+ /// `Tcl_GetInt` integer, wherever `end` is the `int` before the first element.
+-fn read_84(spec: &str, len: usize, numbers: NumberSyntax, range: Range) -> IndexReading {
++fn read_84(
++    spec: &str,
++    numbers: NumberSyntax,
++    range: Range,
++    length: impl FnOnce() -> usize,
++) -> IndexReading {
+     if let Some(number) = whole_number(spec, numbers) {
+         return int_32(&number, range);
+     }
+     if !spec.starts_with('e') {
+         return IndexReading::Bad;
+     }
+-    let end = end_32(len);
+     if spec.len() <= 3 {
+         return if "end".starts_with(spec) {
+-            IndexReading::At(end)
++            IndexReading::At(end_32(length()))
+         } else {
+             IndexReading::Bad
+         };
+@@ -712,21 +728,25 @@ fn read_84(spec: &str, len: usize, numbers: NumberSyntax, range: Range) -> Index
+     else {
+         return IndexReading::Bad;
+     };
+-    int_32(&number, range).map(|offset| wrap_32(end + wrap_32(-offset)))
++    int_32(&number, range).map(|offset| wrap_32(end_32(length()) + wrap_32(-offset)))
+ }
+ 
+ /// 8.5 and 8.6: `Tcl_GetInt` on the word; then `end` with an offset, or a sum.
+-fn read_85(spec: &str, len: usize, numbers: NumberSyntax, range: Range) -> IndexReading {
++fn read_85(
++    spec: &str,
++    numbers: NumberSyntax,
++    range: Range,
++    length: impl FnOnce() -> usize,
++) -> IndexReading {
+     if let Some(number) = whole_number(spec, numbers) {
+         return int_32(&number, range);
+     }
+     if spec.starts_with('e') {
+-        let end = end_32(len);
+         if spec.len() <= 3 && "end".starts_with(spec) {
+-            return IndexReading::At(end);
++            return IndexReading::At(end_32(length()));
+         }
+         return spec.strip_prefix("end").map_or(IndexReading::Bad, |rest| {
+-            signed_32(rest, numbers, range).map(|offset| wrap_32(end + offset))
++            signed_32(rest, numbers, range).map(|offset| wrap_32(end_32(length()) + offset))
+         });
+     }
+     let Some((first, rest)) = sum_head(spec, numbers) else {
+@@ -736,8 +756,8 @@ fn read_85(spec: &str, len: usize, numbers: NumberSyntax, range: Range) -> Index
+ }
+ 
+ /// 9.0 on: `GetWideForIndex` on the word, then `GetEndOffsetFromObj`.
+-fn read_90(spec: &str, len: usize, numbers: NumberSyntax) -> IndexReading {
+-    let end = i64::try_from(len).unwrap_or(i64::MAX) - 1;
++fn read_90(spec: &str, numbers: NumberSyntax, length: impl FnOnce() -> usize) -> IndexReading {
++    let end = || i64::try_from(length()).unwrap_or(i64::MAX) - 1;
+     if let Some(number) = whole_number(spec, numbers) {
+         return match number {
+             Number::Int(value) => IndexReading::At(value),
+@@ -749,13 +769,13 @@ fn read_90(spec: &str, len: usize, numbers: NumberSyntax) -> IndexReading {
+     }
+     if spec.starts_with('e') {
+         if spec == "end" {
+-            return IndexReading::At(end);
++            return IndexReading::At(end());
+         }
+         return spec
+             .strip_prefix("end")
+             .and_then(|rest| signed_operand(rest, numbers))
+             .map_or(IndexReading::Bad, |(negative, number)| {
+-                IndexReading::At(end_offset_90(end, negative, &number))
++                IndexReading::At(end_offset_90(end(), negative, &number))
+             });
+     }
+     let Some((first, rest)) = sum_head(spec, numbers) else {
+@@ -766,7 +786,7 @@ fn read_90(spec: &str, len: usize, numbers: NumberSyntax) -> IndexReading {
+     };
+     match exact_sum(&first, negative, &second) {
+         // The sum's encoding when it reaches the widest wide is `end+1`.
+-        Some(sum) if sum >= i128::from(i64::MAX) => IndexReading::At(end + 1),
++        Some(sum) if sum >= i128::from(i64::MAX) => IndexReading::At(end() + 1),
+         Some(sum) => IndexReading::At(i64::try_from(sum).unwrap_or(i64::MIN)),
+         None => IndexReading::Unsure,
+     }
+@@ -918,10 +938,10 @@ fn signed_32(rest: &str, numbers: NumberSyntax, range: Range) -> IndexReading {
+ 
+ /// A Jim index: a base (`end` or an integer) and an optional `+`/`-` operand,
+ /// whitespace allowed around each.
+-fn jim(spec: &str, end: i64, numbers: NumberSyntax) -> Option<i64> {
++fn jim(spec: &str, numbers: NumberSyntax, length: impl FnOnce() -> usize) -> Option<i64> {
+     let s = spec.trim_matches(is_space);
+     let (base, rest) = if let Some(rest) = s.strip_prefix("end") {
+-        (end, rest)
++        (i64::try_from(length()).unwrap_or(i64::MAX) - 1, rest)
+     } else {
+         parse_int_prefix(s, numbers)?
+     };
+@@ -1706,4 +1726,14 @@ mod tests {
+         }
+         set_runtime_syntax(restore);
+     }
++
++    #[test]
++    fn absolute_indices_do_not_measure_container_length() {
++        for release in TclVersion::ALL {
++            let numbers = release.number_syntax();
++            assert_eq!(resolve_with_length(" 2 ", numbers, || panic!("length")).unwrap(), 2);
++            assert!(resolve_with_length("invalid", numbers, || panic!("length")).is_err());
++            assert_eq!(resolve_with_length("end", numbers, || 17).unwrap(), 16);
++        }
++    }
+ }
+diff --git a/rust/tcl-cmd-core/src/string.rs b/rust/tcl-cmd-core/src/string.rs
+index aa0f66743..bbe308d4e 100644
+--- a/rust/tcl-cmd-core/src/string.rs
++++ b/rust/tcl-cmd-core/src/string.rs
+@@ -182,15 +182,22 @@ pub fn index_with_model<O: ValueOps>(
+     numbers: NumberSyntax,
+     model: StringCharacterModel,
+ ) -> Result<O::Value, CmdError> {
+-    let chars = ops.as_character_text(s).index_units(model);
+-    let i = index::resolve_with(&ops.as_str(idx), chars.len(), numbers)?;
+-    if i < 0 {
+-        return Ok(ops.empty());
+-    }
+-    match usize::try_from(i).ok().and_then(|i| chars.get(i)) {
+-        Some(&point) => Ok(ops.new_text(TclText::from_codepoints([point]))),
+-        None => Ok(ops.empty()),
+-    }
++    let text = ops.as_character_text(s);
++    let point = index_in_text(&text, &ops.as_str(idx), numbers, model)?;
++    Ok(ops.new_text(point))
++}
++
++/// Read a character index into the shared text representation. A bad index
++/// is an error, and an out-of-range index yields the empty string.
++pub fn index_in_text(
++    text: &TclText,
++    spec: &str,
++    numbers: NumberSyntax,
++    model: StringCharacterModel,
++) -> Result<TclText, CmdError> {
++    let i = index::resolve_with_length(spec, numbers, || text.char_len(model))?;
++    let point = usize::try_from(i).ok().and_then(|i| text.unit_at(i, model));
++    Ok(TclText::from_codepoints(point))
+ }
+ 
+ /// `string range str first last` — the inclusive character slice, clamped.
+diff --git a/rust/tcl-syntax/src/text.rs b/rust/tcl-syntax/src/text.rs
+index e50e54fce..738783aff 100644
+--- a/rust/tcl-syntax/src/text.rs
++++ b/rust/tcl-syntax/src/text.rs
+@@ -132,6 +132,30 @@ impl TclText {
+         units
+     }
+ 
++    /// One release-indexed character. Only decode the prefix that can
++    /// contain the requested unit.
++    #[must_use]
++    pub fn unit_at(&self, mut index: usize, model: StringCharacterModel) -> Option<u32> {
++        let bytes = self.as_bytes();
++        if index >= bytes.len() {
++            return None;
++        }
++        let ascii = bytes.iter().take(index + 1).take_while(|b| b.is_ascii()).count();
++        if ascii == index + 1 {
++            return Some(u32::from(bytes[index]));
++        }
++        index -= ascii;
++        for point in codepoints(&bytes[ascii..]) {
++            let mut units = [0; 4];
++            let count = model.address_codepoint(point, &mut units);
++            if index < count {
++                return Some(units[index]);
++            }
++            index -= count;
++        }
++        None
++    }
++
+     /// Tcl's internal byte width of a code point. NUL uses the modified
+     /// UTF encoding, and Tcl 8.6 stores supplementary characters in CESU-8.
+     #[must_use]
+@@ -148,8 +172,15 @@ impl TclText {
+ 
+     #[must_use]
+     pub fn char_len(&self, model: StringCharacterModel) -> usize {
+-        self.as_utf8()
+-            .map_or_else(|| self.index_units(model).len(), |text| model.count(text))
++        self.as_utf8().map_or_else(
++            || {
++                let mut scratch = [0; 4];
++                self.codepoints()
++                    .map(|point| model.address_codepoint(point, &mut scratch))
++                    .sum()
++            },
++            |text| model.count(text),
++        )
+     }
+ }
+ 
+@@ -204,12 +235,21 @@ mod tests {
+ 
+     #[test]
+     fn character_position_check_agrees_with_the_release_model() {
+-        let text = TclText::from("é😀Z");
+-        for &model in StringCharacterModel::ALL {
+-            assert_eq!(text.index_units(model).len(), text.char_len(model));
++        for text in [
++            TclText::from("aé😀Z"),
++            TclText::from_codepoints([0x61, 0xd83d, 0x7a]),
++        ] {
++            for &model in StringCharacterModel::ALL {
++                let expected = text.index_units(model);
++                assert_eq!(expected.len(), text.char_len(model));
++                for (i, &point) in expected.iter().enumerate() {
++                    assert_eq!(text.unit_at(i, model), Some(point));
++                }
++                assert_eq!(text.unit_at(expected.len(), model), None);
++            }
+         }
+         assert_eq!(
+-            text.index_units(StringCharacterModel::Utf16CodeUnits),
++            TclText::from("é😀Z").index_units(StringCharacterModel::Utf16CodeUnits),
+             [0xe9, 0xd83d, 0xde00, 0x5a]
+         );
+     }
+diff --git a/rust/tcl-vm/src/exec.rs b/rust/tcl-vm/src/exec.rs
+index 80ea77a7b..44c481132 100644
+--- a/rust/tcl-vm/src/exec.rs
++++ b/rust/tcl-vm/src/exec.rs
+@@ -4619,23 +4619,19 @@ impl Vm {
+             Op::STR_INDEX => {
+                 let idx = pop(f);
+                 let string = pop(f);
+-                let model = self.runtime_version().string_character_model();
+-                let chars = string.to_char_text().index_units(model);
+-                let i = match checked_index_value(self, &idx, chars.len()) {
+-                    Ok(i) => i,
+-                    Err(c) => {
++                let release = self.runtime_version();
++                match tcl_cmd_core::string::index_in_text(
++                    &string.to_char_text(),
++                    &idx.to_str(),
++                    release.number_syntax(),
++                    release.string_character_model(),
++                ) {
++                    Ok(text) => f.stack.push(Value::text(text)),
++                    Err(error) => {
+                         f.failed_operands = vec![string, idx];
+-                        return Tick::Return(c);
++                        return Tick::Return(self.cmd_error(error));
+                     }
+-                };
+-                f.stack.push(
+-                    usize::try_from(i)
+-                        .ok()
+-                        .and_then(|i| chars.get(i))
+-                        .map_or_else(Value::empty, |&point| {
+-                            Value::text(tcl_syntax::text::TclText::from_codepoints([point]))
+-                        }),
+-                );
++                }
+             }
+             // C `INST_STR_RANGE` (`tclExecute.c:5382-5406`): *both* indices go
+             // through `TclGetIntForIndexM` and either failure is `goto gotError`
