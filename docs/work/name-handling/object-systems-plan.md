@@ -187,6 +187,22 @@ member delegate -roles {0 DelegationKind 1 Name 3 ComponentRef} \
 
 A profile ships with conformance fixtures in the style of `oo-dispatch-probe/`: each body form with a dataflow witness, each dispatch route used correctly and wrongly, run under the real package where one is available (itcl 4.3.5 is in this container; snit and stooop come from tcllib; critcl and NX need their packages). The analyser must be silent on the correct uses and report the wrong ones. Spec Studio validates a profile's coverage of the mechanisms it selects.
 
+## Clay corpus acceptance
+
+Load the pinned Tcllib 2.0 Clay and HTTPD corpus with its actual package and
+metaclass context. First establish the written class declarations, then prove
+the factory prefix can fall through on the actual completion path. For
+`::clay::PROC`, distinguish a normal conditional `return` from an abnormal
+completion. For `eval $ninja`, use the caller-bound script only where both its
+value and frame are proved. The acceptance run retains the original oracles
+and a dynamic replacement control. [#1655](https://github.com/bitwisecook/tcl-lsp/issues/1655)
+
+In the same corpus, the LSP must expose HTTPD's actual class declarations and
+members and resolve definitions and references from a consumer document.
+Compiler class inventory is a prerequisite. Navigation must select actual
+Clay members, including an override, and withdraw an answer for an unproved
+dynamic receiver. [#1956](https://github.com/bitwisecook/tcl-lsp/issues/1956)
+
 ## Order
 
 Shipped lookup recipes are Rust functions in `tcl-syntax` named by profiles, used by both engines and analysis; only custom recipes run as Tcl, in analysis ([design integration](design-integration.md), decision 9). Steps 1–2 run in phase 0b and steps 3–4 in phase 5 of the corrected order.

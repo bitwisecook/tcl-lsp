@@ -237,3 +237,15 @@ server-sent message renders in every editor with no client code.
 | `cargo xtask gen-ai-diagnostics --check` | the VS Code chat catalogue matches |
 | `every_runtime_enumeration_is_the_registry` (tests, one per crate) | each runtime list equals the selectable canonical-id set |
 | `cargo run --example dialect_surface` (differential) | a Jim change moves no non-Jim command |
+
+## Workspace pack acceptance
+
+For [#2181](https://github.com/bitwisecook/tcl-lsp/issues/2181), open the
+same pack-declared extension and ordinary Tcl file in two folders with
+different applicable pack sets. Check automatic selection for the declared
+extension and the effective setting for ordinary Tcl. Exercise the documented
+precedence between explicit directive, editor configuration and inferred
+selection. Verify command, `Body` and `Expr` tokens on open, edit and reopen,
+then change the pack or workspace view and confirm the exposed vocabulary
+follows the new selection. The neighboring folder supplies the no-leak
+control.

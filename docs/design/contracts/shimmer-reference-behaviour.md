@@ -167,6 +167,18 @@ that did not enter it. The diagnostic is conditional and carries no action.
 The focused controls live in
 `rust/tcl-compiler-it/tests/it_3/lsp_shimmer_conditional_source.rs`.
 
+### Conditional accumulator acceptance
+
+The reopened [#940](https://github.com/bitwisecook/tcl-lsp/issues/940) report
+adds a conditional `lappend` case to the pure braced-list coverage. Keep the
+source-owner fixtures for conditional and unconditional accumulators at top
+level and inside a procedure. Run the reported shapes through native LSP and
+`tcl diag` with shimmer enabled. They produce no S102 on the accumulator.
+In the same run, a loop-carried value that genuinely switches between
+incompatible representations produces S102. Keep the original S100
+braced-list and computed-list controls. A report that could not analyse the
+loop body leaves this acceptance open. [Fixtures](../../../rust/tcl-unit/tests/data/shimmer-940-source-owner/README.md)
+
 ## Where the command-level knowledge lives
 
 The mapping above is validated against the Tcl 9.0.3 C sources. The `arg_types`

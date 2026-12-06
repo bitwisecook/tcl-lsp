@@ -988,6 +988,26 @@ collide on one bit and `trait_keys` needs no deduplication by bit value — a
 hand-numbered `1 << N` table can silently give two traits the same bit, and the
 studio would then render a spec claiming a trait its author never set.
 
+### Trait example ownership
+
+For [#1693](https://github.com/bitwisecook/tcl-lsp/issues/1693), keep names,
+required summaries and closed categories on the registry trait declaration.
+Keep examples in the registry's separate exhaustive `Trait::example` match.
+This keeps each declaration compact and makes an omitted example a compile
+error. Executable fixtures can back a representative example when the oracle
+can observe its consequence. The typed example still owns the code, carrier
+range and annotations presented to the user. Some analysis traits need
+annotated source to explain behavior that a Tcl execution alone cannot show.
+
+Spec Studio and Compiler Explorer use `Trait::ALL` for complete metadata and
+request the registry-owned annotated example for each help marker. Studio
+already projects the examples. Explorer's metadata currently projects names,
+summaries and categories. Extend its help projection with the same example
+from the registry catalogue. Check the carrier and its source
+range in both standalone Monaco and the native side-by-side view. Keep the
+compilation exhaustiveness and existing Studio coverage tests when adding the
+Explorer projection check.
+
 ## Parity with native specs
 
 Anything a native `.rs` `CommandSpec` (or an attached descriptor) can express,

@@ -80,6 +80,19 @@ The rule (26 November 2026, with the crate split of plan item 90): cache as litt
 - **Memory is accounted and bounded:** byte budgets and LRU at query level in the database, size probes for anything that remains behind a debug-memory command, and a gate that forbids new `Mutex`/`OnceLock`/`thread_local!` memo types and `Box::leak` outside the database.
 - **Determinism is tested:** fresh-versus-warm differentials, randomised in-process test order, and per-cache growth tests under pack churn, plus the timings above as a regression budget (per-keystroke latency on the analysis-performance corpus).
 
+## Memoised diagnostic presence
+
+For [#2243](https://github.com/bitwisecook/tcl-lsp/issues/2243), compare the
+memoised and fresh reports on the original pinned Tcllib IMAP4 input and
+resolved profile. Vary request order and use fresh processes so the test
+covers memo history. Compare each original `$argc` read, the diagnostic
+locations and taint replay. An independent positive control introduces
+actual tainted data at the corresponding read, and a no-source control
+preserves the original seeded-global behavior. Both paths must reach the
+read and report the expected control finding. Identically empty reports
+leave this check incomplete.
+
+
 ## Plan
 
 1. **Measure and bound now:** expose sizes for every static and memo through a debug-memory command; add the probe above and a pack-churn loop to the analysis-performance suite; cap or evict the generation-keyed ingress maps and the overlay-0 assembly entries; stop leaking per generation.

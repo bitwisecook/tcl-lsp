@@ -175,3 +175,14 @@ roles separate from executable positions. The SpecTcl
 `arg_role_count_resolver -native ID` declaration likewise
 names a native descriptor; script hook bodies are explicitly rejected at loader
 ingress and its ID is not an executable `Body` argument.
+
+## Tk callback trace acceptance
+
+For [#1710](https://github.com/bitwisecook/tcl-lsp/issues/1710), validate
+callback replay in the loaded Tk profile. Pass a user-input substitution to a
+sink and show the expected finding. Pair it with a framework-owned
+substitution and a benign callback. Replay must preserve a later callback
+registration after the first one and report its finding as well. Measure
+idle registration and callback-bearing work separately using the same profile
+and inputs. Keep the per-release lifecycle, hover, argument trait and effect
+census in the [Tk issue handover](../../work/issue-sessions/handover/audit.md).

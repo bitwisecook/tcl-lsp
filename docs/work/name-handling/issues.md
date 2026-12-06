@@ -1,5 +1,7 @@
 # Naming issue catalogue and acceptance
 
+The repository-wide [issue register](issue-audit/live-issues.md) records the investigation status and acceptance disposition for each historical issue. The [change log](issue-audit/change-log.md) links the resulting plan and design updates.
+
 The retained source/role audit covered **110,709 tracked baseline paths**, with source-bound annexes and zero unexamined paths in that audit. Its reconciled catalogue recorded **1,321 caller migrations**, **377 shared-owner repairs/extensions** and **101 metadata/target-schema changes**: **1,799 semantic code changes**. It separately recorded **305 validation-code repairs** and **54 authored-documentation corrections**, making **2,158 confirmed required changes** in that historical inventory. These are not a current implementation backlog or completion count. [current-state.md](current-state.md) records current adoption, source-bound validation and remaining acceptance. Examined requirements and original/provider provenance questions remain separate.
 
 [#2286](https://github.com/bitwisecook/tcl-lsp/issues/2286) stays OPEN. Its unchanged original selector ran first in M12 and passed in 71.841791191 seconds within the original 180-second budget. This does not close the complete issue acceptance, other naming consumers or required negative/import/shared-read/refusal obligations. Preserve both original `$absent` expectations and original init/Tcltest/support pairings.
