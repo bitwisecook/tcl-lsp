@@ -66,6 +66,11 @@ Consequence: `List<T1..Tn>` per-position element types are **faithful to the
 runtime**, not an abstraction — `[list [expr {1+1}] "x y"]` genuinely is
 `List<Int, String>`.
 
+A `foreach` binding preserves the element representation when it is known.
+An opaque caller can withdraw argument type facts, leaving the element
+representation unknown. An arithmetic use alone cannot prove a shimmer in
+that case (#2504).
+
 ### Shimmer interactions
 
 - Comparison operators probe per-operand without generating a string rep and
