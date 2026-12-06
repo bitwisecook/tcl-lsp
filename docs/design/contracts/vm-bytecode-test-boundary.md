@@ -52,6 +52,18 @@ Keep pending semantic fixes open. An accepted difference in opcode packing
 still needs the execution check, and changes intended to reproduce an exact
 snippet listing keep their pinned fixture. [Bytecode handover](../../work/issue-sessions/handover/bytecode.md)
 
+### Procedure local-slot controls
+
+Preserve the eight original [#2207](https://github.com/bitwisecook/tcl-lsp/issues/2207)
+local-variable-table cases when producing a compiled procedure. Cover
+`catch` and `info exists` used as statements, assignments, command operands
+and conditions in the reported positions. The live VM compiler, `tcl dis`
+and `tcl explore --show asm` use the same local-slot rules. Compare slot
+order and compiled operation on each pinned C Tcl patch release. Tcl 8.4
+allocates the caught body's slots and has no compiled `info exists` form.
+Include a dynamic or rebound command that takes the generic path and
+preserves error and destination behavior.
+
 ## File-path anchors
 
 - `rust/tcl-bytecode/src/` — the bytecode model (`layout.rs`, `format.rs`).
