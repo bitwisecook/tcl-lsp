@@ -71,10 +71,10 @@ fn persists_library_compilation_with_release_and_source_identity() {
             .filter_map(Result::ok)
             .map(|entry| entry.path())
             .filter(|path| {
-                path.file_name()
-                    .unwrap()
-                    .to_string_lossy()
-                    .starts_with("vm.library-")
+                path.extension().is_some_and(|ext| ext == "redb")
+                    && path
+                        .file_name()
+                        .is_some_and(|name| name.to_string_lossy().starts_with("vm.library-"))
             })
             .collect::<Vec<_>>()
     };
