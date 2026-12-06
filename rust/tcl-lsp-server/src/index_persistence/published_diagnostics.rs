@@ -332,81 +332,73 @@ impl OpenCache {
             format!("{:?}", inputs.class_factories),
         ));
         let store = Arc::clone(&server.store);
-        let provider = Arc::clone(&store);
         let path = uri.to_file_path()?.into_owned();
-        let probe_path = path.clone();
-        let roots = access.roots.clone();
+        let roots = access.roots;
         let dialect = dialect.to_owned();
-        let probe_dialect = dialect.clone();
-        let repair_permission = Arc::clone(&permission);
         let uri = uri.as_str().to_owned();
-        let seed_uri = uri.clone();
         let key = open_seed_key(&uri);
         let text_hash = persistence::digest(text.as_bytes());
         let len = text.len();
-        let (database, epoch, generation, sidecars, seed) = crate::rt::spawn_blocking(move || {
+        let (cache, seed) = crate::rt::spawn_blocking(move || {
             let database = IndexCache::workspace_path(roots.iter().map(String::as_str))?;
             let generation = persistence::DropGeneration::capture_for(&database).ok()?;
-            let reader = IndexReader::open_after_crash(&database, &repair_permission).ok();
+            let reader = IndexReader::open_after_crash(&database, &permission).ok();
             let epoch = reader.as_ref().and_then(|db| db.epoch().ok());
-            let observed = ProbeStore::new(provider.as_ref());
+            let observed = ProbeStore::new(store.as_ref());
             // The standalone analyser reads a native sidecar. Leave that
             // path to the live analyser until its reads can use this proof.
-            if tcl_compiler::analyser::utils::find_sidecar_stubs(
-                Some(&probe_path),
-                &probe_dialect,
-                |path| observed.read_to_string(path),
-            )
+            if tcl_compiler::analyser::utils::find_sidecar_stubs(Some(&path), &dialect, |path| {
+                observed.read_to_string(path)
+            })
             .is_some()
             {
                 return None;
             }
             let sidecars = observed.into_dependencies()?;
-            let seed = (|| {
-                let db = reader.as_ref()?;
-                let bytes = db.artifact(key)?;
-                if bytes.len() > MAX_REPORT_BYTES {
-                    return None;
-                }
-                let row: OpenSeed = serde_json::from_slice(&bytes).ok()?;
-                if row.text != text_hash
-                    || row.context != context
-                    || !matches_text(provider.as_ref(), &probe_path, text_hash)
-                    || !sidecars.matches(provider.as_ref())
-                    || row
-                        .dependencies
-                        .as_ref()
-                        .is_some_and(|deps| *deps != sidecars)
-                {
-                    return None;
-                }
-                let seed = persistence::decode_diagnostic_seed(&row.seed, &seed_uri, len)?;
-                (Some(db.epoch().ok()?) == epoch).then(|| Arc::new(seed))
-            })();
-            Some((database, epoch, generation, sidecars, seed))
+            let target = Target::new_at_generation(database, permission, epoch, Some(generation))
+                .with_source(super::CacheSource::Workspace(roots));
+            let cache = Self {
+                writer: access.writer,
+                target: Arc::new(target),
+                store,
+                uri,
+                path,
+                key,
+                context,
+                text: text_hash,
+                dialect,
+                epoch,
+                sidecars: Arc::new(sidecars),
+            };
+            let seed = reader.as_ref().and_then(|db| cache.restore_from(db, len));
+            Some((cache, seed))
         })
         .await
         .ok()
         .flatten()?;
-        let target = Arc::new(
-            Target::new_at_generation(database, permission, epoch, Some(generation))
-                .with_source(super::CacheSource::Workspace(access.roots.clone())),
-        );
-        let seed = seed.filter(|_| target.enabled());
-        let cache = Self {
-            writer: access.writer,
-            target,
-            store,
-            uri,
-            path,
-            key,
-            context,
-            text: text_hash,
-            dialect,
-            epoch,
-            sidecars: Arc::new(sidecars),
-        };
+        let seed = seed.filter(|_| cache.target.enabled());
         Some((cache, seed))
+    }
+
+    fn restore_from(&self, db: &IndexReader, len: usize) -> Option<Arc<DiskIndexSeed>> {
+        let bytes = db.artifact(self.key)?;
+        if bytes.len() > MAX_REPORT_BYTES {
+            return None;
+        }
+        let row: OpenSeed = serde_json::from_slice(&bytes).ok()?;
+        if row.text != self.text
+            || row.context != self.context
+            || !matches_text(self.store.as_ref(), &self.path, self.text)
+            || !self.sidecars.matches(self.store.as_ref())
+            || row
+                .dependencies
+                .as_ref()
+                .is_some_and(|deps| deps != self.sidecars.as_ref())
+        {
+            return None;
+        }
+        let seed = persistence::decode_diagnostic_seed(&row.seed, &self.uri, len)?;
+        (Some(db.epoch().ok()?) == self.epoch).then(|| Arc::new(seed))
     }
 
     pub(crate) fn queue(
@@ -917,8 +909,8 @@ impl Context {
 mod tests {
     use super::*;
 
-    #[tokio::test]
-    async fn a_sidecar_created_after_capture_invalidates_the_open_seed() {
+    #[test]
+    fn a_sidecar_created_after_capture_invalidates_the_open_seed() {
         let root = std::env::temp_dir().join(format!(
             "tcl-open-seed-sidecar-{}-{}",
             std::process::id(),
@@ -966,23 +958,25 @@ mod tests {
         drop(db);
         let cache = OpenCache {
             writer: Writer::default(),
-            target: Arc::new(Target::new(database, Arc::new(true.into()), epoch)),
+            target: Arc::new(Target::new(database.clone(), Arc::new(true.into()), epoch)),
             store: Arc::clone(&store) as Arc<dyn SourceStore>,
             uri,
             path: path.clone(),
             key,
             context,
             text,
-            len: source.len(),
             dialect: dialect.to_owned(),
             epoch,
             sidecars: Arc::new(sidecars),
         };
+        let reader = IndexReader::open(&database).unwrap();
+        assert!(cache.restore_from(&reader, source.len()).is_some());
         store.upsert(
             path.with_file_name("tcl8.6.tcl.stubs"),
             b"proc other {} {}\n",
         );
-        assert!(cache.restore().await.is_none());
+        assert!(cache.restore_from(&reader, source.len()).is_none());
+        drop(reader);
         std::fs::remove_dir_all(root).unwrap();
     }
 }

@@ -45213,6 +45213,7 @@ proc p {} {
         );
         let _ = tcl_lsp_db::take_overlay_misses();
 
+        let overlay = packs.key;
         tcl_spectcl::install::register_overlay(Arc::new(packs));
         sync_overlay_epoch(&db).await;
 
@@ -45235,7 +45236,7 @@ proc p {} {
         }
         let misses: Vec<_> = tcl_lsp_db::take_overlay_misses()
             .into_iter()
-            .filter(|miss| miss.overlay == packs.key)
+            .filter(|miss| miss.overlay == overlay)
             .collect();
         assert!(misses.is_empty(), "no query missed: {misses:?}");
     }
