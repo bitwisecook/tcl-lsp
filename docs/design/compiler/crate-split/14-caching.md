@@ -32,6 +32,7 @@ The original math-function walk retains one stamp result per site. The
 W211 and W220 scans each own their lazily requested declaration report,
 including an absent report. Original command-table timing reads the source
 phase flag from the start-up environment snapshot.
+The analyser owns the finite `foreach` reporting stack from its first entry.
 
 `cargo xtask memo-type` verifies the disposition and occurrence count for
 each inventoried site. Its `--enforce` mode rejects rows that still need
@@ -44,7 +45,7 @@ No release-latency measurement qualifies a cache for a new query yet.
 
 The design inventory grouped 245 rows before the test-only removals. The
 [current memo ledger](../../../work/name-handling/ownership/memos.tsv)
-contains 235 rows covering 281 sites.
+contains 234 rows covering 280 sites.
 
 | Crate | Rows |
 |---|---|

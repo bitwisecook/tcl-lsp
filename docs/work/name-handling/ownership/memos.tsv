@@ -9,7 +9,6 @@ rust/tcl-diagnostics/src/analyser/diagnostics/helpers/phi_undef.rs	analysis-memo
 rust/tcl-diagnostics/src/analyser/diagnostics/usage/expression_rewrites.rs	analysis-memo	OPS:OnceLock	-	1	constant
 rust/tcl-diagnostics/src/analyser/diagnostics/validity/expr_operators.rs	analysis-memo	TABLE:OnceLock	-	1	constant
 rust/tcl-diagnostics/src/analyser/handlers/definition_warnings.rs	analysis-memo	SET:OnceLock	-	1	input
-rust/tcl-diagnostics/src/analyser/handlers/finite_foreach_source.rs	analysis-memo	FiniteForeachReportingState:OnceLock	-	1	delete
 rust/tcl-diagnostics/src/analyser/types/result_caches.rs	analysis-memo	HierarchyCache:OnceLock	-	1	delete
 rust/tcl-diagnostics/src/analyser/types/result_caches.rs	analysis-memo	SourceWordsMemo:Mutex	-	1	delete
 rust/tcl-model/src/analysis_control.rs	analysis-memo	Active:thread_local	-	1	delete

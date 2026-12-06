@@ -68,6 +68,15 @@ Formatting and strict Clippy for the touched crates passed.
 The report WASM rebuilt at 25,401,534 bytes, matched a second build byte
 for byte and passed the blob URL query smoke test.
 
+The analyser allocates the finite `foreach` reporting stack on first entry.
+The restoration guards still share that stack and restore their frame or
+iteration when they drop. All three Jim integration cases and the Tcl
+class-factory regression passed. The ledger has 234 rows covering 280
+sites, including 171 pending delete/input dispositions.
+Formatting and strict `tcl-diagnostics` Clippy passed.
+The report WASM rebuilt at 25,401,370 bytes, passed its byte check and
+queried a BIG-IP pool in the blob URL smoke test.
+
 Thread each input from its caller or delete the memo as listed in the
 [design](../../../../design/compiler/crate-split/14-caching.md).
 `RetainedModules` remains the explicitly documented `tcl-db` exception pending

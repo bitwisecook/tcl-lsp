@@ -27,11 +27,11 @@ use tcl_binding::command_binding::OriginalSourceAnalysisOwner;
 use tcl_binding::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameValue};
 use tcl_names::namespace::SignatureNamespaceScope;
 
-// The lazy cell is per Analyser, never thread-local and never a report/cache field.
-// Guards own their state so the full ordinary walk can keep borrowing &mut self.
+// The analyser allocates the stack on first entry. Guards share the stack so
+// they can restore it while the ordinary walk borrows the analyser mutably.
 #[derive(Default)]
 pub(in crate::analyser) struct FiniteForeachReportingState {
-    frames: std::sync::OnceLock<Arc<std::sync::Mutex<Vec<ActiveIteration>>>>,
+    frames: Option<Arc<std::sync::Mutex<Vec<ActiveIteration>>>>,
 }
 
 impl std::fmt::Debug for FiniteForeachReportingState {
@@ -96,10 +96,10 @@ impl Drop for ReportingGuard {
 }
 
 impl FiniteForeachReportingState {
-    fn enter(&self, plan: FiniteForeachProcedures) -> Option<ReportingGuard> {
+    fn enter(&mut self, plan: FiniteForeachProcedures) -> Option<ReportingGuard> {
         let frames = Arc::clone(
             self.frames
-                .get_or_init(|| Arc::new(std::sync::Mutex::new(Vec::new()))),
+                .get_or_insert_with(|| Arc::new(std::sync::Mutex::new(Vec::new()))),
         );
         let plan = Arc::new(plan);
         frames.lock().ok()?.push(ActiveIteration {
@@ -125,7 +125,7 @@ impl FiniteForeachReportingState {
         let Some(head) = head else {
             return FiniteNameLookup::Ordinary;
         };
-        let Some(frames) = self.frames.get() else {
+        let Some(frames) = self.frames.as_ref() else {
             return FiniteNameLookup::Ordinary;
         };
         let Ok(mut frames) = frames.try_lock() else {
@@ -167,7 +167,7 @@ impl FiniteForeachReportingState {
         index: usize,
         element: &str,
     ) -> Option<ReportingGuard> {
-        let frames = self.frames.get()?;
+        let frames = self.frames.as_ref()?;
         let mut locked = frames.try_lock().ok()?;
         let active = locked.last_mut()?;
         let first = active.plan.names.first()?;
