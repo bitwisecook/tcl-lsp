@@ -227,6 +227,7 @@ Caching, indices and lookup layers (evidence and full steps: [caching](caching-d
    - Done when: the memo rule of item 76 finds no memo inside analysis values or process-global compiler memo outside the salsa database, and `RetainedModules`' private LRU is deleted.
 49. **[designed]** (merged in part: caching is done once under item 90) One analysis pipeline (fold the fresh-analysis, workspace-scan, recovery, class and provider analyses into salsa tiers), secondary indices as tracked queries, per-body re-analysis on edits (no salsa interning for identity types, [step 14](../../design/compiler/crate-split/14-caching.md); deep review W7), and gates against new memos and leaks outside it with determinism, growth and latency budgets.
    - Done when: the server's fresh-analysis, workspace-scan, recovery, class and provider analyses run as salsa queries; a salsa event-log test shows an edit to one procedure body re-executes only that body's queries; and determinism, growth and latency budget tests run in CI.
+   - Use the [memoised diagnostic presence](caching-design.md#memoised-diagnostic-presence) row for #2243. Per-body caching must preserve finding presence as well as equality of cached and fresh reports.
 
 Analysis data structures and a typed IR (evidence and full steps: [analysis data structures](analysis-data-structures.md)):
 
