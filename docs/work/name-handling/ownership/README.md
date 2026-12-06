@@ -16,8 +16,11 @@ source scans, walk declarations and name-resolution declarations in the
 analysis and editor crates. Migrate these consumers to the owner's proof for
 the same site before removing their rows.
 
-[Analysis memos](memos.tsv) tracks independent caches until the memo is
-deleted or its query moves into the database. [Release tables](release-tables.tsv) tracks potential
+[Analysis memos](memos.tsv) records an intended disposition for each live
+site. The default `cargo xtask memo-type` check verifies occurrences and
+dispositions. `--report` retains existing dispositions and labels new sites
+unclassified. `--enforce` also rejects pending deletions, input transfers and
+query moves. [Release tables](release-tables.tsv) tracks potential
 hand-written release facts outside `tcl-dialect` and the registry. The
 [crate ranks](crate-layers.tsv) and [exceptions](crate-layer-exceptions.tsv)
 drive the dependency check and the generated Cargo deny rules.

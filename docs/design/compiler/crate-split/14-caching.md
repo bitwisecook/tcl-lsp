@@ -1,11 +1,27 @@
 # Step 14: caching after the split
 
-Part of [splitting tcl-compiler](../crate-split-design.md). This is item 90's
-step 14, the last step of the split; it has no item number of its own. It
+Part of [splitting tcl-compiler](../crate-split-design.md). Item 495 carries
+item 90's step 14, the last step of the split. It
 follows the rule in [caching](../../../work/name-handling/caching-design.md#one-architected-layer):
 lower crates are pure, and one database sits at the top. Builds on
 [step 13](13-unit-and-db.md) (`tcl-unit`, `tcl-db`). The per-body tiers
 (items 101 and 103, and 46–49 and 73) come later, after items 83 and 84.
+
+## Current disposition inventory
+
+The [memo ledger](../../../work/name-handling/ownership/memos.tsv) assigns
+`constant`, `state`, `input` or `delete` to each current declaration. The
+unused process-wide expression parser cache and the builtin binding rows
+keyed only by spelling have been deleted. Builtin rows now come from the
+selected binding baseline. The expression parser keeps coverage of profile
+grammar and native function syntax through its regular parse entry point.
+
+`cargo xtask memo-type` verifies the disposition and occurrence count for
+each inventoried site. Its `--enforce` mode rejects rows that still need
+deletion or transport. The remaining registry generation state and
+analysis caches continue to require those changes. The retained-module
+exception remains inside `tcl-db` until item 274, as described below.
+No release-latency measurement qualifies a cache for a new query yet.
 
 ## Problem
 
