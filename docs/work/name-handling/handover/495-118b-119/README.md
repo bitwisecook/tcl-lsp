@@ -128,12 +128,18 @@ to 30 and left 213 vocabulary sites in `tcl-bigip`.
 The ratchet check, strict Clippy for the touched BIG-IP crates and
 formatting passed.
 
-`gen-bigip-model --check` covers `model/gen/pem.rs`. The eight structs are
-projected from actual PEM schema kinds and property paths using the ordered
-legacy model annotations, including the shared profile type and model-only
-text. The compiled check reproduced the existing Rust file byte for byte.
-It detected an injected change without rewriting it. Regeneration restored
-the original bytes. The rule runs under `xtask-check` and `make generate`.
+`gen-bigip-model --check` verified `model/gen/pem.rs` and rejected an injected
+change without rewriting it. Regeneration restored the original bytes.
+Formatting, strict xtask Clippy and all 54 workspace gates passed at that
+checkpoint. The rule runs under `xtask-check` and `make generate`.
+
+The expanded generator also covers `model/gen/auth.rs` and
+`model/gen/net.rs`. An independent static check reproduced all three files
+byte for byte and matched all 31 records to the ordered legacy Python
+annotations. Model-only fields, type overrides and the empty login-failures
+record are explicit. The compiled check reproduced all three model files
+byte for byte. It detected a temporary edit to `net.rs`, and regeneration
+restored its original contents.
 Formatting, strict xtask Clippy and all 54 workspace gates passed.
 
 Port the remaining model modules, structured parsers and dispatch against
@@ -146,8 +152,8 @@ sites and a working `gen-bigip-model --check`.
 
 ## Item 119
 
-`cargo xtask generated-provenance` registers eight generated outputs and
-tracks 14 historical files. `--strict` still reports 13 model files and the
+`cargo xtask generated-provenance` registers ten generated outputs and
+tracks 12 historical files. `--strict` still reports 11 model files and the
 BIG-IP reference edges.
 A new unregistered generated header failed the default gate. SpecTcl
 `gen-equivalence-packs --check` is in the batch gate, and `make

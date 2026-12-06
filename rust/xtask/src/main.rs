@@ -294,9 +294,9 @@ enum Command {
         check: bool,
     },
 
-    /// Render the PEM model structs from the BIG-IP schema and annotations.
+    /// Render the auth, net and PEM model structs from the BIG-IP schema.
     GenBigipModel {
-        /// Compare the generated PEM module without rewriting it.
+        /// Compare the generated modules without rewriting them.
         #[arg(long)]
         check: bool,
     },

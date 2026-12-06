@@ -19,22 +19,22 @@
 //! PEM model projection from `553b71b6dd:dialects/f5/bigip/model/_pem.py`.
 //!
 //! The annotations select schema properties in the model's field order.
-//! `ModelText` records compatibility fields supplied by the parser or header
+//! `Model` records compatibility fields supplied by the parser or header
 //! that have no matching property descriptor.
 
-use super::Field::{ModelText, Property};
+use super::Field::{Model, Property};
 use super::Record;
 
 pub(super) const RECORDS: &[Record] = &[
     Record {
-        kind: "pem_forwarding_endpoint",
+        kind: Some("pem_forwarding_endpoint"),
         name: None,
         fields: &[
             Property(&["description"]),
             Property(&["pool"]),
             Property(&["snat-pool"]),
-            ModelText("source_ip"),
-            ModelText("destination_ip"),
+            Model("source_ip", "String"),
+            Model("destination_ip", "String"),
             Property(&["persistence", "type"]),
             Property(&["persistence"]),
             Property(&["translate-address"]),
@@ -43,16 +43,16 @@ pub(super) const RECORDS: &[Record] = &[
         ],
     },
     Record {
-        kind: "pem_interception_endpoint",
+        kind: Some("pem_interception_endpoint"),
         name: None,
         fields: &[
-            ModelText("description"),
+            Model("description", "String"),
             Property(&["pool"]),
             Property(&["persistence"]),
         ],
     },
     Record {
-        kind: "pem_listener",
+        kind: Some("pem_listener"),
         name: None,
         fields: &[
             Property(&["description"]),
@@ -62,22 +62,22 @@ pub(super) const RECORDS: &[Record] = &[
         ],
     },
     Record {
-        kind: "pem_policy",
+        kind: Some("pem_policy"),
         name: None,
         fields: &[Property(&["description"]), Property(&["rules"])],
     },
     Record {
         // A representative profile with both of the model's shared properties.
-        kind: "pem_profile_radius_aaa",
+        kind: Some("pem_profile_radius_aaa"),
         name: Some("BigipPemProfile"),
         fields: &[
-            ModelText("profile_type"),
+            Model("profile_type", "String"),
             Property(&["defaults-from"]),
             Property(&["description"]),
         ],
     },
     Record {
-        kind: "pem_quota_mgmt_rating_group",
+        kind: Some("pem_quota_mgmt_rating_group"),
         name: Some("BigipPemRatingGroup"),
         fields: &[
             Property(&["description"]),
@@ -96,15 +96,15 @@ pub(super) const RECORDS: &[Record] = &[
         ],
     },
     Record {
-        kind: "pem_irule",
+        kind: Some("pem_irule"),
         name: Some("BigipPemRule"),
-        fields: &[ModelText("source"), ModelText("description")],
+        fields: &[Model("source", "String"), Model("description", "String")],
     },
     Record {
-        kind: "pem_service_chain_endpoint",
+        kind: Some("pem_service_chain_endpoint"),
         name: None,
         fields: &[
-            ModelText("description"),
+            Model("description", "String"),
             Property(&["service-endpoints"]),
             Property(&["service-endpoints", "steering-policy"]),
         ],

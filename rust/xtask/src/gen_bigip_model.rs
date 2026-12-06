@@ -18,6 +18,8 @@
 
 //! Project the BIG-IP schema onto the historical typed Rust model.
 
+mod auth;
+mod net;
 mod pem;
 
 use std::fmt::Write as _;
@@ -25,23 +27,28 @@ use std::fs;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, ensure};
-use tcl_bigip_schema::{BigipRegistry, ValueKind, default_registry};
+use tcl_bigip_schema::{AddressGrammar, BigipRegistry, ValueKind, default_registry};
 
 use crate::util::{repo_root, write_if_changed};
 
-const OUTPUT: &str = "rust/tcl-bigip/src/model/gen/pem.rs";
-const HEADER: &str = "// @generated — do not edit.\n\
-    //! Generated BIG-IP `pem` model structs.\n\n\
+const OUTPUT_DIR: &str = "rust/tcl-bigip/src/model/gen";
+const MODULES: &[(&str, &[Record])] = &[
+    ("auth", auth::RECORDS),
+    ("net", net::RECORDS),
+    ("pem", pem::RECORDS),
+];
+const HEADER: &str = "\n\
     // Generated BIG-IP config records are flat data structs of\n\
     // independent, orthogonal boolean attributes (mirroring the tmsh\n\
     // object schema) — not state machines, so struct_excessive_bools is\n\
     // a false positive here and is allowed deliberately.\n\
     #![allow(clippy::struct_excessive_bools)]\n\
-    #![allow(unused_imports)]\n\n\
+    #![allow(unused_imports)]
+\n\
     use super::*;\n";
 
 struct Record {
-    kind: &'static str,
+    kind: Option<&'static str>,
     name: Option<&'static str>,
     fields: &'static [Field],
 }
@@ -49,7 +56,8 @@ struct Record {
 #[derive(Clone, Copy)]
 enum Field {
     Property(&'static [&'static str]),
-    ModelText(&'static str),
+    PropertyAs(&'static [&'static str], &'static str),
+    Model(&'static str, &'static str),
 }
 
 fn type_name(kind: &str) -> String {
@@ -68,73 +76,102 @@ fn write_field(output: &mut String, name: &str, ty: &str) {
     let _ = writeln!(output, "    /// `{name}`\n    pub {name}: {ty},");
 }
 
-fn render(registry: &BigipRegistry) -> Result<String> {
-    let mut output = String::from(HEADER);
+fn render(registry: &BigipRegistry, module: &str, records: &[Record]) -> Result<String> {
+    let mut output = format!(
+        "// @generated — do not edit.\n//! Generated BIG-IP `{module}` model structs.\n{HEADER}"
+    );
     let mut previous = String::new();
-    for record in pem::RECORDS {
-        let object = registry
-            .get(record.kind)
-            .with_context(|| format!("missing PEM model kind {:?}", record.kind))?;
-        let [("pem", header)] = object.header_types else {
-            anyhow::bail!("expected one PEM header for {:?}", record.kind);
+    for record in records {
+        let (name, header) = if let Some(kind) = record.kind {
+            let object = registry
+                .get(kind)
+                .with_context(|| format!("missing BIG-IP model kind {kind:?}"))?;
+            let [(owner, header)] = object.header_types else {
+                anyhow::bail!("expected one header for {kind:?}");
+            };
+            ensure!(
+                *owner == module,
+                "expected {kind:?} in schema module {module:?}"
+            );
+            let name = record
+                .name
+                .map_or_else(|| type_name(object.kind()), str::to_owned);
+            (name, Some(*header))
+        } else {
+            let name = record.name.context("a model-only record needs a name")?;
+            (name.to_owned(), None)
         };
-        let name = record
-            .name
-            .map_or_else(|| type_name(object.kind()), str::to_owned);
         ensure!(
             name > previous,
-            "PEM model record names must be unique and sorted"
+            "{module} model record names must be unique and sorted"
         );
         let _ = writeln!(
             output,
             "\n/// `{name}`.\n#[derive(Debug, Clone, PartialEq, Default)]\npub struct {name} {{"
         );
-        previous = name;
         write_field(&mut output, "name", "String");
         write_field(&mut output, "full_path", "String");
         for &field in record.fields {
-            match field {
-                Field::ModelText(name) => write_field(&mut output, name, "String"),
-                Field::Property(path) => {
-                    let property = registry.property("pem", header, path).with_context(|| {
-                        format!(
-                            "missing PEM model property {:?}/{}",
-                            record.kind,
-                            path.join("/")
-                        )
-                    })?;
-                    let mut name = property.name.replace('-', "_");
-                    if name == "type" {
-                        name.push('_');
-                    }
-                    let ty =
-                        if property.shape_kind.unwrap_or(property.value_type) == ValueKind::List {
-                            "Vec<String>"
-                        } else {
-                            "String"
-                        };
-                    write_field(&mut output, &name, ty);
+            let (path, ty) = match field {
+                Field::Model(field_name, ty) => {
+                    write_field(&mut output, field_name, ty);
+                    continue;
                 }
+                Field::Property(path) => (path, None),
+                Field::PropertyAs(path, ty) => (path, Some(ty)),
+            };
+            let property = header
+                .and_then(|header| registry.property(module, header, path))
+                .with_context(|| {
+                    format!("missing BIG-IP model property {name}/{}", path.join("/"))
+                })?;
+            let mut field_name = property.name.replace('-', "_");
+            if matches!(field_name.as_str(), "type" | "filter") {
+                field_name.push('_');
             }
+            let ty = ty.unwrap_or_else(|| {
+                if property.shape_kind.unwrap_or(property.value_type) == ValueKind::List
+                    || property.address_grammar == Some(AddressGrammar::EndpointList)
+                {
+                    "Vec<String>"
+                } else {
+                    "String"
+                }
+            });
+            write_field(&mut output, &field_name, ty);
         }
         write_field(&mut output, "range", "Option<crate::range::Range>");
         output.push_str("}\n");
+        previous = name;
     }
     Ok(output)
 }
 
 pub(crate) fn run(check: bool) -> Result<ExitCode> {
-    let rendered = render(default_registry())?;
-    let path = repo_root().join(OUTPUT);
-    if check {
-        let current = fs::read_to_string(&path).with_context(|| format!("reading {OUTPUT}"))?;
-        ensure!(
-            current == rendered,
-            "{OUTPUT} is stale; run cargo xtask gen-bigip-model"
-        );
-        println!("BIG-IP model: {OUTPUT} matches the schema and PEM annotations");
-    } else if write_if_changed(&path, rendered)? {
-        println!("wrote {OUTPUT}");
+    let registry = default_registry();
+    let rendered = MODULES
+        .iter()
+        .map(|&(module, records)| render(registry, module, records).map(|text| (module, text)))
+        .collect::<Result<Vec<_>>>()?;
+    let root = repo_root();
+    for (module, rendered) in rendered {
+        let output = format!("{OUTPUT_DIR}/{module}.rs");
+        let path = root.join(&output);
+        if check {
+            let current = fs::read_to_string(&path).with_context(|| format!("reading {output}"))?;
+            ensure!(
+                current == rendered,
+                "{output} is stale; run cargo xtask gen-bigip-model"
+            );
+            println!("BIG-IP model: {output} matches the schema and annotations");
+        } else {
+            let status = if write_if_changed(&path, rendered)? {
+                "wrote"
+            } else {
+                "unchanged"
+            };
+            println!("BIG-IP model: {status} {output}");
+        }
     }
     Ok(ExitCode::SUCCESS)
 }

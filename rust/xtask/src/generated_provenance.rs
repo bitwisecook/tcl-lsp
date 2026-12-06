@@ -34,6 +34,8 @@ const POSIX: &str = "check-posix-tables";
 const IRULE_EVENT_CATEGORIES: &str = "'gen-irule-event-categories --check'";
 
 const REGISTERED: &[(&str, &str)] = &[
+    ("rust/tcl-bigip/src/model/gen/auth.rs", BIGIP_MODEL),
+    ("rust/tcl-bigip/src/model/gen/net.rs", BIGIP_MODEL),
     ("rust/tcl-bigip/src/model/gen/pem.rs", BIGIP_MODEL),
     (
         "rust/tcl-dialect/src/generated_release_facts.rs",
@@ -67,14 +69,12 @@ const REGISTERED: &[(&str, &str)] = &[
 const HISTORICAL: &[&str] = &[
     "rust/tcl-bigip-schema/src/bigip/references.rs",
     "rust/tcl-bigip/src/model/gen/apm.rs",
-    "rust/tcl-bigip/src/model/gen/auth.rs",
     "rust/tcl-bigip/src/model/gen/canon.rs",
     "rust/tcl-bigip/src/model/gen/cm.rs",
     "rust/tcl-bigip/src/model/gen/dispatch.rs",
     "rust/tcl-bigip/src/model/gen/gtm.rs",
     "rust/tcl-bigip/src/model/gen/ltm.rs",
     "rust/tcl-bigip/src/model/gen/mod.rs",
-    "rust/tcl-bigip/src/model/gen/net.rs",
     "rust/tcl-bigip/src/model/gen/object.rs",
     "rust/tcl-bigip/src/model/gen/parsers.rs",
     "rust/tcl-bigip/src/model/gen/security.rs",

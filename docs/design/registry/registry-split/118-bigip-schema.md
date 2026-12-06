@@ -61,16 +61,17 @@ whose properties are absent from the validation schema. Header and property
 spelling, list-token order, target resolution and fallback behavior follow
 that reader. The standard reference edges are independent of these annotations.
 
-### PEM model generation
+### Auth, net and PEM model generation
 
-`cargo xtask gen-bigip-model --check` covers the eight records in
-`rust/tcl-bigip/src/model/gen/pem.rs`. It resolves actual PEM schema kinds
-and property paths, derives names and list types, and uses ordered
-annotations for the historical model projection. The annotations also record
-model-only fields and the names of the shared profile, rating-group and rule
-records. The original Python generator and PEM dataclasses describe the
-projection. The Rust check runs offline from the current schema and the
-annotations in `rust/xtask/src/gen_bigip_model/pem.rs`.
+`cargo xtask gen-bigip-model --check` covers 31 records in `model/gen/auth.rs`,
+`model/gen/net.rs` and `model/gen/pem.rs`. It resolves actual schema kinds and
+property paths, derives names and list types, and uses ordered annotations
+for the historical model projection. The annotations describe model-only
+fields, typed parser outputs and the legacy names of records shared across
+headers. The empty auth login-failures struct has no schema descriptor and
+is carried explicitly as a model-only record. The original Python generator
+and dataclasses describe the projections. The Rust check runs offline from
+the current schema and the annotations in `rust/xtask/src/gen_bigip_model/`.
 
 ### Planned 118b: `tcl-bigip`'s model from the schema
 
