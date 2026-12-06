@@ -572,7 +572,7 @@ impl AdviceInvocationContext<'_> {
         if graph
             .cells
             .get(&slot)
-            .is_none_or(|cell| matches!(cell, AdviceCell::Deleted | AdviceCell::Shadowed))
+            .is_some_and(|cell| !matches!(cell, AdviceCell::Deleted | AdviceCell::Shadowed))
         {
             return None;
         }
