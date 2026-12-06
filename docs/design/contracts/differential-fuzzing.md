@@ -127,3 +127,15 @@ Four arms exist, each answering a different question:
 ## Review fixes (26 November 2026, deep review)
 
 - **E8:** lanes that name `runtime/rust` pin `--tcl-version 9.0` until item 88 (rule 4).
+
+## WASM watchdog cohort retention
+
+For the legacy [watchdog cohort](https://github.com/bitwisecook/tcl-lsp/issues/264),
+keep the fixed-input regressions from #259–#263 in the native differential
+suite. The 28 original seeds use the manual exhaustive tier if the original
+inputs are recoverable. Record a disposition per retained seed, distinguishing
+an expected all-engine timeout from a WASM-only timeout or matching
+termination. If the original seed is unavailable, link a fixed-input
+successor that checks the same upstream cause and mark archived cohort
+replay unavailable. Successful repair of an individual cause and completion
+of the aggregate cohort have separate evidence.
