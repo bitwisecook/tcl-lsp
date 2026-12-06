@@ -518,7 +518,13 @@ fn bind_option(options: &mut [OptionSpec], name: &str, slot: HookSlot) {
 /// by. Generation `0` means "no pack hooks have ever been published", which is
 /// the one state [`ensure_thread_host`] answers with a single relaxed load.
 static GENERATION: AtomicU64 = AtomicU64::new(0);
-static PUBLISHED: Mutex<Option<Arc<HookPlan>>> = Mutex::new(None);
+struct PublishedPlan {
+    plan: Arc<HookPlan>,
+    executable:
+        std::collections::BTreeMap<String, Arc<dyn tcl_runtime_api::ExecutableArtifactStore>>,
+}
+
+static PUBLISHED: Mutex<Option<Arc<PublishedPlan>>> = Mutex::new(None);
 
 thread_local! {
     /// The generation this thread's installed host was built from.
@@ -535,7 +541,40 @@ thread_local! {
 /// retires the previous one: threads clear their host on their next
 /// [`ensure_thread_host`] and every pack hook abstains again.
 pub fn publish(packs: &PackSet) {
+    publish_with_executable_sources(packs, None);
+}
+
+/// Publish a hook plan with the application's source-scoped bytecode cache.
+pub fn publish_with_executable_sources(
+    packs: &PackSet,
+    sources: Option<&crate::cache::ExecutableSources>,
+) {
     let plan = plan_for(packs);
+    let executable = sources.map_or_else(std::collections::BTreeMap::new, |sources| {
+        packs
+            .packs
+            .iter()
+            .filter_map(|pack| {
+                if !hook_bodies_run(pack.provenance())
+                    || !plan
+                        .packs()
+                        .iter()
+                        .any(|programs| programs.pack == pack.name)
+                {
+                    return None;
+                }
+                let [path] = pack.files.as_slice() else {
+                    return None;
+                };
+                let context = format!(
+                    "hook sandbox/{:016x}/{:?}/{:?}",
+                    packs.key, pack.tier, pack.trust
+                );
+                let store = sources(path, &pack.name, &pack.dsl_version, &context)?;
+                Some((pack.name.clone(), store))
+            })
+            .collect()
+    });
     let mut published = match PUBLISHED.lock() {
         Ok(published) => published,
         Err(poisoned) => poisoned.into_inner(),
@@ -545,7 +584,7 @@ pub fn publish(packs: &PackSet) {
         // zero so an unaccelerated process never pays for the check.
         return;
     }
-    *published = Some(plan);
+    *published = Some(Arc::new(PublishedPlan { plan, executable }));
     GENERATION.fetch_add(1, Ordering::Release);
     // A new plan is new evaluators for every thread that serves it: a memo
     // shared between threads re-keys on the process's evaluator epoch.
@@ -580,14 +619,17 @@ pub fn ensure_thread_host() {
     let Some(plan) = plan else {
         return;
     };
-    if plan.is_empty() {
+    if plan.plan.is_empty() {
         pack_hooks::clear_host();
     } else {
         let host = Rc::new(tclvm_host());
-        for programs in plan.packs() {
+        for programs in plan.plan.packs() {
             // Crash containment is the host's default: budgets on, quarantine
             // on first crash, abstention on anything unexpected.
-            let _installed = host.install_pack_hooks(programs.clone());
+            let _installed = host.install_pack_hooks_cached(
+                programs.clone(),
+                plan.executable.get(&programs.pack).cloned(),
+            );
         }
         // Every worker serving this plan shares one evaluator generation,
         // so their memoised answers are shared too.

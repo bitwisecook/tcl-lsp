@@ -4351,6 +4351,8 @@ dependencies = [
 name = "tcl-bytecode"
 version = "0.1.0"
 dependencies = [
+ "postcard",
+ "serde",
  "tcl-dialect",
  "tcl-lexer",
  "tcl-runtime-api",
@@ -4434,6 +4436,7 @@ dependencies = [
  "rayon",
  "regex",
  "rustc-hash",
+ "serde",
  "tcl-bytecode",
  "tcl-cmd-core",
  "tcl-core-types",
@@ -4447,6 +4450,7 @@ dependencies = [
  "temp-env",
  "thiserror 2.0.21",
  "unicode-general-category",
+ "xxhash-rust",
 ]
 
 [[package]]
@@ -4507,6 +4511,7 @@ dependencies = [
  "tcl-compiler",
  "tcl-engine-api",
  "tcl-registry",
+ "tcl-runtime-api",
  "tcl-syntax",
  "tcl-vm",
 ]
@@ -4616,14 +4621,18 @@ dependencies = [
 name = "tcl-lsp-core"
 version = "0.1.0"
 dependencies = [
+ "getrandom 0.4.3",
+ "hmac",
  "lz4_flex",
  "postcard",
  "redb",
  "regex",
  "rustc-hash",
+ "rustix",
  "serde",
  "serde-reflection",
  "serde_json",
+ "sha2 0.11.3",
  "tcl-bigip",
  "tcl-cmd-core",
  "tcl-compiler",
@@ -4662,6 +4671,7 @@ dependencies = [
  "futures-util",
  "gloo-timers",
  "js-sys",
+ "redb",
  "salsa",
  "serde",
  "serde_json",
@@ -4800,6 +4810,7 @@ dependencies = [
 name = "tcl-runtime-api"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "tcl-core-types",
  "tcl-dialect",
 ]
@@ -4947,13 +4958,17 @@ dependencies = [
 name = "tcl-vm-cli"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
  "tcl-bytecode",
  "tcl-compiler",
  "tcl-cshim",
  "tcl-dialect",
  "tcl-engine-tclvm",
  "tcl-lexer",
+ "tcl-lsp-core",
  "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-version",
  "tcl-vm",
 ]
 

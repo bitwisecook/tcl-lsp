@@ -44,6 +44,8 @@ authors.workspace = true
 description = "Tcl 9 bytecode artifact types (opcodes, instructions, FunctionAsm/ModuleAsm, layout, disassembly)"
 
 [dependencies]
+postcard = { version = "1", default-features = false, features = ["alloc"] }
+serde = { workspace = true }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }

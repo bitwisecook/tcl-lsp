@@ -166,37 +166,40 @@ impl Fact {
     }
 }
 
+pub(super) type Replay = Arc<dyn Fn(&str) -> Option<Pending> + Send + Sync>;
+
 pub(super) enum Pending {
-    Ready(Fact),
-    Encoded(Arc<Entry>),
-    ReadDisk(super::DiskRefresh),
-    VerifyView(super::ViewRefresh),
+    Ready(Fact, Option<Replay>),
+    Encoded(Arc<Entry>, Option<Replay>),
+    ReadDisk(Replay),
+    VerifyView(super::ViewRefresh, Replay),
     Remove,
 }
 
 impl Pending {
-    fn prepare(&mut self, shutting_down: bool) -> bool {
+    fn prepare(&mut self, key: &str, shutting_down: bool) -> bool {
         // Reuse the result if the transaction hits contention.
         match self {
-            Self::ReadDisk(_) | Self::VerifyView(_) if shutting_down => return false,
-            Self::ReadDisk(task) => match task.read() {
+            Self::ReadDisk(_) | Self::VerifyView(..) if shutting_down => return false,
+            Self::ReadDisk(task) => match task(key) {
+                Some(Self::Ready(fact, _)) => *self = Self::Ready(fact, Some(Arc::clone(task))),
                 Some(pending) => *self = pending,
                 None => return false,
             },
-            Self::VerifyView(task) => match task.read() {
-                Some(fact) => *self = Self::Ready(fact),
+            Self::VerifyView(task, replay) => match task.read() {
+                Some(fact) => *self = Self::Ready(fact, Some(Arc::clone(replay))),
                 None => return false,
             },
             _ => {}
         }
-        if let Self::Ready(fact) = self {
+        if let Self::Ready(fact, replay) = self {
             if shutting_down && fact.text.len() > 512 * 1024 {
                 return false;
             }
             let Some(entry) = fact.encode() else {
                 return false;
             };
-            *self = Self::Encoded(Arc::new(entry));
+            *self = Self::Encoded(Arc::new(entry), replay.take());
         }
         true
     }
@@ -210,6 +213,8 @@ pub(super) struct Job {
     pub(super) context: Option<(u128, String)>,
     pub(super) report: Option<super::ScanReport>,
     pub(super) artifacts: BTreeMap<u128, PendingArtifact>,
+    pub(super) used: bool,
+    pub(super) rebuild_ms: u64,
     saved_artifacts: usize,
     db: Option<Arc<IndexCache>>,
     epoch: u64,
@@ -250,6 +255,8 @@ impl Job {
             context: None,
             report: None,
             artifacts: BTreeMap::new(),
+            used: false,
+            rebuild_ms: 0,
             saved_artifacts: 0,
             db: None,
             advanced_epoch: false,
@@ -260,6 +267,10 @@ impl Job {
     }
 
     fn has_work(&self) -> bool {
+        self.has_writes() || self.used
+    }
+
+    fn has_writes(&self) -> bool {
         !self.rows.is_empty()
             || self.inventory.is_some()
             || self.replace
@@ -306,6 +317,9 @@ impl Job {
         if self.epoch == UNKNOWN_EPOCH {
             self.epoch = newer.epoch;
         }
+        if self.target.source.is_none() && newer.target.source.is_some() {
+            self.target = Arc::clone(&newer.target);
+        }
         if newer.inventory.is_some() {
             self.inventory = newer.inventory;
         } else if let Some(inventory) = &mut self.inventory {
@@ -318,6 +332,8 @@ impl Job {
             }
         }
         self.rows.extend(newer.rows);
+        self.used |= newer.used;
+        self.rebuild_ms = self.rebuild_ms.max(newer.rebuild_ms);
         self.artifacts.extend(newer.artifacts);
         while self.artifacts.len() > 64 {
             self.artifacts.pop_first();
@@ -337,6 +353,7 @@ struct Queue {
     active: bool,
     jobs: VecDeque<Job>,
     limits: CacheLimits,
+    last_uses: BTreeMap<PathBuf, Instant>,
 }
 
 #[derive(Clone, Default)]
@@ -374,8 +391,7 @@ impl Writer {
         queue.limits = limits;
         let mut remaining = limits.max_pending_rows;
         for job in &mut queue.jobs {
-            trim_rows(&mut job.rows, remaining);
-            remaining -= job.rows.len();
+            remaining = remaining.saturating_sub(defer_rows(&mut job.rows, remaining));
         }
         drop(queue);
         *self
@@ -394,6 +410,20 @@ impl Writer {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         job.follow_local_rebuild();
         queue.jobs.retain(|pending| pending.target.enabled());
+        if job.used {
+            let now = Instant::now();
+            queue
+                .last_uses
+                .retain(|_, used| now.duration_since(*used) < MAINTENANCE_INTERVAL);
+            if queue.last_uses.contains_key(&job.target.path) {
+                job.used = false;
+            } else {
+                queue.last_uses.insert(job.target.path.clone(), now);
+            }
+        }
+        if !job.has_work() {
+            return;
+        }
         let max_pending = queue.limits.max_pending_rows;
         if let Some(position) = queue.jobs.iter().position(|old| old.same_database(&job)) {
             let other_rows = queue
@@ -401,16 +431,14 @@ impl Writer {
                 .iter()
                 .enumerate()
                 .filter(|(index, _)| *index != position)
-                .map(|(_, pending)| pending.rows.len())
+                .map(|(_, pending)| pending.rows.values().filter(|row| row.is_dense()).count())
                 .sum::<usize>();
             let previous = &mut queue.jobs[position];
             previous.merge(job);
-            trim_rows(&mut previous.rows, max_pending.saturating_sub(other_rows));
+            defer_rows(&mut previous.rows, max_pending.saturating_sub(other_rows));
         } else {
-            // Cache rows are disposable. Cap outstanding work even when the
-            // editor or another process keeps the database busy indefinitely.
-            let queued: usize = queue.jobs.iter().map(|pending| pending.rows.len()).sum();
-            trim_rows(&mut job.rows, max_pending.saturating_sub(queued));
+            let queued = dense_count(&queue.jobs);
+            defer_rows(&mut job.rows, max_pending.saturating_sub(queued));
             queue.jobs.push_back(job);
         }
         if !queue.active {
@@ -492,6 +520,18 @@ impl Writer {
             let allowed =
                 || deadline.map_or_else(|| activity.can_work(), |end| Instant::now() < end);
             let result = run_batch(&mut job, &allowed, limit, deadline.is_some());
+            if !job.has_writes() {
+                job.db = None;
+                let used = std::mem::take(&mut job.used);
+                if matches!(result, Step::Progress)
+                    && (used || job.rebuild_ms != 0)
+                    && deadline.is_none()
+                    && allowed()
+                    && let Ok(reader) = persistence::IndexReader::open(&job.target.path)
+                {
+                    let _ = reader.record_activity(used, job.rebuild_ms);
+                }
+            }
             let maintenance_allowed = || {
                 activity.quiet()
                     && queue
@@ -537,6 +577,7 @@ impl Writer {
                 } else if let Some(super::CacheSource::Artifact {
                     namespace, file, ..
                 }) = &job.target.source
+                    && job.saved_artifacts != 0
                 {
                     message = Some(format!(
                         "index: {namespace} saved={} ({})",
@@ -576,12 +617,8 @@ impl Writer {
             let newer = queue.jobs.remove(position).expect("queued index write");
             job.merge(newer);
         }
-        let queued = queue
-            .jobs
-            .iter()
-            .map(|pending| pending.rows.len())
-            .sum::<usize>();
-        trim_rows(
+        let queued = dense_count(&queue.jobs);
+        defer_rows(
             &mut job.rows,
             queue.limits.max_pending_rows.saturating_sub(queued),
         );
@@ -607,10 +644,39 @@ impl Writer {
     }
 }
 
-fn trim_rows(rows: &mut BTreeMap<String, Pending>, capacity: usize) {
-    if let Some(first_extra) = rows.keys().nth(capacity).cloned() {
-        drop(rows.split_off(&first_extra));
+impl Pending {
+    fn is_dense(&self) -> bool {
+        matches!(
+            self,
+            Self::Ready(..) | Self::Encoded(..) | Self::VerifyView(..)
+        )
     }
+}
+
+fn dense_count(jobs: &VecDeque<Job>) -> usize {
+    jobs.iter()
+        .flat_map(|job| job.rows.values())
+        .filter(|row| row.is_dense())
+        .count()
+}
+
+fn defer_rows(rows: &mut BTreeMap<String, Pending>, capacity: usize) -> usize {
+    let mut dense = 0;
+    for row in rows.values_mut().filter(|row| row.is_dense()) {
+        if dense >= capacity {
+            let replay = match row {
+                Pending::Ready(_, replay) | Pending::Encoded(_, replay) => replay.take(),
+                Pending::VerifyView(_, replay) => Some(Arc::clone(replay)),
+                _ => None,
+            };
+            if let Some(replay) = replay {
+                *row = Pending::ReadDisk(replay);
+                continue;
+            }
+        }
+        dense += 1;
+    }
+    dense
 }
 
 fn claim_maintenance(last: &Mutex<Option<Instant>>) -> bool {
@@ -630,6 +696,13 @@ fn run_batch(job: &mut Job, idle: &impl Fn() -> bool, limit: usize, shutting_dow
     if !allowed() {
         return Step::Interrupted;
     }
+    let library_root = match &target.source {
+        Some(super::CacheSource::Library(root)) if !shutting_down => Some(root),
+        _ => None,
+    };
+    if !job.has_writes() && library_root.is_none() {
+        return Step::Progress;
+    }
     let db = match job.open_db() {
         Ok(db) => db,
         Err(error) => return Step::Retry(error),
@@ -643,7 +716,7 @@ fn run_batch(job: &mut Job, idle: &impl Fn() -> bool, limit: usize, shutting_dow
     job.target.epoch.store(expected, Ordering::Release);
     job.db = Some(Arc::clone(&db));
 
-    if !job.artifacts.is_empty() {
+    if job.rows.is_empty() && job.inventory.is_none() && !job.replace && !job.artifacts.is_empty() {
         return write_artifact(job, &db, allowed);
     }
 
@@ -657,23 +730,36 @@ fn run_batch(job: &mut Job, idle: &impl Fn() -> bool, limit: usize, shutting_dow
                 break;
             }
             completed.push(key.clone());
-            if !pending.prepare(shutting_down) {
+            if !pending.prepare(key, shutting_down) {
                 continue;
             }
             match pending {
-                Pending::Encoded(entry) => {
+                Pending::Encoded(entry, _) => {
                     entries.insert(key.clone(), Arc::clone(entry));
                 }
                 Pending::Remove => {
                     removed.insert(key.clone());
                 }
-                Pending::Ready(_) | Pending::ReadDisk(_) | Pending::VerifyView(_) => {
+                Pending::Ready(..) | Pending::ReadDisk(_) | Pending::VerifyView(..) => {
                     unreachable!("pending refresh was already handled")
                 }
             }
         }
     }
     let last = completed.len() == job.rows.len();
+    if last && let Some(root) = library_root {
+        match db.missing_library_rows(root, &allowed) {
+            Ok(missing) => {
+                entries.retain(|key, _| !missing.contains(key));
+                removed.extend(missing);
+            }
+            Err(_) if !allowed() => return Step::Interrupted,
+            Err(error) => return Step::Retry(error.to_string()),
+        }
+    }
+    if !job.has_writes() && removed.is_empty() {
+        return Step::Progress;
+    }
     let options = IdleWrite {
         replace: job.replace,
         inventory: last.then_some(job.inventory.as_ref()).flatten(),
@@ -810,17 +896,20 @@ mod tests {
         delta.rows.insert("old".to_owned(), Pending::Remove);
         delta.rows.insert(
             "new".to_owned(),
-            Pending::Ready(Fact {
-                seed: Arc::new(DiskIndexSeed::from_analysis(
-                    "new",
-                    tcl_compiler::analyser::Analyser::new()
-                        .analyse_for_workspace_index("", "tcl8.6"),
-                )),
-                text: "".into(),
-                source_hash: 0,
-                context: 0,
-                probes: Vec::new(),
-            }),
+            Pending::Ready(
+                Fact {
+                    seed: Arc::new(DiskIndexSeed::from_analysis(
+                        "new",
+                        tcl_compiler::analyser::Analyser::new()
+                            .analyse_for_workspace_index("", "tcl8.6"),
+                    )),
+                    text: "".into(),
+                    source_hash: 0,
+                    context: 0,
+                    probes: Vec::new(),
+                },
+                None,
+            ),
         );
         scan.merge(delta);
         assert_eq!(scan.inventory, Some(BTreeSet::from(["new".to_owned()])));

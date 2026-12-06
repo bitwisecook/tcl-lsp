@@ -10327,7 +10327,7 @@
               "maxPendingRows": {
                 "type": "integer",
                 "minimum": 1,
-                "description": "Workspace and library rows pending an idle write. Defaults to 16384."
+                "description": "Workspace and library rows kept ready for an idle write. Overflow files are reread when idle. Defaults to 16384."
               },
               "maxBuilds": {
                 "type": "integer",

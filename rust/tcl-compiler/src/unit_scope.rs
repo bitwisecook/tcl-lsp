@@ -93,7 +93,7 @@ const MAX_CALL_SITE_BODY_DEPTH: tcl_core_types::RecursionLimit = tcl_core_types:
 const MAX_FIXPOINT_ROUNDS: u32 = 6;
 
 /// Per-arg-position call-site literal evidence for one callee.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ArgConsts {
     /// At least one call passed a non-literal (`$`/`[`) value here.
     pub unknown: bool,
@@ -104,7 +104,7 @@ pub struct ArgConsts {
 }
 
 /// Every call site the scans could attribute to one callee.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct CalleeEvidence {
     /// Argument counts observed across the recorded call sites.  A call that
     /// supplies fewer arguments than the callee has parameters leaves the
@@ -166,7 +166,7 @@ impl CalleeEvidence {
 /// The same shape backs the in-unit scan and the cross-unit one, so a host
 /// supplying workspace evidence is feeding the seed exactly what the unit
 /// would have collected had the other file been part of it.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct CallSiteEvidence {
     by_callee: BTreeMap<String, CalleeEvidence>,
     /// Whether this round consulted a parameter's value set, i.e. whether

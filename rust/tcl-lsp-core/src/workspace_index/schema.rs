@@ -33,7 +33,11 @@ use tcl_compiler::analyser::types::{
     DefinitionAbortKind, FactoryMember, FactoryWord, ManufacturerSpec, MemberRetractionRecord,
     MemberSide, MetaclassProvenance, MethodDef, PropertyDef, RenamedMember,
 };
+use tcl_compiler::analyser::{Item, ItemId, ItemKind, ItemSig, ItemTree};
 use tcl_compiler::auto_path_eval::{PathConstantValue, PathConstantWrite};
+use tcl_compiler::compiler_checks::{DiagCode, Diagnostic as CompilerCheck, Severity};
+use tcl_compiler::irules_checks::{CodeFix, FixSafety};
+use tcl_compiler::optimiser::Optimisation;
 use tcl_compiler::signature_scan::types::{EnsembleSubcommandProvenance, ParamDef};
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::{Arity, DefinedSymbolKind};
@@ -405,6 +409,142 @@ row!(StoredParamDef for ParamDef {
     has_default: bool,
     default_value: Option<String>,
 } );
+
+variants!(StoredItemKind for ItemKind {
+    Proc, Class, Method, Namespace, Alias, Ensemble,
+});
+
+row!(StoredItemId for ItemId {
+    kind: ItemKind,
+    key: String,
+});
+
+row!(StoredItemSig for ItemSig {
+    id: ItemId,
+    namespace: String,
+    params: Vec<ParamDef>,
+    params_computed: bool,
+    name_span: Span,
+});
+
+row!(StoredItem for Item {
+    sig: ItemSig,
+    body_span: Option<Span>,
+});
+
+row!(StoredItemTree for ItemTree {
+    items: Vec<Item>,
+    class_factories: Arc<BTreeMap<String, ClassFactory>>,
+});
+
+pub(super) fn encode_item_tree(tree: ItemTree) -> Option<Vec<u8>> {
+    postcard::to_allocvec(&tree.store()).ok()
+}
+
+pub(super) fn decode_item_tree(encoded: &[u8], len: u32) -> Option<ItemTree> {
+    ItemTree::restore(
+        postcard::from_bytes(encoded).ok()?,
+        &Source { uri: "", len },
+    )
+}
+
+pub(super) fn encode_class_factories(
+    factories: Option<&BTreeMap<String, ClassFactory>>,
+) -> Option<Vec<u8>> {
+    postcard::to_allocvec(&factories.cloned().store()).ok()
+}
+
+impl Store for DiagCode {
+    type Stored = String;
+
+    fn store(self) -> String {
+        self.to_string()
+    }
+
+    fn restore(value: String, _: &Source<'_>) -> Option<Self> {
+        value.parse().ok()
+    }
+}
+
+variants!(StoredSeverity for Severity {
+    Hint, Suggestion, Info, Warning, Error,
+});
+
+variants!(StoredFixSafety for FixSafety {
+    SemanticsEquivalent, BehaviourHardening, StyleOnly, RequiresReview,
+});
+
+row!(StoredCodeFix for CodeFix {
+    span: Span,
+    new_text: String,
+    description: String,
+    safety: FixSafety,
+});
+
+row!(StoredCompilerCheck for CompilerCheck {
+    span: Span,
+    code: DiagCode,
+    category: String,
+    severity: Severity,
+    message: String,
+    replacement: Option<String>,
+    fixes: Vec<CodeFix>,
+});
+
+#[derive(Serialize, Deserialize)]
+struct StoredOptimisation {
+    code: String,
+    message: String,
+    span: ByteSpan,
+    replacement: String,
+    group: Option<u32>,
+    hint_only: bool,
+}
+
+impl Store for Optimisation {
+    type Stored = StoredOptimisation;
+
+    fn store(self) -> StoredOptimisation {
+        StoredOptimisation {
+            code: self.code.store(),
+            message: self.message,
+            span: self.span.store(),
+            replacement: self.replacement,
+            group: self.group,
+            hint_only: self.hint_only,
+        }
+    }
+
+    fn restore(saved: StoredOptimisation, source: &Source<'_>) -> Option<Self> {
+        Some(Self {
+            code: DiagCode::restore(saved.code, source)?,
+            message: saved.message,
+            span: Span::restore(saved.span, source)?,
+            replacement: saved.replacement,
+            group: saved.group,
+            hint_only: saved.hint_only,
+        })
+    }
+}
+
+pub(super) fn encode_compiler_diagnostics(
+    checks: Vec<CompilerCheck>,
+    optimisations: Vec<Optimisation>,
+) -> Option<Vec<u8>> {
+    postcard::to_allocvec(&(checks.store(), optimisations.store())).ok()
+}
+
+pub(super) fn decode_compiler_diagnostics(
+    raw: &[u8],
+    len: u32,
+) -> Option<(Vec<CompilerCheck>, Vec<Optimisation>)> {
+    let (checks, optimisations) = postcard::from_bytes(raw).ok()?;
+    let source = Source { uri: "", len };
+    Some((
+        Vec::restore(checks, &source)?,
+        Vec::restore(optimisations, &source)?,
+    ))
+}
 
 row!(StoredClassFactory for ClassFactory {
     root_metaclass: String,

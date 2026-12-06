@@ -130,7 +130,7 @@ pub fn package_prefer_at(
 
 /// Metadata for one `package ifneeded` declaration discovered in a
 /// `pkgIndex.tcl`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct PackageInfo {
     /// Package name (the `NAME` in `package ifneeded NAME VERSION …`).
     pub name: String,
@@ -159,7 +159,7 @@ pub struct PackageInfo {
 }
 
 /// How a [`PackageInfo`] was declared.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum PackageOrigin {
     /// A `package ifneeded` in a `pkgIndex.tcl`.
     PkgIndex,
@@ -834,13 +834,14 @@ fn collapse_colons(cmd: &str) -> (String, usize) {
 /// first discovered — and *ties are broken by discovery order*, so listing a
 /// workspace-local copy first still shadows an equally-versioned installed
 /// one.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct PackageResolver {
     packages: HashMap<String, Vec<PackageInfo>>,
     auto_index: HashMap<String, Vec<PathBuf>>,
     /// The `tclIndex` that first named each auto-loadable file.
     tcl_index_of: HashMap<PathBuf, PathBuf>,
     scanned_dirs: HashSet<PathBuf>,
+    #[serde(skip, default = "next_resolver_revision")]
     revision: u64,
 }
 
