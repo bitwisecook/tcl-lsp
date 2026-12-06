@@ -37,7 +37,9 @@ use crate::{CommandBindingIdentity, ProcedureBindingIdentity};
 ///
 /// Two stamps are the same facts exactly when every field agrees; the VM's
 /// admission compares them whole.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub struct PackFactStamp {
     /// The pack's name as the pack set holds it — its `speclib` name.
     pub pack: String,
@@ -59,7 +61,9 @@ pub struct PackFactStamp {
 }
 
 /// What one specialised site claims, by rung.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub enum SiteClaim {
     /// Rung 1: the pack facts this site's specialisation rests on — a
     /// constant a pack's `const_fold` computed at compile time.
@@ -97,7 +101,9 @@ pub enum SiteClaim {
 /// claim states the kind and the VM holds the rung to it: an exact body
 /// match is a true statement about a procedure and says nothing about
 /// whether the command *is* that procedure.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub enum BackingKind {
     /// A shipped builtin, attested by its registry identity.
     ShippedBuiltin,

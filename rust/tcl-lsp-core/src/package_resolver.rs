@@ -130,7 +130,7 @@ pub fn package_prefer_at(
 
 /// Metadata for one `package ifneeded` declaration discovered in a
 /// `pkgIndex.tcl`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct PackageInfo {
     /// Package name (the `NAME` in `package ifneeded NAME VERSION …`).
     pub name: String,
@@ -159,7 +159,7 @@ pub struct PackageInfo {
 }
 
 /// How a [`PackageInfo`] was declared.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum PackageOrigin {
     /// A `package ifneeded` in a `pkgIndex.tcl`.
     PkgIndex,
@@ -441,9 +441,8 @@ fn is_version_word(word: &str) -> bool {
 /// Declarations are found through the [`reachability`] scan, so a declaration
 /// nested inside an `if` branch is found (the TEA "pick a Tcl 8 or Tcl 9
 /// library" shape) and each one carries the guard conditions standing in
-/// front of it. Nothing is filtered here: a caller that targets a specific
-/// Tcl release asks [`PackageInfo::availability`], and one that does not
-/// (go-to-definition, which is deliberately permissive) ignores the field.
+/// front of it. The resolver can filter these registrations for a specific
+/// Tcl release using [`PackageInfo::availability`].
 pub fn parse_pkg_index(
     content: &str,
     pkg_dir: &Path,
@@ -835,13 +834,14 @@ fn collapse_colons(cmd: &str) -> (String, usize) {
 /// first discovered — and *ties are broken by discovery order*, so listing a
 /// workspace-local copy first still shadows an equally-versioned installed
 /// one.
-#[derive(Debug)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct PackageResolver {
     packages: HashMap<String, Vec<PackageInfo>>,
     auto_index: HashMap<String, Vec<PathBuf>>,
     /// The `tclIndex` that first named each auto-loadable file.
     tcl_index_of: HashMap<PathBuf, PathBuf>,
     scanned_dirs: HashSet<PathBuf>,
+    #[serde(skip, default = "next_resolver_revision")]
     revision: u64,
 }
 
@@ -924,6 +924,12 @@ impl PackageResolver {
                 .or_default()
                 .push(entry.source_file);
         }
+    }
+
+    /// Whether this directory has already contributed package metadata.
+    #[must_use]
+    pub fn scanned_path(&self, path: &Path) -> bool {
+        self.scanned_dirs.contains(path)
     }
 
     /// Scan one directory and its **immediate subdirectories** for
@@ -1126,8 +1132,23 @@ impl PackageResolver {
         exact: bool,
         prefer: PackagePrefer,
     ) -> Vec<PathBuf> {
+        self.resolve_require_for_tcl(name, version, exact, prefer, None)
+    }
+
+    /// Resolve a requirement for a known Tcl release, excluding registry
+    /// entries whose `pkgIndex.tcl` guards rule out that interpreter.
+    /// Unknown target releases keep conditional entries eligible.
+    #[must_use]
+    pub fn resolve_require_for_tcl(
+        &self,
+        name: &str,
+        version: Option<&str>,
+        exact: bool,
+        prefer: PackagePrefer,
+        target: Option<tcl_dialect::TclVersion>,
+    ) -> Vec<PathBuf> {
         let mut files: Vec<PathBuf> = Vec::new();
-        for info in self.select_providers(name, version, exact, prefer) {
+        for info in self.select_providers(name, version, exact, prefer, target) {
             for file in &info.source_files {
                 if !files.contains(file) {
                     files.push(file.clone());
@@ -1135,6 +1156,13 @@ impl PackageResolver {
             }
         }
         files
+    }
+
+    /// Implementation files registered for any release of a package.
+    pub fn provider_files(&self, name: &str) -> impl Iterator<Item = &Path> {
+        self.declarations(name)
+            .iter()
+            .flat_map(|provider| provider.source_files.iter().map(PathBuf::as_path))
     }
 
     /// The single `package ifneeded` declaration a
@@ -1155,7 +1183,7 @@ impl PackageResolver {
         exact: bool,
         prefer: PackagePrefer,
     ) -> Option<&PackageInfo> {
-        self.select_providers(name, version, exact, prefer)
+        self.select_providers(name, version, exact, prefer, None)
             .into_iter()
             .next()
     }
@@ -1175,10 +1203,13 @@ impl PackageResolver {
         version: Option<&str>,
         exact: bool,
         prefer: PackagePrefer,
+        target: Option<tcl_dialect::TclVersion>,
     ) -> Vec<&PackageInfo> {
-        let Some(infos) = self.packages.get(name) else {
-            return Vec::new();
-        };
+        let infos: Vec<_> = self
+            .declarations(name)
+            .iter()
+            .filter(|info| info.availability(target) != reachability::Availability::Unavailable)
+            .collect();
         let requirement = version.map(|v| {
             if exact {
                 tcl_dialect::exact_requirement(v)
@@ -1194,7 +1225,7 @@ impl PackageResolver {
         };
         let chosen_version = versions[chosen];
         infos
-            .iter()
+            .into_iter()
             .filter(|info| {
                 // Acceptable in its own right — an unparseable version string
                 // is skipped by `SelectPackage` and must not be dragged in by
@@ -1309,6 +1340,11 @@ impl PackageResolver {
     #[must_use]
     pub fn package_names(&self) -> Vec<&str> {
         self.packages.keys().map(String::as_str).collect()
+    }
+
+    /// All declarations, including alternate versions and guarded registrations.
+    pub fn registrations(&self) -> impl Iterator<Item = &PackageInfo> {
+        self.packages.values().flatten()
     }
 
     /// Every auto-loadable command name known to the scanned paths.

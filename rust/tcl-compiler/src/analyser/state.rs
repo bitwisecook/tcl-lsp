@@ -2194,13 +2194,29 @@ impl Analyser {
     /// the analyser's per-walk state via [`Self::current_event`]
     /// elsewhere; this entry just records it for future use).
     pub fn analyse(&mut self, source: &str, dialect: &str) -> AnalysisResult {
-        self.analyse_document(source, dialect, false)
+        self.analyse_document(source, dialect, false, None)
     }
 
     /// Build the facts needed for an unopened file's workspace index and
     /// package discovery. Use [`Self::analyse`] for diagnostics and object facts.
     pub fn analyse_for_workspace_index(&mut self, source: &str, dialect: &str) -> AnalysisResult {
-        self.analyse_document(source, dialect, true)
+        self.analyse_document(source, dialect, true, None)
+    }
+
+    /// Index a disk document, resolving its sidecar through the caller's store.
+    pub fn analyse_for_workspace_index_in(
+        &mut self,
+        source: &str,
+        dialect: &str,
+        path: &std::path::Path,
+        read: impl FnMut(&std::path::Path) -> std::io::Result<String>,
+    ) -> AnalysisResult {
+        self.file_path = path.to_str().map(str::to_owned);
+        let mut stubs = super::utils::scan_sidecar_stubs_with(Some(path), dialect, read);
+        let (inline_commands, inline_expressions) = super::utils::scan_source_for_stubs(source);
+        stubs.0.extend(inline_commands);
+        stubs.1.extend(inline_expressions);
+        self.analyse_document(source, dialect, true, Some(stubs))
     }
 
     fn analyse_document(
@@ -2208,6 +2224,10 @@ impl Analyser {
         source: &str,
         dialect: &str,
         workspace_index: bool,
+        stubs: Option<(
+            Vec<super::types::StubCommandDef>,
+            Vec<super::types::StubExprDef>,
+        )>,
     ) -> AnalysisResult {
         use std::collections::HashSet;
 
@@ -2279,8 +2299,9 @@ impl Analyser {
         // overlay so analyser / compiler queries see the
         // user-declared stubs as first-class commands (without
         // mutating the global registry).
-        let (overlay_cmds, overlay_exprs) =
-            super::utils::document_stub_declarations(source, self.file_path.as_deref(), dialect);
+        let (overlay_cmds, overlay_exprs) = stubs.unwrap_or_else(|| {
+            super::utils::document_stub_declarations(source, self.file_path.as_deref(), dialect)
+        });
         self.declared_commands = Some(super::types::build_declared_surface(&overlay_cmds));
         self.result.stub_commands = overlay_cmds;
         self.result.stub_expr_defs = overlay_exprs;

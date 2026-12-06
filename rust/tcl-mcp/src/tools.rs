@@ -1750,6 +1750,14 @@ const DECORATION: Param = (
 );
 
 const TOOLS: &[ToolDef] = &[
+    #[cfg(not(target_family = "wasm"))]
+    ToolDef {
+        name: "index_status",
+        description: "Report saved Tcl workspace and library indexes and their sizes.",
+        params: &[],
+        required: &[],
+        handler: |_| tcl_lsp_core::workspace_index::persistence::status(),
+    },
     ToolDef {
         name: "call_graph",
         description: "Proc caller→callee graph with call sites, roots, and leaf procs.",

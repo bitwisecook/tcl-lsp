@@ -115,11 +115,17 @@ pub fn default_search_bases() -> Vec<PathBuf> {
 /// (same `tcl_library`) are returned once, in discovery order.
 #[must_use]
 pub fn discover(bases: &[PathBuf]) -> Vec<TclInstallation> {
+    discover_in(&crate::vfs::NativeStore, bases)
+}
+
+/// Discover installations through the same source store used by package resolution.
+#[must_use]
+pub fn discover_in(store: &dyn crate::vfs::SourceStore, bases: &[PathBuf]) -> Vec<TclInstallation> {
     let mut out: Vec<TclInstallation> = Vec::new();
     let mut seen: Vec<PathBuf> = Vec::new();
 
     let consider = |lib: &Path, out: &mut Vec<TclInstallation>, seen: &mut Vec<PathBuf>| {
-        if !lib.join("init.tcl").is_file() {
+        if !store.is_file(&lib.join("init.tcl")) {
             return;
         }
         let lib = lib.to_path_buf();
@@ -140,15 +146,16 @@ pub fn discover(bases: &[PathBuf]) -> Vec<TclInstallation> {
     };
 
     for base in bases {
-        if !base.is_dir() {
+        if !store.is_dir(base) {
             continue;
         }
         // The base may itself be a library dir.
         consider(base, &mut out, &mut seen);
-        if let Ok(read) = std::fs::read_dir(base) {
-            for entry in read.flatten() {
-                let path = entry.path();
-                if path.is_dir() {
+        if let Ok(mut entries) = store.read_dir(base) {
+            entries.sort_unstable_by(|a, b| a.path.cmp(&b.path));
+            for entry in entries {
+                let path = entry.path;
+                if entry.is_dir || store.is_dir(&path) {
                     consider(&path, &mut out, &mut seen);
                 }
             }

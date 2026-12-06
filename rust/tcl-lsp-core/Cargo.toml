@@ -54,6 +54,20 @@ rustc-hash = { workspace = true }
 serde = { workspace = true }
 serde_json = "1"
 
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+tcl-userdirs = { path = "../tcl-userdirs" }
+redb = "5"
+getrandom = "0.4"
+hmac = "0.13"
+sha2 = "0.11"
+postcard = { version = "1", default-features = false, features = ["alloc"] }
+serde-reflection = "0.7"
+lz4_flex = { version = "0.14", default-features = false, features = ["std", "safe-encode", "safe-decode", "checked-decode"] }
+xxhash-rust = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["process"] }
+
 [dev-dependencies]
 # The runtime ARE engine, used as an oracle in the semantic-token regex tests:
 # every pattern the tokenizer sub-tokenises is confirmed to be valid ARE by the

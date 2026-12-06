@@ -20,7 +20,7 @@ use crate::{ArrayReadMiss, Code};
 
 /// Whether a control-command activation inherits the surrounding completion's
 /// carried options or begins with a fresh option set.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ActivationOptionScope {
     /// The body is compiled transparently into the surrounding completion.
     Inherited,

@@ -297,12 +297,42 @@ pub fn settings_from_ini(content: &str, layer: Layer) -> Value {
 /// `snake_case` spelling and the editor's camelCase key, so exported settings
 /// paste back unchanged (the same courtesy `[signatureHelp]` extends).
 fn insert_workspace_scan(sections: &[Section], out: &mut Map<String, Value>) {
+    let mut scan = Map::new();
     if let Some(max) = section_value(sections, "workspaceScan", "max_files")
         .or_else(|| section_value(sections, "workspaceScan", "maxFiles"))
         .and_then(|v| v.trim().parse::<u64>().ok())
     {
-        let mut scan = Map::new();
         scan.insert("maxFiles".to_owned(), Value::from(max));
+    }
+    if let Some(persist) = section_value(sections, "workspaceScan", "persist_index")
+        .or_else(|| section_value(sections, "workspaceScan", "persistIndex"))
+        .and_then(parse_bool)
+    {
+        scan.insert("persistIndex".to_owned(), Value::Bool(persist));
+    }
+    let mut limits = Map::new();
+    for (ini, setting) in [
+        ("max_pending_rows", "maxPendingRows"),
+        ("max_builds", "maxBuilds"),
+        ("max_workspace_databases", "maxWorkspaceDatabases"),
+        ("max_workspace_mib", "maxWorkspaceMib"),
+        ("max_library_databases", "maxLibraryDatabases"),
+        ("max_library_mib", "maxLibraryMib"),
+        ("max_artifact_databases", "maxArtifactDatabases"),
+        ("max_artifact_mib", "maxArtifactMib"),
+    ] {
+        if let Some(limit) = section_value(sections, "workspaceScan.cacheLimits", ini)
+            .or_else(|| section_value(sections, "workspaceScan.cacheLimits", setting))
+            .and_then(|value| value.trim().parse::<u64>().ok())
+            .filter(|&value| value > 0)
+        {
+            limits.insert(setting.to_owned(), Value::from(limit));
+        }
+    }
+    if !limits.is_empty() {
+        scan.insert("cacheLimits".to_owned(), Value::Object(limits));
+    }
+    if !scan.is_empty() {
         out.insert("workspaceScan".to_owned(), Value::Object(scan));
     }
 }

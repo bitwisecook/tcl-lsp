@@ -67,6 +67,8 @@ abstract class TclLspActionBase : AnAction() {
      */
     protected open val needsEditor: Boolean = true
 
+    protected open val requestTimeoutMs = LspServer.DEFAULT_REQUEST_TIMEOUT_MS
+
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
     override fun update(e: AnActionEvent) {
@@ -111,7 +113,7 @@ abstract class TclLspActionBase : AnAction() {
 
             // An explicit timeout uses the interface method rather than a synthetic
             // $default bridge whose declaring owner varies between supported IDEs.
-            val result = server.sendRequestSync(LspServer.DEFAULT_REQUEST_TIMEOUT_MS) { lsp4j ->
+            val result = server.sendRequestSync(requestTimeoutMs) { lsp4j ->
                 lsp4j.workspaceService.executeCommand(
                     ExecuteCommandParams(commandId, args)
                 )

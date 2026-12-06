@@ -39,7 +39,12 @@ mod environment_notice;
 /// exits the process, neither of which apply to a browser worker.
 #[cfg(not(target_family = "wasm"))]
 pub mod exit_watchdog;
+#[cfg(not(target_family = "wasm"))]
+mod index_persistence;
+#[cfg(not(target_family = "wasm"))]
+pub use index_persistence::{IndexActivity, build_library_indexes};
 pub mod issue_report;
+mod package_navigation;
 pub mod path_glob;
 pub mod rt;
 pub mod service;
@@ -124,6 +129,8 @@ use tcl_lsp_core::workspace_symbols::{
 use tcl_registry::CommandRegistry;
 use tokio::sync::{Mutex, RwLock, Semaphore};
 use tower_lsp_server::jsonrpc;
+#[cfg(not(target_family = "wasm"))]
+use tower_lsp_server::ls_types::DidSaveTextDocumentParams;
 use tower_lsp_server::ls_types::{
     CallHierarchyIncomingCall, CallHierarchyIncomingCallsParams, CallHierarchyItem,
     CallHierarchyOutgoingCall, CallHierarchyOutgoingCallsParams, CallHierarchyPrepareParams,
@@ -157,14 +164,15 @@ use tower_lsp_server::ls_types::{
     ServerCapabilities, ServerInfo, SignatureHelp, SignatureHelpOptions, SignatureHelpParams,
     SignatureInformation, SymbolInformation, SymbolKind, TextDocumentEdit,
     TextDocumentPositionParams, TextDocumentSyncCapability, TextDocumentSyncKind,
-    TextDocumentSyncOptions, TextEdit, TypeDefinitionProviderCapability, TypeHierarchyItem,
-    TypeHierarchyPrepareParams, TypeHierarchySubtypesParams, TypeHierarchySupertypesParams,
-    UnchangedDocumentDiagnosticReport, Unregistration, Uri, WatchKind, WillSaveTextDocumentParams,
-    WorkDoneProgressOptions, WorkspaceDiagnosticParams, WorkspaceDiagnosticReport,
-    WorkspaceDiagnosticReportResult, WorkspaceDocumentDiagnosticReport, WorkspaceEdit,
-    WorkspaceFileOperationsServerCapabilities, WorkspaceFoldersServerCapabilities,
-    WorkspaceFullDocumentDiagnosticReport, WorkspaceServerCapabilities, WorkspaceSymbolParams,
-    WorkspaceSymbolResponse, WorkspaceUnchangedDocumentDiagnosticReport,
+    TextDocumentSyncOptions, TextDocumentSyncSaveOptions, TextEdit,
+    TypeDefinitionProviderCapability, TypeHierarchyItem, TypeHierarchyPrepareParams,
+    TypeHierarchySubtypesParams, TypeHierarchySupertypesParams, UnchangedDocumentDiagnosticReport,
+    Unregistration, Uri, WatchKind, WillSaveTextDocumentParams, WorkDoneProgressOptions,
+    WorkspaceDiagnosticParams, WorkspaceDiagnosticReport, WorkspaceDiagnosticReportResult,
+    WorkspaceDocumentDiagnosticReport, WorkspaceEdit, WorkspaceFileOperationsServerCapabilities,
+    WorkspaceFoldersServerCapabilities, WorkspaceFullDocumentDiagnosticReport,
+    WorkspaceServerCapabilities, WorkspaceSymbolParams, WorkspaceSymbolResponse,
+    WorkspaceUnchangedDocumentDiagnosticReport,
     request::{
         GotoDeclarationParams, GotoDeclarationResponse, GotoImplementationParams,
         GotoImplementationResponse, GotoTypeDefinitionParams, GotoTypeDefinitionResponse,
@@ -2625,18 +2633,8 @@ const WORKSPACE_ANALYSIS_MAX_CONCURRENCY: usize = 16;
 /// boundary.
 const SCAN_MERGE_BATCH_SIZE: usize = 200;
 
-/// How long a workspace-wide query waits for the initial folder scan before
-/// answering from whatever the index already holds (see
-/// [`Backend::wait_for_workspace_scan`]).  Generous enough to cover a real
-/// project's startup scan — the alternative is a confidently empty answer to
-/// the very first `workspace/symbol` of a session — but bounded, so a
-/// pathological workspace degrades to a stale answer instead of hanging the
-/// picker.  Paid at most once per session: after the first scan completes the
-/// wait is a relaxed atomic load.
-const INITIAL_WORKSPACE_SCAN_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
-
 /// How long a workspace-wide query waits for the initial folder scan to
-/// *begin*, before [`INITIAL_WORKSPACE_SCAN_WAIT`] times the scan itself.
+/// begin before assuming the client will not send `initialized`.
 /// `initialized` first pulls the config and registers file watchers, each
 /// bounded by [`CLIENT_REQUEST_TIMEOUT`], then loads the spec packs, so this
 /// covers both round-trips with the pack load to spare.
@@ -4861,7 +4859,13 @@ async fn refresh_cross_file_evidence(
     let ClassFactorySync {
         moved: factory_moved,
         affected_names,
-    } = sync_workspace_class_factories(handles, Some(wake)).await;
+    } = sync_workspace_class_factories(
+        handles,
+        Some(wake),
+        #[cfg(not(target_family = "wasm"))]
+        None,
+    )
+    .await;
     let oracle_moved = !factory_moved.is_empty();
     let factory_requires_self_refresh = factory_moved.contains(uri);
     for uri in factory_moved {
@@ -4875,7 +4879,13 @@ async fn refresh_cross_file_evidence(
     // Only when the oracle actually moved: an unchanged oracle re-indexes
     // nothing, so the ordinary editing loop pays nothing for this.
     if oracle_moved {
-        reindex_unopened_factory_consumers(handles, &affected_names).await;
+        reindex_unopened_factory_consumers(
+            handles,
+            &affected_names,
+            #[cfg(not(target_family = "wasm"))]
+            None,
+        )
+        .await;
     }
     // Re-analyse *this* document only when the refresh can change its result:
     // a non-empty table retracts a fold, while losing a previously-covered
@@ -4957,6 +4967,10 @@ async fn refresh_cross_file_evidence(
 async fn reindex_unopened_factory_consumers(
     handles: &EvidenceHandles,
     affected_factory_names: &HashSet<String>,
+    #[cfg(not(target_family = "wasm"))] cache: Option<(
+        &Arc<index_persistence::ScanCache>,
+        &Arc<dyn vfs::SourceStore>,
+    )>,
 ) {
     if affected_factory_names.is_empty() {
         return;
@@ -5003,22 +5017,53 @@ async fn reindex_unopened_factory_consumers(
         }
         (Backend::published_class_factories(&db, &files), work)
     };
+    #[cfg(not(target_family = "wasm"))]
+    let cache = cache.map(|(cache, store)| (Arc::clone(cache), Arc::clone(store)));
     let analysed = crate::rt::spawn_blocking(move || {
+        #[cfg(not(target_family = "wasm"))]
+        let oracle_key = index_persistence::fingerprint(&format!("{oracle:?}"));
         work.into_iter()
             .map(|(uri, text, dialect)| {
-                let analysis = Analyser::new()
-                    .with_workspace_class_factories(oracle.clone())
-                    .analyse(&text, &dialect);
-                (uri, analysis)
+                let oracle = oracle.clone();
+                let path = uri.as_str().to_owned();
+                let language = dialect.clone();
+                let analyse = move |text: &str, _: &str| {
+                    let analysis = Analyser::new()
+                        .with_workspace_class_factories(oracle.clone())
+                        .analyse(text, &language);
+                    core_workspace_index::DiskIndexSeed::from_analysis(&path, analysis)
+                };
+                #[cfg(not(target_family = "wasm"))]
+                let analyse: index_persistence::ViewAnalyser = Arc::new(analyse);
+                #[cfg(not(target_family = "wasm"))]
+                if let Some((cache, store)) = &cache {
+                    let identity = format!("factory/{oracle_key:032x}");
+                    let (mut views, _) =
+                        cache.rehome_views(store, &uri, &text, &dialect, &[identity], &analyse);
+                    if let Some(seed) = views.pop() {
+                        return (uri, seed);
+                    }
+                }
+                let seed = analyse(&text, "");
+                (uri, seed)
             })
             .collect::<Vec<_>>()
     })
     .await
     .unwrap_or_default();
-    let mut index = handles.workspace_index.write().await;
-    for (uri, analysis) in &analysed {
-        index.remove_document(uri.as_str());
-        index.add_document(uri.as_str(), analysis);
+    loop {
+        let docs = handles.documents.lock("publish_factory_consumers").await;
+        let Ok(mut index) = handles.workspace_index.try_write() else {
+            drop(docs);
+            drop(handles.workspace_index.write().await);
+            continue;
+        };
+        for (uri, seed) in &analysed {
+            if !docs.contains_key(uri) {
+                index.replace_disk_seed(uri.as_str(), seed);
+            }
+        }
+        break;
     }
 }
 
@@ -5404,13 +5449,20 @@ const CLASS_FACTORY_SYNC_ROUNDS: usize = 16;
 async fn sync_workspace_class_factories(
     handles: &EvidenceHandles,
     wake: Option<RoundReschedule<'_>>,
+    #[cfg(not(target_family = "wasm"))] cache: Option<&index_persistence::ScanCache>,
 ) -> ClassFactorySync {
     let before = published_factory_names(handles).await;
     let mut changed: Vec<Uri> = Vec::new();
     let mut seen: HashSet<Uri> = HashSet::new();
     let mut settled = false;
     for _ in 0..CLASS_FACTORY_SYNC_ROUNDS {
-        match sync_workspace_class_factories_round(handles).await {
+        match sync_workspace_class_factories_round(
+            handles,
+            #[cfg(not(target_family = "wasm"))]
+            cache.map(|cache| Arc::clone(&cache.item_trees)),
+        )
+        .await
+        {
             // The fixpoint: every file already carries the index the project
             // proves, so another round would recompute a byte-identical one
             // off unchanged inputs.
@@ -5493,7 +5545,12 @@ enum ClassFactoryRound {
 /// One round of [`sync_workspace_class_factories`]: recompute the project's
 /// class-factory index off a fresh snapshot and compare-then-set it on every
 /// file.
-async fn sync_workspace_class_factories_round(handles: &EvidenceHandles) -> ClassFactoryRound {
+async fn sync_workspace_class_factories_round(
+    handles: &EvidenceHandles,
+    #[cfg(not(target_family = "wasm"))] item_trees: Option<
+        Arc<std::sync::Mutex<core_workspace_index::persistence::ItemTreeSnapshots>>,
+    >,
+) -> ClassFactoryRound {
     let (snapshot, files, project, revision) = {
         let db = handles.db.lock().await;
         let db_files = handles.db_files.lock().await;
@@ -5517,18 +5574,24 @@ async fn sync_workspace_class_factories_round(handles: &EvidenceHandles) -> Clas
     // cancellation unwind discards the whole `pending` list without applying
     // anything, so no torn state can be observed afterwards.
     let computed = crate::rt::spawn_blocking(move || {
-        salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
-            let index = tcl_lsp_db::project_class_factories(&*snapshot, project);
-            let want = (!index.is_empty()).then_some(index);
-            let pending: Vec<(Uri, tcl_lsp_db::SourceFile)> = files
-                .into_iter()
-                .filter(|(_, file)| {
-                    file.workspace_class_factories(&*snapshot).as_deref() != want.as_deref()
-                })
-                .collect();
-            (want, pending)
-        }))
-        .ok()
+        let compute = || {
+            salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
+                let index = tcl_lsp_db::project_class_factories(&*snapshot, project);
+                let want = (!index.is_empty()).then_some(index);
+                let pending: Vec<(Uri, tcl_lsp_db::SourceFile)> = files
+                    .into_iter()
+                    .filter(|(_, file)| {
+                        file.workspace_class_factories(&*snapshot).as_deref() != want.as_deref()
+                    })
+                    .collect();
+                (want, pending)
+            }))
+            .ok()
+        };
+        #[cfg(not(target_family = "wasm"))]
+        return tcl_lsp_db::with_item_tree_snapshots(item_trees, compute);
+        #[cfg(target_family = "wasm")]
+        compute()
     })
     .await;
     let Ok(Some((want, pending))) = computed else {
@@ -7399,6 +7462,9 @@ enum ReloadTrigger {
     /// pack's hook bodies start or stop running. The pack-set key mixes the
     /// state, so the reload re-installs even though no file moved.
     Trust,
+    /// The editor requested a fresh workspace and pack index rebuild.
+    #[cfg(not(target_family = "wasm"))]
+    RebuildIndex,
 }
 
 /// The workspace's published pack set, stamped with the reload generation that
@@ -7490,6 +7556,8 @@ enum LivePublicationWait {
     WorkspaceClassAnalyses,
     RehomedSourceSeeds,
     Documents,
+    PackageResolver,
+    LibraryUris,
 }
 
 struct LivePublicationRetry {
@@ -7528,8 +7596,16 @@ impl LivePublicationWait {
             Self::WorkspaceClassAnalyses => "workspace_class_analyses.try_lock",
             Self::RehomedSourceSeeds => "rehomed_source_seeds.try_lock",
             Self::Documents => "documents.try_lock",
+            Self::PackageResolver => "package_resolver.try_write",
+            Self::LibraryUris => "autoloaded_library_uris.try_lock",
         }
     }
+}
+
+struct RebuildPublication<'a> {
+    resolver: tokio::sync::RwLockWriteGuard<'a, PackageResolver>,
+    library_uris: tokio::sync::MutexGuard<'a, LibrarySources>,
+    staged: &'a std::sync::Mutex<Option<PackageResolver>>,
 }
 
 /// Whether a disk-side removal is allowed to retire an editor-open URI.
@@ -7540,6 +7616,8 @@ enum DiskRemovalPolicy<'a> {
     /// A filesystem `DELETED` event retires the dead path even if its buffer is
     /// still open; the document remains usable but is marked orphaned.
     IncludeOpen(&'a HashMap<Uri, u64>),
+    /// Publish a staged rebuild and its resolver together.
+    Rebuild(&'a std::sync::Mutex<Option<PackageResolver>>),
 }
 
 /// LSP server backend.
@@ -7708,16 +7786,9 @@ pub struct Backend {
     /// debounced run would cost three `String` allocations per workspace-indexed
     /// proc and class — tens of thousands on a large workspace — per edit.
     recovery_names: Arc<Mutex<RecoveryNameCache>>,
-    /// Held for the duration of every `scan_workspace_folders` call (the
-    /// blocking tree walk + analysis that rebuilds `package_resolver`).
-    /// `ensure_autoload_indexed` acquires (and immediately releases) this
-    /// before consulting `package_resolver`, so a request that lands while a
-    /// scan is in flight waits for that scan rather than reading a
-    /// possibly-still-empty resolver — otherwise a rename / go-to-definition
-    /// fired shortly after startup (or a workspace-folder / config change)
-    /// could race the scan and silently find nothing, even though the same
-    /// request moments later would have resolved correctly.
-    workspace_scan_gate: tokio::sync::Mutex<()>,
+    /// Serialises disk scans and watched-file publication. Navigation uses
+    /// the published index and resolver while a later scan is in progress.
+    workspace_scan_gate: Arc<Mutex<()>>,
     /// Released once the first `scan_workspace_folders` pass has completed —
     /// the "the scan has not started yet" half of the startup race
     /// `workspace_scan_gate` alone cannot cover.  See
@@ -7728,7 +7799,7 @@ pub struct Backend {
     /// (and their index entries dropped) whenever the package database is
     /// rebuilt, so a `libraryPaths` change cannot leave stale library
     /// definitions behind.
-    autoloaded_library_uris: Arc<Mutex<HashSet<String>>>,
+    autoloaded_library_uris: Arc<Mutex<LibrarySources>>,
     /// Per-document source-site namespace seeds currently merged into the
     /// index (`uri → sorted seeds`; `"::"` = the standalone view).  `source`
     /// evaluates a file in the caller's namespace, so a document sourced from
@@ -7785,6 +7856,13 @@ pub struct Backend {
     /// [`WORKSPACE_SCAN_FILE_CAP`]; a change re-runs the scan, exactly as a
     /// `libraryPaths` change does.
     workspace_scan_max_files: Mutex<usize>,
+    /// Opt-in to reusing disk-derived index facts across native server sessions.
+    workspace_scan_persist_index: Mutex<Option<Arc<std::sync::atomic::AtomicBool>>>,
+    index_config_revision: std::sync::atomic::AtomicU64,
+    #[cfg(not(target_family = "wasm"))]
+    workspace_index_cache: Arc<Mutex<Option<Arc<index_persistence::ScanCache>>>>,
+    #[cfg(not(target_family = "wasm"))]
+    workspace_cache_refresh: index_persistence::WorkspaceCacheRefresh,
     /// `tclLsp.packages.preferLatest` — the interpreter's **starting**
     /// `package prefer` mode.
     ///
@@ -8162,7 +8240,7 @@ impl LanguageDialect {
 /// every other retirement path clears it.
 struct PerUriCaches<'a> {
     /// [`Backend::autoloaded_library_uris`] — keyed by `uri.as_str()`.
-    autoloaded_library_uris: &'a Arc<Mutex<HashSet<String>>>,
+    autoloaded_library_uris: &'a Arc<Mutex<LibrarySources>>,
     /// [`Backend::rehomed_source_seeds`] — keyed by `uri.as_str()`.
     rehomed_source_seeds: &'a Arc<Mutex<HashMap<String, Vec<String>>>>,
     /// [`Backend::last_semantic_tokens`].
@@ -8580,9 +8658,7 @@ impl WorkspaceScanReadiness {
         self.started.wait().await;
     }
 
-    /// Wait until the first scan pass has completed.  Callers bound this with
-    /// their own timeout — a workspace scan is disk-bound and a request must
-    /// degrade to a stale answer rather than hang.
+    /// Wait until the first scan pass has completed.
     async fn wait(&self) {
         self.complete.wait().await;
     }
@@ -8743,6 +8819,114 @@ enum FolderGenericPatterns {
 /// value.  In a multi-root workspace each root can
 /// carry its own diagnostics, optimiser, formatting, dialect, and feature
 /// settings.  The other source of a per-folder dialect —
+type DiskFile<T> = (Uri, String, String, T);
+type LibrarySources = HashMap<String, LibrarySnapshot>;
+
+struct NavigationDocument {
+    text: Arc<str>,
+    dialect: String,
+    line_index: Arc<tcl_lexer::LineIndex>,
+}
+
+#[derive(Clone)]
+struct LibrarySnapshot {
+    text: Arc<str>,
+    revision: u64,
+    #[cfg(not(target_family = "wasm"))]
+    dialect: String,
+    #[cfg(not(target_family = "wasm"))]
+    line_index: Arc<tcl_lexer::LineIndex>,
+    stamp: Option<LibraryFileStamp>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct LibraryFileStamp {
+    modified: std::time::SystemTime,
+    length: u64,
+    #[cfg(unix)]
+    change: (i64, i64, u64, u64),
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn library_file_stamp(uri: &Uri) -> Option<LibraryFileStamp> {
+    #[cfg(unix)]
+    use std::os::unix::fs::MetadataExt as _;
+    let metadata = std::fs::metadata(uri.to_file_path()?).ok()?;
+    Some(LibraryFileStamp {
+        modified: metadata.modified().ok()?,
+        length: metadata.len(),
+        #[cfg(unix)]
+        change: (
+            metadata.ctime(),
+            metadata.ctime_nsec(),
+            metadata.dev(),
+            metadata.ino(),
+        ),
+    })
+}
+
+struct LibraryIndexFile {
+    uri: Uri,
+    text: Arc<str>,
+    seed: Arc<core_workspace_index::DiskIndexSeed>,
+    #[cfg(not(target_family = "wasm"))]
+    dialect: String,
+    #[cfg(not(target_family = "wasm"))]
+    line_index: Arc<tcl_lexer::LineIndex>,
+    stamp: Option<LibraryFileStamp>,
+}
+
+type LibraryChecks = HashMap<Uri, Option<LibraryFileStamp>>;
+
+type ScannedFile = DiskFile<Arc<core_workspace_index::DiskIndexSeed>>;
+
+#[derive(Clone)]
+struct ScanAnalysisInputs {
+    folder_dialects: Vec<(Uri, String)>,
+    default_dialect: String,
+    pack_key: u64,
+    resource: ResourceAnalyserInputs,
+    folder_resources: Vec<(Uri, ResourceAnalyserInputs)>,
+}
+
+impl ScanAnalysisInputs {
+    fn resource_for(&self, uri: &Uri) -> &ResourceAnalyserInputs {
+        longest_folder_match(&self.folder_resources, uri).unwrap_or(&self.resource)
+    }
+}
+
+struct WorkspaceScanInputs {
+    files: Vec<PathBuf>,
+    open: HashSet<Uri>,
+    analysis: ScanAnalysisInputs,
+    #[cfg(not(target_family = "wasm"))]
+    cache: Option<Arc<index_persistence::ScanCache>>,
+}
+
+struct WorkspaceScanFile {
+    file: ScannedFile,
+    #[cfg(not(target_family = "wasm"))]
+    fact: Option<index_persistence::Fact>,
+    #[cfg(not(target_family = "wasm"))]
+    miss: Option<core_workspace_index::persistence::Miss>,
+}
+
+trait DiskIndexRecords {
+    fn replace_in(&self, index: &mut core_workspace_index::WorkspaceIndex, uri: &str);
+}
+
+impl DiskIndexRecords for AnalysisResult {
+    fn replace_in(&self, index: &mut core_workspace_index::WorkspaceIndex, uri: &str) {
+        index.replace_document(uri, self);
+    }
+}
+
+impl DiskIndexRecords for Arc<core_workspace_index::DiskIndexSeed> {
+    fn replace_in(&self, index: &mut core_workspace_index::WorkspaceIndex, uri: &str) {
+        index.replace_disk_seed(uri, self);
+    }
+}
+
 /// The analyser inputs `VS Code` declares `"scope": "resource"` — settings whose
 /// value belongs to the document rather than the session.
 ///
@@ -8754,7 +8938,7 @@ enum FolderGenericPatterns {
 ///
 /// Resolve with [`Backend::resource_analyser_inputs`], which answers per
 /// document: a folder override wins, else the process-global value.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
 struct ResourceAnalyserInputs {
     /// `tclLsp.packages.provides` / `[packages.provides]` — what a package's
     /// loader additionally brings up.
@@ -9360,14 +9544,20 @@ impl Backend {
             workspace_index: Arc::new(TrackedRwLock::new("workspace_index", new_workspace_index())),
             package_resolver: Arc::new(RwLock::new(PackageResolver::new())),
             recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),
-            workspace_scan_gate: tokio::sync::Mutex::new(()),
+            workspace_scan_gate: Arc::new(Mutex::new(())),
             workspace_scan_ready: Arc::new(WorkspaceScanReadiness::default()),
-            autoloaded_library_uris: Arc::new(Mutex::new(HashSet::new())),
+            autoloaded_library_uris: Arc::new(Mutex::new(HashMap::new())),
             rehomed_source_seeds: Arc::new(Mutex::new(HashMap::new())),
             rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
             discovered_tcl: Arc::new(std::sync::OnceLock::new()),
             editor_library_paths: Mutex::new(Vec::new()),
             workspace_scan_max_files: Mutex::new(WORKSPACE_SCAN_FILE_CAP),
+            workspace_scan_persist_index: Mutex::new(None),
+            index_config_revision: std::sync::atomic::AtomicU64::new(0),
+            #[cfg(not(target_family = "wasm"))]
+            workspace_index_cache: Arc::new(Mutex::new(None)),
+            #[cfg(not(target_family = "wasm"))]
+            workspace_cache_refresh: index_persistence::WorkspaceCacheRefresh::default(),
             package_prefer_latest_default: Mutex::new(false),
             package_provides: Mutex::new(Vec::new()),
             extra_commands: Mutex::new(Vec::new()),
@@ -9992,6 +10182,10 @@ impl Backend {
                 self.join_live_publication_queue(self.workspace_class_analyses.lock(), generation)
                     .await;
             }
+            LivePublicationWait::PackageResolver | LivePublicationWait::LibraryUris => {
+                self.wait_for_disk_publication_dependency(operation, wait)
+                    .await;
+            }
             LivePublicationWait::Documents => {
                 self.join_live_publication_queue(self.documents.lock(operation), generation)
                     .await;
@@ -10019,6 +10213,8 @@ impl Backend {
             LivePublicationWait::SalsaSnapshots => {
                 crate::rt::sleep(std::time::Duration::from_millis(1)).await;
             }
+            LivePublicationWait::PackageResolver => drop(self.package_resolver.write().await),
+            LivePublicationWait::LibraryUris => drop(self.autoloaded_library_uris.lock().await),
             LivePublicationWait::WorkspaceIndex => drop(self.workspace_index.write().await),
             LivePublicationWait::DiagnosticsSlots => drop(self.diag_slots.lock().await),
             LivePublicationWait::SemanticTokens => {
@@ -10090,9 +10286,9 @@ impl Backend {
     /// held at that check, no new snapshot can start between it and the salsa
     /// setters; `cancel_others` therefore cannot turn this bounded commit into
     /// a synchronous multi-second wait.
-    async fn publish_disk_results(
+    async fn publish_disk_results<T: DiskIndexRecords + Sync>(
         &self,
-        replacements: &[(Uri, String, String, AnalysisResult)],
+        replacements: &[DiskFile<T>],
         removals: &[Uri],
         removal_policy: DiskRemovalPolicy<'_>,
         site: &'static str,
@@ -10121,11 +10317,11 @@ impl Backend {
     /// The disk-only guard serialises captured inputs; the owned rehoming guard
     /// preserves the caller's transaction and can be released around a fair
     /// dependency wait, then returned for folder-removal cache cleanup.
-    async fn publish_disk_results_while_rehoming_locked<'a>(
+    async fn publish_disk_results_while_rehoming_locked<'a, T: DiskIndexRecords + Sync>(
         &'a self,
         _disk_publication: &tokio::sync::MutexGuard<'_, ()>,
         rehoming_guard: tokio::sync::MutexGuard<'a, ()>,
-        replacements: &[(Uri, String, String, AnalysisResult)],
+        replacements: &[DiskFile<T>],
         removals: &[Uri],
         removal_policy: DiskRemovalPolicy<'_>,
         site: &'static str,
@@ -10176,7 +10372,29 @@ impl Backend {
                 continue;
             }
 
+            let rebuild = if let DiskRemovalPolicy::Rebuild(resolver) = removal_policy {
+                match self.try_rebuild_publication(resolver) {
+                    Ok(rebuild) => Some(rebuild),
+                    Err(wait) => {
+                        drop(locks);
+                        (rehoming_guard, live_publication, snapshot_drain) = self
+                            .restart_disk_publication(
+                                rehoming_guard,
+                                live_publication,
+                                snapshot_drain,
+                                site,
+                                wait,
+                            )
+                            .await;
+                        continue;
+                    }
+                }
+            } else {
+                None
+            };
+
             let Some(docs) = self.documents.try_lock(site) else {
+                drop(rebuild);
                 drop(locks);
                 (rehoming_guard, live_publication, snapshot_drain) = self
                     .restart_disk_publication(
@@ -10193,39 +10411,30 @@ impl Backend {
                 .iter()
                 .filter(|(uri, _, _, _)| !docs.contains_key(uri))
                 .collect();
-            let mut index_only_removals = Vec::new();
-            let removals: Vec<_> = removals
-                .iter()
-                .filter(|uri| match removal_policy {
-                    DiskRemovalPolicy::ClosedOnly => !docs.contains_key(*uri),
-                    DiskRemovalPolicy::IncludeOpen(deleted_revisions) => {
-                        let Some(doc) = docs.get(*uri) else {
-                            return true;
-                        };
-                        if !doc.backing_file_deleted {
-                            return false;
-                        }
-                        if deleted_revisions.get(*uri) == Some(&doc.revision) {
-                            true
-                        } else {
-                            // A post-deletion edit owns the current Salsa
-                            // source, but the filesystem identity is still
-                            // dead and must leave the cross-document index.
-                            index_only_removals.push(*uri);
-                            false
-                        }
-                    }
-                })
-                .collect();
+            let (removals, index_only_removals) =
+                Self::classify_disk_removals(&docs, removals, removal_policy);
             // The crucial boundary: all potentially slow work is below, after
             // the global map is available to every handler again.
             drop(docs);
 
-            if replacements.is_empty() && removals.is_empty() && index_only_removals.is_empty() {
+            if rebuild.is_none()
+                && replacements.is_empty()
+                && removals.is_empty()
+                && index_only_removals.is_empty()
+            {
                 return (Vec::new(), rehoming_guard);
             }
 
             Self::apply_disk_publication(locks, &removals, &index_only_removals, &replacements);
+            if let Some(mut rebuild) = rebuild {
+                *rebuild.resolver = rebuild
+                    .staged
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .take()
+                    .expect("the staged resolver is consumed once");
+                rebuild.library_uris.clear();
+            }
             drop(snapshot_drain);
 
             return (
@@ -10235,12 +10444,65 @@ impl Backend {
         }
     }
 
+    fn classify_disk_removals<'a>(
+        docs: &HashMap<Uri, DocumentState>,
+        removals: &'a [Uri],
+        policy: DiskRemovalPolicy<'_>,
+    ) -> (Vec<&'a Uri>, Vec<&'a Uri>) {
+        let mut index_only_removals = Vec::new();
+        let removals: Vec<_> = removals
+            .iter()
+            .filter(|uri| match policy {
+                DiskRemovalPolicy::ClosedOnly | DiskRemovalPolicy::Rebuild(_) => {
+                    !docs.contains_key(*uri)
+                }
+                DiskRemovalPolicy::IncludeOpen(deleted_revisions) => {
+                    let Some(doc) = docs.get(*uri) else {
+                        return true;
+                    };
+                    if !doc.backing_file_deleted {
+                        return false;
+                    }
+                    if deleted_revisions.get(*uri) == Some(&doc.revision) {
+                        true
+                    } else {
+                        // A post-deletion edit owns the current Salsa
+                        // source, but the filesystem identity is still
+                        // dead and must leave the cross-document index.
+                        index_only_removals.push(*uri);
+                        false
+                    }
+                }
+            })
+            .collect();
+        (removals, index_only_removals)
+    }
+
+    fn try_rebuild_publication<'a>(
+        &'a self,
+        staged: &'a std::sync::Mutex<Option<PackageResolver>>,
+    ) -> Result<RebuildPublication<'a>, LivePublicationWait> {
+        let resolver = self
+            .package_resolver
+            .try_write()
+            .map_err(|_| LivePublicationWait::PackageResolver)?;
+        let library_uris = self
+            .autoloaded_library_uris
+            .try_lock()
+            .map_err(|_| LivePublicationWait::LibraryUris)?;
+        Ok(RebuildPublication {
+            resolver,
+            library_uris,
+            staged,
+        })
+    }
+
     /// Apply a fully-acquired disk publication bundle without awaiting.
-    fn apply_disk_publication(
+    fn apply_disk_publication<T: DiskIndexRecords>(
         locks: PublicationLocks<'_>,
         removals: &[&Uri],
         index_only_removals: &[&Uri],
-        replacements: &[&(Uri, String, String, AnalysisResult)],
+        replacements: &[&DiskFile<T>],
     ) {
         let PublicationLocks {
             mut db,
@@ -11112,26 +11374,26 @@ impl Backend {
 
     /// Apply one closed-file transaction to the workspace index and retire
     /// any source-site seeds that were built from its previous contents.
-    fn sync_disk_index<'a>(
+    fn sync_disk_index<'a, T: DiskIndexRecords + 'a>(
         index: &mut core_workspace_index::WorkspaceIndex,
         seeds: &mut HashMap<String, Vec<String>>,
         removals: impl IntoIterator<Item = &'a Uri>,
-        replacements: impl IntoIterator<Item = (&'a Uri, &'a AnalysisResult)>,
+        replacements: impl IntoIterator<Item = (&'a Uri, &'a T)>,
     ) {
         for uri in removals {
             index.remove_document(uri.as_str());
             seeds.remove(uri.as_str());
         }
         for (uri, analysis) in replacements {
-            index.replace_document(uri.as_str(), analysis);
+            analysis.replace_in(index, uri.as_str());
             seeds.remove(uri.as_str());
         }
     }
 
-    fn changed_disk_uris(
+    fn changed_disk_uris<T>(
         removals: Vec<&Uri>,
         index_only_removals: Vec<&Uri>,
-        replacements: Vec<&(Uri, String, String, AnalysisResult)>,
+        replacements: Vec<&DiskFile<T>>,
     ) -> Vec<Uri> {
         removals
             .into_iter()
@@ -12810,7 +13072,7 @@ impl Backend {
     /// would leave `last_semantic_tokens`, `semantic_tokens_refresh_asked` and
     /// `workspace_class_analyses` holding entries for files that are no longer
     /// in any workspace folder.
-    async fn drop_index_under_folders(&self, folders: &[Uri]) {
+    async fn drop_index_under_folders(&self, folders: &[Uri], retain: &HashSet<String>) {
         if folders.is_empty() {
             return;
         }
@@ -12830,9 +13092,10 @@ impl Backend {
                 .document_uris()
                 .into_iter()
                 .filter(|uri| {
-                    folder_strs
-                        .iter()
-                        .any(|folder| uri_under_folder(uri, folder))
+                    !retain.contains(uri)
+                        && folder_strs
+                            .iter()
+                            .any(|folder| uri_under_folder(uri, folder))
                 })
                 .filter_map(|uri| Uri::from_str(&uri).ok())
                 .collect();
@@ -12843,7 +13106,7 @@ impl Backend {
                 .publish_disk_results_while_rehoming_locked(
                     &disk_publication,
                     rehoming_guard,
-                    &[],
+                    &[] as &[DiskFile<AnalysisResult>],
                     &candidates,
                     DiskRemovalPolicy::ClosedOnly,
                     "drop_index_under_folders",
@@ -12880,117 +13143,93 @@ impl Backend {
     /// reindex, so both agree on exactly how a disk-backed file is
     /// turned into an index/salsa entry.
     async fn scan_disk_file(
-        store: &Arc<dyn vfs::SourceStore>,
+        store: Arc<dyn vfs::SourceStore>,
         uri: Uri,
-        document_overrides: Arc<HashMap<String, String>>,
-        folder_dialects: Arc<Vec<(Uri, String)>>,
-        default_dialect: Arc<String>,
-        resource: Arc<ResourceAnalyserInputs>,
-    ) -> Option<(Uri, String, String, AnalysisResult)> {
-        let store = Arc::clone(store);
+        overrides: Arc<HashMap<String, String>>,
+        inputs: Arc<WorkspaceScanInputs>,
+    ) -> Option<WorkspaceScanFile> {
+        let path = uri.to_file_path()?.into_owned();
         crate::rt::spawn_blocking(move || {
-            let path = uri.to_file_path()?;
-            // Normalise on the way in, exactly as `read_document` does for the
-            // interactive path, so a disk-backed file's index entry, salsa
-            // input and diagnostics describe the same script the editor would
-            // see once the file is opened: the background and interactive
-            // paths must not disagree about where a lone `\r` breaks a line.
-            // Read through the shared decoder: `read_to_string`
-            // would fail on ill-formed UTF-8 and `.ok()?` would then drop the
-            // whole file — its procs, its `source` edges, its symbols — out of
-            // the index with nothing said about it.
-            let (raw, _) = store.read_source(&path).ok()?;
-            let text = tcl_lexer::normalise_lone_cr(&raw).into_owned();
-            let dialect = Self::dialect_for_closed_sync(
-                &uri,
-                &text,
-                document_overrides.get(uri.as_str()).map(String::as_str),
-                &folder_dialects,
-                &default_dialect,
-            );
-            // The declared edges belong here as much as on the interactive
-            // path: this analysis becomes the file's *index* entry, and
-            // `workspace_index` harvests `package_requires` from it. Without
-            // them a closed file's entry omits the implied requires, so a
-            // sibling that inherits through `source` under-reports — and the
-            // same file yields different requires depending on whether it was
-            // reached through this path or the closed-file branch of
-            // `compute_base_analysis`, which does carry them.
-            let analysis = resource
-                .as_ref()
-                .clone()
-                .apply(Analyser::new())
-                .analyse(&text, &dialect);
-            Some((uri, text, dialect, analysis))
+            Self::scan_workspace_file(&path, &inputs, &overrides, store.as_ref())
         })
         .await
         .ok()
         .flatten()
     }
 
-    /// Batched counterpart of [`Self::reindex_index_from_disk`] for the
-    /// `did_change_watched_files` CREATED/CHANGED set: reads and
-    /// analyses every URI in `uris` across the bounded worker pool
-    /// [`run_bounded`] drives (shared with `scan_workspace_folders`),
-    /// then applies one atomic salsa/workspace-index publication instead of
-    /// `uris.len()` sequential full analyses.
-    ///
-    /// Currency: `documents` is re-checked once, right before the batched
-    /// apply — the same guard [`Self::reindex_index_from_disk`] uses (closed
-    /// re-check under the lock) — so a `did_open` racing in
-    /// for one of the URIs mid-batch still wins for that URI: its scanned
-    /// copy is dropped rather than clobbering the live buffer, exactly as the
-    /// single-file path behaves for that same race. An entry that reads as
-    /// unreadable / no-longer-a-file (named by the event but gone by the time
-    /// its read landed) is folded into the same batched retire call a
-    /// `DELETED` entry uses, rather than a separate per-file `db_remove_source`.
-    async fn batch_reindex_from_disk(&self, uris: &[Uri]) {
+    async fn closed_disk_scan_inputs(&self) -> Arc<WorkspaceScanInputs> {
+        let (resource, folder_resources) = self.scan_resource_analyser_inputs().await;
+        let analysis = ScanAnalysisInputs {
+            folder_dialects: self.folder_dialect_overrides().await,
+            default_dialect: self.session_dialect().await,
+            pack_key: self.spec_packs().await.key,
+            resource,
+            folder_resources,
+        };
+        #[cfg(not(target_family = "wasm"))]
+        let cache = self
+            .workspace_index_cache
+            .lock()
+            .await
+            .clone()
+            .filter(|cache| cache.matches(&analysis));
+        Arc::new(WorkspaceScanInputs {
+            files: Vec::new(),
+            open: HashSet::new(),
+            analysis,
+            #[cfg(not(target_family = "wasm"))]
+            cache,
+        })
+    }
+
+    async fn batch_reindex_from_disk(&self, uris: &[Uri]) -> bool {
         if uris.is_empty() {
-            return;
+            return false;
         }
-        let document_overrides = self.document_dialect_override_snapshot().await;
-        let folder_dialects = Arc::new(self.folder_dialect_overrides().await);
-        let default_dialect = Arc::new(self.session_dialect().await);
-        // No document in hand: this batch spans folders, so the global values
-        // are the only coherent answer.
-        let resource = Arc::new(self.resource_analyser_inputs(None).await);
+        let overrides = self.document_dialect_override_snapshot().await;
+        let inputs = self.closed_disk_scan_inputs().await;
         let concurrency =
             crate::rt::available_parallelism().min(WORKSPACE_ANALYSIS_MAX_CONCURRENCY);
+        #[cfg(not(target_family = "wasm"))]
+        let store: Arc<dyn vfs::SourceStore> = if inputs.cache.is_some() {
+            Arc::new(index_persistence::ScanProbes::new(Arc::clone(&self.store)))
+        } else {
+            Arc::clone(&self.store)
+        };
+        #[cfg(target_family = "wasm")]
+        let store = Arc::clone(&self.store);
         let futures: Vec<_> = uris
             .iter()
             .cloned()
             .map(|uri| {
-                let document_overrides = Arc::clone(&document_overrides);
-                let folder_dialects = Arc::clone(&folder_dialects);
-                let default_dialect = Arc::clone(&default_dialect);
-                let store = Arc::clone(&self.store);
-                let resource = Arc::clone(&resource);
+                let inputs = Arc::clone(&inputs);
+                let overrides = Arc::clone(&overrides);
+                let store = Arc::clone(&store);
                 async move {
-                    let scanned = Self::scan_disk_file(
-                        &store,
-                        uri.clone(),
-                        document_overrides,
-                        folder_dialects,
-                        default_dialect,
-                        resource,
-                    )
-                    .await;
+                    let scanned = Self::scan_disk_file(store, uri.clone(), overrides, inputs).await;
                     Some((uri, scanned))
                 }
             })
             .collect();
-        let results = run_bounded(futures, concurrency).await;
 
-        let mut replacements: Vec<(Uri, String, String, AnalysisResult)> = Vec::new();
-        let mut to_remove: Vec<Uri> = Vec::new();
-        for (uri, scanned) in results {
-            match scanned {
-                Some((uri, text, dialect, analysis)) => {
-                    replacements.push((uri, text, dialect, analysis));
+        let mut replacements = Vec::new();
+        let mut to_remove = Vec::new();
+        #[cfg(not(target_family = "wasm"))]
+        let mut facts = Vec::new();
+        for (uri, result) in run_bounded(futures, concurrency).await {
+            if let Some(result) = result {
+                #[cfg(not(target_family = "wasm"))]
+                if let Some(fact) = result.fact {
+                    facts.push((uri.as_str().to_owned(), fact));
                 }
-                None => to_remove.push(uri),
+                replacements.push(result.file);
+            } else {
+                to_remove.push(uri);
             }
         }
+        let adds_auto_path = replacements
+            .iter()
+            .any(|file| !file.3.auto_path().is_empty());
         self.publish_disk_results(
             &replacements,
             &to_remove,
@@ -12998,50 +13237,16 @@ impl Backend {
             "batch_reindex_from_disk",
         )
         .await;
+        #[cfg(not(target_family = "wasm"))]
+        if let Some(cache) = &inputs.cache {
+            self.queue_watched_facts(cache, Some(overrides), facts, &to_remove);
+        }
+        adds_auto_path
     }
 
     async fn reindex_index_from_disk(&self, uri: &Uri) {
-        // Read + analyse off-lock, on the same read-dialect-analyse helper the
-        // watched-files batch reindex uses.  Keep the source text +
-        // dialect too: the salsa db (cross-file diagnostics) must track the
-        // same on-disk population as the workspace index, so a proc defined in
-        // a closed/never-opened file still suppresses W123 / drives the arity
-        // error in its siblings.
-        let document_overrides = self.document_dialect_override_snapshot().await;
-        let folder_dialects = Arc::new(self.folder_dialect_overrides().await);
-        let default_dialect = Arc::new(self.session_dialect().await);
-        let resource = Arc::new(self.resource_analyser_inputs(Some(uri)).await);
-        let scanned = Self::scan_disk_file(
-            &self.store,
-            uri.clone(),
-            document_overrides,
-            folder_dialects,
-            default_dialect,
-            resource,
-        )
-        .await;
-        match scanned {
-            Some(scanned) => {
-                self.publish_disk_results(
-                    std::slice::from_ref(&scanned),
-                    &[],
-                    DiskRemovalPolicy::ClosedOnly,
-                    "reindex_index_from_disk",
-                )
-                .await;
-            }
-            // No readable on-disk copy (untitled / deleted) — drop it from the
-            // project so a stale definition can't keep resolving cross-file.
-            None => {
-                self.publish_disk_results(
-                    &[],
-                    std::slice::from_ref(uri),
-                    DiskRemovalPolicy::ClosedOnly,
-                    "reindex_index_from_disk",
-                )
-                .await;
-            }
-        }
+        self.batch_reindex_from_disk(std::slice::from_ref(uri))
+            .await;
     }
 
     /// Compute and publish a **closed** workspace file's diagnostics from its
@@ -13297,6 +13502,12 @@ impl Backend {
             discovered_tcl: _,
             editor_library_paths: _,
             workspace_scan_max_files: _,
+            workspace_scan_persist_index: _,
+            index_config_revision: _,
+            #[cfg(not(target_family = "wasm"))]
+                workspace_index_cache: _,
+            #[cfg(not(target_family = "wasm"))]
+                workspace_cache_refresh: _,
             package_prefer_latest_default: _,
             package_provides: _,
             extra_commands: _,
@@ -14210,12 +14421,14 @@ impl Backend {
             return Ok(Vec::new());
         };
         let Some(qualified) = self
-            .ensure_library_indexed(uri, analysis, &word, &namespace)
+            .ensure_library_indexed(uri, analysis, offset_at(source, pos), &word, &namespace)
             .await
         else {
             return Ok(Vec::new());
         };
-        let targets: Vec<(String, tcl_lexer::Span)> = {
+        let prefer = self.default_package_prefer().await;
+        let guard = self.rehoming_gate.lock().await;
+        let mut targets: Vec<(String, tcl_lexer::Span)> = {
             let index = self.workspace_index.read().await;
             index
                 .proc_definitions_qualified(&qualified, "")
@@ -14229,239 +14442,316 @@ impl Backend {
                 )
                 .collect()
         };
-        Ok(self.resolve_target_locations(targets).await)
+        self.filter_package_definitions(uri, source, pos, analysis, prefer, &mut targets)
+            .await;
+        let library = self.location_library_sources(&targets).await;
+        drop(guard);
+        Ok(self
+            .resolve_target_locations_with_sources(targets, &library)
+            .await)
     }
 
-    /// Merge the library file(s) the auto-load / package database says define
-    /// `word` into the shared workspace index: references,
-    /// rename, and definition then reach library definitions through the same
-    /// index queries that serve workspace files.
-    ///
-    /// Returns the qualified name the command auto-loads under once it is
-    /// indexed.  Idempotent — when any auto-qualified candidate already
-    /// resolves in the index (a previous merge, or a real workspace
-    /// definition), it answers from the index without touching the disk, so a
-    /// workspace definition always wins over a same-named library one and
-    /// repeated queries stay cheap.  The merged URIs are remembered so a
-    /// package-database rebuild can drop them (see
-    /// [`Self::scan_workspace_folders`]).
-    ///
-    /// Waits out an in-flight [`Self::scan_workspace_folders`] first (see
-    /// `workspace_scan_gate`'s field doc) — otherwise a request landing
-    /// shortly after startup, a workspace-folder change, or a config change
-    /// could read `package_resolver` before that scan has (re)built it and
-    /// wrongly conclude the command isn't auto-loadable at all.
-    ///
-    /// Both library tiers in priority order: the `tclIndex` auto-load index
-    /// ([`Self::ensure_autoload_indexed`]) first, since it names the command
-    /// directly, then the document's own `package require`s
-    /// ([`Self::ensure_required_packages_indexed`]).  The one entry point the
-    /// definition / hover / workspace-symbol fallbacks share, so they cannot
-    /// resolve different sets of library commands.
+    /// Load commands from the caller's selected packages, then try Tcl's
+    /// command autoload table. Both tiers share the observed resolver
+    /// generation with library publication.
     async fn ensure_library_indexed(
         &self,
         uri: &Uri,
         analysis: &AnalysisResult,
+        at: u32,
         word: &str,
         namespace: &str,
     ) -> Option<String> {
-        if let Some(hit) = self.ensure_autoload_indexed(word, namespace).await {
+        self.wait_for_workspace_scan().await;
+        self.discover_document_package_paths(uri, analysis).await;
+        if let Some(hit) = self
+            .ensure_required_packages_indexed(uri, analysis, at, word, namespace)
+            .await
+        {
             return Some(hit);
         }
-        self.ensure_required_packages_indexed(uri, analysis, word, namespace)
-            .await
+        self.ensure_autoload_indexed(word, namespace).await
     }
 
     async fn ensure_autoload_indexed(&self, word: &str, namespace: &str) -> Option<String> {
-        drop(self.workspace_scan_gate.lock().await);
-        let files = {
-            let resolver = self.package_resolver.read().await;
-            resolver.resolve_auto_command(word, namespace)
-        };
-        self.merge_library_files(word, namespace, files).await
+        self.wait_for_workspace_scan().await;
+        for _ in 0..3 {
+            let route = {
+                let resolver = self.package_resolver.read().await;
+                (
+                    resolver.revision(),
+                    resolver.resolve_auto_command(word, namespace),
+                )
+            };
+            if let Ok(resolved) = self.merge_library_files(word, namespace, route).await {
+                return resolved;
+            }
+        }
+        None
     }
 
-    /// Package tier: the library files the document's own `package require`s
-    /// bring in, merged into the workspace index so a command one of them
-    /// defines resolves like any other workspace definition.
-    ///
-    /// The `tclIndex` tier ([`Self::ensure_autoload_indexed`]) answers only for
-    /// commands an `auto_index` names.  A repo-local package declared by a
-    /// `pkgIndex.tcl` has no `tclIndex` at all — its commands become reachable
-    /// by `package require` evaluating the `ifneeded` script — so nothing
-    /// would reach them unless the file happened to sit under a configured
-    /// workspace root and get swept up by the blunt recursive scan.  With
-    /// `auto_path` fed from the document's own mutations (see
-    /// [`extend_resolver_with_document_auto_paths`]) the resolver knows the
-    /// package even when the root does not enclose it.
-    ///
-    /// Bounded by **this document's** `package require` list, not the
-    /// workspace's: a handful of packages, each contributing the files its own
-    /// `ifneeded` script sources.  Only fires on a genuine miss, and the merged
-    /// analyses are memoised, so a repeat query costs an index lookup.
     async fn ensure_required_packages_indexed(
         &self,
         uri: &Uri,
         analysis: &AnalysisResult,
+        at: u32,
         word: &str,
         namespace: &str,
     ) -> Option<String> {
-        if analysis.package_requires.is_empty() {
-            return None;
-        }
-        drop(self.workspace_scan_gate.lock().await);
-        // This document's own `auto_path` mutations, folded in first: the
-        // workspace scan already did this for every file it read from disk,
-        // but an **open** document is deliberately skipped by that scan (its
-        // buffer, not the disk copy, is authoritative), and a document opened
-        // after the scan was never seen at all.  Bounded by this one
-        // document's entries, and a directory the resolver has already
-        // scanned costs nothing, so this stays a miss-path lookup rather than
-        // a rescan.
-        {
-            let dirs = document_auto_path_dirs(uri, analysis);
-            if !dirs.is_empty() {
-                let mut resolver = self.package_resolver.write().await;
-                for dir in &dirs {
-                    resolver.scan_path_in(self.store.as_ref(), dir);
-                }
+        for _ in 0..3 {
+            let selection = self.package_selection(uri, analysis, at).await;
+            if let Ok(resolved) = self
+                .merge_library_files(word, namespace, (selection.revision, selection.files))
+                .await
+            {
+                return resolved;
             }
         }
-        // The interpreter's `package prefer` state on entry to this document:
-        // the mode a file that (transitively) `source`s it already latched.
-        // The state is interpreter-global, and along the `source` graph "ran
-        // first" is a static fact, so a `package prefer latest` in the entry
-        // file really is in force here.
-        let inherited_prefer = {
-            let index = self.workspace_index.read().await;
-            if index.source_ancestor_prefers_latest(uri.as_str(), resolve_source_uri) {
-                tcl_lsp_core::package_resolver::PackagePrefer::Latest
-            } else {
-                self.default_package_prefer().await
-            }
-        };
-        let files = {
-            let resolver = self.package_resolver.read().await;
-            let mut files: Vec<PathBuf> = Vec::new();
-            for req in &analysis.package_requires {
-                // The document's own constraint decides which release is
-                // indexed: `package require widget 2.0` against a workspace
-                // holding 1.5 and 2.3 must navigate into 2.3 (C Tcl's
-                // `SelectPackage` rule — see
-                // `PackageResolver::resolve_require`), not whichever directory
-                // the scan happened to read first.  `-exact` is carried
-                // through, so `package require -exact widget 2.0` navigates
-                // into 2.0 or nothing at all — never into 2.3.
-                // The `package prefer` mode is taken **at this require's own
-                // position**, so a document that raised the interpreter to
-                // `latest` above it navigates into the prerelease it really
-                // loads.
-                let prefer = tcl_lsp_core::package_resolver::package_prefer_at(
-                    analysis,
-                    req.range.start(),
-                    inherited_prefer,
-                );
-                for f in
-                    resolver.resolve_require(&req.name, req.version.as_deref(), req.exact, prefer)
-                {
-                    if !files.contains(&f) {
-                        files.push(f);
-                    }
-                }
-            }
-            files
-        };
-        self.merge_library_files(word, namespace, files).await
+        None
     }
 
-    /// Merge `files` (library / package implementation files) into the shared
-    /// workspace index and report which auto-qualified candidate of
-    /// `word` in `namespace` they define, if any.  The shared tail of
-    /// [`Self::ensure_autoload_indexed`] and
-    /// [`Self::ensure_required_packages_indexed`] — the two differ only in
-    /// where the file list comes from.
+    async fn package_selection(
+        &self,
+        uri: &Uri,
+        analysis: &AnalysisResult,
+        at: u32,
+    ) -> package_navigation::Selection {
+        let prefer = self.default_package_prefer().await;
+        let resolver = self.package_resolver.read().await;
+        let index = self.workspace_index.read().await;
+        package_navigation::Navigation::new(&index, &resolver, prefer).selection(
+            uri.as_str(),
+            at,
+            analysis,
+        )
+    }
+
+    async fn discover_document_package_paths(&self, uri: &Uri, analysis: &AnalysisResult) {
+        let dirs = document_auto_path_dirs(uri, analysis);
+        if dirs.is_empty() {
+            return;
+        }
+        let dirs: Vec<_> = {
+            let resolver = self.package_resolver.read().await;
+            dirs.into_iter()
+                .filter(|dir| !resolver.scanned_path(dir))
+                .collect()
+        };
+        if dirs.is_empty() {
+            return;
+        }
+        let store = Arc::clone(&self.store);
+        let Ok(dirs) = crate::rt::spawn_blocking(move || {
+            dirs.into_iter()
+                .filter(|dir| store.is_dir(dir))
+                .collect::<Vec<_>>()
+        })
+        .await
+        else {
+            return;
+        };
+        if dirs.is_empty() {
+            return;
+        }
+        let mut candidate = {
+            let resolver = self.package_resolver.read().await;
+            if dirs.iter().all(|dir| resolver.scanned_path(dir)) {
+                return;
+            }
+            resolver.clone()
+        };
+        let revision = candidate.revision();
+        let store = Arc::clone(&self.store);
+        let Ok(updated) = crate::rt::spawn_blocking(move || {
+            for dir in dirs {
+                if !candidate.scanned_path(&dir) {
+                    candidate.scan_path_in(store.as_ref(), &dir);
+                }
+            }
+            candidate
+        })
+        .await
+        else {
+            return;
+        };
+        let mut resolver = self.package_resolver.write().await;
+        if resolver.revision() == revision {
+            *resolver = updated;
+        }
+    }
+
+    /// Prepare from a resolver generation and a snapshot of the rows the
+    /// worker might replace. Disk reads and analysis happen outside both
+    /// gates. If either input changes, the caller resolves the route again.
     async fn merge_library_files(
         &self,
         word: &str,
         namespace: &str,
-        files: Vec<PathBuf>,
-    ) -> Option<String> {
+        (revision, files): (u64, Vec<PathBuf>),
+    ) -> Result<Option<String>, ()> {
         if files.is_empty() {
-            return None;
+            return Ok(None);
         }
-        let candidates = tcl_lsp_core::package_resolver::auto_qualify(word, namespace);
-        // The index and `all_procs` key absolute (`::`-prefixed) names, while
-        // `auto_qualify` yields a bare name for a global command.
-        let absolute: Vec<String> = candidates
-            .iter()
-            .map(|cand| {
-                if cand.starts_with("::") {
-                    cand.clone()
+        let names: Vec<String> = tcl_lsp_core::package_resolver::auto_qualify(word, namespace)
+            .into_iter()
+            .map(|name| {
+                if name.starts_with("::") {
+                    name
                 } else {
-                    format!("::{cand}")
+                    format!("::{name}")
                 }
             })
             .collect();
-        {
-            let index = self.workspace_index.read().await;
-            if let Some(existing) = absolute
-                .iter()
-                .find(|cand| index.workspace_command_exists(cand))
-            {
-                return Some(existing.clone());
+        let (files, rows) = {
+            let indexed = self.workspace_index.read().await;
+            let library = self.autoloaded_library_uris.lock().await;
+            let mut rows = HashMap::new();
+            let mut selected = Vec::new();
+            for path in files {
+                let Some(uri) = canonical_file_uri(&path) else {
+                    continue;
+                };
+                let current = indexed.document_revision(uri.as_str());
+                let tracked = library.get(uri.as_str());
+                let snapshot = tracked.filter(|s| Some(s.revision) == current);
+                if current.is_none() || tracked.is_some() {
+                    selected.push(path);
+                }
+                rows.insert(uri, (current, snapshot.cloned()));
             }
-        }
-        let mut resolved = None;
-        let mut analysed = Vec::new();
-        for path in files {
-            let Some(target_uri) = canonical_file_uri(&path) else {
-                continue;
-            };
-            let Some(target_doc) = self.read_document(&target_uri).await else {
-                continue;
-            };
-            let file_analysis = self
-                .analysis_for(
-                    &target_uri,
-                    target_doc.text.clone(),
-                    target_doc.dialect.clone(),
-                )
-                .await;
-            if resolved.is_none() {
-                resolved = absolute
-                    .iter()
-                    .find(|cand| {
-                        file_analysis.all_procs.contains_key(*cand)
-                            || file_analysis.all_classes.contains_key(*cand)
-                    })
-                    .cloned();
+            if selected.is_empty() {
+                return Ok(names.into_iter().find(|name| {
+                    rows.keys()
+                        .any(|uri| library_defines(&indexed, name, uri.as_str()))
+                }));
             }
-            analysed.push((target_uri, file_analysis));
-        }
-        if analysed.is_empty() {
-            return resolved;
-        }
-
-        // Publish every file as one standalone replacement transaction. A
-        // navigation snapshot either sees the previous index or the complete
-        // library merge, never a partially merged package nor a standalone
-        // replacement of a freshly re-homed source-site view.
+            (selected, rows)
+        };
+        let expected: HashMap<_, _> = rows
+            .iter()
+            .filter_map(|(uri, (_, state))| {
+                state.as_ref().map(|state| (uri.clone(), state.clone()))
+            })
+            .collect();
+        let checked: Vec<Uri> = files.iter().filter_map(canonical_file_uri).collect();
+        let (analysed, unchanged) = self.analyse_library_sources(files, expected).await;
         let _rehoming_guard = self.rehoming_gate.lock().await;
-        {
-            let mut index = self.workspace_index.write().await;
-            for (target_uri, file_analysis) in &analysed {
-                index.replace_document(target_uri.as_str(), file_analysis);
-            }
+        let resolver = self.package_resolver.read().await;
+        if resolver.revision() != revision {
+            return Err(());
         }
-        {
-            let mut seeds = self.rehomed_source_seeds.lock().await;
-            let mut autoloaded = self.autoloaded_library_uris.lock().await;
-            for (target_uri, _) in &analysed {
-                seeds.remove(target_uri.as_str());
-                autoloaded.insert(target_uri.as_str().to_owned());
+        self.publish_library_sources(&checked, &rows, &analysed, &unchanged)
+            .await?;
+        let index = self.workspace_index.read().await;
+        Ok(names.into_iter().find(|name| {
+            rows.keys()
+                .any(|uri| library_defines(&index, name, uri.as_str()))
+        }))
+    }
+
+    async fn analyse_library_sources(
+        &self,
+        files: Vec<PathBuf>,
+        expected: HashMap<Uri, LibrarySnapshot>,
+    ) -> (Vec<LibraryIndexFile>, LibraryChecks) {
+        #[cfg(not(target_family = "wasm"))]
+        let (files, mut analysed, mut unchanged) =
+            self.read_library_batch(files, expected.clone()).await;
+        #[cfg(target_family = "wasm")]
+        let (mut analysed, mut unchanged) = (Vec::new(), LibraryChecks::new());
+        for path in files {
+            let Some(uri) = canonical_file_uri(&path) else {
+                continue;
+            };
+            let Some(doc) = self.read_document(&uri).await else {
+                continue;
+            };
+            if expected
+                .get(&uri)
+                .is_some_and(|saved| *saved.text == *doc.text)
+            {
+                unchanged.insert(uri, None);
+                continue;
             }
+            let analysis = self
+                .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
+                .await;
+            let seed =
+                core_workspace_index::DiskIndexSeed::from_shared_analysis(uri.as_str(), &analysis);
+            analysed.push(LibraryIndexFile {
+                uri,
+                text: doc.text,
+                seed: Arc::new(seed),
+                #[cfg(not(target_family = "wasm"))]
+                dialect: doc.dialect,
+                #[cfg(not(target_family = "wasm"))]
+                line_index: Arc::new(doc.line_index),
+                stamp: None,
+            });
         }
-        resolved
+        (analysed, unchanged)
+    }
+
+    async fn publish_library_sources(
+        &self,
+        checked: &[Uri],
+        rows: &HashMap<Uri, (Option<u64>, Option<LibrarySnapshot>)>,
+        analysed: &[LibraryIndexFile],
+        unchanged: &LibraryChecks,
+    ) -> Result<(), ()> {
+        let analysed: HashMap<_, _> = analysed.iter().map(|file| (&file.uri, file)).collect();
+        let seeds = self.rehomed_source_seeds.lock().await;
+        loop {
+            let docs = self.documents.lock("publish_library_sources").await;
+            let Ok(mut index) = self.workspace_index.try_write() else {
+                drop(docs);
+                drop(self.workspace_index.write().await);
+                continue;
+            };
+            let Ok(mut library) = self.autoloaded_library_uris.try_lock() else {
+                drop(index);
+                drop(docs);
+                drop(self.autoloaded_library_uris.lock().await);
+                continue;
+            };
+            if checked
+                .iter()
+                .any(|uri| index.document_revision(uri.as_str()) != rows[uri].0)
+            {
+                return Err(());
+            }
+            for uri in checked {
+                if docs.contains_key(uri) || seeds.contains_key(uri.as_str()) {
+                    continue;
+                }
+                if let Some(stamp) = unchanged.get(uri) {
+                    if let Some(current) = library.get_mut(uri.as_str()) {
+                        current.stamp = *stamp;
+                    }
+                    continue;
+                }
+                if let Some(file) = analysed.get(uri) {
+                    index.replace_disk_seed(uri.as_str(), &file.seed);
+                    if let Some(revision) = index.document_revision(uri.as_str()) {
+                        library.insert(
+                            uri.as_str().to_owned(),
+                            LibrarySnapshot {
+                                text: Arc::clone(&file.text),
+                                revision,
+                                #[cfg(not(target_family = "wasm"))]
+                                dialect: file.dialect.clone(),
+                                #[cfg(not(target_family = "wasm"))]
+                                line_index: Arc::clone(&file.line_index),
+                                stamp: file.stamp,
+                            },
+                        );
+                    }
+                } else if library.remove(uri.as_str()).is_some() {
+                    index.remove_document(uri.as_str());
+                }
+            }
+            return Ok(());
+        }
     }
 
     /// Hover for a command head the current document cannot resolve, using
@@ -14491,27 +14781,18 @@ impl Backend {
         let symbols = self
             .resolve_workspace_symbols(uri, source, analysis, pos)
             .await;
+        if symbols.is_empty() {
+            return None;
+        }
+        let selection = self
+            .package_selection(uri, analysis, offset_at(source, pos))
+            .await;
         for qualified in &symbols {
-            if let Some(hover) = self.hover_for_indexed_symbol(qualified).await {
+            if let Some(hover) = self.hover_for_indexed_symbol(qualified, &selection).await {
                 return Some(hover);
             }
         }
-        // Autoload tier, hover's twin of the definition one: the command is
-        // defined nowhere in the open workspace, but `tclIndex` /
-        // `pkgIndex.tcl` on the configured library paths says which file
-        // defines it.  `ensure_autoload_indexed`
-        // merges that file into the workspace index, so the render below reads
-        // it exactly like any other indexed document.
-        let (word, namespace) = core_definition::command_head_and_namespace_at(
-            source,
-            analysis,
-            pos.line,
-            pos.character,
-        )?;
-        let qualified = self
-            .ensure_library_indexed(uri, analysis, &word, &namespace)
-            .await?;
-        self.hover_for_indexed_symbol(&qualified).await
+        None
     }
 
     /// Render `qualified` from whichever indexed document declares it.
@@ -14564,8 +14845,12 @@ impl Backend {
         None
     }
 
-    async fn hover_for_indexed_symbol(&self, qualified: &str) -> Option<CoreHover> {
-        let target_uris: Vec<String> = {
+    async fn hover_for_indexed_symbol(
+        &self,
+        qualified: &str,
+        selection: &package_navigation::Selection,
+    ) -> Option<CoreHover> {
+        let mut target_uris: Vec<String> = {
             let index = self.workspace_index.read().await;
             index
                 .proc_definitions_qualified(qualified, "")
@@ -14579,11 +14864,19 @@ impl Backend {
                 )
                 .collect()
         };
+        selection.retain_definition_targets(&mut target_uris, String::as_str);
         for target_uri in target_uris {
             let Ok(parsed) = Uri::from_str(&target_uri) else {
                 continue;
             };
-            let Some(target_doc) = self.read_document(&parsed).await else {
+            let cached = self
+                .autoloaded_library_uris
+                .lock()
+                .await
+                .get(&target_uri)
+                .cloned();
+            let Some(target_doc) = self.read_navigation_target(&parsed, cached.as_ref()).await
+            else {
                 continue;
             };
             // Memoised by `analysis_for`, so a hover over an already-analysed
@@ -14612,6 +14905,7 @@ impl Backend {
     ) -> jsonrpc::Result<Vec<Location>> {
         // Reconcile the index with the source graph first: sourced
         // documents answer under their source-site namespaces.
+        let prefer = self.default_package_prefer().await;
         let (rehoming_guard, symbols) = self
             .resolved_symbol_index_snapshot(uri, source, analysis, pos)
             .await;
@@ -14625,7 +14919,7 @@ impl Backend {
         if symbols.is_empty() {
             return Ok(Vec::new());
         }
-        let targets: Vec<(String, tcl_lexer::Span)> = {
+        let mut targets: Vec<(String, tcl_lexer::Span)> = {
             let index = self.workspace_index.read().await;
             let mut targets: Vec<(String, tcl_lexer::Span)> = Vec::new();
             for qualified in &symbols {
@@ -14658,8 +14952,35 @@ impl Backend {
             targets.dedup();
             targets
         };
+        self.filter_package_definitions(uri, source, pos, analysis, prefer, &mut targets)
+            .await;
+        let library = self.location_library_sources(&targets).await;
         drop(rehoming_guard);
-        Ok(self.resolve_target_locations(targets).await)
+        Ok(self
+            .resolve_target_locations_with_sources(targets, &library)
+            .await)
+    }
+
+    async fn filter_package_definitions(
+        &self,
+        uri: &Uri,
+        source: &str,
+        pos: Position,
+        analysis: &AnalysisResult,
+        prefer: tcl_lsp_core::package_resolver::PackagePrefer,
+        targets: &mut Vec<(String, tcl_lexer::Span)>,
+    ) {
+        if targets.is_empty() {
+            return;
+        }
+        let resolver = self.package_resolver.read().await;
+        let index = self.workspace_index.read().await;
+        let selection = package_navigation::Navigation::new(&index, &resolver, prefer).selection(
+            uri.as_str(),
+            offset_at(source, pos),
+            analysis,
+        );
+        selection.retain_definition_targets(targets, |(uri, _)| uri);
     }
 
     /// Resolve a list of `(target-uri, byte-span)` pairs to LSP
@@ -14680,17 +15001,79 @@ impl Backend {
     /// in their original relative order — some callers dedup results and
     /// others, such as the code-lens click target, rely on the order matching
     /// `textDocument/references`).
+    async fn location_library_sources(
+        &self,
+        targets: &[(String, tcl_lexer::Span)],
+    ) -> LibrarySources {
+        let sources = self.autoloaded_library_uris.lock().await;
+        targets
+            .iter()
+            .filter_map(|(uri, _)| sources.get(uri).map(|row| (uri.clone(), row.clone())))
+            .collect()
+    }
+
     async fn resolve_target_locations(
         &self,
         targets: Vec<(String, tcl_lexer::Span)>,
     ) -> Vec<Location> {
-        let mut docs: HashMap<&str, Option<(Uri, DocumentState)>> = HashMap::new();
+        let library = self.location_library_sources(&targets).await;
+        self.resolve_target_locations_with_sources(targets, &library)
+            .await
+    }
+
+    async fn read_navigation_target(
+        &self,
+        uri: &Uri,
+        cached: Option<&LibrarySnapshot>,
+    ) -> Option<NavigationDocument> {
+        #[cfg(not(target_family = "wasm"))]
+        if let Some(snapshot) = cached
+            && let Some(expected) = snapshot.stamp
+        {
+            let path = uri.clone();
+            let matches =
+                crate::rt::spawn_blocking(move || library_file_stamp(&path) == Some(expected))
+                    .await
+                    .unwrap_or(false);
+            if matches
+                && !self
+                    .documents
+                    .lock("cached_library_target")
+                    .await
+                    .contains_key(uri)
+            {
+                return Some(NavigationDocument {
+                    text: Arc::clone(&snapshot.text),
+                    dialect: snapshot.dialect.clone(),
+                    line_index: Arc::clone(&snapshot.line_index),
+                });
+            }
+        }
+        self.read_document(uri)
+            .await
+            .filter(|doc| cached.is_none_or(|saved| *saved.text == *doc.text))
+            .map(|doc| NavigationDocument {
+                text: doc.text,
+                dialect: doc.dialect,
+                line_index: Arc::new(doc.line_index),
+            })
+    }
+
+    async fn resolve_target_locations_with_sources(
+        &self,
+        targets: Vec<(String, tcl_lexer::Span)>,
+        library: &LibrarySources,
+    ) -> Vec<Location> {
+        let mut docs: HashMap<&str, Option<(Uri, NavigationDocument)>> = HashMap::new();
         for (target_uri, _) in &targets {
             if docs.contains_key(target_uri.as_str()) {
                 continue;
             }
             let resolved = match Uri::from_str(target_uri) {
-                Ok(parsed) => self.read_document(&parsed).await.map(|doc| (parsed, doc)),
+                Ok(parsed) => self
+                    .read_navigation_target(&parsed, library.get(target_uri))
+                    .await
+                    .map(|doc| (parsed, doc)),
                 Err(_) => None,
             };
             docs.insert(target_uri.as_str(), resolved);
@@ -14854,12 +15237,8 @@ impl Backend {
         Vec::new()
     }
 
-    /// Resolve against the current index, then populate the autoload/package
-    /// tier on a genuine miss. This function deliberately takes no source-site
-    /// transaction guard: [`Self::ensure_library_indexed`] may wait for
-    /// `workspace_scan_gate`, and a workspace scan takes `rehoming_gate` while
-    /// merging its results. Nesting those gates in the opposite order would
-    /// deadlock a navigation request against an in-flight scan.
+    /// Reuse a current indexed declaration. Only a miss, an incompatible
+    /// package release, or changed library metadata needs the loader.
     async fn resolve_workspace_symbols(
         &self,
         uri: &Uri,
@@ -14870,26 +15249,80 @@ impl Backend {
         let indexed = self
             .resolve_workspace_symbols_indexed(uri, source, analysis, pos)
             .await;
-        if !indexed.is_empty() {
+        if !indexed.is_empty()
+            && self
+                .indexed_package_hit(uri, analysis, offset_at(source, pos), &indexed)
+                .await
+        {
             return indexed;
         }
-
-        // Autoload tier: the command resolves nowhere in the open
-        // workspace. Ask the auto-load / package database, merging the
-        // defining library file into the index so this query — and every
-        // later references / rename / definition — sees its definitions.
         let Some((word, namespace)) = core_definition::command_head_and_namespace_at(
             source,
             analysis,
             pos.line,
             pos.character,
         ) else {
-            return Vec::new();
+            return indexed;
         };
-        self.ensure_library_indexed(uri, analysis, &word, &namespace)
+        let _ = self
+            .ensure_library_indexed(uri, analysis, offset_at(source, pos), &word, &namespace)
+            .await;
+        self.resolve_workspace_symbols_indexed(uri, source, analysis, pos)
             .await
-            .into_iter()
-            .collect()
+    }
+
+    async fn indexed_package_hit(
+        &self,
+        uri: &Uri,
+        analysis: &AnalysisResult,
+        at: u32,
+        names: &[String],
+    ) -> bool {
+        let selection = self.package_selection(uri, analysis, at).await;
+        let targets = {
+            let index = self.workspace_index.read().await;
+            let libraries = self.autoloaded_library_uris.lock().await;
+            let mut tracked = Vec::new();
+            for name in names {
+                for target in index
+                    .proc_definitions_qualified(name, "")
+                    .into_iter()
+                    .map(|p| p.uri.as_str())
+                    .chain(
+                        index
+                            .class_definitions_qualified(name, "")
+                            .into_iter()
+                            .map(|c| c.uri.as_str()),
+                    )
+                {
+                    if selection.excludes(target) {
+                        continue;
+                    }
+                    if let Some(snapshot) = libraries.get(target) {
+                        tracked.push((target.to_owned(), snapshot.clone()));
+                    } else {
+                        return true;
+                    }
+                }
+            }
+            tracked
+        };
+        if targets.is_empty() {
+            return false;
+        }
+        #[cfg(not(target_family = "wasm"))]
+        return crate::rt::spawn_blocking(move || {
+            targets.iter().all(|(uri, snapshot)| {
+                Uri::from_str(uri)
+                    .ok()
+                    .and_then(|uri| library_file_stamp(&uri))
+                    .is_some_and(|stamp| snapshot.stamp == Some(stamp))
+            })
+        })
+        .await
+        .unwrap_or(false);
+        #[cfg(target_family = "wasm")]
+        false
     }
 
     /// Prepare any on-demand library indexing without holding
@@ -15005,6 +15438,7 @@ impl Backend {
         include_declaration: bool,
         exclude_uri: &str,
     ) -> Vec<Location> {
+        let prefer = self.default_package_prefer().await;
         let (rehoming_guard, symbols) = self
             .resolved_symbol_index_snapshot(uri, source, analysis, pos)
             .await;
@@ -15016,9 +15450,19 @@ impl Backend {
         // every view**, so a `::x::helper` caller and a `::y::helper`
         // caller both surface from the one physical declaration.
         let targets: Vec<(String, tcl_lexer::Span)> = {
+            let resolver = self.package_resolver.read().await;
             let index = self.workspace_index.read().await;
+            let navigation = package_navigation::Navigation::new(&index, &resolver, prefer);
+            let origin = symbol_point(uri, source, analysis, pos);
             let mut t: Vec<(String, tcl_lexer::Span)> = Vec::new();
             for qualified in &symbols {
+                let scope = navigation.symbol(qualified, origin);
+                let matches = |uri: &str, span: tcl_lexer::Span, body| {
+                    scope.as_ref().is_none_or(|scope| {
+                        scope.site(&navigation, uri, span.start(), body)
+                            != package_navigation::Site::Other
+                    })
+                };
                 // References follow command name-links: a call reaching the
                 // target through an `interp alias` / `rename` / `namespace
                 // import` is a use of it, as is the word that names it in
@@ -15027,18 +15471,28 @@ impl Backend {
                     index
                         .linked_invocations_of(qualified, exclude_uri)
                         .into_iter()
+                        .filter(|i| matches(&i.uri, i.range, i.enclosing_body))
                         .map(|i| (i.uri.clone(), i.range)),
                 );
-                t.extend(index.link_target_spans(qualified, exclude_uri));
+                t.extend(
+                    index
+                        .link_target_spans(qualified, exclude_uri)
+                        .into_iter()
+                        .filter(|(uri, span)| matches(uri, *span, None)),
+                );
                 if include_declaration {
                     // Match the declaration sites by *qualified* name — a same
                     // simple name in an unrelated namespace/file is a different
                     // symbol and must not be surfaced as this one's declaration.
                     for p in index.proc_definitions_qualified(qualified, exclude_uri) {
-                        t.push((p.uri.clone(), p.name_span));
+                        if scope.as_ref().is_none_or(|scope| scope.is_provider(&p.uri)) {
+                            t.push((p.uri.clone(), p.name_span));
+                        }
                     }
                     for c in index.class_definitions_qualified(qualified, exclude_uri) {
-                        t.push((c.uri.clone(), c.name_span));
+                        if scope.as_ref().is_none_or(|scope| scope.is_provider(&c.uri)) {
+                            t.push((c.uri.clone(), c.name_span));
+                        }
                     }
                 }
             }
@@ -15046,8 +15500,10 @@ impl Backend {
             t.dedup();
             t
         };
+        let library = self.location_library_sources(&targets).await;
         drop(rehoming_guard);
-        self.resolve_target_locations(targets).await
+        self.resolve_target_locations_with_sources(targets, &library)
+            .await
     }
 
     /// Resolve the call-site reference [`Location`]s for the symbol whose name
@@ -16812,28 +17268,36 @@ impl Backend {
         new_name: &str,
         changes: &mut std::collections::HashMap<Uri, Vec<TextEdit>>,
     ) -> bool {
+        let prefer = self.default_package_prefer().await;
         let (rehoming_guard, symbols) = self
             .resolved_symbol_index_snapshot(uri, source, analysis, pos)
             .await;
         let intents = {
+            let resolver = self.package_resolver.read().await;
             let index = self.workspace_index.read().await;
+            let navigation = package_navigation::Navigation::new(&index, &resolver, prefer);
+            let origin = symbol_point(uri, source, analysis, pos);
             if symbols.iter().any(|q| index.rename_blocked(q)) {
                 return true;
             }
             let mut intents: Vec<core_rename::WorkspaceTextEdit> = Vec::new();
             for qualified in &symbols {
-                intents.extend(core_rename::cross_document_symbol_edits(
+                let edits = core_rename::cross_document_symbol_edits(
                     qualified,
                     new_name,
                     &index,
                     uri.as_str(),
-                ));
+                );
+                let Some(edits) = navigation.filter_rename(qualified, origin, edits) else {
+                    return true;
+                };
+                intents.extend(edits);
             }
             intents
         };
+        let library = self.autoloaded_library_uris.lock().await.clone();
         drop(rehoming_guard);
-        self.merge_rename_intents(intents, changes).await;
-        false
+        !self.merge_rename_intents(intents, changes, &library).await
     }
 
     /// Consumer-document rename: the cursor's command has no local
@@ -16864,6 +17328,7 @@ impl Backend {
         {
             return;
         }
+        let prefer = self.default_package_prefer().await;
         let (rehoming_guard, symbols) = self
             .resolved_symbol_index_snapshot(uri, source, analysis, pos)
             .await;
@@ -16884,7 +17349,10 @@ impl Backend {
             index.replace_document(uri.as_str(), analysis);
         }
         let intents = {
+            let resolver = self.package_resolver.read().await;
             let index = self.workspace_index.read().await;
+            let navigation = package_navigation::Navigation::new(&index, &resolver, prefer);
+            let origin = symbol_point(uri, source, analysis, pos);
             // Every identity of a multi-seeded declaration must accept the
             // rename (no collision, no unwritable indirect dispatch) — a
             // partial multi-symbol edit would leave the views inconsistent,
@@ -16896,12 +17364,17 @@ impl Backend {
                 else {
                     return;
                 };
-                intents.extend(symbol_intents);
+                let Some(edits) = navigation.filter_rename(qualified, origin, symbol_intents)
+                else {
+                    return;
+                };
+                intents.extend(edits);
             }
             intents
         };
+        let library = self.autoloaded_library_uris.lock().await.clone();
         drop(rehoming_guard);
-        self.merge_rename_intents(intents, changes).await;
+        let _ = self.merge_rename_intents(intents, changes, &library).await;
     }
 
     /// Extend `changes` with cross-document rename edits — or resolve
@@ -16960,14 +17433,27 @@ impl Backend {
         &self,
         intents: Vec<core_rename::WorkspaceTextEdit>,
         changes: &mut std::collections::HashMap<Uri, Vec<TextEdit>>,
-    ) {
+        library: &LibrarySources,
+    ) -> bool {
+        let mut targets = HashMap::new();
+        let mut edits = Vec::new();
         for intent in intents {
             let Ok(parsed) = Uri::from_str(&intent.uri) else {
-                continue;
+                return false;
             };
-            let Some(target_doc) = self.read_document(&parsed).await else {
-                continue;
-            };
+            if !targets.contains_key(&parsed) {
+                let Some(doc) = self.read_document(&parsed).await else {
+                    return false;
+                };
+                if library
+                    .get(&intent.uri)
+                    .is_some_and(|saved| *saved.text != *doc.text)
+                {
+                    return false;
+                }
+                targets.insert(parsed.clone(), doc);
+            }
+            let target_doc = &targets[&parsed];
             let line_index = target_doc.line_index.clone();
             let start = line_index.position_at_utf16(intent.span.start(), &target_doc.text);
             let end = line_index.position_at_utf16(intent.span.end(), &target_doc.text);
@@ -16984,11 +17470,15 @@ impl Backend {
                 },
                 new_text: intent.new_text,
             };
-            let bucket = changes.entry(parsed).or_default();
+            edits.push((parsed, edit));
+        }
+        for (uri, edit) in edits {
+            let bucket = changes.entry(uri).or_default();
             if !bucket.iter().any(|e| e.range == edit.range) {
                 bucket.push(edit);
             }
         }
+        true
     }
 
     /// Cross-document incoming calls to the proc whose
@@ -18711,6 +19201,7 @@ impl Backend {
             "optimiser_profile": optimiser_profile,
             "library_paths": library_paths,
             "workspace_scan_max_files": workspace_scan_max_files,
+            "workspace_scan_persist_index": self.workspace_scan_persist_index.lock().await.is_some(),
             // Session-wide: whether the tool-environment explanation may be
             // shown (`tclLsp.notifications.environmentKind`).
             "notifications_environment_kind": self.environment_notice.enabled(),
@@ -19067,18 +19558,25 @@ impl Backend {
     }
 
     /// The pull-and-apply body of [`Self::pull_and_apply_config`], without the
-    /// trailing dialect re-resolve. Returns early when the client declines the
-    /// `workspace/configuration` request, or does not answer it in time.
+    /// trailing dialect re-resolve. Clients that decline configuration pulls
+    /// still use the INI layers and the editor configuration already supplied.
     async fn pull_and_apply_config_values(&self) {
+        let index_revision = self
+            .index_config_revision
+            .fetch_add(1, std::sync::atomic::Ordering::AcqRel)
+            + 1;
         let items = vec![ConfigurationItem {
             scope_uri: None,
             section: Some("tclLsp".to_owned()),
         }];
-        let Ok(values) = self.request_configuration(items).await else {
-            return;
-        };
-        let Some(cfg) = values.into_iter().next() else {
-            return;
+        let editor = self
+            .request_configuration(items)
+            .await
+            .ok()
+            .and_then(|values| values.into_iter().find(serde_json::Value::is_object));
+        let cfg = match editor {
+            Some(config) => config,
+            None => self.policy_layers.lock().await.editor.clone(),
         };
         // Accept nested / flat-dotted / unwrapped payload shapes (some clients,
         // e.g. JetBrains, don't send the nested `tclLsp` object).
@@ -19096,14 +19594,9 @@ impl Backend {
         // Session-level apply uses the primary root's project file (the whole
         // story for a single-root workspace; per-folder applies below refine
         // the analyser knobs for multi-root).
-        let primary_project = read_ini_layer(
-            self.store.as_ref(),
-            folders
-                .first()
-                .and_then(|f| f.to_file_path().map(std::borrow::Cow::into_owned))
-                .map(|root| core_tcl_install::project_config_path(&root)),
-            config_ini::Layer::Project,
-        );
+        let (primary_project, scoped) = self
+            .session_project_config(&folders, &global_ini, &cfg)
+            .await;
         // Collapse the legacy `features.inlayHints` alias to `inlayTypeHints`
         // *within each layer* before merging. The alias must be resolved
         // per-layer because `merge_settings` is layer-agnostic: a lower layer
@@ -19116,11 +19609,14 @@ impl Backend {
         collapse_inlay_alias(&mut global_ini);
         collapse_inlay_alias(&mut cfg);
         collapse_inlay_alias(&mut primary_project);
-        self.apply_session_layers(&PolicyLayers {
-            global: global_ini.clone(),
-            editor: cfg,
-            project: primary_project.clone(),
-        })
+        self.apply_session_layers(
+            &PolicyLayers {
+                global: global_ini.clone(),
+                editor: cfg,
+                project: primary_project.clone(),
+            },
+            Some(index_revision),
+        )
         .await;
         // Per-folder editor configuration: VS Code resolves `tclLsp` settings
         // per scope, so pull each folder's resolved config, layer it between the
@@ -19129,14 +19625,11 @@ impl Backend {
         // session skips this — the global pull above is the whole story.
         if !folders.is_empty() {
             let primary_folder = folders.first().cloned();
-            let items: Vec<ConfigurationItem> = folders
-                .iter()
-                .map(|f| ConfigurationItem {
-                    scope_uri: Some(f.clone()),
-                    section: Some("tclLsp".to_owned()),
-                })
-                .collect();
-            if let Ok(values) = self.request_configuration(items).await {
+            let scoped = match scoped {
+                Some(values) => values,
+                None => self.request_folder_configurations(&folders).await,
+            };
+            if let Ok(values) = scoped {
                 let parsed: Vec<(Uri, FolderConfig)> = folders
                     .into_iter()
                     .zip(values)
@@ -19183,6 +19676,75 @@ impl Backend {
         }
     }
 
+    async fn request_folder_configurations(
+        &self,
+        folders: &[Uri],
+    ) -> Result<Vec<serde_json::Value>, ()> {
+        let items = folders
+            .iter()
+            .map(|folder| ConfigurationItem {
+                scope_uri: Some(folder.clone()),
+                section: Some("tclLsp".to_owned()),
+            })
+            .collect();
+        self.request_configuration(items).await
+    }
+
+    async fn session_project_config(
+        &self,
+        folders: &[Uri],
+        global: &serde_json::Value,
+        editor: &serde_json::Value,
+    ) -> (
+        serde_json::Value,
+        Option<Result<Vec<serde_json::Value>, ()>>,
+    ) {
+        let projects: Vec<_> = folders
+            .iter()
+            .map(|folder| {
+                read_ini_layer(
+                    self.store.as_ref(),
+                    folder
+                        .to_file_path()
+                        .map(|root| core_tcl_install::project_config_path(&root)),
+                    config_ini::Layer::Project,
+                )
+            })
+            .collect();
+        let mut primary = projects
+            .first()
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!({}));
+        let setting = "/workspaceScan/persistIndex";
+        let enabled = primary
+            .pointer(setting)
+            .or_else(|| editor.pointer(setting))
+            .or_else(|| global.pointer(setting));
+        if folders.len() < 2 || enabled != Some(&serde_json::Value::Bool(true)) {
+            return (primary, None);
+        }
+        // A workspace cache covers the whole session. Any project can veto it.
+        // Resolve scoped settings before enabling writes for the session.
+        let scoped = self.request_folder_configurations(folders).await;
+        let configured = scoped.as_ref().ok();
+        let veto = projects.iter().enumerate().any(|(index, project)| {
+            let editor = configured
+                .and_then(|values| values.get(index))
+                .map(normalize_config_payload);
+            project
+                .pointer(setting)
+                .or_else(|| editor.as_ref().and_then(|editor| editor.pointer(setting)))
+                == Some(&serde_json::Value::Bool(false))
+        });
+        if veto {
+            primary = config_ini::merge_settings(
+                &primary,
+                &serde_json::json!({"workspaceScan": {"persistIndex": false}}),
+            );
+        }
+        (primary, Some(scoped))
+    }
+
     /// Adopt `layers` as the session's configuration: the diagnostic policy
     /// is built from the layers unmerged — only they can name the layer that
     /// decided a code — and every other setting from their merge, the global
@@ -19190,11 +19752,11 @@ impl Backend {
     /// signature suppression's fallback at the global and editor layers
     /// alone. What a configuration pull does for the primary root, after it
     /// has collapsed each layer's inlay alias.
-    async fn apply_session_layers(&self, layers: &PolicyLayers) {
+    async fn apply_session_layers(&self, layers: &PolicyLayers, index_revision: Option<u64>) {
         let global_editor = config_ini::merge_settings(&layers.global, &layers.editor);
         let merged = config_ini::merge_settings(&global_editor, &layers.project);
         *self.policy_layers.lock().await = layers.clone();
-        self.apply_global_config_with_signature_fallback(&merged, &global_editor)
+        self.apply_global_config_with_signature_fallback(&merged, &global_editor, index_revision)
             .await;
     }
 
@@ -19344,7 +19906,7 @@ impl Backend {
             editor: cfg.clone(),
             ..PolicyLayers::default()
         };
-        self.apply_global_config_with_signature_fallback(cfg, cfg)
+        self.apply_global_config_with_signature_fallback(cfg, cfg, None)
             .await;
     }
 
@@ -19356,6 +19918,7 @@ impl Backend {
         &self,
         cfg: &serde_json::Value,
         signature_fallback_cfg: &serde_json::Value,
+        index_revision: Option<u64>,
     ) {
         if !cfg.is_object() {
             return;
@@ -19366,6 +19929,13 @@ impl Backend {
         }
         let mut rescan_workspace = self.apply_global_library_paths(cfg).await;
         rescan_workspace |= self.apply_workspace_scan_budget(cfg).await;
+        #[cfg(not(target_family = "wasm"))]
+        self.apply_cache_limits(cfg, index_revision);
+        let persist = cfg
+            .pointer("/workspaceScan/persistIndex")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false);
+        rescan_workspace |= self.update_index_persistence(persist, index_revision).await;
         self.apply_global_toggles(cfg, signature_fallback_cfg).await;
         let dialect_warning = self.apply_global_formatting(cfg).await;
         self.apply_global_analyser_knobs(cfg).await;
@@ -19378,9 +19948,31 @@ impl Backend {
         self.invalidate_diag_inputs();
         drop(analyser_inputs_guard);
         self.warn_configured_dialect(dialect_warning).await;
-        if rescan_workspace {
+        // The initial scan runs after configuration and spec packs are ready.
+        if rescan_workspace && self.workspace_scan_ready.started.is_raised() {
             self.scan_workspace_folders().await;
         }
+    }
+
+    async fn update_index_persistence(&self, enabled: bool, revision: Option<u64>) -> bool {
+        let mut current = self.workspace_scan_persist_index.lock().await;
+        if revision.is_some_and(|revision| {
+            revision
+                != self
+                    .index_config_revision
+                    .load(std::sync::atomic::Ordering::Acquire)
+        }) || enabled == current.is_some()
+        {
+            return false;
+        }
+        if enabled {
+            *current = Some(Arc::new(std::sync::atomic::AtomicBool::new(true)));
+            return self.workspace_scan_ready.started.is_raised();
+        }
+        if let Some(previous) = current.take() {
+            previous.store(false, std::sync::atomic::Ordering::Release);
+        }
+        false
     }
 
     /// `tclLsp.libraryPaths` — the editor layer of the package database's
@@ -20122,6 +20714,12 @@ impl Backend {
             out,
             "\n[style]\nline_length = {style_line_length}\nnonAscii = {non_ascii}\n"
         );
+        let persist = self.workspace_scan_persist_index.lock().await.is_some();
+        let max_files = *self.workspace_scan_max_files.lock().await;
+        let _ = write!(
+            out,
+            "\n[workspaceScan]\nmax_files = {max_files}\npersist_index = {persist}\n"
+        );
         if !disabled.is_empty() || !exclude.is_empty() {
             out.push_str("\n[diagnostics]\n");
             for code in disabled {
@@ -20240,6 +20838,30 @@ impl Backend {
                 None => self.declared_targets.lock().await.clone(),
             },
         }
+    }
+
+    async fn scan_resource_analyser_inputs(
+        &self,
+    ) -> (ResourceAnalyserInputs, Vec<(Uri, ResourceAnalyserInputs)>) {
+        let global = self.resource_analyser_inputs(None).await;
+        let folders = self.folder_configs.lock().await;
+        let resources = folders
+            .iter()
+            .map(|(uri, config)| {
+                let mut resource = global.clone();
+                if let Some(provides) = &config.package_provides {
+                    resource.package_provides.clone_from(provides);
+                }
+                if let BigipVersionSetting::Present(version) = &config.bigip_version {
+                    resource.bigip_version.clone_from(version);
+                }
+                if let Some(targets) = &config.declared_targets {
+                    resource.declared_targets.clone_from(targets);
+                }
+                (uri.clone(), resource)
+            })
+            .collect();
+        (global, resources)
     }
 
     /// The resolved built-in signature-help exclusion list for `uri`: a
@@ -21445,6 +22067,76 @@ impl Backend {
     /// A client
     /// without dynamic-registration support rejects the request; that is
     /// logged and ignored (the startup scan still seeds the index).
+    async fn closed_sidecar_dependants(&self, dirs: &[PathBuf], deleted: &[Uri]) -> Vec<Uri> {
+        let candidates = self.workspace_index.read().await.document_uris();
+        let docs = self.documents.lock("closed_sidecar_dependants").await;
+        candidates
+            .into_iter()
+            .filter_map(|uri| Uri::from_str(&uri).ok())
+            .filter(|uri| !docs.contains_key(uri) && !deleted.contains(uri))
+            .filter(|uri| {
+                uri.to_file_path()
+                    .is_some_and(|path| dirs.iter().any(|dir| path.starts_with(dir)))
+            })
+            .collect()
+    }
+
+    async fn watched_badge_targets(
+        &self,
+        deleted: &[Uri],
+        changed: &[Uri],
+        deleted_while_open: &HashSet<Uri>,
+    ) -> (Vec<Uri>, Vec<Uri>) {
+        let cache = self.pull_diag_cache.lock().await;
+        (
+            deleted
+                .iter()
+                .filter(|uri| cache.contains_key(uri) && !deleted_while_open.contains(*uri))
+                .cloned()
+                .collect(),
+            changed
+                .iter()
+                .filter(|uri| cache.contains_key(uri))
+                .cloned()
+                .collect(),
+        )
+    }
+
+    async fn refresh_watched_badges(&self, clear: &[Uri], refresh: &[Uri]) {
+        // Refresh/clear the badges of the closed files that changed on disk, now
+        // the resolution domain has settled.
+        for uri in clear {
+            self.clear_closed_diagnostics(uri).await;
+        }
+        for uri in refresh {
+            self.publish_closed_file_diagnostics(uri).await;
+        }
+    }
+
+    async fn reload_watched_analysis_inputs(
+        &self,
+        config_changed: bool,
+        sidecar_changed: bool,
+        spec_pack_changed: bool,
+    ) {
+        if config_changed {
+            // A project opt-out can revoke an in-flight scan's write permission.
+            self.pull_and_apply_config().await;
+        }
+        if sidecar_changed {
+            self.invalidate_sidecar_stubs().await;
+        }
+        // A pack file moved: reload the whole set (a pack is a logical unit
+        // spread over any number of files, so there is no such thing as
+        // reloading one file of it) and, when the content really changed,
+        // re-analyse every open document — a command that just became known,
+        // or just stopped being known, changes what W123 and hover say about
+        // code nobody touched.
+        if spec_pack_changed && self.reload_spec_packs(ReloadTrigger::WatchedFile).await {
+            self.reschedule_all_open_documents().await;
+        }
+    }
+
     async fn register_file_watchers(&self) {
         let all_kinds = Some(WatchKind::Create | WatchKind::Change | WatchKind::Delete);
         let registration = Registration {
@@ -21465,6 +22157,12 @@ impl Backend {
                         // `did_change_watched_files` does with it (see
                         // `WatchedFileChanges::spec_pack_changed`).
                         glob_pattern: GlobPattern::String(tcl_source_watch_glob()),
+                        kind: all_kinds,
+                    },
+                    FileSystemWatcher {
+                        glob_pattern: GlobPattern::String(
+                            "**/[tT][cC][lL][iI][nN][dD][eE][xX]".to_owned(),
+                        ),
                         kind: all_kinds,
                     },
                     FileSystemWatcher {
@@ -21627,6 +22325,10 @@ impl Backend {
             _ => (std::time::Duration::ZERO, None, None),
         };
         let pack_store = Arc::clone(&self.store);
+        #[cfg(not(target_family = "wasm"))]
+        let pack_cache = self
+            .pack_cache(trigger == ReloadTrigger::RebuildIndex)
+            .await;
         let load = crate::rt::spawn_blocking(move || {
             let files = tcl_spectcl::discovery::discover_in(pack_store.as_ref(), &options);
             // `load_discovered`, not `pack::load`: a bare `tcl-lsp-server`
@@ -21635,11 +22337,17 @@ impl Backend {
             // and the shipped EDA loadables have to come from the embedded
             // copy. A plain load would leave every EDA command unknown in
             // exactly those clients.
-            let loaded = tcl_spectcl::bundled::load_discovered_in(
-                pack_store.as_ref(),
-                &files,
-                options.workspace_trust,
-            );
+            let load_packs = || {
+                tcl_spectcl::bundled::load_discovered_in(
+                    pack_store.as_ref(),
+                    &files,
+                    options.workspace_trust,
+                )
+            };
+            #[cfg(not(target_family = "wasm"))]
+            let (loaded, cache) = index_persistence::load_cached_packs(pack_cache, load_packs);
+            #[cfg(target_family = "wasm")]
+            let (loaded, cache) = (load_packs(), ());
             // The test seam, and the only place it can go: the snapshot is
             // taken, the publish has not happened, so the world is free to
             // change underneath a view that is already stale. The signal goes
@@ -21649,11 +22357,11 @@ impl Backend {
                 let _ = tx.send(());
                 std::thread::sleep(hold);
             }
-            loaded
+            (loaded, cache)
         });
         self.announce_pack_snapshot_hold(hold, held_rx).await;
         let loaded = load.await;
-        let Ok(loaded) = loaded else {
+        let Ok((loaded, cache)) = loaded else {
             // A panic in the loader must not take the session with it: the
             // workspace keeps whatever pack set it already had.
             self.client
@@ -21664,6 +22372,14 @@ impl Backend {
                 .await;
             return false;
         };
+        #[cfg(not(target_family = "wasm"))]
+        let executable_sources = cache
+            .as_ref()
+            .map(|cache| Arc::clone(&cache.executable_sources));
+        #[cfg(not(target_family = "wasm"))]
+        self.publish_pack_cache(cache).await;
+        #[cfg(target_family = "wasm")]
+        let () = cache;
 
         // Keep the pack registry and its Salsa key one analyser-input
         // generation. A standalone index seed either commits before this
@@ -21689,6 +22405,12 @@ impl Backend {
                 // anything itself — it records what to install.  Publishing
                 // after the swap would leave a window in which a query sees
                 // the pack's commands with their hooks still abstaining.
+                #[cfg(not(target_family = "wasm"))]
+                tcl_spectcl::hooks::publish_with_executable_sources(
+                    &loaded,
+                    executable_sources.as_ref(),
+                );
+                #[cfg(target_family = "wasm")]
                 tcl_spectcl::hooks::publish(&loaded);
                 let loaded = Arc::new(loaded);
                 // Publish the same set to every other consumer in this process
@@ -21708,6 +22430,15 @@ impl Backend {
                 // the *current* set came from, so a reload that read the disk
                 // earlier than that can never take its place.
                 *guard = PublishedPackSet { seq, packs: loaded };
+            } else {
+                #[cfg(not(target_family = "wasm"))]
+                if newest && trigger == ReloadTrigger::RebuildIndex && executable_sources.is_some()
+                {
+                    tcl_spectcl::hooks::publish_with_executable_sources(
+                        &loaded,
+                        executable_sources.as_ref(),
+                    );
+                }
             }
             changed
         };
@@ -21878,7 +22609,10 @@ impl Backend {
         // to the index until something walks them again — except at startup,
         // where `initialized` scans immediately after the reload returns and a
         // scan here would be the same walk twice.
-        if extensions_changed && trigger != ReloadTrigger::Startup {
+        let scan_follows = trigger == ReloadTrigger::Startup;
+        #[cfg(not(target_family = "wasm"))]
+        let scan_follows = scan_follows || trigger == ReloadTrigger::RebuildIndex;
+        if extensions_changed && !scan_follows {
             self.scan_workspace_folders().await;
         }
 
@@ -22367,6 +23101,7 @@ impl Backend {
     /// running its own redundant copy of the loop below — the early return a
     /// few lines down then answers "already converged" for every waiter but
     /// whichever caller actually did the work.
+    #[cfg(test)]
     async fn refresh_source_rehoming(&self) {
         let _guard = self.rehomed_index_guard().await;
     }
@@ -22377,8 +23112,26 @@ impl Backend {
     /// reconciliation and a definition/reference/rename read.
     async fn rehomed_index_guard(&self) -> tokio::sync::MutexGuard<'_, ()> {
         let guard = self.rehoming_gate.lock().await;
-        self.refresh_source_rehoming_locked().await;
+        #[cfg(not(target_family = "wasm"))]
+        let cache = self.workspace_index_cache.lock().await.clone();
+        self.refresh_source_rehoming_locked(
+            #[cfg(not(target_family = "wasm"))]
+            cache.as_ref(),
+        )
+        .await;
         guard
+    }
+
+    async fn refresh_scanned_source_rehoming(
+        &self,
+        #[cfg(not(target_family = "wasm"))] cache: Option<&Arc<index_persistence::ScanCache>>,
+    ) {
+        let _guard = self.rehoming_gate.lock().await;
+        self.refresh_source_rehoming_locked(
+            #[cfg(not(target_family = "wasm"))]
+            cache,
+        )
+        .await;
     }
 
     /// The seed standing for "evaluated in the global namespace".
@@ -22434,7 +23187,7 @@ impl Backend {
         &self,
         uri: &Uri,
         open_revision: Option<u64>,
-        analyses: &[AnalysisResult],
+        analyses: Vec<core_workspace_index::DiskIndexSeed>,
     ) -> bool {
         loop {
             let docs = self.documents.lock("refresh_source_rehoming_publish").await;
@@ -22457,7 +23210,7 @@ impl Backend {
             index.retag("refresh_source_rehoming_publish: add_document");
             index.remove_document(uri.as_str());
             for analysis in analyses {
-                index.add_document(uri.as_str(), analysis);
+                index.add_disk_seed(uri.as_str(), analysis);
             }
             return true;
         }
@@ -22482,7 +23235,10 @@ impl Backend {
     }
 
     /// [`Self::refresh_source_rehoming`] with the transaction gate already held.
-    async fn refresh_source_rehoming_locked(&self) {
+    async fn refresh_source_rehoming_locked(
+        &self,
+        #[cfg(not(target_family = "wasm"))] cache: Option<&Arc<index_persistence::ScanCache>>,
+    ) {
         for _round in 0..4 {
             // One index read per round, scoped to the seed-map fold and
             // released before any other store is awaited: the per-document
@@ -22516,7 +23272,6 @@ impl Backend {
                 None if recorded.is_empty() => return,
                 None => HashMap::new(),
             };
-            let resource = self.resource_analyser_inputs(None).await;
             let mut work: Vec<(String, Vec<String>)> = Vec::new();
             for (uri, seeds) in &desired {
                 let seeds: Vec<String> = seeds.iter().cloned().collect();
@@ -22553,32 +23308,23 @@ impl Backend {
                     RehomingDocumentSnapshot::Pending => return,
                     RehomingDocumentSnapshot::Missing => continue,
                 };
-                let text = doc.text.clone();
-                let dialect = doc.dialect.clone();
-                let seeds_for_worker = seeds.clone();
-                let resource_for_worker = resource.clone();
-                let Ok(analyses) = crate::rt::spawn_blocking(move || {
-                    seeds_for_worker
-                        .iter()
-                        .map(|seed| {
-                            // Re-homing overwrites the document's index entry,
-                            // so it must not re-drop the implied requires the
-                            // scan put there.
-                            let mut analyser = resource_for_worker.clone().apply(Analyser::new());
-                            if seed == Self::STANDALONE_SEED {
-                                analyser.analyse(&text, &dialect)
-                            } else {
-                                analyser.analyse_with_source_namespace(&text, &dialect, seed)
-                            }
-                        })
-                        .collect::<Vec<AnalysisResult>>()
-                })
-                .await
+                let resource = self.resource_analyser_inputs(Some(&uri)).await;
+                let Some(analyses) = self
+                    .collect_rehomed_seeds(
+                        &uri,
+                        &doc,
+                        open_revision,
+                        &seeds,
+                        &resource,
+                        #[cfg(not(target_family = "wasm"))]
+                        cache,
+                    )
+                    .await
                 else {
                     continue;
                 };
                 if !self
-                    .publish_rehomed_if_current(&uri, open_revision, &analyses)
+                    .publish_rehomed_if_current(&uri, open_revision, analyses)
                     .await
                 {
                     return;
@@ -22590,6 +23336,92 @@ impl Backend {
                 }
             }
         }
+    }
+
+    async fn collect_rehomed_seeds(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        open_revision: Option<u64>,
+        seeds: &[String],
+        resource: &ResourceAnalyserInputs,
+        #[cfg(not(target_family = "wasm"))] cache: Option<&Arc<index_persistence::ScanCache>>,
+    ) -> Option<Vec<core_workspace_index::DiskIndexSeed>> {
+        #[cfg(target_family = "wasm")]
+        let _ = open_revision;
+        let text = doc.text.clone();
+        let seeds_for_worker = seeds.to_vec();
+        let analyse = {
+            let resource = resource.clone();
+            let dialect = doc.dialect.clone();
+            let path = uri.as_str().to_owned();
+            move |text: &str, seed: &str| {
+                let mut analyser = resource.clone().apply(Analyser::new());
+                let analysis = if seed == Self::STANDALONE_SEED {
+                    analyser.analyse(text, &dialect)
+                } else {
+                    analyser.analyse_with_source_namespace(text, &dialect, seed)
+                };
+                core_workspace_index::DiskIndexSeed::from_analysis(&path, analysis)
+            }
+        };
+        #[cfg(not(target_family = "wasm"))]
+        let analyse: index_persistence::ViewAnalyser = Arc::new(analyse);
+        #[cfg(not(target_family = "wasm"))]
+        let worker_analyse = Arc::clone(&analyse);
+        #[cfg(target_family = "wasm")]
+        let worker_analyse = analyse;
+        #[cfg(not(target_family = "wasm"))]
+        let scan_cache = if open_revision.is_none() {
+            cache
+                .filter(|cache| cache.is_enabled() && cache.recording_scan())
+                .cloned()
+        } else {
+            None
+        };
+        #[cfg(not(target_family = "wasm"))]
+        let store = Arc::clone(&self.store);
+        #[cfg(not(target_family = "wasm"))]
+        let (worker_uri, worker_dialect) = (uri.clone(), doc.dialect.clone());
+        let analyses = crate::rt::spawn_blocking(move || {
+            #[cfg(not(target_family = "wasm"))]
+            if let Some(cache) = scan_cache {
+                return cache.rehome_views(
+                    &store,
+                    &worker_uri,
+                    &text,
+                    &worker_dialect,
+                    &seeds_for_worker,
+                    &worker_analyse,
+                );
+            }
+            (
+                seeds_for_worker
+                    .iter()
+                    .map(|seed| worker_analyse(&text, seed))
+                    .collect::<Vec<_>>(),
+                0usize,
+            )
+        })
+        .await
+        .ok()?
+        .0;
+        #[cfg(not(target_family = "wasm"))]
+        if let Some(cache) = cache
+            && open_revision.is_none()
+            && cache.is_enabled()
+            && !cache.recording_scan()
+            && !Self::is_standalone_view(seeds)
+        {
+            self.queue_source_views(
+                cache,
+                uri,
+                doc,
+                seeds.iter().zip(analyses.iter().cloned()),
+                &analyse,
+            );
+        }
+        Some(analyses)
     }
 
     /// Declaration side of source-site re-homing: a cursor on a definition
@@ -22635,29 +23467,30 @@ impl Backend {
         out
     }
 
-    /// Wait (bounded) for the workspace index to reflect a completed folder
-    /// scan before answering a workspace-wide query.
-    ///
-    /// Covers both halves of the startup race: the readiness signal covers
-    /// "the scan has not begun yet" (`initialized` pulls config and registers
-    /// watchers, two client round-trips, before it scans), and the gate covers
-    /// "a scan is in flight" — including a later folder-/config-change
-    /// rebuild.  The gate is acquired and released, never held while the
-    /// caller answers, so a query cannot stall a scan.
-    ///
-    /// A session with no workspace folders has no scan worth waiting for, so
-    /// it returns immediately rather than burning the budget.
+    /// Wait for initial workspace readiness. Later scans leave the existing
+    /// index available to requests.
     async fn wait_for_workspace_scan(&self) {
-        if !self.workspace_scan_ready.is_complete() && self.workspace_folder_urls().await.is_empty()
-        {
+        let ready = &self.workspace_scan_ready;
+        if ready.is_complete() {
             return;
         }
-        // The budget is the scan's own: what runs before it is a machine's
-        // load away from fitting in it, and would leave the query no time.
-        let _ = crate::rt::timeout(PRE_SCAN_WAIT, self.workspace_scan_ready.wait_started()).await;
-        let _ = crate::rt::timeout(INITIAL_WORKSPACE_SCAN_WAIT, async {
-            self.workspace_scan_ready.wait().await;
-            drop(self.workspace_scan_gate.lock().await);
+        if !ready.started.is_raised() && self.workspace_folder_urls().await.is_empty() {
+            return;
+        }
+        crate::transport_liveness::await_outside_request_admission(async {
+            if !ready.started.is_raised()
+                && crate::rt::timeout(PRE_SCAN_WAIT, ready.wait_started())
+                    .await
+                    .is_err()
+            {
+                return;
+            }
+            // A scan started by a request can be cancelled. The gate is
+            // released even when that pass never publishes readiness.
+            tokio::select! {
+                () = ready.wait() => {},
+                _guard = self.workspace_scan_gate.lock() => {},
+            }
         })
         .await;
     }
@@ -22850,10 +23683,66 @@ impl Backend {
     }
 
     async fn scan_workspace_folders(&self) {
-        // Held for the whole scan so `ensure_autoload_indexed` can wait out
-        // an in-flight scan instead of racing it — see the field doc on
-        // `workspace_scan_gate`.
-        let _scan_guard = self.workspace_scan_gate.lock().await;
+        self.scan_workspace(false).await;
+    }
+
+    async fn rebuild_workspace_index(&self) -> usize {
+        self.wait_for_workspace_scan().await;
+        // An older watcher batch must finish before the rebuild snapshots disk.
+        let _watched_change = self.watched_file_change_gate.lock().await;
+        #[cfg(not(target_family = "wasm"))]
+        if self.index_write_permission().await.is_some() {
+            self.reload_spec_packs(ReloadTrigger::RebuildIndex).await;
+        }
+        let files = self.scan_workspace(true).await;
+        self.reschedule_all_open_documents().await;
+        files
+    }
+
+    async fn index_status(&self) -> serde_json::Value {
+        #[cfg(not(target_family = "wasm"))]
+        {
+            let enabled = self.workspace_scan_persist_index.lock().await.is_some();
+            let last_scan = self
+                .workspace_index_cache
+                .lock()
+                .await
+                .as_ref()
+                .filter(|cache| cache.is_enabled())
+                .map(|cache| {
+                    cache
+                        .report
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .clone()
+                });
+            let mut report = crate::rt::spawn_blocking(core_workspace_index::persistence::status)
+                .await
+                .unwrap_or_default();
+            report["enabled"] =
+                serde_json::Value::Bool(enabled && !core_workspace_index::persistence::disabled());
+            report["lastScan"] = serde_json::json!(last_scan);
+            report["limits"] = serde_json::json!(self.cache_limits());
+            report
+        }
+        #[cfg(target_family = "wasm")]
+        {
+            serde_json::json!({"enabled": false, "databases": []})
+        }
+    }
+
+    async fn scan_workspace(&self, rebuild: bool) -> usize {
+        let scan_guard = self.workspace_scan_gate.lock().await;
+        self.scan_workspace_locked(rebuild, &scan_guard).await
+    }
+
+    async fn scan_workspace_locked(
+        &self,
+        rebuild: bool,
+        _scan_guard: &tokio::sync::MutexGuard<'_, ()>,
+    ) -> usize {
+        #[cfg(not(target_family = "wasm"))]
+        let _activity = self.index_activity().enter();
         self.workspace_scan_ready.mark_started();
         let scan_started = crate::rt::Instant::now();
         let folders = self.workspace_folder_urls().await;
@@ -22881,47 +23770,59 @@ impl Backend {
             .collect();
         let folder_dialects = self.folder_dialect_overrides().await;
         let default_dialect = self.session_dialect().await;
-        let (resolver, files) = self.build_package_db_and_candidates(roots).await;
-
-        // Drop the library files the autoload tier merged under the
-        // *previous* package database before this scan's own batches add their
-        // fresh entries below — a stale entry must not survive a rescan, and
-        // (rare, but possible) a workspace file reachable only via autoload
-        // must end up present, not removed, if a later batch re-adds it under
-        // its own URI.
-        let stale_library_uris: Vec<String> =
-            self.autoloaded_library_uris.lock().await.drain().collect();
-        if !stale_library_uris.is_empty() {
-            let _rehoming_guard = self.rehoming_gate.lock().await;
-            let mut index = self.workspace_index.write().await;
-            for uri in &stale_library_uris {
-                index.remove_document(uri);
-            }
-            drop(index);
-            let mut seeds = self.rehomed_source_seeds.lock().await;
-            for uri in &stale_library_uris {
-                seeds.remove(uri);
-            }
-        }
-
+        #[cfg(not(target_family = "wasm"))]
+        let permission = self.index_write_permission().await;
+        let packs = self.spec_packs().await;
+        let (resource, folder_resources) = self.scan_resource_analyser_inputs().await;
+        let analysis = ScanAnalysisInputs {
+            folder_dialects,
+            default_dialect,
+            pack_key: packs.key,
+            resource,
+            folder_resources,
+        };
+        #[cfg(not(target_family = "wasm"))]
+        let cache = self
+            .prepare_workspace_cache(&folders, &packs, &analysis, permission, rebuild)
+            .await;
+        let (resolver, files) = self
+            .build_package_db_and_candidates(
+                roots,
+                #[cfg(not(target_family = "wasm"))]
+                cache.clone(),
+            )
+            .await;
         // Read and analyse the candidate files across a bounded worker
         // pool, merging into `workspace_index` / the salsa `Project` in
         // batches as they complete.
+        let mut staged = rebuild.then(Vec::new);
         let (resolver, files_count) = self
             .analyse_and_merge_scanned_files(
-                files,
-                open,
-                folder_dialects,
-                default_dialect,
+                WorkspaceScanInputs {
+                    files,
+                    open: open.clone(),
+                    analysis,
+                    #[cfg(not(target_family = "wasm"))]
+                    cache: cache.clone(),
+                },
                 resolver,
+                staged.as_mut(),
             )
             .await;
-
-        // Publish the package database for the diagnostics worker now every
-        // batch's auto-path contribution has folded in.
-        *self.package_resolver.write().await = resolver;
+        if let Some(staged) = staged {
+            self.publish_workspace_rebuild(&folders, &open, &staged, resolver)
+                .await;
+        } else {
+            let _rehoming = self.rehoming_gate.lock().await;
+            self.retire_scanned_libraries().await;
+            *self.package_resolver.write().await = resolver;
+        }
         // Re-home sourced documents under their source-site namespaces.
-        self.refresh_source_rehoming().await;
+        self.refresh_scanned_source_rehoming(
+            #[cfg(not(target_family = "wasm"))]
+            cache.as_ref(),
+        )
+        .await;
         // Warm the deep salsa tier for documents already open so their first
         // hover / semantic-tokens / diagnostics request is a cache hit;
         // unopened files stay at the
@@ -22929,34 +23830,16 @@ impl Backend {
         // just batched in, which answer `file_decls` / `item_sigs` on demand)
         // until a request actually needs their deep analysis.
         self.spawn_workspace_warm();
-        // Publish the workspace's class-factory oracle *before* the readiness
-        // signal. A document opened after the scan must be analysed with it on
-        // its very first pass, or its outline and navigation come back empty
-        // for every class a cross-file metaclass manufactures until some later
-        // edit happens to re-run the diagnostics worker.
-        let scan_handles = EvidenceHandles {
-            db: Arc::clone(&self.db),
-            db_files: Arc::clone(&self.db_files),
-            db_project_members: Arc::clone(&self.db_project_members),
-            db_project: Arc::clone(&self.db_project),
-            workspace_index: Arc::clone(&self.workspace_index),
-            documents: Arc::clone(&self.documents),
-            rehoming_gate: Arc::clone(&self.rehoming_gate),
-            live_publication_gate: Arc::clone(&self.live_publication_gate),
-            class_factory_generation: Arc::clone(&self.class_factory_generation),
-        };
-        let factory_sync = sync_workspace_class_factories(&scan_handles, None).await;
-        // …then re-index the unopened documents that oracle can change
-        // Must follow the publish: the classes a cross-file
-        // metaclass manufactures only exist in an analysis that carried the
-        // oracle, and the scan's own pass could not have.
-        reindex_unopened_factory_consumers(&scan_handles, &factory_sync.affected_names).await;
-        // The subclass-provided-method view, published once the
-        // scan's index is complete so the first document opened is analysed
-        // with the workspace's subclass evidence already in place.  No peers
-        // to wake: nothing has published diagnostics yet.
-        sync_workspace_subclass_methods(&scan_handles).await;
-        sync_workspace_class_defs(&scan_handles).await;
+        self.settle_scanned_workspace(
+            #[cfg(not(target_family = "wasm"))]
+            cache.as_ref(),
+        )
+        .await;
+        #[cfg(not(target_family = "wasm"))]
+        if let Some(cache) = cache.as_ref() {
+            self.publish_workspace_cache(cache, scan_started.elapsed())
+                .await;
+        }
         // In-process readiness signal, released before the log line so a
         // handler waiting on it is not held up by a client round-trip.
         self.workspace_scan_ready.mark_complete();
@@ -22975,6 +23858,140 @@ impl Backend {
                 ),
             )
             .await;
+        files_count
+    }
+
+    async fn publish_workspace_rebuild(
+        &self,
+        folders: &[Uri],
+        initially_open: &HashSet<Uri>,
+        files: &[ScannedFile],
+        resolver: PackageResolver,
+    ) {
+        let resolver = std::sync::Mutex::new(Some(resolver));
+        let replacement_uris: HashSet<&str> = files.iter().map(|file| file.0.as_str()).collect();
+        let disk_publication = self.disk_publication_gate.lock().await;
+        let rehoming = self.rehoming_gate.lock().await;
+        let library_uris = self.autoloaded_library_uris.lock().await.clone();
+        let removals: Vec<_> = self
+            .workspace_index
+            .read()
+            .await
+            .document_uris()
+            .into_iter()
+            .filter(|uri| !replacement_uris.contains(uri.as_str()))
+            .filter(|uri| {
+                library_uris.contains_key(uri)
+                    || folders
+                        .iter()
+                        .any(|folder| uri_under_folder(uri, folder.as_str()))
+            })
+            .filter_map(|uri| Uri::from_str(&uri).ok())
+            .filter(|uri| !initially_open.contains(uri))
+            .collect();
+        let (changed, rehoming) = self
+            .publish_disk_results_while_rehoming_locked(
+                &disk_publication,
+                rehoming,
+                files,
+                &removals,
+                DiskRemovalPolicy::Rebuild(&resolver),
+                "publish_workspace_rebuild",
+            )
+            .await;
+        let retired: Vec<_> = changed
+            .into_iter()
+            .filter(|uri| !replacement_uris.contains(uri.as_str()))
+            .collect();
+        self.forget_uri_states(&retired).await;
+        drop(rehoming);
+        drop(disk_publication);
+        for uri in retired {
+            if self.pull_diag_cache.lock().await.contains_key(&uri) {
+                self.clear_closed_diagnostics(&uri).await;
+            }
+        }
+    }
+
+    async fn retire_scanned_libraries(&self) {
+        if self.autoloaded_library_uris.lock().await.is_empty() {
+            return;
+        }
+        let stale = loop {
+            let open = self.documents.lock("retire_scanned_libraries").await;
+            let Ok(mut index) = self.workspace_index.try_write() else {
+                drop(open);
+                drop(self.workspace_index.write().await);
+                continue;
+            };
+            let Ok(mut library) = self.autoloaded_library_uris.try_lock() else {
+                drop(index);
+                drop(open);
+                drop(self.autoloaded_library_uris.lock().await);
+                continue;
+            };
+            // Release the previous resolver's rows and their source snapshots
+            // together. Vendored files can be attached again by the scan.
+            let stale: Vec<_> = library
+                .drain()
+                .map(|(uri, _)| uri)
+                .filter(|uri| Uri::from_str(uri).is_ok_and(|uri| !open.contains_key(&uri)))
+                .collect();
+            for uri in &stale {
+                index.remove_document(uri);
+            }
+            break stale;
+        };
+        let mut seeds = self.rehomed_source_seeds.lock().await;
+        for uri in stale {
+            seeds.remove(&uri);
+        }
+    }
+
+    async fn settle_scanned_workspace(
+        &self,
+        #[cfg(not(target_family = "wasm"))] cache: Option<&Arc<index_persistence::ScanCache>>,
+    ) {
+        // Publish the workspace's class-factory oracle *before* the readiness
+        // signal. A document opened after the scan must be analysed with it on
+        // its very first pass, or its outline and navigation come back empty
+        // for every class a cross-file metaclass manufactures until some later
+        // edit happens to re-run the diagnostics worker.
+        let scan_handles = EvidenceHandles {
+            db: Arc::clone(&self.db),
+            db_files: Arc::clone(&self.db_files),
+            db_project_members: Arc::clone(&self.db_project_members),
+            db_project: Arc::clone(&self.db_project),
+            workspace_index: Arc::clone(&self.workspace_index),
+            documents: Arc::clone(&self.documents),
+            rehoming_gate: Arc::clone(&self.rehoming_gate),
+            live_publication_gate: Arc::clone(&self.live_publication_gate),
+            class_factory_generation: Arc::clone(&self.class_factory_generation),
+        };
+        let factory_sync = sync_workspace_class_factories(
+            &scan_handles,
+            None,
+            #[cfg(not(target_family = "wasm"))]
+            cache.map(Arc::as_ref),
+        )
+        .await;
+        // …then re-index the unopened documents that oracle can change
+        // Must follow the publish: the classes a cross-file
+        // metaclass manufactures only exist in an analysis that carried the
+        // oracle, and the scan's own pass could not have.
+        reindex_unopened_factory_consumers(
+            &scan_handles,
+            &factory_sync.affected_names,
+            #[cfg(not(target_family = "wasm"))]
+            cache.map(|cache| (cache, &self.store)),
+        )
+        .await;
+        // The subclass-provided-method view, published once the
+        // scan's index is complete so the first document opened is analysed
+        // with the workspace's subclass evidence already in place.  No peers
+        // to wake: nothing has published diagnostics yet.
+        sync_workspace_subclass_methods(&scan_handles).await;
+        sync_workspace_class_defs(&scan_handles).await;
     }
 
     /// Builds the package database and walks the workspace trees for
@@ -22993,6 +24010,7 @@ impl Backend {
     async fn build_package_db_and_candidates(
         &self,
         roots: Vec<PathBuf>,
+        #[cfg(not(target_family = "wasm"))] cache: Option<Arc<index_persistence::ScanCache>>,
     ) -> (PackageResolver, Vec<PathBuf>) {
         // Inputs for the package-database `auto_path`: the editor's
         // `tclLsp.libraryPaths` (config.ini / .tcl-lsp.ini layers are read from
@@ -23023,26 +24041,41 @@ impl Backend {
         let max_files = *self.workspace_scan_max_files.lock().await;
         crate::rt::spawn_blocking(move || {
             let discovered = discovered_cell.get_or_init(|| {
-                core_tcl_install::discover(&core_tcl_install::default_search_bases())
+                core_tcl_install::discover_in(
+                    scan_store.as_ref(),
+                    &core_tcl_install::default_search_bases(),
+                )
             });
-            let mut listings = ScanDirectoryListings {
-                store: scan_store.as_ref(),
-                entries: std::sync::Mutex::default(),
-                record_limit: WORKSPACE_SCAN_DIR_CAP.saturating_mul(roots.len()),
-            };
-            let resolver = build_package_resolver(
-                &listings,
+            let paths = effective_auto_path(
+                scan_store.as_ref(),
                 &roots,
                 &editor_library_paths,
                 discovered,
-                WORKSPACE_SCAN_DIR_CAP,
             );
-            listings.record_limit = 0;
-            let mut files: Vec<PathBuf> = Vec::new();
-            for root in &roots {
-                collect_tcl_files(&listings, root, max_files, &mut files);
+            let fresh = |store: &dyn vfs::SourceStore| {
+                let mut listings = ScanDirectoryListings {
+                    store,
+                    entries: std::sync::Mutex::default(),
+                    record_limit: WORKSPACE_SCAN_DIR_CAP.saturating_mul(roots.len()),
+                };
+                let resolver = build_package_resolver_at_paths(
+                    &listings,
+                    &roots,
+                    &paths,
+                    WORKSPACE_SCAN_DIR_CAP,
+                );
+                listings.record_limit = 0;
+                let mut files: Vec<PathBuf> = Vec::new();
+                for root in &roots {
+                    collect_tcl_files(&listings, root, max_files, &mut files);
+                }
+                (resolver, files)
+            };
+            #[cfg(not(target_family = "wasm"))]
+            if let Some(cache) = cache {
+                return cache.discover(scan_store.as_ref(), &roots, &paths, max_files, fresh);
             }
-            (resolver, files)
+            fresh(scan_store.as_ref())
         })
         .await
         .unwrap_or_else(|_| (PackageResolver::new(), Vec::new()))
@@ -23063,91 +24096,226 @@ impl Backend {
     /// contribution, plus the number of files actually analysed.
     async fn analyse_and_merge_scanned_files(
         &self,
-        files: Vec<PathBuf>,
-        open: HashSet<Uri>,
-        folder_dialects: Vec<(Uri, String)>,
-        default_dialect: String,
+        mut inputs: WorkspaceScanInputs,
         mut resolver: PackageResolver,
+        mut staged: Option<&mut Vec<ScannedFile>>,
     ) -> (PackageResolver, usize) {
-        let open = Arc::new(open);
-        let folder_dialects = Arc::new(folder_dialects);
-        // The scan reaches files across every folder, so the global values are
-        // the only coherent answer here.
-        let resource = Arc::new(self.resource_analyser_inputs(None).await);
+        use futures_util::{StreamExt as _, stream};
+        let overrides = self.document_dialect_override_snapshot().await;
         let concurrency =
             crate::rt::available_parallelism().min(WORKSPACE_ANALYSIS_MAX_CONCURRENCY);
+        inputs.files.sort_unstable();
+        inputs.files.dedup();
+        let files = std::mem::take(&mut inputs.files);
+        let inputs = Arc::new(inputs);
+        #[cfg(not(target_family = "wasm"))]
+        let inventory: std::collections::BTreeSet<String> = if inputs.cache.is_some() {
+            files
+                .iter()
+                .filter_map(canonical_file_uri)
+                .map(|uri| uri.as_str().to_owned())
+                .collect()
+        } else {
+            std::collections::BTreeSet::new()
+        };
+        #[cfg(not(target_family = "wasm"))]
+        let store: Arc<dyn vfs::SourceStore> = if inputs.cache.is_some() {
+            Arc::new(index_persistence::ScanProbes::new(Arc::clone(&self.store)))
+        } else {
+            Arc::clone(&self.store)
+        };
+        #[cfg(target_family = "wasm")]
+        let store = Arc::clone(&self.store);
         let analyse = |path: PathBuf| {
-            let open = Arc::clone(&open);
-            let folder_dialects = Arc::clone(&folder_dialects);
-            let default_dialect = default_dialect.clone();
-            let resource = Arc::clone(&resource);
-            let store = Arc::clone(&self.store);
+            let inputs = Arc::clone(&inputs);
+            let overrides = Arc::clone(&overrides);
+            let store = Arc::clone(&store);
             async move {
                 crate::rt::spawn_blocking(move || {
-                    let uri = canonical_file_uri(&path)?;
-                    if open.contains(&uri) {
-                        return None;
-                    }
-                    // Analysis form, matching `read_document` / `scan_disk_file`.
-                    // Shared decoder, for the same reason `scan_disk_file`
-                    // uses it: an ill-formed byte must not silently remove the
-                    // file from the workspace index.
-                    let (raw, _) = store.read_source(&path).ok()?;
-                    let text = tcl_lexer::normalise_lone_cr(&raw).into_owned();
-                    let dialect = folder_dialect_for(&uri, &folder_dialects)
-                        .unwrap_or_else(|| default_dialect.clone());
-                    // Same reason as `scan_disk_file`: this analysis becomes
-                    // the file's index entry, and `package_requires` is
-                    // harvested from it, so a `source` descendant inherits
-                    // whatever the edges imply here.
-                    let mut analyser = resource.as_ref().clone().apply(Analyser::new());
-                    let analysis = analyser.analyse_for_workspace_index(&text, &dialect);
-                    Some((uri, text, dialect, analysis))
+                    Self::scan_workspace_file(&path, &inputs, &overrides, store.as_ref())
                 })
                 .await
                 .ok()
                 .flatten()
             }
         };
-        let mut paths = files.into_iter();
-        let mut tasks = crate::rt::JoinSet::new();
-        let mut files_count = 0usize;
-        let mut batch: Vec<(Uri, String, String, AnalysisResult)> = Vec::new();
-        loop {
-            // Completed output still occupies a JoinSet slot until it is
-            // drained. Keep both running work and queued results bounded.
-            while tasks.len() < concurrency {
-                let Some(path) = paths.next() else {
-                    break;
-                };
-                tasks.spawn(analyse(path));
+        // A slow file must not occupy the head of the result queue while the
+        // remaining workers sit idle. Resolver precedence is collected by
+        // URI below and is independent of worker completion order.
+        let tasks = stream::iter(files.into_iter().map(analyse)).buffer_unordered(concurrency);
+        tokio::pin!(tasks);
+        #[cfg(not(target_family = "wasm"))]
+        let mut write = index_persistence::ScanWrite::default();
+        let mut files_count = 0;
+        let mut batch: Vec<ScannedFile> = Vec::new();
+        let mut package_paths = std::collections::BTreeMap::new();
+        while let Some(result) = tasks.next().await {
+            let Some(item) = result else { continue };
+            let (uri, _, _, seed) = &item.file;
+            if !seed.auto_path().is_empty() {
+                let paths =
+                    auto_path_dirs(uri, seed.dialect(), seed.path_constants(), seed.auto_path());
+                if !paths.is_empty() {
+                    package_paths.insert(uri.clone(), paths);
+                }
             }
-            let Some(result) = tasks.join_next().await else {
-                break;
-            };
-            let Ok(Some(item)) = result else {
-                continue;
-            };
-            batch.push(item);
+            #[cfg(not(target_family = "wasm"))]
+            if let Some(cache) = &inputs.cache {
+                let (uri, text, _, _) = &item.file;
+                if let Some(path) = uri.to_file_path()
+                    && let Some(path) = path.to_str()
+                {
+                    cache
+                        .item_trees
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .remember_disk(path, text);
+                }
+                if let Some(miss) = item.miss {
+                    write.analysed += 1;
+                    *write.misses.entry(miss).or_default() += 1;
+                } else {
+                    write.restored += 1;
+                }
+                if let Some(fact) = item.fact {
+                    write.record_file(item.file.0.as_str().to_owned(), fact);
+                }
+            }
+            batch.push(item.file);
             if batch.len() >= SCAN_MERGE_BATCH_SIZE {
                 files_count += batch.len();
-                // Fold in the `auto_path` mutations this batch's own files
-                // install (`lappend auto_path [file dirname …]`) before
-                // merging, so the package database sees them as soon as
-                // their batch lands rather than only at the end of the scan.
-                resolver =
-                    extend_resolver_with_document_auto_paths(self.store.as_ref(), resolver, &batch);
-                self.merge_workspace_scan_results(&batch).await;
-                batch.clear();
+                if let Some(staged) = staged.as_deref_mut() {
+                    staged.append(&mut batch);
+                } else {
+                    self.merge_workspace_scan_results(&batch).await;
+                    batch.clear();
+                }
             }
         }
         if !batch.is_empty() {
             files_count += batch.len();
-            resolver =
-                extend_resolver_with_document_auto_paths(self.store.as_ref(), resolver, &batch);
-            self.merge_workspace_scan_results(&batch).await;
+            if let Some(staged) = staged {
+                staged.append(&mut batch);
+            } else {
+                self.merge_workspace_scan_results(&batch).await;
+            }
+        }
+        #[cfg(not(target_family = "wasm"))]
+        if let Some(cache) = &inputs.cache {
+            let mut startup = cache
+                .startup
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some(pending) = startup.as_mut() {
+                pending.merge_entries(&mut write);
+                pending.restored = write.restored;
+                pending.analysed = write.analysed;
+                pending.misses = write.misses;
+                pending.inventory = inventory;
+            }
+        }
+        let limit =
+            DOCUMENT_AUTO_PATH_DIR_CAP.saturating_mul(files_count.div_ceil(SCAN_MERGE_BATCH_SIZE));
+        let mut seen = HashSet::new();
+        for dir in package_paths.into_values().flatten() {
+            if seen.len() >= limit {
+                break;
+            }
+            if seen.insert(dir.clone()) {
+                resolver.scan_path_in(self.store.as_ref(), &dir);
+            }
         }
         (resolver, files_count)
+    }
+
+    fn scan_workspace_file(
+        path: &Path,
+        inputs: &WorkspaceScanInputs,
+        overrides: &HashMap<String, String>,
+        store: &dyn vfs::SourceStore,
+    ) -> Option<WorkspaceScanFile> {
+        let uri = canonical_file_uri(path)?;
+        if inputs.open.contains(&uri) {
+            return None;
+        }
+        let bytes = store.read(path).ok()?;
+        let (raw, _) = tcl_lsp_core::source_decode::decode_source(&bytes);
+        let text = tcl_lexer::normalise_lone_cr(&raw).into_owned();
+        let dialect = Self::dialect_for_closed_sync(
+            &uri,
+            &text,
+            overrides.get(uri.as_str()).map(String::as_str),
+            &inputs.analysis.folder_dialects,
+            &inputs.analysis.default_dialect,
+        );
+        let resource = inputs.analysis.resource_for(&uri);
+        let analyse = |read: &dyn vfs::SourceStore| {
+            resource
+                .clone()
+                .apply(Analyser::new())
+                .with_pack_overlay(inputs.analysis.pack_key)
+                .analyse_for_workspace_index_in(&text, &dialect, path, |path| {
+                    read.read_to_string(path)
+                })
+        };
+        #[cfg(not(target_family = "wasm"))]
+        if let Some(cache) = &inputs.cache
+            && cache.covers(&uri)
+            && cache.is_enabled()
+            && path.to_str().is_some()
+        {
+            let source_hash = core_workspace_index::persistence::digest(&bytes);
+            let context =
+                index_persistence::fingerprint(&(cache.context.to_le_bytes(), &dialect, resource));
+            let key = uri.as_str();
+            let miss = match cache.restore(key, key, &text, source_hash, context, store) {
+                Ok(seed) if !core_workspace_index::persistence::verify_this(key) => {
+                    return Some(WorkspaceScanFile {
+                        file: (uri, text, dialect, Arc::new(seed)),
+                        fact: None,
+                        miss: None,
+                    });
+                }
+                Ok(seed) => {
+                    let checked =
+                        core_workspace_index::DiskIndexSeed::from_analysis(key, analyse(store));
+                    if core_workspace_index::persistence::same_facts(&seed, &checked) {
+                        return Some(WorkspaceScanFile {
+                            file: (uri, text, dialect, Arc::new(seed)),
+                            fact: None,
+                            miss: None,
+                        });
+                    }
+                    core_workspace_index::persistence::Miss::VerifyMismatch
+                }
+                Err(miss) => miss,
+            };
+            let recording = index_persistence::RecordingStore::new(store);
+            let seed = Arc::new(core_workspace_index::DiskIndexSeed::from_analysis(
+                key,
+                analyse(&recording),
+            ));
+            let fact = index_persistence::Fact {
+                seed: Arc::clone(&seed),
+                text: Arc::from(text.as_str()),
+                source_hash,
+                context,
+                probes: recording.probes(),
+            };
+            return Some(WorkspaceScanFile {
+                file: (uri, text, dialect, seed),
+                fact: Some(fact),
+                miss: Some(miss),
+            });
+        }
+        let seed = core_workspace_index::DiskIndexSeed::from_analysis(uri.as_str(), analyse(store));
+        Some(WorkspaceScanFile {
+            file: (uri, text, dialect, Arc::new(seed)),
+            #[cfg(not(target_family = "wasm"))]
+            fact: None,
+            #[cfg(not(target_family = "wasm"))]
+            miss: Some(core_workspace_index::persistence::Miss::Absent),
+        })
     }
 
     /// Merge disk-backed workspace scan results into the shared index **and** the
@@ -23159,9 +24327,9 @@ impl Backend {
     /// an editor can open a file while the scan is still running. Recheck
     /// the live document map at publication time so stale on-disk
     /// analysis cannot overwrite the open-buffer entry in either store.
-    async fn merge_workspace_scan_results(
+    async fn merge_workspace_scan_results<T: DiskIndexRecords + Sync>(
         &self,
-        analysed: &[(Uri, String, String, AnalysisResult)],
+        analysed: &[DiskFile<T>],
     ) {
         self.publish_disk_results(
             analysed,
@@ -23223,13 +24391,13 @@ impl Backend {
         let documents = Arc::clone(&self.documents);
         let db_config = Arc::clone(&self.db_config);
         let folder_db_configs = Arc::clone(&self.folder_db_configs);
-        let task = crate::rt::spawn(Self::warm_open_documents(
-            db,
-            db_files,
-            documents,
-            db_config,
-            folder_db_configs,
-        ));
+        #[cfg(not(target_family = "wasm"))]
+        let activity = self.index_activity();
+        let task = crate::rt::spawn(async move {
+            #[cfg(not(target_family = "wasm"))]
+            let _warm = activity.enter();
+            Self::warm_open_documents(db, db_files, documents, db_config, folder_db_configs).await;
+        });
         // Supersede any still-running warm so overlapping scans (initialize /
         // folder-add / config-change) can't stack their snapshots or redundantly
         // re-walk the open set. Aborting at the per-item await boundaries (with
@@ -23982,8 +25150,22 @@ impl LanguageServer for Backend {
             .await;
     }
 
-    fn shutdown(&self) -> impl Future<Output = jsonrpc::Result<()>> {
-        std::future::ready(Ok(()))
+    async fn shutdown(&self) -> jsonrpc::Result<()> {
+        #[cfg(not(target_family = "wasm"))]
+        {
+            let _ = crate::rt::timeout(
+                std::time::Duration::from_secs(1),
+                self.flush_workspace_cache(),
+            )
+            .await;
+        }
+        Ok(())
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    async fn did_save(&self, params: DidSaveTextDocumentParams) {
+        self.schedule_workspace_cache_refresh(std::iter::once(&params.text_document.uri))
+            .await;
     }
 
     async fn did_open(&self, params: DidOpenTextDocumentParams) {
@@ -24348,7 +25530,10 @@ impl LanguageServer for Backend {
         // restart.  The helper rechecks that this URI is still closed, then
         // refreshes both the salsa db source and the disk-backed index entry (or
         // drops both when the URI is not a readable file).
-        self.reindex_index_from_disk(uri).await;
+        {
+            let _scan_guard = self.workspace_scan_gate.lock().await;
+            self.reindex_index_from_disk(uri).await;
+        }
         // Keep the file's Problems / File-Explorer badge after its editor tab
         // closes.  An unconditional empty publish would make a
         // closed-but-on-disk workspace file lose its diagnostics until it was
@@ -24392,11 +25577,13 @@ impl LanguageServer for Backend {
     }
 
     async fn did_change_workspace_folders(&self, params: DidChangeWorkspaceFoldersParams) {
+        let _watched_change = self.watched_file_change_gate.lock().await;
         // Update the tracked folder set, then reconcile the cross-document
         // index and configuration so multi-root behaviour is not frozen at the
         // `initialize` snapshot.  Drops removed-folder state, loads/scans
         // added folders, and re-pulls config.
         let removed: Vec<Uri> = params.event.removed.iter().map(|f| f.uri.clone()).collect();
+        let scan_guard = self.workspace_scan_gate.lock().await;
         {
             let mut folders = self.workspace_folders.lock().await;
             for uri in &removed {
@@ -24408,18 +25595,20 @@ impl LanguageServer for Backend {
                 }
             }
         }
+        if !removed.is_empty() || !params.event.added.is_empty() {
+            self.index_config_revision
+                .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+            self.update_index_persistence(false, None).await;
+        }
         // Drop index entries for files under removed folders so their symbols
         // stop resolving across the workspace.  Open documents are left alone —
         // their live buffer is the source of truth regardless of folder set.
         if !removed.is_empty() {
-            self.drop_index_under_folders(&removed).await;
+            self.drop_index_under_folders(&removed, &HashSet::new())
+                .await;
         }
-        // Pick up files under any newly-added folder.  `scan_workspace_folders`
-        // walks the *current* folder list and skips open documents, so it is
-        // safe to call here.
-        if !params.event.added.is_empty() {
-            self.scan_workspace_folders().await;
-        }
+        drop(scan_guard);
+        self.pull_and_apply_config().await;
         // A folder add/remove shifts the salsa `Project`, `workspace_index` and
         // `package_resolver` (the cross-file resolution domain *and* the
         // always-on W120/W123 workspace-refinement inputs) without an open
@@ -24431,11 +25620,9 @@ impl LanguageServer for Backend {
         // helper): the W120/W123 refinement runs for every document regardless
         // of that opt-in toggle.
         if !removed.is_empty() || !params.event.added.is_empty() {
+            self.scan_workspace_folders().await;
             self.reschedule_all_open_documents().await;
         }
-        // Per-folder config may differ between roots; re-pull so the resolved
-        // settings reflect the new folder set.
-        self.pull_and_apply_config().await;
     }
 
     async fn did_change_watched_files(&self, params: DidChangeWatchedFilesParams) {
@@ -24450,22 +25637,19 @@ impl LanguageServer for Backend {
         // project's true on-disk state between restarts.
         let WatchedFileChanges {
             config_changed,
-            sidecar_changed,
+            sidecar_dirs,
             spec_pack_changed,
             last_kind,
         } = partition_watched_file_changes(params.changes);
-        if sidecar_changed {
-            self.invalidate_sidecar_stubs().await;
-        }
-        // A pack file moved: reload the whole set (a pack is a logical unit
-        // spread over any number of files, so there is no such thing as
-        // reloading one file of it) and, when the content really changed,
-        // re-analyse every open document — a command that just became known,
-        // or just stopped being known, changes what W123 and hover say about
-        // code nobody touched.
-        if spec_pack_changed && self.reload_spec_packs(ReloadTrigger::WatchedFile).await {
-            self.reschedule_all_open_documents().await;
-        }
+        self.reload_watched_analysis_inputs(
+            config_changed,
+            !sidecar_dirs.is_empty(),
+            spec_pack_changed,
+        )
+        .await;
+        let package_changed = last_kind.keys().any(is_package_route_metadata);
+        // Apply this batch after any scan that already captured disk input.
+        let scan_guard = self.workspace_scan_gate.lock().await;
         // Partition the (deduplicated) event set so the disk-backed work below
         // runs once per kind — a parallel read+analyse and one batched
         // index/db mutation — instead of once per file: a 500-file branch
@@ -24483,6 +25667,9 @@ impl LanguageServer for Backend {
         // orphan mark so the buffer rejoins the cross-document index.
         let mut revived_while_open: Vec<Uri> = Vec::new();
         for (uri, typ) in last_kind {
+            if uri.to_file_path().is_some_and(|path| !is_tcl_source(&path)) {
+                continue;
+            }
             let is_open = self
                 .documents
                 .lock("did_change_watched_files")
@@ -24522,6 +25709,22 @@ impl LanguageServer for Backend {
         let (revived_publications, deleted_revisions) = self
             .update_watched_open_paths(&deleted_while_open, &revived_while_open)
             .await;
+        if !sidecar_dirs.is_empty() {
+            changed.extend(
+                self.closed_sidecar_dependants(&sidecar_dirs, &deleted)
+                    .await,
+            );
+            changed.sort_unstable_by(|a, b| a.as_str().cmp(b.as_str()));
+            changed.dedup();
+        }
+        let removed_auto_path = {
+            let index = self.workspace_index.read().await;
+            deleted
+                .iter()
+                .chain(&changed)
+                .chain(&revived_while_open)
+                .any(|uri| index.contributes_auto_path(uri.as_str()))
+        };
         let domain_changed =
             !deleted.is_empty() || !changed.is_empty() || !revived_publications.is_empty();
 
@@ -24531,21 +25734,9 @@ impl LanguageServer for Backend {
         // batch has updated the resolution domain, so each refresh analyses
         // against the final on-disk state — never a half-applied one when
         // several files change together.
-        let (closed_badge_clear, closed_badge_refresh): (Vec<Uri>, Vec<Uri>) = {
-            let cache = self.pull_diag_cache.lock().await;
-            (
-                deleted
-                    .iter()
-                    .filter(|uri| cache.contains_key(uri) && !deleted_while_open.contains(*uri))
-                    .cloned()
-                    .collect(),
-                changed
-                    .iter()
-                    .filter(|uri| cache.contains_key(uri))
-                    .cloned()
-                    .collect(),
-            )
-        };
+        let (closed_badge_clear, closed_badge_refresh) = self
+            .watched_badge_targets(&deleted, &changed, &deleted_while_open)
+            .await;
 
         // DELETED: atomically retire the batch from the index and salsa
         // `Project` so a deleted file stops suppressing W123 / driving the
@@ -24554,17 +25745,21 @@ impl LanguageServer for Backend {
         // its dead filesystem identity must leave cross-file resolution.
         if !deleted.is_empty() {
             self.publish_disk_results(
-                &[],
+                &[] as &[DiskFile<AnalysisResult>],
                 &deleted,
                 DiskRemovalPolicy::IncludeOpen(&deleted_revisions),
                 "did_change_watched_files: deleted",
             )
             .await;
             self.settle_deleted_open_paths(&deleted_revisions).await;
+            #[cfg(not(target_family = "wasm"))]
+            if let Some(cache) = self.workspace_index_cache.lock().await.as_ref() {
+                self.queue_watched_facts(cache, None, std::iter::empty(), &deleted);
+            }
         }
         // CREATED / CHANGED: read + analyse every file across the bounded
         // worker pool, then one batched index/db merge.
-        self.batch_reindex_from_disk(&changed).await;
+        let adds_auto_path = self.batch_reindex_from_disk(&changed).await;
         // An open buffer whose path was previously orphaned remains the source
         // of truth when that path reappears. Restore both its live Salsa input
         // and standalone index view; a racing edit/close/delete wins through
@@ -24574,14 +25769,12 @@ impl LanguageServer for Backend {
                 .await;
         }
 
-        // Refresh/clear the badges of the closed files that changed on disk, now
-        // the resolution domain has settled.
-        for uri in &closed_badge_clear {
-            self.clear_closed_diagnostics(uri).await;
+        if config_changed || package_changed || removed_auto_path || adds_auto_path {
+            self.scan_workspace_locked(false, &scan_guard).await;
         }
-        for uri in &closed_badge_refresh {
-            self.publish_closed_file_diagnostics(uri).await;
-        }
+        drop(scan_guard);
+        self.refresh_watched_badges(&closed_badge_clear, &closed_badge_refresh)
+            .await;
         // A watched (non-open) file's create/change/delete shifts the cross-file
         // resolution domain *and* `workspace_index` (the always-on W120/W123
         // workspace-refinement input), but no open document's own edit triggered
@@ -24592,15 +25785,13 @@ impl LanguageServer for Backend {
         // just `crossFileResolution`-enabled ones, since the W120/W123 refinement
         // is unconditional — so both the cross-file pass and the refinement re-run
         // against the new domain.
-        if domain_changed {
+        if domain_changed || package_changed {
             self.reschedule_all_open_documents().await;
         }
         // Re-read config.ini / .tcl-lsp.ini and re-apply with full precedence,
         // then rebuild the package database (libraryPaths may have changed) and
         // re-run open documents so the new settings take effect immediately.
         if config_changed {
-            self.pull_and_apply_config().await;
-            self.scan_workspace_folders().await;
             // `tclLsp.specPacks` is part of what was just re-applied, so the
             // pack set may point somewhere else now.
             self.reload_spec_packs(ReloadTrigger::Config).await;
@@ -26590,6 +27781,28 @@ impl LanguageServer for Backend {
             }
             issue_report::COMMAND => self.generate_issue_report_command(&params.arguments).await,
             "tcl-lsp.renamePartition" => self.rename_partition_command(&params.arguments).await,
+            #[cfg(not(target_family = "wasm"))]
+            "tcl-lsp.dropIndexes" => {
+                let count = self
+                    .drop_saved_indexes()
+                    .await
+                    .map_err(|message| jsonrpc::Error {
+                        code: jsonrpc::ErrorCode::InternalError,
+                        message: message.into(),
+                        data: None,
+                    })?;
+                Ok(Some(serde_json::json!(format!(
+                    "Cleared {count} index databases."
+                ))))
+            }
+            "tcl-lsp.rebuildWorkspaceIndex" => {
+                let files = self.rebuild_workspace_index().await;
+                let noun = if files == 1 { "file" } else { "files" };
+                Ok(Some(serde_json::json!(format!(
+                    "Rebuilt the workspace index. Scanned {files} closed {noun}."
+                ))))
+            }
+            "tcl-lsp.indexStatus" => Ok(Some(self.index_status().await)),
             "tcl-lsp.getEffectiveConfig" => {
                 self.get_effective_config_command(&params.arguments).await
             }
@@ -27028,9 +28241,13 @@ impl LanguageServer for Backend {
         {
             return;
         }
+        let _scan_guard = self.workspace_scan_gate.lock().await;
         for f in &params.files {
             if let Ok(old_url) = Uri::from_str(&f.old_uri) {
                 self.retire_renamed_uri(&old_url).await;
+                #[cfg(not(target_family = "wasm"))]
+                self.schedule_workspace_cache_refresh(std::iter::once(&old_url))
+                    .await;
             }
             if let Ok(new_url) = Uri::from_str(&f.new_uri) {
                 self.reindex_index_from_disk(&new_url).await;
@@ -28014,6 +29231,20 @@ fn is_sidecar_stubs_file(uri: &Uri) -> bool {
 /// Split watched events into config / sidecar flags and the final event for
 /// each Tcl source.  A batch may contain a path more than once, so the last
 /// event wins.
+fn is_package_route_metadata(uri: &Uri) -> bool {
+    uri.to_file_path().is_some_and(|path| {
+        let name = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("");
+        name.eq_ignore_ascii_case("pkgIndex.tcl")
+            || name.eq_ignore_ascii_case("tclIndex")
+            || path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("tm"))
+    })
+}
+
 fn partition_watched_file_changes(changes: Vec<FileEvent>) -> WatchedFileChanges {
     let mut partition = WatchedFileChanges::default();
     for change in changes {
@@ -28025,17 +29256,24 @@ fn partition_watched_file_changes(changes: Vec<FileEvent>) -> WatchedFileChanges
         if is_config_file(&change.uri) {
             partition.config_changed = true;
         } else if is_sidecar_stubs_file(&change.uri) {
-            partition.sidecar_changed = true;
+            if let Some(dir) = change
+                .uri
+                .to_file_path()
+                .and_then(|path| path.parent().map(Path::to_path_buf))
+            {
+                partition.sidecar_dirs.push(dir);
+            }
         } else if is_spec_pack_file(&change.uri) {
             // A `.tclspec` is an analysis *input*, never an indexed document:
             // it declares commands, it does not contain any. Routing it here
             // rather than into `last_kind` is what keeps the workspace index
             // from trying to analyse a spec pack as Tcl source.
             partition.spec_pack_changed = true;
-        } else if change
-            .uri
-            .to_file_path()
-            .is_none_or(|path| is_tcl_source(&path))
+        } else if is_package_route_metadata(&change.uri)
+            || change
+                .uri
+                .to_file_path()
+                .is_none_or(|path| is_tcl_source(&path))
         {
             partition.last_kind.insert(change.uri, change.typ);
         }
@@ -28052,12 +29290,12 @@ fn partition_watched_file_changes(changes: Vec<FileEvent>) -> WatchedFileChanges
 struct WatchedFileChanges {
     /// A layered-settings file moved.
     config_changed: bool,
-    /// A `.tcl.stubs` sidecar moved.
-    sidecar_changed: bool,
+    /// Directories whose `.tcl.stubs` files changed.
+    sidecar_dirs: Vec<PathBuf>,
     /// A `.tclspec` `SpecTcl` pack moved, or a `tclpkg.tcl` / `tclpkg.lock`
     /// did, which is where the tier of the package shipping a pack is read from.
     spec_pack_changed: bool,
-    /// The Tcl source files, one entry per URI, with its last event kind.
+    /// Tcl sources and Tcl registry files, with their last event per URI.
     last_kind: HashMap<Uri, FileChangeType>,
 }
 
@@ -29504,6 +30742,37 @@ fn compute_inherited_requires(
 /// constants) — not the literals-only [`resolve_source_uri`]: the common
 /// computed idiom would otherwise be invisible, and two resolvers behind two
 /// callers is how the two views come to diverge.
+fn symbol_point<'a>(
+    uri: &'a Uri,
+    source: &str,
+    analysis: &AnalysisResult,
+    pos: Position,
+) -> tcl_lsp_core::source_graph::RunPoint<'a> {
+    let at = offset_at(source, pos);
+    tcl_lsp_core::source_graph::RunPoint {
+        uri: uri.as_str(),
+        at,
+        enclosing_body: analysis.innermost_definition_body_span(at),
+    }
+}
+
+fn offset_at(source: &str, pos: Position) -> u32 {
+    line_col_to_byte_offset(source, pos.line, pos.character)
+        .and_then(|offset| u32::try_from(offset).ok())
+        .unwrap_or_default()
+}
+
+fn library_defines(index: &core_workspace_index::WorkspaceIndex, name: &str, uri: &str) -> bool {
+    index
+        .proc_definitions_qualified(name, "")
+        .iter()
+        .any(|p| p.uri == uri)
+        || index
+            .class_definitions_qualified(name, "")
+            .iter()
+            .any(|c| c.uri == uri)
+}
+
 fn workspace_source_edges(
     index: &core_workspace_index::WorkspaceIndex,
 ) -> Vec<tcl_lsp_core::source_graph::RunEdge> {
@@ -29923,6 +31192,7 @@ impl vfs::SourceStore for ScanDirectoryListings<'_> {
 /// arbitrarily) plus the resolved `auto_path` ([`effective_auto_path`]) scanned
 /// with C Tcl's immediate-subdir rule. Pure filesystem work, so it runs on the
 /// scan worker.
+#[cfg(test)]
 fn build_package_resolver(
     store: &dyn vfs::SourceStore,
     roots: &[PathBuf],
@@ -29930,12 +31200,22 @@ fn build_package_resolver(
     discovered: &[core_tcl_install::TclInstallation],
     dir_cap: usize,
 ) -> PackageResolver {
+    let paths = effective_auto_path(store, roots, editor_library_paths, discovered);
+    build_package_resolver_at_paths(store, roots, &paths, dir_cap)
+}
+
+fn build_package_resolver_at_paths(
+    store: &dyn vfs::SourceStore,
+    roots: &[PathBuf],
+    paths: &[PathBuf],
+    dir_cap: usize,
+) -> PackageResolver {
     let mut resolver = PackageResolver::new();
     for root in roots {
         resolver.scan_tree_in(store, root, dir_cap);
     }
-    for dir in effective_auto_path(store, roots, editor_library_paths, discovered) {
-        resolver.scan_path_in(store, &dir);
+    for dir in paths {
+        resolver.scan_path_in(store, dir);
     }
     resolver
 }
@@ -29980,31 +31260,8 @@ const DOCUMENT_AUTO_PATH_DIR_CAP: usize = 64;
 /// Cost is one pass over the already-computed per-file analyses, bounded by
 /// [`DOCUMENT_AUTO_PATH_DIR_CAP`] directories; it runs once per workspace
 /// scan, never per request.
-fn extend_resolver_with_document_auto_paths(
-    store: &dyn vfs::SourceStore,
-    mut resolver: PackageResolver,
-    analysed: &[(Uri, String, String, AnalysisResult)],
-) -> PackageResolver {
-    let mut dirs: Vec<PathBuf> = Vec::new();
-    for (uri, _, _, analysis) in analysed {
-        for dir in document_auto_path_dirs(uri, analysis) {
-            if dirs.len() >= DOCUMENT_AUTO_PATH_DIR_CAP {
-                break;
-            }
-            if !dirs.contains(&dir) {
-                dirs.push(dir);
-            }
-        }
-    }
-    for dir in &dirs {
-        resolver.scan_path_in(store, dir);
-    }
-    resolver
-}
-
-/// The directories one document's `auto_path` mutations statically resolve to
-/// — see [`extend_resolver_with_document_auto_paths`] for the rationale and
-/// the abstention rule.  `uri` supplies `[info script]`.
+/// The directories one document's `auto_path` mutations statically resolve to.
+/// `uri` supplies `[info script]`.
 ///
 /// One record can name several directories (`set auto_path` assigns a *list*),
 /// so the fold is
@@ -30024,7 +31281,21 @@ fn extend_resolver_with_document_auto_paths(
 /// analysed document's own directory, which is what the run-from-its-own
 /// -directory convention every relocatable Tcl project uses makes true.
 fn document_auto_path_dirs(uri: &Uri, analysis: &AnalysisResult) -> Vec<PathBuf> {
-    if analysis.auto_path_entries.is_empty() {
+    auto_path_dirs(
+        uri,
+        &analysis.dialect,
+        &analysis.path_constant_assignments,
+        &analysis.auto_path_entries,
+    )
+}
+
+fn auto_path_dirs(
+    uri: &Uri,
+    dialect: &str,
+    assignments: &[tcl_compiler::auto_path_eval::PathConstantWrite],
+    entries: &[tcl_compiler::analyser::types::AutoPathEntry],
+) -> Vec<PathBuf> {
+    if entries.is_empty() {
         return Vec::new();
     }
     let Some(file_path) = uri.to_file_path() else {
@@ -30033,14 +31304,14 @@ fn document_auto_path_dirs(uri: &Uri, analysis: &AnalysisResult) -> Vec<PathBuf>
     // The document's own single-assignment constants, chain-folded, so the
     // corpus idiom `set libDir [file join $dir lib]; lappend auto_path
     // $libDir` contributes its directory instead of nothing.
-    let profile = tcl_lsp_core::profile_for_dialect(&analysis.dialect);
+    let profile = tcl_lsp_core::profile_for_dialect(dialect);
     let constants = tcl_compiler::auto_path_eval::fold_constant_assignments(
-        &analysis.path_constant_assignments,
+        assignments,
         file_path.to_str(),
         Some(profile),
     );
     let mut dirs: Vec<PathBuf> = Vec::new();
-    for entry in &analysis.auto_path_entries {
+    for entry in entries {
         if dirs.len() >= DOCUMENT_AUTO_PATH_DIR_CAP {
             break;
         }
@@ -30274,8 +31545,8 @@ fn uri_under_folder(uri: &str, folder: &str) -> bool {
     // folder prefix in `uri` must be `/`.  Compare against the
     // trimmed form so a trailing slash on `folder` doesn't
     // change the behaviour.
-    let needle = format!("{folder_trimmed}/");
-    uri.starts_with(&needle)
+    uri.strip_prefix(folder_trimmed)
+        .is_some_and(|suffix| suffix.starts_with('/'))
 }
 
 /// Return a fresh `result_id` for a semantic-tokens response.
@@ -30419,6 +31690,10 @@ const EXECUTE_COMMANDS: &[&str] = &[
     issue_report::COMMAND,
     "tcl-lsp.renamePartition",
     "tcl-lsp.getEffectiveConfig",
+    "tcl-lsp.indexStatus",
+    #[cfg(not(target_family = "wasm"))]
+    "tcl-lsp.dropIndexes",
+    "tcl-lsp.rebuildWorkspaceIndex",
     "tcl-lsp.fixAllSafeIssues",
     "tcl-lsp.listSubcommands",
     "tcl-lsp.listKnownPackages",
@@ -30458,7 +31733,11 @@ fn build_server_capabilities(
                 change: Some(TextDocumentSyncKind::INCREMENTAL),
                 will_save: Some(false),
                 will_save_wait_until: Some(true),
-                save: None,
+                save: if cfg!(target_family = "wasm") {
+                    None
+                } else {
+                    Some(TextDocumentSyncSaveOptions::Supported(true))
+                },
             },
         )),
         folding_range_provider: Some(FoldingRangeProviderCapability::Simple(true)),
@@ -36532,14 +37811,20 @@ mod tests {
             workspace_index: Arc::new(TrackedRwLock::new("workspace_index", new_workspace_index())),
             package_resolver: Arc::new(RwLock::new(PackageResolver::new())),
             recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),
-            workspace_scan_gate: tokio::sync::Mutex::new(()),
+            workspace_scan_gate: Arc::new(Mutex::new(())),
             workspace_scan_ready: Arc::new(WorkspaceScanReadiness::default()),
-            autoloaded_library_uris: Arc::new(Mutex::new(HashSet::new())),
+            autoloaded_library_uris: Arc::new(Mutex::new(HashMap::new())),
             rehomed_source_seeds: Arc::new(Mutex::new(HashMap::new())),
             rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
             discovered_tcl: Arc::new(std::sync::OnceLock::new()),
             editor_library_paths: Mutex::new(Vec::new()),
             workspace_scan_max_files: Mutex::new(WORKSPACE_SCAN_FILE_CAP),
+            workspace_scan_persist_index: Mutex::new(None),
+            index_config_revision: std::sync::atomic::AtomicU64::new(0),
+            #[cfg(not(target_family = "wasm"))]
+            workspace_index_cache: Arc::new(Mutex::new(None)),
+            #[cfg(not(target_family = "wasm"))]
+            workspace_cache_refresh: index_persistence::WorkspaceCacheRefresh::default(),
             package_prefer_latest_default: Mutex::new(false),
             package_provides: Mutex::new(Vec::new()),
             extra_commands: Mutex::new(Vec::new()),
@@ -40714,7 +41999,7 @@ proc p {} {
             "signatureHelp": { "disabledCommands": ["set"] }
         });
         backend
-            .apply_global_config_with_signature_fallback(&primary_merged, &global_editor)
+            .apply_global_config_with_signature_fallback(&primary_merged, &global_editor, None)
             .await;
         backend
             .apply_folder_configs(vec![
@@ -46730,6 +48015,7 @@ proc p {} {
     async fn autoload_indexed_query_waits_out_an_in_flight_workspace_scan() {
         let backend = Arc::new(test_backend());
         seed_autoload_library(&backend, "autoload-race").await;
+        backend.workspace_scan_ready.mark_started();
         let guard = backend.workspace_scan_gate.lock().await;
         let query_backend = Arc::clone(&backend);
         let query = crate::rt::spawn(async move {
@@ -46742,6 +48028,7 @@ proc p {} {
             !query.is_finished(),
             "must wait for the in-flight scan rather than racing it"
         );
+        backend.workspace_scan_ready.mark_complete();
         drop(guard);
         let resolved = query.await.expect("query task panicked");
         assert!(
@@ -54113,11 +55400,18 @@ proc p {} {
     /// clears, so a retirement test can assert on the whole group rather than
     /// on whichever member a given retirement path happens to miss.
     async fn seed_per_uri_caches(backend: &Backend, uri: &Uri) {
-        backend
-            .autoloaded_library_uris
-            .lock()
-            .await
-            .insert(uri.as_str().to_owned());
+        backend.autoloaded_library_uris.lock().await.insert(
+            uri.as_str().to_owned(),
+            LibrarySnapshot {
+                text: Arc::from(""),
+                revision: 0,
+                #[cfg(not(target_family = "wasm"))]
+                dialect: "tcl8.6".to_owned(),
+                #[cfg(not(target_family = "wasm"))]
+                line_index: Arc::new(tcl_lexer::LineIndex::new_lsp("")),
+                stamp: None,
+            },
+        );
         backend
             .rehomed_source_seeds
             .lock()
@@ -54150,7 +55444,7 @@ proc p {} {
                 .autoloaded_library_uris
                 .lock()
                 .await
-                .contains(uri.as_str()),
+                .contains_key(uri.as_str()),
             backend
                 .rehomed_source_seeds
                 .lock()
@@ -54379,7 +55673,7 @@ proc p {} {
                 .autoloaded_library_uris
                 .lock()
                 .await
-                .contains(lib_uri.as_str()),
+                .contains_key(lib_uri.as_str()),
             "precondition: the merge is recorded against the library URI",
         );
 
@@ -54393,7 +55687,7 @@ proc p {} {
                 .autoloaded_library_uris
                 .lock()
                 .await
-                .contains(lib_uri.as_str()),
+                .contains_key(lib_uri.as_str()),
             "the renamed-away library must not stay recorded as merged",
         );
     }

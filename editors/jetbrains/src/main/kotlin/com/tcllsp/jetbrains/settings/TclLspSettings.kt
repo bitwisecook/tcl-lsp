@@ -304,6 +304,7 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     // across every workspace folder (issue #2021). Open files are always
     // analysed regardless.
     var workspaceScanMaxFiles: Int = 2000
+    var workspaceScanPersistIndex: Boolean? = null
 
     // @generated:optimiser-vars:begin
     var optimiserEnabled: Boolean = true
@@ -641,9 +642,10 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
             "style" to mapOf(
                 "lineLength" to styleLineLength,
             ),
-            "workspaceScan" to mapOf(
-                "maxFiles" to workspaceScanMaxFiles,
-            ),
+            "workspaceScan" to buildMap<String, Any> {
+                put("maxFiles", workspaceScanMaxFiles)
+                workspaceScanPersistIndex?.let { put("persistIndex", it) }
+            },
             "optimiser" to mapOf(
                 // @generated:optimiser-map:begin
                 "enabled" to optimiserEnabled,

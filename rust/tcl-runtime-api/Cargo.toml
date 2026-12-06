@@ -35,6 +35,7 @@ authors.workspace = true
 description = "Family-B runtime-state contract (Code/Completion, handles, role traits, CompileService) for Tcl runtimes"
 
 [dependencies]
+serde = { workspace = true }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }
 

@@ -180,6 +180,10 @@ mod vocabulary_class;
 pub use dialect_block::{PackDialect, PackDialectAxis};
 pub(crate) use environment_block::reserved_name_for as reserved_environment_name_for;
 pub use environment_block::{PackCore, PackEnvironment, PackEnvironmentTier};
+#[cfg(not(target_family = "wasm"))]
+pub use eval::EvaluatedSnapshot;
+#[cfg(not(target_family = "wasm"))]
+pub(crate) use eval::evaluate_for_cache;
 pub(crate) use eval::static_stmt;
 pub use eval::{
     EvalOptions, EvalSnapshotKey, LOADER_EVAL_VERSION, eval_snapshot_key, evaluate_pack,
@@ -196,7 +200,7 @@ pub use vocabulary_class::VocabularyClass;
 /// Every notice is a *degradation*, never a failure: the declaration it names
 /// is discarded and the rest of the pack loads. That is what makes "new server
 /// + old pack" and "old server + new pack" both work.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Notice {
     /// Where in the pack the notice arose (`"command lsort"`,
     /// `"command string / subcommand is"`, `"pack"`).
@@ -426,7 +430,7 @@ fn quotable(word: &str) -> String {
 /// the loader never reflows, dedents, or joins. That is what lets a ported
 /// `description` compare byte for byte against the `&'static str` it came
 /// from.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub(crate) struct Word {
     pub(crate) text: String,
     /// Whether the word was written `{…}` — the one thing that distinguishes
@@ -436,7 +440,7 @@ pub(crate) struct Word {
 }
 
 /// One `word word…` declaration.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub(crate) struct Stmt {
     pub(crate) words: Vec<Word>,
     pub(crate) line: u32,

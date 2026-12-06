@@ -282,6 +282,8 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
         Command::Pkg { action } => commands::pkg::run(action),
         Command::Venv { action } => commands::venv::run(action),
         Command::Docker { action } => commands::docker::run(action),
+        #[cfg(not(target_family = "wasm"))]
+        Command::Index { drop, action } => commands::index::run(*drop, action.as_ref()),
         Command::Spec { action } => commands::spec::run(action),
     }
 }

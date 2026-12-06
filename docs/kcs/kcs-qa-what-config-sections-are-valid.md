@@ -200,6 +200,10 @@ Bounds the on-disk scan that seeds the cross-file index at start-up.
 
 - `max_files` — integer, ≥ 1, default `2000`. How many Tcl files the
   server reads from disk across **all** workspace folders together.
+- `persist_index` — boolean, default `false`. Reuse disk-backed index facts
+  across native server restarts. The editor key is
+  `tclLsp.workspaceScan.persistIndex`.
+  [Workspace index settings](kcs-howto-reuse-the-workspace-index.md)
 
 Files past the budget are never read, so they are missing from
 workspace symbols, cross-file go-to-definition, `package require`
@@ -218,6 +222,12 @@ The setting applies to the whole session — one scan serves every folder
 a per-folder `.tcl-lsp.ini` value for a *secondary* root has no effect.
 Editors set the same thing as `tclLsp.workspaceScan.maxFiles`, and
 changing it re-runs the scan without a restart.
+
+### `[workspaceScan.cacheLimits]`
+
+Set session budgets for queued index rows and retained build, library, and
+compiled artifact databases. The equivalent editor setting is
+`tclLsp.workspaceScan.cacheLimits`. [Limit names and defaults](kcs-howto-reuse-the-workspace-index.md#set-cache-limits)
 
 ### `[notifications]`
 

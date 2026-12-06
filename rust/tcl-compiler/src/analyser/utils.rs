@@ -1117,40 +1117,60 @@ pub fn scan_sidecar_stubs(
     Vec<super::types::StubCommandDef>,
     Vec<super::types::StubExprDef>,
 ) {
-    let Some(file_path) = file_path else {
-        return (Vec::new(), Vec::new());
-    };
-    let mut dir = std::path::Path::new(file_path).parent();
-    while let Some(current) = dir {
-        let sidecar = current.join(format!("{dialect}.tcl.stubs"));
-        if let Ok(content) = std::fs::read_to_string(&sidecar) {
-            // Sidecar syntax is one declaration per line, without the inline
-            // comment prefix or begin/end markers.  Adapt it into the
-            // canonical scanner rather than maintaining a second parser.
-            let mut adapted = String::from("# tcl-lsp: stubs-begin\n");
-            for line in content.lines() {
-                let trimmed = line.trim_start();
-                if trimmed.starts_with('#') {
-                    adapted.push_str(trimmed);
-                } else {
-                    adapted.push_str("# tcl-lsp: ");
-                    adapted.push_str(line);
-                }
-                adapted.push('\n');
+    scan_sidecar_stubs_with(file_path.map(std::path::Path::new), dialect, |path| {
+        std::fs::read_to_string(path)
+    })
+}
+
+/// Read a document's nearest sidecar using the caller's source store.
+#[must_use]
+pub fn scan_sidecar_stubs_with(
+    file_path: Option<&std::path::Path>,
+    dialect: &str,
+    read: impl FnMut(&std::path::Path) -> std::io::Result<String>,
+) -> (
+    Vec<super::types::StubCommandDef>,
+    Vec<super::types::StubExprDef>,
+) {
+    if let Some((_, content)) = find_sidecar_stubs(file_path, dialect, read) {
+        // Sidecar syntax is one declaration per line, without the inline
+        // comment prefix or begin/end markers.  Adapt it into the
+        // canonical scanner rather than maintaining a second parser.
+        let mut adapted = String::from("# tcl-lsp: stubs-begin\n");
+        for line in content.lines() {
+            let trimmed = line.trim_start();
+            if trimmed.starts_with('#') {
+                adapted.push_str(trimmed);
+            } else {
+                adapted.push_str("# tcl-lsp: ");
+                adapted.push_str(line);
             }
-            adapted.push_str("# tcl-lsp: stubs-end\n");
-            let (mut cmds, mut exprs) = scan_source_for_stubs(&adapted);
-            for stub in &mut cmds {
-                stub.from_sidecar = true;
-            }
-            for stub in &mut exprs {
-                stub.from_sidecar = true;
-            }
-            return (cmds, exprs);
+            adapted.push('\n');
         }
-        dir = current.parent();
+        adapted.push_str("# tcl-lsp: stubs-end\n");
+        let (mut cmds, mut exprs) = scan_source_for_stubs(&adapted);
+        for stub in &mut cmds {
+            stub.from_sidecar = true;
+        }
+        for stub in &mut exprs {
+            stub.from_sidecar = true;
+        }
+        return (cmds, exprs);
     }
     (Vec::new(), Vec::new())
+}
+
+/// Resolve the first readable sidecar using the ordinary ancestor search.
+pub fn find_sidecar_stubs(
+    file_path: Option<&std::path::Path>,
+    dialect: &str,
+    mut read: impl FnMut(&std::path::Path) -> std::io::Result<String>,
+) -> Option<(std::path::PathBuf, String)> {
+    let name = format!("{dialect}.tcl.stubs");
+    file_path?.parent()?.ancestors().find_map(|dir| {
+        let path = dir.join(&name);
+        read(&path).ok().map(|content| (path, content))
+    })
 }
 
 /// Whether the source's nearest ancestor sidecar is readable. The incremental

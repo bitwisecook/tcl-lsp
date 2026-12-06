@@ -434,6 +434,16 @@
         "category": "Tcl"
       },
       {
+        "command": "tclLsp.dropIndexes",
+        "title": "Clear Saved Indexes",
+        "category": "Tcl"
+      },
+      {
+        "command": "tclLsp.rebuildWorkspaceIndex",
+        "title": "Rebuild Workspace Index",
+        "category": "Tcl"
+      },
+      {
         "command": "tclLsp.selectDialect",
         "title": "Select Dialect",
         "category": "Tcl"
@@ -780,6 +790,13 @@
       "commandPalette": [
         {
           "command": "tclLsp.restartServer"
+        },
+        {
+          "command": "tclLsp.dropIndexes",
+          "when": "!isWeb"
+        },
+        {
+          "command": "tclLsp.rebuildWorkspaceIndex"
         },
         {
           "command": "tclLsp.selectDialect"
@@ -10293,6 +10310,63 @@
             "minimum": 1,
             "markdownDescription": "Most Tcl files the server reads from disk when it indexes the workspace at start-up, counted across every workspace folder. The index is what cross-file features (workspace symbols, go-to-definition into an unopened file, `package require` resolution, unresolved-command warnings) are answered from, so files beyond this budget are simply missing from those answers. The budget exists so a very large tree cannot stall start-up; raise it if your project has more Tcl files than this, lower it on a slow machine or a slow network drive. Files you actually open are always analysed, whatever this is set to. Session-wide: one scan serves every folder, so this cannot be set per folder. Also settable in `.tcl-lsp.ini` / `config.ini` as `[workspaceScan] max_files`.",
             "order": 0
+          },
+          "tclLsp.workspaceScan.persistIndex": {
+            "scope": "window",
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "Reuse disk-backed Tcl workspace index facts across native language server restarts. Changed files are reindexed. Use `tcl index --drop` to clear the cache. Also settable as `[workspaceScan] persist_index` in `config.ini` or `.tcl-lsp.ini`.",
+            "order": 1
+          },
+          "tclLsp.workspaceScan.cacheLimits": {
+            "scope": "window",
+            "type": "object",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "maxPendingRows": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Workspace and library rows kept ready for an idle write. Overflow files are reread when idle. Defaults to 16384."
+              },
+              "maxBuilds": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Language server builds retained in the cache, including the current build. Defaults to 3."
+              },
+              "maxWorkspaceDatabases": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Workspace databases retained during idle maintenance. Defaults to 64."
+              },
+              "maxWorkspaceMib": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Workspace cache budget in MiB. Defaults to 512."
+              },
+              "maxLibraryDatabases": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Library databases retained during idle maintenance. Defaults to 32."
+              },
+              "maxLibraryMib": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Library cache budget in MiB. Defaults to 256."
+              },
+              "maxArtifactDatabases": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Compiled artifact databases retained during idle maintenance. Defaults to 256."
+              },
+              "maxArtifactMib": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Compiled artifact cache budget in MiB. Defaults to 256."
+              }
+            },
+            "markdownDescription": "Budgets for the native index cache. Also settable in `config.ini` or `.tcl-lsp.ini` under `[workspaceScan.cacheLimits]`. The native server applies retention during idle maintenance.",
+            "order": 2
           }
         }
       }

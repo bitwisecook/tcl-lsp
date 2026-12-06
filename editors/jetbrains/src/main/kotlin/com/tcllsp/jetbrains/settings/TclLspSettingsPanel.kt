@@ -421,6 +421,13 @@ class TclLspSettingsPanel {
     private val styleLineLength = JSpinner(SpinnerNumberModel(120, 40, 500, 10))
 
     // Workspace scan
+    private val workspaceScanPersistIndex = JComboBox(arrayOf("Use configuration file", "On", "Off"))
+    private val persistIndexSelection: Boolean?
+        get() = when (workspaceScanPersistIndex.selectedIndex) {
+            1 -> true
+            2 -> false
+            else -> null
+        }
     private val workspaceScanMaxFiles = JSpinner(SpinnerNumberModel(2000, 1, 1_000_000, 500))
 
     // @generated:opt-checkboxes:begin
@@ -696,6 +703,7 @@ class TclLspSettingsPanel {
         // Workspace scan section
         builder.addComponent(TitledSeparator("Workspace Scan"))
         builder.addLabeledComponent(JBLabel("Most files to index:"), workspaceScanMaxFiles)
+        builder.addLabeledComponent(JBLabel("Reuse index across restarts:"), workspaceScanPersistIndex)
         builder.addWrappedComment(
             "How many Tcl files the server reads from disk when it indexes the " +
                 "project, across every content root. Cross-file results (workspace " +
@@ -1007,6 +1015,7 @@ class TclLspSettingsPanel {
             (styleLineLength.value as Int) != s.styleLineLength ||
             // Workspace scan
             (workspaceScanMaxFiles.value as Int) != s.workspaceScanMaxFiles ||
+            persistIndexSelection != s.workspaceScanPersistIndex ||
             // @generated:opt-dirty:begin
             optEnabled.isSelected != s.optimiserEnabled ||
             optProfile.selectedItem != s.optimiserProfile ||
@@ -1313,6 +1322,7 @@ class TclLspSettingsPanel {
 
         s.styleLineLength = styleLineLength.value as Int
         s.workspaceScanMaxFiles = workspaceScanMaxFiles.value as Int
+        s.workspaceScanPersistIndex = persistIndexSelection
 
         // @generated:opt-apply:begin
         s.optimiserEnabled = optEnabled.isSelected
@@ -1666,6 +1676,11 @@ class TclLspSettingsPanel {
 
         styleLineLength.value = s.styleLineLength
         workspaceScanMaxFiles.value = s.workspaceScanMaxFiles
+        workspaceScanPersistIndex.selectedIndex = when (s.workspaceScanPersistIndex) {
+            true -> 1
+            false -> 2
+            null -> 0
+        }
 
         // @generated:opt-reset:begin
         optEnabled.isSelected = s.optimiserEnabled

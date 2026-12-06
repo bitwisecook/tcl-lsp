@@ -777,7 +777,15 @@ impl Lsp {
     /// settings are invisible to the unscoped pull — so it is the only way to
     /// exercise per-folder resolution end to end.
     pub fn multi_root(unscoped: Value, folders: &[(&std::path::Path, Value)]) -> Self {
-        let mut lsp = Self::spawn(unscoped);
+        Self::multi_root_with_env(unscoped, folders, &[])
+    }
+
+    pub fn multi_root_with_env(
+        unscoped: Value,
+        folders: &[(&std::path::Path, Value)],
+        env: &[(&str, &str)],
+    ) -> Self {
+        let mut lsp = Self::spawn_with_env(unscoped, env);
         {
             let mut map = lsp.shared.folder_configs.lock().unwrap();
             for (root, config) in folders {
@@ -903,6 +911,12 @@ impl Lsp {
         write!(stdin, "Content-Length: {}\r\n\r\n", body.len()).expect("write header");
         stdin.write_all(&body).expect("write body");
         stdin.flush().expect("flush");
+    }
+
+    #[cfg(unix)]
+    pub fn crash(&mut self) {
+        self.child.kill().expect("kill language server");
+        self.child.wait().expect("reap language server");
     }
 
     // Document lifecycle.
@@ -2056,14 +2070,17 @@ fn config_reflected(requested: &Value, effective: &Value) -> bool {
 impl Drop for Lsp {
     fn drop(&mut self) {
         // Best-effort graceful shutdown, then ensure the child is reaped.
-        let shutdown = json!({ "jsonrpc": "2.0", "id": -1, "method": "shutdown", "params": null });
-        self.send(&shutdown);
-        let exit = json!({ "jsonrpc": "2.0", "method": "exit", "params": null });
-        self.send(&exit);
-        // Give it a moment, then kill unconditionally.
-        std::thread::sleep(Duration::from_millis(50));
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        if self.child.try_wait().ok().flatten().is_none() {
+            let shutdown =
+                json!({ "jsonrpc": "2.0", "id": -1, "method": "shutdown", "params": null });
+            self.send(&shutdown);
+            let exit = json!({ "jsonrpc": "2.0", "method": "exit", "params": null });
+            self.send(&exit);
+            // Give it a moment, then kill unconditionally.
+            std::thread::sleep(Duration::from_millis(50));
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+        }
         let _ = std::fs::remove_dir_all(&self.xdg_root);
     }
 }

@@ -72,6 +72,11 @@
 //! on both interpreters) has no declaring row of its own, because its name is
 //! not written anywhere.
 
+#[cfg(not(target_family = "wasm"))]
+pub mod persistence;
+#[cfg(not(target_family = "wasm"))]
+mod schema;
+
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
@@ -725,6 +730,10 @@ pub struct WorkspacePackageRequire {
     pub uri: String,
     /// Required package name (the `NAME` argument).
     pub name: String,
+    /// Version requirement as written at the load site.
+    pub version: Option<String>,
+    /// Whether the require selected one exact version.
+    pub exact: bool,
     /// Byte offset of the `package` command word in `uri`'s source.
     pub at: u32,
     /// Span of the innermost proc/class body containing the require; `None`
@@ -1097,19 +1106,6 @@ fn resolved_user_definition(
 /// which is the order the records were added in.
 #[derive(Debug, Clone, Default)]
 struct DocumentRecords {
-    /// Index-wide mutation token for the indexed revision. The server uses it
-    /// to prove that a closed file did not reindex while its source was being
-    /// loaded for byte-span to LSP-range conversion.
-    revision: u64,
-    /// The dialect this document was analysed under — carried straight from
-    /// [`AnalysisResult::dialect`], so the registry consulted for a decision
-    /// about this document is the one it was actually analysed with.
-    ///
-    /// A workspace is not one dialect: an iRule and a plain Tcl script can sit
-    /// in one folder, and which commands a fresh interpreter holds differs
-    /// between them (`HTTP::uri` exists for `f5-irules` and nowhere else).
-    /// Empty for a default-constructed record, which
-    /// [`WorkspaceIndex::registry_for`] reads as "no dialect known".
     dialect: String,
     procs: Vec<WorkspaceProc>,
     classes: Vec<WorkspaceClass>,
@@ -1125,6 +1121,7 @@ struct DocumentRecords {
     /// own path standing in for `[info script]`) before resolving a computed
     /// `source` argument.  Raw here for the same reason as there: the fold
     /// depends on where the document lives, the index must not.
+    contributes_auto_path: bool,
     path_constant_assignments: Vec<tcl_compiler::auto_path_eval::PathConstantWrite>,
     package_requires: Vec<WorkspacePackageRequire>,
     package_provides: Vec<WorkspacePackageProvide>,
@@ -1137,6 +1134,121 @@ struct DocumentRecords {
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
     defined_symbols: Vec<WorkspaceDefinedSymbol>,
+}
+
+/// Cached source-only execution order for package selection.
+#[derive(Debug)]
+pub struct SourceOrder {
+    /// Resolved source calls, with their position in the containing script.
+    pub edges: Vec<crate::source_graph::RunEdge>,
+    /// Execution order without provisional package-provider edges.
+    pub order: crate::source_graph::RunOrder,
+    components: HashMap<String, Arc<[String]>>,
+}
+
+impl SourceOrder {
+    /// Documents linked by source calls, including potential alternate callers.
+    #[must_use]
+    pub fn component(&self, uri: &str) -> Option<&[String]> {
+        self.components.get(uri).map(AsRef::as_ref)
+    }
+
+    fn components(edges: &[crate::source_graph::RunEdge]) -> HashMap<String, Arc<[String]>> {
+        let mut neighbours: HashMap<&str, Vec<&str>> = HashMap::new();
+        for edge in edges {
+            neighbours
+                .entry(&edge.parent)
+                .or_default()
+                .push(&edge.child);
+            neighbours
+                .entry(&edge.child)
+                .or_default()
+                .push(&edge.parent);
+        }
+        let mut components = HashMap::new();
+        let mut visited = HashSet::new();
+        for &root in neighbours.keys() {
+            if !visited.insert(root) {
+                continue;
+            }
+            let mut queue = vec![root];
+            let mut members = Vec::new();
+            while let Some(uri) = queue.pop() {
+                members.push(uri.to_owned());
+                queue.extend(
+                    neighbours[uri]
+                        .iter()
+                        .copied()
+                        .filter(|uri| visited.insert(uri)),
+                );
+            }
+            let members: Arc<[String]> = members.into();
+            for uri in members.iter().cloned() {
+                components.insert(uri, Arc::clone(&members));
+            }
+        }
+        components
+    }
+}
+
+/// A standalone index contribution, before source rehoming and factory replay.
+#[derive(Clone)]
+pub struct DiskIndexSeed {
+    records: Arc<DocumentRecords>,
+    auto_path: Vec<tcl_compiler::analyser::types::AutoPathEntry>,
+}
+
+impl DiskIndexSeed {
+    /// Project the facts a disk scan publishes from its fresh analysis.
+    #[must_use]
+    pub fn from_analysis(uri: &str, mut analysis: AnalysisResult) -> Self {
+        let mut records = DocumentRecords::default();
+        records.index_document(uri, &analysis);
+        Self {
+            records: Arc::new(records),
+            auto_path: std::mem::take(&mut analysis.auto_path_entries),
+        }
+    }
+
+    /// Project an existing analysis without cloning its diagnostics or scope tree.
+    #[must_use]
+    pub fn from_shared_analysis(uri: &str, analysis: &AnalysisResult) -> Self {
+        let mut records = DocumentRecords::default();
+        records.index_document(uri, analysis);
+        Self {
+            records: Arc::new(records),
+            auto_path: analysis.auto_path_entries.clone(),
+        }
+    }
+
+    /// The raw `auto_path` writes to evaluate in the current workspace.
+    #[must_use]
+    pub fn auto_path(&self) -> &[tcl_compiler::analyser::types::AutoPathEntry] {
+        &self.auto_path
+    }
+
+    /// Path constants seen by the standalone walk.
+    #[must_use]
+    pub fn path_constants(&self) -> &[tcl_compiler::auto_path_eval::PathConstantWrite] {
+        &self.records.path_constant_assignments
+    }
+
+    /// The dialect the standalone walk used.
+    #[must_use]
+    pub fn dialect(&self) -> &str {
+        &self.records.dialect
+    }
+
+    /// Whether this file declares the named command.
+    #[must_use]
+    pub fn declares_command(&self, name: &str) -> bool {
+        self.records.procs.iter().any(|p| p.qualified_name == name)
+            || self
+                .records
+                .classes
+                .iter()
+                .any(|c| c.qualified_name == name)
+    }
 }
 
 /// The complete per-document input surface the command-settlement walk reads,
@@ -1225,7 +1337,6 @@ impl DocumentRecords {
     /// removals.
     fn clear(&mut self) {
         let Self {
-            revision: _,
             dialect,
             procs,
             classes,
@@ -1235,6 +1346,7 @@ impl DocumentRecords {
             namespace_refs,
             invocations,
             sources,
+            contributes_auto_path,
             path_constant_assignments,
             package_requires,
             package_provides,
@@ -1249,6 +1361,7 @@ impl DocumentRecords {
             defined_symbols,
         } = self;
         dialect.clear();
+        *contributes_auto_path = false;
         path_constant_assignments.clear();
         procs.clear();
         classes.clear();
@@ -1436,11 +1549,14 @@ impl DocumentRecords {
                 enclosing_body,
             });
         }
+        self.contributes_auto_path |= !analysis.auto_path_entries.is_empty();
         self.index_sources(uri, analysis);
         for pr in &analysis.package_requires {
             self.package_requires.push(WorkspacePackageRequire {
                 uri: uri.to_owned(),
                 name: pr.name.clone(),
+                version: pr.version.clone(),
+                exact: pr.exact,
                 at: pr.range.start(),
                 enclosing_body: analysis.innermost_definition_body_span(pr.range.start()),
                 conditional: pr.conditional,
@@ -1795,7 +1911,8 @@ impl DocumentRecords {
 /// bounded by the workspace's peak document count.
 #[derive(Debug, Clone, Default)]
 pub struct WorkspaceIndex {
-    docs: Vec<DocumentRecords>,
+    docs: Vec<Arc<DocumentRecords>>,
+    document_revisions: Vec<u64>,
     slots: std::collections::HashMap<String, usize>,
     free_slots: Vec<usize>,
     generation: u64,
@@ -1837,6 +1954,7 @@ pub struct WorkspaceIndex {
     /// The `source`-graph load order derived from it — see
     /// [`WorkspaceIndex::run_order`].
     run_order: Derived<crate::source_graph::RunOrder>,
+    source_order: Derived<SourceOrder>,
     /// Per-document **imported** path constants — values source-graph
     /// ancestors establish before the document runs — see
     /// [`WorkspaceIndex::imported_constants`].
@@ -2315,6 +2433,7 @@ impl WorkspaceIndex {
         self.source_resolver = Some(resolve);
         self.constant_folder = Some(fold);
         self.run_order = Derived::default();
+        self.source_order = Derived::default();
         self.imported_constants = Derived::default();
         // The export snapshot captures the order, so it goes with it.
         self.export_snapshot = Derived::default();
@@ -2325,6 +2444,7 @@ impl WorkspaceIndex {
     pub fn set_source_entry_path(&mut self, path: fn(&str) -> Option<String>) {
         self.source_entry_path = Some(path);
         self.run_order = Derived::default();
+        self.source_order = Derived::default();
         self.imported_constants = Derived::default();
         self.export_snapshot = Derived::default();
     }
@@ -2357,6 +2477,53 @@ impl WorkspaceIndex {
             )?;
             Some((source, child))
         })
+    }
+
+    /// Reuse the resolved source graph until its index inputs change.
+    #[must_use]
+    pub fn source_order(&self) -> Arc<SourceOrder> {
+        self.source_order.get_or_build(|| {
+            use crate::source_graph::{RunEdge, RunEdgeKind, RunOrder};
+            let edges: Vec<_> = self
+                .resolved_sources()
+                .map(|(source, child)| RunEdge {
+                    parent: source.uri.clone(),
+                    child,
+                    at: source.range.start(),
+                    enclosing_body: source.enclosing_body,
+                    kind: RunEdgeKind::Source,
+                })
+                .collect();
+            let order = RunOrder::build(&edges);
+            let components = SourceOrder::components(&edges);
+            SourceOrder {
+                edges,
+                order,
+                components,
+            }
+        })
+    }
+
+    /// The package requirements in one indexed file.
+    pub fn document_package_requires(
+        &self,
+        uri: &str,
+    ) -> impl Iterator<Item = &WorkspacePackageRequire> {
+        self.slots
+            .get(uri)
+            .into_iter()
+            .flat_map(|&slot| self.docs[slot].package_requires.iter())
+    }
+
+    /// The package preference changes in one indexed file.
+    pub fn document_package_prefers(
+        &self,
+        uri: &str,
+    ) -> impl Iterator<Item = &WorkspacePackagePrefer> {
+        self.slots
+            .get(uri)
+            .into_iter()
+            .flat_map(|&slot| self.docs[slot].package_prefers.iter())
     }
 
     /// The load order over this workspace's documents, built at most once per
@@ -2640,6 +2807,7 @@ impl WorkspaceIndex {
             self.command_link_map = Derived::default();
             self.export_snapshot = Derived::default();
             self.run_order = Derived::default();
+            self.source_order = Derived::default();
             self.imported_constants = Derived::default();
             for settled in &self.settled_invocations {
                 settled.invalidate_all();
@@ -2811,8 +2979,8 @@ impl WorkspaceIndex {
         // for one URI.  That is a resolution-input change unless this is an
         // empty analysis, so favour the conservative full invalidation here;
         // editor replacements use [`Self::replace_document`] below.
-        self.docs[slot].index_document(uri, analysis);
-        self.docs[slot].revision = revision;
+        Arc::make_mut(&mut self.docs[slot]).index_document(uri, analysis);
+        self.document_revisions[slot] = revision;
         self.invalidate(true, slot);
     }
 
@@ -2835,12 +3003,80 @@ impl WorkspaceIndex {
         let revision = self.allocate_document_revision();
         let slot = self.slot_for(uri);
         let old = self.docs[slot].settlement_dependencies();
-        self.docs[slot].clear();
-        self.docs[slot].index_document(uri, analysis);
-        self.docs[slot].revision = revision;
+        self.clear_slot(slot).index_document(uri, analysis);
+        self.document_revisions[slot] = revision;
         let changed = old != self.docs[slot].settlement_dependencies();
         self.invalidate(changed, slot);
         revision
+    }
+
+    /// Replace one closed document with a disk scan seed, assigning a fresh
+    /// in-process revision even when the seed was restored.
+    pub fn replace_disk_seed(&mut self, uri: &str, seed: &DiskIndexSeed) {
+        let revision = self.allocate_document_revision();
+        let slot = self.slot_for(uri);
+        let changed =
+            self.docs[slot].settlement_dependencies() != seed.records.settlement_dependencies();
+        self.docs[slot] = Arc::clone(&seed.records);
+        self.document_revisions[slot] = revision;
+        self.invalidate(changed, slot);
+    }
+
+    /// Append records for another source-site view of the same document.
+    pub fn add_disk_seed(&mut self, uri: &str, seed: DiskIndexSeed) {
+        let slot = self.slot_for(uri);
+        let revision = self.allocate_document_revision();
+        let current = Arc::make_mut(&mut self.docs[slot]);
+        let DocumentRecords {
+            dialect,
+            procs,
+            classes,
+            variables,
+            variable_refs,
+            variable_aliases,
+            namespace_refs,
+            invocations,
+            sources,
+            contributes_auto_path,
+            path_constant_assignments,
+            package_requires,
+            package_provides,
+            package_ifneededs,
+            package_prefers,
+            command_links,
+            glob_imports,
+            namespace_exports,
+            namespace_forgets,
+            command_deletions,
+            command_retirements,
+            defined_symbols,
+        } = Arc::unwrap_or_clone(seed.records);
+        self.document_revisions[slot] = revision;
+        current.dialect = dialect;
+        current.contributes_auto_path |= contributes_auto_path;
+        current.procs.extend(procs);
+        current.classes.extend(classes);
+        current.variables.extend(variables);
+        current.variable_refs.extend(variable_refs);
+        current.variable_aliases.extend(variable_aliases);
+        current.namespace_refs.extend(namespace_refs);
+        current.invocations.extend(invocations);
+        current.sources.extend(sources);
+        current
+            .path_constant_assignments
+            .extend(path_constant_assignments);
+        current.package_requires.extend(package_requires);
+        current.package_provides.extend(package_provides);
+        current.package_ifneededs.extend(package_ifneededs);
+        current.package_prefers.extend(package_prefers);
+        current.command_links.extend(command_links);
+        current.glob_imports.extend(glob_imports);
+        current.namespace_exports.extend(namespace_exports);
+        current.namespace_forgets.extend(namespace_forgets);
+        current.command_deletions.extend(command_deletions);
+        current.command_retirements.extend(command_retirements);
+        current.defined_symbols.extend(defined_symbols);
+        self.invalidate(true, slot);
     }
 
     /// `uri`'s slot, allocating one — the most recently freed, else a fresh
@@ -2856,7 +3092,8 @@ impl WorkspaceIndex {
         let slot = if let Some(free) = self.free_slots.pop() {
             free
         } else {
-            self.docs.push(DocumentRecords::default());
+            self.docs.push(Arc::default());
+            self.document_revisions.push(0);
             self.docs.len() - 1
         };
         self.slots.insert(uri.to_owned(), slot);
@@ -2884,6 +3121,22 @@ impl WorkspaceIndex {
         self.slots.contains_key(uri)
     }
 
+    /// The dialect used to analyse an indexed document.
+    #[must_use]
+    pub fn document_dialect(&self, uri: &str) -> Option<&str> {
+        let slot = *self.slots.get(uri)?;
+        let dialect = self.docs[slot].dialect.as_str();
+        (!dialect.is_empty()).then_some(dialect)
+    }
+
+    /// Whether this document can contribute directories to the package search path.
+    #[must_use]
+    pub fn contributes_auto_path(&self, uri: &str) -> bool {
+        self.slots
+            .get(uri)
+            .is_some_and(|&slot| self.docs[slot].contributes_auto_path)
+    }
+
     /// Revision token for `uri`'s current records.
     ///
     /// Unlike [`Self::generation`], a mutation of an unrelated document does
@@ -2892,7 +3145,9 @@ impl WorkspaceIndex {
     /// still describe the same indexed revision.
     #[must_use]
     pub fn document_revision(&self, uri: &str) -> Option<u64> {
-        self.slots.get(uri).map(|&slot| self.docs[slot].revision)
+        self.slots
+            .get(uri)
+            .map(|&slot| self.document_revisions[slot])
     }
 
     /// Drop every entry that came from `uri` (used before
@@ -2902,10 +3157,20 @@ impl WorkspaceIndex {
     /// cleared and handed back to the free list.
     pub fn remove_document(&mut self, uri: &str) {
         if let Some(slot) = self.slots.remove(uri) {
-            self.docs[slot].clear();
+            self.clear_slot(slot);
             self.free_slots.push(slot);
             self.invalidate(true, slot);
         }
+    }
+
+    fn clear_slot(&mut self, slot: usize) -> &mut DocumentRecords {
+        let records = &mut self.docs[slot];
+        if Arc::get_mut(records).is_none() {
+            *records = Arc::default();
+        }
+        let records = Arc::get_mut(records).expect("a cleared index slot is unique");
+        records.clear();
+        records
     }
 
     /// Remove `uri` only when its records still have `revision`.
