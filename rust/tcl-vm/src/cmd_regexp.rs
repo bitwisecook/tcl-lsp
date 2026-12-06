@@ -33,6 +33,7 @@ use tcl_cmd_core::regex::{
 };
 use tcl_dialect::TclVersion;
 use tcl_runtime_api::{Code, Commands, Completion};
+use tcl_syntax::text::TclText;
 
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
@@ -149,11 +150,8 @@ pub(crate) fn regex_err(error: &core_re::RegexError) -> Completion<Value> {
 fn cmd_regsub(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // C reads every word as a pattern or by character, converting it to a
     // string or a regexp: a canonical list among them is one no longer.
-    let bytes: Vec<Vec<u8>> = args
-        .iter()
-        .map(|v| v.to_char_str().as_bytes().to_vec())
-        .collect();
-    let refs: Vec<&[u8]> = bytes.iter().map(Vec::as_slice).collect();
+    let bytes: Vec<_> = args.iter().map(Value::to_char_text).collect();
+    let refs: Vec<&[u8]> = bytes.iter().map(TclText::as_bytes).collect();
     // The core owns `-command` (option table, prefix split, per-match word
     // list); the VM supplies only the evaluator and the release it is pinned
     // to, which is what decides whether `-command` is an option at all.
@@ -176,7 +174,7 @@ fn cmd_regsub(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             return completion;
         }
     };
-    let result = Value::string(String::from_utf8_lossy(&text).into_owned());
+    let result = Value::text(TclText::from_bytes(text));
     match var {
         Some(name) => {
             if let Err(c) = vm.var_set(&String::from_utf8_lossy(&name), result) {

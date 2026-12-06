@@ -100,24 +100,19 @@ supplementary scalar as one element.
 #### Character counting in `regsub -all {}`
 
 `regsub`'s literal empty pattern substitutes before each character and never at
-end-of-string, so its count is `string length` and it publishes no index. It
-walks `StringCharacterModel::units` (#2170). `regsub -all {} $s X out` over
-U+1D11E:
+end of string. Its count is `string length`. The shared command walks the
+release's indexed character units, and the runtime adapters preserve the
+result as Tcl text, including isolated surrogates (#2170).
 
-| Release | tclsh count and `out` | ours |
-|---|---|---|
-| 8.4.20, 8.5.19 | 4, `X 240 X 157 X 132 X 158` | the same |
-| 8.6.18 | 2, `X 55348 X 56606` | 2, `X X 119070` |
-| 9.0.4, 9.1.0 | 1, `X 119070` | the same |
+| Release | `regsub -all {} $s X out` with `$s` set to U+1D11E |
+|---|---|
+| 8.4.20, 8.5.19 | 4 replacements, `X 240 X 157 X 132 X 158` |
+| 8.6.18 | 2 replacements, `X 55348 X 56606` |
+| 9.0.4, 9.1.0 | 1 replacement, `X 119070` |
 
-On 8.4/8.5 the output holds the four byte-characters, exactly as tclsh's does.
-On 8.6 tclsh's second replacement sits between the surrogate halves, which
-needs a lone surrogate; ours moves it before the pair, the nearest boundary a
-Rust string holds. The count and `string length $out` (4) are tclsh's, every
-replacement still precedes the unit it was emitted for, nothing follows the
-last unit, and removing the replacements gives back the subject — the
-properties a U+FFFD substitute would lose. The output differs from tclsh's only
-in where that one replacement sits, which is this section's boundary.
+The native and WASM regression tests check the Tcl output character by
+character. Compile-time evaluation publishes only results its constant
+text representation can hold.
 
 `WasmCodegenPlan::GenericInvoke` remains the top-level record for the guarded
 intrinsic because the operation's exact slow path is still generic argv

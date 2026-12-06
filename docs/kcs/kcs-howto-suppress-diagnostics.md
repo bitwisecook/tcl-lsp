@@ -167,14 +167,14 @@ directive, or a config file.
 
 - For inline and file-level directives: the squiggle or hint
   disappears as soon as you save. No server restart needed.
-- For project config changes: save the `.tcl-lsp.ini` file and run
-  **Tcl: Restart Language Server** (or the equivalent for your
-  editor) so the server reloads it. New documents opened after the
-  restart pick the rules up automatically.
-- For editor or global config changes: most editors re-send settings
-  to the server within a second; diagnostics refresh automatically.
-  When in doubt, see
-  [kcs-qa-when-to-restart-server.md](kcs-qa-when-to-restart-server.md).
+- Save the project `.tcl-lsp.ini`. The editor's file watcher tells the
+  server to reload it and refresh diagnostics for open documents.
+- Editor settings take effect when the editor sends the updated settings
+  to the server.
+- After editing the global `config.ini`, run **Tcl: Restart Language
+  Server** or the equivalent command in your editor. The global file
+  is outside the workspace watcher.
+  [When should I restart the server?](kcs-qa-when-to-restart-server.md)
 - For the CLI and the MCP tools: run `tcl diag --show-suppressed` (or
   `tcl lint --show-suppressed`) to list every hidden finding as a
   `hidden` row, with its reason. A code a layer turned off appears too,

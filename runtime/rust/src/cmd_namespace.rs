@@ -484,9 +484,7 @@ fn ns_forget(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             m.push(b'"');
             return interp.set_error(&m);
         };
-        let mut src_fqn = interp.namespaces().qualified_name(src_ns);
-        src_fqn.extend_from_slice(b"::");
-        src_fqn.extend_from_slice(tail_pat);
+        let src_fqn = interp.namespaces().command_fqn_at(src_ns, tail_pat);
         let victims: Vec<Vec<u8>> = interp
             .namespaces()
             .imported_in(dest)
@@ -1407,6 +1405,31 @@ mod tests {
                 Code::Ok
             );
             assert_eq!(i.eval_str(b"namespace eval app { greet hi }"), Code::Error);
+        });
+    }
+
+    #[test]
+    fn forget_global_imports_matches_the_exact_and_glob_tails() {
+        leak_free(|i| {
+            let script = br#"proc g {} {}
+proc ga {} {}
+proc {g*} {} {}
+namespace eval :: {namespace export g*}
+namespace eval other {proc gOther {} {}; namespace export gOther}
+namespace eval n {namespace import ::g* ::other::gOther}
+lappend seen [list [llength [info commands n::g]] [llength [info commands n::ga]] [llength [info commands {n::g\*}]] [llength [info commands n::gOther]]]
+namespace eval n {namespace forget ::g}
+lappend seen [list [llength [info commands n::g]] [llength [info commands n::ga]] [llength [info commands {n::g\*}]] [llength [info commands n::gOther]]]
+namespace eval n {namespace forget {::g\*}}
+lappend seen [list [llength [info commands n::ga]] [llength [info commands {n::g\*}]] [llength [info commands n::gOther]]]
+namespace eval n {namespace forget ::g*}
+lappend seen [list [llength [info commands n::ga]] [llength [info commands n::gOther]] [llength [info commands ::ga]]]
+namespace eval n {namespace forget ::other::g*}
+lappend seen [list [llength [info commands n::gOther]] [llength [info commands ::other::gOther]]]
+join $seen \n
+"#;
+            assert_eq!(i.eval_str(script), Code::Ok);
+            assert_eq!(i.result_bytes(), b"1 1 1 1\n0 1 1 1\n1 0 1\n0 1 1\n0 1");
         });
     }
 
