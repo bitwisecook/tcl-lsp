@@ -2,15 +2,18 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Tests for the standalone LSP client's CLI surface.
 
-These cover the argument parser and helpers only; driving a real
-`tcl-lsp-server` is the job of the native e2e suite.
+These cover the argument parser, helpers and the shutdown handshake against
+a stand-in server; driving a real `tcl-lsp-server` is the job of the native
+e2e suite.
 """
 
 from __future__ import annotations
 
 import inspect
+import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -178,3 +181,100 @@ def test_diagnostics_wait_takes_the_newest_publish():
 def test_document_uri_is_percent_encoded(path: str, expected: str):
     """The server percent-encodes; a raw spelling never matches its publish."""
     assert document_uri(path) == expected
+
+
+# A stdio server that answers `shutdown` the way tower-lsp-server does: any
+# non-null `params` is rejected with -32602, since the request is `params: void`.
+FAKE_SERVER = r"""
+import json
+import sys
+import time
+
+log_path, mode = sys.argv[1], sys.argv[2]
+stdin, stdout = sys.stdin.buffer, sys.stdout.buffer
+
+
+def read():
+    length = None
+    while line := stdin.readline():
+        if not line.strip():
+            return json.loads(stdin.read(length))
+        name, _, value = line.partition(b":")
+        if name.strip().lower() == b"content-length":
+            length = int(value)
+    return None
+
+
+def write(message):
+    body = json.dumps(message).encode()
+    stdout.write(b"Content-Length: %d\r\n\r\n" % len(body) + body)
+    stdout.flush()
+
+
+shut_down = False
+with open(log_path, "a") as log:
+    while (message := read()) is not None:
+        log.write(json.dumps(message) + "\n")
+        log.flush()
+        if message.get("method") == "shutdown":
+            if mode == "notify-first":
+                write({"jsonrpc": "2.0", "method": "window/logMessage",
+                       "params": {"type": 4, "message": "flushing"}})
+                time.sleep(0.2)
+            if mode == "reject" or message.get("params") is not None:
+                write({"jsonrpc": "2.0", "id": message["id"],
+                       "error": {"code": -32602, "message": "Unexpected params"}})
+            else:
+                shut_down = True
+                write({"jsonrpc": "2.0", "id": message["id"], "result": None})
+        elif message.get("method") == "exit":
+            sys.exit(0 if shut_down else 1)
+"""
+
+
+def _fake_server(tmp_path: Path, mode: str = "spec") -> tuple[LspClient, Path]:
+    script = tmp_path / "fake_server.py"
+    script.write_text(FAKE_SERVER)
+    received = tmp_path / "received.jsonl"
+    client = LspClient(
+        str(tmp_path), launch_cmd=[sys.executable, str(script), str(received), mode]
+    )
+    client.start()
+    return client, received
+
+
+def _received(log: Path, method: str) -> list[dict]:
+    messages = (json.loads(line) for line in log.read_text().splitlines())
+    return [message for message in messages if message.get("method") == method]
+
+
+def test_shutdown_request_carries_no_params(tmp_path):
+    """`shutdown` takes no params; a server rejects `{}` and never shuts down."""
+    client, received = _fake_server(tmp_path)
+
+    client.shutdown()
+
+    (request,) = _received(received, "shutdown")
+    assert "params" not in request
+    assert client.process is not None
+    assert client.process.returncode == 0
+
+
+def test_shutdown_reads_the_reply_after_server_notifications(tmp_path):
+    """A server can log while it flushes; the reply after the log still counts."""
+    client, _ = _fake_server(tmp_path, "notify-first")
+
+    started = time.monotonic()
+    client.shutdown()
+
+    assert client.process is not None
+    assert client.process.returncode == 0
+    assert time.monotonic() - started < 3.0
+
+
+def test_rejected_shutdown_is_reported(tmp_path, capsys):
+    client, _ = _fake_server(tmp_path, "reject")
+
+    client.shutdown()
+
+    assert "server rejected shutdown" in capsys.readouterr().err

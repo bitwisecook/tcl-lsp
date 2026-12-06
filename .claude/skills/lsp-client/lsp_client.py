@@ -441,11 +441,14 @@ class LspClient:
             result = None
         self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
 
-    def send_request(self, method: str, params: dict, timeout: float = 30.0) -> Any:
+    def send_request(
+        self, method: str, params: dict | None, timeout: float = 30.0
+    ) -> Any:
         """Send a request and wait for the response.
 
         `timeout` bounds *both* halves of the round-trip: getting the
         request onto the wire (the `_send` write) and waiting for the reply.
+        `None` params are omitted, as `params: void` requests require.
         """
         self._request_id += 1
         rid = self._request_id
@@ -458,11 +461,11 @@ class LspClient:
         with self._lock:
             self._pending[rid] = {"event": event, "result": None}
 
+        msg: dict = {"jsonrpc": "2.0", "id": rid, "method": method}
+        if params is not None:
+            msg["params"] = params
         try:
-            self._send(
-                {"jsonrpc": "2.0", "id": rid, "method": method, "params": params},
-                timeout=timeout,
-            )
+            self._send(msg, timeout=timeout)
         except Exception:
             with self._lock:
                 self._pending.pop(rid, None)
@@ -653,11 +656,18 @@ class LspClient:
             ]
 
     def shutdown(self) -> None:
-        """Cleanly shut down the server."""
-        self._running = False
+        """Cleanly shut down the server.
+
+        The reader keeps running until the `shutdown` reply arrives: a server
+        may log while it flushes, and the reply follows those notifications.
+        """
         if self.process and self.process.poll() is None:
-            with contextlib.suppress(OSError, RuntimeError, TimeoutError):
-                self.send_request("shutdown", {}, timeout=5.0)
+            try:
+                self.send_request("shutdown", None, timeout=5.0)
+            except RuntimeError as exc:
+                print(f"lsp_client: server rejected shutdown: {exc}", file=sys.stderr)
+            except (OSError, TimeoutError):
+                pass
             with contextlib.suppress(OSError, RuntimeError):
                 self.send_notification("exit")
             try:
@@ -666,6 +676,7 @@ class LspClient:
                 with contextlib.suppress(OSError):
                     self.process.kill()
                     self.process.wait(timeout=2.0)
+        self._running = False
 
 
 # LSP lifecycle helpers
