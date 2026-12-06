@@ -16,10 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
 use serde_json::{Value, json};
 
 use tcl_compiler::codegen::cache as bytecode;
@@ -231,13 +233,14 @@ fn artifact_record(path: &Path, key: &str) -> anyhow::Result<Value> {
         } else {
             details["kind"] = json!("Unknown authenticated artifact");
         }
-    } else if let Ok(mut data) = serde_json::from_slice::<Value>(&artifact.payload) {
+    } else if let Ok(raw) = serde_json::from_slice::<&RawValue>(&artifact.payload) {
+        let mut data = display_json(raw)?;
         let rows: Vec<_> = if let Some(rows) = data.as_array_mut() {
             rows.iter_mut().collect()
         } else {
             vec![&mut data]
         };
-        let mut files = std::collections::BTreeSet::new();
+        let mut files = BTreeSet::new();
         for row in rows {
             if let Some(uri) = row["uri"].as_str().filter(|uri| !uri.is_empty()) {
                 files.insert(uri.to_owned());
@@ -256,7 +259,6 @@ fn artifact_record(path: &Path, key: &str) -> anyhow::Result<Value> {
                     .collect::<Vec<_>>()
             );
         }
-        stringify_large_numbers(&mut data);
         details["contents"] = data;
     } else {
         details["kind"] = json!("Compiler item trees");
@@ -266,21 +268,38 @@ fn artifact_record(path: &Path, key: &str) -> anyhow::Result<Value> {
     Ok(details)
 }
 
-fn stringify_large_numbers(value: &mut Value) {
-    match value {
-        Value::Array(values) => values.iter_mut().for_each(stringify_large_numbers),
-        Value::Object(values) => values.values_mut().for_each(stringify_large_numbers),
-        Value::Number(number) => {
-            const JS_SAFE: u64 = (1 << 53) - 1;
-            let number_text = number.to_string();
-            if number_text.bytes().all(|byte| byte.is_ascii_digit())
-                && number.as_u64().is_none_or(|value| value > JS_SAFE)
-            {
-                *value = Value::String(number_text);
-            }
-        }
-        _ => {}
+// Render only this explorer's large integers as strings before the JSON
+// decoder or browser can round them. Leave the saved payload intact.
+fn display_json(raw: &RawValue) -> serde_json::Result<Value> {
+    const JS_SAFE: u64 = (1 << 53) - 1;
+    let text = raw.get();
+    if text.starts_with('{') {
+        let fields: BTreeMap<String, &RawValue> = serde_json::from_str(text)?;
+        return fields
+            .into_iter()
+            .map(|(key, value)| Ok((key, display_json(value)?)))
+            .collect::<Result<_, _>>()
+            .map(Value::Object);
     }
+    if text.starts_with('[') {
+        let entries: Vec<&RawValue> = serde_json::from_str(text)?;
+        return entries
+            .into_iter()
+            .map(display_json)
+            .collect::<Result<_, _>>()
+            .map(Value::Array);
+    }
+    if text
+        .trim_start_matches('-')
+        .bytes()
+        .all(|byte| byte.is_ascii_digit())
+        && !text
+            .parse::<i64>()
+            .is_ok_and(|value| value.unsigned_abs() <= JS_SAFE)
+    {
+        return Ok(Value::String(text.to_owned()));
+    }
+    serde_json::from_str(text)
 }
 
 fn source_for_file(producer: &Value, key: &str) -> Option<PathBuf> {
@@ -348,8 +367,8 @@ fn validate_artifact(path: &Path, key: &str, source: &Value) -> anyhow::Result<V
         }
     }
     if !artifact.authenticated
-        && let Ok(contents) = serde_json::from_slice::<Value>(&artifact.payload)
-        && let Some(result) = validate_json_artifact(&contents)?
+        && let Ok(contents) = serde_json::from_slice::<&RawValue>(&artifact.payload)
+        && let Some(result) = validate_json_artifact(contents)?
     {
         return Ok(result);
     }
@@ -360,43 +379,56 @@ fn validate_artifact(path: &Path, key: &str, source: &Value) -> anyhow::Result<V
     }))
 }
 
-fn validate_json_artifact(contents: &Value) -> anyhow::Result<Option<Value>> {
-    if let Some(probes) = contents.get("inputs") {
-        let matched =
-            tcl_lsp_server::validate_index_probes(&serde_json::to_vec(probes)?, &ValidationSource)?;
-        return Ok(Some(
-            json!({"integrity": "checksum matched", "matched": matched, "sourceCheck": "Saved discovery paths and directory listings"}),
-        ));
-    }
-    let rows = contents
-        .as_array()
-        .map_or_else(|| vec![contents], |rows| rows.iter().collect());
+#[derive(Deserialize)]
+struct SavedSource<'a> {
+    uri: Option<String>,
+    #[serde(borrow)]
+    text: Option<&'a RawValue>,
+    #[serde(borrow)]
+    dependencies: Option<&'a RawValue>,
+    #[serde(borrow)]
+    inputs: Option<&'a RawValue>,
+    workspace: Option<bool>,
+}
+
+fn validate_json_artifact(contents: &RawValue) -> anyhow::Result<Option<Value>> {
+    let raw = contents.get();
+    let rows: Vec<SavedSource<'_>> = if raw.starts_with('[') {
+        serde_json::from_str(raw)?
+    } else if raw.starts_with('{') {
+        let row: SavedSource<'_> = serde_json::from_str(raw)?;
+        if let Some(probes) = row.inputs {
+            let matched =
+                tcl_lsp_server::validate_index_probes(probes.get().as_bytes(), &ValidationSource)?;
+            return Ok(Some(
+                json!({"integrity": "checksum matched", "matched": matched, "sourceCheck": "Saved discovery paths and directory listings"}),
+            ));
+        }
+        vec![row]
+    } else {
+        return Ok(None);
+    };
     let mut checks = Vec::new();
     for row in rows {
-        let Some(path) = row["uri"]
-            .as_str()
-            .and_then(tcl_lsp_server::uri_norm::file_path)
-        else {
+        let (Some(path), Some(hash)) = (
+            row.uri
+                .as_deref()
+                .and_then(tcl_lsp_server::uri_norm::file_path),
+            row.text
+                .and_then(|hash| serde_json::from_str::<u128>(hash.get()).ok()),
+        ) else {
             continue;
         };
-        let hash = row["text"]
-            .as_number()
-            .and_then(|hash| hash.to_string().parse::<u128>().ok());
-        let Some(hash) = hash else { continue };
         let source_matched = inspection::source_matches(&path, hash);
         let probes_matched = row
-            .get("dependencies")
-            .filter(|probes| !probes.is_null())
+            .dependencies
             .map(|probes| {
-                tcl_lsp_server::validate_index_probes(
-                    &serde_json::to_vec(probes)?,
-                    &ValidationSource,
-                )
+                tcl_lsp_server::validate_index_probes(probes.get().as_bytes(), &ValidationSource)
             })
             .transpose()?;
         checks.push(
             json!({"source": path, "sourceMatched": source_matched, "probesMatched": probes_matched,
-            "workspaceProof": row["workspace"].as_bool()}),
+            "workspaceProof": row.workspace}),
         );
     }
     if checks.is_empty() {
@@ -442,5 +474,31 @@ impl SourceStore for ValidationSource {
 
     fn create_dir_all(&self, _path: &Path) -> io::Result<()> {
         Err(io::Error::from(io::ErrorKind::PermissionDenied))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saved_source_and_dependency_hashes_keep_all_128_bits() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+        let uri = tcl_lsp_server::canonical_file_uri(&path).unwrap();
+        let hash = persistence::digest(&std::fs::read(&path).unwrap());
+        assert!(hash > u128::from(u64::MAX));
+        let encoded = format!(
+            r#"{{"uri":{},"text":{hash},"dependencies":[[{},"Bytes",{hash}]],"count":2}}"#,
+            json!(uri.as_str()),
+            json!(path),
+        );
+        let raw: &RawValue = serde_json::from_str(&encoded).unwrap();
+        let displayed = display_json(raw).unwrap();
+        assert_eq!(displayed["text"], hash.to_string());
+        assert_eq!(displayed["dependencies"][0][2], hash.to_string());
+        assert_eq!(displayed["count"], 2);
+        let validation = validate_json_artifact(raw).unwrap().unwrap();
+        assert_eq!(validation["matched"], true);
+        assert_eq!(validation["checks"][0]["probesMatched"], true);
     }
 }

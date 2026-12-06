@@ -94,22 +94,24 @@ fn expect_scan(lsp: &Lsp, restored: usize, analysed: usize) {
     );
 }
 
-fn has_diagnostic_snapshot(cache: &Path, uri: &str) -> bool {
-    use tcl_lsp_core::workspace_index::persistence::IndexReader;
-    let [key, _] = tcl_lsp_server::document_artifact_keys(uri);
+fn cache_databases<'a>(cache: &Path, layer: &'a str) -> impl Iterator<Item = PathBuf> + 'a {
     fs::read_dir(cache)
         .into_iter()
         .flatten()
         .flatten()
-        .any(|build| {
-            fs::read_dir(build.path().join("ws"))
-                .into_iter()
-                .flatten()
-                .flatten()
-                .any(|file| {
-                    IndexReader::open(&file.path()).is_ok_and(|db| db.artifact(key).is_some())
-                })
-        })
+        .filter(|build| build.file_type().is_ok_and(|kind| kind.is_dir()))
+        .filter_map(move |build| fs::read_dir(build.path().join(layer)).ok())
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "redb"))
+}
+
+fn has_diagnostic_snapshot(cache: &Path, uri: &str) -> bool {
+    use tcl_lsp_core::workspace_index::persistence::IndexReader;
+    let [key, _] = tcl_lsp_server::document_artifact_keys(uri);
+    cache_databases(cache, "ws")
+        .any(|path| IndexReader::open(&path).is_ok_and(|db| db.artifact(key).is_some()))
 }
 
 fn wait_for_diagnostic_snapshot(cache: &Path, uri: &str) {
@@ -624,13 +626,9 @@ fn prebuilt_package_indexes_are_reused_by_the_editor() {
 }
 
 fn library_database(cache: &Path) -> PathBuf {
-    let build_dir = fs::read_dir(cache).unwrap().next().unwrap().unwrap().path();
-    fs::read_dir(build_dir.join("lib"))
-        .unwrap()
-        .flatten()
-        .map(|entry| entry.path())
-        .find(|path| path.extension().is_some_and(|ext| ext == "redb"))
-        .unwrap()
+    cache_databases(cache, "lib")
+        .next()
+        .expect("library index database was not saved")
 }
 
 fn assert_prebuilt_library_metadata(cache: &Path) {
@@ -671,18 +669,9 @@ fn assert_prebuilt_library_metadata(cache: &Path) {
 fn wait_for_spectcl_databases(cache: &Path, expected: usize) {
     let deadline = std::time::Instant::now() + scaled_timeout(Duration::from_secs(30));
     loop {
-        let ready = fs::read_dir(cache)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .flat_map(|build| {
-                fs::read_dir(build.path().join("artifacts"))
-                    .into_iter()
-                    .flatten()
-                    .flatten()
-            })
-            .filter(|file| {
-                tcl_lsp_core::workspace_index::persistence::inspect(&file.path(), false).is_ok_and(
+        let ready = cache_databases(cache, "artifacts")
+            .filter(|path| {
+                tcl_lsp_core::workspace_index::persistence::inspect(path, false).is_ok_and(
                     |report| report["evaluatedArtifacts"].as_u64().unwrap_or_default() > 0,
                 )
             })
@@ -1349,21 +1338,9 @@ fn an_unwatched_library_edit_revalidates_navigation_offsets_and_deleted_symbols(
         0
     );
     let cache_dir = fixture.0.join("cache");
-    let library_databases = || -> Vec<PathBuf> {
-        fs::read_dir(&cache_dir)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter_map(|build| fs::read_dir(build.path().join("lib")).ok())
-            .flatten()
-            .flatten()
-            .map(|entry| entry.path())
-            .filter(|path| path.extension().is_some_and(|ext| ext == "redb"))
-            .collect()
-    };
     let deadline = std::time::Instant::now() + scaled_timeout(Duration::from_secs(10));
     let initial_database = loop {
-        if let Some(path) = library_databases().pop()
+        if let Some(path) = cache_databases(&cache_dir, "lib").next()
             && let Ok(saved) = tcl_lsp_core::workspace_index::persistence::inspect(&path, false)
             && saved["files"].get("lib.tcl").is_some()
         {
@@ -1390,7 +1367,10 @@ fn an_unwatched_library_edit_revalidates_navigation_offsets_and_deleted_symbols(
     assert!(lsp.definition(&uri(&main), 1, 3).is_null());
     assert!(lsp.workspace_symbols("libhello").is_null());
     lsp.request("shutdown", serde_json::Value::Null);
-    assert_eq!(library_databases(), vec![initial_database]);
+    assert_eq!(
+        cache_databases(&cache_dir, "lib").collect::<Vec<_>>(),
+        vec![initial_database]
+    );
 }
 
 #[cfg(unix)]
