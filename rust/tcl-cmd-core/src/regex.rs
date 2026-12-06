@@ -1365,78 +1365,38 @@ where
         None
     };
 
+    // Tcl's literal empty-pattern path substitutes before each indexed
+    // unit and never at the end. With no explicit offset it needs neither
+    // a compiled regexp nor a character-to-byte table (#2170).
+    let literal_empty = c.all
+        && !command
+        && pattern.is_empty()
+        && !subspec.iter().any(|&byte| matches!(byte, b'&' | b'\\'));
+    if c.start.is_none() && literal_empty {
+        return Ok(substitute_before_each_unit(
+            subspec,
+            str_bytes,
+            var,
+            version.string_character_model(),
+        ));
+    }
+
     let (cps, byteoff) = decode_utf8(str_bytes);
     let char_len = cps.len();
-
     let re = run.compile::<E>(pattern, c.flags, version)?;
     let nsubs = E::nsub(&re.borrow());
-
     let mut offset = c
         .start
         .as_ref()
         .map_or(Ok(0), |spec| resolve_start_checked(spec, char_len))?;
 
-    // The **literal empty pattern** is not the general empty-match case. C
-    // diverts a metacharacter-free pattern away from the RE engine into a
-    // literal string map (`Tcl_RegsubObjCmd`'s "simple one pair string map
-    // situation") and spells the empty pattern out as its own branch of it
-    // (`if (slen == 0)`): the replacement goes before each character and never
-    // at end-of-string, so the count is exactly the subject's character length
-    // and an empty subject substitutes nothing at all.
-    //
-    // That is a `regsub` rule, not an engine rule, which is why it sits in
-    // `regsub`'s own loop rather than in the `RegexEngine` the two commands
-    // share. An RE that merely *can* match empty keeps the general rule
-    // (`regsub -all {(?:)} abc X` is still 4 / `XaXbXcX`), and `regexp -all`
-    // never sees this branch at all — it counts 3 for both patterns and still
-    // reports one match on an empty subject where `regsub` reports none. The
-    // two commands disagree at end-of-string on purpose.
-    //
-    // The guard is C's, term for term: `-all`, a resolved start of 0, no
-    // `-command`, and a subspec free of `&` and `\` — either of those sends C
-    // down the general path instead, which is why `regsub -all {} abc &`
-    // counts 4. C's remaining term, "the pattern holds none of
-    // `*+?{}()[].\|^$`", is implied by the pattern being empty. Measured
-    // identical on tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1b0.
-    //
-    // The characters are the release's (#2170): the count is `string length`
-    // under its `StringCharacterModel`, and the replacement goes before each
-    // of the model's units. Measured with `regsub -all {} $s X out` over a
-    // literal U+1D11E, `LANG=C.UTF-8`, `out` read back with `scan … %c`:
-    //
-    //   8.4.20, 8.5.19   4   X 240 X 157 X 132 X 158
-    //   8.6.18           2   X 55348 X 56606
-    //   9.0.4, 9.1.0     1   X 119070
-    //
-    // 8.4/8.5 never assemble the scalar, so its units are its four UTF-8
-    // bytes, each a character of its own, and the output holds them as such.
-    // 8.6 puts its second replacement between the surrogate halves, which
-    // takes a lone surrogate no Rust string holds; both replacements go
-    // before the whole pair instead (`XX<U+1D11E>`), which keeps the count,
-    // the length, every replacement ahead of its unit and nothing after the
-    // last one (`semantic-aot-optimisation.md` § *Tcl 8
-    // supplementary-character boundary*).
-    if c.all
-        && offset == 0
-        && !command
-        && pattern.is_empty()
-        && !subspec.iter().any(|&b| b == b'&' || b == b'\\')
-    {
-        let (text, count) = match std::str::from_utf8(str_bytes) {
-            Ok(text) => {
-                substitute_before_each_unit(subspec, text, version.string_character_model())
-            }
-            // Bytes no Rust string holds: one replacement per decoded position.
-            Err(_) => (
-                substitute_before_each_character(subspec, str_bytes, &byteoff),
-                char_len,
-            ),
-        };
-        return Ok(RegsubResult {
-            text,
-            count: i64::try_from(count).unwrap_or(i64::MAX),
+    if offset == 0 && literal_empty {
+        return Ok(substitute_before_each_unit(
+            subspec,
+            str_bytes,
             var,
-        });
+            version.string_character_model(),
+        ));
     }
 
     let mut result: Vec<u8> = Vec::new();
@@ -1515,52 +1475,38 @@ where
     Ok(RegsubResult { text, count, var })
 }
 
-/// The literal empty pattern's substitution: `subspec` before each of
-/// `model`'s units of `text`, never at end-of-string (see `regsub_run`), and
-/// the number of units.
+/// Insert a replacement before each release-specific unit, including
+/// the isolated surrogate halves Tcl 8.6 can hold between replacements.
 fn substitute_before_each_unit(
     subspec: &[u8],
-    text: &str,
+    bytes: &[u8],
+    var: Option<Vec<u8>>,
     model: StringCharacterModel,
-) -> (Vec<u8>, usize) {
-    // Saturating, as below. A unit is at most one byte of `text`, and 8.4/8.5
-    // spell a byte of a supplementary scalar as a two-byte character.
-    let hint = subspec.len().saturating_add(2).saturating_mul(text.len());
-    let mut out = Vec::with_capacity(hint);
+) -> RegsubResult {
+    let mut text = Vec::with_capacity(bytes.len());
     let mut count = 0usize;
-    let mut held = [0u8; 4];
-    for run in model.units(text) {
-        for _ in 0..run.units {
-            out.extend_from_slice(subspec);
+    let mut remaining = bytes;
+    while let Some((point, width)) = tcl_syntax::utf::decode(remaining) {
+        let (encoded, rest) = remaining.split_at(width);
+        let mut units = [0; 4];
+        let addressed = model.address_codepoint(point.unsigned_abs(), &mut units);
+        if addressed == 1 {
+            text.extend_from_slice(subspec);
+            text.extend_from_slice(encoded);
+        } else {
+            for &unit in &units[..addressed] {
+                text.extend_from_slice(subspec);
+                tcl_syntax::text::push_codepoint(&mut text, unit);
+            }
         }
-        count += run.units;
-        out.extend_from_slice(run.held.encode_utf8(&mut held).as_bytes());
+        count += addressed;
+        remaining = rest;
     }
-    (out, count)
-}
-
-/// The literal empty pattern's substitution over bytes that are not UTF-8:
-/// `subspec` before each decoded position of `str_bytes`, never at
-/// end-of-string.
-fn substitute_before_each_character(
-    subspec: &[u8],
-    str_bytes: &[u8],
-    byteoff: &[usize],
-) -> Vec<u8> {
-    let char_len = byteoff.len().saturating_sub(1);
-    // Saturating: on a 32-bit target (the WASM runtime) a long subject times
-    // a long replacement can overflow `usize`, and a capacity hint must never
-    // be the thing that aborts. Too small only costs a regrow.
-    let hint = subspec
-        .len()
-        .saturating_mul(char_len)
-        .saturating_add(str_bytes.len());
-    let mut text = Vec::with_capacity(hint);
-    for i in 0..char_len {
-        text.extend_from_slice(subspec);
-        text.extend_from_slice(&str_bytes[byteoff[i]..byteoff[i + 1]]);
+    RegsubResult {
+        text,
+        count: i64::try_from(count).unwrap_or(i64::MAX),
+        var,
     }
-    text
 }
 
 /// Expand a `regsub` substitution spec into `out`: `&` / `\0` → whole match,
@@ -2319,10 +2265,8 @@ mod tests {
         //   G         4: X 240 X 157 X 132 X 158      2: X 55348 X 56606        1: X 119070
         //   aGb       6: X a X 240 … X 158 X b        4: X a X 55348 X 56606 X b 3: X a X G X b
         //
-        // With an empty replacement 8.4/8.5 still answer the four characters
-        // 240 157 132 158. 8.6's second replacement sits between the
-        // surrogate halves, which a Rust string cannot hold apart, so both go
-        // before the pair; the count and the length are tclsh's.
+        // Tcl 8.6.18 puts X between the surrogate halves. Inspect Tcl UTF
+        // bytes so a Unicode-only test renderer cannot erase the distinction.
         let g = "\u{1D11E}".as_bytes();
         let a_g_b = "a\u{1D11E}b".as_bytes();
         let latin1 = "\u{F0}\u{9D}\u{84}\u{9E}";
@@ -2343,14 +2287,21 @@ mod tests {
                 "{v:?}"
             );
         }
-        assert_eq!(
-            regsub_at(TclVersion::V8_6, &[b"-all", b"", g, b"X"]).unwrap(),
-            ("XX\u{1D11E}".to_owned(), 2)
-        );
-        assert_eq!(
-            regsub_at(TclVersion::V8_6, &[b"-all", b"", a_g_b, b"X"]).unwrap(),
-            ("XaXX\u{1D11E}Xb".to_owned(), 4)
-        );
+        for (subject, expected, count) in [
+            (g, b"X\xed\xa0\xb4X\xed\xb4\x9e".as_slice(), 2),
+            (a_g_b, b"XaX\xed\xa0\xb4X\xed\xb4\x9eXb".as_slice(), 4),
+        ] {
+            let result = regsub_eval::<LiteralEngine, ()>(
+                &[b"-all", b"", subject, b"X"],
+                TclVersion::V8_6,
+                |_| unreachable!("literal replacement does not invoke a callback"),
+            );
+            let Ok(result) = result else {
+                panic!("a literal empty pattern must succeed");
+            };
+            assert_eq!(result.count, count);
+            assert_eq!(result.text, expected);
+        }
         for v in [TclVersion::V9_0, TclVersion::V9_1] {
             assert_eq!(
                 regsub_at(v, &[b"-all", b"", g, b"X"]).unwrap(),
