@@ -136,6 +136,7 @@ fn build_library(
     files: BTreeSet<PathBuf>,
     inputs: &crate::ScanAnalysisInputs,
 ) -> Result<(), BuildError> {
+    let started = std::time::Instant::now();
     let database = library_cache_path(store, root).ok_or("cannot identify the library cache")?;
     let producer = CacheSource::Library(root.to_path_buf()).producer();
     let (cache, recovery) = IndexCache::open_recovering_with_producer(&database, Some(&producer))?;
@@ -166,7 +167,30 @@ fn build_library(
         }
     }
     commit_entries(&cache, &entries)?;
+    let removed = cache.missing_library_rows(root, || true)?;
+    if !removed.is_empty()
+        && !cache.try_write_idle(
+            &BTreeMap::new(),
+            persistence::IdleWrite {
+                inventory: None,
+                removed: Some(&removed),
+                replace: false,
+                context: None,
+            },
+            || true,
+        )?
+    {
+        return Err("index was cleared during the build".into());
+    }
     println!("  Restored {restored}, rebuilt {rebuilt}");
+    if let Ok(reader) = persistence::IndexReader::open(&database) {
+        let rebuild_ms = if rebuilt != 0 && restored == 0 {
+            super::elapsed_ms(started.elapsed())
+        } else {
+            0
+        };
+        let _ = reader.record_activity(restored != 0, rebuild_ms);
+    }
     if failed {
         return Err("some source files could not be indexed".into());
     }

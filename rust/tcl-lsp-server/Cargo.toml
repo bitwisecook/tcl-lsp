@@ -139,6 +139,9 @@ js-sys = "0.3"
 [target.'cfg(all(target_family = "wasm", target_os = "wasi"))'.dependencies]
 tokio = { version = "1", default-features = false, features = ["sync", "macros", "rt", "time"] }
 
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+redb = "5"
+
 [dev-dependencies]
 temp-env = "0.3"
 # The diagnostic-policy truth table, for the LSP and code-action passes over

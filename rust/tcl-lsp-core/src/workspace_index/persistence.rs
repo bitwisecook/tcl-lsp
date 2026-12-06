@@ -22,7 +22,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use redb::{
     ConcurrencyMode, Database, MultimapTableDefinition, ReadableDatabase as _, ReadableTable,
@@ -32,6 +32,10 @@ use serde::{Deserialize, Serialize};
 
 use super::{DiskIndexSeed, schema};
 use crate::vfs::SourceStore;
+
+mod executable;
+mod usage;
+pub use executable::ExecutableCache;
 
 const META: TableDefinition<&str, &[u8]> = TableDefinition::new("meta");
 const SCHEMA: TableDefinition<&str, &[u8]> = TableDefinition::new("schema");
@@ -46,6 +50,8 @@ const FORMAT_MAGIC: &[u8; 8] = b"TCLIDXDB";
 pub const FORMAT_VERSION: u64 = 1;
 const PRODUCER_MAGIC: [u8; 8] = *b"TCLIDXPR";
 const PRODUCER_VERSION: u64 = 1;
+const OWNERSHIP_MAGIC: &[u8; 8] = b"TCLIDXO1";
+const RETIRED_MAGIC: &[u8; 8] = b"TCLIDXR1";
 const MAX_BLOB: usize = 64 * 1024 * 1024;
 
 type CacheError = Box<dyn std::error::Error + Send + Sync>;
@@ -54,7 +60,7 @@ type CacheError = Box<dyn std::error::Error + Send + Sync>;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct CacheLimits {
-    /// Maximum queued workspace and library rows.
+    /// Maximum reconstructable workspace and library rows retained in memory.
     pub max_pending_rows: usize,
     /// Build directories to retain, including the current build.
     pub max_builds: usize,
@@ -87,10 +93,184 @@ pub fn digest(bytes: &[u8]) -> u128 {
     xxhash_rust::xxh3::xxh3_128(bytes)
 }
 
+/// Workspace artifact containing per-file compiler item trees.
+/// Increment the suffix when the payload or key changes.
+pub const ITEM_TREES: u128 = u128::from_le_bytes(*b"TCL-ITEM-TREE-01");
+
+/// Encode compiler findings for a verified source snapshot.
+#[must_use]
+pub fn encode_compiler_diagnostics(
+    checks: Vec<tcl_compiler::compiler_checks::Diagnostic>,
+    optimisations: Vec<tcl_compiler::optimiser::Optimisation>,
+) -> Option<Vec<u8>> {
+    schema::encode_compiler_diagnostics(checks, optimisations)
+}
+
+/// Read compiler findings and validate the locations against the input text.
+#[must_use]
+pub fn decode_compiler_diagnostics(
+    bytes: &[u8],
+    source_len: usize,
+) -> Option<(
+    Vec<tcl_compiler::compiler_checks::Diagnostic>,
+    Vec<tcl_compiler::optimiser::Optimisation>,
+)> {
+    schema::decode_compiler_diagnostics(bytes, u32::try_from(source_len).ok()?)
+}
+
+type ItemTree = tcl_compiler::analyser::ItemTree;
+type TreeLocator = (u128, u128);
+
+enum TreeSnapshot {
+    Saved(Vec<u8>),
+    Computed(Arc<ItemTree>),
+}
+
+/// One startup pass's item-tree memo. Entries use independent source
+/// fingerprints so one edit does not discard the rest of the project.
+#[derive(Default)]
+pub struct ItemTreeSnapshots {
+    trees: BTreeMap<TreeLocator, (u128, TreeSnapshot)>,
+    disk: BTreeMap<u128, u128>,
+    dirty: bool,
+}
+
+impl ItemTreeSnapshots {
+    /// Decode the bounded artifact container; each tree is checked on use.
+    #[must_use]
+    pub fn from_artifact(bytes: &[u8]) -> Self {
+        let rows: Vec<(TreeLocator, u128, Vec<u8>)> =
+            postcard::from_bytes(bytes).unwrap_or_default();
+        Self {
+            trees: rows
+                .into_iter()
+                .map(|(key, content, tree)| (key, (content, TreeSnapshot::Saved(tree))))
+                .collect(),
+            disk: BTreeMap::new(),
+            dirty: false,
+        }
+    }
+
+    /// Fingerprint the tracked inputs used by the item-tree analyser.
+    #[must_use]
+    pub fn key(
+        &self,
+        path: &str,
+        source: &str,
+        dialect: &str,
+        factories: Option<&tcl_compiler::analyser::ClassFactoryIndex>,
+    ) -> Option<(TreeLocator, u128)> {
+        let path = digest(path.as_bytes());
+        let text = digest(source.as_bytes());
+        if self.disk.get(&path) != Some(&text) {
+            return None;
+        }
+        let oracle = schema::encode_class_factories(factories)?;
+        let mut hash = digest(dialect.as_bytes()).to_le_bytes().to_vec();
+        hash.extend_from_slice(&text.to_le_bytes());
+        Some(((path, digest(&oracle)), digest(&hash)))
+    }
+
+    /// Admit only text read by this startup scan. Unsaved editor buffers may
+    /// contribute live analysis without entering the persisted snapshot.
+    pub fn remember_disk(&mut self, path: &str, text: &str) {
+        self.disk
+            .insert(digest(path.as_bytes()), digest(text.as_bytes()));
+    }
+
+    /// Restore a tree for the exact text, analysis inputs, and source length.
+    #[must_use]
+    pub fn restore(
+        &self,
+        (key, content): (TreeLocator, u128),
+        len: usize,
+    ) -> Option<Arc<ItemTree>> {
+        let (saved, snapshot) = self.trees.get(&key)?;
+        if *saved != content {
+            return None;
+        }
+        match snapshot {
+            TreeSnapshot::Saved(bytes) => {
+                schema::decode_item_tree(bytes, u32::try_from(len).ok()?).map(Arc::new)
+            }
+            TreeSnapshot::Computed(tree) => Some(Arc::clone(tree)),
+        }
+    }
+
+    /// Retain the result for idle encoding while the enclosing scan is valid.
+    pub fn insert(&mut self, (key, content): (TreeLocator, u128), tree: Arc<ItemTree>) {
+        self.dirty = true;
+        self.trees
+            .insert(key, (content, TreeSnapshot::Computed(tree)));
+    }
+
+    /// Encode only when new or invalidated trees were computed.
+    #[must_use]
+    pub fn encode(self) -> Option<Vec<u8>> {
+        if !self.dirty {
+            return None;
+        }
+        let mut rows = Vec::new();
+        let mut total = 0usize;
+        for (key, (content, snapshot)) in self.trees {
+            if !self.disk.contains_key(&key.0) {
+                continue;
+            }
+            let bytes = match snapshot {
+                TreeSnapshot::Saved(bytes) => bytes,
+                TreeSnapshot::Computed(tree) => {
+                    schema::encode_item_tree(Arc::unwrap_or_clone(tree))?
+                }
+            };
+            total = total.saturating_add(bytes.len()).saturating_add(64);
+            if total > MAX_BLOB {
+                break;
+            }
+            rows.push((key, content, bytes));
+        }
+        postcard::to_allocvec(&rows).ok()
+    }
+}
+
 fn root_dir() -> PathBuf {
     std::env::var_os("TCL_LSP_INDEX_CACHE_DIR")
         .filter(|path| !path.is_empty())
         .map_or_else(|| tcl_userdirs::cache_dir().join("index"), PathBuf::from)
+}
+
+/// Operating system and architecture for identifying the producing process.
+#[must_use]
+pub fn platform_information() -> serde_json::Value {
+    serde_json::json!({
+        "os": std::env::consts::OS,
+        "osVersion": runtime_os_version(),
+        "cpuArchitecture": std::env::consts::ARCH,
+    })
+}
+
+fn runtime_os_version() -> Option<String> {
+    if cfg!(target_os = "linux")
+        && let Ok(release) = std::fs::read_to_string("/etc/os-release")
+        && let Some(name) = release
+            .lines()
+            .find_map(|line| line.strip_prefix("PRETTY_NAME="))
+    {
+        return Some(name.trim_matches('"').to_owned());
+    }
+    let (program, args): (&str, &[&str]) = if cfg!(target_os = "macos") {
+        ("/usr/bin/sw_vers", &["-productVersion"])
+    } else if cfg!(target_os = "windows") {
+        ("cmd.exe", &["/D", "/C", "ver"])
+    } else {
+        ("uname", &["-sr"])
+    };
+    let output = std::process::Command::new(program)
+        .args(args)
+        .output()
+        .ok()?;
+    let version = String::from_utf8_lossy(&output.stdout);
+    let version = version.trim();
+    (output.status.success() && !version.is_empty()).then(|| version.to_owned())
 }
 
 fn cache_filename(label: &str, key: u128) -> String {
@@ -195,6 +375,109 @@ fn regular_file(path: &Path) -> io::Result<bool> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
         Err(error) => Err(error),
     }
+}
+
+fn receipt(path: &Path, tag: &[u8; 8], identity: &[u8]) -> Vec<u8> {
+    let mut bytes = tag.to_vec();
+    let name = path.file_name().unwrap_or(path.as_os_str());
+    bytes.extend_from_slice(&digest(name.as_encoded_bytes()).to_le_bytes());
+    bytes.extend_from_slice(identity);
+    bytes.extend_from_slice(&digest(&bytes).to_le_bytes());
+    bytes
+}
+
+fn file_identity(metadata: &fs::Metadata) -> io::Result<Vec<u8>> {
+    if !metadata.is_file() {
+        return Err(io::Error::other("index path is not a regular file"));
+    }
+    let created = metadata
+        .created()?
+        .duration_since(std::time::SystemTime::UNIX_EPOCH)
+        .map_err(io::Error::other)?;
+    let mut identity = created.as_nanos().to_le_bytes().to_vec();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        identity.extend_from_slice(&metadata.dev().to_le_bytes());
+        identity.extend_from_slice(&metadata.ino().to_le_bytes());
+    }
+    Ok(identity)
+}
+
+fn write_receipt(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    write_sidecar(path, bytes, true)
+}
+
+fn write_sidecar(path: &Path, bytes: &[u8], durable: bool) -> io::Result<()> {
+    use std::io::Write as _;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static SERIAL: AtomicU64 = AtomicU64::new(0);
+
+    if receipt_matches(path, bytes) {
+        return Ok(());
+    }
+    let temp = path.with_extension(format!(
+        "receipt-{}-{}",
+        std::process::id(),
+        SERIAL.fetch_add(1, Ordering::Relaxed)
+    ));
+    let mut file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(&temp)?;
+    let result = (|| {
+        file.write_all(bytes)?;
+        if durable {
+            file.sync_all()?;
+        }
+        drop(file);
+        fs::rename(&temp, path)?;
+        #[cfg(unix)]
+        if durable && let Some(parent) = path.parent() {
+            fs::File::open(parent)?.sync_all()?;
+        }
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(temp);
+    }
+    result
+}
+
+fn receipt_matches(path: &Path, expected: &[u8]) -> bool {
+    use std::io::Read as _;
+    if !fs::symlink_metadata(path)
+        .is_ok_and(|meta| meta.is_file() && meta.len() == expected.len() as u64)
+    {
+        return false;
+    }
+    let mut bytes = Vec::new();
+    fs::File::open(path)
+        .and_then(|file| {
+            file.take((expected.len() + 1) as u64)
+                .read_to_end(&mut bytes)
+        })
+        .is_ok()
+        && bytes == expected
+}
+
+fn mark_owned(path: &Path, before: Option<&[u8]>) {
+    let Ok(identity) = fs::symlink_metadata(path).and_then(|meta| file_identity(&meta)) else {
+        return;
+    };
+    if before.is_none_or(|before| before == identity) {
+        let _ = write_receipt(
+            &path.with_extension("owner"),
+            &receipt(path, OWNERSHIP_MAGIC, &identity),
+        );
+    }
+}
+
+fn was_retired(path: &Path) -> bool {
+    receipt_matches(
+        &path.with_extension("retired"),
+        &receipt(path, RETIRED_MAGIC, &[]),
+    )
 }
 
 /// One successful or unsuccessful read made by an analysis.
@@ -332,7 +615,7 @@ pub struct IndexCache {
 }
 
 /// A cache reader that never creates, repairs, or writes a database.
-pub struct IndexReader(redb::ReadOnlyDatabase);
+pub struct IndexReader(redb::ReadOnlyDatabase, PathBuf);
 
 impl IndexReader {
     /// Open an existing cache, following the same recovery names as writers.
@@ -344,6 +627,10 @@ impl IndexReader {
         let mut candidate = path.to_path_buf();
         for _ in 0..8 {
             if !regular_file(&candidate)? {
+                if was_retired(&candidate) {
+                    candidate = recovery_path(path, &candidate);
+                    continue;
+                }
                 return Err(io::Error::from(io::ErrorKind::NotFound).into());
             }
             match builder().open_read_only(&candidate) {
@@ -363,7 +650,7 @@ impl IndexReader {
                     }
                     drop(meta);
                     drop(read);
-                    return Ok(Self(db));
+                    return Ok(Self(db, candidate));
                 }
                 Err(error) if recoverable_open_error(&error) => {
                     candidate = recovery_path(path, &candidate);
@@ -409,6 +696,35 @@ impl IndexReader {
         let row = artifacts.get(key).ok()??;
         let payload = artifact_payload(key, row.value())?;
         Some(payload.to_vec())
+    }
+
+    /// Record a cache hit on filesystems that do not update access times.
+    /// Called by an idle worker with a validated reader still open.
+    ///
+    /// # Errors
+    ///
+    /// The cache is gone or its metadata cannot be updated.
+    pub fn record_use(&self) -> io::Result<()> {
+        self.record_activity(true, 0)
+    }
+
+    /// Record idle-observed hits and an optional rebuild-cost estimate.
+    ///
+    /// # Errors
+    ///
+    /// The cache is gone or its metadata cannot be updated.
+    pub fn record_activity(&self, hit: bool, rebuild_ms: u64) -> io::Result<()> {
+        let file = fs::OpenOptions::new().write(true).open(&self.1)?;
+        if hit {
+            file.set_times(fs::FileTimes::new().set_accessed(std::time::SystemTime::now()))?;
+        }
+        usage::record(&self.1, &file.metadata()?, hit, rebuild_ms)
+    }
+
+    /// Path of the validated database, including a recovery suffix if present.
+    #[must_use]
+    pub fn path(&self) -> &Path {
+        &self.1
     }
 }
 
@@ -516,6 +832,13 @@ impl IndexCache {
     ) -> Result<Self, CacheError> {
         let schema = registry()?;
         let exists = regular_file(path)?;
+        let prior_identity = exists
+            .then(|| {
+                fs::symlink_metadata(path)
+                    .and_then(|meta| file_identity(&meta))
+                    .ok()
+            })
+            .flatten();
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
@@ -538,6 +861,7 @@ impl IndexCache {
             })
         };
         if let Some(epoch) = ready {
+            mark_owned(path, prior_identity.as_deref());
             return Ok(Self {
                 db,
                 epoch: epoch.into(),
@@ -593,6 +917,7 @@ impl IndexCache {
             epoch
         };
         write.commit()?;
+        mark_owned(path, prior_identity.as_deref());
         Ok(Self {
             db,
             epoch: epoch.into(),
@@ -600,8 +925,8 @@ impl IndexCache {
     }
 
     /// Open the cache with an adjacent replacement for a damaged database.
-    /// The damaged file is left in place because a running server may still
-    /// hold its file handle.
+    /// Damaged files with a matching ownership receipt can be retired after
+    /// the replacement opens and an exclusive storage lock is available.
     ///
     /// # Errors
     ///
@@ -621,10 +946,25 @@ impl IndexCache {
     ) -> Result<(Self, Option<String>), CacheError> {
         let mut candidate = path.to_path_buf();
         let mut recovery = None;
+        let mut damaged: Vec<(PathBuf, fs::Metadata)> = Vec::new();
         for _ in 0..8 {
+            if !regular_file(&candidate)? && was_retired(&candidate) {
+                candidate = recovery_path(path, &candidate);
+                continue;
+            }
             match Self::open_with_producer(&candidate, producer) {
-                Ok(db) => return Ok((db, recovery)),
+                Ok(db) => {
+                    for (path, metadata) in damaged {
+                        let _ = retire_damaged(&path, &metadata, &|| true);
+                    }
+                    return Ok((db, recovery));
+                }
                 Err(error) if recoverable_open_error(&*error) => {
+                    if !index_upgrade_required(&*error)
+                        && let Ok(metadata) = fs::symlink_metadata(&candidate)
+                    {
+                        damaged.push((candidate.clone(), metadata));
+                    }
                     recovery = Some(format!("{}: {error}", candidate.display()));
                     candidate = recovery_path(path, &candidate);
                 }
@@ -710,6 +1050,47 @@ impl IndexCache {
     pub fn latest_epoch(&self) -> Result<u64, CacheError> {
         let read = self.db.begin_read()?;
         Ok(read_epoch(&read.open_table(META)?))
+    }
+
+    /// Find saved library rows whose physical source files have gone away.
+    /// Existing files outside the current loader's partial search survive.
+    ///
+    /// # Errors
+    ///
+    /// Returns storage errors or cancellation during an idle pass.
+    pub fn missing_library_rows(
+        &self,
+        root: &Path,
+        allowed: impl Fn() -> bool,
+    ) -> Result<std::collections::BTreeSet<String>, CacheError> {
+        use std::path::Component;
+
+        let mut missing = std::collections::BTreeSet::new();
+        if !fs::metadata(root).is_ok_and(|metadata| metadata.is_dir()) {
+            return Ok(missing);
+        }
+        let read = self.db.begin_read()?;
+        let files = match read.open_table(FILES) {
+            Ok(files) => files,
+            Err(redb::TableError::TableDoesNotExist(_)) => return Ok(missing),
+            Err(error) => return Err(error.into()),
+        };
+        for item in files.iter()? {
+            if !allowed() {
+                return Err("index maintenance yielded".into());
+            }
+            let (key, _) = item?;
+            let relative = Path::new(key.value());
+            if relative
+                .components()
+                .all(|part| matches!(part, Component::Normal(_)))
+                && fs::symlink_metadata(root.join(relative))
+                    .is_err_and(|error| error.kind() == io::ErrorKind::NotFound)
+            {
+                missing.insert(key.value().to_owned());
+            }
+        }
+        Ok(missing)
     }
 
     /// Try a small idle transaction without sleeping behind another writer.
@@ -951,6 +1332,13 @@ fn recoverable_open_error(error: &(dyn std::error::Error + 'static)) -> bool {
     }
 }
 
+fn index_upgrade_required(error: &(dyn std::error::Error + 'static)) -> bool {
+    matches!(
+        error.downcast_ref::<redb::DatabaseError>(),
+        Some(redb::DatabaseError::UpgradeRequired(_))
+    )
+}
+
 fn read_epoch(table: &impl ReadableTable<&'static str, &'static [u8]>) -> u64 {
     table
         .get("drop_epoch")
@@ -1097,6 +1485,13 @@ fn delete_facts(txn: &redb::WriteTransaction) -> Result<(), CacheError> {
 ///
 /// Returns an error for a foreign, corrupt, or inaccessible database.
 pub fn drop_database(path: &Path) -> Result<(), CacheError> {
+    let metadata = fs::symlink_metadata(path)?;
+    if let Err(error) = owned_reader(path) {
+        if recoverable_open_error(&*error) && !index_upgrade_required(&*error) {
+            return retire_damaged(path, &metadata, &|| true);
+        }
+        return Err(error);
+    }
     let db = owned_database(path)?;
     drop_rows(&db).map(|_| ())
 }
@@ -1273,8 +1668,12 @@ pub fn inspect(path: &Path, with_facts: bool) -> Result<serde_json::Value, Cache
     if let Ok(table) = read.open_table(ARTIFACTS) {
         for entry in table.iter()? {
             let (key, row) = entry?;
-            if with_facts && artifact_payload(key.value(), row.value()).is_none() {
-                return Err("invalid index artifact checksum".into());
+            if with_facts {
+                let payload = artifact_payload(key.value(), row.value())
+                    .ok_or("invalid index artifact checksum")?;
+                if !executable::verified_if_executable(key.value(), payload) {
+                    return Err("invalid executable index artifact authentication".into());
+                }
             }
             artifacts.insert(
                 format!("{:032x}", key.value()),
@@ -1403,15 +1802,28 @@ fn sweep_blobs(
 /// Exclusively held, unverified, or concurrently edited databases are
 /// skipped. The calling server can yield between candidates.
 pub fn maintain_while_idle(current: &Path, limits: CacheLimits, allowed: impl Fn() -> bool) {
+    let Ok(paths) = databases() else { return };
+    maintain_paths(current, paths, limits, allowed);
+}
+
+fn maintain_paths(
+    current: &Path,
+    paths: Vec<PathBuf>,
+    limits: CacheLimits,
+    allowed: impl Fn() -> bool,
+) {
     use std::collections::BTreeSet;
     use std::time::SystemTime;
 
-    let Ok(paths) = databases() else { return };
+    let live_path = IndexReader::open(current)
+        .ok()
+        .map(|reader| reader.path().to_path_buf());
     let build_for = |path: &Path| path.parent().and_then(Path::parent).map(Path::to_path_buf);
     let Some(current_build) = build_for(current) else {
         return;
     };
-    let mut builds = BTreeMap::<PathBuf, SystemTime>::new();
+    let now = usage::timestamp(SystemTime::now());
+    let mut builds = BTreeMap::<PathBuf, (u128, u64)>::new();
     let mut rows = Vec::new();
     for path in paths {
         if !allowed() {
@@ -1423,15 +1835,25 @@ pub fn maintain_while_idle(current: &Path, limits: CacheLimits, allowed: impl Fn
         let Ok(metadata) = fs::symlink_metadata(&path) else {
             continue;
         };
+        let owned = file_identity(&metadata).is_ok_and(|identity| {
+            receipt_matches(
+                &path.with_extension("owner"),
+                &receipt(&path, OWNERSHIP_MAGIC, &identity),
+            )
+        });
+        if !owned && owned_reader(&path).is_err() {
+            continue;
+        }
         let used = metadata
             .modified()
             .unwrap_or(SystemTime::UNIX_EPOCH)
             .max(metadata.accessed().unwrap_or(SystemTime::UNIX_EPOCH));
+        let priority = usage::rank(&path, &metadata, usage::timestamp(used), now);
         builds
             .entry(build.clone())
-            .and_modify(|time| *time = (*time).max(used))
-            .or_insert(used);
-        rows.push((used, metadata.len(), path, build));
+            .and_modify(|best| *best = (*best).max(priority))
+            .or_insert(priority);
+        rows.push((priority, metadata.len(), path, build));
     }
     let mut builds: Vec<_> = builds.into_iter().collect();
     builds.sort_unstable_by_key(|(_, used)| std::cmp::Reverse(*used));
@@ -1444,7 +1866,10 @@ pub fn maintain_while_idle(current: &Path, limits: CacheLimits, allowed: impl Fn
                 .take(limits.max_builds.saturating_sub(1)),
         )
         .collect();
-    rows.sort_unstable_by_key(|(used, _, _, _)| std::cmp::Reverse(*used));
+    let protected = live_path.as_deref().unwrap_or(current);
+    rows.sort_unstable_by_key(|(priority, _, path, _)| {
+        std::cmp::Reverse((path == protected, *priority))
+    });
     let mut totals = BTreeMap::<_, (usize, u64)>::new();
     for (_, bytes, path, build) in rows {
         if !allowed() {
@@ -1464,9 +1889,9 @@ pub fn maintain_while_idle(current: &Path, limits: CacheLimits, allowed: impl Fn
         let over_limit = quota.is_some_and(|(count, mib)| {
             counts.0 >= count || counts.1.saturating_add(bytes) > mib.saturating_mul(1024 * 1024)
         });
-        if path != current
+        if protected != path
             && (!retained.contains(&build) || over_limit)
-            && evict_owned_if_closed(&path).is_ok()
+            && evict_owned_if_closed(&path, &allowed).is_ok()
         {
             if let Some(parent) = path.parent() {
                 let _ = fs::remove_dir(parent);
@@ -1479,11 +1904,16 @@ pub fn maintain_while_idle(current: &Path, limits: CacheLimits, allowed: impl Fn
     }
 }
 
-fn evict_owned_if_closed(path: &Path) -> Result<(), CacheError> {
+fn evict_owned_if_closed(path: &Path, allowed: &impl Fn() -> bool) -> Result<(), CacheError> {
     // A readable owner marker is required before requesting exclusivity,
     // since an exclusive open can otherwise attempt repair.
-    drop(owned_reader(path)?);
     let metadata = fs::symlink_metadata(path)?;
+    if let Err(error) = owned_reader(path) {
+        if recoverable_open_error(&*error) && !index_upgrade_required(&*error) {
+            return retire_damaged(path, &metadata, allowed);
+        }
+        return Err(error);
+    }
     let db = redb::Builder::new().open(path)?;
     validate_owner(&db)?;
     let current = fs::symlink_metadata(path)?;
@@ -1499,18 +1929,71 @@ fn evict_owned_if_closed(path: &Path) -> Result<(), CacheError> {
     if metadata.created()? != current.created()? {
         return Err("cache was replaced during maintenance".into());
     }
-    if !metadata.is_file() || !current.is_file() {
+    if !metadata.is_file() || !current.is_file() || !allowed() {
         return Err("index path is not a regular file".into());
     }
+    let _ = fs::remove_file(path.with_extension("owner"));
+    let _ = fs::remove_file(path.with_extension("usage"));
     let result = fs::remove_file(path);
     drop(db);
     Ok(result?)
+}
+
+fn retire_damaged(
+    path: &Path,
+    metadata: &fs::Metadata,
+    allowed: &impl Fn() -> bool,
+) -> Result<(), CacheError> {
+    use redb::StorageBackend as _;
+    use std::ops::Bound::Unbounded;
+
+    let identity = file_identity(metadata)?;
+    let owner = path.with_extension("owner");
+    if !receipt_matches(&owner, &receipt(path, OWNERSHIP_MAGIC, &identity)) {
+        return Err("damaged index has no matching ownership receipt".into());
+    }
+    let file = fs::OpenOptions::new().read(true).write(true).open(path)?;
+    if file_identity(&file.metadata()?)? != identity {
+        return Err("cache was replaced during maintenance".into());
+    }
+    let backend = redb::backends::FileBackend::new(file);
+    if !backend.try_lock_range(Unbounded, Unbounded)? {
+        return Err("damaged index is in use".into());
+    }
+    let current = fs::symlink_metadata(path)?;
+    if file_identity(&current)? != identity
+        || current.modified()? != metadata.modified()?
+        || current.len() != metadata.len()
+        || !allowed()
+    {
+        return Err("cache changed during maintenance".into());
+    }
+    // Keep an on-disk redirect so the same recovery generation remains
+    // discoverable after unlinking the damaged member of the chain.
+    write_receipt(
+        &path.with_extension("retired"),
+        &receipt(path, RETIRED_MAGIC, &[]),
+    )?;
+    if !allowed() {
+        return Err("index maintenance yielded".into());
+    }
+    fs::remove_file(path)?;
+    drop(backend);
+    let _ = fs::remove_file(owner);
+    let _ = fs::remove_file(path.with_extension("usage"));
+    Ok(())
 }
 
 /// Sweep orphaned payloads when an idle writer has a sufficiently large
 /// database. Future writes can reuse the freed pages.
 pub fn sweep_while_idle(path: &Path, allowed: impl Fn() -> bool) {
     const SWEEP_AFTER_BYTES: u64 = 16 * 1024 * 1024;
+    let Ok(reader) = IndexReader::open(path) else {
+        return;
+    };
+    let path = reader.path().to_path_buf();
+    drop(reader);
+    let path = path.as_path();
     let Ok(file) = fs::metadata(path) else { return };
     if !allowed() || file.len() < SWEEP_AFTER_BYTES {
         return;
@@ -1567,6 +2050,7 @@ pub fn status() -> serde_json::Value {
             "artifacts": artifacts,
             "layer": path.parent().and_then(Path::file_name).map(|name| name.to_string_lossy()),
             "formatVersion": read_format(&meta),
+            "usage": usage::inspect(path),
             "bytes": fs::metadata(path)?.len(),
             "build": path.parent().and_then(Path::parent).and_then(Path::file_name).map(|name| name.to_string_lossy()),
             "schema": meta.get("schema")?.and_then(|row| {
@@ -1677,11 +2161,57 @@ mod tests {
         let temp = TemporaryDirectory::new();
         let path = temp.0.join("owned.redb");
         let cache = IndexCache::open(&path).unwrap();
-        assert!(evict_owned_if_closed(&path).is_err());
+        assert!(evict_owned_if_closed(&path, &|| true).is_err());
         assert!(path.is_file());
         drop(cache);
-        evict_owned_if_closed(&path).unwrap();
+        evict_owned_if_closed(&path, &|| true).unwrap();
         assert!(!path.exists());
+    }
+
+    #[test]
+    fn a_validated_read_can_record_recency_explicitly() {
+        let temp = TemporaryDirectory::new();
+        let path = temp.0.join("recent.redb");
+        drop(IndexCache::open(&path).unwrap());
+        let reader = IndexReader::open(&path).unwrap();
+        let file = fs::OpenOptions::new().write(true).open(&path).unwrap();
+        let stale = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(10_000);
+        file.set_times(fs::FileTimes::new().set_accessed(stale))
+            .unwrap();
+        reader.record_use().unwrap();
+        assert!(file.metadata().unwrap().accessed().unwrap() > stale);
+    }
+
+    #[test]
+    fn idle_eviction_keeps_expensive_reusable_rows_under_the_library_limit() {
+        let temp = TemporaryDirectory::new();
+        let build = temp.0.join("build");
+        let current = build.join("ws/project.redb");
+        let costly = build.join("lib/costly.redb");
+        let cheap = build.join("lib/cheap.redb");
+        for path in [&current, &costly, &cheap] {
+            drop(IndexCache::open(path).unwrap());
+        }
+        IndexReader::open(&costly)
+            .unwrap()
+            .record_activity(true, 4000)
+            .unwrap();
+        IndexReader::open(&cheap)
+            .unwrap()
+            .record_activity(true, 10)
+            .unwrap();
+        maintain_paths(
+            &current,
+            vec![current.clone(), costly.clone(), cheap.clone()],
+            CacheLimits {
+                max_library_databases: 1,
+                ..CacheLimits::default()
+            },
+            || true,
+        );
+        assert!(costly.is_file());
+        assert!(!cheap.exists());
+        assert!(current.is_file());
     }
 
     #[test]
@@ -1835,17 +2365,15 @@ mod tests {
         let (replacement, recovery) = IndexCache::open_recovering(&path).unwrap();
         assert!(recovery.is_some());
         drop(replacement);
-        let first = fs::read_dir(&temp.0)
-            .unwrap()
-            .map(|entry| entry.unwrap().path())
-            .find(|candidate| *candidate != path)
-            .unwrap();
+        let first = recovery_path(&path, &path);
         fs::write(&first, b"broken replacement").unwrap();
         let (next, recovery) = IndexCache::open_recovering(&path).unwrap();
         assert!(recovery.is_some());
         drop(next);
         assert_eq!(fs::read(&path).unwrap(), b"broken primary");
-        assert_eq!(fs::read(&first).unwrap(), b"broken replacement");
-        assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 3);
+        assert!(!first.exists());
+        assert!(was_retired(&first));
+        let reader = IndexReader::open(&path).unwrap();
+        assert_eq!(reader.path(), recovery_path(&path, &first));
     }
 }

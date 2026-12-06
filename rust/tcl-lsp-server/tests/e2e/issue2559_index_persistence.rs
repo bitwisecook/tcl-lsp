@@ -182,12 +182,53 @@ fn workspace_cache_limits_apply_to_the_idle_writer() {
         scaled_timeout(Duration::from_secs(10)),
         0,
     );
-    assert!(saved.contains("saved=1"), "{saved}");
+    assert!(saved.contains("saved=2"), "{saved}");
     let limits = lsp.execute_command("tcl-lsp.indexStatus", json!([]))["limits"].clone();
     assert_eq!(limits["maxPendingRows"], 1);
     assert_eq!(limits["maxBuilds"], 2);
     assert_eq!(limits["maxLibraryMib"], 12);
     assert_eq!(limits["maxArtifactDatabases"], 256);
+    drop(lsp);
+    let mut warm = fixture.start(true);
+    expect_scan(&warm, 2, 0);
+    let status = warm.execute_command("tcl-lsp.indexStatus", json!([]));
+    let db = status["databases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["layer"] == "ws")
+        .unwrap();
+    assert!(redb::Database::open(db["database"].as_str().unwrap()).is_ok());
+}
+
+#[test]
+fn navigation_notices_an_auto_path_directory_created_without_a_watcher() {
+    let fixture = Fixture::new();
+    let root = fixture.0.join("project");
+    let external = fixture.0.join("appears-later");
+    let main = root.join("main.tcl");
+    let text = concat!(
+        "lappend auto_path [file join [file dirname [info script]] .. appears-later]\n",
+        "package require Appears 1.0\n",
+        "late_command\n",
+    );
+    fs::write(&main, text).unwrap();
+    let mut lsp = fixture.start(true);
+    lsp.open_ready(&uri(&main), text);
+    assert!(lsp.definition(&uri(&main), 2, 4).is_null());
+    fs::create_dir(&external).unwrap();
+    fs::write(
+        external.join("pkgIndex.tcl"),
+        "package ifneeded Appears 1.0 [list source [file join $dir lib.tcl]]\n",
+    )
+    .unwrap();
+    let lib = external.join("lib.tcl");
+    fs::write(
+        &lib,
+        "proc late_command {} {}\npackage provide Appears 1.0\n",
+    )
+    .unwrap();
+    assert_eq!(lsp.definition(&uri(&main), 2, 4)[0]["uri"], uri(&lib));
 }
 
 #[test]
@@ -287,12 +328,12 @@ fn prebuilt_package_indexes_are_reused_by_the_editor() {
         "proc libhello {} {}\npackage provide Example 1.0\n",
     )
     .unwrap();
-    let build = || {
+    let build = |directory: &Path| {
         let server = std::env::var_os("NEXTEST_BIN_EXE_tcl-lsp-server")
             .unwrap_or_else(|| env!("CARGO_BIN_EXE_tcl-lsp-server").into());
         let output = std::process::Command::new(server)
             .args(["--build-library-index", ""])
-            .arg(&library)
+            .arg(directory)
             .env("TCL_LSP_INDEX_CACHE_DIR", &cache)
             .env("XDG_CONFIG_HOME", fixture.0.join("config"))
             .output()
@@ -300,15 +341,15 @@ fn prebuilt_package_indexes_are_reused_by_the_editor() {
         assert!(output.status.success(), "{output:?}");
         String::from_utf8(output.stdout).unwrap()
     };
-    assert!(build().contains("Restored 0, rebuilt 2"));
+    assert!(build(&library).contains("Restored 0, rebuilt 2"));
     assert_prebuilt_library_metadata(&cache);
-    assert!(build().contains("Restored 2, rebuilt 0"));
+    assert!(build(&library).contains("Restored 2, rebuilt 0"));
     fs::write(
         &source,
         "# changed\nproc libhello {} {}\npackage provide Example 1.0\n",
     )
     .unwrap();
-    let rebuild = build();
+    let rebuild = build(&library);
     assert!(rebuild.contains("ContentChanged"));
     assert!(rebuild.contains("Restored 1, rebuilt 1"));
     let entry = root.join("main.tcl");
@@ -332,16 +373,32 @@ fn prebuilt_package_indexes_are_reused_by_the_editor() {
         scaled_timeout(Duration::from_secs(10)),
         0,
     );
+    drop(lsp);
+    let nested = library.join("nested");
+    fs::create_dir(&nested).unwrap();
+    fs::write(nested.join("kept.tcl"), "proc kept {} {}\n").unwrap();
+    let _ = build(&library);
+    fs::remove_file(&source).unwrap();
+    assert!(build(&nested).contains("Restored 1, rebuilt 0"));
+    let database = library_database(&cache);
+    let rows = tcl_lsp_core::workspace_index::persistence::inspect(&database, false).unwrap();
+    assert!(rows["files"].get("library.tcl").is_none());
+    assert!(rows["files"].get("pkgIndex.tcl").is_some());
+    assert_eq!(rows["files"].as_object().unwrap().len(), 2);
+}
+
+fn library_database(cache: &Path) -> PathBuf {
+    let build_dir = fs::read_dir(cache).unwrap().next().unwrap().unwrap().path();
+    fs::read_dir(build_dir.join("lib"))
+        .unwrap()
+        .flatten()
+        .map(|entry| entry.path())
+        .find(|path| path.extension().is_some_and(|ext| ext == "redb"))
+        .unwrap()
 }
 
 fn assert_prebuilt_library_metadata(cache: &Path) {
-    let build_dir = fs::read_dir(cache).unwrap().next().unwrap().unwrap().path();
-    let database = fs::read_dir(build_dir.join("lib"))
-        .unwrap()
-        .next()
-        .unwrap()
-        .unwrap()
-        .path();
+    let database = library_database(cache);
     let info = tcl_lsp_core::workspace_index::persistence::inspect_producer(&database).unwrap();
     let producer = &info["producer"];
     assert_eq!(producer["program"], "tcl-lsp-server");
@@ -999,6 +1056,7 @@ fn an_unwatched_library_edit_revalidates_navigation_offsets_and_deleted_symbols(
             .flatten()
             .flatten()
             .map(|entry| entry.path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "redb"))
             .collect()
     };
     let deadline = std::time::Instant::now() + scaled_timeout(Duration::from_secs(10));
@@ -1101,6 +1159,38 @@ mod interrupted {
                 "command": "tcl-lsp.rebuildWorkspaceIndex"
             }),
         )
+    }
+
+    #[test]
+    fn slow_initial_scan_resolves_cross_file_navigation_and_allows_cancellation() {
+        let fixture = Fixture::new();
+        let root = fixture.0.join("project");
+        let late = root.join("late");
+        fs::create_dir(&late).unwrap();
+        let provider = late.join("provider.tcl");
+        fs::write(&provider, "proc ready_after_scan {} {}\n").unwrap();
+        let main = root.join("main.tcl");
+        let pause = PausedRead::new(late.join("tcl8.6.tcl.stubs"));
+        let mut lsp = fixture.spawn(false);
+        lsp.initialize_at(&uri(&root));
+        pause.wait();
+        lsp.open_ready(&uri(&main), "ready_after_scan\n");
+        let params = json!({
+            "textDocument": {"uri": uri(&main)}, "position": {"line": 0, "character": 3},
+        });
+        let stalled = lsp.send_request_no_wait("textDocument/definition", params.clone());
+        let cancelled = lsp.send_request_no_wait("textDocument/definition", params);
+        lsp.notify("$/cancelRequest", json!({"id": cancelled}));
+        let response = lsp.await_response(cancelled, "cancel definition", Duration::from_secs(3));
+        assert_eq!(response["error"]["code"], -32800);
+        assert!(
+            lsp.execute_command("tcl-lsp.indexStatus", json!([]))
+                .is_object()
+        );
+        std::thread::sleep(Duration::from_millis(10_250));
+        drop(pause);
+        let reply = lsp.await_response(stalled, "late definition", Duration::from_secs(10));
+        assert_eq!(reply["result"][0]["uri"], uri(&provider), "{reply:?}");
     }
 
     #[test]
@@ -1396,10 +1486,13 @@ mod interrupted {
                 "changes": [{"uri": uri(&path), "type": 2}]
             }),
         );
-        // The symbol wait has its own deadline. The watcher must wait behind
-        // the in-flight disk scan even when a reader reaches that deadline.
-        assert!(lsp.workspace_symbols("new_revision").is_null());
+        let query = lsp.send_request_no_wait("workspace/symbol", json!({"query": "new_revision"}));
+        assert!(
+            lsp.execute_command("tcl-lsp.indexStatus", json!([]))
+                .is_object()
+        );
         drop(pause);
+        lsp.await_response(query, "workspace/symbol", Duration::from_secs(10));
         await_workspace_scan(&lsp, 0);
         let deadline = Instant::now() + scaled_timeout(Duration::from_secs(10));
         while lsp.workspace_symbols("new_revision").is_null() {

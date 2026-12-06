@@ -2633,18 +2633,8 @@ const WORKSPACE_ANALYSIS_MAX_CONCURRENCY: usize = 16;
 /// boundary.
 const SCAN_MERGE_BATCH_SIZE: usize = 200;
 
-/// How long a workspace-wide query waits for the initial folder scan before
-/// answering from whatever the index already holds (see
-/// [`Backend::wait_for_workspace_scan`]).  Generous enough to cover a real
-/// project's startup scan — the alternative is a confidently empty answer to
-/// the very first `workspace/symbol` of a session — but bounded, so a
-/// pathological workspace degrades to a stale answer instead of hanging the
-/// picker.  Paid at most once per session: after the first scan completes the
-/// wait is a relaxed atomic load.
-const INITIAL_WORKSPACE_SCAN_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
-
 /// How long a workspace-wide query waits for the initial folder scan to
-/// *begin*, before [`INITIAL_WORKSPACE_SCAN_WAIT`] times the scan itself.
+/// begin before assuming the client will not send `initialized`.
 /// `initialized` first pulls the config and registers file watchers, each
 /// bounded by [`CLIENT_REQUEST_TIMEOUT`], then loads the spec packs, so this
 /// covers both round-trips with the pack load to spare.
@@ -4869,7 +4859,13 @@ async fn refresh_cross_file_evidence(
     let ClassFactorySync {
         moved: factory_moved,
         affected_names,
-    } = sync_workspace_class_factories(handles, Some(wake)).await;
+    } = sync_workspace_class_factories(
+        handles,
+        Some(wake),
+        #[cfg(not(target_family = "wasm"))]
+        None,
+    )
+    .await;
     let oracle_moved = !factory_moved.is_empty();
     let factory_requires_self_refresh = factory_moved.contains(uri);
     for uri in factory_moved {
@@ -5028,28 +5024,27 @@ async fn reindex_unopened_factory_consumers(
         let oracle_key = index_persistence::fingerprint(&format!("{oracle:?}"));
         work.into_iter()
             .map(|(uri, text, dialect)| {
-                let analyse = |_: &str| {
+                let oracle = oracle.clone();
+                let path = uri.as_str().to_owned();
+                let language = dialect.clone();
+                let analyse = move |text: &str, _: &str| {
                     let analysis = Analyser::new()
                         .with_workspace_class_factories(oracle.clone())
-                        .analyse(&text, &dialect);
-                    core_workspace_index::DiskIndexSeed::from_analysis(uri.as_str(), analysis)
+                        .analyse(text, &language);
+                    core_workspace_index::DiskIndexSeed::from_analysis(&path, analysis)
                 };
+                #[cfg(not(target_family = "wasm"))]
+                let analyse: index_persistence::ViewAnalyser = Arc::new(analyse);
                 #[cfg(not(target_family = "wasm"))]
                 if let Some((cache, store)) = &cache {
                     let identity = format!("factory/{oracle_key:032x}");
-                    let (mut views, _) = cache.rehome_views(
-                        store.as_ref(),
-                        &uri,
-                        &text,
-                        &dialect,
-                        &[identity],
-                        &analyse,
-                    );
+                    let (mut views, _) =
+                        cache.rehome_views(store, &uri, &text, &dialect, &[identity], &analyse);
                     if let Some(seed) = views.pop() {
                         return (uri, seed);
                     }
                 }
-                let seed = analyse("");
+                let seed = analyse(&text, "");
                 (uri, seed)
             })
             .collect::<Vec<_>>()
@@ -5454,13 +5449,20 @@ const CLASS_FACTORY_SYNC_ROUNDS: usize = 16;
 async fn sync_workspace_class_factories(
     handles: &EvidenceHandles,
     wake: Option<RoundReschedule<'_>>,
+    #[cfg(not(target_family = "wasm"))] cache: Option<&index_persistence::ScanCache>,
 ) -> ClassFactorySync {
     let before = published_factory_names(handles).await;
     let mut changed: Vec<Uri> = Vec::new();
     let mut seen: HashSet<Uri> = HashSet::new();
     let mut settled = false;
     for _ in 0..CLASS_FACTORY_SYNC_ROUNDS {
-        match sync_workspace_class_factories_round(handles).await {
+        match sync_workspace_class_factories_round(
+            handles,
+            #[cfg(not(target_family = "wasm"))]
+            cache.map(|cache| Arc::clone(&cache.item_trees)),
+        )
+        .await
+        {
             // The fixpoint: every file already carries the index the project
             // proves, so another round would recompute a byte-identical one
             // off unchanged inputs.
@@ -5543,7 +5545,12 @@ enum ClassFactoryRound {
 /// One round of [`sync_workspace_class_factories`]: recompute the project's
 /// class-factory index off a fresh snapshot and compare-then-set it on every
 /// file.
-async fn sync_workspace_class_factories_round(handles: &EvidenceHandles) -> ClassFactoryRound {
+async fn sync_workspace_class_factories_round(
+    handles: &EvidenceHandles,
+    #[cfg(not(target_family = "wasm"))] item_trees: Option<
+        Arc<std::sync::Mutex<core_workspace_index::persistence::ItemTreeSnapshots>>,
+    >,
+) -> ClassFactoryRound {
     let (snapshot, files, project, revision) = {
         let db = handles.db.lock().await;
         let db_files = handles.db_files.lock().await;
@@ -5567,18 +5574,24 @@ async fn sync_workspace_class_factories_round(handles: &EvidenceHandles) -> Clas
     // cancellation unwind discards the whole `pending` list without applying
     // anything, so no torn state can be observed afterwards.
     let computed = crate::rt::spawn_blocking(move || {
-        salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
-            let index = tcl_lsp_db::project_class_factories(&*snapshot, project);
-            let want = (!index.is_empty()).then_some(index);
-            let pending: Vec<(Uri, tcl_lsp_db::SourceFile)> = files
-                .into_iter()
-                .filter(|(_, file)| {
-                    file.workspace_class_factories(&*snapshot).as_deref() != want.as_deref()
-                })
-                .collect();
-            (want, pending)
-        }))
-        .ok()
+        let compute = || {
+            salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
+                let index = tcl_lsp_db::project_class_factories(&*snapshot, project);
+                let want = (!index.is_empty()).then_some(index);
+                let pending: Vec<(Uri, tcl_lsp_db::SourceFile)> = files
+                    .into_iter()
+                    .filter(|(_, file)| {
+                        file.workspace_class_factories(&*snapshot).as_deref() != want.as_deref()
+                    })
+                    .collect();
+                (want, pending)
+            }))
+            .ok()
+        };
+        #[cfg(not(target_family = "wasm"))]
+        return tcl_lsp_db::with_item_tree_snapshots(item_trees, compute);
+        #[cfg(target_family = "wasm")]
+        compute()
     })
     .await;
     let Ok(Some((want, pending))) = computed else {
@@ -8645,9 +8658,7 @@ impl WorkspaceScanReadiness {
         self.started.wait().await;
     }
 
-    /// Wait until the first scan pass has completed.  Callers bound this with
-    /// their own timeout — a workspace scan is disk-bound and a request must
-    /// degrade to a stale answer rather than hang.
+    /// Wait until the first scan pass has completed.
     async fn wait(&self) {
         self.complete.wait().await;
     }
@@ -13180,8 +13191,11 @@ impl Backend {
         let concurrency =
             crate::rt::available_parallelism().min(WORKSPACE_ANALYSIS_MAX_CONCURRENCY);
         #[cfg(not(target_family = "wasm"))]
-        let store: Arc<dyn vfs::SourceStore> =
-            Arc::new(index_persistence::ScanProbes::new(Arc::clone(&self.store)));
+        let store: Arc<dyn vfs::SourceStore> = if inputs.cache.is_some() {
+            Arc::new(index_persistence::ScanProbes::new(Arc::clone(&self.store)))
+        } else {
+            Arc::clone(&self.store)
+        };
         #[cfg(target_family = "wasm")]
         let store = Arc::clone(&self.store);
         let futures: Vec<_> = uris
@@ -13225,7 +13239,7 @@ impl Backend {
         .await;
         #[cfg(not(target_family = "wasm"))]
         if let Some(cache) = &inputs.cache {
-            self.queue_watched_facts(cache, facts, &to_remove);
+            self.queue_watched_facts(cache, Some(overrides), facts, &to_remove);
         }
         adds_auto_path
     }
@@ -14448,7 +14462,7 @@ impl Backend {
         word: &str,
         namespace: &str,
     ) -> Option<String> {
-        self.await_initial_package_scan().await;
+        self.wait_for_workspace_scan().await;
         self.discover_document_package_paths(uri, analysis).await;
         if let Some(hit) = self
             .ensure_required_packages_indexed(uri, analysis, at, word, namespace)
@@ -14460,7 +14474,7 @@ impl Backend {
     }
 
     async fn ensure_autoload_indexed(&self, word: &str, namespace: &str) -> Option<String> {
-        self.await_initial_package_scan().await;
+        self.wait_for_workspace_scan().await;
         for _ in 0..3 {
             let route = {
                 let resolver = self.package_resolver.read().await;
@@ -14517,6 +14531,28 @@ impl Backend {
         if dirs.is_empty() {
             return;
         }
+        let dirs: Vec<_> = {
+            let resolver = self.package_resolver.read().await;
+            dirs.into_iter()
+                .filter(|dir| !resolver.scanned_path(dir))
+                .collect()
+        };
+        if dirs.is_empty() {
+            return;
+        }
+        let store = Arc::clone(&self.store);
+        let Ok(dirs) = crate::rt::spawn_blocking(move || {
+            dirs.into_iter()
+                .filter(|dir| store.is_dir(dir))
+                .collect::<Vec<_>>()
+        })
+        .await
+        else {
+            return;
+        };
+        if dirs.is_empty() {
+            return;
+        }
         let mut candidate = {
             let resolver = self.package_resolver.read().await;
             if dirs.iter().all(|dir| resolver.scanned_path(dir)) {
@@ -14541,17 +14577,6 @@ impl Backend {
         let mut resolver = self.package_resolver.write().await;
         if resolver.revision() == revision {
             *resolver = updated;
-        }
-    }
-
-    async fn await_initial_package_scan(&self) {
-        if self.workspace_scan_ready.started.is_raised() && !self.workspace_scan_ready.is_complete()
-        {
-            let _ = crate::rt::timeout(
-                INITIAL_WORKSPACE_SCAN_WAIT,
-                self.workspace_scan_ready.wait(),
-            )
-            .await;
         }
     }
 
@@ -22348,6 +22373,10 @@ impl Backend {
             return false;
         };
         #[cfg(not(target_family = "wasm"))]
+        let executable_sources = cache
+            .as_ref()
+            .map(|cache| Arc::clone(&cache.executable_sources));
+        #[cfg(not(target_family = "wasm"))]
         self.publish_pack_cache(cache).await;
         #[cfg(target_family = "wasm")]
         let () = cache;
@@ -22376,6 +22405,12 @@ impl Backend {
                 // anything itself — it records what to install.  Publishing
                 // after the swap would leave a window in which a query sees
                 // the pack's commands with their hooks still abstaining.
+                #[cfg(not(target_family = "wasm"))]
+                tcl_spectcl::hooks::publish_with_executable_sources(
+                    &loaded,
+                    executable_sources.as_ref(),
+                );
+                #[cfg(target_family = "wasm")]
                 tcl_spectcl::hooks::publish(&loaded);
                 let loaded = Arc::new(loaded);
                 // Publish the same set to every other consumer in this process
@@ -22395,6 +22430,15 @@ impl Backend {
                 // the *current* set came from, so a reload that read the disk
                 // earlier than that can never take its place.
                 *guard = PublishedPackSet { seq, packs: loaded };
+            } else {
+                #[cfg(not(target_family = "wasm"))]
+                if newest && trigger == ReloadTrigger::RebuildIndex && executable_sources.is_some()
+                {
+                    tcl_spectcl::hooks::publish_with_executable_sources(
+                        &loaded,
+                        executable_sources.as_ref(),
+                    );
+                }
             }
             changed
         };
@@ -23306,10 +23350,27 @@ impl Backend {
         #[cfg(target_family = "wasm")]
         let _ = open_revision;
         let text = doc.text.clone();
-        let dialect = doc.dialect.clone();
         let seeds_for_worker = seeds.to_vec();
-        let resource_for_worker = resource.clone();
-        let uri_for_worker = uri.clone();
+        let analyse = {
+            let resource = resource.clone();
+            let dialect = doc.dialect.clone();
+            let path = uri.as_str().to_owned();
+            move |text: &str, seed: &str| {
+                let mut analyser = resource.clone().apply(Analyser::new());
+                let analysis = if seed == Self::STANDALONE_SEED {
+                    analyser.analyse(text, &dialect)
+                } else {
+                    analyser.analyse_with_source_namespace(text, &dialect, seed)
+                };
+                core_workspace_index::DiskIndexSeed::from_analysis(&path, analysis)
+            }
+        };
+        #[cfg(not(target_family = "wasm"))]
+        let analyse: index_persistence::ViewAnalyser = Arc::new(analyse);
+        #[cfg(not(target_family = "wasm"))]
+        let worker_analyse = Arc::clone(&analyse);
+        #[cfg(target_family = "wasm")]
+        let worker_analyse = analyse;
         #[cfg(not(target_family = "wasm"))]
         let scan_cache = if open_revision.is_none() {
             cache
@@ -23320,36 +23381,24 @@ impl Backend {
         };
         #[cfg(not(target_family = "wasm"))]
         let store = Arc::clone(&self.store);
+        #[cfg(not(target_family = "wasm"))]
+        let (worker_uri, worker_dialect) = (uri.clone(), doc.dialect.clone());
         let analyses = crate::rt::spawn_blocking(move || {
-            let analyse = |seed: &str| {
-                // Re-homing overwrites the standalone index entry and
-                // keeps the same implied package requirements.
-                let mut analyser = resource_for_worker.clone().apply(Analyser::new());
-                let analysis = if seed == Self::STANDALONE_SEED {
-                    analyser.analyse(&text, &dialect)
-                } else {
-                    analyser.analyse_with_source_namespace(&text, &dialect, seed)
-                };
-                core_workspace_index::DiskIndexSeed::from_analysis(
-                    uri_for_worker.as_str(),
-                    analysis,
-                )
-            };
             #[cfg(not(target_family = "wasm"))]
             if let Some(cache) = scan_cache {
                 return cache.rehome_views(
-                    store.as_ref(),
-                    &uri_for_worker,
+                    &store,
+                    &worker_uri,
                     &text,
-                    &dialect,
+                    &worker_dialect,
                     &seeds_for_worker,
-                    &analyse,
+                    &worker_analyse,
                 );
             }
             (
                 seeds_for_worker
                     .iter()
-                    .map(|seed| analyse(seed))
+                    .map(|seed| worker_analyse(&text, seed))
                     .collect::<Vec<_>>(),
                 0usize,
             )
@@ -23364,7 +23413,13 @@ impl Backend {
             && !cache.recording_scan()
             && !Self::is_standalone_view(seeds)
         {
-            self.queue_source_views(cache, uri, doc, seeds.iter().zip(analyses.iter().cloned()));
+            self.queue_source_views(
+                cache,
+                uri,
+                doc,
+                seeds.iter().zip(analyses.iter().cloned()),
+                &analyse,
+            );
         }
         Some(analyses)
     }
@@ -23415,17 +23470,28 @@ impl Backend {
     /// Wait for initial workspace readiness. Later scans leave the existing
     /// index available to requests.
     async fn wait_for_workspace_scan(&self) {
-        if self.workspace_scan_ready.is_complete() || self.workspace_folder_urls().await.is_empty()
-        {
+        let ready = &self.workspace_scan_ready;
+        if ready.is_complete() {
             return;
         }
-        // The budget is the scan's own: what runs before it is a machine's
-        // load away from fitting in it, and would leave the query no time.
-        let _ = crate::rt::timeout(PRE_SCAN_WAIT, self.workspace_scan_ready.wait_started()).await;
-        let _ = crate::rt::timeout(
-            INITIAL_WORKSPACE_SCAN_WAIT,
-            self.workspace_scan_ready.wait(),
-        )
+        if !ready.started.is_raised() && self.workspace_folder_urls().await.is_empty() {
+            return;
+        }
+        crate::transport_liveness::await_outside_request_admission(async {
+            if !ready.started.is_raised()
+                && crate::rt::timeout(PRE_SCAN_WAIT, ready.wait_started())
+                    .await
+                    .is_err()
+            {
+                return;
+            }
+            // A scan started by a request can be cancelled. The gate is
+            // released even when that pass never publishes readiness.
+            tokio::select! {
+                () = ready.wait() => {},
+                _guard = self.workspace_scan_gate.lock() => {},
+            }
+        })
         .await;
     }
 
@@ -23706,7 +23772,6 @@ impl Backend {
         let default_dialect = self.session_dialect().await;
         #[cfg(not(target_family = "wasm"))]
         let permission = self.index_write_permission().await;
-        let (resolver, files) = self.build_package_db_and_candidates(roots).await;
         let packs = self.spec_packs().await;
         let (resource, folder_resources) = self.scan_resource_analyser_inputs().await;
         let analysis = ScanAnalysisInputs {
@@ -23719,6 +23784,13 @@ impl Backend {
         #[cfg(not(target_family = "wasm"))]
         let cache = self
             .prepare_workspace_cache(&folders, &packs, &analysis, permission, rebuild)
+            .await;
+        let (resolver, files) = self
+            .build_package_db_and_candidates(
+                roots,
+                #[cfg(not(target_family = "wasm"))]
+                cache.clone(),
+            )
             .await;
         // Read and analyse the candidate files across a bounded worker
         // pool, merging into `workspace_index` / the salsa `Project` in
@@ -23765,7 +23837,8 @@ impl Backend {
         .await;
         #[cfg(not(target_family = "wasm"))]
         if let Some(cache) = cache.as_ref() {
-            self.publish_workspace_cache(cache).await;
+            self.publish_workspace_cache(cache, scan_started.elapsed())
+                .await;
         }
         // In-process readiness signal, released before the log line so a
         // handler waiting on it is not held up by a client round-trip.
@@ -23895,7 +23968,13 @@ impl Backend {
             live_publication_gate: Arc::clone(&self.live_publication_gate),
             class_factory_generation: Arc::clone(&self.class_factory_generation),
         };
-        let factory_sync = sync_workspace_class_factories(&scan_handles, None).await;
+        let factory_sync = sync_workspace_class_factories(
+            &scan_handles,
+            None,
+            #[cfg(not(target_family = "wasm"))]
+            cache.map(Arc::as_ref),
+        )
+        .await;
         // …then re-index the unopened documents that oracle can change
         // Must follow the publish: the classes a cross-file
         // metaclass manufactures only exist in an analysis that carried the
@@ -23931,6 +24010,7 @@ impl Backend {
     async fn build_package_db_and_candidates(
         &self,
         roots: Vec<PathBuf>,
+        #[cfg(not(target_family = "wasm"))] cache: Option<Arc<index_persistence::ScanCache>>,
     ) -> (PackageResolver, Vec<PathBuf>) {
         // Inputs for the package-database `auto_path`: the editor's
         // `tclLsp.libraryPaths` (config.ini / .tcl-lsp.ini layers are read from
@@ -23966,20 +24046,36 @@ impl Backend {
                     &core_tcl_install::default_search_bases(),
                 )
             });
-            let mut listings = ScanDirectoryListings {
-                store: scan_store.as_ref(),
-                entries: std::sync::Mutex::default(),
-                record_limit: WORKSPACE_SCAN_DIR_CAP.saturating_mul(roots.len()),
+            let paths = effective_auto_path(
+                scan_store.as_ref(),
+                &roots,
+                &editor_library_paths,
+                discovered,
+            );
+            let fresh = |store: &dyn vfs::SourceStore| {
+                let mut listings = ScanDirectoryListings {
+                    store,
+                    entries: std::sync::Mutex::default(),
+                    record_limit: WORKSPACE_SCAN_DIR_CAP.saturating_mul(roots.len()),
+                };
+                let resolver = build_package_resolver_at_paths(
+                    &listings,
+                    &roots,
+                    &paths,
+                    WORKSPACE_SCAN_DIR_CAP,
+                );
+                listings.record_limit = 0;
+                let mut files: Vec<PathBuf> = Vec::new();
+                for root in &roots {
+                    collect_tcl_files(&listings, root, max_files, &mut files);
+                }
+                (resolver, files)
             };
-            let paths = effective_auto_path(&listings, &roots, &editor_library_paths, discovered);
-            let resolver =
-                build_package_resolver_at_paths(&listings, &roots, &paths, WORKSPACE_SCAN_DIR_CAP);
-            listings.record_limit = 0;
-            let mut files: Vec<PathBuf> = Vec::new();
-            for root in &roots {
-                collect_tcl_files(&listings, root, max_files, &mut files);
+            #[cfg(not(target_family = "wasm"))]
+            if let Some(cache) = cache {
+                return cache.discover(scan_store.as_ref(), &roots, &paths, max_files, fresh);
             }
-            (resolver, files)
+            fresh(scan_store.as_ref())
         })
         .await
         .unwrap_or_else(|_| (PackageResolver::new(), Vec::new()))
@@ -24008,8 +24104,6 @@ impl Backend {
         let overrides = self.document_dialect_override_snapshot().await;
         let concurrency =
             crate::rt::available_parallelism().min(WORKSPACE_ANALYSIS_MAX_CONCURRENCY);
-        // Resolver insertion order must not depend on whether a worker decoded
-        // a cached seed or performed a fresh analysis.
         inputs.files.sort_unstable();
         inputs.files.dedup();
         let files = std::mem::take(&mut inputs.files);
@@ -24025,8 +24119,11 @@ impl Backend {
             std::collections::BTreeSet::new()
         };
         #[cfg(not(target_family = "wasm"))]
-        let store: Arc<dyn vfs::SourceStore> =
-            Arc::new(index_persistence::ScanProbes::new(Arc::clone(&self.store)));
+        let store: Arc<dyn vfs::SourceStore> = if inputs.cache.is_some() {
+            Arc::new(index_persistence::ScanProbes::new(Arc::clone(&self.store)))
+        } else {
+            Arc::clone(&self.store)
+        };
         #[cfg(target_family = "wasm")]
         let store = Arc::clone(&self.store);
         let analyse = |path: PathBuf| {
@@ -24042,16 +24139,38 @@ impl Backend {
                 .flatten()
             }
         };
-        let tasks = stream::iter(files.into_iter().map(analyse)).buffered(concurrency);
+        // A slow file must not occupy the head of the result queue while the
+        // remaining workers sit idle. Resolver precedence is collected by
+        // URI below and is independent of worker completion order.
+        let tasks = stream::iter(files.into_iter().map(analyse)).buffer_unordered(concurrency);
         tokio::pin!(tasks);
         #[cfg(not(target_family = "wasm"))]
         let mut write = index_persistence::ScanWrite::default();
         let mut files_count = 0;
         let mut batch: Vec<ScannedFile> = Vec::new();
+        let mut package_paths = std::collections::BTreeMap::new();
         while let Some(result) = tasks.next().await {
             let Some(item) = result else { continue };
+            let (uri, _, _, seed) = &item.file;
+            if !seed.auto_path().is_empty() {
+                let paths =
+                    auto_path_dirs(uri, seed.dialect(), seed.path_constants(), seed.auto_path());
+                if !paths.is_empty() {
+                    package_paths.insert(uri.clone(), paths);
+                }
+            }
             #[cfg(not(target_family = "wasm"))]
-            if inputs.cache.is_some() {
+            if let Some(cache) = &inputs.cache {
+                let (uri, text, _, _) = &item.file;
+                if let Some(path) = uri.to_file_path()
+                    && let Some(path) = path.to_str()
+                {
+                    cache
+                        .item_trees
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .remember_disk(path, text);
+                }
                 if let Some(miss) = item.miss {
                     write.analysed += 1;
                     *write.misses.entry(miss).or_default() += 1;
@@ -24059,14 +24178,12 @@ impl Backend {
                     write.restored += 1;
                 }
                 if let Some(fact) = item.fact {
-                    write.entries.insert(item.file.0.as_str().to_owned(), fact);
+                    write.record_file(item.file.0.as_str().to_owned(), fact);
                 }
             }
             batch.push(item.file);
             if batch.len() >= SCAN_MERGE_BATCH_SIZE {
                 files_count += batch.len();
-                resolver =
-                    extend_resolver_with_document_auto_paths(self.store.as_ref(), resolver, &batch);
                 if let Some(staged) = staged.as_deref_mut() {
                     staged.append(&mut batch);
                 } else {
@@ -24077,8 +24194,6 @@ impl Backend {
         }
         if !batch.is_empty() {
             files_count += batch.len();
-            resolver =
-                extend_resolver_with_document_auto_paths(self.store.as_ref(), resolver, &batch);
             if let Some(staged) = staged {
                 staged.append(&mut batch);
             } else {
@@ -24092,11 +24207,22 @@ impl Backend {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             if let Some(pending) = startup.as_mut() {
-                pending.entries.extend(write.entries);
+                pending.merge_entries(&mut write);
                 pending.restored = write.restored;
                 pending.analysed = write.analysed;
                 pending.misses = write.misses;
                 pending.inventory = inventory;
+            }
+        }
+        let limit =
+            DOCUMENT_AUTO_PATH_DIR_CAP.saturating_mul(files_count.div_ceil(SCAN_MERGE_BATCH_SIZE));
+        let mut seen = HashSet::new();
+        for dir in package_paths.into_values().flatten() {
+            if seen.len() >= limit {
+                break;
+            }
+            if seen.insert(dir.clone()) {
+                resolver.scan_path_in(self.store.as_ref(), &dir);
             }
         }
         (resolver, files_count)
@@ -25628,7 +25754,7 @@ impl LanguageServer for Backend {
             self.settle_deleted_open_paths(&deleted_revisions).await;
             #[cfg(not(target_family = "wasm"))]
             if let Some(cache) = self.workspace_index_cache.lock().await.as_ref() {
-                self.queue_watched_facts(cache, std::iter::empty(), &deleted);
+                self.queue_watched_facts(cache, None, std::iter::empty(), &deleted);
             }
         }
         // CREATED / CHANGED: read + analyse every file across the bounded
@@ -31134,31 +31260,8 @@ const DOCUMENT_AUTO_PATH_DIR_CAP: usize = 64;
 /// Cost is one pass over the already-computed per-file analyses, bounded by
 /// [`DOCUMENT_AUTO_PATH_DIR_CAP`] directories; it runs once per workspace
 /// scan, never per request.
-fn extend_resolver_with_document_auto_paths(
-    store: &dyn vfs::SourceStore,
-    mut resolver: PackageResolver,
-    analysed: &[ScannedFile],
-) -> PackageResolver {
-    let mut dirs: Vec<PathBuf> = Vec::new();
-    for (uri, _, _, seed) in analysed {
-        for dir in auto_path_dirs(uri, seed.dialect(), seed.path_constants(), seed.auto_path()) {
-            if dirs.len() >= DOCUMENT_AUTO_PATH_DIR_CAP {
-                break;
-            }
-            if !dirs.contains(&dir) {
-                dirs.push(dir);
-            }
-        }
-    }
-    for dir in &dirs {
-        resolver.scan_path_in(store, dir);
-    }
-    resolver
-}
-
-/// The directories one document's `auto_path` mutations statically resolve to
-/// — see [`extend_resolver_with_document_auto_paths`] for the rationale and
-/// the abstention rule.  `uri` supplies `[info script]`.
+/// The directories one document's `auto_path` mutations statically resolve to.
+/// `uri` supplies `[info script]`.
 ///
 /// One record can name several directories (`set auto_path` assigns a *list*),
 /// so the fold is
@@ -31442,8 +31545,8 @@ fn uri_under_folder(uri: &str, folder: &str) -> bool {
     // folder prefix in `uri` must be `/`.  Compare against the
     // trimmed form so a trailing slash on `folder` doesn't
     // change the behaviour.
-    let needle = format!("{folder_trimmed}/");
-    uri.starts_with(&needle)
+    uri.strip_prefix(folder_trimmed)
+        .is_some_and(|suffix| suffix.starts_with('/'))
 }
 
 /// Return a fresh `result_id` for a semantic-tokens response.

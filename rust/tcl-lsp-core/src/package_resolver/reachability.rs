@@ -126,7 +126,7 @@ use super::{walk_command_words, word_raw, word_unwrap};
 const MAX_GUARD_NESTING_DEPTH: tcl_core_types::RecursionLimit = tcl_core_types::RecursionLimit(32);
 
 /// One condition that must hold for a `package ifneeded` to be reached.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Condition {
     /// `package vsatisfies [package provide Tcl] REQ …` must evaluate to
     /// `expect`.  `requirements` are the requirement words as written
@@ -209,7 +209,7 @@ pub enum Availability {
 /// The conjunction of conditions guarding one `package ifneeded`.
 ///
 /// Empty means "reached unconditionally" — the common, unguarded index file.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Conditions(Vec<Condition>);
 
 impl Conditions {

@@ -90,12 +90,13 @@ use std::collections::HashMap;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
 use rustc_hash::FxHashMap;
 use xxhash_rust::xxh3::Xxh3;
 
 use tcl_dialect::model::WorkspaceTrust;
+pub use tcl_runtime_api::ExecutableArtifactStore;
 
 use crate::VOCABULARY_VERSION;
 use crate::discovery::Tier;
@@ -122,6 +123,8 @@ pub const EVALUATED_NAMESPACE: &str = "spectcl.evaluated";
 pub struct EvaluatedCacheReport {
     /// Valid saved registrations replayed in this load.
     pub restored: usize,
+    /// Databases whose validated records were used, for coalesced idle touch.
+    pub used: Vec<PathBuf>,
     /// Fresh evaluations ready to encode and save.
     pub pending: Vec<EvaluatedArtifact>,
 }
@@ -143,6 +146,8 @@ pub struct EvaluatedArtifact {
     pub vocabulary_version: String,
     /// The replayable registrations.
     pub snapshot: EvaluatedSnapshot,
+    /// Cost of computing the registrations on the cold path.
+    pub rebuild_ms: u64,
 }
 
 #[cfg(not(target_family = "wasm"))]
@@ -152,9 +157,27 @@ struct EvaluatedCache {
     report: EvaluatedCacheReport,
 }
 
+/// Resolve the executable artifact scope of a SpecTcl source.
+pub type ExecutableSources =
+    Arc<dyn Fn(&Path, &str, &str, &str) -> Option<Arc<dyn ExecutableArtifactStore>> + Send + Sync>;
+
 #[cfg(not(target_family = "wasm"))]
 thread_local! {
     static EVALUATED: RefCell<Option<EvaluatedCache>> = const { RefCell::new(None) };
+    static EXECUTABLE_SOURCES: RefCell<Option<ExecutableSources>> = const { RefCell::new(None) };
+}
+
+/// Attach the application's executable cache to this pack-loading pass.
+#[cfg(not(target_family = "wasm"))]
+pub fn with_executable_sources<T>(sources: ExecutableSources, load: impl FnOnce() -> T) -> T {
+    struct Reset(Option<ExecutableSources>);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            EXECUTABLE_SOURCES.with(|slot| slot.replace(self.0.take()));
+        }
+    }
+    let _reset = Reset(EXECUTABLE_SOURCES.with(|slot| slot.replace(Some(sources))));
+    load()
 }
 
 /// Load packs with the persistent evaluated-registration cache attached.
@@ -454,53 +477,77 @@ fn evaluate_with_snapshot(source: &str, options: &EvalOptions, path: &Path) -> O
     };
     if let Some(bytes) = bytes.as_deref() {
         if let Some(hit) = snapshot_get(&key).filter(|pack| pack.load_error.is_none()) {
+            note_evaluated_hit(database, false);
             return Some(hit);
         }
         if let Ok(snapshot) = postcard::from_bytes::<EvaluatedSnapshot>(bytes) {
             let pack = snapshot.load(key.content_hash, options);
-            EVALUATED.with(|cache| {
-                if let Some(cache) = cache.borrow_mut().as_mut() {
-                    cache.report.restored += 1;
-                }
-            });
+            note_evaluated_hit(database, true);
             snapshot_put(key, &pack);
             return Some(pack);
         }
     }
-    // Only the cold path needs to check whether the original source includes files.
-    if crate::loader::uses_include(source) {
-        return Some(evaluate_including_file(
-            source,
-            options.tier,
-            options.trust,
+    let executable = EXECUTABLE_SOURCES.with(|slot| {
+        let provider = slot.borrow().clone()?;
+        provider(
             path,
-        ));
-    }
-    let entry = entry_key(&key);
-    let memo = read_entry(&entry_path(entry), entry).unwrap_or_default();
-    let ((pack, snapshot), _) =
-        with_memo(memo, || crate::loader::evaluate_for_cache(source, options));
-    if let Some(snapshot) = snapshot {
-        EVALUATED.with(|cache| {
-            if let Some(cache) = cache.borrow_mut().as_mut()
-                && cache.report.pending.len() < 64
-            {
-                cache.report.pending.push(EvaluatedArtifact {
-                    source: path.to_path_buf(),
-                    database,
-                    epoch,
-                    key: artifact,
-                    pack_name: pack.name.clone(),
-                    vocabulary_version: pack.dsl_version.clone(),
-                    snapshot,
-                });
-            }
-        });
-    }
-    if !pack.target_dependent {
-        snapshot_put(key, &pack);
-    }
-    Some(pack)
+            path.file_stem()
+                .and_then(std::ffi::OsStr::to_str)
+                .unwrap_or_default(),
+            VOCABULARY_VERSION,
+            &format!("pack program/{key:?}/budget={:?}", options.config.budget),
+        )
+    });
+    tcl_spec_hooks::with_executable_cache(executable, || {
+        // Only the cold path needs to check whether the original source includes files.
+        if crate::loader::uses_include(source) {
+            return Some(evaluate_including_file(
+                source,
+                options.tier,
+                options.trust,
+                path,
+            ));
+        }
+        let entry = entry_key(&key);
+        let memo = read_entry(&entry_path(entry), entry).unwrap_or_default();
+        let started = std::time::Instant::now();
+        let ((pack, snapshot), _) =
+            with_memo(memo, || crate::loader::evaluate_for_cache(source, options));
+        if let Some(snapshot) = snapshot {
+            EVALUATED.with(|cache| {
+                if let Some(cache) = cache.borrow_mut().as_mut()
+                    && cache.report.pending.len() < 64
+                {
+                    cache.report.pending.push(EvaluatedArtifact {
+                        source: path.to_path_buf(),
+                        database,
+                        epoch,
+                        key: artifact,
+                        pack_name: pack.name.clone(),
+                        vocabulary_version: pack.dsl_version.clone(),
+                        snapshot,
+                        rebuild_ms: u64::try_from(started.elapsed().as_millis())
+                            .unwrap_or(u64::MAX)
+                            .max(1),
+                    });
+                }
+            });
+        }
+        if !pack.target_dependent {
+            snapshot_put(key, &pack);
+        }
+        Some(pack)
+    })
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn note_evaluated_hit(database: PathBuf, replayed: bool) {
+    EVALUATED.with(|cache| {
+        if let Some(cache) = cache.borrow_mut().as_mut() {
+            cache.report.restored += usize::from(replayed);
+            cache.report.used.push(database);
+        }
+    });
 }
 
 /// [`evaluate_pack_cached`] for a pack carrying `include` rows: the on-disk

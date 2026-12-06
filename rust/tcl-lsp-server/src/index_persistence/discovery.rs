@@ -1,0 +1,215 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Cache package discovery and candidate inventory together with their inputs.
+
+use std::collections::BTreeMap;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+
+use crate::PackageResolver;
+use crate::vfs::{DirEntry, Metadata, SourceStore};
+use tcl_lsp_core::workspace_index::persistence::digest;
+
+pub(super) const KEY: u128 = u128::from_le_bytes(*b"TCL-PKG-SCAN-001");
+const MAX_PROBES: usize = 65_536;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+enum Input {
+    Bytes,
+    Text,
+    Directory,
+    FileKind,
+}
+
+#[derive(Debug, Default)]
+struct Observed {
+    inputs: BTreeMap<(PathBuf, Input), Option<u128>>,
+    complete: bool,
+}
+
+#[derive(Debug)]
+pub(super) struct DiscoveryStore<'a> {
+    source: &'a dyn SourceStore,
+    observed: Mutex<Observed>,
+}
+
+#[derive(Serialize, Deserialize)]
+pub(super) struct Snapshot {
+    context: u128,
+    resolver: PackageResolver,
+    files: Vec<PathBuf>,
+    inputs: Vec<(PathBuf, Input, Option<u128>)>,
+}
+
+fn known<T>(
+    result: &io::Result<T>,
+    fingerprint: impl FnOnce(&T) -> Option<u128>,
+) -> Option<Option<u128>> {
+    match result {
+        Ok(value) => fingerprint(value).map(Some),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Some(None),
+        Err(_) => None,
+    }
+}
+
+fn listing(entries: &[DirEntry]) -> Option<u128> {
+    serde_json::to_vec(entries).ok().map(|bytes| digest(&bytes))
+}
+
+impl Snapshot {
+    pub(super) fn restore(
+        bytes: &[u8],
+        context: u128,
+        store: &dyn SourceStore,
+    ) -> Option<(PackageResolver, Vec<PathBuf>)> {
+        let saved: Self = serde_json::from_slice(bytes).ok()?;
+        if saved.context != context || saved.inputs.len() > MAX_PROBES {
+            return None;
+        }
+        saved
+            .inputs
+            .iter()
+            .all(|(path, kind, expected)| {
+                let current = match kind {
+                    Input::Bytes => known(&store.read(path), |bytes| Some(digest(bytes))),
+                    Input::Text => known(&store.read_to_string(path), |text| {
+                        Some(digest(text.as_bytes()))
+                    }),
+                    Input::Directory => known(&store.read_dir(path), |entries| listing(entries)),
+                    Input::FileKind => known(&store.metadata(path), |metadata| {
+                        Some(u128::from(metadata.is_dir))
+                    }),
+                };
+                current == Some(*expected)
+            })
+            .then_some((saved.resolver, saved.files))
+    }
+
+    pub(super) fn encode(&self) -> Option<Vec<u8>> {
+        serde_json::to_vec(self).ok()
+    }
+}
+
+impl<'a> DiscoveryStore<'a> {
+    pub(super) fn new(source: &'a dyn SourceStore) -> Self {
+        Self {
+            source,
+            observed: Mutex::new(Observed {
+                complete: true,
+                ..Observed::default()
+            }),
+        }
+    }
+
+    fn record(&self, path: &Path, kind: Input, fingerprint: Option<Option<u128>>) {
+        let mut observed = self
+            .observed
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !observed.complete {
+            return;
+        }
+        observed.complete = fingerprint.is_some_and(|fingerprint| {
+            observed.inputs.len() < MAX_PROBES
+                && observed
+                    .inputs
+                    .insert((path.to_owned(), kind), fingerprint)
+                    .is_none_or(|old| old == fingerprint)
+        });
+    }
+
+    pub(super) fn snapshot(
+        self,
+        context: u128,
+        resolver: &PackageResolver,
+        files: &[PathBuf],
+    ) -> Option<Snapshot> {
+        let observed = self
+            .observed
+            .into_inner()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        observed.complete.then(|| Snapshot {
+            context,
+            resolver: resolver.clone(),
+            files: files.to_vec(),
+            inputs: observed
+                .inputs
+                .into_iter()
+                .map(|((path, kind), hash)| (path, kind, hash))
+                .collect(),
+        })
+    }
+}
+
+impl SourceStore for DiscoveryStore<'_> {
+    fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
+        let result = self.source.read(path);
+        self.record(
+            path,
+            Input::Bytes,
+            known(&result, |bytes| Some(digest(bytes))),
+        );
+        result
+    }
+
+    fn read_to_string(&self, path: &Path) -> io::Result<String> {
+        let result = self.source.read_to_string(path);
+        self.record(
+            path,
+            Input::Text,
+            known(&result, |text| Some(digest(text.as_bytes()))),
+        );
+        result
+    }
+
+    fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
+        let result = self.source.read_dir(path);
+        self.record(
+            path,
+            Input::Directory,
+            known(&result, |entries| listing(entries)),
+        );
+        result
+    }
+
+    fn metadata(&self, path: &Path) -> io::Result<Metadata> {
+        let result = self.source.metadata(path);
+        self.record(
+            path,
+            Input::FileKind,
+            known(&result, |metadata| Some(u128::from(metadata.is_dir))),
+        );
+        result
+    }
+
+    fn write(&self, path: &Path, contents: &[u8]) -> io::Result<()> {
+        self.source.write(path, contents)
+    }
+
+    fn create_dir_all(&self, path: &Path) -> io::Result<()> {
+        self.source.create_dir_all(path)
+    }
+
+    fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
+        self.source.canonicalize(path)
+    }
+}

@@ -51,10 +51,12 @@ reports the number of cleared databases and records failures in the server log.
 
 The server discovers packages and enumerates candidates through its source
 store. It hashes raw source bytes and validates the file's analyser settings,
-dialect, pack identity, and recorded sidecar reads and misses. Package discovery
-uses the current library paths and registrations independently. The server
-decodes the validated seed into plain index rows. The existing
-disk-publication transaction installs the facts, publishes Salsa source
+dialect, pack identity, and recorded sidecar reads and misses. A separate
+snapshot retains the resolved packages and candidate files. Its proofs cover
+the current search paths, directory listings, loader bytes, and missing paths.
+Changing discovery inputs rebuilds that snapshot while unchanged file rows
+remain reusable. The server decodes the validated seed into plain index rows.
+The disk-publication transaction installs the facts, publishes Salsa source
 inputs and preserves authoritative open buffers. Watched-file and close
 publications use the same analysis and sidecar resolution as the cold scan.
 Watched sidecar changes refresh affected closed files. A watched package
@@ -66,6 +68,10 @@ cross-file passes still establish which views the current workspace needs.
 A view enters persistence only when its source snapshot matches disk.
 Interactive rehoming updates the live view and offers it to the idle
 writer for disk validation. The startup scan prunes retired view keys.
+Compiler item trees, per-file call-site contributions, and eligible compiler
+findings carry their own text and semantic fingerprints. A finding from an
+unsaved buffer is saved only if the corresponding text reaches disk by the
+time the writer validates it.
 
 `tcl-lsp.rebuildWorkspaceIndex` stages the closed-file scan with workspace and
 view restoration disabled. The live publication installs the new facts, Salsa
@@ -90,6 +96,8 @@ with no foreground request or workspace scan. After twenty seconds of pending
 work it can use smaller batches between requests, so frequent autosaves can
 still make progress. Contended writes are retried with backoff. A changed
 drop epoch fences older work while later updates use the current epoch.
+Rows over the configured in-memory limit retain their source identifiers and
+are reanalysed in later idle batches.
 
 Orderly shutdown gives already-analysed facts a short, bounded chance to
 commit. Saved-file updates that still require analysis wait until the next
@@ -102,6 +110,13 @@ and sweeps unreferenced blobs in large databases. By default it keeps the
 current and two recent builds, 32 library databases up to 256 MiB, and 256
 compiled artifact databases up to 256 MiB. Active or unverified databases are
 skipped. Redb can compact when it can acquire the necessary lock.
+The retention score estimates the work a cache can save. It multiplies
+observed rebuild time by recent reuse and divides by the square root of the
+database size. Reuse halves after one day for workspace and library caches
+and after two days for compiled artifacts. Idle reads record reuse explicitly
+on filesystems that suppress access times. Older databases without measurements
+start with a size-based estimate. The current database takes priority within
+its budget, and a database another process holds can temporarily exceed it.
 The session reads these budgets and the pending-row limit from
 `workspaceScan.cacheLimits` in its merged user, editor, and primary project
 configuration.
@@ -129,7 +144,8 @@ Vendored files stay in the workspace layer.
 list. It uses the library reader's source, dialect and dependency validation and
 writes transactional batches. The command keeps facts for files outside the
 requested paths, so prebuilding a subdirectory does not erase the rest of the
-installation's saved facts.
+installation's saved facts. Once an installation can be reached, an idle
+maintenance pass removes entries for sources confirmed absent from disk.
 
 ## Compiled artifacts
 
@@ -149,6 +165,13 @@ registrations. Packs with external includes or target-dependent registrations
 take the normal loader path. Package backings are resolved against current
 inputs. Editor rebuilds re-evaluate the current packs and queue the refreshed
 artifacts.
+
+The executable rows retain compiled instructions, constants, and symbolic
+bindings. The VM admits them against its runtime profile and binds each
+sandbox's live commands when it builds a worker. Executable rows are
+authenticated with a private local key before decoding. The `tclvm`
+`--persist-warmup` option uses the same store for the embedded autoload
+bootstrap, with fresh interpreter and host state on every run.
 
 ## Inspection
 
