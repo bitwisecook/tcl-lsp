@@ -108,6 +108,7 @@ mod gen_editor_dialects;
 mod gen_editor_settings;
 mod gen_environment_docs;
 mod gen_equivalence_packs;
+mod gen_irule_event_categories;
 mod gen_irule_test_data;
 mod gen_jetbrains;
 mod gen_tmlanguage_keywords;
@@ -288,6 +289,13 @@ enum Command {
     GenEquivalencePacks {
         /// Verify the committed packs match the native surfaces instead of
         /// rewriting them; exit non-zero on drift.
+        #[arg(long)]
+        check: bool,
+    },
+
+    /// Render historical iRules categories for the compatibility API.
+    GenIruleEventCategories {
+        /// Compare the generated compatibility table without rewriting it.
         #[arg(long)]
         check: bool,
     },
@@ -760,6 +768,7 @@ fn dispatch(command: Command) -> anyhow::Result<ExitCode> {
         Command::GenBundledEnvironments { check } => gen_bundled_environments::run(check),
         Command::GenBundledManifests { check } => gen_bundled_manifests::run(check),
         Command::GenEquivalencePacks { check } => gen_equivalence_packs::run(check),
+        Command::GenIruleEventCategories { check } => gen_irule_event_categories::run(check),
         Command::ImportProfileDefaults {
             input,
             version,

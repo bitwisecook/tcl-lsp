@@ -30,6 +30,7 @@ use crate::util::repo_root;
 const EQUIVALENCE: &str = "'gen-equivalence-packs --check'";
 const RELEASE_FACTS: &str = "'release-facts --check'";
 const POSIX: &str = "check-posix-tables";
+const IRULE_EVENT_CATEGORIES: &str = "'gen-irule-event-categories --check'";
 
 const REGISTERED: &[(&str, &str)] = &[
     (
@@ -44,6 +45,10 @@ const REGISTERED: &[(&str, &str)] = &[
         "rust/tcl-dialect/src/model/generated_precedence.rs",
         RELEASE_FACTS,
     ),
+    (
+        "rust/tcl-lib-irules/src/event_facts.rs",
+        IRULE_EVENT_CATEGORIES,
+    ),
     ("rust/tcl-platform/src/posix/tables.rs", POSIX),
     (
         "rust/tcl-spectcl/equivalence/equivalent_f5_irules.tclspec",
@@ -55,7 +60,7 @@ const REGISTERED: &[(&str, &str)] = &[
     ),
 ];
 
-// Unrecovered model inputs and historical reference/event emitters. This
+// Unrecovered model inputs and historical reference emitters. This
 // inventory can shrink. Strict verification still rejects these headers.
 const HISTORICAL: &[&str] = &[
     "rust/tcl-bigip-schema/src/bigip/references.rs",
@@ -73,7 +78,6 @@ const HISTORICAL: &[&str] = &[
     "rust/tcl-bigip/src/model/gen/pem.rs",
     "rust/tcl-bigip/src/model/gen/security.rs",
     "rust/tcl-bigip/src/model/gen/sys.rs",
-    "rust/tcl-lib-irules/src/event_facts.rs",
 ];
 
 fn header(text: &str) -> bool {

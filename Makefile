@@ -914,6 +914,7 @@ XTASK_GATES := \
 	'gen-bundled-environments --check' \
 	'gen-bundled-manifests --check' \
 	'gen-equivalence-packs --check' \
+	'gen-irule-event-categories --check' \
 	'generated-provenance' \
 	'gen-editor-dialects --check' \
 	'gen-irule-test-data --check' \
@@ -2086,6 +2087,8 @@ generate: editors/vscode/src/generated/iruleEvents.json editors/zed/languages/tc
 	cd $(ROOT) && cargo xtask gen-bundled-manifests
 	@echo "==> Rendering the native Tcl 8.6 and iRules surfaces as SpecTcl (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-equivalence-packs
+	@echo "==> Generating the historical iRules event categories (cargo xtask)"
+	cd $(ROOT) && cargo xtask gen-irule-event-categories
 	@echo "==> Generating editor dialect projections (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-editor-dialects
 	@echo "==> Generating editor language and extension lists (cargo xtask)"

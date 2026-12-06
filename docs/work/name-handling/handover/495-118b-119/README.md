@@ -63,9 +63,9 @@ sites and a working `gen-bigip-model --check`.
 
 ## Item 119
 
-`cargo xtask generated-provenance` accepts six registered generated outputs
-and records 16 historical files pending. `--strict` currently fails on 14
-model files, the BIG-IP reference edges and the iRules event categories.
+`cargo xtask generated-provenance` registers seven generated outputs and
+records 15 historical files pending. `--strict` still reports 14 model
+files and the BIG-IP reference edges.
 A new unregistered generated header failed the default gate. SpecTcl
 `gen-equivalence-packs --check` is in the batch gate, and `make
 check-posix-tables` compares fresh output from pinned Tcl source.
@@ -83,7 +83,13 @@ and 382 projected rows without an exact match. The direct descriptor
 projection agreed on 248 complete rows. The event properties and profile
 relationships are authored facts. Preserve their provenance when auditing
 individual rows, and validate relationships through the public registry
-behavior. The separate historical event-category generator remains open.
+behavior. `cargo xtask gen-irule-event-categories --check` compares the
+compatibility table with the rendering of 158 ordered rows from the first
+public commit of #796. The appliance release remains unverified. Item 443
+owns versioned event categories. The fixture reproduced the table body byte
+for byte. The generator detected a valid but stale row and rejected a
+duplicate event without changing its output. All three public registry
+event-facts tests and all 53 workspace gates passed.
 
 The report query-engine build uses pinned Rust, WASI SDK, wasm-bindgen and
 Binaryen. The checked-in module passed a local byte comparison after the

@@ -20,7 +20,7 @@ with no pack form, and its consumers keep their own copies. Counts from
 | Fact | Today | Copies elsewhere |
 |---|---|---|
 | Event props | 176 `EventProps` rows (`tcl-lib-irules/src/event_props_table.rs`), 16 with a lifecycle | MCP `HTTP_EVENTS`, `DNS_EVENTS`, `UDP_EVENTS`, `HOT_EVENTS` (`tcl-mcp/src/irule_gen.rs:50-74`) |
-| Event categories | 158 rows in `event_facts/generated.rs`, which has no generator (Q2); 18 events in the props table have no row (`XML_*`, `SIP_*_DONE`, `*_GTM`, …) | — |
+| Event categories | 158 historical rows projected from the checked fixture into `tcl-lib-irules/src/event_facts.rs`; 18 events in the original props table had no row (`XML_*`, `SIP_*_DONE`, `*_GTM`, …) | — |
 | Order | 74 `OrderEntry` rows (`events/event_order.rs`), 7 flow chains (`flow_chains.rs`) | `_event_data.tcl` (generated), `explain_flow.rs:353` event filter |
 | Profiles | 66 `ProfileSpec`, 113 `ProtocolNamespaceSpec`, 4 `StackModification` (`profiles.rs:537`) | `tcl-bigip` `classify_profile` (`parser/bespoke.rs:390`, 22 arms), `registry_profile_name` (`validator.rs:684`), `tcl-irule-test` `infer_profile_type` (`topology.rs:364`, name substrings) |
 | Command event validity | `event_requires` and `excluded_events` on 1,018 specs; 449 lost when printed (`equivalent_f5_irules.tclspec` `TODO(spectcl)`) | — |
@@ -141,7 +141,8 @@ precedes SERVERSSL_CLIENTHELLO_SEND SERVERSSL_SERVERHELLO -evidence {bigip-name-
   measures it, so the rows say `unmeasured` until Q16, and a consumer that
   needs the scope abstains.
 
-**Generation.** `event_facts/generated.rs` is deleted: `category` is a row,
+**Generation.** The historical compatibility table in
+`tcl-lib-irules/src/event_facts.rs` is replaced by `category` rows,
 so the 18 missing events get one. `event_props_table.rs`, `event_order.rs`,
 `flow_chains.rs` and `profile_table.rs` become `EventRegistry::from_image`
 and `ProfileRegistry::from_image`, with today's methods kept as the view's
@@ -460,7 +461,8 @@ simulator itself cannot run on the 8.4 line f5-tcl forks. Event order and
    `transport-default`, `connection` in the reader and the 336 manifest.
 2. **360b.** Upgrade `equivalent_f5_irules.tclspec`; author the 176 events,
    7 flows, 66 profiles and 113 namespaces from today's tables; delete
-   `event_facts/generated.rs`; `EventRegistry` and `ProfileRegistry` become
+   `tcl-lib-irules/src/event_facts.rs` and its historical fixture and generator;
+   `EventRegistry` and `ProfileRegistry` become
    image views.
 3. **360c.** `tcl-bigip` profile resolution through `schema-kind`; delete
    `classify_profile`, `registry_profile_name`, `infer_profile_type`;
@@ -474,7 +476,7 @@ simulator itself cannot run on the 8.4 line f5-tcl forks. Event order and
 ## Verification
 
 - **Done when:** `rg 'HTTP_EVENTS|TAINTED_REFS|SECURITY_ACTIONS|fn classify_profile|fn infer_profile_type|fn registry_profile_name' rust` finds nothing;
-  `state_value_for` has no name arms; `event_facts/generated.rs` is gone; the
+  `state_value_for` has no name arms; the historical category table is gone; the
   printed iRules pack has no `TODO(spectcl)` for `event_requires`; the
   simulator's state layer and stub mocks are generated with `--check`.
 - **Unchanged answers:** 304's conformance set, plus every
