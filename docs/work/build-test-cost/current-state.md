@@ -309,6 +309,18 @@ workspace packages in `cargo tree -e normal,build,dev`.
 
 The 34 are the binaries (`tcl-cli`, `tcl-lsp-server`, `tcl-mcp`, `f5-cli`, `bpf-tcl`, `tcl-vm-cli`, `tcl-debugger`, `tcl-fuzz`, `bigip-report-gen-rust`), `xtask`, `xtask-backing`, `tcl-runtime` (the WASM runtime, a dependency of `tcl-spec-hooks-it` and `xtask-backing`) and the 22 `-it` crates. Each rebuilt set equals the edited crate's `cargo tree --workspace -i <crate> -e normal,build,dev`. The eight WASM and Python host workspaces were not built; each names `tcl-catalogue` directly and no surface crate, so an edit reaches them only through the catalogue.
 
+### Item 291 (VM): registry-spec rebuild
+
+6 December 2026, detached worktree with the repository build environment.
+The VM's normal dependency cone contains 18 workspace crates including
+`tcl-vm` and `tcl-native-model`, with no dialect or library surface crate
+and no catalogue. After warming `cargo test --locked -p tcl-lib-irules
+--no-run`, a one-line compile probe in
+`rust/tcl-lib-irules/src/active_members.rs` rebuilt the iRules library's
+test unit in 1.17 s. Cargo's compiler-artifact records show zero rebuilt VM
+units. The probe was restored. The VM-source edit and release benchmark are
+separate measurements for the VM split decision (D31).
+
 ### Item 318a (`tcl-spectcl`'s hook runner behind a feature): before → after
 
 `tcl-spectcl`'s dependency on `tcl-spec-hooks` is optional, behind the

@@ -82,6 +82,24 @@ pub(crate) fn irules_rows() -> Option<&'static IrulesRows> {
         .find_map(|surface| surface.hooks.irules)
 }
 
+/// Authored timer context of an event on the installed iRules surface.
+#[must_use]
+pub fn timer_event_context(
+    event: &str,
+) -> Option<tcl_runtime_api::authored_tmm::TmmStaticExecutionContext> {
+    use crate::events::{EventRegistry, EventVariableFrame};
+    use tcl_runtime_api::authored_tmm::TmmStaticExecutionContext;
+
+    irules_rows()?;
+    match EventRegistry::build().variable_frame(event) {
+        EventVariableFrame::InitialisationNamespace => {
+            Some(TmmStaticExecutionContext::InitialisationBroadcast)
+        }
+        EventVariableFrame::Connection => Some(TmmStaticExecutionContext::ExecutingWorker),
+        EventVariableFrame::Unknown => None,
+    }
+}
+
 /// Measured commands missing from the TMM interpreter.
 #[must_use]
 pub fn interpreter_absent_commands() -> &'static [&'static str] {

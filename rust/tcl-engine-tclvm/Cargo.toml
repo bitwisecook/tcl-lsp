@@ -47,8 +47,5 @@ tcl-native-model = { path = "../tcl-native-model" }
 tcl-syntax = { path = "../tcl-syntax" }
 tcl-dialect = { path = "../tcl-dialect" }
 
-[dev-dependencies]
-tcl-vm = { path = "../tcl-vm", features = ["test-support"] }
-
 [lints]
 workspace = true

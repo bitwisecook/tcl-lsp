@@ -16,8 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Interpreter constructors for tests and harnesses, enabled by the
-//! `test-support` feature.
+//! Interpreter constructors for tests and harnesses.
 //!
 //! Every interpreter names its commands through the native core of an explicit
 //! release ([`Vm::with_native_core`]). An interpreter without one refuses every

@@ -8472,7 +8472,6 @@ dependencies = [
  "tcl-syntax",
  "tcl-test-support",
  "tcl-value-syntax",
- "tcl-vm",
 ]
 
 [[package]]

@@ -59,7 +59,7 @@ tcl-spec-hooks = { path = "../tcl-spec-hooks" }
 tcl-sslictcl = { path = "../tcl-sslictcl" }
 tcl-syntax = { path = "../tcl-syntax" }
 tcl-test-support = { path = "../tcl-test-support" }
-tcl-vm = { path = "../tcl-vm", features = ["test-support"] }
+tcl-vm = { path = "../tcl-vm" }
 
 [lints]
 workspace = true
