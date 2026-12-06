@@ -1692,7 +1692,8 @@ See also: [Diagnostic policy § The outcome](design/compiler/diagnostic-policy.m
 The language server's cross-file table of declarations, invocations, source
 edges and package facts. A source-site view records the names a file defines
 under a particular calling namespace. Native servers can restore validated
-disk facts from a saved index after a restart.
+disk facts from a saved index after a restart. The index explorer can cross
+from a stored reference to its related record and field.
 [Workspace index persistence](design/rust/workspace-index-persistence.md)
 
 ## Phase 8 — Bytecode codegen

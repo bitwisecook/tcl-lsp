@@ -26,6 +26,7 @@ use tcl_lsp_core::workspace_index::persistence;
 use crate::cli::IndexCommand;
 
 mod browse;
+mod relations;
 #[cfg(feature = "tui")]
 mod terminal;
 mod web;

@@ -18,8 +18,10 @@
 
 //! On-demand index browsing. Readers hold a snapshot only for one request.
 
+use std::collections::BTreeSet;
 use std::io::Read as _;
 
+use redb::{ReadableMultimapTable as _, ReadableTableMetadata as _};
 use serde_json::{Value, json};
 
 use super::*;
@@ -28,7 +30,7 @@ const PAGE_SIZE: usize = 100;
 const VALIDATION_BYTES: u64 = 128 * 1024 * 1024;
 
 /// Selects which kind of saved record to inspect.
-#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Table {
     /// Source file facts, including alternate loader views.
@@ -247,6 +249,162 @@ pub fn context(path: &Path, key: &str) -> Result<Value, CacheError> {
         "inputs": serde_json::from_str::<Value>(row.value())?,
         "eviction": {"policy": "database", "database": storage::eviction(path)?},
     }))
+}
+
+/// Return the only saved workspace input record when it is unambiguous.
+///
+/// # Errors
+/// Returns a storage error if the database cannot be read.
+pub fn only_context(path: &Path) -> Result<Option<String>, CacheError> {
+    let db = owned_reader(path)?;
+    let read = db.begin_read()?;
+    let Some(table) = optional_table(read.open_table(CONTEXTS))? else {
+        return Ok(None);
+    };
+    if table.len()? != 1 {
+        return Ok(None);
+    }
+    Ok(table
+        .first()?
+        .map(|(key, _)| format!("{:032x}", key.value())))
+}
+
+/// Return the exact stored file keys sharing one analysis context.
+///
+/// # Errors
+/// Returns a storage error or an invalid context key.
+pub fn context_files(path: &Path, key: &str) -> Result<Vec<String>, CacheError> {
+    let context = parse_key(key)?;
+    let db = owned_reader(path)?;
+    let read = db.begin_read()?;
+    let Some(files) = optional_table(read.open_table(FILES))? else {
+        return Ok(Vec::new());
+    };
+    let mut keys = Vec::new();
+    for row in files.iter()? {
+        let (key, value) = row?;
+        if FileRow::decode(value.value()).is_ok_and(|file| file.context == context) {
+            keys.push(key.value().to_owned());
+        }
+    }
+    Ok(keys)
+}
+
+/// Check a batch of exact file keys in a single read snapshot.
+///
+/// # Errors
+/// Returns a storage error if the database cannot be read.
+pub fn present_files(path: &Path, keys: &BTreeSet<String>) -> Result<BTreeSet<String>, CacheError> {
+    let db = owned_reader(path)?;
+    let read = db.begin_read()?;
+    let Some(files) = optional_table(read.open_table(FILES))? else {
+        return Ok(BTreeSet::new());
+    };
+    let mut present = BTreeSet::new();
+    for key in keys {
+        if files.get(key.as_str())?.is_some() {
+            present.insert(key.clone());
+        }
+    }
+    Ok(present)
+}
+
+/// Enumerate stored file keys without decoding file facts.
+///
+/// # Errors
+/// Returns a storage error if the database cannot be read.
+pub fn file_keys(path: &Path) -> Result<Vec<String>, CacheError> {
+    let db = owned_reader(path)?;
+    let read = db.begin_read()?;
+    let Some(files) = optional_table(read.open_table(FILES))? else {
+        return Ok(Vec::new());
+    };
+    files
+        .iter()?
+        .map(|row| {
+            row.map(|(key, _)| key.value().to_owned())
+                .map_err(Into::into)
+        })
+        .collect()
+}
+
+pub(super) fn definition_fields(
+    facts: &Value,
+) -> impl Iterator<Item = (&'static str, usize, &Value)> {
+    ["procs", "classes", "variables", "defined_symbols"]
+        .into_iter()
+        .flat_map(move |field| {
+            facts["records"][field]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .enumerate()
+                .map(move |(index, row)| (field, index, row))
+        })
+}
+
+/// Exact saved definition field for a qualified command.
+pub struct DefinitionSite {
+    /// Name used to query the index.
+    pub name: String,
+    /// File key, including any alternate loader view.
+    pub key: String,
+    /// JSON Pointer into the decoded file record.
+    pub property: String,
+}
+
+/// Read only the saved facts that the name index selects.
+///
+/// # Errors
+/// Returns a storage error or a decoding error for a selected file.
+pub fn command_definition_sites(
+    path: &Path,
+    names: &BTreeSet<&str>,
+) -> Result<Vec<DefinitionSite>, CacheError> {
+    let db = owned_reader(path)?;
+    let read = db.begin_read()?;
+    let table = match read.open_multimap_table(NAMES) {
+        Ok(table) => table,
+        Err(redb::TableError::TableDoesNotExist(_)) => return Ok(Vec::new()),
+        Err(error) => return Err(error.into()),
+    };
+    let mut keys = BTreeMap::<String, BTreeSet<&str>>::new();
+    for &name in names {
+        for key in table.get(name)? {
+            keys.entry(key?.value().to_owned())
+                .or_default()
+                .insert(name);
+        }
+    }
+    if keys.is_empty() {
+        return Ok(Vec::new());
+    }
+    checked_schema(&read)?;
+    let files = read.open_table(FILES)?;
+    let blobs = read.open_table(BLOBS)?;
+    let mut sites = Vec::new();
+    for (key, names) in keys {
+        let Some(row) = files.get(key.as_str())? else {
+            continue;
+        };
+        let file = FileRow::decode(row.value())?;
+        let data = serde_json::to_value(decode_seed(file.layout, &blobs)?)?;
+        for (field, index, row) in definition_fields(&data) {
+            // registry-axis-ok: irreducible — decoded record fields for callable definitions; until never
+            if matches!(field, "procs" | "classes")
+                && let Some(name) = row["qualified_name"]
+                    .as_str()
+                    .filter(|name| names.contains(name))
+            {
+                sites.push(DefinitionSite {
+                    name: name.to_owned(),
+                    key: key.clone(),
+                    property: format!("/facts/records/{field}/{index}/qualified_name"),
+                });
+            }
+        }
+    }
+    Ok(sites)
 }
 
 /// A validated artifact ready for inspection by its owning layer.

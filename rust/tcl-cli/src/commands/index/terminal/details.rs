@@ -17,11 +17,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 
 use serde_json::Value;
 
 use crate::tui::tree::TreeModel;
 
+use super::super::relations::child_pointer;
 use super::clean;
 
 // Keep expansion responsive for discovery inventories and evidence maps with
@@ -31,10 +33,12 @@ const PAGE: usize = 64;
 pub(super) struct Details<'a> {
     fields: Vec<Field<'a>>,
     assembly: Option<&'a str>,
+    linked: &'a BTreeSet<String>,
 }
 
 struct Field<'a> {
     name: Cow<'a, str>,
+    key: Cow<'a, str>,
     node: Node<'a>,
 }
 
@@ -49,43 +53,54 @@ enum Node<'a> {
 }
 
 impl<'a> Details<'a> {
-    pub(super) fn new(record: &'a Value, assembly: Option<usize>, cursor: usize) -> Self {
+    pub(super) fn new(
+        record: &'a Value,
+        assembly: Option<usize>,
+        cursor: usize,
+        linked: &'a BTreeSet<String>,
+    ) -> Self {
         if let Some(function) = assembly.and_then(|index| record["disassembly"].get(index)) {
             let mut fields = Vec::new();
             if let Some(instruction) = function["instructions"].get(cursor) {
                 fields.push(Field {
                     name: "Instruction".into(),
+                    key: "Instruction".into(),
                     node: Node::Value(instruction),
                 });
             }
             fields.push(Field {
                 name: "Function text".into(),
+                key: "Function text".into(),
                 node: Node::Value(&function["text"]),
             });
             if let Some(validation) = record.get("validation") {
                 fields.push(Field {
                     name: "Validation".into(),
+                    key: "validation".into(),
                     node: Node::Value(validation),
                 });
             }
             return Self {
                 fields,
                 assembly: function["text"].as_str(),
+                linked,
             };
         }
         let fields = record
             .as_object()
             .into_iter()
             .flatten()
-            .filter(|(name, _)| name.as_str() != "disassembly")
+            .filter(|(name, _)| name.as_str() != "links")
             .map(|(name, value)| Field {
                 name: name.as_str().into(),
+                key: name.as_str().into(),
                 node: Node::Value(value),
             })
             .collect::<Vec<_>>();
         let mut details = Self {
             fields,
             assembly: None,
+            linked,
         };
         details
             .fields
@@ -105,12 +120,60 @@ impl<'a> Details<'a> {
         let root = self.fields.get(first)?;
         let mut field = Field {
             name: Cow::Borrowed(&root.name),
+            key: Cow::Borrowed(&root.key),
             node: root.node,
         };
         for &index in children {
             field = field.node.child(index)?;
         }
         Some(field)
+    }
+
+    pub(super) fn pointer(&self, path: &[usize]) -> Option<String> {
+        if self.assembly.is_some() {
+            return None;
+        }
+        let (&first, children) = path.split_first()?;
+        let root = self.fields.get(first)?;
+        let mut node = root.node;
+        let mut pointer = child_pointer("", &root.key);
+        for &index in children {
+            let field = node.child(index)?;
+            node = field.node;
+            if matches!(node, Node::Value(_)) {
+                pointer = child_pointer(&pointer, &field.key);
+            }
+        }
+        matches!(node, Node::Value(_)).then_some(pointer)
+    }
+
+    pub(super) fn path_to(&self, property: &str) -> Option<Vec<usize>> {
+        let mut keys = property
+            .strip_prefix('/')?
+            .split('/')
+            .map(|part| part.replace("~1", "/").replace("~0", "~"));
+        let root = keys.next()?;
+        let index = self.fields.iter().position(|field| field.key == root)?;
+        let mut path = vec![index];
+        let Node::Value(mut value) = self.fields[index].node else {
+            return None;
+        };
+        for key in keys {
+            let index = if let Some(fields) = value.as_object() {
+                fields.keys().position(|field| field == &key)?
+            } else {
+                key.parse::<usize>()
+                    .ok()
+                    .filter(|index| index.to_string() == key)?
+            };
+            if length(value) > PAGE {
+                path.extend([index / PAGE, index % PAGE]);
+            } else {
+                path.push(index);
+            }
+            value = entry(value, index)?.node.value()?;
+        }
+        Some(path)
     }
 
     pub(super) fn preview(
@@ -153,13 +216,26 @@ impl TreeModel for Details<'_> {
         } else if let Node::Value(value) = field.node {
             let length = length(value);
             let unit = if value.is_array() { "items" } else { "fields" };
-            return format!("{label} · {length} {unit}");
+            label = format!("{label} · {length} {unit}");
+        }
+        if self
+            .pointer(path)
+            .is_some_and(|pointer| self.linked.contains(&pointer))
+        {
+            label.push_str("  →");
         }
         label
     }
 }
 
 impl<'a> Node<'a> {
+    fn value(self) -> Option<&'a Value> {
+        match self {
+            Self::Value(value) => Some(value),
+            Self::Page { .. } => None,
+        }
+    }
+
     fn child_count(self) -> usize {
         match self {
             Self::Value(value) => {
@@ -189,6 +265,7 @@ impl<'a> Node<'a> {
                 let end = (start + PAGE).min(length);
                 (start < end).then(|| Field {
                     name: format!("Entries {}–{end}", start + 1).into(),
+                    key: "".into(),
                     node: Self::Page { value, start, end },
                 })
             }
@@ -219,6 +296,7 @@ fn entry(value: &Value, index: usize) -> Option<Field<'_>> {
         let (key, value) = fields.iter().nth(index)?;
         return Some(Field {
             name: key.as_str().into(),
+            key: key.as_str().into(),
             node: Node::Value(value),
         });
     }
@@ -230,6 +308,7 @@ fn entry(value: &Value, index: usize) -> Option<Field<'_>> {
     let name = identity.map_or_else(|| ordinal.to_string(), |name| format!("{ordinal}. {name}"));
     Some(Field {
         name: name.into(),
+        key: index.to_string().into(),
         node: Node::Value(value),
     })
 }

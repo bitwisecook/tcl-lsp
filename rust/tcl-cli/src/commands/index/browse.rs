@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 
@@ -29,6 +29,7 @@ use tcl_lsp_core::vfs::{DirEntry, Metadata, NativeStore, SourceStore};
 use tcl_lsp_core::workspace_index::persistence::{self, inspection};
 use tcl_spectcl::cache::inspect_evaluated;
 
+use super::relations::{Link, SourceLinks, library_directory};
 use inspection::Table;
 
 impl From<crate::cli::IndexTable> for Table {
@@ -47,6 +48,8 @@ pub(super) enum Request {
     Databases,
     Database {
         id: String,
+        #[serde(default, rename = "summaryOnly")]
+        summary_only: bool,
     },
     List {
         id: String,
@@ -104,17 +107,27 @@ impl Catalog {
                     Err(error) => json!({"id": id, "label": database_label(path, &Value::Null), "error": error.to_string()}),
                 }
             }).collect::<Vec<_>>())),
-            Request::Database { id } => {
+            Request::Database { id, summary_only } => {
                 let path = self.resolve(&id)?;
                 let mut data = inspection::database(&path).map_err(anyhow::Error::from_boxed)?;
                 data["label"] = json!(database_label(&path, &data));
+                if !summary_only {
+                    let mut sources = SourceLinks::new();
+                    let source = &data["producer"]["source"];
+                    sources.extend(source, "/producer/source");
+                    let mut links = self.source_links(&sources, &path, None)?;
+                    if source["kind"] == "artifact" {
+                        links.extend(provenance_artifacts(&path)?);
+                    }
+                    data["links"] = json!(links);
+                }
                 Ok(data)
             }
             Request::List { id, table, after, query } => Ok(serde_json::to_value(
                 inspection::page(&self.resolve(&id)?, table, after.as_deref(), &query)
                     .map_err(anyhow::Error::from_boxed)?,
             )?),
-            Request::Record { id, table, key } => record(&self.resolve(&id)?, table, &key),
+            Request::Record { id, table, key } => self.record(&self.resolve(&id)?, table, &key),
             Request::Validate { id, table, key } => validate(&self.resolve(&id)?, table, &key),
             Request::Drop { id, table, key, epoch, revision } => {
                 let path = self.resolve(&id)?;
@@ -140,9 +153,83 @@ impl Catalog {
             .find(|path| database_id(path) == id)
             .ok_or_else(|| anyhow::anyhow!("index database no longer exists"))
     }
+
+    fn source_links(
+        &self,
+        sources: &SourceLinks,
+        database: &Path,
+        current_file: Option<&str>,
+    ) -> anyhow::Result<Vec<Link>> {
+        if sources.is_empty() {
+            return Ok(Vec::new());
+        }
+        let paths = self.paths()?.into_iter().filter(|path| {
+            path == database
+                || path
+                    .parent()
+                    .and_then(Path::file_name)
+                    .is_some_and(|layer| layer == "lib" || layer == "ws")
+        });
+        Ok(sources.resolve(database, paths, current_file))
+    }
+
+    fn record(&self, path: &Path, table: Table, key: &str) -> anyhow::Result<Value> {
+        let (mut record, mut links) = match table {
+            Table::Files => file_record(path, key)?,
+            Table::Contexts => {
+                let context = inspection::context(path, key).map_err(anyhow::Error::from_boxed)?;
+                (context, context_links(path, key)?)
+            }
+            Table::Artifacts => artifact_record(path, key)?,
+        };
+        let mut sources = SourceLinks::new();
+        for field in ["probes", "facts", "inputs", "contents"] {
+            if let Some(value) = record.get(field) {
+                sources.extend(value, &format!("/{field}"));
+            }
+        }
+        links.extend(self.source_links(
+            &sources,
+            path,
+            matches!(table, Table::Files).then_some(key),
+        )?);
+        links.extend(super::relations::definition_links(path, &record));
+        record["links"] = json!(links);
+        Ok(record)
+    }
 }
 
-fn database_id(path: &Path) -> String {
+fn context_links(path: &Path, key: &str) -> anyhow::Result<Vec<Link>> {
+    let exact: std::collections::BTreeSet<_> = inspection::context_files(path, key)
+        .map_err(anyhow::Error::from_boxed)?
+        .into_iter()
+        .collect();
+    let only = inspection::only_context(path).map_err(anyhow::Error::from_boxed)?;
+    let files = if only.as_deref() == Some(key) {
+        inspection::file_keys(path).map_err(anyhow::Error::from_boxed)?
+    } else {
+        exact.iter().cloned().collect()
+    };
+    Ok(files
+        .into_iter()
+        .map(|file| {
+            let property = if exact.contains(&file) {
+                "/context"
+            } else {
+                "/key"
+            };
+            Link::new(
+                "/inputs",
+                file.replace('\0', " → "),
+                Table::Files,
+                file,
+                property,
+            )
+        })
+        .collect())
+}
+
+pub(super) fn database_id(path: &Path) -> String {
     format!(
         "{:032x}",
         persistence::digest(path.as_os_str().as_encoded_bytes())
@@ -172,31 +259,74 @@ fn database_label(path: &Path, data: &Value) -> String {
     file_name(path)
 }
 
-fn record(path: &Path, table: Table, key: &str) -> anyhow::Result<Value> {
-    match table {
-        Table::Files => file_record(path, key),
-        Table::Contexts => inspection::context(path, key).map_err(anyhow::Error::from_boxed),
-        Table::Artifacts => artifact_record(path, key),
+fn file_record(path: &Path, key: &str) -> anyhow::Result<(Value, Vec<Link>)> {
+    let record = inspection::file(path, key).map_err(anyhow::Error::from_boxed)?;
+    let mut links = Vec::new();
+    if let Some(context) = record["context"].as_str()
+        && inspection::context(path, context).is_ok()
+    {
+        links.push(Link::new(
+            "/context",
+            "Saved context",
+            Table::Contexts,
+            context,
+            "/inputs",
+        ));
+    } else if let Ok(Some(context)) = inspection::only_context(path) {
+        links.push(Link::new(
+            "/key",
+            "Workspace analysis inputs",
+            Table::Contexts,
+            context,
+            "/inputs",
+        ));
     }
-}
-
-fn file_record(path: &Path, key: &str) -> anyhow::Result<Value> {
-    let mut record = inspection::file(path, key).map_err(anyhow::Error::from_boxed)?;
     let uri = file_key_uri(key);
     if tcl_lsp_server::uri_norm::file_path(uri).is_some() {
         let keys = tcl_lsp_server::document_artifact_keys(uri);
         let present =
             inspection::present_artifacts(path, &keys).map_err(anyhow::Error::from_boxed)?;
-        record["links"] = json!(
+        links.extend(
             keys.into_iter()
                 .zip(present)
-                .zip(["Saved diagnostics", "Open-tab facts"])
+                .zip([
+                    ("Saved diagnostics", "/contents"),
+                    ("Open-tab facts", "/contents/facts"),
+                ])
                 .filter(|((_, present), _)| *present)
-                .map(|((key, _), label)| json!({"table": "artifacts", "key": format!("{key:032x}"), "label": label}))
-                .collect::<Vec<_>>()
+                .map(|((key, _), (label, property))| {
+                    Link::new(
+                        "/key",
+                        label,
+                        Table::Artifacts,
+                        format!("{key:032x}"),
+                        property,
+                    )
+                }),
         );
+    } else if let Ok(producer) = persistence::inspect_producer(path)
+        && library_directory(&producer["producer"]["source"]).is_some()
+    {
+        let source = &producer["producer"]["source"];
+        let file = source_for_file(&producer, key);
+        let mut link = Link::provenance("Library provenance", "/key");
+        link.table = Table::Files;
+        if let Some(packages) = source["packages"].as_array() {
+            for (index, package) in packages.iter().enumerate() {
+                if package["declaredBy"].as_str().map(Path::new) == file.as_deref()
+                    && let (Some(name), Some(version)) =
+                        (package["name"].as_str(), package["version"].as_str())
+                {
+                    let mut declaration = link.clone();
+                    declaration.label = format!("{name} {version} declaration");
+                    declaration.property = format!("/producer/source/packages/{index}/declaredBy");
+                    links.push(declaration);
+                }
+            }
+        }
+        links.push(link);
     }
-    Ok(record)
+    Ok((record, links))
 }
 
 fn file_key_uri(key: &str) -> &str {
@@ -205,10 +335,64 @@ fn file_key_uri(key: &str) -> &str {
         .map_or(key, |(uri, _)| uri)
 }
 
-fn artifact_record(path: &Path, key: &str) -> anyhow::Result<Value> {
+fn provenance_artifacts(path: &Path) -> anyhow::Result<Vec<Link>> {
+    let mut links = Vec::new();
+    let mut after = None;
+    loop {
+        let page = inspection::page(path, Table::Artifacts, after.as_deref(), "")
+            .map_err(anyhow::Error::from_boxed)?;
+        links.extend(page.keys.into_iter().map(|key| {
+            let label = page.labels.get(&key).copied().unwrap_or("Saved artifact");
+            Link::new(
+                "/producer/source",
+                label,
+                Table::Artifacts,
+                key,
+                "/sourceDigest",
+            )
+        }));
+        after = page.next;
+        if after.is_none() {
+            return Ok(links);
+        }
+    }
+}
+
+fn compiler_tree_links(path: &Path, trees: &Value) -> anyhow::Result<Vec<Link>> {
+    let files = inspection::file_keys(path).map_err(anyhow::Error::from_boxed)?;
+    let by_source: BTreeMap<_, _> = files
+        .into_iter()
+        .filter_map(|file| {
+            let source = tcl_lsp_server::uri_norm::file_path(&file)?;
+            let digest = persistence::digest(source.to_str()?.as_bytes());
+            Some((digest, file))
+        })
+        .collect();
+    Ok(trees
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .filter_map(|(index, tree)| {
+            let digest = u128::from_str_radix(tree["source"].as_str()?, 16).ok()?;
+            let file = by_source.get(&digest)?;
+            Some(Link::new(
+                format!("/contents/{index}/source"),
+                "Indexed file",
+                Table::Files,
+                file,
+                "/key",
+            ))
+        })
+        .collect())
+}
+
+fn artifact_record(path: &Path, key: &str) -> anyhow::Result<(Value, Vec<Link>)> {
     let artifact = inspection::artifact(path, key).map_err(anyhow::Error::from_boxed)?;
     let mut details = artifact.details;
+    let mut links = Vec::new();
     if artifact.authenticated {
+        links.push(Link::provenance("Source provenance", "/sourceDigest"));
         if details["kind"] == "Evaluated SpecTcl" {
             let snapshot = inspect_evaluated(&artifact.payload)
                 .ok_or_else(|| anyhow::anyhow!("invalid SpecTcl registration snapshot"))?;
@@ -230,6 +414,20 @@ fn artifact_record(path: &Path, key: &str) -> anyhow::Result<Value> {
             }
             details["disassembly"] = tcl_explorer::asm::serialise_cached_asm(&module);
             details["source"] = json!(module.source);
+            links.push(Link::new(
+                "/source",
+                "Compiled functions",
+                Table::Artifacts,
+                key,
+                "/disassembly",
+            ));
+            links.push(Link::new(
+                "/disassembly",
+                "Compiled source",
+                Table::Artifacts,
+                key,
+                "/source",
+            ));
         } else {
             details["kind"] = json!("Unknown authenticated artifact");
         }
@@ -240,32 +438,21 @@ fn artifact_record(path: &Path, key: &str) -> anyhow::Result<Value> {
         } else {
             vec![&mut data]
         };
-        let mut files = BTreeSet::new();
         for row in rows {
-            if let Some(uri) = row["uri"].as_str().filter(|uri| !uri.is_empty()) {
-                files.insert(uri.to_owned());
-            }
-            if row["seed"].is_array() {
-                let bytes: Vec<u8> = serde_json::from_value(row["seed"].take())?;
+            if let Some(seed) = row.get_mut("seed").filter(|seed| seed.is_array()) {
+                let bytes: Vec<u8> = serde_json::from_value(seed.take())?;
                 row["facts"] =
                     inspection::diagnostic_seed(&bytes).map_err(anyhow::Error::from_boxed)?;
             }
-        }
-        if !files.is_empty() {
-            details["links"] = json!(
-                files
-                    .into_iter()
-                    .map(|uri| { json!({"table": "files", "key": uri, "label": uri}) })
-                    .collect::<Vec<_>>()
-            );
         }
         details["contents"] = data;
     } else {
         details["kind"] = json!("Compiler item trees");
         details["contents"] =
             inspection::item_trees(&artifact.payload).map_err(anyhow::Error::from_boxed)?;
+        links.extend(compiler_tree_links(path, &details["contents"])?);
     }
-    Ok(details)
+    Ok((details, links))
 }
 
 // Render only this explorer's large integers as strings before the JSON

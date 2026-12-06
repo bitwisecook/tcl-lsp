@@ -85,6 +85,13 @@ impl Tree {
             .map(|r| r.path)
     }
 
+    pub(crate) fn reveal(&mut self, model: &impl TreeModel, path: &[usize]) {
+        self.expanded
+            .extend((1..path.len()).map(|len| path[..len].to_vec()));
+        self.list
+            .select(self.rows(model).iter().position(|row| row.path == path));
+    }
+
     pub(crate) fn move_cursor(&mut self, model: &(impl TreeModel + ?Sized), delta: isize) {
         let count = self.rows(model).len();
         let next = self.selected().saturating_add_signed(delta);

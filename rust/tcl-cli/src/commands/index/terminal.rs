@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use ratatui::layout::{Constraint, Direction, Layout};
@@ -32,6 +32,7 @@ use tcl_lsp_core::workspace_index::persistence::inspection::{Table, fuzzy_match}
 use crate::tui::tree::Tree;
 
 use super::browse::{Catalog, Request};
+use super::relations::Link;
 
 mod details;
 use details::Details;
@@ -59,6 +60,13 @@ enum Mode {
     Confirm,
 }
 
+struct Visit {
+    id: String,
+    table: Table,
+    key: Option<String>,
+    property: String,
+}
+
 struct Browser {
     catalog: Catalog,
     databases: Vec<Value>,
@@ -67,6 +75,11 @@ struct Browser {
     table: Table,
     record_key: Option<String>,
     record: Value,
+    links: Vec<Link>,
+    linked_fields: BTreeSet<String>,
+    related: Vec<usize>,
+    history: Vec<Visit>,
+    before_links: (usize, bool),
     page: Vec<String>,
     labels: BTreeMap<String, String>,
     next: Option<String>,
@@ -91,6 +104,11 @@ impl Browser {
             table: Table::Files,
             record_key: None,
             record: Value::Null,
+            links: Vec::new(),
+            linked_fields: BTreeSet::new(),
+            related: Vec::new(),
+            history: Vec::new(),
+            before_links: (0, false),
             page: Vec::new(),
             labels: BTreeMap::new(),
             next: None,
@@ -115,12 +133,9 @@ impl Browser {
             .unwrap_or_default();
         self.database = None;
         self.query.clear();
-        self.record_key = None;
         self.cursor = 0;
-        self.record = Value::Null;
-        self.assembly = None;
+        self.set_record(None, Value::Null);
         self.detail_focused = false;
-        self.reset_detail();
         self.status = format!("{} saved databases", self.databases.len());
         Ok(())
     }
@@ -145,11 +160,17 @@ impl Browser {
             return self.commands().map(|(_, label)| label.to_owned()).collect();
         }
         if self.mode == Mode::Links {
-            return self.record["links"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|link| link["label"].as_str().map(str::to_owned))
+            return self
+                .related
+                .iter()
+                .map(|&index| {
+                    let link = &self.links[index];
+                    if link.from.is_empty() {
+                        link.label.clone()
+                    } else {
+                        format!("{} · {}", link.label, link.from)
+                    }
+                })
                 .collect();
         }
         if self.database.is_none() {
@@ -232,12 +253,13 @@ impl Browser {
 
     fn database_details(&mut self) -> anyhow::Result<()> {
         if let Some(id) = self.database.clone() {
-            self.record = self.catalog.execute(Request::Database { id })?;
+            let record = self.catalog.execute(Request::Database {
+                id,
+                summary_only: false,
+            })?;
+            self.set_record(None, record);
             self.epoch = self.record["dropEpoch"].as_u64().unwrap_or_default();
-            self.record_key = None;
-            self.assembly = None;
             self.detail_focused = false;
-            self.reset_detail();
         }
         Ok(())
     }
@@ -282,21 +304,24 @@ impl Browser {
 
     fn select_record(&mut self, key: String) -> anyhow::Result<()> {
         if let Some(id) = self.database.clone() {
-            self.record = self.catalog.execute(Request::Record {
+            let record = self.catalog.execute(Request::Record {
                 id,
                 table: self.table,
                 key: key.clone(),
             })?;
-            self.record_key = Some(key);
-            self.reset_detail();
+            self.set_record(Some(key), record);
         }
         Ok(())
     }
 
     fn saved_context(&mut self) -> anyhow::Result<()> {
-        if let Some(context) = self.record["context"].as_str().map(str::to_owned) {
-            self.table(Table::Contexts)?;
-            self.select_record(context)?;
+        if let Some(link) = self
+            .links
+            .iter()
+            .find(|link| link.table == Table::Contexts)
+            .cloned()
+        {
+            self.follow(link)?;
         }
         Ok(())
     }
@@ -316,8 +341,12 @@ impl Browser {
             status.clone_into(&mut self.status);
             self.reset_detail();
             if self.assembly.is_none() {
-                self.detail
-                    .open(&Details::new(&self.record, None, self.cursor));
+                self.detail.open(&Details::new(
+                    &self.record,
+                    None,
+                    self.cursor,
+                    &self.linked_fields,
+                ));
             }
         }
         Ok(())
@@ -360,9 +389,150 @@ impl Browser {
         self.detail_scroll = 0;
         self.detail.reset();
         if self.assembly.is_some() {
-            self.detail
-                .open(&Details::new(&self.record, self.assembly, self.cursor));
+            self.detail.open(&Details::new(
+                &self.record,
+                self.assembly,
+                self.cursor,
+                &self.linked_fields,
+            ));
         }
+    }
+
+    fn set_record(&mut self, key: Option<String>, mut record: Value) {
+        self.links = record
+            .as_object_mut()
+            .and_then(|fields| fields.remove("links"))
+            .and_then(|links| serde_json::from_value(links).ok())
+            .unwrap_or_default();
+        self.linked_fields = self.links.iter().map(|link| link.from.clone()).collect();
+        self.related.clear();
+        self.record = record;
+        self.record_key = key;
+        self.assembly = None;
+        self.reset_detail();
+    }
+
+    fn visit(&mut self, visit: &Visit) -> anyhow::Result<()> {
+        let database_changed = self.database.as_ref() != Some(&visit.id);
+        let database = if database_changed || visit.key.is_none() {
+            Some(self.catalog.execute(Request::Database {
+                id: visit.id.clone(),
+                summary_only: visit.key.is_some(),
+            })?)
+        } else {
+            None
+        };
+        let epoch = database
+            .as_ref()
+            .and_then(|info| info["dropEpoch"].as_u64());
+        let record = match &visit.key {
+            Some(key) => self.catalog.execute(Request::Record {
+                id: visit.id.clone(),
+                table: visit.table,
+                key: key.clone(),
+            })?,
+            None => database.unwrap_or_default(),
+        };
+        let list_changed = database_changed || self.table != visit.table || !self.query.is_empty();
+        self.database = Some(visit.id.clone());
+        self.table = visit.table;
+        if let Some(epoch) = epoch {
+            self.epoch = epoch;
+        }
+        self.set_record(visit.key.clone(), record);
+        self.mode = Mode::Browse;
+        self.status.clear();
+        if list_changed {
+            self.query.clear();
+            self.load_page(false)?;
+        }
+        if let Some(index) = self
+            .page
+            .iter()
+            .position(|key| Some(key) == visit.key.as_ref())
+        {
+            self.cursor = index;
+        }
+        self.reveal(&visit.property);
+        Ok(())
+    }
+
+    fn reveal(&mut self, property: &str) {
+        self.detail_focused = false;
+        if property.is_empty() {
+            return;
+        }
+        let model = Details::new(
+            &self.record,
+            self.assembly,
+            self.cursor,
+            &self.linked_fields,
+        );
+        if let Some(path) = model.path_to(property) {
+            self.detail.reveal(&model, &path);
+            self.detail_focused = true;
+        } else {
+            self.status = format!("Property is no longer present: {property}");
+        }
+    }
+
+    fn follow(&mut self, link: Link) -> anyhow::Result<()> {
+        let Some(id) = self.database.clone() else {
+            return Ok(());
+        };
+        let origin = Visit {
+            id: id.clone(),
+            table: self.table,
+            key: self.record_key.clone(),
+            property: link.from,
+        };
+        self.visit(&Visit {
+            id: link.id.unwrap_or(id),
+            table: link.table,
+            key: link.key,
+            property: link.property,
+        })?;
+        if self.history.len() == 128 {
+            self.history.remove(0);
+        }
+        self.history.push(origin);
+        Ok(())
+    }
+
+    fn related(&mut self, indices: Vec<usize>) {
+        self.related = indices;
+        self.before_links = (self.cursor, self.detail_focused);
+        self.mode = Mode::Links;
+        self.detail_focused = false;
+        self.cursor = 0;
+    }
+
+    fn follow_field(&mut self) -> anyhow::Result<bool> {
+        let model = Details::new(
+            &self.record,
+            self.assembly,
+            self.cursor,
+            &self.linked_fields,
+        );
+        let Some(pointer) = self
+            .detail
+            .selected_path(&model)
+            .and_then(|path| model.pointer(&path))
+        else {
+            return Ok(false);
+        };
+        let indices: Vec<_> = self
+            .links
+            .iter()
+            .enumerate()
+            .filter_map(|(index, link)| (link.from == pointer).then_some(index))
+            .collect();
+        match indices.as_slice() {
+            [] => return Ok(false),
+            [index] => self.follow(self.links[*index].clone())?,
+            _ => self.related(indices),
+        }
+        Ok(true)
     }
 
     fn command(&mut self, index: usize) -> anyhow::Result<bool> {
@@ -393,8 +563,13 @@ impl Browser {
             }
             return Ok(true);
         }
-        if self.mode == Mode::Browse && self.detail_focused && self.tree_key(key.code) {
-            return Ok(true);
+        if self.mode == Mode::Browse && self.detail_focused {
+            if key.code == KeyCode::Enter && self.follow_field()? {
+                return Ok(true);
+            }
+            if self.tree_key(key.code) {
+                return Ok(true);
+            }
         }
         if matches!(key.code, KeyCode::Up | KeyCode::Down) {
             self.cursor = if key.code == KeyCode::Up {
@@ -470,24 +645,22 @@ impl Browser {
     fn link_key(&mut self, key: KeyCode) -> anyhow::Result<bool> {
         if key == KeyCode::Escape {
             self.mode = Mode::Browse;
-        } else if key == KeyCode::Enter {
-            let link = &self.record["links"][self.cursor];
-            if let Some(target) = link["key"].as_str().map(str::to_owned) {
-                let table = if link["table"] == "artifacts" {
-                    Table::Artifacts
-                } else {
-                    Table::Files
-                };
-                self.mode = Mode::Browse;
-                self.table(table)?;
-                self.select_record(target)?;
-            }
+            (self.cursor, self.detail_focused) = self.before_links;
+        } else if key == KeyCode::Enter
+            && let Some(&index) = self.related.get(self.cursor)
+        {
+            self.follow(self.links[index].clone())?;
         }
         Ok(true)
     }
 
     fn tree_key(&mut self, key: KeyCode) -> bool {
-        let model = Details::new(&self.record, self.assembly, self.cursor);
+        let model = Details::new(
+            &self.record,
+            self.assembly,
+            self.cursor,
+            &self.linked_fields,
+        );
         match key {
             KeyCode::Up => self.detail.move_cursor(&model, -1),
             KeyCode::Down => self.detail.move_cursor(&model, 1),
@@ -504,6 +677,11 @@ impl Browser {
     fn browse_key(&mut self, key: KeyCode) -> anyhow::Result<bool> {
         match key {
             KeyCode::Char('q') => return Ok(false),
+            KeyCode::Backspace => {
+                if let Some(origin) = self.history.pop() {
+                    self.visit(&origin)?;
+                }
+            }
             KeyCode::Escape | KeyCode::Left if self.assembly.take().is_some() => {
                 self.cursor = 0;
                 self.reset_detail();
@@ -522,14 +700,8 @@ impl Browser {
                 self.assembly = None;
                 self.reset_detail();
             }
-            KeyCode::Char('l')
-                if self.record["links"]
-                    .as_array()
-                    .is_some_and(|links| !links.is_empty()) =>
-            {
-                self.mode = Mode::Links;
-                self.detail_focused = false;
-                self.cursor = 0;
+            KeyCode::Char('l') if !self.links.is_empty() => {
+                self.related((0..self.links.len()).collect());
             }
             KeyCode::Char('v') => self.validate()?,
             KeyCode::Char('d') if self.record["revision"].is_string() => self.mode = Mode::Confirm,
@@ -627,9 +799,9 @@ fn draw(frame: &mut ratatui::Frame, browser: &mut Browser) {
     let keys = if browser.mode == Mode::Confirm {
         "Drop selected saved record?  y confirm · any other key cancels"
     } else if browser.detail_focused {
-        "↑↓ Move · ←→ Collapse/expand · Enter Toggle · PgUp/PgDn Scroll value · Esc Back"
+        "↑↓ Move · ←→ Expand/collapse · Enter Follow/toggle · Backspace Return · Esc List"
     } else {
-        "/ Search · F2 Commands · Tab Tables · t Tree · a Bytecode · c Context · l Links · v Validate · d Drop · q Quit"
+        "/ Search · F2 Commands · Tab Tables · t Tree · l Links · a Bytecode · Backspace Return · v Validate · q Quit"
     };
     frame.render_widget(
         Paragraph::new(Text::from(vec![
@@ -683,7 +855,12 @@ fn draw_detail(frame: &mut ratatui::Frame, browser: &mut Browser, area: ratatui:
             .label(label),
         rows[0],
     );
-    let model = Details::new(&browser.record, browser.assembly, browser.cursor);
+    let model = Details::new(
+        &browser.record,
+        browser.assembly,
+        browser.cursor,
+        &browser.linked_fields,
+    );
     let selected = browser.detail.selected_path(&model);
     let title = if let Some(function) = browser.assembly {
         let name = browser.record["disassembly"][function]["name"]
@@ -756,5 +933,28 @@ mod tests {
         assert!(browser.tree_key(KeyCode::Escape));
         assert!(!browser.detail_focused);
         assert_eq!(browser.cursor, 3);
+    }
+
+    #[test]
+    fn reveal_selects_escaped_properties_on_later_tree_pages() {
+        let rows: Vec<_> = (0..138)
+            .map(|index| json!({"file://test/~source": [index]}))
+            .collect();
+        let property = "/contents/137/file:~1~1test~1~0source/0";
+        let mut browser = Browser::new(None);
+        browser.set_record(
+            None,
+            json!({
+                "contents": rows,
+                "links": [Link::new(property, "Indexed file", Table::Files, "a.tcl", "/key")],
+            }),
+        );
+        browser.reveal(property);
+        assert!(browser.detail_focused);
+        let model = Details::new(&browser.record, None, 0, &browser.linked_fields);
+        let path = browser.detail.selected_path(&model).unwrap();
+        assert_eq!(model.pointer(&path).as_deref(), Some(property));
+        assert!(crate::tui::tree::TreeModel::label(&model, &path).contains("137  →"));
+        assert!(model.path_to("/contents/0137").is_none());
     }
 }

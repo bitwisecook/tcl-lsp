@@ -627,15 +627,9 @@ pub fn show(path: &Path, name: &str) -> Result<Vec<serde_json::Value>, CacheErro
         if let Some(value) = files.get(key.value())? {
             let row = FileRow::decode(value.value())?;
             let data = serde_json::to_value(decode_seed(row.layout, &blobs)?)?;
-            if let Some(records) = data["records"].as_object() {
-                for item in ["procs", "classes", "variables", "defined_symbols"]
-                    .iter()
-                    .filter_map(|field| records.get(*field)?.as_array())
-                    .flatten()
-                {
-                    if item["qualified_name"].as_str() == Some(name) {
-                        results.push(serde_json::json!({"file": key.value(), "fact": item}));
-                    }
+            for (_, _, item) in inspection::definition_fields(&data) {
+                if item["qualified_name"].as_str() == Some(name) {
+                    results.push(serde_json::json!({"file": key.value(), "fact": item}));
                 }
             }
         }
@@ -711,6 +705,19 @@ mod tests {
                 .unwrap();
         };
         write();
+
+        let names = std::collections::BTreeSet::from(["::scope::greet"]);
+        let sites = inspection::command_definition_sites(&path, &names).unwrap();
+        let [site] = sites.as_slice() else {
+            panic!("expected one saved command definition");
+        };
+        assert_eq!(site.key, uri);
+        assert_eq!(
+            inspection::file(&path, uri)
+                .unwrap()
+                .pointer(&site.property),
+            Some(&serde_json::json!("::scope::greet"))
+        );
 
         let restored = db
             .restore(uri, uri, text, content, 0, &NativeStore)

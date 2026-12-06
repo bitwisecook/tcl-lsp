@@ -2061,7 +2061,8 @@ see its producer build and platform. Prebuild library facts with
 Use `tcl index serve` to browse the saved databases in a local browser, or
 `tcl index tui` in a CLI build with the `tui` feature. The explorers show
 source checks, retention scores, and the compiler's disassembly of saved
-SpecTcl and TclVM bytecode.
+SpecTcl and TclVM bytecode. Follow relationships from the fields that
+reference them and share browser links to individual saved properties.
 [Workspace index settings and editor commands](docs/kcs/kcs-howto-reuse-the-workspace-index.md)
 [CLI screenshot](docs/screenshots/workspace-index-cli.png)
 [VS Code screenshot](docs/screenshots/workspace-index-vscode.png)

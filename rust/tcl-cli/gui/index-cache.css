@@ -46,6 +46,11 @@ meter::-moz-meter-bar { background: var(--accent); }
 .index-tree { padding-left: 16px; }
 .index-tree summary { cursor: pointer; color: var(--accent); padding-block: 4px; overflow-wrap: anywhere; }
 .index-atom { padding: 2px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.index-property-link { margin-inline: 8px; text-decoration: none; }
+.index-property-target { outline: 2px solid var(--accent); outline-offset: 2px; background: var(--bg-hover); }
+.index-field-links { display: inline-flex; gap: 8px; flex-wrap: wrap; align-items: baseline; font-size: .9em; }
+.index-field-links button { padding: 2px 6px; }
+.index-related-row { margin-block: 6px; }
 .index-code { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: 12px; }
 #compiled-source { width: 100%; height: min(45vh, 25rem); min-height: 130px; font: inherit; color: var(--text); background: var(--bg); padding: 8px; border: 1px solid var(--border); }
 #index-detail .wasm-function { overflow: auto; max-height: 55vh; }

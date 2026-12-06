@@ -79,7 +79,12 @@ work across all databases if you omit `--database`.
 
 Run `tcl index serve` and open the loopback address it prints. The browser
 explorer has no sign-in. Use `/` to search, and Command-Shift-P or
-Ctrl-Shift-P for commands. Links open a specific database, source or artifact.
+Ctrl-Shift-P for commands. Open **Related items** for all links from the
+current record, or follow a link beside its field. For example, a saved
+package declaration opens its indexed `pkgIndex.tcl`, and a diagnostic's
+saved URI opens the corresponding file record. Use **#** beside a field to
+link to that exact property. The link opens its parent branches, including
+the relevant page of a long list. Use the browser's Back command to return.
 The **Eviction** panel shows the applied retention score and its inputs.
 Compiled SpecTcl and TclVM records use the compiler explorer's disassembly
 pane. **Validate source** checks the selected record's saved disk inputs or
@@ -87,9 +92,10 @@ embedded bootstrap. **Drop record** removes the selected cache entry and fences
 queued writes. Use the same records from the terminal with `tcl index tui`
 when the CLI was built with `--features tui`. Press F2 for commands and `t`
 to focus the record tree. Use the arrow keys to navigate, Enter to expand a
-branch, Page Up and Page Down to scroll a long value, and Escape to return
-to the list. Press `a` on a compiled record to browse instructions and read
-the disassembly.
+branch or follow its marked link, Page Up and Page Down to scroll a long
+value, and Escape to return to the list. Press `l` for all related items and
+Backspace to return to the originating field. Press `a` on a compiled
+record to browse instructions and read the disassembly.
 
 Pass `record TABLE KEY` or `validate TABLE KEY` to `tcl index --database PATH`
 to get the same details in JSON. The tables are `files`, `contexts` and
@@ -123,6 +129,8 @@ the current SpecTcl packs and rebuilds the workspace.
 ![Rebuild Workspace Index in the VS Code Command Palette](../screenshots/workspace-index-vscode.png)
 
 ![A VM warmup record, its eviction score, and the saved Tcl disassembly in the index explorer](../screenshots/workspace-index-explorer.png)
+
+![A saved Tk package declaration linking from workspace discovery to the library index](../screenshots/workspace-index-relationships.png)
 
 `TCL_LSP_INDEX_CACHE_DISABLE=1` disables reuse for the server process.
 `TCL_LSP_INDEX_CACHE_DIR` overrides the index directory for the server and

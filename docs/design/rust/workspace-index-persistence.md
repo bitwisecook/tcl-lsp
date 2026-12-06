@@ -215,8 +215,15 @@ with fresh facts and queues a replacement row on a mismatch.
 
 The terminal and browser explorers and the CLI's `record` and `validate`
 commands use the same paged index inspection operations. Each request opens
-its own read transaction. Links carry the database identity and the exact
-stored row key, including alternate `source` views. Bytecode inspection
+its own read transaction. The shared inspection layer attaches relationships
+using the originating field, the destination database and exact stored row
+key, and the destination field. Both explorers use JSON Pointers for
+nested fields. The browser stores the pointer in the fragment, and the
+terminal expands and selects the corresponding tree row. File references
+resolve against saved keys and the library installation recorded in
+provenance. A scoped explorer resolves links within its selected database.
+When a file's fingerprint incorporates per-file inputs, its link to the
+workspace inputs is separate from the fingerprint field. Bytecode inspection
 checks the executable envelope and uses the compiler explorer's disassembly
 serializer and browser renderer. The VM's embedded autoloader source is
 supplied by the same runtime function that produces it at startup.

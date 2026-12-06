@@ -64,14 +64,15 @@ function node(tag, label, css) {
 function readRoute() {
   const params = new URLSearchParams(location.hash.slice(1));
   const table = ['files', 'contexts', 'artifacts'].includes(params.get('table')) ? params.get('table') : 'files';
-  return { id: params.get('db'), table, key: params.get('key'), fn: params.get('fn') };
+  return { id: params.get('db'), table, key: params.get('key'), fn: params.get('fn'), property: params.get('property') };
 }
-function href({id, table, key, fn}) {
+function href({id, table, key, fn, property}) {
   const params = new URLSearchParams();
   if (id) params.set('db', id);
   if (table) params.set('table', table);
   if (key !== undefined && key !== null) params.set('key', key);
   if (fn) params.set('fn', fn);
+  if (property) params.set('property', property);
   return '#' + params.toString();
 }
 function link(label, route) {
@@ -132,7 +133,7 @@ async function renderList(route, after = null) {
     if (after) list.querySelector('button')?.remove();
     else list.replaceChildren();
     for (const key of keys) {
-      const row = link(key.replace('\0', ' → '), {...route, key, fn: null});
+      const row = link(key.replace('\0', ' → '), {...route, key, fn: null, property: null});
       if (labels?.[key]) row.prepend(node('strong', labels[key] + ' '));
       if (key === route.key) row.setAttribute('aria-current', 'page');
       list.append(row);
@@ -148,30 +149,134 @@ async function renderList(route, after = null) {
   }
 }
 
-function tree(value, title) {
+const TREE_PAGE = 100;
+function childPointer(parent, key) {
+  return parent + '/' + String(key).replaceAll('~', '~0').replaceAll('/', '~1');
+}
+
+function relatedLink(route, related) {
+  const item = link(related.label, {...related, id: related.id || route.id});
+  item.addEventListener('click', event => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (related.from) history.replaceState(null, '', href({...route, property: related.from}));
+  });
+  return item;
+}
+
+function propertyView(route, links) {
+  const byField = new Map();
+  for (const related of links || []) {
+    if (!byField.has(related.from)) byField.set(related.from, []);
+    byField.get(related.from).push(related);
+  }
+  return {route, byField, focused: null};
+}
+
+function paged(parent, entries, draw, initial = 0) {
+  const rows = node('div');
+  parent.append(rows);
+  function show(start) {
+    const end = Math.min(start + TREE_PAGE, entries.length);
+    rows.replaceChildren(...entries.slice(start, end).map(draw));
+    if (entries.length <= TREE_PAGE) return;
+    const nav = node('div', undefined, 'index-field-links');
+    const previous = node('button', 'Previous');
+    const next = node('button', 'Next');
+    previous.disabled = start === 0;
+    next.disabled = end === entries.length;
+    previous.onclick = () => show(start - TREE_PAGE);
+    next.onclick = () => show(start + TREE_PAGE);
+    nav.append(previous, node('span', (start + 1) + '–' + end + ' of ' + entries.length), next);
+    rows.append(nav);
+  }
+  show(Math.floor(initial / TREE_PAGE) * TREE_PAGE);
+}
+
+function annotate(field, actions, title, pointer, view) {
+  if (!view) return;
+  const permalink = link('#', {...view.route, property: pointer});
+  permalink.className = 'index-property-link';
+  permalink.setAttribute('aria-label', 'Permalink to ' + title);
+  actions.append(permalink);
+  const links = view.byField.get(pointer);
+  if (links?.length) {
+    const group = node('span', undefined, 'index-field-links');
+    group.append(...links.slice(0, 3).map(related => relatedLink(view.route, related)));
+    if (links.length > 3) {
+      const all = node('button', 'All ' + links.length + ' links');
+      all.type = 'button';
+      all.onclick = event => {
+        event.preventDefault();
+        const panel = detail.querySelector('#related-records');
+        panel.open = true;
+        panel.querySelector('summary').focus();
+        panel.scrollIntoView({block: 'nearest'});
+      };
+      group.append(all);
+    }
+    actions.append(group);
+  }
+  if (pointer === view.route.property) {
+    field.classList.add('index-property-target');
+    field.tabIndex = -1;
+    view.focused = field;
+  }
+}
+
+function tree(value, title, pointer = '', view = null) {
   if (value === null || typeof value !== 'object') {
-    return node('div', (title ? title + '  ' : '') + String(value), 'index-atom');
+    const leaf = node('div', undefined, 'index-atom');
+    leaf.append(node('span', (title ? title + '  ' : '') + String(value)));
+    annotate(leaf, leaf, title, pointer, view);
+    return leaf;
   }
   const entries = Object.entries(value);
   const branch = node('details', undefined, 'index-tree');
-  branch.append(node('summary', title + ' (' + entries.length + ')'));
-  branch.addEventListener('toggle', () => {
-    if (!branch.open || branch.childElementCount > 1) return;
-    const visible = entries.slice(0, 100);
-    branch.append(...visible.map(([key, child]) => tree(child, key)));
-    if (entries.length > visible.length) {
-      const more = node('button', 'Show more');
-      let shown = visible.length;
-      more.onclick = () => {
-        const chunk = entries.slice(shown, shown + 100);
-        more.before(...chunk.map(([key, child]) => tree(child, key)));
-        shown += chunk.length;
-        if (shown === entries.length) more.remove();
-      };
-      branch.append(more);
-    }
-  });
+  const summary = node('summary', title + ' (' + entries.length + ')');
+  branch.append(summary);
+  annotate(summary, summary, title, pointer, view);
+  function expand() {
+    const focus = view?.route.property;
+    const target = focus?.startsWith(pointer + '/') ? focus.slice(pointer.length + 1).split('/')[0] : null;
+    const index = target === null ? 0 : entries.findIndex(([key]) => childPointer('', key) === '/' + target);
+    paged(branch, entries, ([key, child]) => tree(child, key, childPointer(pointer, key), view), Math.max(0, index));
+  }
+  if (view?.route.property?.startsWith(pointer + '/')) {
+    branch.open = true;
+    expand();
+  } else {
+    branch.addEventListener('toggle', () => {
+      if (branch.open && branch.childElementCount === 1) expand();
+    });
+  }
   return branch;
+}
+
+function showRelated(route, links) {
+  if (!links?.length) return;
+  const panel = node('details', undefined, 'index-card');
+  panel.id = 'related-records';
+  panel.append(node('summary', 'Related items (' + links.length + ')'));
+  panel.addEventListener('toggle', () => {
+    if (!panel.open || panel.childElementCount > 1) return;
+    paged(panel, links, related => {
+      const row = node('div', undefined, 'index-related-row');
+      if (related.from) row.append(link(related.from, {...route, property: related.from}), ' → ');
+      row.append(relatedLink(route, related));
+      return row;
+    });
+  });
+  detail.append(panel);
+}
+
+function focusProperty(view) {
+  if (!view.route.property) return;
+  if (!view.focused) {
+    status.textContent = 'This property is no longer present in the saved record.';
+    return;
+  }
+  view.focused.focus({preventScroll: true});
+  view.focused.scrollIntoView({block: 'center'});
 }
 
 function card(title) {
@@ -226,23 +331,27 @@ function renderOverview() {
   detail.append(cards);
 }
 
-function showDatabase(info) {
+function showDatabase(info, route) {
+  const view = propertyView(route, info.links);
   detail.append(node('h2', info.label), node('p', info.database, 'index-muted'));
+  showRelated(route, info.links);
   detail.append(evictionPanel(info.eviction));
   const provenance = card('Source and build');
-  provenance.append(tree(info.producer, 'Provenance'));
+  provenance.append(tree(info.producer, 'Provenance', '/producer', view));
   const storage = card('Database');
-  storage.append(tree(Object.fromEntries(Object.entries(info).filter(([key]) => !['producer', 'eviction'].includes(key))), 'Storage metadata'));
+  storage.append(tree(Object.fromEntries(Object.entries(info).filter(([key]) => !['producer', 'links'].includes(key))), 'Storage metadata', '', view));
   detail.append(provenance, storage);
+  focusProperty(view);
 }
 
-function showDisassembly(record, route) {
+function showDisassembly(record, route, view) {
   const source = node('textarea');
   source.id = 'compiled-source';
   source.readOnly = true;
   source.setAttribute('aria-label', 'Cached compiler source');
   source.value = record.source;
   const sourceCard = card('Compiled source');
+  annotate(source, sourceCard, 'Compiled source', '/source', view);
   sourceCard.append(source);
   const code = card('Tcl disassembly');
   const nav = node('div', undefined, 'index-actions');
@@ -270,19 +379,15 @@ function showDisassembly(record, route) {
 }
 
 function showRecord(route, database, record) {
+  const view = propertyView(route, record.links);
   detail.append(node('h2', record.kind || route.key.replace('\0', ' → ')));
-  const links = node('div', undefined, 'index-actions');
-  if (route.table === 'files') {
-    links.append(link('Saved context', {id: route.id, table: 'contexts', key: record.context}));
-  }
-  for (const related of record.links || []) {
-    links.append(link(related.label, {id: route.id, table: related.table, key: related.key}));
-  }
-  if (links.childElementCount) detail.append(links);
+  showRelated(route, record.links);
   detail.append(evictionPanel(record.eviction));
   const contents = card('Saved record');
   for (const [key, value] of Object.entries(record)) {
-    if (!['source', 'disassembly', 'eviction', 'links'].includes(key)) contents.append(tree(value, key));
+    if (key !== 'links' && (key !== 'source' || !record.disassembly?.length)) {
+      contents.append(tree(value, key, childPointer('', key), view));
+    }
   }
   const actions = node('div', undefined, 'index-actions');
   const validate = node('button', 'Validate source');
@@ -312,7 +417,7 @@ function showRecord(route, database, record) {
         if (confirmDrop.returnValue !== 'drop') return;
         try {
           await request('drop', {...route, epoch: database.dropEpoch, revision: record.revision});
-          location.hash = href({...route, key: null, fn: null});
+          location.hash = href({...route, key: null, fn: null, property: null});
         } catch (error) { status.textContent = error.message; }
       };
       confirmDrop.showModal();
@@ -321,8 +426,9 @@ function showRecord(route, database, record) {
     commands.push(['Drop current record', () => drop.click()]);
   }
   detail.append(actions);
-  if (record.disassembly?.length) showDisassembly(record, route);
+  if (record.disassembly?.length) showDisassembly(record, route, view);
   detail.append(contents);
+  focusProperty(view);
 }
 
 async function renderRoute() {
@@ -347,7 +453,7 @@ async function renderRoute() {
       status.textContent = catalog.length + ' saved databases';
       return;
     }
-    const info = await request('database', {id: route.id});
+    const info = await request('database', {id: route.id, summaryOnly: route.key !== null});
     if (rev !== routeRevision) return;
     for (const table of ['files', 'contexts', 'artifacts']) {
       const tab = link(table[0].toUpperCase() + table.slice(1), {id: route.id, table});
@@ -357,7 +463,7 @@ async function renderRoute() {
     }
     void renderList(route);
     detail.replaceChildren();
-    if (route.key === null) showDatabase(info);
+    if (route.key === null) showDatabase(info, route);
     else {
       const record = await request('record', route);
       if (rev === routeRevision) showRecord(route, info, record);

@@ -14,16 +14,17 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | definition_body | 0 |
 | options | 0 |
 | special_vars | 0 |
-| irreducible | 49 |
+| irreducible | 51 |
 
 | Axis | Until | Site | Waiver | Reason |
 |---|---|---|---|---|
 | irreducible | never | `rust/tcl-bigip/src/f5_trailer.rs:581` | site | the keys of the data schema's `ip_fields` table, not a Tcl command word: `offset` coincides with `grapheme`'s subcommand by spelling only |
 | irreducible | never | `rust/tcl-cli/src/commands/http.rs:82` | site | HTTP Host header |
 | irreducible | never | `rust/tcl-cli/src/commands/http.rs:85` | site | HTTP Origin header |
-| irreducible | never | `rust/tcl-cli/src/commands/index.rs:196` | site | index producer metadata kind |
-| irreducible | never | `rust/tcl-cli/src/commands/index.rs:388` | site | names of CLI index tables |
-| irreducible | never | `rust/tcl-cli/src/commands/index/terminal/details.rs:95` | site | index inspection data fields |
+| irreducible | never | `rust/tcl-cli/src/commands/index.rs:197` | site | index producer metadata kind |
+| irreducible | never | `rust/tcl-cli/src/commands/index.rs:389` | site | names of CLI index tables |
+| irreducible | never | `rust/tcl-cli/src/commands/index/relations.rs:269` | site | producer metadata identifies the cache layer |
+| irreducible | never | `rust/tcl-cli/src/commands/index/terminal/details.rs:110` | site | index inspection data fields |
 | irreducible | never | `rust/tcl-cli/src/commands/index/web.rs:111` | site | HTTP root route |
 | irreducible | never | `rust/tcl-compiler/src/analyser/handlers.rs:2009` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
 | irreducible | never | `rust/tcl-compiler/src/analyser/recovery.rs:273` | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
@@ -58,6 +59,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:4259` | site | ARE (`regexp`/`regsub` pattern-string) metacharacters, not Tcl command syntax; `\|`/`^`/`$` coincide with `::tcl::mathop` operator spellings the same way `eq`/`ne`/`-` do elsewhere in the tree (see the irreducible waivers on those) |
 | irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:4260` | site | ARE (`regexp`/`regsub` pattern-string) metacharacters, not Tcl command syntax; `\|`/`^`/`$` coincide with `::tcl::mathop` operator spellings the same way `eq`/`ne`/`-` do elsewhere in the tree (see the irreducible waivers on those) |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/persistence.rs:266` | site | index verification mode |
+| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/persistence/inspection.rs:394` | site | decoded record fields for callable definitions |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1138` | site | literal wrapper shapes for storage layout only |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1140` | site | literal wrapper shapes for storage layout only |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1142` | site | literal wrapper shapes for storage layout only |
