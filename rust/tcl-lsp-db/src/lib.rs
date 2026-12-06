@@ -4893,6 +4893,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,
@@ -5328,6 +5329,7 @@ mod tests {
         };
         let db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         (db, log)
     }
@@ -5792,6 +5794,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,
@@ -5854,6 +5857,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,
@@ -6325,6 +6329,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         // Three procedures with no taint-relevant call edges between them.
         let file = SourceFile::new(
@@ -6411,6 +6416,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         // Three independent procs (no foldable cross-proc calls, no pure-non-const
         // proc → the memo path, not the whole-module fallback).
@@ -6478,6 +6484,7 @@ mod tests {
         };
         let db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         // `k` is pure with an argument-independent constant return and `f`
         // prints, so no procedure is an argument-sensitive fold target and the
@@ -6540,6 +6547,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let file = SourceFile::new(
             &db,
@@ -6610,6 +6618,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let file = SourceFile::new(
             &db,
@@ -6695,6 +6704,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let a = SourceFile::new(
             &db,
@@ -6767,6 +6777,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let a = SourceFile::new(
             &db,
@@ -6851,6 +6862,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,
@@ -8193,6 +8205,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let src = "namespace eval ::a { proc x {p} { set q $p; return $q } }\n\
                    namespace eval ::b { proc x {p} { set q $p; return $q } }\n\
@@ -8243,6 +8256,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,
@@ -8307,6 +8321,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,
@@ -8395,6 +8410,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,
@@ -8474,6 +8490,7 @@ mod tests {
         };
         let mut db = TclDatabase {
             storage: salsa::Storage::new(Some(Box::new(sink))),
+            call_site_snapshots: None,
         };
         let cfg = AnalyserConfig::new(
             &db,
