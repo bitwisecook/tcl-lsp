@@ -80,7 +80,7 @@ category ends with `## Related`.
 
 ## What is machine-read
 
-`rust/tcl-cli/build.rs` builds the embedded help database at compile
+`rust/tcl-kcs-help/build.rs` builds the embedded help database at compile
 time from `../features/kcs-feature-*.md` only — top-level notes and
 per-code pages are not indexed. From each feature note it reads the
 title line (which must match `# KCS: feature — <Feature Name>` exactly,

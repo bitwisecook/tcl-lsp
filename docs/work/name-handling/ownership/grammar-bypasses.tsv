@@ -14,10 +14,9 @@ rust/tcl-cli-support/src/worker.rs	scripts	serve_inner:trim_end	-	1
 rust/tcl-cli/src/commands/diff.rs	scripts	ALL_IMPLEMENTED:trim	-	1
 rust/tcl-cli/src/commands/explore.rs	encodings	summarise:chars	-	1
 rust/tcl-cli/src/commands/gui.rs	lists	serve_one:split_whitespace	-	1
-rust/tcl-cli/src/commands/help.rs	scripts	help_json_impl:trim	-	1
 rust/tcl-cli/src/commands/help.rs	scripts	render_catalogue:trim	-	2
 rust/tcl-cli/src/commands/help.rs	scripts	render_search_results:trim	-	4
-rust/tcl-cli/src/commands/help.rs	scripts	run_help_inner:trim	-	1
+rust/tcl-cli/src/commands/help.rs	scripts	run_help:trim	-	1
 rust/tcl-cli/src/commands/minimize.rs	scripts	dedent:trim	-	2
 rust/tcl-cli/src/commands/minimize.rs	scripts	dedent:trim_start	-	1
 rust/tcl-cli/src/commands/pkg.rs	scripts	run_audit:trim	-	1
@@ -300,6 +299,7 @@ rust/tcl-diagram/src/graph.rs	encodings	clean:chars	-	1
 rust/tcl-diagram/src/graph.rs	scripts	clean:trim	-	2
 rust/tcl-explorer/src/formatters.rs	encodings	preview:chars	-	1
 rust/tcl-irules/src/ilx.rs	scripts	extension_entry_file:trim	-	1
+rust/tcl-kcs-help/src/lib.rs	scripts	help_json_impl:trim	-	1
 rust/tcl-lexer/src/jim_script_tokens.rs	elements	token_kind:contains	-	1
 rust/tcl-lexer/src/lexer.rs	elements	next:contains	-	1
 rust/tcl-lexer/src/script.rs	scripts	comment_text:trim	-	1

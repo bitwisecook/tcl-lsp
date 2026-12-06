@@ -137,6 +137,7 @@ const GRAMMAR_CONSUMERS: &[&str] = &[
     "tcl-ide-workspace",
     "tcl-irule-test",
     "tcl-irules",
+    "tcl-kcs-help",
     "tcl-lexer",
     "tcl-lsp-commands",
     "tcl-db",

@@ -15,7 +15,7 @@ The gate subtracts these; the joined text is some other key or label.
 
 | File | Sites | Text |
 |---|---|---|
-| `rust/f5-cli/src/commands/explain_flow.rs` | 1 | report label of a rule path and an event |
+| `rust/f5-explain/src/explain_flow.rs` | 1 | report label of a rule path and an event |
 | `rust/f5-cli/src/commands/irule.rs` | 1 | input label of a file and a rule path |
 | `rust/tcl-bigip/src/parser/driver.rs` | 1 | configuration object key of module, type and identifier |
 | `rust/tcl-bigip/src/redact.rs` | 1 | hash input of a seed and an address range |

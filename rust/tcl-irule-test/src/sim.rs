@@ -37,41 +37,30 @@ use tcl_syntax::list::{list_element, split_list_lenient};
 
 use crate::live::LiveSession;
 
-/// One captured HTTP request to drive through the simulated flow.
-#[derive(Debug, Clone, Default)]
-pub struct SimRequest {
-    /// HTTP method (defaults to `GET` when empty).
-    pub method: String,
-    /// Request URI (defaults to `/` when empty).
-    pub uri: String,
-    /// `Host` header / authority (omitted when empty).
-    pub host: String,
-    /// TLS SNI (omitted when empty).
-    pub sni: String,
-    /// Additional request headers as `(name, value)` pairs.
-    pub headers: Vec<(String, String)>,
-}
+use tcl_irules::simulation::{RuleSimulator, SimulationRule};
+pub use tcl_irules::simulation::{SimOutcome, SimRequest};
 
-/// The dynamic outcome of running iRule(s) under the embedded TMM-sim
-/// orchestrator on `tcl-vm`. Empty/`false` fields mean "not observed"; a
-/// non-empty [`error`](Self::error) means the run could not complete (the VM is
-/// not yet able to execute the orchestrator), and every other field is then
-/// left at its default.
-#[derive(Debug, Default, Clone)]
-pub struct SimOutcome {
-    /// The pool the iRule selected (empty if none / not run).
-    pub pool: String,
-    /// The selected node as `addr:port` (empty if none / not run).
-    pub node: String,
-    /// Whether the iRule committed an HTTP response (`HTTP::respond` / redirect).
-    pub response_committed: bool,
-    /// Captured iRule log messages, one display string per entry.
-    pub logs: Vec<String>,
-    /// The decision log as `(category, action, value)` triples.
-    pub decisions: Vec<(String, String, String)>,
-    /// Non-empty when the simulation could not run; the reason (missing VM
-    /// command, orchestrator error, …). Callers still render static analysis.
-    pub error: String,
+/// Adapter for callers that supply a named virtual-server simulation.
+pub struct LiveRuleSimulator;
+
+impl RuleSimulator for LiveRuleSimulator {
+    fn simulate(
+        &self,
+        rules: &[SimulationRule<'_>],
+        profiles: &[String],
+        pools: &[(String, Vec<String>)],
+        request: &SimRequest,
+    ) -> SimOutcome {
+        let sources: Vec<_> = rules
+            .iter()
+            .map(|rule| crate::session::RuleSource {
+                identity: Some(rule.identity.clone()),
+                source: rule.source.to_owned(),
+                register_events: rule.register_events,
+            })
+            .collect();
+        simulate_rules(&sources, profiles, pools, Some(request))
+    }
 }
 
 /// Simulate `sources` (iRule bodies) under `profiles` with `pools`

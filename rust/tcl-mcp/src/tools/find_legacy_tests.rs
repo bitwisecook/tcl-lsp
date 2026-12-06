@@ -18,9 +18,7 @@
 
 use super::*;
 
-/// The convertible-code/conversion-hint table the MCP `find-legacy` tool
-/// reads comes straight from `tcl_cli`, so this also guards against the
-/// shared table silently losing the conversion hint.
+/// The MCP tool reports the shared diagnostic's conversion hint.
 #[test]
 fn reports_unbraced_expr_with_its_conversion_hint() {
     crate::install_surfaces();

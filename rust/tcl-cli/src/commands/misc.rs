@@ -28,35 +28,12 @@
 //! only the emission *order* may differ (Rust sorts diagnostics by source
 //! position; emitted in pass order).
 //!
-//! [`CONVERTIBLE_CODES`]/[`conversion_for`] are `pub` (re-exported at the
-//! crate root) so `tcl-mcp`'s `find-legacy` MCP tool can share this table
-//! instead of hand-duplicating the 6 codes and their hint strings in
-//! `tcl-mcp/diagnostics.json`.
-
 use serde::Serialize;
 use tcl_cli_support::{OutputTarget, combine_sources, combined_effective_dialect, ensure_ascii};
+use tcl_ide_diagnostics::legacy::conversion_for;
 use tcl_lexer::LineIndex;
 
 use crate::cli::InputArgs;
-
-/// Diagnostic codes with a known mechanical modernisation.
-pub const CONVERTIBLE_CODES: [&str; 6] = ["W100", "W104", "W110", "W304", "IRULE2001", "IRULE5001"];
-
-/// The modernisation hint shown per code. Codes not
-/// in this table fall back to `"modernise"` (the default;
-/// every convertible code is present, so the fallback is unreachable in practice).
-#[must_use]
-pub fn conversion_for(code: &str) -> &'static str {
-    match code {
-        "W100" => "Unbraced expr -> braced expr",
-        "W104" => "String concat for lists -> lappend",
-        "W110" => "== / != for strings -> eq / ne",
-        "W304" => "Missing -- option terminator -> add --",
-        "IRULE2001" => "Deprecated matchclass -> class match",
-        "IRULE5001" => "Ungated log in hot event -> add debug gating",
-        _ => "modernise",
-    }
-}
 
 /// One reported legacy pattern. Fields are emitted in declaration order
 /// (`code, line, column, message, conversion`); `serde_json::to_string_pretty`
@@ -94,16 +71,16 @@ pub fn run_find_legacy(input: &InputArgs, json: bool) -> anyhow::Result<u8> {
     let issues: Vec<LegacyIssue> = result
         .diagnostics
         .iter()
-        .filter(|d| CONVERTIBLE_CODES.contains(&d.code.as_str()))
-        .map(|d| {
+        .filter_map(|d| {
+            let conversion = conversion_for(d.code.as_str())?;
             let pos = line_index.position_at_utf16(d.span.start(), &source);
-            LegacyIssue {
+            Some(LegacyIssue {
                 code: d.code.to_string(),
                 line: pos.line + 1,
                 column: pos.character.get() + 1,
                 message: d.message.clone(),
-                conversion: conversion_for(d.code.as_str()).to_owned(),
-            }
+                conversion: conversion.to_owned(),
+            })
         })
         .collect();
 

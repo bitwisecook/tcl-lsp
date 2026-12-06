@@ -25,7 +25,7 @@
 //!
 //! The convertible-code set and conversion map are deliberately not copied
 //! here: that data comes straight from
-//! `tcl_cli::{CONVERTIBLE_CODES, conversion_for}` ([`crate::tools::find_legacy`]).
+//! `tcl_ide_diagnostics::legacy::conversion_for` ([`crate::tools::find_legacy`]).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;

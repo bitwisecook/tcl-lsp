@@ -73,8 +73,10 @@ pub use executable::{
 mod when_block;
 pub use when_block::{
     WhenBlock, same_rule_source_for_diff, when_block_candidates, when_block_is_empty, when_blocks,
-    when_source_inventory,
+    when_blocks_with_facts, when_source_inventory, when_source_inventory_with_facts,
 };
+
+pub mod simulation;
 
 pub mod ilx;
 pub use ilx::{
