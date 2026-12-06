@@ -45,6 +45,8 @@ use std::sync::LazyLock;
 use crate::embedded_snapshot::read_rows;
 use crate::profile_defaults::BigipVersion;
 
+type BaseObjectName = (&'static str, &'static str, &'static str);
+
 struct EmbeddedObject {
     module: &'static str,
     object_type: &'static str,
@@ -77,14 +79,14 @@ pub static BASE_OBJECTS: LazyLock<Box<[BaseObject]>> = LazyLock::new(|| {
 });
 
 /// Base-object identities with no embedded field values.
-pub static BASE_OBJECT_NAMES: LazyLock<Box<[(&str, &str, &str)]>> = LazyLock::new(|| {
+pub static BASE_OBJECT_NAMES: LazyLock<Box<[BaseObjectName]>> = LazyLock::new(|| {
     read_rows(include_bytes!("base-object-names.data"), |reader| {
         (reader.text(), reader.text(), reader.text())
     })
 });
 
 // Factory monitor identities verified on 21.1.0.1 build 0.0.26.
-const VERIFIED_MONITORS: &[(&str, &str, &str)] = &[
+const VERIFIED_MONITORS: &[BaseObjectName] = &[
     ("ltm", "monitor http", "/Common/http"),
     ("ltm", "monitor https", "/Common/https"),
 ];

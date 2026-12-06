@@ -294,7 +294,7 @@ enum Command {
 
     /// Import a private SCF capture as one versioned profile-default snapshot.
     ImportProfileDefaults {
-        /// Path to the private profile_base.conf capture.
+        /// Path to the private `profile_base.conf` capture.
         input: PathBuf,
         /// Exact BIG-IP major.minor.maintenance.point version.
         #[arg(long)]
