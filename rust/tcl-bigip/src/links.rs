@@ -161,7 +161,7 @@ fn property_links(
                 continue;
             };
             let Some(spec_refs) =
-                pilot_references(&node.module, &node.object_type, &key, &prop.value)
+                pilot_references(reg, &node.module, &node.object_type, &key, &prop.value)
             else {
                 continue;
             };

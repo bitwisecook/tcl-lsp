@@ -485,7 +485,9 @@ impl<'a> EdgeBuilder<'a> {
 
     /// Registry value-spec edges precede fallback edges in shared deduplication.
     fn pilot_pass(&mut self, node: &ObjectNode, key: &str, value: &str) {
-        let Some(spec_refs) = pilot_references(&node.module, &node.object_type, key, value) else {
+        let Some(spec_refs) =
+            pilot_references(self.reg, &node.module, &node.object_type, key, value)
+        else {
             return;
         };
         for (target_kind, target_path) in spec_refs {
@@ -629,6 +631,7 @@ pub fn build_bigip_object_graph(
 
 /// Enumerate value-spec references, or `None` for the fallback property path.
 pub(crate) fn pilot_references(
+    registry: &BigipRegistry,
     module: &str,
     object_type: &str,
     property: &str,
@@ -636,16 +639,7 @@ pub(crate) fn pilot_references(
 ) -> Option<Vec<(String, String)>> {
     // `ListSpec(ObjectRefSpec(kind = K))` — a braced-space-separated list of
     // refs; each non-empty token yields one reference to the first kind.
-    if let Some(list_ref_kind) = match (module, object_type, property) {
-        ("ltm", "virtual", "rules") => Some("ltm rule"),
-        ("ltm", "virtual", "policies") => Some("ltm policy"),
-        ("ltm", "virtual", "vlans") => Some("net vlan"),
-        ("security", "firewall policy", "rule-lists") => Some("security firewall rule-list"),
-        ("security", "firewall address-list", "address-lists") => {
-            Some("security firewall address-list")
-        }
-        _ => None,
-    } {
+    if let Some(list_ref_kind) = registry.graph_list_target(module, object_type, property) {
         let refs = parse_list_block(raw)
             .into_iter()
             .filter_map(|tok| {

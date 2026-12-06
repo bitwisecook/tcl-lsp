@@ -80,9 +80,19 @@ APIs for all 7,669 identities, 1,780 field-bearing objects and 73 profile
 types. `cargo test --locked -p tcl-bigip-schema -p tcl-expr` passed all
 215 tests including the expression doctest.
 
+The graph and document-link readers use schema annotations for five flat-list
+cases. Three annotations sit on the LTM virtual property descriptors. The two
+firewall cases use compatibility annotations for spellings without a matching
+property descriptor. Existing target selection and token ordering are kept.
+All 81 existing BIG-IP integration tests and the new repeated-link test
+passed. All 172 query tests passed and the schema check reported the same
+798 kinds and 79 reference gaps. The recount lowered `graph.rs` from 33
+to 30 and left 213 vocabulary sites in `tcl-bigip`.
+The ratchet check, strict Clippy for the touched BIG-IP crates and
+formatting passed.
+
 Port the model generator against the schema and explicit model annotations.
-`cargo xtask registry-axes --check` still verifies the ratchet with the 216
-`tcl-bigip` sites present. The largest pinned files are `graph.rs` (33),
+The largest pinned files are `graph.rs` (30),
 `parser/bespoke.rs` (27), `tmsh_emit.rs` (26), `value/policy.rs` (21) and
 `model/gen/dispatch.rs` (16). Move the comparisons onto typed schema facts
 and lower each pin after its behavior is preserved. The final gate needs zero
@@ -127,3 +137,6 @@ report under a blob URL and queried a BIG-IP pool. The CI drift leg runs
 and Python report renderers directly embed it. The previous binary was
 7,311,712 bytes. It carried 4.25 MB of code, compared with 19.97 MB in the
 regenerated module.
+After the flat-list graph change, the module is 25,399,208 bytes. A second
+build matched both shipped assets byte for byte, and the blob URL smoke
+test queried a BIG-IP pool.

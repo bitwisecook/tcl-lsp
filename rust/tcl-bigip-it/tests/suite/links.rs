@@ -103,6 +103,38 @@ fn property_value_emits_bounded_link_to_target() {
 }
 
 #[test]
+fn flat_rule_list_links_each_resolved_occurrence_in_order() {
+    crate::install();
+    let source = concat!(
+        "ltm rule /Common/r {\n    when HTTP_REQUEST { }\n}\n",
+        "ltm virtual /Common/v {\n",
+        "    rules { /Common/r /Common/r /Common/missing }\n",
+        "    Rules { /Common/r }\n",
+        "}\n",
+    );
+    let links = document_links(source);
+    let locations: Vec<_> = links
+        .iter()
+        .map(|link| {
+            (
+                link.range.start.line,
+                link.range.start.character,
+                link.range.end.character,
+                link.target_line,
+                link.tooltip.as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        locations,
+        [
+            (4, 12, 20, Some(0), "Go to /Common/r"),
+            (4, 22, 30, Some(0), "Go to /Common/r"),
+        ],
+    );
+}
+
+#[test]
 fn keyed_block_profiles_emit_per_item_links() {
     crate::install();
     let source = "ltm virtual /Common/v {\n    profiles {\n        /Common/clientssl { context clientside }\n        /Common/http { }\n    }\n}\nltm profile client-ssl /Common/clientssl { }\nltm profile http /Common/http { }\n";

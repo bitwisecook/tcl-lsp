@@ -191,6 +191,34 @@ pub struct BigipObjectKindSpec {
     pub object_types: &'static [&'static str],
 }
 
+/// Target of a flat reference list in the historical graph and link readers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GraphListTarget {
+    /// A traffic-management iRule.
+    LtmRule,
+    /// A traffic-management policy.
+    LtmPolicy,
+    /// A network VLAN.
+    NetVlan,
+    /// An AFM rule list.
+    FirewallRuleList,
+    /// An AFM address list.
+    FirewallAddressList,
+}
+
+impl GraphListTarget {
+    /// Exact display spelling used by the graph's target resolver.
+    const fn display_kind(self) -> &'static str {
+        match self {
+            Self::LtmRule => "ltm rule",
+            Self::LtmPolicy => "ltm policy",
+            Self::NetVlan => "net vlan",
+            Self::FirewallRuleList => "security firewall rule-list",
+            Self::FirewallAddressList => "security firewall address-list",
+        }
+    }
+}
+
 /// Property metadata for schema/validation-aware tooling.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BigipPropertySpec {
@@ -216,6 +244,8 @@ pub struct BigipPropertySpec {
     pub pattern: &'static str,
     /// Object kinds this property may name — outbound graph edges.
     pub references: &'static [&'static str],
+    /// Target of this property's historical flat-list graph reader.
+    pub graph_list_target: Option<GraphListTarget>,
     /// Human-readable description.
     pub description: &'static str,
     /// Richer shape kind when `value_type` collapses the scalar.
@@ -281,6 +311,7 @@ impl BigipPropertySpec {
         max_value: None,
         pattern: "",
         references: &[],
+        graph_list_target: None,
         description: "",
         shape_kind: None,
         address_grammar: None,
@@ -408,6 +439,32 @@ impl BigipRegistry {
             },
         )?;
         properties.iter().find(|field| field.name == *leaf)
+    }
+
+    /// Target of a flat list admitted by the historical graph and link readers.
+    /// Keeps the exact header spelling and the reader's target selection.
+    #[must_use]
+    pub fn graph_list_target(
+        &self,
+        module: &str,
+        object_type: &str,
+        property: &str,
+    ) -> Option<&'static str> {
+        let target = match (module, object_type, property) {
+            // The old reader admitted these top-level spellings without a
+            // property descriptor. Keep them out of the validation schema.
+            ("security", "firewall policy", "rule-lists") => GraphListTarget::FirewallRuleList,
+            ("security", "firewall address-list", "address-lists") => {
+                GraphListTarget::FirewallAddressList
+            }
+            _ => {
+                let field = self.property(module, object_type, &[property])?;
+                let target = field.graph_list_target?;
+                debug_assert_eq!(field.value_type, ValueKind::List);
+                target
+            }
+        };
+        Some(target.display_kind())
     }
 
     /// Return the explicitly chosen grammar for a top-level TMSH property.

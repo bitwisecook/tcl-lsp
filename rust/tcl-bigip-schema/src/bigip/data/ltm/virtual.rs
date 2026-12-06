@@ -18,7 +18,9 @@
 
 //! BIG-IP object specs for `ltm virtual`. Hand-maintained: edit them directly.
 
-use crate::bigip::{BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, ValueKind};
+use crate::bigip::{
+    BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, GraphListTarget, ValueKind,
+};
 
 pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
     kind_spec: BigipObjectKindSpec {
@@ -290,6 +292,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
         BigipPropertySpec {
             name: "policies",
             value_type: ValueKind::List,
+            graph_list_target: Some(GraphListTarget::LtmPolicy),
             list_operators: &["add", "delete", "replace-all-with"],
             ..BigipPropertySpec::DEFAULT
         },
@@ -464,6 +467,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
         BigipPropertySpec {
             name: "rules",
             value_type: ValueKind::List,
+            graph_list_target: Some(GraphListTarget::LtmRule),
             repeated: true,
             references: &["ltm_rule", "ltm_rule_profiler"],
             default: Some("none"),
@@ -665,6 +669,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
         BigipPropertySpec {
             name: "vlans",
             value_type: ValueKind::List,
+            graph_list_target: Some(GraphListTarget::NetVlan),
             allow_none: true,
             default: Some("none"),
             list_operators: &["add", "delete", "replace-all-with"],

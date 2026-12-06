@@ -51,6 +51,16 @@ agree on 248 complete rows, leaving 420 historical and 382 projected rows
 without an exact counterpart. Review those differences against typed schema
 annotations before changing reference validation.
 
+### Flat-list references
+
+The graph and document-link readers take the three LTM virtual flat-list
+targets from their property descriptors. The typed annotation selects the
+same single display target as the historical reader. A compatibility query
+handles the historical top-level firewall policy and address-list spellings
+whose properties are absent from the validation schema. Header and property
+spelling, list-token order, target resolution and fallback behavior follow
+that reader. The standard reference edges are independent of these annotations.
+
 ### Planned 118b: `tcl-bigip`'s model from the schema
 
 118b will generate `tcl-bigip`'s generic model from `tcl-bigip-schema` plus explicit
