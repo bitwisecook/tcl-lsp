@@ -289,6 +289,11 @@ not internal implementation detail.
   2. contract tests on a crate's public API, or on a documented contract
      (`docs/design/contracts/`);
   3. end-to-end behaviour through the CLI, LSP or MCP.
+- **Reported regressions** need a test through a product surface the reporter
+  used, such as the LSP server, the CLI or MCP. Add a compiler or crate test
+  alongside that test when it pins a separate contract. The held `lsearch -all`
+  list in #2583 produced different diagnostics at the internal and product
+  entries.
 - **Assertions on private state, field layouts or pass internals** are a last
   resort, and only for invariants with no public observation. They stay
   unit tests inside the owning crate, under `#[cfg(test)]`.
