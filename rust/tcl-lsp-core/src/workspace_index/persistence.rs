@@ -51,8 +51,8 @@ const FORMAT_MAGIC: &[u8; 8] = b"TCLIDXDB";
 pub const FORMAT_VERSION: u64 = 1;
 const PRODUCER_MAGIC: [u8; 8] = *b"TCLIDXPR";
 const PRODUCER_VERSION: u64 = 1;
-const OWNERSHIP_MAGIC: &[u8; 8] = b"TCLIDXO1";
-const RETIRED_MAGIC: &[u8; 8] = b"TCLIDXR1";
+const OWNERSHIP_MAGIC: [u8; 8] = *b"TCLIDXO1";
+const RETIRED_MAGIC: [u8; 8] = *b"TCLIDXR1";
 const MAX_BLOB: usize = 64 * 1024 * 1024;
 
 type CacheError = Box<dyn std::error::Error + Send + Sync>;
@@ -454,7 +454,7 @@ fn regular_file(path: &Path) -> io::Result<bool> {
     }
 }
 
-fn receipt(path: &Path, tag: &[u8; 8], identity: &[u8]) -> Vec<u8> {
+fn receipt(path: &Path, tag: [u8; 8], identity: &[u8]) -> Vec<u8> {
     let mut bytes = tag.to_vec();
     let name = path.file_name().unwrap_or(path.as_os_str());
     bytes.extend_from_slice(&digest(name.as_encoded_bytes()).to_le_bytes());

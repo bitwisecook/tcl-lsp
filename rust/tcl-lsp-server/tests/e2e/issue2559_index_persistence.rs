@@ -992,6 +992,63 @@ fn package_mapping(index: &Path, version: &str, implementation: &str) {
 }
 
 #[test]
+fn package_rename_keeps_proc_local_imports_with_their_selected_release() {
+    let fixture = Fixture::new();
+    let root = fixture.0.join("project");
+    let packages = fixture.0.join("packages");
+    fs::create_dir(&packages).unwrap();
+    fs::write(
+        packages.join("pkgIndex.tcl"),
+        "package ifneeded Example 1.0 [list source [file join $dir v1.tcl]]\n\
+         package ifneeded Example 2.0 [list source [file join $dir v2.tcl]]\n",
+    )
+    .unwrap();
+    let first = packages.join("v1.tcl");
+    let second = packages.join("v2.tcl");
+    for (path, version) in [(&first, "1.0"), (&second, "2.0")] {
+        fs::write(
+            path,
+            format!("namespace eval ::example {{ namespace export hello\nproc hello {{}} {{}} }}\npackage provide Example {version}\n"),
+        )
+        .unwrap();
+    }
+    let direct = root.join("direct.tcl");
+    let text = format!(
+        "lappend auto_path {{{}}}\npackage require -exact Example 1.0\n::example::hello\n",
+        packages.display(),
+    );
+    fs::write(&direct, &text).unwrap();
+    let importer = root.join("importer.tcl");
+    let other = root.join("other.tcl");
+    for (path, version) in [(&importer, "1.0"), (&other, "2.0")] {
+        fs::write(
+            path,
+            format!(
+                "proc caller{version} {{}} {{\n    package require -exact Example {version}\n    namespace import ::example::hello\n}}\n"
+            ),
+        )
+        .unwrap();
+    }
+    let mut lsp = fixture.start(true);
+    lsp.open_ready(&uri(&direct), &text);
+    assert_eq!(lsp.definition(&uri(&direct), 2, 14)[0]["uri"], uri(&first));
+    let edits = lsp.rename(&uri(&direct), 2, 14, "renamed");
+    assert!(edits["changes"].get(uri(&first)).is_some(), "{edits:?}");
+    assert!(edits["changes"].get(uri(&second)).is_none(), "{edits:?}");
+    assert!(edits["changes"].get(uri(&other)).is_none(), "{edits:?}");
+    assert!(
+        edits["changes"][uri(&importer)]
+            .as_array()
+            .is_some_and(|edits| {
+                edits.iter().any(|edit| {
+                    edit["range"]["start"]["line"] == 2 && edit["newText"] == "::example::renamed"
+                })
+            }),
+        "{edits:?}"
+    );
+}
+
+#[test]
 fn package_references_and_rename_follow_the_required_release_across_source_and_restart() {
     let fixture = Fixture::new();
     let root = fixture.0.join("project");

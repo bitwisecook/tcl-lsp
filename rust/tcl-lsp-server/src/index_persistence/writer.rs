@@ -587,6 +587,10 @@ impl Writer {
         }
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "keeps the writer lane and retry transitions together"
+    )]
     async fn process(
         &self,
         mut job: Job,
@@ -794,6 +798,10 @@ fn claim_maintenance(last: &Mutex<Option<Instant>>) -> bool {
     true
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "keeps the drop epoch and transaction bookkeeping together"
+)]
 fn run_batch(job: &mut Job, idle: &impl Fn() -> bool, limit: usize, shutting_down: bool) -> Step {
     let target = Arc::clone(&job.target);
     let allowed = || idle() && target.enabled();
@@ -861,7 +869,7 @@ fn run_batch(job: &mut Job, idle: &impl Fn() -> bool, limit: usize, shutting_dow
     }
     let last = completed.len() == job.rows.len();
     if last && let Some(root) = library_root {
-        match db.missing_library_rows(root, &allowed) {
+        match db.missing_library_rows(root, allowed) {
             Ok(missing) => {
                 entries.retain(|key, _| !missing.contains(key));
                 removed.extend(missing);

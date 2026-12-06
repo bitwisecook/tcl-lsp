@@ -223,7 +223,7 @@ fn encode_updates(state: &Mutex<State>, source: &dyn SourceStore) -> Option<Vec<
             std::mem::take(&mut state.diagnostics),
         )
     };
-    let calls = verify_disk(calls, source, |facts| Some(facts));
+    let calls = verify_disk(calls, source, Some);
     let diagnostics = verify_disk(diagnostics, source, |findings| {
         persistence::encode_compiler_diagnostics(findings.checks, findings.optimisations)
     });

@@ -5044,12 +5044,33 @@ impl WorkspaceIndex {
         qualified_name: &str,
         exclude_uri: &str,
     ) -> Vec<(String, Span)> {
+        self.link_target_sites(qualified_name, exclude_uri)
+            .into_iter()
+            .map(|(uri, span, _)| (uri.to_owned(), span))
+            .collect()
+    }
+
+    /// Name-link target sites with the body in which the import runs.
+    #[must_use]
+    pub fn link_target_sites(
+        &self,
+        qualified_name: &str,
+        exclude_uri: &str,
+    ) -> Vec<(&str, Span, Option<Span>)> {
         let target = qualified_name.trim_start_matches("::");
         self.live_command_links()
             .into_iter()
             .filter(|l| l.uri != exclude_uri)
             .filter(|l| l.target_qname.trim_start_matches("::") == target)
-            .filter_map(|l| l.target_span.map(|sp| (l.uri.clone(), sp)))
+            .filter_map(|link| {
+                Some((
+                    link.uri.as_str(),
+                    link.target_span?,
+                    link.import_gate
+                        .as_ref()
+                        .and_then(|gate| gate.enclosing_body),
+                ))
+            })
             .collect()
     }
 

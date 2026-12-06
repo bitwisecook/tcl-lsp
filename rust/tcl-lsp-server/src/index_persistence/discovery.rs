@@ -47,6 +47,12 @@ struct Observed {
     complete: bool,
 }
 
+#[derive(PartialEq, Eq)]
+enum Observation {
+    Known(Option<u128>),
+    Unverifiable,
+}
+
 /// File and directory results observed while computing a derived result.
 #[derive(Serialize, Deserialize)]
 pub(crate) struct Dependencies(Vec<(PathBuf, Input, Option<u128>)>);
@@ -65,14 +71,13 @@ pub(super) struct Snapshot {
     inputs: Dependencies,
 }
 
-fn known<T>(
-    result: &io::Result<T>,
-    fingerprint: impl FnOnce(&T) -> Option<u128>,
-) -> Option<Option<u128>> {
+fn known<T>(result: &io::Result<T>, fingerprint: impl FnOnce(&T) -> Option<u128>) -> Observation {
     match result {
-        Ok(value) => fingerprint(value).map(Some),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Some(None),
-        Err(_) => None,
+        Ok(value) => fingerprint(value).map_or(Observation::Unverifiable, |hash| {
+            Observation::Known(Some(hash))
+        }),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Observation::Known(None),
+        Err(_) => Observation::Unverifiable,
     }
 }
 
@@ -97,7 +102,7 @@ impl Dependencies {
                         path.to_str().map(|path| digest(path.as_bytes()))
                     }),
                 };
-                current == Some(*expected)
+                current == Observation::Known(*expected)
             })
     }
 }
@@ -129,7 +134,7 @@ impl<'a> DiscoveryStore<'a> {
         }
     }
 
-    fn record(&self, path: &Path, kind: Input, fingerprint: Option<Option<u128>>) {
+    fn record(&self, path: &Path, kind: Input, observation: Observation) {
         let mut observed = self
             .observed
             .lock()
@@ -137,13 +142,16 @@ impl<'a> DiscoveryStore<'a> {
         if !observed.complete {
             return;
         }
-        observed.complete = fingerprint.is_some_and(|fingerprint| {
-            observed.inputs.len() < MAX_PROBES
-                && observed
-                    .inputs
-                    .insert((path.to_owned(), kind), fingerprint)
-                    .is_none_or(|old| old == fingerprint)
-        });
+        observed.complete = match observation {
+            Observation::Known(fingerprint) => {
+                observed.inputs.len() < MAX_PROBES
+                    && observed
+                        .inputs
+                        .insert((path.to_owned(), kind), fingerprint)
+                        .is_none_or(|old| old == fingerprint)
+            }
+            Observation::Unverifiable => false,
+        };
     }
 
     pub(super) fn snapshot(

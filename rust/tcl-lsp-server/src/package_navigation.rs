@@ -259,6 +259,12 @@ impl<'a> Navigation<'a> {
             .invocations_of(qualified, "")
             .into_iter()
             .map(|call| ((call.uri.as_str(), call.range.start()), call.enclosing_body))
+            .chain(
+                self.index
+                    .link_target_sites(qualified, "")
+                    .into_iter()
+                    .map(|(uri, span, body)| ((uri, span.start()), body)),
+            )
             .collect();
         let declarations: HashSet<_> = self
             .index

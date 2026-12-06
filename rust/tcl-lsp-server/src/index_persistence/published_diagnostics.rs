@@ -650,6 +650,10 @@ impl DiskInputs {
 }
 
 impl Context {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "enumerates the inputs covered by one diagnostic proof"
+    )]
     async fn capture(inputs: &DiagInputs, job: &DiagJob, cache: &ScanCache) -> Option<Self> {
         let policy_epoch = inputs.policy_epoch;
         let index = inputs.workspace_index.read().await;

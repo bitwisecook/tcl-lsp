@@ -82,6 +82,7 @@ pub(super) mod profile {
 pub(super) mod span {
     use super::*;
 
+    #[expect(clippy::ref_option, reason = "Serde passes a reference to the field")]
     pub(crate) fn serialize<S: Serializer>(
         value: &Option<Span>,
         serializer: S,
@@ -107,6 +108,7 @@ pub(super) mod span {
 pub(super) mod manifest {
     use super::*;
 
+    #[expect(clippy::ref_option, reason = "Serde passes a reference to the field")]
     pub(crate) fn serialize<S: Serializer>(
         value: &Option<Arc<ArtefactIdentityManifest>>,
         serializer: S,

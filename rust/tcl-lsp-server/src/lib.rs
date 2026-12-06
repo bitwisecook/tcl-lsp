@@ -6215,6 +6215,10 @@ async fn run_diagnostics_analyser_path(
 /// empty / per-file fallback and still publishes the currency-guarded deep
 /// tier, so the fast tier — which may already have replaced the client's set
 /// with its reduced subset — is never left as the terminal state.
+#[expect(
+    clippy::too_many_lines,
+    reason = "joins the analysis passes and publishes their combined verdict"
+)]
 async fn run_deep_diagnostics(
     delivery: &DeliveryCtx<'_>,
     salsa_ctx: &SalsaAnalysisCtx<'_>,
@@ -7398,6 +7402,17 @@ impl<'a> DiagnosticCachePublication<'a> {
 /// outside all global guards, and log timing. Always
 /// settled (`true`) — a stale revision or a lift-revision panic both keep the
 /// prior diagnostics rather than retrying.
+#[expect(
+    clippy::too_many_lines,
+    reason = "keeps all publication guards and their release order visible"
+)]
+#[cfg_attr(
+    not(target_family = "wasm"),
+    expect(
+        clippy::too_many_arguments,
+        reason = "the native cache participates in the guarded publication"
+    )
+)]
 async fn publish_diagnostics_result(
     delivery: &DeliveryCtx<'_>,
     workspace_index: &Arc<TrackedRwLock<core_workspace_index::WorkspaceIndex>>,
@@ -15789,9 +15804,10 @@ impl Backend {
                 );
                 t.extend(
                     index
-                        .link_target_spans(qualified, exclude_uri)
+                        .link_target_sites(qualified, exclude_uri)
                         .into_iter()
-                        .filter(|(uri, span)| matches(uri, *span, None)),
+                        .filter(|(uri, span, body)| matches(uri, *span, *body))
+                        .map(|(uri, span, _)| (uri.to_owned(), span)),
                 );
                 if include_declaration {
                     // Match the declaration sites by *qualified* name — a same
@@ -22621,6 +22637,10 @@ impl Backend {
             .await;
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "keeps the reload ticket checks and publication together"
+    )]
     async fn reload_spec_packs(&self, trigger: ReloadTrigger) -> bool {
         // One reload at a time — see `spec_pack_reload`. The guard spans
         // discovery *and* the publish below, because it is the gap between
@@ -24425,6 +24445,10 @@ impl Backend {
     ///
     /// Returns `resolver` extended with every batch's own `auto_path`
     /// contribution, plus the number of files actually analysed.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "keeps scan ordering and staged publication together"
+    )]
     async fn analyse_and_merge_scanned_files(
         &self,
         mut inputs: WorkspaceScanInputs,
@@ -27107,6 +27131,13 @@ impl LanguageServer for Backend {
         }))
     }
 
+    #[cfg_attr(
+        not(target_family = "wasm"),
+        expect(
+            clippy::too_many_lines,
+            reason = "native pulls also handle startup replay and a superseding edit"
+        )
+    )]
     async fn diagnostic(
         &self,
         params: DocumentDiagnosticParams,

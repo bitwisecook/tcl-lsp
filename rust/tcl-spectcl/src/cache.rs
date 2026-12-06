@@ -157,7 +157,7 @@ struct EvaluatedCache {
     report: EvaluatedCacheReport,
 }
 
-/// Resolve the executable artifact scope of a SpecTcl source.
+/// Resolve the executable artifact scope of a `SpecTcl` source.
 pub type ExecutableSources =
     Arc<dyn Fn(&Path, &str, &str, &str) -> Option<Arc<dyn ExecutableArtifactStore>> + Send + Sync>;
 

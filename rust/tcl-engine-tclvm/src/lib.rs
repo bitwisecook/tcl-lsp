@@ -75,7 +75,7 @@ thread_local! {
     static EXECUTABLE_CACHE: RefCell<Option<Arc<dyn ExecutableArtifactStore>>> = const { RefCell::new(None) };
 }
 
-/// Scope freshly constructed TclVM engines to an executable cache. Each
+/// Scope freshly constructed `TclVM` engines to an executable cache. Each
 /// engine still starts with fresh state and installs its own native commands.
 pub fn with_executable_cache<T>(
     store: Option<Arc<dyn ExecutableArtifactStore>>,

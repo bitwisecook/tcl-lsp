@@ -125,8 +125,7 @@ pub(super) fn record(
     let heat = previous
         .heat_at(now, half_life(path))
         .saturating_add(u64::from(hit) * ONE_USE)
-        .max(ONE_USE)
-        .min(MAX_HEAT);
+        .clamp(ONE_USE, MAX_HEAT);
     let mut bytes = MAGIC.to_vec();
     bytes.extend_from_slice(&identity.to_le_bytes());
     bytes.extend_from_slice(&now.to_le_bytes());

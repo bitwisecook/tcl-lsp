@@ -402,11 +402,7 @@ impl CompileService for BytecodeCompileService {
         profile: &'static DialectProfile,
     ) -> Result<Self::Module, CompileError> {
         let registry = self.registry.registry_for_profile(profile)?;
-        let dispatch = if target.evaluation == CommandEvaluation::Direct {
-            1
-        } else {
-            0
-        };
+        let dispatch = u8::from(target.evaluation == CommandEvaluation::Direct);
         self.cached_module(
             profile,
             target.source,
