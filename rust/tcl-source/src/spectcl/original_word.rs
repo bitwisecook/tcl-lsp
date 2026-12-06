@@ -96,101 +96,74 @@ impl LocalPackSourceWord {
     /// detached or differently configured buffers cannot recover a full source.
     #[must_use]
     pub fn in_body(&self, parent: &OriginalPackSourceWord) -> Option<OriginalPackSourceWord> {
+        self.verify_body(parent)?.bind(self)
+    }
+
+    /// Check that this word's complete local image is the selected parent's
+    /// original braced content. Callers binding several words can retain the
+    /// receipt and compare the body's bytes once.
+    #[must_use]
+    pub fn verify_body(&self, parent: &OriginalPackSourceWord) -> Option<VerifiedPackBody> {
         let container = parent.local.native();
+        let config = parent.local.statement.config.nested();
         if parent.depth >= 32
             || container.group().kind != WordKind::Braced
-            || self.statement.config != parent.local.statement.config.nested()
+            || self.statement.config != config
         {
             return None;
         }
-        // Every word segmented from one body shares that body's image, so the
-        // byte comparisons below, which read only the parent, the root and the
-        // image, have the same answer for all of them; comparing the whole
-        // body again per word made binding a pack's body quadratic in its size.
-        let verified = VERIFIED_BODY.with(|last| {
-            last.borrow()
-                .as_ref()
-                .is_some_and(|last| last.covers(parent, &self.statement.image))
-        });
-        if !verified
-            && (parent.local.captured_text().as_bytes() != self.statement.image.bytes()
-                || parent
-                    .local
-                    .statement
-                    .image
-                    .bytes()
-                    .get(container.content_span().ok()?.as_range())
-                    != Some(self.statement.image.bytes()))
+        let image = &self.statement.image;
+        let local = container.content_span().ok()?;
+        let absolute = parent.content_span()?;
+        if parent.local.captured_text().as_bytes() != image.bytes()
+            || parent.local.statement.image.bytes().get(local.as_range()) != Some(image.bytes())
+            || parent.root.bytes().get(absolute.as_range()) != Some(image.bytes())
         {
             return None;
         }
-        let base = parent
-            .base
-            .checked_add(container.content_span().ok()?.start())?;
-        let candidate = OriginalPackSourceWord {
-            local: self.clone(),
-            root: parent.root.clone(),
-            root_config: parent.root_config,
-            base,
-            parent: Some(Arc::new(parent.clone())),
-            depth: parent.depth.checked_add(1)?,
-        };
-        // `parent` was bound by `in_document` or `in_body`, which establish
-        // `parent.matches_source(&parent.root, parent.root_config)`, and the
-        // candidate shares that root and config: only the new parent link
-        // needs checking. Re-proving the ancestor chain (or even one ancestor
-        // link) per word compares that ancestor's whole body again; with debug
-        // assertions load_embedded measured 6.9-7.0 s with such an assert vs
-        // 1.9 s without. The root is debug-asserted in `in_document`, and
-        // `every_bound_body_word_satisfies_the_full_chain_proof` asserts the
-        // full chain on every bound word of nested packs.
-        if verified {
-            return Some(candidate);
-        }
-        if !candidate.matches_parent_link() {
-            return None;
-        }
-        VERIFIED_BODY.with(|last| {
-            *last.borrow_mut() = Some(VerifiedBody {
-                parent: Arc::clone(&parent.local.statement),
-                parent_ordinal: parent.local.ordinal,
-                parent_base: parent.base,
-                root: parent.root.clone(),
-                image: self.statement.image.clone(),
-            });
-        });
-        Some(candidate)
+        Some(VerifiedPackBody {
+            parent: Arc::new(parent.clone()),
+            image: image.clone(),
+            config,
+            base: absolute.start(),
+        })
     }
 }
 
-/// The last parent/body pair [`LocalPackSourceWord::in_body`] proved on this
-/// thread. It holds the parent statement and both images, so their buffers
-/// stay allocated while it names them by address.
-struct VerifiedBody {
-    parent: Arc<LocalStatement>,
-    parent_ordinal: usize,
-    parent_base: u32,
-    root: SourceImage,
+/// Checked geometry for words from one immutable body buffer and lexer config.
+/// The caller selects the braced parent; the receipt grants source geometry.
+#[derive(Debug)]
+pub struct VerifiedPackBody {
+    parent: Arc<OriginalPackSourceWord>,
     image: SourceImage,
+    config: LexerConfig,
+    base: u32,
 }
 
-impl VerifiedBody {
-    fn covers(&self, parent: &OriginalPackSourceWord, image: &SourceImage) -> bool {
-        fn same_buffer(a: &SourceImage, b: &SourceImage) -> bool {
-            std::ptr::eq(a.bytes().as_ptr(), b.bytes().as_ptr())
-                && a.bytes().len() == b.bytes().len()
+impl VerifiedPackBody {
+    /// Attach original geometry to a local word from the exact verified image.
+    /// A separately allocated image needs its own byte validation.
+    #[must_use]
+    pub fn bind(&self, word: &LocalPackSourceWord) -> Option<OriginalPackSourceWord> {
+        let image = &word.statement.image;
+        if word.statement.config != self.config
+            || image.channel() != self.image.channel()
+            || !std::ptr::eq(image.bytes(), self.image.bytes())
+        {
+            return None;
         }
-        Arc::ptr_eq(&self.parent, &parent.local.statement)
-            && self.parent_ordinal == parent.local.ordinal
-            && self.parent_base == parent.base
-            && same_buffer(&self.root, &parent.root)
-            && same_buffer(&self.image, image)
+        // Both constructions of a parent establish its complete root path.
+        // This receipt has already checked the new link against that root.
+        debug_assert!(self.parent.depth < 32);
+        Some(OriginalPackSourceWord {
+            local: word.clone(),
+            root: self.parent.root.clone(),
+            root_config: self.parent.root_config,
+            base: self.base,
+            parent: Some(Arc::clone(&self.parent)),
+            depth: self.parent.depth + 1,
+        })
     }
-}
-
-thread_local! {
-    static VERIFIED_BODY: std::cell::RefCell<Option<VerifiedBody>> =
-        const { std::cell::RefCell::new(None) };
 }
 
 /// Full original document and the actual selected braced-container path to one
@@ -520,7 +493,7 @@ mod tests {
     }
 
     /// Every word bound through `in_body` satisfies the full-chain proof that
-    /// `in_body` itself checks only inductively (one parent link per word).
+    /// `in_body` itself checks inductively (one parent link).
     #[test]
     fn every_bound_body_word_satisfies_the_full_chain_proof() {
         fn walk(
@@ -578,6 +551,45 @@ mod tests {
             assert!(deepest >= 3, "{source:?} reached depth {deepest}");
             assert!(seen > 10, "{source:?} bound {seen} words");
         }
+    }
+
+    #[test]
+    fn verified_pack_body_only_binds_its_checked_buffer_and_configuration() {
+        let source = "speclib demo 1 {command a; command b}";
+        let config = super::super::pack_source_lexer_config(SourceSegmentationPurpose::WholeInput);
+        let parent = original_pack_source_statements(source, config)[0]
+            .local_word(3)
+            .unwrap()
+            .in_document();
+        let body = parent.captured_text();
+        let rows = original_pack_source_statements(body, config.nested());
+        let first = rows[0].local_word(0).unwrap();
+        let second = rows[1].local_word(1).unwrap();
+        let verified = first.verify_body(&parent).unwrap();
+        let bound = verified.bind(&second).unwrap();
+        assert_eq!(bound.captured_text(), "b");
+        assert!(bound.matches_original_parent(Some(&parent)));
+        assert!(bound.matches_source(&SourceImage::document(source), config));
+        assert_eq!(Some(bound.clone()), second.in_body(&parent));
+
+        let separately_parsed = std::thread::scope(|scope| {
+            scope
+                .spawn(|| {
+                    original_pack_source_statements(body, config.nested())[1]
+                        .local_word(1)
+                        .unwrap()
+                })
+                .join()
+                .unwrap()
+        });
+        assert!(verified.bind(&separately_parsed).is_none());
+        assert_eq!(Some(bound), separately_parsed.in_body(&parent));
+
+        let wrong_config = original_pack_source_statements(body, config)[1]
+            .local_word(1)
+            .unwrap();
+        assert!(verified.bind(&wrong_config).is_none());
+        assert!(wrong_config.in_body(&parent).is_none());
     }
 
     #[test]

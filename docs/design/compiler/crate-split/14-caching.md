@@ -22,6 +22,10 @@ were removed.
 the write-only taint solve counter. The compiler integration suite exercises
 variable escape through the escape summary and the public registry view.
 
+The SpecTcl loader retains a verified geometry receipt while it binds the
+words from each braced body. It checks whole-body bytes once for each shared
+image and revalidates independently allocated images.
+
 `cargo xtask memo-type` verifies the disposition and occurrence count for
 each inventoried site. Its `--enforce` mode rejects rows that still need
 deletion or transport. The remaining registry generation state and

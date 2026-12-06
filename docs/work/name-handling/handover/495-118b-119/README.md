@@ -21,6 +21,23 @@ dispositions. The three removed sites were all gated by `cfg(test)`.
 All 219 `tcl-unit` library tests passed. The compiler integration
 variable-escape run passed 106 tests and reproduced the same seven Now 5
 failure names. The isolated taint replay passed.
+
+The SpecTcl loader binds each body's words through a caller-owned geometry
+receipt. It checks captured text, the parent-local range and the original
+root range against the parsed child image once per shared buffer. Coherent
+rows reuse that receipt. Separately allocated words follow the same full
+checks as the single-word API. The ledger has 241 rows covering 289 sites.
+`memo-type --enforce` reports 178 pending delete/input dispositions. Five
+source-geometry tests, the three shipped-pack golden tests, two cache
+round-trip checks, targeted Clippy and all 53 workspace gates passed.
+
+A same-runner spot check compared six fresh processes per build of the
+test-profile `xtask gen-bundled-environments --check`. Output matched byte
+for byte. Unpinned median wall times were 0.931 s before and 1.093 s after.
+With both builds pinned to the same CPU, median child CPU times were 0.735 s
+and 0.698 s. The pinned wall-time ranges overlapped (0.693–0.985 s before,
+0.644–0.968 s after). The 106a release latency requirement remains open.
+
 Thread each input from its caller or delete the memo as listed in the
 [design](../../../../design/compiler/crate-split/14-caching.md).
 `RetainedModules` remains the explicitly documented `tcl-db` exception pending

@@ -19,8 +19,7 @@
 //! The statement reader: a pack source segmented into statements and words, with the byte-order mark and the `speclib` version span.
 
 use tcl_lexer::{LexerConfig, TokenType};
-use tcl_source::spectcl::pack_source_lexer_config;
-use tcl_source::spectcl::pack_source_statements;
+use tcl_source::spectcl::{VerifiedPackBody, pack_source_lexer_config, pack_source_statements};
 
 // The statement reader — CST in, words out
 
@@ -240,11 +239,16 @@ pub(super) fn body_statements(
     parent: Option<&tcl_source::spectcl::OriginalPackSourceWord>,
 ) -> Vec<Stmt> {
     let mut rows = statements(source, base_line, FileBom::Content);
-    for row in &mut rows {
-        for word in &mut row.words {
-            word.original_source =
-                parent.and_then(|parent| word.local_source.as_ref()?.in_body(parent));
-        }
+    let mut body: Option<VerifiedPackBody> = None;
+    for word in rows.iter_mut().flat_map(|row| &mut row.words) {
+        word.original_source = parent.and_then(|parent| {
+            let local = word.local_source.as_ref()?;
+            body.as_ref().and_then(|body| body.bind(local)).or_else(|| {
+                // Independently allocated rows need full validation.
+                body = local.verify_body(parent);
+                body.as_ref()?.bind(local)
+            })
+        });
     }
     rows
 }

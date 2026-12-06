@@ -235,7 +235,6 @@ rust/tcl-registry/src/value_transfer/reference_body.rs	analysis-memo	MEMO:Mutex	
 rust/tcl-registry/src/value_transfer/reference_body.rs	analysis-memo	MEMO:OnceLock	-	1	delete
 rust/tcl-source-store/src/vfs.rs	analysis-memo	MemoryStore:Mutex	-	2	state
 rust/tcl-source-store/src/vfs.rs	analysis-memo	UriAliases:Mutex	-	1	state
-rust/tcl-source/src/spectcl/original_word.rs	analysis-memo	same_buffer:thread_local	-	1	delete
 rust/tcl-values/src/expr/services.rs	analysis-memo	NO_ENV:LazyLock	-	1	constant
 rust/tcl-lsp-session/src/db_state.rs	analysis-memo	DbState:Mutex	-	3	state
 rust/tcl-lsp-session/src/token_state.rs	analysis-memo	ConvergenceInFlight:Mutex	-	1	state

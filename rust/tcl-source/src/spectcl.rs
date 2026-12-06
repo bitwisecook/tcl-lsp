@@ -23,7 +23,7 @@
 mod original_word;
 mod spec_notice;
 pub use original_word::{
-    LocalPackSourceWord, OriginalPackSourceStatement, OriginalPackSourceWord,
+    LocalPackSourceWord, OriginalPackSourceStatement, OriginalPackSourceWord, VerifiedPackBody,
     original_pack_source_statements,
 };
 pub use spec_notice::{SpecPackNoticeKind, SpecPackNoticeSubject};
