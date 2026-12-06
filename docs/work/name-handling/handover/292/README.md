@@ -11,10 +11,32 @@ The normal dependency tree excludes `tcl-unit`, `tcl-diagnostics` and
 registry-aware escape facts and validate body and metadata identity.
 `tcl-unit` implements both interfaces using its existing queries, and
 `tcl-codegen` uses it only as a dev-dependency to build real test inputs.
-Emitter-only consumers continue to name `tcl-codegen` alone. The warm
-analyser edit was verified in item 659 before this cut. The repeat
-measurement, workspace gates, bytecode comparison and integration suites
-are pending on this checkpoint.
+Emitter-only consumers continue to name `tcl-codegen` alone. All three
+plan-level checks pass. The bytecode comparison, integration suites and
+final repository gates are pending on this checkpoint.
+
+## Follow-up verification
+
+- `cargo tree --locked -p tcl-codegen -e normal` excludes `tcl-unit`,
+  `tcl-diagnostics` and `tcl-optimiser`. The emitter's feature-free
+  dev-dependencies are `tcl-unit` and `tcl-vm`.
+- The CLI and MCP each have a direct normal dependency on `tcl-codegen`
+  and no direct edge to `tcl-compile`. The WASM entry still consumes
+  finished analysis through `tcl-analysis::emission`.
+- `make xtask-gates` passed 50 of 50. The crate-layer gate processed 364
+  crates and module-layer found zero back-edges. Host lockfiles resolve,
+  and `cargo fmt --all --check` and `make format` passed. Strict workspace
+  Clippy also passed with warnings denied.
+- In `cargo test --locked -p tcl-diagnostics -p tcl-codegen -p tcl-compile
+  --no-run`, the warm control took 0.348 s and compiled zero crates. Adding
+  `const _: u32 = 1;` to
+  `tcl-diagnostics/src/analyser/diagnostics/widget_command.rs` took 6.443 s
+  and rebuilt only `tcl-diagnostics`. Neither the emitter nor the driver was
+  rebuilt. The measurement used four Cargo jobs and the worktree's
+  incremental test profile at optimisation level 1. The source edit was
+  restored.
+- The reference toolchains report Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.4,
+  9.1.0 and Jim `0.84-15-g2f8e155`.
 
 Done when (plan): `cargo tree -p tcl-codegen -e normal` lists no `tcl-diagnostics`, `tcl-optimiser` or unit crate; consumers that need only emitters depend on `tcl-codegen` alone; and an analyser edit rebuilds neither crate.
 
