@@ -97,7 +97,7 @@ fn prove(
     let registry = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
     let unit = native_unit(source, dialect, registry);
     let plan = CommonAotProofPlan::build(
-        &unit,
+        &*unit,
         registry.facts(),
         Some(SemanticContext::for_profile(dialect)),
         optimisations,
@@ -164,7 +164,7 @@ fn native_integer_consumer_retains_implicit_math_validation_obligation() {
     .required_math_invocations
     .push(proof);
     let plan = CommonAotProofPlan::build(
-        &unit,
+        &*unit,
         registry.facts(),
         Some(SemanticContext::for_profile(dialect)),
         enabled(),

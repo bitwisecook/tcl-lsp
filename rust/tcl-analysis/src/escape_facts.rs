@@ -328,7 +328,7 @@ pub struct ProcEscapeSummary {
     /// the soundness predicate for splicing a body into a caller.
     ///
     /// The walker sets the *intraprocedural* base value (the per-proc
-    /// clause); [`solve_interprocedural_escape`](crate::var_escape::solve_interprocedural_escape)
+    /// clause); `solve_interprocedural_escape`
     /// can only **downgrade** it (a proc whose callee is opaque is no
     /// longer pure-leaf). Default `false` — anything unclassified stays
     /// opaque.
@@ -638,10 +638,7 @@ mod tests {
         // ``Local`` vars never have a reason to surface — they
         // don't live in the frame.
         let s = ProcEscapeSummary::default();
-        assert_eq!(
-            s.reasons_for("any_var"),
-            [] as [crate::var_escape::types::EscapeReason; 0]
-        );
+        assert_eq!(s.reasons_for("any_var"), [] as [EscapeReason; 0]);
     }
 
     #[test]

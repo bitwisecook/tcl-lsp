@@ -46,7 +46,7 @@ fn plan_in_environment(
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
     let unit = native_unit(source, std::sync::Arc::clone(&context));
     CommonAotProofPlan::build_with_retained_metadata(
-        &unit,
+        &*unit,
         context.commands().facts(),
         config,
         environment,
@@ -360,7 +360,7 @@ fn authored_source_inventory_keeps_availability_replacement_and_native_entry_sep
         Err(OriginalAuthoredProgramSourceDecline::AuthoredPurposeUnavailable)
     );
     let plan = CommonAotProofPlan::build_with_retained_metadata(
-        &entered,
+        &*entered,
         current.commands().facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
@@ -445,7 +445,7 @@ fn original_empty_procedure_direct_call_keeps_formals_without_body_specialisatio
     );
     assert!(!tcl_binding::native_compilation_admission::script_requires_admission(&procedure.body));
     let plan = CommonAotProofPlan::build_with_retained_metadata(
-        &unit,
+        &*unit,
         context.commands().facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
@@ -692,7 +692,7 @@ fn a_declined_caller_poisons_propagated_actual_types() {
         std::sync::Arc::clone(&context),
     );
     let plan = CommonAotProofPlan::build_with_retained_metadata(
-        &unit,
+        &*unit,
         context.commands().facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
@@ -732,7 +732,7 @@ fn declared_arguments_keep_distinct_reached_cells_and_exact_source_receipts() {
         std::sync::Arc::clone(&context),
     );
     let plan = CommonAotProofPlan::build_with_retained_metadata(
-        &unit,
+        &*unit,
         context.commands().facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
@@ -935,7 +935,7 @@ fn retained_native_program_coverage_does_not_donate_root_frame_slots() {
             .is_none()
     );
     let plan = CommonAotProofPlan::build_with_retained_metadata(
-        &unit,
+        &*unit,
         context.commands().facts(),
         enabled(),
         CommonAotEnvironment::SealedProgram,
@@ -1120,7 +1120,7 @@ fn unentered_unknown_caller_keeps_a_refusal_without_fabricating_a_reached_call()
         std::sync::Arc::clone(&context),
     );
     let plan = CommonAotProofPlan::build_with_retained_metadata(
-        &unit,
+        &*unit,
         context.commands().facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
@@ -1171,7 +1171,7 @@ fn direct_calls_retain_native_argv_expansion_at_the_generic_boundary() {
         std::sync::Arc::clone(&context),
     );
     let proof = CommonAotProofPlan::build_with_retained_metadata(
-        &unit,
+        &*unit,
         context.commands().facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
@@ -1347,7 +1347,7 @@ fn add_call_and_integer_formals_receive_common_proofs() {
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
     let unit = native_unit(ADD, std::sync::Arc::clone(&context));
     let plan = CommonAotProofPlan::build_with_retained_metadata(
-        &unit,
+        &*unit,
         context.commands().facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
@@ -1425,7 +1425,7 @@ fn internal_operation_rebinding_and_tracing_decline_body_specialisation() {
             "the closed effect projection must retain unresolved/autoload opacity"
         );
         let plan = CommonAotProofPlan::build_with_retained_metadata(
-            &unit,
+            &*unit,
             registry.facts(),
             enabled(),
             CommonAotEnvironment::Hosted,

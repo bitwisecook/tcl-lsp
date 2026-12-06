@@ -111,7 +111,7 @@ fn redefined_original_procedure_versions_have_distinct_physical_exports() {
                 WasmCompileOptions::standalone(true).native_tier(),
             ] {
                 let mut module = tcl_codegen::codegen::wasm::compile_wasm(
-                    &unit, context.commands().facts(), options,
+                    &*unit, context.commands().facts(), options,
                 ).module;
                 let exports = module.functions.iter().filter(|function| function.exported)
                     .map(|function| function.name.as_str()).collect::<Vec<_>>();
