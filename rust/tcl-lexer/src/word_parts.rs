@@ -396,8 +396,7 @@ pub fn scan_var_ref(
             // is: C reports that inner error, not the missing `)`.
             // `subst {$a([foo)}` is `missing close-bracket` on 8.6.16/9.0.4.
             ArrayIndexEnd::Unterminated => {
-                // An index substitutes commands and variables as the
-                // surrounding source word does.
+                // Tcl_ParseVarName enables every substitution in an index.
                 Err(
                     error_inside_unterminated(&src[name_end + 1..], SubstFlags::default(), config)
                         .unwrap_or(MISSING_PAREN),
@@ -499,7 +498,13 @@ fn scan_parts(
                         if past_cap {
                             vec![WordPart::Text(Cow::Borrowed(idx))]
                         } else {
-                            match body_of(decompose_at_depth(idx, flags, config, depth + 1)) {
+                            // Tcl_ParseVarName parses the index with TCL_SUBST_ALL.
+                            match body_of(decompose_at_depth(
+                                idx,
+                                SubstFlags::default(),
+                                config,
+                                depth + 1,
+                            )) {
                                 WordBody::Literal(b) => vec![WordPart::Text(Cow::Borrowed(b))],
                                 WordBody::Parts(p) => p,
                             }
@@ -1162,6 +1167,83 @@ mod tests {
             decompose(b"a\\tb$x", no_bs, nine()),
             WordBody::Parts(vec![text(b"a\\tb"), scalar(b"x")])
         );
+    }
+
+    #[test]
+    fn subst_flags_apply_to_the_template_outside_array_indices() {
+        let flags = SubstFlags {
+            cmds: false,
+            backslashes: false,
+            ..SubstFlags::default()
+        };
+        let source = br"[b] \n $a([b])$a(\x6b)$a($i)";
+        assert_eq!(
+            decompose(source, flags, nine()),
+            WordBody::Parts(vec![
+                text(br"[b] \n "),
+                WordPart::Variable(VarRef {
+                    name: b"a",
+                    index: Some(vec![WordPart::Command(b"b")]),
+                }),
+                WordPart::Variable(VarRef {
+                    name: b"a",
+                    index: Some(vec![text(b"k")]),
+                }),
+                WordPart::Variable(VarRef {
+                    name: b"a",
+                    index: Some(vec![scalar(b"i")]),
+                }),
+            ])
+        );
+
+        let no_vars = SubstFlags {
+            vars: false,
+            ..SubstFlags::default()
+        };
+        assert_eq!(
+            decompose(b"$a($i)", no_vars, nine()),
+            WordBody::Literal(b"$a($i)")
+        );
+        assert_eq!(
+            decompose(b"$a([b])", no_vars, nine()),
+            WordBody::Parts(vec![text(b"$a("), WordPart::Command(b"b"), text(b")")])
+        );
+    }
+
+    #[test]
+    fn restricted_subst_flags_preserve_escaped_index_markers_and_errors() {
+        let flags = SubstFlags {
+            cmds: false,
+            backslashes: false,
+            ..SubstFlags::default()
+        };
+        for config in [eight(), nine()] {
+            assert_eq!(
+                decompose(br"$a(\[b\])$a(\$b)$a(k\))", flags, config),
+                WordBody::Parts(vec![
+                    WordPart::Variable(VarRef {
+                        name: b"a",
+                        index: Some(vec![text(b"[b]")]),
+                    }),
+                    WordPart::Variable(VarRef {
+                        name: b"a",
+                        index: Some(vec![text(b"$b")]),
+                    }),
+                    WordPart::Variable(VarRef {
+                        name: b"a",
+                        index: Some(vec![text(b"k)")]),
+                    }),
+                ])
+            );
+            assert_eq!(
+                decompose(b"$a([b)", flags, config),
+                WordBody::Parts(vec![WordPart::ParseError(MISSING_CLOSE_BRACKET)])
+            );
+            assert_eq!(
+                decompose(br"$a(k\)", flags, config),
+                WordBody::Parts(vec![WordPart::ParseError(MISSING_PAREN)])
+            );
+        }
     }
 
     /// The compiled-word flavour (`tcl-vm`'s `PUSH` operands): the compiler
