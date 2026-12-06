@@ -25,11 +25,27 @@ use tcl_lsp_core::workspace_index::persistence;
 
 use crate::cli::IndexCommand;
 
-pub fn run(drop: bool, action: Option<&IndexCommand>) -> anyhow::Result<u8> {
+pub fn run(
+    drop: bool,
+    database: Option<&Path>,
+    action: Option<&IndexCommand>,
+) -> anyhow::Result<u8> {
     anyhow::ensure!(
         !drop || action.is_none(),
         "--drop cannot be combined with an index subcommand"
     );
+    anyhow::ensure!(
+        database.is_none()
+            || (!drop
+                && !matches!(
+                    action,
+                    Some(IndexCommand::Build { .. } | IndexCommand::Clear | IndexCommand::Gc)
+                )),
+        "--database is only available for index inspection"
+    );
+    if !drop && action.is_none() {
+        return overview(database);
+    }
     let action = if drop {
         &IndexCommand::Clear
     } else {
@@ -53,7 +69,8 @@ pub fn run(drop: bool, action: Option<&IndexCommand>) -> anyhow::Result<u8> {
     }
     let mut failed = false;
     let mut total = 0;
-    for path in persistence::databases()? {
+    let paths = database.map_or_else(persistence::databases, |path| Ok(vec![path.to_owned()]))?;
+    for path in paths {
         if matches!(action, IndexCommand::Libs)
             && path.parent().and_then(Path::file_name) != Some(std::ffi::OsStr::new("lib"))
         {
@@ -73,6 +90,103 @@ pub fn run(drop: bool, action: Option<&IndexCommand>) -> anyhow::Result<u8> {
         _ => {}
     }
     Ok(u8::from(failed))
+}
+
+fn overview(database: Option<&Path>) -> anyhow::Result<u8> {
+    if let Some(path) = database {
+        let summary = persistence::summarize(path).map_err(anyhow::Error::from_boxed)?;
+        print_overview(&summary);
+    } else {
+        let status = persistence::status();
+        println!(
+            "Index cache directory: {}",
+            status["root"].as_str().unwrap_or_default()
+        );
+        if status["disabled"].as_bool() == Some(true) {
+            println!("Index reuse is disabled by TCL_LSP_INDEX_CACHE_DISABLE.");
+        }
+        if let Some(error) = status["error"].as_str() {
+            anyhow::bail!("{error}");
+        }
+        let databases = status["databases"]
+            .as_array()
+            .expect("databases are an array");
+        if databases.is_empty() {
+            println!(
+                "No saved indexes. Enable workspace index persistence or run `tcl index build <dirlist>`."
+            );
+            return Ok(0);
+        }
+        let mut failed = false;
+        for summary in databases {
+            if let Some(error) = summary["error"].as_str() {
+                eprintln!(
+                    "{}: {error}",
+                    summary["database"].as_str().unwrap_or_default()
+                );
+                failed = true;
+            } else {
+                print_overview(summary);
+            }
+        }
+        if failed {
+            return Ok(1);
+        }
+    }
+    println!("\nInspect one database with `tcl index --database PATH files`.");
+    println!(
+        "Use `info` for build metadata, `explain FILE` for inputs, `show NAME` for definitions, or `dump` for saved records."
+    );
+    Ok(0)
+}
+
+fn print_overview(summary: &serde_json::Value) {
+    let source = &summary["producer"]["source"];
+    println!("\n{}", summary["database"].as_str().unwrap_or_default());
+    match source["kind"].as_str() {
+        Some("workspace") => {
+            for root in source["roots"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(serde_json::Value::as_str)
+            {
+                println!("  Workspace {root}");
+            }
+        }
+        // registry-axis-ok: irreducible — index producer metadata kind; until never
+        Some("library") => {
+            println!(
+                "  Library {}",
+                source["directory"].as_str().unwrap_or_default()
+            );
+            for package in source["packages"].as_array().into_iter().flatten() {
+                if let (Some(name), Some(version)) =
+                    (package["name"].as_str(), package["version"].as_str())
+                {
+                    println!("  Package {name} {version}");
+                }
+            }
+        }
+        Some("artifact") => println!(
+            "  {} from {}",
+            source["namespace"].as_str().unwrap_or("Artifact"),
+            source["file"].as_str().unwrap_or_default()
+        ),
+        _ => {}
+    }
+    let files = summary["files"].as_u64().unwrap_or_default();
+    let artifacts = summary["artifacts"].as_u64().unwrap_or_default();
+    let files_label = if files == 1 { "file" } else { "files" };
+    let artifacts_label = if artifacts == 1 {
+        "artifact"
+    } else {
+        "artifacts"
+    };
+    println!(
+        "  {files} {files_label}, {artifacts} {artifacts_label}, {} bytes",
+        summary["bytes"]
+    );
 }
 
 fn build(
@@ -130,6 +244,21 @@ fn default_server() -> PathBuf {
 }
 
 fn inspect_database(path: &Path, action: &IndexCommand) -> anyhow::Result<()> {
+    if matches!(action, IndexCommand::Status | IndexCommand::Libs) {
+        let summary = persistence::summarize(path).map_err(anyhow::Error::from_boxed)?;
+        let kind = if summary["layer"] == "artifacts" {
+            "artifacts"
+        } else {
+            "files"
+        };
+        println!(
+            "{}  {} {kind}  {} bytes",
+            path.display(),
+            summary[kind],
+            summary["bytes"]
+        );
+        return Ok(());
+    }
     if matches!(action, IndexCommand::Info) {
         let info = persistence::inspect_producer(path).map_err(anyhow::Error::from_boxed)?;
         println!("{}", serde_json::to_string_pretty(&info)?);
@@ -150,31 +279,7 @@ fn inspect_database(path: &Path, action: &IndexCommand) -> anyhow::Result<()> {
     let files = report["files"]
         .as_object()
         .expect("files are a JSON object");
-    let artifacts = report["artifacts"]
-        .as_object()
-        .expect("artifacts are a JSON object");
     match action {
-        IndexCommand::Status | IndexCommand::Libs => {
-            if path
-                .parent()
-                .and_then(Path::file_name)
-                .is_some_and(|name| name == "artifacts")
-            {
-                println!(
-                    "{}  {} artifacts  {} bytes",
-                    path.display(),
-                    artifacts.len(),
-                    report["bytes"]
-                );
-            } else {
-                println!(
-                    "{}  {} files  {} bytes",
-                    path.display(),
-                    files.len(),
-                    report["bytes"]
-                );
-            }
-        }
         IndexCommand::Schema => println!("{}", report["schema"]),
         IndexCommand::Files => {
             for key in files.keys() {
@@ -188,7 +293,11 @@ fn inspect_database(path: &Path, action: &IndexCommand) -> anyhow::Result<()> {
                         .strip_suffix(file)
                         .is_some_and(|prefix| prefix.ends_with('/'))
                 {
-                    println!("{}", serde_json::json!({"file": key, "validation": value}));
+                    let context = value["context"].as_str().unwrap_or_default();
+                    println!(
+                        "{}",
+                        serde_json::json!({"database": path, "file": key, "validation": value, "analysisContext": report["contexts"][context]})
+                    );
                 }
             }
         }
@@ -196,35 +305,55 @@ fn inspect_database(path: &Path, action: &IndexCommand) -> anyhow::Result<()> {
             canonical,
             table,
             format: _,
-        } => match table.as_str() {
-            "schema" => println!("{}", report["schema"]),
-            "artifacts" => {
-                for (key, bytes) in artifacts {
-                    println!(
-                        "{}",
-                        serde_json::json!({"database": path, "artifact": key, "bytes": bytes})
-                    );
-                }
-            }
-            // registry-axis-ok: irreducible — names of CLI index tables; until never
-            "files" | "facts" => {
-                for (key, value) in files {
-                    let data = if *canonical || table == "facts" {
-                        &value["facts"]
-                    } else {
-                        value
-                    };
-                    println!("{}", serde_json::json!({"file": key, "value": data}));
-                }
-            }
-            _ => anyhow::bail!("unknown index table {table}"),
-        },
-        IndexCommand::Verify
+        } => print_dump(path, &report, table, *canonical)?,
+        IndexCommand::Status
+        | IndexCommand::Libs
+        | IndexCommand::Verify
         | IndexCommand::Clear
         | IndexCommand::Gc
         | IndexCommand::Show { .. }
         | IndexCommand::Build { .. }
         | IndexCommand::Info => {}
+    }
+    Ok(())
+}
+
+fn print_dump(
+    path: &Path,
+    report: &serde_json::Value,
+    table: &str,
+    canonical: bool,
+) -> anyhow::Result<()> {
+    match table {
+        "schema" => println!("{}", report["schema"]),
+        "artifacts" => {
+            for (key, bytes) in report["artifacts"].as_object().into_iter().flatten() {
+                println!(
+                    "{}",
+                    serde_json::json!({"database": path, "artifact": key, "bytes": bytes})
+                );
+            }
+        }
+        "contexts" => {
+            for (key, value) in report["contexts"].as_object().into_iter().flatten() {
+                println!(
+                    "{}",
+                    serde_json::json!({"database": path, "context": key, "inputs": value})
+                );
+            }
+        }
+        // registry-axis-ok: irreducible — names of CLI index tables; until never
+        "files" | "facts" => {
+            for (key, value) in report["files"].as_object().into_iter().flatten() {
+                let data = if canonical || table == "facts" {
+                    &value["facts"]
+                } else {
+                    value
+                };
+                println!("{}", serde_json::json!({"file": key, "value": data}));
+            }
+        }
+        _ => anyhow::bail!("unknown index table {table}"),
     }
     Ok(())
 }

@@ -65,8 +65,17 @@ next startup analyses files whose saved facts are missing.
 
 Other LSP clients can invoke `tcl-lsp.dropIndexes` and
 `tcl-lsp.rebuildWorkspaceIndex` through `workspace/executeCommand` with an empty
-argument list. Run `tcl index status` to inspect the cache or `tcl index --drop`
-to clear it from a terminal.
+argument list. Run `tcl index` to see the cache directory, saved workspaces,
+libraries and package versions, artifact sources, record counts, and size on
+disk. Run `tcl index --drop` to clear the saved indexes from a terminal.
+
+Copy a database path from that overview and pass it to `tcl index --database PATH`.
+The `files` subcommand lists indexed files, `explain FILE` shows the
+record's content fingerprint, inputs and dependency probes, and `show ::NAME`
+looks up a qualified definition. `dump --table facts` emits the saved facts as
+JSON lines. Use `dump --table contexts` for the stored analysis inputs or
+`dump --table artifacts` for artifact IDs and sizes. These read commands also
+work across all databases if you omit `--database`.
 
 Prebuild libraries with `tcl index build "/opt/tcl/lib/tcl8.6 {/opt/Tk Install/lib/tk8.6}"`.
 Pass separate directories or one quoted Tcl list. With no arguments the

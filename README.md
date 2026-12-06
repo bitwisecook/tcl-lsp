@@ -2054,8 +2054,10 @@ The native server can reuse its on-disk workspace index between sessions.
 Enable `tclLsp.workspaceScan.persistIndex` to opt in. Use **Clear Saved Indexes**
 or `tcl index --drop` to clear saved facts, and **Rebuild Workspace Index** to
 rescan the current workspace.
-Use `tcl index build <dirlist>` to prebuild library facts and `tcl index info`
-to show the language server build and platform recorded in each saved database.
+Run `tcl index` to see the saved indexes, their sources and record counts. Use
+`tcl index --database PATH files` to inspect one database or `tcl index info` to
+see its producer build and platform. Prebuild library facts with
+`tcl index build <dirlist>`.
 [Workspace index settings and editor commands](docs/kcs/kcs-howto-reuse-the-workspace-index.md)
 [CLI screenshot](docs/screenshots/workspace-index-cli.png)
 [VS Code screenshot](docs/screenshots/workspace-index-vscode.png)

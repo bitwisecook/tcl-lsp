@@ -678,12 +678,15 @@ pub enum Command {
         action: DockerCommand,
     },
 
-    /// Inspect or clear the saved language-server index.
+    /// Explore or clear the saved language-server indexes.
     #[cfg(not(target_family = "wasm"))]
     Index {
         /// Clear the current user's saved workspace and library index facts.
         #[arg(long)]
         drop: bool,
+        /// Inspect a single database shown by `tcl index`.
+        #[arg(long, global = true, value_name = "PATH")]
+        database: Option<PathBuf>,
         #[command(subcommand)]
         action: Option<IndexCommand>,
     },
@@ -727,8 +730,8 @@ pub enum IndexCommand {
         /// Emit file keys and decoded facts in stable order.
         #[arg(long)]
         canonical: bool,
-        /// Table to emit (files, facts, artifacts, or schema).
-        #[arg(long, default_value = "facts")]
+        /// Saved table to emit.
+        #[arg(long, default_value = "facts", value_parser = ["files", "facts", "artifacts", "contexts", "schema"])]
         table: String,
         /// Output format.
         #[arg(long, default_value = "jsonl", value_parser = ["jsonl"])]

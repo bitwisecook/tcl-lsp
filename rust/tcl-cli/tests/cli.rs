@@ -1642,6 +1642,82 @@ impl Drop for Scratch {
     }
 }
 
+#[test]
+#[cfg(not(target_family = "wasm"))]
+fn index_overview_and_inspection_show_one_saved_database_at_a_time() {
+    use std::collections::BTreeMap;
+    use tcl_compiler::analyser::Analyser;
+    use tcl_lsp_core::workspace_index::DiskIndexSeed;
+    use tcl_lsp_core::workspace_index::persistence::{Entry, IndexCache, digest};
+
+    let scratch = Scratch::new("index-inspection");
+    let build = scratch.0.join(format!("test-{:032x}", 1));
+    let path = build.join(format!("lib/demo-{:032x}.redb", 1));
+    let other = build.join(format!("ws/other-{:032x}.redb", 2));
+    let producer = serde_json::json!({"source": {
+        "kind": "library", "directory": "/libraries/demo",
+        "packages": [{"name": "Demo", "version": "1.2"}],
+    }});
+    let (cache, _) = IndexCache::open_recovering_with_producer(&path, Some(&producer)).unwrap();
+    let source = "proc example {} {}";
+    let mut analyser = Analyser::new();
+    let analysis = analyser.analyse(source, "tcl8.6");
+    let uri = "file:///libraries/demo/library.tcl";
+    let seed = DiskIndexSeed::from_shared_analysis(uri, &analysis);
+    let entry =
+        |seed| Entry::encode(seed, source, digest(source.as_bytes()), 1, Vec::new()).unwrap();
+    assert!(
+        cache
+            .write_scan(
+                &BTreeMap::from([(uri.to_owned(), entry(&seed))]),
+                None,
+                false,
+                Some((1, r#"{"dialect":"tcl8.6"}"#)),
+                || true,
+            )
+            .unwrap()
+    );
+    drop(cache);
+    let sibling = IndexCache::open(&other).unwrap();
+    let other_uri = "file:///other/sibling.tcl";
+    let other_seed = DiskIndexSeed::from_shared_analysis(other_uri, &analysis);
+    sibling
+        .write(
+            &BTreeMap::from([(other_uri.to_owned(), entry(&other_seed))]),
+            None,
+        )
+        .unwrap();
+    drop(sibling);
+
+    let env = [("TCL_LSP_INDEX_CACHE_DIR", scratch.0.as_os_str())];
+    let run = |args: &[&str]| String::from_utf8(run_tcl_env(args, &env)).unwrap();
+    let overview = run(&["index"]);
+    assert!(overview.contains("Package Demo 1.2"), "{overview}");
+    assert!(overview.contains("1 file, 0 artifacts"), "{overview}");
+    assert!(
+        overview.contains(other.file_name().unwrap().to_str().unwrap()),
+        "{overview}"
+    );
+    let path = path.to_str().unwrap();
+    assert_eq!(run(&["index", "--database", path, "files"]).trim(), uri);
+    let explanation = run(&["index", "explain", "library.tcl", "--database", path]);
+    let explanation: serde_json::Value = serde_json::from_str(&explanation).unwrap();
+    assert_eq!(explanation["analysisContext"]["dialect"], "tcl8.6");
+    let definitions = run(&["index", "--database", path, "show", "::example"]);
+    assert!(definitions.contains(uri), "{definitions}");
+    let contexts = run(&["index", "--database", path, "dump", "--table", "contexts"]);
+    let contexts: serde_json::Value = serde_json::from_str(&contexts).unwrap();
+    assert_eq!(contexts["inputs"]["dialect"], "tcl8.6");
+
+    let rejected = tcl()
+        .envs(env)
+        .args(["index", "--database", path, "--drop"])
+        .output()
+        .unwrap();
+    assert!(!rejected.status.success());
+    assert_eq!(run(&["index", "--database", path, "files"]).trim(), uri);
+}
+
 /// Run the built `tcl` binary with `args` and `env`, tolerating a non-zero
 /// exit, and return its stdout. `env` applies over [`tcl`]'s isolation, so
 /// an `XDG_CONFIG_HOME` there names the global layer the run reads.

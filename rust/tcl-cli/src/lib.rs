@@ -283,7 +283,11 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
         Command::Venv { action } => commands::venv::run(action),
         Command::Docker { action } => commands::docker::run(action),
         #[cfg(not(target_family = "wasm"))]
-        Command::Index { drop, action } => commands::index::run(*drop, action.as_ref()),
+        Command::Index {
+            drop,
+            database,
+            action,
+        } => commands::index::run(*drop, database.as_deref(), action.as_ref()),
         Command::Spec { action } => commands::spec::run(action),
     }
 }

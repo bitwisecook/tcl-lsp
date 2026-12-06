@@ -2150,6 +2150,43 @@ pub fn sweep_while_idle(path: &Path, allowed: impl Fn() -> bool) {
     }
 }
 
+/// Summarise a saved index without decoding file or artifact rows.
+///
+/// # Errors
+/// Returns an error for a foreign database or unreadable metadata.
+pub fn summarize(path: &Path) -> Result<serde_json::Value, CacheError> {
+    let db = owned_reader(path)?;
+    let read = db.begin_read()?;
+    let meta = read.open_table(META)?;
+    let files = match read.open_table(FILES) {
+        Ok(table) => table.len()?,
+        Err(redb::TableError::TableDoesNotExist(_)) => 0,
+        Err(error) => return Err(error.into()),
+    };
+    let artifacts = match read.open_table(ARTIFACTS) {
+        Ok(table) => table.len()?,
+        Err(redb::TableError::TableDoesNotExist(_)) => 0,
+        Err(error) => return Err(error.into()),
+    };
+    let producer = read_producer(&meta)?;
+    Ok(serde_json::json!({
+        "database": path.to_string_lossy(),
+        "files": files,
+        "artifacts": artifacts,
+        "layer": path.parent().and_then(Path::file_name).map(|name| name.to_string_lossy()),
+        "formatVersion": read_format(&meta),
+        "dropEpoch": read_epoch(&meta),
+        "usage": usage::inspect(path),
+        "bytes": fs::metadata(path)?.len(),
+        "build": path.parent().and_then(Path::parent).and_then(Path::file_name).map(|name| name.to_string_lossy()),
+        "producer": producer,
+        "schema": meta.get("schema")?.and_then(|row| {
+            let bytes: [u8; 16] = row.value().try_into().ok()?;
+            Some(format!("{:032x}", u128::from_le_bytes(bytes)))
+        }),
+    }))
+}
+
 /// Summarise saved indexes without restoring or changing their rows.
 #[must_use]
 pub fn status() -> serde_json::Value {
@@ -2160,39 +2197,10 @@ pub fn status() -> serde_json::Value {
             return serde_json::json!({"root": root.to_string_lossy(), "error": error.to_string()});
         }
     };
-    let details = |path: &Path| -> Result<serde_json::Value, CacheError> {
-        let db = owned_reader(path)?;
-        let read = db.begin_read()?;
-        let meta = read.open_table(META)?;
-        let files = match read.open_table(FILES) {
-            Ok(table) => table.len()?,
-            Err(redb::TableError::TableDoesNotExist(_)) => 0,
-            Err(error) => return Err(error.into()),
-        };
-        let artifacts = match read.open_table(ARTIFACTS) {
-            Ok(table) => table.len()?,
-            Err(redb::TableError::TableDoesNotExist(_)) => 0,
-            Err(error) => return Err(error.into()),
-        };
-        Ok(serde_json::json!({
-            "database": path.to_string_lossy(),
-            "files": files,
-            "artifacts": artifacts,
-            "layer": path.parent().and_then(Path::file_name).map(|name| name.to_string_lossy()),
-            "formatVersion": read_format(&meta),
-            "usage": usage::inspect(path),
-            "bytes": fs::metadata(path)?.len(),
-            "build": path.parent().and_then(Path::parent).and_then(Path::file_name).map(|name| name.to_string_lossy()),
-            "schema": meta.get("schema")?.and_then(|row| {
-                let bytes: [u8; 16] = row.value().try_into().ok()?;
-                Some(format!("{:032x}", u128::from_le_bytes(bytes)))
-            }),
-        }))
-    };
     let indexes = paths
         .iter()
         .map(|path| {
-            details(path).unwrap_or_else(|error| {
+            summarize(path).unwrap_or_else(|error| {
         serde_json::json!({"database": path.to_string_lossy(), "error": error.to_string()})
     })
         })
