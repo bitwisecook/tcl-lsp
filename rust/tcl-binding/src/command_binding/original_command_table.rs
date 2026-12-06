@@ -44,21 +44,13 @@ pub(super) fn baseline_lookup_totals() -> (u64, u128) {
     BASELINE_LOOKUP_TOTALS.with(std::cell::Cell::get)
 }
 
-/// The start-up environment never changes, so the switch is read once; the
-/// timers below sit on every command lookup.
-#[cfg(any(test, debug_assertions))]
-fn source_phases_traced() -> bool {
-    static TRACED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *TRACED.get_or_init(|| tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_SOURCE_PHASES").is_some())
-}
-
 #[cfg(any(test, debug_assertions))]
 struct BaselineLookupTiming(std::time::Instant);
 
 #[cfg(any(test, debug_assertions))]
 impl BaselineLookupTiming {
     fn at_query() -> Option<Self> {
-        source_phases_traced().then(|| Self(std::time::Instant::now()))
+        tcl_dialect::trace_env::source_phase_tracing().then(|| Self(std::time::Instant::now()))
     }
 }
 
@@ -155,7 +147,7 @@ pub(super) struct ProviderValidationTiming(std::time::Instant);
 #[cfg(any(test, debug_assertions))]
 impl ProviderValidationTiming {
     pub(super) fn at_query() -> Option<Self> {
-        source_phases_traced().then(|| {
+        tcl_dialect::trace_env::source_phase_tracing().then(|| {
             PROVIDER_VALIDATION_DEPTH.with(|depth| depth.set(depth.get().saturating_add(1)));
             Self(std::time::Instant::now())
         })
@@ -223,7 +215,7 @@ struct OriginalGeometryTiming {
 #[cfg(any(test, debug_assertions))]
 impl OriginalGeometryTiming {
     fn at_query(query: usize) -> Option<Self> {
-        source_phases_traced().then(|| Self {
+        tcl_dialect::trace_env::source_phase_tracing().then(|| Self {
             query,
             started: std::time::Instant::now(),
         })

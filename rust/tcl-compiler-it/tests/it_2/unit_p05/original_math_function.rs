@@ -315,3 +315,28 @@ fn original_math_topology_is_exact_without_fabricating_head_words() {
         assert_eq!(calls[0].bytes(), b"abs");
     }
 }
+
+#[test]
+fn original_math_realm_preserves_each_condition_across_region_queries() {
+    crate::install_surfaces();
+    let source = "if {abs(0)} {} elseif {int(2.5)} {}";
+    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
+    let config = LexerConfig::for_file_grammar(profile.grammar);
+    let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
+    let realm = tcl_binding::realm::document_realm_bindings(source, profile, registry.facts());
+    let image = SourceImage::document(source);
+    let query =
+        |region| realm.original_math_functions_in_source(registry.facts(), &image, config, region);
+    let first_query = query(Span::new(4, 7));
+    let full = query(Span::new(0, u32::try_from(source.len()).unwrap()));
+    let [first, second] = full.as_slice() else {
+        panic!("expected both conditions' functions, found {full:?}");
+    };
+    assert_eq!(first.bytes(), b"abs");
+    assert_eq!(second.bytes(), b"int");
+    assert_eq!(first_query.as_slice(), std::slice::from_ref(first));
+    assert_eq!(
+        query(second.span()).as_slice(),
+        std::slice::from_ref(second)
+    );
+}

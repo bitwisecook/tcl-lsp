@@ -19,7 +19,8 @@
 //! W211 unused variables and W214 unused parameters, with the dispatch-protocol peers that excuse a parameter.
 
 use super::dead_stores::{
-    original_unrepresented_use_advice, written_namespace_storage, written_object_storage,
+    DeclarationFlowLookup, original_unrepresented_use_advice, written_namespace_storage,
+    written_object_storage,
 };
 use super::find_case_mismatch;
 use crate::analyser::state::Analyser;
@@ -158,7 +159,7 @@ impl Analyser {
         }
         let generation = self.analysis_context();
         let registry = self.registry.as_deref().unwrap_or(generation.commands());
-        let declaration_layout = std::cell::OnceCell::new();
+        let mut declaration_layout = DeclarationFlowLookup::default();
         // W211 is a per-variable verdict ("the variable is set but never
         // used"), not per-assignment: a variable set several times and never
         // read fires once, at its earliest definition. Collect the earliest
@@ -202,7 +203,7 @@ impl Analyser {
                     &chain.definition,
                     var,
                     self.profile_registry().facts(),
-                    &declaration_layout,
+                    &mut declaration_layout,
                 )
             {
                 continue;

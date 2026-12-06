@@ -23,6 +23,8 @@ use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
+use std::sync::Arc;
+use tcl_binding::command_binding::DeclarationFlowReport;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
@@ -354,7 +356,9 @@ impl Analyser {
         let Some(metadata) = metadata else {
             return;
         };
-        let unread_layout = std::cell::OnceCell::new();
+        // The first eligible definition supplies the report for the scan,
+        // including when that definition has no report.
+        let mut unread_layout = DeclarationFlowLookup::default();
         let visibility = DeadStoreVisibility {
             scope_aliases,
             cross_event_vars,
@@ -386,7 +390,7 @@ impl Analyser {
                 &chain.definition,
                 var,
                 registry.facts(),
-                &unread_layout,
+                &mut unread_layout,
             ) {
                 continue;
             }
@@ -400,7 +404,7 @@ impl Analyser {
                     &chain.definition,
                     var,
                     registry.facts(),
-                    &unread_layout,
+                    &mut unread_layout,
                     module,
                 );
             if !chain.is_dead() && overwrite.is_none() {
@@ -671,6 +675,31 @@ pub(super) fn original_store_metadata<'a>(
         .context()
 }
 
+/// The first eligible lookup, including an unavailable declaration report.
+#[derive(Default)]
+pub(super) enum DeclarationFlowLookup {
+    #[default]
+    Unrequested,
+    Unavailable,
+    Available(Arc<DeclarationFlowReport>),
+}
+
+impl DeclarationFlowLookup {
+    fn get_or_read(
+        &mut self,
+        read: impl FnOnce() -> Option<Arc<DeclarationFlowReport>>,
+    ) -> Option<&DeclarationFlowReport> {
+        if matches!(self, Self::Unrequested) {
+            *self = read().map_or(Self::Unavailable, Self::Available);
+        }
+        if let Self::Available(report) = self {
+            Some(report)
+        } else {
+            None
+        }
+    }
+}
+
 /// Original uses missing from SSA only suppress store diagnostics. The query
 /// changes neither physical liveness nor store-removal permission.
 pub(super) fn original_unrepresented_use_advice(
@@ -678,9 +707,7 @@ pub(super) fn original_unrepresented_use_advice(
     definition: &tcl_lowering::def_use::DefSite,
     variable: &str,
     registry: tcl_registry::facts::FactView<'_>,
-    layout: &std::cell::OnceCell<
-        Option<std::sync::Arc<tcl_binding::command_binding::DeclarationFlowReport>>,
-    >,
+    layout: &mut DeclarationFlowLookup,
 ) -> bool {
     let Some(block) = fu.cfg.block_id(&definition.block) else {
         return false;
@@ -694,7 +721,7 @@ pub(super) fn original_unrepresented_use_advice(
         return false;
     };
     let Some(report) =
-        layout.get_or_init(|| tokens.source_binding()?.declaration_flow_report(registry))
+        layout.get_or_read(|| tokens.source_binding()?.declaration_flow_report(registry))
     else {
         return false;
     };
@@ -743,9 +770,7 @@ fn original_unread_store_advice(
     definition: &tcl_lowering::def_use::DefSite,
     variable: &str,
     registry: tcl_registry::facts::FactView<'_>,
-    layout: &std::cell::OnceCell<
-        Option<std::sync::Arc<tcl_binding::command_binding::DeclarationFlowReport>>,
-    >,
+    layout: &mut DeclarationFlowLookup,
     module: Option<&tcl_unit::interprocedural::ModuleProcedures<'_>>,
 ) -> bool {
     let Some(block) = fu.cfg.block_id(&definition.block) else {
@@ -759,8 +784,9 @@ fn original_unread_store_advice(
     else {
         return false;
     };
-    let report = layout.get_or_init(|| tokens.source_binding()?.declaration_flow_report(registry));
-    let Some(report) = report else {
+    let Some(report) =
+        layout.get_or_read(|| tokens.source_binding()?.declaration_flow_report(registry))
+    else {
         return false;
     };
     let Some(metadata) = original_store_metadata(fu, tokens, registry, module) else {

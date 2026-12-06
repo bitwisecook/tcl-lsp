@@ -5,8 +5,6 @@ rust/tcl-cli-support/src/worker.rs	analysis-memo	POOLS:Box	-	1	state
 rust/tcl-cli-support/src/worker.rs	analysis-memo	POOLS:OnceLock	-	1	state
 rust/tcl-compile/src/compile_service.rs	analysis-memo	validate_native_function:Mutex	-	1	input
 rust/tcl-diagnostics/src/analyser/commands.rs	analysis-memo	WorkspaceWalkTotals:thread_local	-	1	delete
-rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/dead_stores.rs	analysis-memo	original_unread_store_advice:OnceCell	-	1	delete
-rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/dead_stores.rs	analysis-memo	original_unrepresented_use_advice:OnceCell	-	1	delete
 rust/tcl-diagnostics/src/analyser/diagnostics/helpers/phi_undef.rs	analysis-memo	build:thread_local	-	1	delete
 rust/tcl-diagnostics/src/analyser/diagnostics/usage/expression_rewrites.rs	analysis-memo	OPS:OnceLock	-	1	constant
 rust/tcl-diagnostics/src/analyser/diagnostics/validity/expr_operators.rs	analysis-memo	TABLE:OnceLock	-	1	constant
@@ -45,10 +43,8 @@ rust/tcl-binding/src/command_binding/namespace_context.rs	analysis-memo	SourceNa
 rust/tcl-binding/src/command_binding/original_command_table.rs	analysis-memo	<module>:thread_local	-	1	delete
 rust/tcl-binding/src/command_binding/original_command_table.rs	analysis-memo	MAX_PROJECTED:thread_local	-	1	delete
 rust/tcl-binding/src/command_binding/original_command_table.rs	analysis-memo	OriginalSourceQueryTotals:thread_local	-	1	delete
-rust/tcl-binding/src/command_binding/original_command_table.rs	analysis-memo	TRACED:OnceLock	-	1	delete
 rust/tcl-binding/src/command_binding/original_command_table/slot_presence.rs	analysis-memo	MISSING:LazyLock	-	1	constant
 rust/tcl-binding/src/command_binding/original_compiler_effects.rs	analysis-memo	SourceCompilerNameEffectsCache:Mutex	-	1	delete
-rust/tcl-binding/src/command_binding/original_math_function.rs	analysis-memo	original_word_function_occurrences:OnceCell	-	1	delete
 rust/tcl-binding/src/command_binding/original_name_value/span_queries.rs	analysis-memo	OriginalRealmQueryMemo:OnceLock	-	1	delete
 rust/tcl-binding/src/command_binding/original_source_projection.rs	analysis-memo	ProjectionEntry:OnceLock	-	1	delete
 rust/tcl-binding/src/command_binding/retained_body_inventory.rs	analysis-memo	BodyProjectionMemo:Mutex	-	1	delete

@@ -48,6 +48,26 @@ seven passes and eleven named failures before and after the change.
 Formatting, strict `tcl-lowering` Clippy and all 53 `make xtask-gates` checks
 passed.
 
+Original math-function queries keep the first token reconstruction result
+in the mutable site walk. The first uncached word requests a stamp and the
+walk retains a missing result. The public realm test queries two conditions
+separately and together. The same Tcl witness selected the second branch on
+all five pinned C Tcl releases and Jim.
+
+The W211 and W220 scans each retain the report from their first request,
+including an absent report. W220's two checks use the same result. Original
+command-table timers take their source-phase flag from the start-up
+environment snapshot. The six existing math-function integration tests
+and the new region test passed. The wider compiler dataflow run reproduced
+all 182 passes and the same 42 failure names at `56a355c546`. With the
+trace variable set to an empty value, a public math-function case emitted
+the same 32 lookup, 448 original geometry and 64 source phase records.
+The ledger has 235 rows covering 281 sites. `memo-type --enforce` reports
+172 pending delete/input dispositions.
+Formatting and strict Clippy for the touched crates passed.
+The report WASM rebuilt at 25,401,534 bytes, matched a second build byte
+for byte and passed the blob URL query smoke test.
+
 Thread each input from its caller or delete the memo as listed in the
 [design](../../../../design/compiler/crate-split/14-caching.md).
 `RetainedModules` remains the explicitly documented `tcl-db` exception pending
@@ -71,6 +91,13 @@ runner shut down with exit 143 after fetching the source. The native server
 grew by 75.5% across the two revisions. A WASM server size requires a
 separate build. Keep the 5% cache decisions open until there is a
 controlled measurement of the deletion batch. [Now 1 run](https://github.com/bitwisecook/tcl-lsp/actions/runs/45997018051) · [Now 5 run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47679474927)
+
+The existing paired workflow measures a different corpus. To close the
+cache latency gate, run both locked release binaries on one runner with
+the same split-baseline workspaces and verified Tcllib tree. The saved
+source-workspace results contain only a generic invalid-response error.
+Capturing the LSP response and scan phase on the next diagnostic run will
+help distinguish source linking, client readiness and resource failures.
 
 ## Item 118b
 

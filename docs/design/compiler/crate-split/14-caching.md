@@ -28,6 +28,10 @@ image and revalidates independently allocated images.
 The deferred-write scans own their procedure summaries, binding analysis and
 original declaration sets. Their mutable traversal computes each result on
 its first existing demand and uses it for the rest of that scan.
+The original math-function walk retains one stamp result per site. The
+W211 and W220 scans each own their lazily requested declaration report,
+including an absent report. Original command-table timing reads the source
+phase flag from the start-up environment snapshot.
 
 `cargo xtask memo-type` verifies the disposition and occurrence count for
 each inventoried site. Its `--enforce` mode rejects rows that still need
@@ -40,7 +44,7 @@ No release-latency measurement qualifies a cache for a new query yet.
 
 The design inventory grouped 245 rows before the test-only removals. The
 [current memo ledger](../../../work/name-handling/ownership/memos.tsv)
-contains 239 rows covering 285 sites.
+contains 235 rows covering 281 sites.
 
 | Crate | Rows |
 |---|---|

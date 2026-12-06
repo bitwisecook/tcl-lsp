@@ -19,6 +19,7 @@
 //! Original expression identifiers and their distinct function lookup purpose.
 
 use super::declaration_layout::{DeclarationLayoutObservation, original_declaration_layouts};
+use super::ir::CommandTokens;
 use super::{Arc, SourceCommandBindings, SourceCommandReference, SourceInvocationBinding};
 use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
@@ -381,7 +382,8 @@ impl SourceCommandBindings {
             }) {
                 continue;
             }
-            let tokens = std::cell::OnceCell::new();
+            // Keep the first stamp result, including a failed reconstruction.
+            let mut stamped_tokens = None;
             for (written, word) in first.words.iter().enumerate().skip(1) {
                 if word.source().span.end() <= region.start()
                     || word.source().span.start() >= region.end()
@@ -397,10 +399,19 @@ impl SourceCommandBindings {
                 let word_occurrences = if let Some(cached) = memo.and_then(|memo| memo.get(&key)) {
                     cached
                 } else {
-                    let computed: Arc<[OriginalMathFunctionOccurrence]> = self
-                        .original_word_function_occurrences(
-                            registry, site, first, &rows, &tokens, written, config,
-                        )
+                    let tokens = stamped_tokens.get_or_insert_with(|| {
+                        let mut tokens =
+                            super::declaration_preview::declaration_tokens(site, first)?;
+                        self.stamp_original_tokens(&mut tokens);
+                        Some(tokens)
+                    });
+                    let computed: Arc<[OriginalMathFunctionOccurrence]> = tokens
+                        .as_ref()
+                        .map_or_else(Vec::new, |tokens| {
+                            self.original_word_function_occurrences(
+                                registry, site, tokens, &rows, written, config,
+                            )
+                        })
                         .into();
                     if let Some(memo) = memo {
                         memo.insert(key, Arc::clone(&computed));
@@ -432,28 +443,16 @@ impl SourceCommandBindings {
     }
 
     /// Every occurrence the original word `written` of `site` issues, before
-    /// any region selection. `tokens` is stamped once per site.
-    #[allow(clippy::too_many_arguments)]
+    /// any region selection.
     fn original_word_function_occurrences(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
         site: &CommandAllocationSite,
-        first: &DeclarationLayoutObservation,
+        tokens: &CommandTokens,
         rows: &[&DeclarationLayoutObservation],
-        tokens: &std::cell::OnceCell<Option<crate::command_binding::ir::CommandTokens>>,
         written: usize,
         config: LexerConfig,
     ) -> Vec<OriginalMathFunctionOccurrence> {
-        let Some(tokens) = tokens
-            .get_or_init(|| {
-                let mut tokens = super::declaration_preview::declaration_tokens(site, first)?;
-                self.stamp_original_tokens(&mut tokens);
-                Some(tokens)
-            })
-            .as_ref()
-        else {
-            return Vec::new();
-        };
         let Some(expression) = tokens.source_binding().and_then(|binding| {
             binding.conditional_expression_evaluation_for_original_word(registry, tokens, written)
         }) else {

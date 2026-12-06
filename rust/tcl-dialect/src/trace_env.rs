@@ -27,24 +27,45 @@ use std::env::VarError;
 use std::ffi::OsString;
 use std::sync::OnceLock;
 
-fn snapshot() -> &'static HashMap<OsString, OsString> {
-    static SNAPSHOT: OnceLock<HashMap<OsString, OsString>> = OnceLock::new();
+#[derive(Default)]
+struct TraceEnvironment {
+    variables: HashMap<OsString, OsString>,
+    source_phases: bool,
+}
+
+fn snapshot() -> &'static TraceEnvironment {
+    static SNAPSHOT: OnceLock<TraceEnvironment> = OnceLock::new();
     SNAPSHOT.get_or_init(|| {
         // `vars_os` panics where the platform has no environment
         // (`wasm32-unknown-unknown`); there, as with `var_os`, nothing is set.
         if cfg!(all(target_family = "wasm", target_os = "unknown")) {
-            return HashMap::new();
+            return TraceEnvironment::default();
         }
-        std::env::vars_os()
+        let variables: HashMap<_, _> = std::env::vars_os()
             .filter(|(name, _)| name.as_encoded_bytes().starts_with(b"TCL"))
-            .collect()
+            .collect();
+        let source_phases =
+            variables.contains_key(std::ffi::OsStr::new("TCL_LSP_TRACE_SOURCE_PHASES"));
+        TraceEnvironment {
+            variables,
+            source_phases,
+        }
     })
+}
+
+/// Whether source phase timing is enabled in the start-up environment.
+#[must_use]
+pub fn source_phase_tracing() -> bool {
+    snapshot().source_phases
 }
 
 /// [`std::env::var_os`] for a `TCL*` variable, from the start-up snapshot.
 #[must_use]
 pub fn var_os(name: &str) -> Option<OsString> {
-    snapshot().get(std::ffi::OsStr::new(name)).cloned()
+    snapshot()
+        .variables
+        .get(std::ffi::OsStr::new(name))
+        .cloned()
 }
 
 /// [`std::env::var`] for a `TCL*` variable, from the start-up snapshot.
