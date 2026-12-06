@@ -107,7 +107,10 @@ the same split-baseline workspaces and verified Tcllib tree. The saved
 source-workspace results contain only a generic invalid-response error.
 The harness now records bounded shapes and locations for rejected source
 replies and process state, RSS and log tails for scan timeouts. Twenty
-harness tests and Ruff passed. Hosted pairing and remeasurement remain open.
+harness tests and Ruff passed. `split_baseline.py --compare` verifies the
+paired runner and workload metadata and calculates deltas for complete
+matching results. Thirty-one targeted tests and the pinned lint and type
+checks passed. The hosted runner and remeasurement remain open.
 
 ## Item 118b
 

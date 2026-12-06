@@ -345,3 +345,188 @@ def test_merge_rejects_incomparable_runs(tmp_path, changes):
         ValueError, match="different revisions or benchmark configurations"
     ):
         tool.merge_results(tmp_path, "fixture")
+
+
+def write_paired_result(root, revision, rows, **changes):
+    root.mkdir()
+    path = root / "baseline.json"
+    result = {
+        "schema": tool.SCHEMA,
+        "case": "all",
+        "revision": revision,
+        "profile": "release",
+        "dialect": "tcl8.6",
+        "pair_id": "benchmark-job-123",
+        "workload_id": "harness-and-corpus-digest",
+        "host": {"cpu": "fixture CPU", "cores": 4, "mem_gb": 16, "load_1m": 0.1},
+        "configuration": {
+            "samples": 2,
+            "engine_iterations": 5000,
+            "request_timeout_s": 120,
+            "workspace_scan_timeout_s": 600,
+            "tcllib_timeout_s": 1800,
+        },
+        "rows": rows,
+    }
+    result.update(changes)
+    path.write_text(json.dumps(result))
+    return path
+
+
+def test_measurement_records_pair_metadata_only_when_requested(tmp_path):
+    server = tmp_path / "tcl-lsp-server"
+    server.touch()
+    args = ["--server", str(server), "--revision", "fixture", "--case", "engines"]
+    paired = tmp_path / "paired"
+    assert (
+        tool.main(
+            [
+                *args,
+                "--out",
+                str(paired),
+                "--pair-id",
+                "benchmark-job-123",
+                "--workload-id",
+                "harness-and-corpus-digest",
+            ]
+        )
+        == 0
+    )
+    result = json.loads((paired / "baseline.json").read_text())
+    assert result["pair_id"] == "benchmark-job-123"
+    assert result["workload_id"] == "harness-and-corpus-digest"
+    unpaired = tmp_path / "unpaired"
+    assert tool.main([*args, "--out", str(unpaired)]) == 0
+    result = json.loads((unpaired / "baseline.json").read_text())
+    assert "pair_id" not in result
+    assert "workload_id" not in result
+
+
+def test_compare_artifact_reports_deltas_only_for_complete_matching_rows(tmp_path):
+    valid = {
+        "status": "measured",
+        "attempts": 2,
+        "requested": 2,
+        "accepted": 2,
+        "samples": 2,
+        "result_counts": [1, 1],
+        "excluded": [],
+        "min_ms": 8,
+        "median_ms": 10,
+        "p95_ms": 12,
+        "max_ms": 12,
+    }
+    rss = {"status": "measured", "value": 20, "lines": 10000, "open_documents": 1}
+    base_rows = {
+        "workspace.small.point_warm_ms": valid,
+        "workspace.source.point_warm_ms": valid,
+        "workspace.source.transform_ms": valid,
+        "workspace.small.transform_ms": valid,
+        "workspace.small.point_after_edit_ms": valid,
+        "workspace.small.cold_ms": valid,
+        "workspace.large.rss_per_10000_lines_kib": rss,
+        "workspace.small.rss_per_10000_lines_kib": {**rss, "lines": 6},
+        "size.server.native.bytes": {"status": "measured", "value": 0},
+        "test.unsupported": {"status": "measured", "value": 1},
+    }
+    next_rows = {
+        **base_rows,
+        "workspace.small.point_warm_ms": {**valid, "p95_ms": 15, "max_ms": 15},
+        "workspace.source.point_warm_ms": {**valid, "result_counts": [1, 2]},
+        "workspace.source.transform_ms": {**valid, "status": "partial"},
+        "workspace.small.transform_ms": {**valid, "excluded": ["invalid response"]},
+        "workspace.small.point_after_edit_ms": {**valid, "accepted": 1},
+        "workspace.large.rss_per_10000_lines_kib": {**rss, "value": 18},
+        "workspace.small.rss_per_10000_lines_kib": {**rss, "lines": 7},
+        "size.server.native.bytes": {"status": "measured", "value": 2},
+    }
+    del next_rows["workspace.small.cold_ms"]
+    baseline = write_paired_result(tmp_path / "baseline", "base-rev", base_rows)
+    candidate = write_paired_result(
+        tmp_path / "candidate",
+        "next-rev",
+        next_rows,
+        host={"cpu": "fixture CPU", "cores": 4, "mem_gb": 16, "load_1m": 1.0},
+    )
+    out = tmp_path / "compare"
+    assert (
+        tool.main(["--compare", str(baseline), str(candidate), "--out", str(out)]) == 0
+    )
+    result = json.loads((out / "comparison.json").read_text())
+    assert result["baseline_revision"] == "base-rev"
+    assert result["candidate_revision"] == "next-rev"
+    assert result["pair_id"] == "benchmark-job-123"
+    assert result["workload_id"] == "harness-and-corpus-digest"
+    rows = result["rows"]
+    warm = rows["workspace.small.point_warm_ms"]
+    assert warm["status"] == "compared"
+    assert warm["unit"] == "ms"
+    assert warm["result_counts"] == [1, 1]
+    assert warm["metrics"]["p95_ms"] == {
+        "baseline": 12,
+        "candidate": 15,
+        "delta": 3,
+        "delta_percent": 25,
+    }
+    assert warm["metrics"]["median_ms"]["delta"] == 0
+    memory = rows["workspace.large.rss_per_10000_lines_kib"]
+    assert memory["unit"] == "KiB"
+    assert memory["lines"] == 10000
+    assert memory["metrics"]["value"]["delta_percent"] == -10
+    size = rows["size.server.native.bytes"]
+    assert size["unit"] == "bytes"
+    assert size["metrics"]["value"] == {
+        "baseline": 0,
+        "candidate": 2,
+        "delta": 2,
+        "delta_percent": None,
+    }
+    for key, reason in {
+        "workspace.source.point_warm_ms": "result counts differ",
+        "workspace.source.transform_ms": "candidate row is partial",
+        "workspace.small.transform_ms": "candidate row has rejected samples",
+        "workspace.small.point_after_edit_ms": "incomplete or rejected samples",
+        "workspace.small.cold_ms": "candidate row missing",
+        "workspace.large.cold_ms": "baseline row missing",
+        "workspace.small.rss_per_10000_lines_kib": "workspace sizes are incomplete or different",
+        "test.unsupported": "unsupported measurement unit",
+    }.items():
+        assert rows[key]["status"] == "unavailable"
+        assert reason in rows[key]["reason"]
+        assert "metrics" not in rows[key]
+
+
+@pytest.mark.parametrize(
+    ("changes", "reason"),
+    [
+        ({"pair_id": None}, "requires pair_id"),
+        ({"pair_id": "different-job"}, "differ in pair_id"),
+        ({"workload_id": "different-corpus"}, "differ in workload_id"),
+        ({"host": {"cpu": "fixture CPU", "cores": 8, "mem_gb": 16}}, "differ in host"),
+        ({"configuration": {"samples": 20}}, "requires a complete configuration"),
+        (
+            {
+                "configuration": {
+                    "samples": 3,
+                    "engine_iterations": 5000,
+                    "request_timeout_s": 120,
+                    "workspace_scan_timeout_s": 600,
+                    "tcllib_timeout_s": 1800,
+                },
+            },
+            "differ in configuration",
+        ),
+        ({"dialect": "tcl9.0"}, "differ in dialect"),
+        ({"case": "source"}, "differ in case"),
+        ({"profile": "debug"}, "current release schema"),
+    ],
+)
+def test_compare_rejects_mismatched_metadata(tmp_path, capsys, changes, reason):
+    baseline = write_paired_result(tmp_path / "baseline", "base-rev", {})
+    candidate = write_paired_result(tmp_path / "candidate", "next-rev", {}, **changes)
+    out = tmp_path / "compare"
+    with pytest.raises(SystemExit) as error:
+        tool.main(["--compare", str(baseline), str(candidate), "--out", str(out)])
+    assert error.value.code == 2
+    assert reason in capsys.readouterr().err
+    assert not (out / "comparison.json").exists()

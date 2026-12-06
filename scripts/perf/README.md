@@ -346,3 +346,30 @@ request and document readiness timeouts remain 120 seconds. Tcllib scans
 share its 1,800-second end-to-end budget. An incomplete scan prevents editor
 latency samples. The source fixture contains an unindented script body so
 formatting produces a real edit instead of an already-formatted null result.
+
+To compare two release builds, run both measurements in a single runner job
+from the same harness checkout and fixed corpus. Generate one fresh pair ID
+for that job and one workload ID identifying the harness and its corpus.
+Supply identical case, dialect, corpus and benchmark settings to both
+measurements, including the verified Tcllib source when measuring Tcllib.
+
+```bash
+python3 scripts/perf/split_baseline.py --server "$baseline_server" \
+  --revision "$baseline_sha" --case source --pair-id "$pair_id" \
+  --workload-id "$workload_id" --out "$baseline_out"
+python3 scripts/perf/split_baseline.py --server "$candidate_server" \
+  --revision "$candidate_sha" --case source --pair-id "$pair_id" \
+  --workload-id "$workload_id" --out "$candidate_out"
+python3 scripts/perf/split_baseline.py \
+  --compare "$baseline_out/baseline.json" "$candidate_out/baseline.json" \
+  --out "$comparison_out"
+```
+
+The comparison requires common pair and workload IDs, stable host fields
+and identical configuration. It writes `comparison.json` with baseline and
+candidate values and candidate-minus-baseline deltas in ms, KiB or bytes.
+Relative deltas are percentages of the baseline and are null when that
+value is zero. Timing rows require every requested sample and matching
+result counts. Missing, rejected and partial rows are unavailable. The
+comparison exercises no performance budget gate. Unpaired runs and
+merged artifacts remain usable for diagnosis.

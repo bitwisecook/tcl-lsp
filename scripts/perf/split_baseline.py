@@ -711,13 +711,186 @@ def merge_results(root: Path, revision: str) -> dict[str, Any]:
     return result
 
 
+def complete_counts(row: dict[str, Any]) -> list[int] | None:
+    requested = row.get("requested")
+    counts = row.get("result_counts")
+    if (
+        type(requested) is not int
+        or requested < 1
+        or any(
+            type(row.get(field)) is not int or row[field] != requested
+            for field in ("attempts", "accepted", "samples")
+        )
+        or row.get("excluded") != []
+        or row.get("failure_observations")
+        or not isinstance(counts, list)
+        or len(counts) != requested
+        or any(type(count) is not int or count < 0 for count in counts)
+    ):
+        return None
+    return counts
+
+
+def nonnegative_number(value: Any) -> bool:
+    try:
+        return type(value) in (int, float) and value >= 0 and math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def compare_row(key: str, baseline: Any, candidate: Any) -> dict[str, Any]:
+    for side, row in (("baseline", baseline), ("candidate", candidate)):
+        if not isinstance(row, dict):
+            return unavailable(f"{side} row missing or malformed")
+        if row.get("status") != "measured":
+            return unavailable(f"{side} row is {row.get('status', 'unavailable')}")
+        if row.get("excluded") or row.get("failure_observations"):
+            return unavailable(f"{side} row has rejected samples")
+
+    comparison: dict[str, Any] = {"status": "compared"}
+    if key.endswith("_ms"):
+        unit = "ms"
+        fields = ("min_ms", "median_ms", "p95_ms", "max_ms")
+        base_counts = complete_counts(baseline)
+        candidate_counts = complete_counts(candidate)
+        if base_counts is None or candidate_counts is None:
+            return unavailable("incomplete or rejected samples")
+        if base_counts != candidate_counts:
+            return unavailable("result counts differ")
+        comparison["result_counts"] = base_counts
+    elif key.endswith("_kib"):
+        unit = "KiB"
+        fields = ("value",)
+        if key.endswith(".rss_per_10000_lines_kib"):
+            for field in ("lines", "open_documents"):
+                value = baseline.get(field)
+                other = candidate.get(field)
+                if (
+                    type(value) is not int
+                    or type(other) is not int
+                    or value < 1
+                    or value != other
+                ):
+                    return unavailable(
+                        "open workspace sizes are incomplete or different"
+                    )
+                comparison[field] = value
+    elif key.startswith("size.") and key.endswith(".bytes"):
+        unit = "bytes"
+        fields = ("value",)
+    else:
+        return unavailable("unsupported measurement unit")
+
+    metrics = {}
+    for field in fields:
+        base_value = baseline.get(field)
+        candidate_value = candidate.get(field)
+        if not nonnegative_number(base_value) or not nonnegative_number(
+            candidate_value
+        ):
+            return unavailable(f"missing or invalid {field}")
+        delta = candidate_value - base_value
+        percent = delta / base_value * 100 if base_value else None
+        metrics[field] = {
+            "baseline": base_value,
+            "candidate": candidate_value,
+            "delta": delta,
+            "delta_percent": percent
+            if percent is not None and math.isfinite(percent)
+            else None,
+        }
+    return {**comparison, "unit": unit, "metrics": metrics}
+
+
+def compare_results(baseline: Any, candidate: Any) -> dict[str, Any]:
+    metadata: dict[str, Any] = {}
+    stable_host_fields = ("cpu", "cores", "mem_gb")
+    configuration_fields = (
+        "samples",
+        "engine_iterations",
+        "request_timeout_s",
+        "workspace_scan_timeout_s",
+        "tcllib_timeout_s",
+    )
+    for side, result in (("baseline", baseline), ("candidate", candidate)):
+        if not isinstance(result, dict):
+            raise TypeError(f"{side} result must be an object")
+        if result.get("schema") != SCHEMA or result.get("profile") != "release":
+            raise ValueError(f"{side} result must use the current release schema")
+        for field in ("revision", "pair_id", "workload_id", "dialect"):
+            value = result.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{side} result requires {field}")
+        if result.get("case") not in ("all", *CASES):
+            raise ValueError(f"{side} result has an unknown case")
+        configuration = result.get("configuration")
+        if not isinstance(configuration, dict) or any(
+            not nonnegative_number(configuration.get(field))
+            or configuration[field] == 0
+            for field in configuration_fields
+        ):
+            raise ValueError(f"{side} result requires a complete configuration")
+        if not isinstance(result.get("rows"), dict):
+            raise TypeError(f"{side} result requires measurement rows")
+        host = result.get("host")
+        if not isinstance(host, dict) or any(
+            field not in host for field in stable_host_fields
+        ):
+            raise ValueError(f"{side} result requires stable host fields")
+        stable_host = {field: host[field] for field in stable_host_fields}
+        current = {
+            field: result[field]
+            for field in (
+                "pair_id",
+                "workload_id",
+                "profile",
+                "case",
+                "dialect",
+                "configuration",
+            )
+        }
+        current["host"] = stable_host
+        if side == "baseline":
+            metadata = current
+        else:
+            for field, value in current.items():
+                if metadata[field] != value:
+                    raise ValueError(f"baseline and candidate differ in {field}")
+
+    case = metadata["case"]
+    expected = set(Measurements().rows) - set(DEFERRED)
+    expected.update(f"size.{key}.bytes" for key in ARTEFACTS)
+    keys = set(baseline["rows"]) | set(candidate["rows"])
+    keys.update(key for key in expected if case == "all" or owns_row(case, key))
+    return {
+        "schema": 1,
+        **metadata,
+        "baseline_revision": baseline["revision"],
+        "candidate_revision": candidate["revision"],
+        "rows": {
+            key: compare_row(key, baseline["rows"].get(key), candidate["rows"].get(key))
+            for key in sorted(keys)
+        },
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--server", type=Path)
+    operation = parser.add_mutually_exclusive_group()
+    operation.add_argument("--server", type=Path)
+    operation.add_argument("--merge", type=Path)
+    operation.add_argument(
+        "--compare", type=Path, nargs=2, metavar=("BASELINE", "CANDIDATE")
+    )
     parser.add_argument("--case", choices=("all", *CASES), default="all")
-    parser.add_argument("--merge", type=Path)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--revision", required=True)
+    parser.add_argument("--revision")
+    parser.add_argument(
+        "--pair-id", help="Unique ID shared by the two runs on a runner"
+    )
+    parser.add_argument(
+        "--workload-id", help="Fixed harness and corpus identity for the pair"
+    )
     parser.add_argument("--dialect", default="tcl8.6")
     parser.add_argument("--samples", type=int, default=20)
     parser.add_argument("--timeout", type=float, default=120)
@@ -729,6 +902,30 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--iterations", type=int, default=5000)
     parser.add_argument("--artefact", action="append", default=[])
     args = parser.parse_args(argv)
+    if (args.pair_id is not None or args.workload_id is not None) and (
+        args.merge
+        or args.compare
+        or not all(
+            isinstance(value, str) and value.strip()
+            for value in (args.pair_id, args.workload_id)
+        )
+    ):
+        parser.error(
+            "--pair-id and --workload-id must be nonempty and supplied together when measuring"
+        )
+    if args.compare:
+        try:
+            result = compare_results(
+                *(json.loads(path.read_text()) for path in args.compare)
+            )
+            text = json.dumps(result, indent=2, sort_keys=True, allow_nan=False)
+            args.out.mkdir(parents=True, exist_ok=True)
+            (args.out / "comparison.json").write_text(text + "\n")
+        except (OSError, TypeError, ValueError) as error:
+            parser.error(str(error))
+        return 0
+    if args.revision is None:
+        parser.error("--revision is required when measuring or merging")
     if (
         args.samples < 1
         or args.timeout <= 0
@@ -775,6 +972,8 @@ def main(argv: list[str] | None = None) -> int:
                 if args.case == "all" or owns_row(args.case, key)
             },
         }
+        if args.pair_id is not None:
+            result.update({"pair_id": args.pair_id, "workload_id": args.workload_id})
         write_result(args.out, result)
 
     save()
