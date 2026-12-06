@@ -1030,19 +1030,10 @@ ensure_wasi_sdk() {
 
     # Integrity pins, per platform, matching what every other tool here carries.
     #
-    # Why pinned rather than verified against an upstream sidecar: wasi-sdk
-    # publishes **no checksums at all**.  There is no `SHA256SUMS` asset on the
-    # `wasi-sdk-25` release (the URL 404s), no per-asset `.sha256`, no hashes in
-    # the release body, and the GitHub API reports `digest: null` for the
-    # assets.  The same is true of every wasi-sdk release, so there is no
-    # sidecar to fetch and verify against — a fail-closed check against one
-    # would fire on every run, making wasi-sdk uninstallable that way.
-    #
-    # These values were computed from the published tarballs and then
-    # corroborated against independent third parties that pin the same
-    # artefacts, so they are not merely trust-on-first-use from one download:
-    # `spack/spack-packages` records the identical sha256 for 25.0 x86_64-linux,
-    # and `wevm/ox`'s `wasm/toolchain.json` records all four.
+    # The wasi-sdk-34 release has no SHA256SUMS or per-tarball .sha256
+    # assets. The release API publishes SHA-256 digests that match all four
+    # 34.0 tarball pins below. The installer verifies each download against
+    # the checked-in pin without a separate API request.
     #
     # To move `WASI_SDK_VERSION`: download each tarball, hash it, and replace
     # the four values below — mismatches are fatal by design.
