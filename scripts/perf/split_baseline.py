@@ -52,6 +52,8 @@ ARTEFACTS = (
     "web.bundle",
     "server.wasi",
 )
+OBSERVATION_LIMIT = 6
+TEXT_LIMIT = 240
 WORKSPACE_METRICS = (
     "start_ms",
     "start_rss_kib",
@@ -102,6 +104,18 @@ def distribution(samples: list[float]) -> dict[str, Any]:
     }
 
 
+class InvalidNavigationResponse(ValueError):
+    def __init__(self, reason: str, observation: dict[str, Any]) -> None:
+        super().__init__(reason)
+        self.observation = observation
+
+
+class ScanTimeout(TimeoutError):
+    def __init__(self, message: str, observation: dict[str, Any]) -> None:
+        super().__init__(message)
+        self.observation = observation
+
+
 class Measurements:
     def __init__(self) -> None:
         self.rows: dict[str, dict[str, Any]] = {
@@ -128,6 +142,7 @@ class Measurements:
         samples: list[float] = []
         counts: list[int] = []
         failures: list[str] = []
+        observations: dict[str, dict[str, Any]] = {}
         attempts = 0
         for _ in range(repeats):
             attempts += 1
@@ -135,7 +150,7 @@ class Measurements:
             try:
                 value = operation()
                 elapsed = (time.perf_counter() - start) * 1000
-                if provisional(value) or not valid(value):
+                if not valid(value) or provisional(value):
                     raise ValueError("provisional, missing or invalid response")
                 samples.append(elapsed)
                 counts.append(len(value) if isinstance(value, (list, dict)) else 1)
@@ -147,6 +162,11 @@ class Measurements:
                 subprocess.SubprocessError,
             ) as error:
                 failures.append(f"{type(error).__name__}: {error}")
+                if (
+                    isinstance(error, (InvalidNavigationResponse, ScanTimeout))
+                    and len(observations) < OBSERVATION_LIMIT
+                ):
+                    observations.setdefault(str(error), error.observation)
                 if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)):
                     break
         row = (
@@ -165,6 +185,8 @@ class Measurements:
         )
         if failures and samples:
             row["status"] = "partial"
+        if observations:
+            row["failure_observations"] = observations
         self.rows[key] = row
 
 
@@ -228,7 +250,28 @@ class Session:
         return self.client.process is not None
 
     def scan(self) -> str:
-        return self.client.wait_for_workspace_scan(timeout=self.scan_timeout)
+        try:
+            return self.client.wait_for_workspace_scan(timeout=self.scan_timeout)
+        except TimeoutError as error:
+            process = self.client.process
+            raise ScanTimeout(
+                str(error),
+                {
+                    "scan_timeout_s": self.scan_timeout,
+                    "process_present": process is not None,
+                    "returncode": process.poll() if process is not None else None,
+                    "last_request": self.client.last_request_method,
+                    "rss_kib": self.memory(),
+                    "log_tail": [
+                        line[:TEXT_LIMIT]
+                        for line in self.client.get_log_messages()[-OBSERVATION_LIMIT:]
+                    ],
+                    "stderr_tail": [
+                        line[:TEXT_LIMIT]
+                        for line in self.client.get_stderr_lines()[-OBSERVATION_LIMIT:]
+                    ],
+                },
+            ) from error
 
     def open(self, path: Path, version: int = 1, text: str | None = None) -> str:
         uri = path.resolve().as_uri()
@@ -282,6 +325,81 @@ def location_for(text: str) -> dict[str, int]:
     }
 
 
+def lsp_position(value: Any) -> tuple[int, int] | None:
+    if not isinstance(value, dict):
+        return None
+    line = value.get("line")
+    column = value.get("character")
+    if (
+        type(line) is int
+        and type(column) is int
+        and all(0 <= number < 2**31 for number in (line, column))
+    ):
+        return line, column
+    return None
+
+
+def source_navigation(
+    value: Any, expected: tuple[tuple[str, tuple[int, int]], ...]
+) -> bool:
+    """Validate the source fixture's public locations and describe rejected shapes."""
+    entries = value[:OBSERVATION_LIMIT] if isinstance(value, list) else [value]
+    locations = []
+    for entry in entries:
+        span = entry.get("range") if isinstance(entry, dict) else None
+        uri = entry.get("uri") if isinstance(entry, dict) else None
+        locations.append(
+            (
+                uri if isinstance(uri, str) else None,
+                lsp_position(span.get("start")) if isinstance(span, dict) else None,
+                lsp_position(span.get("end")) if isinstance(span, dict) else None,
+            )
+        )
+
+    if provisional(value):
+        reason = "provisional response"
+    elif value is None:
+        reason = "null response"
+    elif not isinstance(value, list):
+        reason = "expected an array of locations"
+    elif not value:
+        reason = "empty location array"
+    elif any(
+        uri is None or start is None or end is None or start > end
+        for uri, start, end in locations
+    ):
+        reason = "malformed location"
+    elif len(value) != len(expected) or not all(
+        any(
+            uri == wanted_uri
+            and start is not None
+            and end is not None
+            and (start <= point < end or start == point == end)
+            for uri, start, end in locations
+        )
+        for wanted_uri, point in expected
+    ):
+        reason = "locations do not match the source fixture"
+    else:
+        return True
+
+    raise InvalidNavigationResponse(
+        reason,
+        {
+            "shape": type(value).__name__,
+            "count": len(value) if isinstance(value, list) else None,
+            "locations": [
+                {
+                    "uri": uri[:TEXT_LIMIT] if uri is not None else None,
+                    "start": start,
+                    "end": end,
+                }
+                for uri, start, end in locations
+            ],
+        },
+    )
+
+
 def run_workspace(
     args: argparse.Namespace, rows: Measurements, name: str, root: Path
 ) -> None:
@@ -303,11 +421,22 @@ def run_workspace(
         path = root / "main.tcl"
         text = path.read_text()
         uri = session.open(path)
-        params = {"textDocument": {"uri": uri}, "position": location_for(text)}
+        position = location_for(text)
+        params = {"textDocument": {"uri": uri}, "position": position}
+        declaration = ((root / "lib.tcl").resolve().as_uri(), (0, len("proc ")))
+        use = (uri, (position["line"], position["character"]))
+
+        def valid_navigation(value: Any, references: bool = False) -> bool:
+            if name == "source":
+                return source_navigation(
+                    value, (declaration, use) if references else (declaration,)
+                )
+            return isinstance(value, list) and bool(value)
+
         rows.observe(
             f"{prefix}.point_warm_ms",
             lambda: session.request("textDocument/definition", params),
-            lambda value: isinstance(value, list) and bool(value),
+            valid_navigation,
             args.samples,
         )
         rows.observe(
@@ -316,7 +445,7 @@ def run_workspace(
                 "textDocument/references",
                 {**params, "context": {"includeDeclaration": True}},
             ),
-            lambda value: isinstance(value, list) and bool(value),
+            lambda value: valid_navigation(value, references=True),
             args.samples,
         )
         rows.observe(
@@ -349,7 +478,7 @@ def run_workspace(
         rows.observe(
             f"{prefix}.point_after_edit_ms",
             edit_point,
-            lambda value: isinstance(value, list) and bool(value),
+            valid_navigation,
             args.samples,
         )
         memory = session.memory()

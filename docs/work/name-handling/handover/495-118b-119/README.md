@@ -105,8 +105,9 @@ The existing paired workflow measures a different corpus. To close the
 cache latency gate, run both locked release binaries on one runner with
 the same split-baseline workspaces and verified Tcllib tree. The saved
 source-workspace results contain only a generic invalid-response error.
-Capturing the LSP response and scan phase on the next diagnostic run will
-help distinguish source linking, client readiness and resource failures.
+The harness now records bounded shapes and locations for rejected source
+replies and process state, RSS and log tails for scan timeouts. Twenty
+harness tests and Ruff passed. Hosted pairing and remeasurement remain open.
 
 ## Item 118b
 

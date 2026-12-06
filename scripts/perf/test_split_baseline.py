@@ -139,49 +139,150 @@ def test_unreached_workspace_rows_are_explicitly_unavailable() -> None:
             assert "p95_ms" not in row
 
 
+def workspace_rows(tmp_path, case, *args):
+    server = tmp_path / "server"
+    server.touch()
+    out = tmp_path / "results"
+    assert (
+        tool.main(
+            [
+                "--server",
+                str(server),
+                "--revision",
+                "fixture",
+                "--case",
+                case,
+                "--out",
+                str(out),
+                *args,
+            ]
+        )
+        == 0
+    )
+    return json.loads((out / "baseline.json").read_text())["rows"]
+
+
+def test_source_navigation_artifact_distinguishes_rejected_responses(
+    tmp_path, monkeypatch
+) -> None:
+    from unittest.mock import Mock
+
+    long_uri = "file:///" + "x" * 1000
+
+    def location(uri, line=0, column=5):
+        return {
+            "uri": uri,
+            "range": {
+                "start": {"line": line, "character": column},
+                "end": {"line": line, "character": column + 6},
+            },
+        }
+
+    rejected = iter(
+        [
+            {"data": {"kind": "provisional"}},
+            None,
+            [],
+            location(long_uri),
+            [{"uri": long_uri, "range": "unknown"}],
+            [location(long_uri)] * 100,
+        ]
+    )
+    session = Mock()
+    session.open.side_effect = lambda path: path.as_uri()
+
+    def request(method, params):
+        if method == "textDocument/definition":
+            if session.client.send_notification.called:
+                return [location(long_uri)]
+            return next(rejected)
+        if method == "textDocument/references":
+            main = params["textDocument"]["uri"]
+            return [
+                location(main.rsplit("/", 1)[0] + "/lib.tcl"),
+                location(main, 3, 12),
+            ]
+        assert method == "textDocument/formatting"
+        return []
+
+    session.request.side_effect = request
+    session.memory.return_value = 1
+    monkeypatch.setattr(tool, "Session", lambda *_: session)
+    rows = workspace_rows(tmp_path, "source", "--samples", "6")
+    assert [call.args[0].name for call in session.open.call_args_list] == ["main.tcl"]
+    warm = rows["workspace.source.point_warm_ms"]
+    assert warm["accepted"] == 0
+    assert "p95_ms" not in warm
+    failures = warm["failure_observations"]
+    assert set(failures) == {
+        "provisional response",
+        "null response",
+        "empty location array",
+        "expected an array of locations",
+        "malformed location",
+        "locations do not match the source fixture",
+    }
+    assert failures["null response"]["shape"] == "NoneType"
+    assert failures["empty location array"]["count"] == 0
+    mismatch = failures["locations do not match the source fixture"]
+    assert mismatch["count"] == 100
+    assert len(mismatch["locations"]) == tool.OBSERVATION_LIMIT
+    assert mismatch["locations"][0] == {
+        "uri": long_uri[: tool.TEXT_LIMIT],
+        "start": [0, 5],
+        "end": [0, 11],
+    }
+    assert rows["workspace.source.collection_ms"]["accepted"] == 6
+    after_edit = rows["workspace.source.point_after_edit_ms"]
+    assert after_edit["accepted"] == 0
+    assert after_edit["failure_observations"] == {
+        "locations do not match the source fixture": {
+            "shape": "list",
+            "count": 1,
+            "locations": mismatch["locations"][:1],
+        }
+    }
+
+
 def test_a_failed_scan_cannot_supply_editor_latency_samples(
     tmp_path, monkeypatch
 ) -> None:
     from types import SimpleNamespace
+    from unittest.mock import Mock
 
-    class Session:
-        def __init__(self, *args):
-            pass
-
-        def start(self):
-            return True
-
-        def scan(self):
-            raise TimeoutError("scan incomplete")
-
-        def memory(self):
-            return 1
-
-        def open(self, *args):
-            pytest.fail("a document must not be queried before scan readiness")
-
-        def close(self):
-            pass
-
-    monkeypatch.setattr(tool, "Session", Session)
-    args = SimpleNamespace(
-        server=tmp_path / "server",
-        dialect="tcl8.6",
-        timeout=1,
-        scan_timeout=2,
-        samples=2,
-    )
-    rows = tool.Measurements()
-    tool.run_workspace(args, rows, "small", tmp_path)
-    assert rows.rows["workspace.small.cold_ms"]["status"] == "unavailable"
+    client = Mock(server_dir=str(tmp_path))
+    client.process = SimpleNamespace(pid=123, poll=lambda: -15)
+    client.last_request_method = "initialized"
+    client.wait_for_workspace_scan.side_effect = TimeoutError("scan incomplete")
+    client.get_log_messages.return_value = [f"log entry {index}" for index in range(25)]
+    client.get_stderr_lines.return_value = ["x" * 1000] * 25
+    monkeypatch.setattr(tool, "DialectClient", lambda *_: client)
+    monkeypatch.setattr(tool, "initialize", lambda *_: None)
+    monkeypatch.setattr(tool, "rss_kib", lambda _pid: {"VmRSS": 1234})
+    rows = workspace_rows(tmp_path, "large", "--scan-timeout", "2")
+    client.send_notification.assert_not_called()
+    for metric in ("cold_ms", "restart_ms"):
+        row = rows[f"workspace.large.{metric}"]
+        assert row["status"] == "unavailable"
+        assert row["accepted"] == 0
+        assert "p95_ms" not in row
+        assert row["failure_observations"]["scan incomplete"] == {
+            "scan_timeout_s": 2,
+            "process_present": True,
+            "returncode": -15,
+            "last_request": "initialized",
+            "rss_kib": 1234,
+            "log_tail": [f"log entry {i}" for i in range(19, 25)],
+            "stderr_tail": ["x" * tool.TEXT_LIMIT] * tool.OBSERVATION_LIMIT,
+        }
     for metric in (
         "point_warm_ms",
         "collection_ms",
         "transform_ms",
         "point_after_edit_ms",
     ):
-        assert rows.rows[f"workspace.small.{metric}"]["status"] == "unavailable"
-        assert "p95_ms" not in rows.rows[f"workspace.small.{metric}"]
+        assert rows[f"workspace.large.{metric}"]["status"] == "unavailable"
+        assert "p95_ms" not in rows[f"workspace.large.{metric}"]
 
 
 def test_hard_timeout_stops_repeating_a_stalled_operation() -> None:
