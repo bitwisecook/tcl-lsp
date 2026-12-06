@@ -20,6 +20,7 @@
 
 pub mod base_objects;
 mod bigip;
+mod embedded_snapshot;
 pub mod profile_defaults;
 mod snapshot;
 

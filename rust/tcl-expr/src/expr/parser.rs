@@ -40,9 +40,6 @@
 //! 13. unary `+ - ~ ! not`
 //! 14. atoms, function calls, parenthesised sub-expressions
 
-use std::collections::{HashMap, VecDeque};
-use std::sync::{Arc, Mutex, OnceLock};
-
 use tcl_dialect::{DialectProfile, NumberSyntax, TclVersion};
 use tcl_lexer::{ExprToken, ExprTokenType};
 
@@ -736,160 +733,6 @@ pub fn parse_expr_for_profile_with_lexer_config(
     context.lexer_grammar = config.grammar_over(context.lexer_grammar);
     context.lexer_grammar.numbers = numbers_for(profile, resolved);
     parse_expr_with_syntax_context(source, &context)
-}
-
-// LRU-cached parse_expr
-//
-// The analyser callers are once-per-source, so the existing
-// `parse_expr` stays uncached; this sibling is for the VM, which
-// re-evaluates loop conditions on every iteration.
-//
-// Keys retain source and all selected grammar/native function-syntax axes.
-// A profile name cannot identify overrides or a projected environment grammar.
-// The cache is process-global (a `OnceLock<Mutex<…>>`) and capped at
-// 4096 entries with simple LRU eviction (move-to-back on hit, evict
-// front on capacity overflow). Entries return `Arc<ExprNode>` so
-// multiple callers can share the parsed tree without cloning the AST.
-
-/// Cache capacity.  4096 entries was
-/// empirically large enough to hold every distinct expression a
-/// 10k-iter loop encounters (typically <10 distinct expressions
-/// per proc); larger workloads stress the LRU eviction path.
-const EXPR_CACHE_CAPACITY: usize = 4096;
-
-type ExprCacheKey = (String, ExprParseContext);
-
-struct ExprCache {
-    map: HashMap<ExprCacheKey, Arc<ExprNode>>,
-    order: VecDeque<ExprCacheKey>,
-}
-
-impl ExprCache {
-    fn new() -> Self {
-        Self {
-            map: HashMap::with_capacity(EXPR_CACHE_CAPACITY),
-            order: VecDeque::with_capacity(EXPR_CACHE_CAPACITY),
-        }
-    }
-
-    fn get(&mut self, key: &ExprCacheKey) -> Option<Arc<ExprNode>> {
-        let value = self.map.get(key)?.clone();
-        // Move-to-back on hit (LRU recency update).  Linear scan
-        // of the deque; per-entry O(N) but N is bounded at 4096
-        // and the alternative (a doubly-linked-list-with-cursors
-        // shape) needs `unsafe` or a third-party LRU crate.
-        if let Some(pos) = self.order.iter().position(|k| k == key)
-            && pos + 1 < self.order.len()
-            && let Some(k) = self.order.remove(pos)
-        {
-            self.order.push_back(k);
-        }
-        Some(value)
-    }
-
-    fn insert(&mut self, key: ExprCacheKey, value: Arc<ExprNode>) {
-        if self.map.contains_key(&key) {
-            self.map.insert(key.clone(), value);
-            // Refresh recency.
-            if let Some(pos) = self.order.iter().position(|k| k == &key)
-                && let Some(k) = self.order.remove(pos)
-            {
-                self.order.push_back(k);
-            }
-            return;
-        }
-        if self.map.len() >= EXPR_CACHE_CAPACITY
-            && let Some(old) = self.order.pop_front()
-        {
-            self.map.remove(&old);
-        }
-        self.map.insert(key.clone(), value);
-        self.order.push_back(key);
-    }
-
-    #[cfg(test)]
-    fn len(&self) -> usize {
-        self.map.len()
-    }
-}
-
-fn expr_cache() -> &'static Mutex<ExprCache> {
-    static CACHE: OnceLock<Mutex<ExprCache>> = OnceLock::new();
-    CACHE.get_or_init(|| Mutex::new(ExprCache::new()))
-}
-
-/// Cached parse from a compatibility dialect-name boundary.
-///
-/// Typed callers should use [`parse_expr_cached_for_profile`].
-#[must_use]
-pub fn parse_expr_cached(source: &str, dialect: Option<&str>) -> Arc<ExprNode> {
-    match dialect.map(|name| (name, DialectProfile::find(name))) {
-        None => parse_expr_cached_for_profile(source, None),
-        Some((_, Some(profile))) => parse_expr_cached_for_profile(source, Some(profile)),
-        // No catalogue row means no interned identity to key a cache on;
-        // parse uncached under the name's grammar.
-        Some((name, None)) => Arc::new(parse_expr_with_grammar(
-            source,
-            &tcl_dialect::grammar_of_dialect_name(Some(name)),
-        )),
-    }
-}
-
-/// LRU-cached `parse_expr`.
-///
-/// Identical semantics to [`parse_expr`] — same `(source, dialect)`
-/// inputs return the same `ExprNode` shape — but cached on the
-/// process-global LRU, keyed by `(source, resolved profile)`.  Two
-/// calls with the same key return `Arc::ptr_eq` results; eviction is
-/// FIFO once 4096 entries are reached (oldest evicted first).
-///
-/// Use this from VM-loop hot paths (re-evaluating `expr {$i < N}`
-/// on every iteration); use the un-cached [`parse_expr`] from
-/// once-per-invocation analyser sites.
-#[must_use]
-pub fn parse_expr_cached_for_profile(
-    source: &str,
-    profile: Option<&DialectProfile>,
-) -> Arc<ExprNode> {
-    // The profile handed in *is* the resolution. Re-finding it by name would
-    // throw away a profile projected from an environment's point (`jim`,
-    // which has no catalogue row) and parse under the permissive fallback
-    // instead — the one way codegen and the lexer could disagree again.
-    let resolved = profile.unwrap_or_else(|| DialectProfile::plain_tcl());
-    let mut context = ExprParseContext::for_profile(resolved);
-    context.lexer_grammar.numbers = numbers_for(profile, resolved);
-    let key: ExprCacheKey = (source.to_owned(), context);
-    {
-        let mut cache = expr_cache().lock().expect("expr cache mutex poisoned");
-        if let Some(hit) = cache.get(&key) {
-            return hit;
-        }
-    }
-    let parsed = Arc::new(parse_expr_for_profile(source, profile));
-    {
-        let mut cache = expr_cache().lock().expect("expr cache mutex poisoned");
-        // A concurrent caller may have populated the same key
-        // between our miss and re-lock.  `insert` overwrites,
-        // which is fine — the parsed AST is deterministic.
-        cache.insert(key, parsed.clone());
-    }
-    parsed
-}
-
-#[cfg(test)]
-#[doc(hidden)]
-pub fn expr_cache_reset_for_tests() {
-    let mut cache = expr_cache().lock().expect("expr cache mutex poisoned");
-    cache.map.clear();
-    cache.order.clear();
-}
-
-#[cfg(test)]
-#[doc(hidden)]
-#[must_use]
-pub fn expr_cache_len_for_tests() -> usize {
-    let cache = expr_cache().lock().expect("expr cache mutex poisoned");
-    cache.len()
 }
 
 #[cfg(test)]
@@ -1615,123 +1458,21 @@ mod tests {
         assert_eq!(crate::expr::ast::render_expr(&node), src);
     }
 
-    // parse_expr_cached
-    //
-    // The global cache is shared across the whole test binary, so
-    // tests that assert on cache state (length / eviction) run
-    // against the [`ExprCache`] type directly to stay isolated.  The
-    // one integration test exercising [`parse_expr_cached`]
-    // serialises through a local mutex so concurrent tests don't
-    // race on the global cache.
-
-    fn test_serial_lock() -> std::sync::MutexGuard<'static, ()> {
-        static LOCK: std::sync::OnceLock<std::sync::Mutex<()>> = std::sync::OnceLock::new();
-        LOCK.get_or_init(|| std::sync::Mutex::new(()))
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-    }
-
     #[test]
-    fn parse_expr_cached_identity() {
-        let _guard = test_serial_lock();
-        super::expr_cache_reset_for_tests();
-        let a = super::parse_expr_cached("$x + 1", None);
-        let b = super::parse_expr_cached("$x + 1", None);
-        assert!(
-            std::sync::Arc::ptr_eq(&a, &b),
-            "two cached calls with identical key should return ptr_eq Arcs",
-        );
-    }
-
-    #[test]
-    fn parse_expr_cached_dialect_distinct() {
-        let _guard = test_serial_lock();
-        super::expr_cache_reset_for_tests();
-        let plain = super::parse_expr_cached("$x", None);
-        let irules = super::parse_expr_cached("$x", Some("f5-irules"));
-        assert!(
-            !std::sync::Arc::ptr_eq(&plain, &irules),
-            "different dialect should produce distinct cache entries",
-        );
-    }
-
-    #[test]
-    fn parse_expr_cached_whitespace_sensitive() {
-        let _guard = test_serial_lock();
-        super::expr_cache_reset_for_tests();
-        let tight = super::parse_expr_cached("$x + 1", None);
-        let loose = super::parse_expr_cached("$x  +  1", None);
-        assert!(
-            !std::sync::Arc::ptr_eq(&tight, &loose),
-            "different source strings (even when AST-equivalent) should be distinct cache entries",
-        );
-    }
-
-    /// Test eviction directly on `ExprCache` rather than through the
-    /// global `parse_expr_cached` to avoid racing other tests on the
-    /// process-wide cache.  The eviction logic under test is the
-    /// same — `parse_expr_cached` is a thin wrapper.
-    #[test]
-    fn expression_cache_keys_actual_grammar_and_native_function_syntax() {
+    fn expression_parsing_uses_supplied_grammar_and_native_function_syntax() {
         let native = DialectProfile::find("tcl8.6").unwrap();
-        let original = super::parse_expr_cached_for_profile("0d10", Some(native));
-        assert!(matches!(original.as_ref(), ExprNode::Raw { .. }));
+        let original = super::parse_expr_for_profile("0d10", Some(native));
+        assert!(matches!(original, ExprNode::Raw { .. }));
         let mut numerals = native.clone();
         numerals.grammar.numbers = DialectProfile::find("tcl9.0").unwrap().grammar.numbers;
-        let modified = super::parse_expr_cached_for_profile("0d10", Some(&numerals));
-        assert!(matches!(modified.as_ref(), ExprNode::Literal { .. }));
-        assert!(!std::sync::Arc::ptr_eq(&original, &modified));
-        let strict = super::parse_expr_cached_for_profile("abs(1,)", Some(native));
-        assert!(matches!(strict.as_ref(), ExprNode::Raw { .. }));
+        let modified = super::parse_expr_for_profile("0d10", Some(&numerals));
+        assert!(matches!(modified, ExprNode::Literal { .. }));
+        let strict = super::parse_expr_for_profile("abs(1,)", Some(native));
+        assert!(matches!(strict, ExprNode::Raw { .. }));
         let mut legacy = native.clone();
         legacy.runtime_base = Some(TclVersion::V8_4);
-        let forgiving = super::parse_expr_cached_for_profile("abs(1,)", Some(&legacy));
-        assert!(matches!(forgiving.as_ref(), ExprNode::Call { args, .. } if args.len() == 1));
-        assert!(!std::sync::Arc::ptr_eq(&strict, &forgiving));
-        assert!(std::sync::Arc::ptr_eq(
-            &strict,
-            &super::parse_expr_cached_for_profile("abs(1,)", Some(native))
-        ));
-    }
-
-    #[test]
-    fn expr_cache_capacity_eviction_isolated() {
-        let mut cache = super::ExprCache::new();
-        let cap = super::EXPR_CACHE_CAPACITY;
-        // Fill exactly to capacity.
-        for i in 0..cap {
-            let key = (
-                format!("expr_seed_{i}"),
-                super::ExprParseContext::for_profile(DialectProfile::plain_tcl()),
-            );
-            cache.insert(
-                key,
-                std::sync::Arc::new(crate::expr::ast::ExprNode::Raw {
-                    text: format!("expr_seed_{i}"),
-                }),
-            );
-        }
-        assert_eq!(cache.len(), cap);
-        let first_key = (
-            "expr_seed_0".to_owned(),
-            super::ExprParseContext::for_profile(DialectProfile::plain_tcl()),
-        );
-        assert!(cache.map.contains_key(&first_key));
-        // One more insert evicts the front (the LRU entry).
-        cache.insert(
-            (
-                "expr_seed_extra".to_owned(),
-                super::ExprParseContext::for_profile(DialectProfile::plain_tcl()),
-            ),
-            std::sync::Arc::new(crate::expr::ast::ExprNode::Raw {
-                text: "expr_seed_extra".to_owned(),
-            }),
-        );
-        assert_eq!(cache.len(), cap);
-        assert!(
-            !cache.map.contains_key(&first_key),
-            "front (LRU) entry should have been evicted",
-        );
+        let forgiving = super::parse_expr_for_profile("abs(1,)", Some(&legacy));
+        assert!(matches!(forgiving, ExprNode::Call { args, .. } if args.len() == 1));
     }
 
     // TIP 582 `#` comments

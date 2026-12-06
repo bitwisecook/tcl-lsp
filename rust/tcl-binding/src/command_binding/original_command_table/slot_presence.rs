@@ -360,9 +360,8 @@ impl ModuleCommandBindings {
         {
             return Some(BindingsView::missing());
         }
-        Some(BindingsView::Shared(unmodified_builtin_bindings(
-            name,
-            || Self::unmodified_bindings(&authored, self.baseline.semantics.binding_names()),
+        Some(BindingsView::Shared(std::sync::Arc::new(
+            Self::unmodified_bindings(&authored, self.baseline.semantics.binding_names()),
         )))
     }
 
@@ -413,29 +412,4 @@ impl std::ops::Deref for BindingsView<'_> {
             Self::Shared(bindings) => bindings,
         }
     }
-}
-
-/// The unmodified builtin row for `name` depends on the name alone, so every
-/// lookup of it shares one set.
-fn unmodified_builtin_bindings(
-    name: &str,
-    build: impl FnOnce() -> BTreeSet<MayBinding>,
-) -> std::sync::Arc<BTreeSet<MayBinding>> {
-    use std::collections::HashMap;
-    use std::sync::{Arc, Mutex, OnceLock};
-    static ROWS: OnceLock<Mutex<HashMap<String, Arc<BTreeSet<MayBinding>>>>> = OnceLock::new();
-    let rows = ROWS.get_or_init(Mutex::default);
-    if let Some(row) = rows
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .get(name)
-    {
-        return Arc::clone(row);
-    }
-    let row = Arc::new(build());
-    rows.lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .entry(name.to_owned())
-        .or_insert(row)
-        .clone()
 }

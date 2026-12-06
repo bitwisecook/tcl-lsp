@@ -27,9 +27,29 @@ report adapters. `deny.toml` and `crate-layer` enforce this incoming boundary;
 foundation owner. Schema-only golden queries, complete property sweeps and
 iApp-property checks live in the schema crate's public integration harness.
 
-The data remains Rust, including generated base snapshots and defaults.
-The F5 execution evidence model remains in the command registry. 118b owns
-model generation, vocabulary-comparison cleanup and any change of data form.
+The object descriptors remain Rust. Base objects and profile defaults load
+from embedded snapshots; the original row order and values are unchanged.
+The F5 execution evidence model remains in the command registry. Model
+generation and vocabulary-comparison cleanup remain part of 118b.
+
+### Embedded snapshots
+
+The existing typed tables were the conversion input. The baseline and
+candidate exports matched byte-for-byte for 7,669 name-only identities, 1,780
+field-bearing objects and 73 profile types. The [schema README](../../../../rust/tcl-bigip-schema/README.md)
+records the data layout and the provenance limit. The export validates the
+representation change. The owner scoped new appliance-source extraction and
+verification to BIG-IP 21.1. The owner will handle the private capture and
+its manifest in a separate session. The embedded 17.1 tables serve as the
+historical comparison fixture.
+
+Reference edges still use the historical table. A direct projection visits
+each object property and nested block, uses its declared sections or
+enclosing block, and groups target kinds by source kind, property and section.
+It yields 630 keyed rows against the 668 historical rows. The two tables
+agree on 248 complete rows, leaving 420 historical and 382 projected rows
+without an exact counterpart. Review those differences against typed schema
+annotations before changing reference validation.
 
 ### Planned 118b: `tcl-bigip`'s model from the schema
 
@@ -66,7 +86,7 @@ parsed once. The answer differs by part:
 
 | Part | Lines | Form after 118b | Why |
 |---|---|---|---|
-| `base_objects/generated_*` | 42k | data: one checked-in file per base-configuration build, embedded with `include_bytes!` and decoded once into leaked `&'static` tables | It is a table of strings. Q3 wants snapshots per exact build (17.1.x, 17.5.x, 21.1.x live; 15.1.x and 16.1.x historical). As Rust, each new build adds about 40k compiled lines; as data it adds a file. |
+| `base_objects/generated_*` | 42k | data: one checked-in file per base-configuration build, embedded with `include_bytes!` and decoded once into owned rows borrowing their strings from the immutable bytes | It is a table of strings. A versioned snapshot records each exact build. Live extraction is scoped to 21.1, with 17.1 retained as historical evidence. As Rust, each new build adds about 40k compiled lines; as data it adds a file. |
 | `profile_defaults/generated.rs` | 2.9k | data, the same way | It is a version-ranged table, and item 119 ports its extractor to Rust over the SCF parser, which can write data as easily as Rust. |
 | `bigip/references.rs` | 5k | derived at start-up from the property descriptors | Q2 decided to derive the edges, which removes the file rather than re-encoding it. |
 | `bigip/data/` | 121k | Rust, unchanged | It is authored by hand, structured (properties nest, enums and references are typed), and read through `&'static` statics by `tcl-bigip`'s generator. A data format would trade compile-time checks for a loader and a schema of its own, for a crate that is a leaf and rarely edited. Revisit with the measurement below. |
@@ -217,9 +237,9 @@ recompiling the 171k schema lines inside `tcl-registry`. A cold
   predates today's `model/gen/`. Mitigation: the first regenerated output must
   match the checked-in files exactly before any comparison moves. Each
   difference is recorded as an annotation, never hand-edited into `gen/`.
-- **Base snapshot provenance.** The 17.1 snapshot's extractor was not
-  recovered (Q2). The data form must carry the build stamp and source
-  manifest Q2 asks for, or adding 17.5 and 21.1 repeats the problem.
+- **Base snapshot provenance.** The historical 17.1 snapshot preserves
+  the data shipped in the repository. The active 21.1 snapshot must record
+  its build stamp and a versioned manifest of the private files it used.
 
 ## Corrections to the plan and the overview
 

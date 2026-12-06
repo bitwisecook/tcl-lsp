@@ -40,13 +40,48 @@
 //! When a qkview/UCS provides an object, its real values take precedence; these
 //! tables are consulted only to fill what an SCF leaves out.
 
+use std::sync::LazyLock;
+
+use crate::embedded_snapshot::read_rows;
 use crate::profile_defaults::BigipVersion;
 
-mod generated_names;
-mod generated_objects;
+struct EmbeddedObject {
+    module: &'static str,
+    object_type: &'static str,
+    name: &'static str,
+    fields: Box<[(&'static str, &'static str)]>,
+}
 
-pub use generated_names::BASE_OBJECT_NAMES;
-pub use generated_objects::BASE_OBJECTS;
+static OBJECT_ROWS: LazyLock<Box<[EmbeddedObject]>> = LazyLock::new(|| {
+    read_rows(include_bytes!("base-objects.data"), |reader| {
+        EmbeddedObject {
+            module: reader.text(),
+            object_type: reader.text(),
+            name: reader.text(),
+            fields: reader.rows(|reader| (reader.text(), reader.text())),
+        }
+    })
+});
+
+/// Field-bearing base objects, in the order of the embedded snapshot.
+pub static BASE_OBJECTS: LazyLock<Box<[BaseObject]>> = LazyLock::new(|| {
+    OBJECT_ROWS
+        .iter()
+        .map(|row| BaseObject {
+            module: row.module,
+            object_type: row.object_type,
+            name: row.name,
+            fields: &row.fields,
+        })
+        .collect()
+});
+
+/// Base-object identities with no embedded field values.
+pub static BASE_OBJECT_NAMES: LazyLock<Box<[(&str, &str, &str)]>> = LazyLock::new(|| {
+    read_rows(include_bytes!("base-object-names.data"), |reader| {
+        (reader.text(), reader.text(), reader.text())
+    })
+});
 
 // Factory monitor identities verified on 21.1.0.1 build 0.0.26.
 const VERIFIED_MONITORS: &[(&str, &str, &str)] = &[

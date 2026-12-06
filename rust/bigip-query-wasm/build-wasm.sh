@@ -21,22 +21,81 @@
 # Python package, so `f5report` can embed a live in-browser query console
 # without needing the wasm toolchain at report-generation time.
 #
-# Requires: rustup wasm32-unknown-unknown target, a WASM-capable C compiler
-# (`make ensure-rust-deps` provisions one), wasm-bindgen-cli (matching the
-# wasm-bindgen crate version pinned in Cargo.toml), and wasm-opt (binaryen).
+# Use the artifact toolchain documented in the report assets README.
 set -euo pipefail
+
+case "${1:-}" in
+    "") check=false ;;
+    --check) check=true ;;
+    *) printf 'usage: %s [--check]\n' "$0" >&2; exit 2 ;;
+esac
+if [ "$#" -gt 1 ]; then
+    printf 'usage: %s [--check]\n' "$0" >&2
+    exit 2
+fi
+
+case "$(rustc --version)" in
+    'rustc 1.100.1 '*) ;;
+    *) echo "the checked-in query WASM uses Rust 1.100.1" >&2; exit 1 ;;
+esac
+if [ "$(wasm-bindgen --version)" != "wasm-bindgen 0.2.130" ]; then
+    echo "the checked-in query WASM uses wasm-bindgen-cli 0.2.130" >&2
+    exit 1
+fi
+case "$(wasm-opt --version)" in
+    'wasm-opt version 133'|'wasm-opt version 133 '*) ;;
+    *) echo "the checked-in query WASM uses Binaryen 133" >&2; exit 1 ;;
+esac
 
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=../../scripts/dev/wasm-cc-env.sh
 . "$here/../../scripts/dev/wasm-cc-env.sh"
 vendor="$here/../bigip-report-gen/assets"
+target="${CARGO_TARGET_DIR:-"$here/target"}"
+case "$target" in
+    /*) ;;
+    *) target="$PWD/$target" ;;
+esac
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 
 wasm_cc_prepare
-echo "==> cargo build --target wasm32-unknown-unknown --release"
-( cd "$here" && cargo build --target wasm32-unknown-unknown --release )
-wasm="$here/target/wasm32-unknown-unknown/release/bigip_query_wasm.wasm"
+compiler_version="$(wasm_cc_run "$CC_wasm32_unknown_unknown" --version)"
+case "$compiler_version" in
+    'clang version 23.1.0-wasi-sdk (https://github.com/llvm/llvm-project 895aa2c896ada719451be2e3673c83da8ddf1141)'*) ;;
+    *) echo "the checked-in query WASM uses the clang from WASI SDK 34.0" >&2; exit 1 ;;
+esac
+
+# Rust includes the location of panics in release modules. Apply the same
+# virtual paths to every crate in this target, including registry dependencies.
+root="$(cd "$here/../.." && pwd -P)"
+cargo_home="$(cd "${CARGO_HOME:-$HOME/.cargo}" && pwd -P)"
+python3 - "$out/cargo-config.toml" "$root" "$cargo_home" "$target" <<'PYCONFIG'
+import json
+from pathlib import Path
+import sys
+
+config, root, cargo_home, target = sys.argv[1:]
+remaps = [
+    f"--remap-path-prefix={root}=/tcl-lsp",
+    f"--remap-path-prefix={cargo_home}/registry/src=/cargo-registry",
+    f"--remap-path-prefix={target}=/cargo-target",
+]
+Path(config).write_text(
+    "[target.wasm32-unknown-unknown]\nrustflags = " + json.dumps(remaps) + "\n",
+    encoding="utf-8",
+)
+PYCONFIG
+
+echo "==> cargo build --locked --target wasm32-unknown-unknown --release --no-default-features"
+(
+    cd "$here"
+    # Cargo gives environment flags priority over the target's path remaps.
+    # Keep the canonical artifact independent of the host lint configuration.
+    env -u RUSTFLAGS -u CARGO_ENCODED_RUSTFLAGS cargo --config "$out/cargo-config.toml" \
+        build --locked --target-dir "$target" --target wasm32-unknown-unknown --release --no-default-features
+)
+wasm="$target/wasm32-unknown-unknown/release/bigip_query_wasm.wasm"
 
 echo "==> wasm-bindgen (no-modules)"
 wasm-bindgen "$wasm" --out-dir "$out" --target no-modules --no-typescript
@@ -82,8 +141,18 @@ print("    patched")
 PY
 
 echo "==> wasm-opt -Os"
-wasm-opt -Os "$out/bigip_query_wasm_bg.wasm" -o "$vendor/f5query_wasm_bg.wasm"
-cp "$out/bigip_query_wasm.js" "$vendor/f5query_wasm.js"
+wasm-opt -Os "$out/bigip_query_wasm_bg.wasm" -o "$out/f5query_wasm_bg.wasm"
+mv "$out/bigip_query_wasm.js" "$out/f5query_wasm.js"
 
-echo "==> vendored:"
-ls -la "$vendor"/f5query_wasm*
+status=0
+for asset in f5query_wasm.js f5query_wasm_bg.wasm; do
+    if "$check"; then
+        if ! cmp -s "$out/$asset" "$vendor/$asset"; then
+            printf 'Stale report asset %s; rerun %s and commit the regenerated file.\n' "$asset" "$0" >&2
+            status=1
+        fi
+    else
+        cp "$out/$asset" "$vendor/$asset"
+    fi
+done
+exit "$status"

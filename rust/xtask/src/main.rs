@@ -113,6 +113,8 @@ mod gen_jetbrains;
 mod gen_tmlanguage_keywords;
 mod gen_vscode_package;
 mod gen_zed_queries;
+mod generated_provenance;
+mod import_profile_defaults;
 mod kcs_index_links;
 mod number_drift;
 mod object_recipe_gate;
@@ -288,6 +290,28 @@ enum Command {
         /// rewriting them; exit non-zero on drift.
         #[arg(long)]
         check: bool,
+    },
+
+    /// Import a private SCF capture as one versioned profile-default snapshot.
+    ImportProfileDefaults {
+        /// Path to the private profile_base.conf capture.
+        input: PathBuf,
+        /// Exact BIG-IP major.minor.maintenance.point version.
+        #[arg(long)]
+        version: String,
+        /// Destination for the standalone snapshot.
+        #[arg(long)]
+        output: PathBuf,
+        /// Compare the supplied output without rewriting it.
+        #[arg(long)]
+        check: bool,
+    },
+
+    /// Verify generated headers have a registered generator check.
+    GeneratedProvenance {
+        /// Reject historical outputs whose exact generator is still pending.
+        #[arg(long)]
+        strict: bool,
     },
 
     /// Generate the configuration the editor guides and manifests without a
@@ -736,6 +760,13 @@ fn dispatch(command: Command) -> anyhow::Result<ExitCode> {
         Command::GenBundledEnvironments { check } => gen_bundled_environments::run(check),
         Command::GenBundledManifests { check } => gen_bundled_manifests::run(check),
         Command::GenEquivalencePacks { check } => gen_equivalence_packs::run(check),
+        Command::ImportProfileDefaults {
+            input,
+            version,
+            output,
+            check,
+        } => import_profile_defaults::run(&input, &version, &output, check),
+        Command::GeneratedProvenance { strict } => generated_provenance::run(strict),
         Command::GenEditorConfigs { check } => gen_editor_configs::run(check),
         Command::GenEditorDialects { check } => gen_editor_dialects::run(check),
         Command::GenEnvironmentDocs { check } => gen_environment_docs::run(check),

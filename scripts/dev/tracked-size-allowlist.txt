@@ -1,0 +1,2 @@
+# The self-contained report renderers embed the generated query engine.
+rust/bigip-report-gen/assets/f5query_wasm_bg.wasm

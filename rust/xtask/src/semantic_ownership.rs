@@ -204,14 +204,28 @@ fn run(gate: Gate, report: bool) -> Result<ExitCode> {
             }
         }
     }
+    let ledger = fs::read_to_string(root.join(DIRECTORY).join(ledger))?;
+    let memo = (gate == Gate::Memo)
+        .then(|| MemoLedger::parse(&ledger))
+        .transpose()?;
     if report {
         for (key, lines) in &actual {
-            println!("{}", tsv::record([key.as_str(), &lines.len().to_string()]));
+            let count = lines.len().to_string();
+            if let Some(memo) = &memo {
+                let disposition = memo
+                    .dispositions
+                    .get(key.as_str())
+                    .copied()
+                    .unwrap_or("unclassified");
+                println!("{}", tsv::record([key.as_str(), &count, disposition]));
+            } else {
+                println!("{}", tsv::record([key.as_str(), &count]));
+            }
         }
         return Ok(ExitCode::SUCCESS);
     }
-    let ledger = fs::read_to_string(root.join(DIRECTORY).join(ledger))?;
-    let problems = compare(&actual, &ledger)?;
+    let ledger = memo.as_ref().map_or(ledger.as_str(), |memo| &memo.ratchet);
+    let problems = compare(&actual, ledger)?;
     if problems.is_empty() {
         println!(
             "{name}: OK ({} inventoried sites)",
@@ -274,6 +288,61 @@ fn owns_path(reference: &str, path: &str) -> bool {
             path.strip_prefix(stem)
                 .is_some_and(|rest| rest.starts_with('/'))
         })
+}
+
+struct MemoLedger<'a> {
+    ratchet: String,
+    dispositions: BTreeMap<&'a str, &'a str>,
+}
+
+impl<'a> MemoLedger<'a> {
+    fn parse(text: &'a str) -> Result<Self> {
+        let mut ratchet = String::new();
+        let mut dispositions = BTreeMap::new();
+        for row in tsv::rows(text) {
+            let (entry, disposition) = tcl_test_support::fixture::tsv_split_last(row)
+                .context("memo row needs a disposition")?;
+            if !matches!(disposition, "constant" | "delete" | "input" | "state")
+                && disposition.strip_prefix("query:").is_none_or(str::is_empty)
+            {
+                bail!("invalid memo disposition: {row}");
+            }
+            let (site, _) = tcl_test_support::fixture::tsv_split_last(entry)
+                .context("memo row needs an occurrence count")?;
+            if dispositions.insert(site, disposition).is_some() {
+                bail!("duplicate memo disposition: {row}");
+            }
+            ratchet.push_str(entry);
+            ratchet.push('\n');
+        }
+        Ok(Self {
+            ratchet,
+            dispositions,
+        })
+    }
+}
+
+fn memo_type(report: bool, enforce: bool) -> Result<ExitCode> {
+    let code = run(Gate::Memo, report)?;
+    if code != ExitCode::SUCCESS || !enforce {
+        return Ok(code);
+    }
+    let ledger = fs::read_to_string(repo_root().join(DIRECTORY).join(MEMOS))?;
+    let memo = MemoLedger::parse(&ledger)?;
+    let mut pending = 0;
+    for (site, disposition) in memo.dispositions {
+        if matches!(disposition, "constant" | "state") {
+            continue;
+        }
+        eprintln!("memo-type: pending {disposition} disposition: {site}");
+        pending += 1;
+    }
+    if pending == 0 {
+        Ok(ExitCode::SUCCESS)
+    } else {
+        eprintln!("memo-type: {pending} dispositions still require source changes");
+        Ok(ExitCode::FAILURE)
+    }
 }
 
 fn compare(actual: &BTreeMap<String, Vec<usize>>, ledger: &str) -> Result<Vec<String>> {
@@ -364,6 +433,9 @@ pub(crate) enum Command {
         /// Print current sites for review.
         #[arg(long)]
         report: bool,
+        /// Reject rows that still need deletion, input transport, or a query.
+        #[arg(long, conflicts_with = "report")]
+        enforce: bool,
     },
     /// Check release tables outside their owners.
     ReleaseTable {
@@ -392,7 +464,7 @@ impl Command {
             Self::ModuleLayers { check, write } => {
                 module_layers::run(&repo_root(), write && !check)
             }
-            Self::MemoType { report } => run(Gate::Memo, report),
+            Self::MemoType { report, enforce } => memo_type(report, enforce),
             Self::ReleaseTable { report } => run(Gate::Release, report),
             Self::GrammarBypass { report } => run(Gate::Grammar, report),
             Self::ContractEvidence => evidence::run(&repo_root()),

@@ -88,12 +88,17 @@ pub fn run_query(
 
 /// The engine version string (for the console's status line).
 ///
-/// `tcl_version::VERSION`, not `CARGO_PKG_VERSION`: the workspace manifest
-/// carries `0.1.0` and is never bumped (releases are tag-only), so the manifest
-/// version would report `0.1.0` forever. `tcl-version` resolves the tag instead.
+/// Standalone builds use the release stamp. The checked-in report bundle
+/// identifies itself as bundled so it can be reproduced across checkouts.
+/// The report carries the renderer's version in its model.
 #[wasm_bindgen]
 pub fn engine_version() -> String {
-    tcl_version::VERSION.to_string()
+    #[cfg(feature = "stamped-version")]
+    let version = tcl_version::VERSION;
+    #[cfg(not(feature = "stamped-version"))]
+    let version = concat!(env!("CARGO_PKG_VERSION"), "-bundled");
+
+    version.to_owned()
 }
 
 /// Re-run cross-device architecture / topology detection for the in-report
