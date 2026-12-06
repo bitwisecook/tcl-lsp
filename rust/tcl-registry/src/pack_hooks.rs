@@ -1520,6 +1520,28 @@ const MAX_CACHE_ENTRIES: usize = 8192;
 
 static HOOK_DISPATCHED: AtomicBool = AtomicBool::new(false);
 
+thread_local! {
+    static HOOK_DISPATCH_COUNT: Cell<u64> = const { Cell::new(0) };
+}
+
+/// A point in one worker thread's hook dispatch history.
+#[derive(Clone, Copy)]
+pub struct HookObservation(u64);
+
+impl HookObservation {
+    /// Begin observing synchronous work on this thread.
+    #[must_use]
+    pub fn begin() -> Self {
+        Self(HOOK_DISPATCH_COUNT.with(Cell::get))
+    }
+
+    /// Whether this thread reached a hook, including an abstention.
+    #[must_use]
+    pub fn was_used(self) -> bool {
+        HOOK_DISPATCH_COUNT.with(Cell::get) != self.0
+    }
+}
+
 /// Whether any analysis in this process has reached an executable pack hook.
 /// A persistent result cannot rely on its answer, even when the hook abstains
 /// or the answer is already hidden inside a compiler memo.
@@ -1533,6 +1555,7 @@ pub fn has_dispatched_hook() -> bool {
 #[must_use]
 pub fn dispatch(slot: HookSlot, call: &HookCall<'_>) -> HookAnswer {
     HOOK_DISPATCHED.store(true, Ordering::Release);
+    HOOK_DISPATCH_COUNT.with(|count| count.set(count.get().wrapping_add(1)));
     if !ANY_HOST.load(Ordering::Relaxed) {
         return HookAnswer::Abstain;
     }

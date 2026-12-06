@@ -72,10 +72,13 @@ pub(super) mod profile {
         deserializer: D,
     ) -> Result<&'static DialectProfile, D::Error> {
         let name = String::deserialize(deserializer)?;
-        let profile = DialectProfile::find(&name)
-            .filter(|profile| profile.name == name)
-            .ok_or_else(|| D::Error::custom("unknown bytecode profile"))?;
-        Ok(profile)
+        // The compiler also emits the permissive Tcl sink (used by the
+        // SpecTcl VM) and the Tk ingress, which are outside the catalogue.
+        [DialectProfile::plain_tcl(), DialectProfile::tk()]
+            .into_iter()
+            .find(|profile| profile.name == name)
+            .or_else(|| DialectProfile::find(&name).filter(|profile| profile.name == name))
+            .ok_or_else(|| D::Error::custom("unknown bytecode profile"))
     }
 }
 

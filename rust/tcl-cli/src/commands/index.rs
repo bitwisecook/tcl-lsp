@@ -25,6 +25,11 @@ use tcl_lsp_core::workspace_index::persistence;
 
 use crate::cli::IndexCommand;
 
+mod browse;
+#[cfg(feature = "tui")]
+mod terminal;
+mod web;
+
 pub fn run(
     drop: bool,
     database: Option<&Path>,
@@ -43,6 +48,18 @@ pub fn run(
                 )),
         "--database is only available for index inspection"
     );
+    match action {
+        Some(IndexCommand::Serve { port }) => return web::run(*port, database),
+        Some(IndexCommand::Tui) => {
+            #[cfg(feature = "tui")]
+            return terminal::run(database);
+            #[cfg(not(feature = "tui"))]
+            anyhow::bail!(
+                "this build of tcl lacks terminal UI support; use `tcl index serve` or build with --features tui"
+            );
+        }
+        _ => {}
+    }
     if !drop && action.is_none() {
         return overview(database);
     }
@@ -66,6 +83,27 @@ pub fn run(
         }
         println!("Cleared {} index databases.", report.cleared);
         return Ok(u8::from(!report.failures.is_empty()));
+    }
+    if let IndexCommand::Record { table, key } | IndexCommand::Validate { table, key } = action {
+        let catalog = browse::Catalog::new(database);
+        let id = catalog.single_database()?;
+        let table = (*table).into();
+        let request = if matches!(action, IndexCommand::Validate { .. }) {
+            browse::Request::Validate {
+                id,
+                table,
+                key: key.clone(),
+            }
+        } else {
+            browse::Request::Record {
+                id,
+                table,
+                key: key.clone(),
+            }
+        };
+        let report = catalog.execute(request)?;
+        println!("{}", serde_json::to_string_pretty(&report)?);
+        return Ok(u8::from(report["matched"] == false));
     }
     let mut failed = false;
     let mut total = 0;
@@ -313,7 +351,11 @@ fn inspect_database(path: &Path, action: &IndexCommand) -> anyhow::Result<()> {
         | IndexCommand::Gc
         | IndexCommand::Show { .. }
         | IndexCommand::Build { .. }
-        | IndexCommand::Info => {}
+        | IndexCommand::Info
+        | IndexCommand::Tui
+        | IndexCommand::Record { .. }
+        | IndexCommand::Validate { .. }
+        | IndexCommand::Serve { .. } => {}
     }
     Ok(())
 }

@@ -441,6 +441,13 @@ pub(super) fn encode_item_tree(tree: ItemTree) -> Option<Vec<u8>> {
     postcard::to_allocvec(&tree.store()).ok()
 }
 
+pub(super) fn inspect_item_tree(
+    encoded: &[u8],
+) -> Result<serde_json::Value, Box<dyn std::error::Error + Send + Sync>> {
+    let stored: StoredItemTree = postcard::from_bytes(encoded)?;
+    Ok(serde_json::to_value(stored)?)
+}
+
 pub(super) fn decode_item_tree(encoded: &[u8], len: u32) -> Option<ItemTree> {
     ItemTree::restore(
         postcard::from_bytes(encoded).ok()?,
@@ -807,6 +814,7 @@ row!(StoredNamespaceExport for WorkspaceNamespaceExport {
     ns: String,
     pattern: String,
     at: u32,
+    range: Span,
     clears: bool,
 } uri = (),);
 

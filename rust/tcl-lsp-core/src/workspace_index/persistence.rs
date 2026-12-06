@@ -35,8 +35,11 @@ use super::{DiskIndexSeed, schema};
 use crate::vfs::SourceStore;
 
 mod executable;
+mod generation;
+pub mod inspection;
 mod usage;
 pub use executable::ExecutableCache;
+pub use generation::DropGeneration;
 
 const META: TableDefinition<&str, &[u8]> = TableDefinition::new("meta");
 const SCHEMA: TableDefinition<&str, &[u8]> = TableDefinition::new("schema");
@@ -45,10 +48,15 @@ const BLOBS: TableDefinition<u128, &[u8]> = TableDefinition::new("blobs");
 const NAMES: MultimapTableDefinition<&str, &str> = MultimapTableDefinition::new("names");
 const CONTEXTS: TableDefinition<u128, &str> = TableDefinition::new("contexts");
 const ARTIFACTS: TableDefinition<u128, &[u8]> = TableDefinition::new("artifacts");
+const ARTIFACT_ORDER: TableDefinition<u128, u64> = TableDefinition::new("artifact_order");
+const ARTIFACT_CLOCK: &str = "artifact_clock";
+const PINNED_ARTIFACT: u64 = u64::MAX;
+const MAX_TRANSIENT_ARTIFACTS: u64 = 256;
+const MAX_TRANSIENT_ARTIFACT_BYTES: usize = 128 * 1024 * 1024;
 const OWNER: &[u8] = b"tcl-lsp/rust/workspace-index";
 const FORMAT_MAGIC: &[u8; 8] = b"TCLIDXDB";
 /// Version of the redb tables and the file, blob, and artifact encodings.
-pub const FORMAT_VERSION: u64 = 1;
+pub const FORMAT_VERSION: u64 = 2;
 const PRODUCER_MAGIC: [u8; 8] = *b"TCLIDXPR";
 const PRODUCER_VERSION: u64 = 1;
 const OWNERSHIP_MAGIC: [u8; 8] = *b"TCLIDXO1";
@@ -99,6 +107,11 @@ impl Default for CacheLimits {
 pub fn digest(bytes: &[u8]) -> u128 {
     xxhash_rust::xxh3::xxh3_128(bytes)
 }
+
+/// Workspace artifact containing package-discovery results and their probes.
+pub const PACKAGE_DISCOVERY: u128 = u128::from_le_bytes(*b"TCL-PKG-SCAN-001");
+/// Workspace artifact containing cross-file call sites and findings.
+pub const SEMANTIC_EVIDENCE: u128 = u128::from_le_bytes(*b"TCL-SEMANTICS-01");
 
 /// Workspace artifact containing per-file compiler item trees.
 /// Increment the suffix when the payload or key changes.
@@ -165,13 +178,16 @@ pub fn encode_diagnostic_seed(seed: DiskIndexSeed) -> Option<Vec<u8>> {
 /// Restore the same index contribution with checked source positions.
 #[must_use]
 pub fn decode_diagnostic_seed(bytes: &[u8], uri: &str, len: usize) -> Option<DiskIndexSeed> {
+    diagnostic_seed_facts(bytes)?.into_seed(uri, u32::try_from(len).ok()?)
+}
+
+fn diagnostic_seed_facts(bytes: &[u8]) -> Option<schema::SeedFacts> {
     let size = u32::from_le_bytes(bytes.get(..4)?.try_into().ok()?) as usize;
     if size > MAX_BLOB {
         return None;
     }
     let bytes = lz4_flex::decompress_size_prepended(bytes).ok()?;
-    let facts: schema::SeedFacts = postcard::from_bytes(&bytes).ok()?;
-    facts.into_seed(uri, u32::try_from(len).ok()?)
+    postcard::from_bytes(&bytes).ok()
 }
 
 /// Encode compiler findings for a verified source snapshot.
@@ -315,6 +331,35 @@ fn root_dir() -> PathBuf {
         .map_or_else(|| tcl_userdirs::cache_dir().join("index"), PathBuf::from)
 }
 
+/// Add native cache provenance to the producing binary's build fields.
+#[must_use]
+pub fn producer_information(program: &str, build: &[(&str, &str)]) -> serde_json::Value {
+    let mut fields: serde_json::Map<_, _> = build
+        .iter()
+        .map(|&(name, value)| {
+            let value = (!value.is_empty()).then_some(value);
+            (name.to_owned(), serde_json::json!(value))
+        })
+        .collect();
+    fields.extend(
+        [
+            ("program", serde_json::json!(program)),
+            (
+                "executable",
+                serde_json::json!(
+                    std::env::current_exe()
+                        .ok()
+                        .map(|path| path.display().to_string())
+                ),
+            ),
+            ("buildId", serde_json::json!(build_identity())),
+            ("platform", platform_information()),
+        ]
+        .map(|(name, value)| (name.to_owned(), value)),
+    );
+    serde_json::Value::Object(fields)
+}
+
 /// Operating system and architecture for identifying the producing process.
 #[must_use]
 pub fn platform_information() -> serde_json::Value {
@@ -419,6 +464,14 @@ pub fn build_identity() -> Option<&'static str> {
             ))
         })
         .as_deref()
+}
+
+fn registry_for(path: &Path) -> Result<&'static [u8], CacheError> {
+    if path.parent().and_then(Path::file_name) == Some(std::ffi::OsStr::new("artifacts")) {
+        // VM and pack databases do not use the semantic facts schema.
+        return Ok(br#"{"artifactOnly":1}"#);
+    }
+    registry()
 }
 
 fn registry() -> Result<&'static [u8], CacheError> {
@@ -734,7 +787,7 @@ impl IndexReader {
             }
             match opened {
                 Ok(db) => {
-                    let fingerprint = digest(registry()?).to_le_bytes();
+                    let fingerprint = digest(registry_for(&candidate)?).to_le_bytes();
                     let read = db.begin_read()?;
                     let meta = read.open_table(META)?;
                     if meta
@@ -956,7 +1009,7 @@ impl IndexCache {
         path: &Path,
         producer: Option<&serde_json::Value>,
     ) -> Result<Self, CacheError> {
-        let schema = registry()?;
+        let schema = registry_for(path)?;
         let exists = regular_file(path)?;
         let prior_identity = exists
             .then(|| {
@@ -1021,6 +1074,8 @@ impl IndexCache {
                 write.delete_multimap_table(NAMES)?;
                 write.delete_table(CONTEXTS)?;
                 write.delete_table(ARTIFACTS)?;
+                write.delete_table(ARTIFACT_ORDER)?;
+                meta.remove(ARTIFACT_CLOCK)?;
                 write.open_table(SCHEMA)?.insert("registry", schema)?;
                 meta.insert("owner", OWNER)?;
                 meta.insert("schema", fingerprint.as_slice())?;
@@ -1135,6 +1190,29 @@ impl IndexCache {
         payload: &[u8],
         allowed: impl Fn() -> bool,
     ) -> Result<bool, CacheError> {
+        self.write_artifact(key, payload, false, allowed)
+    }
+
+    /// Commit the small workspace-wide records used to bootstrap other reads.
+    ///
+    /// # Errors
+    /// Returns storage errors or write contention to the idle writer.
+    pub fn try_write_shared_artifact(
+        &self,
+        key: u128,
+        payload: &[u8],
+        allowed: impl Fn() -> bool,
+    ) -> Result<bool, CacheError> {
+        self.write_artifact(key, payload, true, allowed)
+    }
+
+    fn write_artifact(
+        &self,
+        key: u128,
+        payload: &[u8],
+        shared: bool,
+        allowed: impl Fn() -> bool,
+    ) -> Result<bool, CacheError> {
         if !allowed() {
             return Ok(false);
         }
@@ -1143,22 +1221,31 @@ impl IndexCache {
         }
         let txn = self.db.try_begin_write()?;
         {
-            let meta = txn.open_table(META)?;
+            let mut meta = txn.open_table(META)?;
             if self.epoch() != read_epoch(&meta) {
                 return Ok(false);
             }
             let mut artifacts = txn.open_table(ARTIFACTS)?;
+            let mut order = txn.open_table(ARTIFACT_ORDER)?;
             let row = artifact_row(key, payload);
             artifacts.insert(key, row.as_slice())?;
-            if artifacts.len()? > 256 {
-                let victim = artifacts.iter()?.find_map(|row| {
-                    row.ok()
-                        .map(|(key, _)| key.value())
-                        .filter(|row| *row != key)
-                });
-                if let Some(victim) = victim {
-                    artifacts.remove(victim)?;
-                }
+            let position = if shared {
+                PINNED_ARTIFACT
+            } else {
+                let clock = meta
+                    .get(ARTIFACT_CLOCK)?
+                    .and_then(|row| row.value().try_into().ok())
+                    .map_or(0, u64::from_le_bytes);
+                let next = clock
+                    .checked_add(1)
+                    .filter(|next| *next != PINNED_ARTIFACT)
+                    .ok_or("index artifact clock exhausted")?;
+                meta.insert(ARTIFACT_CLOCK, next.to_le_bytes().as_slice())?;
+                next
+            };
+            order.insert(key, position)?;
+            if !shared {
+                trim_transient_artifacts(&mut artifacts, &mut order, key)?;
             }
         }
         if !allowed() {
@@ -1582,6 +1669,8 @@ fn drop_rows(db: &Database) -> Result<u64, CacheError> {
         delete_facts(&txn)?;
         txn.delete_table(CONTEXTS)?;
         txn.delete_table(ARTIFACTS)?;
+        txn.delete_table(ARTIFACT_ORDER)?;
+        meta.remove(ARTIFACT_CLOCK)?;
         epoch
     };
     txn.commit()?;
@@ -1631,6 +1720,48 @@ pub struct DropReport {
     pub failures: Vec<(PathBuf, CacheError)>,
 }
 
+/// An exclusive clear of the cache and the generation it establishes.
+pub struct SavedIndexClear {
+    _fence: fs::File,
+    generation: DropGeneration,
+}
+
+impl SavedIndexClear {
+    /// Begin a clear before establishing post-clear writer targets.
+    ///
+    /// # Errors
+    /// Returns an error if the clear cannot acquire or advance its fence.
+    pub fn begin() -> io::Result<Self> {
+        let (fence, generation) = generation::advance(&root_dir())?;
+        Ok(Self {
+            _fence: fence,
+            generation,
+        })
+    }
+
+    /// The generation freshly computed work can write against after the clear.
+    #[must_use]
+    pub fn generation(&self) -> DropGeneration {
+        self.generation
+    }
+
+    /// Clear all owned databases while holding the cache-wide fence.
+    ///
+    /// # Errors
+    /// Returns an error if the configured cache could not be enumerated.
+    pub fn finish(self) -> io::Result<DropReport> {
+        let Self { _fence, .. } = self;
+        let mut report = DropReport::default();
+        for path in databases()? {
+            match drop_database(&path) {
+                Ok(()) => report.cleared += 1,
+                Err(error) => report.failures.push((path, error)),
+            }
+        }
+        Ok(report)
+    }
+}
+
 /// Clear every owned workspace and library index in the configured cache.
 ///
 /// # Errors
@@ -1638,14 +1769,7 @@ pub struct DropReport {
 /// Returns an error if the configured cache could not be enumerated. Errors
 /// for individual databases are collected in the report.
 pub fn drop_saved_indexes() -> io::Result<DropReport> {
-    let mut report = DropReport::default();
-    for path in databases()? {
-        match drop_database(&path) {
-            Ok(()) => report.cleared += 1,
-            Err(error) => report.failures.push((path, error)),
-        }
-    }
-    Ok(report)
+    SavedIndexClear::begin()?.finish()
 }
 
 impl IndexCache {
@@ -1741,6 +1865,46 @@ fn artifact_checksum(key: u128, payload: &[u8]) -> u128 {
     hash.digest128()
 }
 
+fn trim_transient_artifacts(
+    artifacts: &mut redb::Table<'_, u128, &'static [u8]>,
+    order: &mut redb::Table<'_, u128, u64>,
+    current: u128,
+) -> Result<(), CacheError> {
+    let mut count = 0;
+    let mut bytes = 0_usize;
+    let mut candidates = Vec::new();
+    for row in order.iter()? {
+        let (key, position) = row?;
+        if position.value() == PINNED_ARTIFACT {
+            continue;
+        }
+        let key = key.value();
+        let Some(row) = artifacts.get(key)? else {
+            continue;
+        };
+        let size = row.value().len();
+        count += 1;
+        bytes = bytes.saturating_add(size);
+        if key != current {
+            candidates.push((position.value(), key, size));
+        }
+    }
+    if count <= MAX_TRANSIENT_ARTIFACTS && bytes <= MAX_TRANSIENT_ARTIFACT_BYTES {
+        return Ok(());
+    }
+    candidates.sort_unstable_by_key(|(position, _, _)| *position);
+    for (_, key, size) in candidates {
+        artifacts.remove(key)?;
+        order.remove(key)?;
+        count -= 1;
+        bytes -= size;
+        if count <= MAX_TRANSIENT_ARTIFACTS && bytes <= MAX_TRANSIENT_ARTIFACT_BYTES {
+            break;
+        }
+    }
+    Ok(())
+}
+
 fn artifact_payload(key: u128, row: &[u8]) -> Option<&[u8]> {
     let (payload, checksum) = row.split_last_chunk::<16>()?;
     (payload.len() <= MAX_BLOB && artifact_checksum(key, payload).to_le_bytes() == *checksum)
@@ -1792,10 +1956,13 @@ pub fn inspect(path: &Path, with_facts: bool) -> Result<serde_json::Value, Cache
     let registry: serde_json::Value = serde_json::from_slice(registry.value())?;
     let mut artifacts = BTreeMap::new();
     let mut executable_artifacts = 0;
+    let mut evaluated_artifacts = 0;
     if let Ok(table) = read.open_table(ARTIFACTS) {
         for entry in table.iter()? {
             let (key, row) = entry?;
             executable_artifacts += usize::from(executable::is_executable(row.value()));
+            evaluated_artifacts +=
+                usize::from(executable::kind(row.value()) == Some(executable::Kind::Evaluation));
             if with_facts {
                 let payload = artifact_payload(key.value(), row.value())
                     .ok_or("invalid index artifact checksum")?;
@@ -1848,6 +2015,7 @@ pub fn inspect(path: &Path, with_facts: bool) -> Result<serde_json::Value, Cache
         "formatVersion": read_format(&meta),
         "artifacts": artifacts,
         "executableArtifacts": executable_artifacts,
+        "evaluatedArtifacts": evaluated_artifacts,
         "schema": registry,
         "contexts": contexts,
         "files": rows,
@@ -1973,11 +2141,8 @@ fn maintain_paths(
         if !owned && owned_reader(&path).is_err() {
             continue;
         }
-        let used = metadata
-            .modified()
-            .unwrap_or(SystemTime::UNIX_EPOCH)
-            .max(metadata.accessed().unwrap_or(SystemTime::UNIX_EPOCH));
-        let priority = usage::rank(&path, &metadata, usage::timestamp(used), now);
+        let score = usage::eviction_score(&path, &metadata, now);
+        let priority = (score.score, score.last_used_unix);
         builds
             .entry(build.clone())
             .and_modify(|best| *best = (*best).max(priority))
@@ -2214,10 +2379,10 @@ mod tests {
     use crate::vfs::NativeStore;
     use tcl_compiler::analyser::Analyser;
 
-    struct TemporaryDirectory(PathBuf);
+    pub(super) struct TemporaryDirectory(pub(super) PathBuf);
 
     impl TemporaryDirectory {
-        fn new() -> Self {
+        pub(super) fn new() -> Self {
             let path = std::env::temp_dir().join(format!(
                 "tcl-index-core-{}-{}",
                 std::process::id(),
@@ -2292,6 +2457,29 @@ mod tests {
         let new = IndexCache::open(&path).unwrap();
         assert!(new.try_write_artifact(1, b"current", || true).unwrap());
         assert_eq!(reader.artifact(1).as_deref(), Some(b"current".as_slice()));
+    }
+
+    #[test]
+    fn artifact_retention_keeps_shared_and_recent_records() {
+        let temp = TemporaryDirectory::new();
+        let path = temp.0.join("artifacts.redb");
+        let cache = IndexCache::open(&path).unwrap();
+        assert!(
+            cache
+                .try_write_shared_artifact(0, b"discovery", || true)
+                .unwrap()
+        );
+        let oldest = u128::from(MAX_TRANSIENT_ARTIFACTS) + 2;
+        for key in (2..=oldest).rev() {
+            assert!(cache.try_write_artifact(key, b"tab", || true).unwrap());
+        }
+        assert!(cache.try_write_artifact(1, b"new tab", || true).unwrap());
+        let reader = IndexReader::open(&path).unwrap();
+        assert_eq!(reader.artifact(0).as_deref(), Some(b"discovery".as_slice()));
+        assert_eq!(reader.artifact(1).as_deref(), Some(b"new tab".as_slice()));
+        assert!(reader.artifact(oldest).is_none());
+        assert!(reader.artifact(oldest - 1).is_none());
+        assert!(reader.artifact(oldest - 2).is_some());
     }
 
     #[test]

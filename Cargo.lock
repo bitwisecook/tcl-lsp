@@ -4387,6 +4387,7 @@ dependencies = [
  "tcl-syntax",
  "tcl-test-support",
  "tcl-version",
+ "tcl-vm",
  "zip",
 ]
 

@@ -570,7 +570,13 @@ pub fn publish_with_executable_sources(
                     "hook sandbox/{:016x}/{:?}/{:?}",
                     packs.key, pack.tier, pack.trust
                 );
-                let store = sources(path, &pack.name, &pack.dsl_version, &context)?;
+                let store = sources(crate::cache::ExecutableSource {
+                    path,
+                    name: &pack.name,
+                    vocabulary: &pack.dsl_version,
+                    scope: &context,
+                    source_digest: pack.source_digest?,
+                })?;
                 Some((pack.name.clone(), store))
             })
             .collect()

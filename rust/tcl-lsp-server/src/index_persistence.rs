@@ -38,6 +38,23 @@ pub use prebuild::build_library_indexes;
 pub(super) use writer::Fact;
 pub use writer::IndexActivity;
 
+/// Keys for the saved diagnostic report and open-tab facts for a file URI.
+#[must_use]
+pub fn document_artifact_keys(uri: &str) -> [u128; 2] {
+    published_diagnostics::document_artifact_keys(uri)
+}
+
+/// Recheck saved directory, file, and path probes without loading packages.
+///
+/// # Errors
+/// Returns the decoding error if the saved probe format cannot be read.
+pub fn validate_index_probes(
+    bytes: &[u8],
+    store: &dyn SourceStore,
+) -> Result<bool, serde_json::Error> {
+    Ok(serde_json::from_slice::<discovery::Dependencies>(bytes)?.matches(store))
+}
+
 pub(super) struct PackCache {
     permission: Arc<std::sync::atomic::AtomicBool>,
     rebuild: bool,
@@ -53,6 +70,7 @@ pub(super) struct PackCacheResult {
 
 struct PackExecutableCache {
     cache: ExecutableCache,
+    source_digest: u128,
     writer: writer::Writer,
     target: Arc<writer::Target>,
     runtime: tokio::runtime::Handle,
@@ -87,11 +105,14 @@ impl ExecutableArtifactStore for PackExecutableCache {
             return;
         }
         let cache = self.cache.clone();
+        let source_digest = self.source_digest;
         let mut job = writer::Job::new(Arc::clone(&self.target));
         job.rebuild_ms = rebuild_ms;
-        job.artifacts.insert(
+        job.insert_artifact(
             cache.row_key(key),
-            writer::PendingArtifact::Deferred(Box::new(move || cache.seal(key, encode()?))),
+            writer::PendingArtifact::Deferred(Box::new(move || {
+                cache.seal(key, source_digest, encode()?)
+            })),
         );
         let _runtime = self.runtime.enter();
         self.writer.enqueue(job, &self.client);
@@ -125,10 +146,11 @@ pub(super) fn load_cached_packs(
         .pending
         .into_iter()
         .map(|artifact| {
-            let target = writer::Target::new(
+            let target = writer::Target::new_at_generation(
                 artifact.database,
                 Arc::clone(&cache.permission),
                 artifact.epoch,
+                Some(artifact.generation),
             )
             .with_source(CacheSource::Artifact {
                 namespace: EVALUATED_NAMESPACE,
@@ -139,10 +161,10 @@ pub(super) fn load_cached_packs(
             });
             let mut job = writer::Job::new(Arc::new(target));
             job.rebuild_ms = artifact.rebuild_ms;
-            let snapshot = artifact.snapshot;
-            job.artifacts.insert(
-                artifact.key,
-                writer::PendingArtifact::Deferred(Box::new(move || snapshot.encode())),
+            let record = artifact.record;
+            job.insert_artifact(
+                record.row_key(),
+                writer::PendingArtifact::Deferred(Box::new(move || record.seal())),
             );
             job
         })
@@ -204,34 +226,34 @@ impl crate::Backend {
         let writer = self.workspace_cache_refresh.writer.clone();
         let client = self.client.clone();
         let runtime = tokio::runtime::Handle::try_current().ok()?;
-        let executable_sources: ExecutableSources =
-            Arc::new(move |source, name, vocabulary, scope| {
-                use tcl_spectcl::cache::{EVALUATED_FORMAT_VERSION, EVALUATED_NAMESPACE};
-                if !write_permission.load(std::sync::atomic::Ordering::Acquire) {
-                    return None;
-                }
-                let path = spectcl_database(source)?;
-                let epoch = IndexReader::open(&path)
-                    .ok()
-                    .and_then(|reader| reader.epoch().ok());
-                let cache = ExecutableCache::new(path.clone(), scope.as_bytes());
-                let target = writer::Target::new(path, Arc::clone(&write_permission), epoch)
-                    .with_source(CacheSource::Artifact {
-                        namespace: EVALUATED_NAMESPACE,
-                        version: EVALUATED_FORMAT_VERSION,
-                        file: source.to_path_buf(),
-                        name: name.to_owned(),
-                        vocabulary: vocabulary.to_owned(),
-                    });
-                Some(Arc::new(PackExecutableCache {
-                    cache,
-                    writer: writer.clone(),
-                    target: Arc::new(target),
-                    runtime: runtime.clone(),
-                    client: client.clone(),
-                    rebuild,
-                }))
-            });
+        let executable_sources: ExecutableSources = Arc::new(move |source| {
+            use tcl_spectcl::cache::{EVALUATED_FORMAT_VERSION, EVALUATED_NAMESPACE};
+            if !write_permission.load(std::sync::atomic::Ordering::Acquire) {
+                return None;
+            }
+            let path = spectcl_database(source.path)?;
+            let epoch = IndexReader::open(&path)
+                .ok()
+                .and_then(|reader| reader.epoch().ok());
+            let cache = ExecutableCache::new(path.clone(), source.scope.as_bytes());
+            let target = writer::Target::new(path, Arc::clone(&write_permission), epoch)
+                .with_source(CacheSource::Artifact {
+                    namespace: EVALUATED_NAMESPACE,
+                    version: EVALUATED_FORMAT_VERSION,
+                    file: source.path.to_path_buf(),
+                    name: source.name.to_owned(),
+                    vocabulary: source.vocabulary.to_owned(),
+                });
+            Some(Arc::new(PackExecutableCache {
+                cache,
+                source_digest: source.source_digest,
+                writer: writer.clone(),
+                target: Arc::new(target),
+                runtime: runtime.clone(),
+                client: client.clone(),
+                rebuild,
+            }))
+        });
         Some(PackCache {
             permission,
             rebuild,
@@ -266,18 +288,7 @@ impl crate::Backend {
 fn index_producer() -> &'static serde_json::Value {
     static PRODUCER: OnceLock<serde_json::Value> = OnceLock::new();
     PRODUCER.get_or_init(|| {
-        let revision = tcl_version::FULL_COMMIT;
-        serde_json::json!({
-            "program": "tcl-lsp-server",
-            "version": tcl_version::VERSION,
-            "gitCommit": (!revision.is_empty()).then_some(revision),
-            "profile": tcl_version::PROFILE,
-            "target": tcl_version::TARGET,
-            "rustc": tcl_version::RUSTC_VERSION,
-            "executable": std::env::current_exe().ok().map(|path| path.display().to_string()),
-            "buildId": persistence::build_identity(),
-            "platform": persistence::platform_information(),
-        })
+        persistence::producer_information("tcl-lsp-server", &tcl_version::BUILD_FIELDS)
     })
 }
 
@@ -463,6 +474,7 @@ pub(super) struct ScanCache {
     analysis: crate::ScanAnalysisInputs,
     pub(super) report: Arc<Mutex<serde_json::Value>>,
     pub(super) startup: Mutex<Option<ScanWrite>>,
+    startup_generation: Option<persistence::DropGeneration>,
     rebuild: bool,
     roots: Vec<String>,
     diagnostics_overlay: Option<u64>,
@@ -491,6 +503,7 @@ async fn open_workspace(
             return None;
         }
         let path = IndexCache::workspace_path(roots.iter().map(String::as_str))?;
+        let startup_generation = Some(persistence::DropGeneration::capture_for(&path).ok()?);
         let reader = IndexReader::open_after_crash(&path, &permission).ok();
         let epoch = reader.as_ref().and_then(|db| db.epoch().ok());
         let item_trees = (!rebuild)
@@ -501,7 +514,7 @@ async fn open_workspace(
             });
         Some(Arc::new(ScanCache {
             target: Arc::new(
-                writer::Target::new(path, permission, epoch)
+                writer::Target::new_at_generation(path, permission, epoch, startup_generation)
                     .with_source(CacheSource::Workspace(roots.clone())),
             ),
             reader: Mutex::new(if rebuild { None } else { reader.map(Arc::new) }),
@@ -511,6 +524,7 @@ async fn open_workspace(
             analysis,
             report: Arc::default(),
             startup: Mutex::new(Some(ScanWrite::default())),
+            startup_generation,
             rebuild,
             roots,
             diagnostics_overlay,
@@ -734,9 +748,10 @@ fn open_library(
     permission: Arc<std::sync::atomic::AtomicBool>,
 ) -> Option<LibraryCache> {
     let db_path = library_cache_path(store.as_ref(), root)?;
+    let generation = persistence::DropGeneration::capture_for(&db_path).ok()?;
     let reader = IndexReader::open(&db_path).ok();
     let epoch = reader.as_ref().and_then(|db| db.epoch().ok());
-    let target = writer::Target::new(db_path, permission, epoch)
+    let target = writer::Target::new_at_generation(db_path, permission, epoch, Some(generation))
         .with_source(CacheSource::Library(root.to_path_buf()));
     let root = root.to_path_buf();
     let analysis = analysis.clone();
@@ -1279,7 +1294,11 @@ impl crate::Backend {
             previous.stop();
         }
         drop(active);
-        let mut job = writer::Job::new(Arc::clone(&cache.target));
+        let mut job = writer::Job::new_at_generation(
+            Arc::clone(&cache.target),
+            cache.target.observed_epoch(),
+            cache.startup_generation,
+        );
         job.used = write.restored != 0 || write.views_restored != 0;
         if write.analysed != 0 && write.restored == 0 {
             job.rebuild_ms = elapsed_ms(elapsed);
@@ -1296,7 +1315,7 @@ impl crate::Backend {
         job.replace = cache.rebuild;
         job.context = Some((cache.context, cache.context_description.clone()));
         if let Some(discovery) = write.discovery.take() {
-            job.artifacts.insert(
+            job.insert_artifact(
                 discovery::KEY,
                 writer::PendingArtifact::Deferred(Box::new(move || discovery.encode())),
             );
@@ -1307,7 +1326,7 @@ impl crate::Backend {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner),
         );
-        job.artifacts.insert(
+        job.insert_artifact(
             persistence::ITEM_TREES,
             writer::PendingArtifact::Deferred(Box::new(move || trees.encode())),
         );
@@ -1416,6 +1435,11 @@ impl crate::Backend {
 
     pub(super) async fn drop_saved_indexes(&self) -> Result<usize, String> {
         let lane = self.workspace_cache_refresh.writer.exclusive().await;
+        let clear = crate::rt::spawn_blocking(persistence::SavedIndexClear::begin)
+            .await
+            .map_err(|error| error.to_string())?
+            .map_err(|error| error.to_string())?;
+        let generation = clear.generation();
         let permission = {
             let mut current = self.workspace_scan_persist_index.lock().await;
             current.as_mut().map(|previous| {
@@ -1433,7 +1457,7 @@ impl crate::Backend {
                 // until the clear releases the writer lane.
                 *active = permission.map(|permission| {
                     Arc::new(ScanCache {
-                        target: Arc::new(cache.target.renewed(permission)),
+                        target: Arc::new(cache.target.renewed(permission, generation)),
                         reader: Mutex::new(None),
                         item_trees: Arc::default(),
                         context: cache.context,
@@ -1441,6 +1465,7 @@ impl crate::Backend {
                         analysis: cache.analysis.clone(),
                         report: Arc::clone(&cache.report),
                         startup: Mutex::new(None),
+                        startup_generation: Some(generation),
                         rebuild: false,
                         roots: cache.roots.clone(),
                         diagnostics_overlay: cache.diagnostics_overlay,
@@ -1452,7 +1477,7 @@ impl crate::Backend {
         let report = crate::rt::spawn_blocking(move || {
             // The blocking task keeps its place even if the client cancels.
             let _lane = lane;
-            persistence::drop_saved_indexes()
+            clear.finish()
         })
         .await
         .map_err(|error| error.to_string())?

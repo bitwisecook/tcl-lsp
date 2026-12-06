@@ -822,6 +822,7 @@ pub fn file_analysis(
     file: SourceFile,
     config: AnalyserConfig,
 ) -> Arc<AnalysisResult> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let _sidecar_stubs_epoch = file.sidecar_stubs_epoch(db);
     let disabled: HashSet<String> = config.disabled_diagnostics(db).iter().cloned().collect();
     let extra: HashSet<String> = config.extra_commands(db).iter().cloned().collect();
@@ -1774,6 +1775,7 @@ pub fn project_diagnostics(
     config: AnalyserConfig,
     project: Project,
 ) -> Arc<Vec<tcl_compiler::analyser::types::Diagnostic>> {
+    let _hooks = DiagnosticHookUse::observe(db);
     // The analyser's production skip: the synthesised arity codes honour the
     // same production skip as the analyser's own; whether they show is the
     // policy step's decision.
@@ -1996,6 +1998,7 @@ pub struct ItemBodyKey<'db> {
 // LRU-capped: per-item key, see the crate docs' "Deep-memo eviction".
 #[salsa::tracked(lru = 512, returns(clone))]
 pub fn item_body_analysis<'db>(db: &'db dyn TclDb, key: ItemBodyKey<'db>) -> Arc<BodyFragment> {
+    let _hooks = DiagnosticHookUse::observe(db);
     // The isolated analysis works at offset 0 and ignores `body_tok` / scope
     // path (the aggregator supplies the real position when grafting), so a
     // placeholder token is fine.
@@ -2186,6 +2189,7 @@ pub struct FnLatticeKey<'db> {
 // LRU-capped: per-item key, see the crate docs' "Deep-memo eviction".
 #[salsa::tracked(lru = 512, returns(clone))]
 pub fn function_lattice<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<FunctionUnit> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let context = key.context(db);
     let upvar: HashMap<String, UpvarInfo> = context.upvar_ctx(db).iter().cloned().collect();
     let proc_params: HashMap<String, Vec<String>> =
@@ -2801,6 +2805,7 @@ pub fn proc_summary_cascade<'db>(
     lattice_key: FnLatticeKey<'db>,
     deps_key: SummaryDepsKey<'db>,
 ) -> Arc<ReturnTaintSummary> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let fu = function_lattice(db, lattice_key);
     let qname = lattice_key.qname(db);
     let params = lattice_key.params(db);
@@ -2864,6 +2869,7 @@ pub fn proc_summary_cascade<'db>(
 // LRU-capped: per-item key, see the crate docs' "Deep-memo eviction".
 #[salsa::tracked(lru = 512, returns(clone))]
 pub fn function_checks<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<Vec<CompilerCheck>> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let fu = function_lattice(db, key);
     let dialect = key.dialect(db);
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(dialect);
@@ -2953,6 +2959,7 @@ pub fn proc_taint_solve<'db>(
     cfg: LexerCfgKey<'db>,
     overlay: u64,
 ) -> Option<Arc<CheckSolve>> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let dialect = file.dialect(db).clone();
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(&dialect);
     let Ok(registry) = unit_registry(db, &dialect, overlay) else {
@@ -3316,6 +3323,7 @@ pub fn function_optimisations<'db>(
     key: FnLatticeKey<'db>,
     deps: OptDepsKey<'db>,
 ) -> Arc<Vec<Optimisation>> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let fu = function_lattice(db, key);
     let qname = key.qname(db).clone();
     let params = key.params(db).clone();
@@ -3894,6 +3902,7 @@ pub fn compilation_unit<'db>(
     cfg: LexerCfgKey<'db>,
     overlay: u64,
 ) -> Option<Arc<CompilationUnit>> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let dialect = file.dialect(db).clone();
     let Ok(registry) = unit_registry(db, &dialect, overlay) else {
         return abstain();
@@ -3931,6 +3940,7 @@ pub fn file_analysis_incremental(
     file: SourceFile,
     config: AnalyserConfig,
 ) -> Arc<AnalysisResult> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let _sidecar_stubs_epoch = file.sidecar_stubs_epoch(db);
     let disabled_vec = config.disabled_diagnostics(db).clone();
     let non_ascii = config.non_ascii_mode(db);
@@ -4000,6 +4010,49 @@ pub fn file_analysis_incremental(
     Arc::new(analyser.analyse_per_item_with(&text, &dialect, &mut body_fn))
 }
 
+#[salsa::accumulator]
+struct DiagnosticHookUse;
+
+struct ObserveDiagnosticHooks<'db> {
+    db: &'db dyn salsa::Database,
+    observation: tcl_registry::pack_hooks::HookObservation,
+}
+
+impl DiagnosticHookUse {
+    fn observe(db: &dyn salsa::Database) -> ObserveDiagnosticHooks<'_> {
+        ObserveDiagnosticHooks {
+            db,
+            observation: tcl_registry::pack_hooks::HookObservation::begin(),
+        }
+    }
+}
+
+impl Drop for ObserveDiagnosticHooks<'_> {
+    fn drop(&mut self) {
+        use salsa::Accumulator as _;
+        if !std::thread::panicking() && self.observation.was_used() {
+            DiagnosticHookUse.accumulate(self.db);
+        }
+    }
+}
+
+/// Whether the results used by a diagnostic report reached a pack hook.
+/// Salsa retains the evidence through memo hits and incremental body reuse.
+#[must_use]
+pub fn diagnostic_passes_are_hook_free(
+    db: &dyn TclDb,
+    file: SourceFile,
+    config: AnalyserConfig,
+    project: Option<Project>,
+) -> bool {
+    file_analysis_incremental::accumulated::<DiagnosticHookUse>(db, file, config).is_empty()
+        && compiler_check_diagnostics::accumulated::<DiagnosticHookUse>(db, file, config).is_empty()
+        && project.is_none_or(|project| {
+            project_diagnostics::accumulated::<DiagnosticHookUse>(db, file, config, project)
+                .is_empty()
+        })
+}
+
 /// The compiler-checks + optimiser diagnostics for one document, unfiltered.
 ///
 /// Returned by [`compiler_check_diagnostics`]. Unfiltered: every surface
@@ -4050,6 +4103,7 @@ pub fn compiler_check_diagnostics(
     file: SourceFile,
     config: AnalyserConfig,
 ) -> Arc<CompilerDiagnostics> {
+    let _hooks = DiagnosticHookUse::observe(db);
     let dialect = file.dialect(db).clone();
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(&dialect);
     let overlay = config.spec_pack_key(db);

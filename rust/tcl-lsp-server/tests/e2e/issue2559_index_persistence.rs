@@ -42,9 +42,13 @@ impl Fixture {
 
     fn spawn(&self, persist: bool) -> Lsp {
         let cache = self.0.join("cache");
+        let user_cache = self.0.join("user-cache");
         Lsp::spawn_with_env(
             json!({"workspaceScan": {"persistIndex": persist}}),
-            &[("TCL_LSP_INDEX_CACHE_DIR", cache.to_str().unwrap())],
+            &[
+                ("TCL_LSP_INDEX_CACHE_DIR", cache.to_str().unwrap()),
+                ("XDG_CACHE_HOME", user_cache.to_str().unwrap()),
+            ],
         )
     }
 
@@ -91,8 +95,8 @@ fn expect_scan(lsp: &Lsp, restored: usize, analysed: usize) {
 }
 
 fn has_diagnostic_snapshot(cache: &Path, uri: &str) -> bool {
-    use tcl_lsp_core::workspace_index::persistence::{IndexReader, digest};
-    let key = digest(&serde_json::to_vec(&("TCL-DIAGNOSTICS-1", uri)).unwrap());
+    use tcl_lsp_core::workspace_index::persistence::IndexReader;
+    let [key, _] = tcl_lsp_server::document_artifact_keys(uri);
     fs::read_dir(cache)
         .into_iter()
         .flatten()
@@ -165,6 +169,34 @@ fn a_reopened_tab_restores_complete_diagnostics_and_live_index_facts() {
             .as_str()
             .is_some_and(|text| text.contains("index: diagnostics restored"))
     }));
+}
+
+#[test]
+fn standalone_diagnostics_replay_after_an_unrelated_source_edit() {
+    let fixture = Fixture::new();
+    let root = fixture.0.join("project");
+    let main = root.join("main.tcl");
+    let peer = root.join("peer.tcl");
+    let main_uri = uri(&main);
+    let source = "set answer [expr {20 + 22}]\nputs $answer\n";
+    fs::write(&main, source).unwrap();
+    fs::write(&peer, "set peer 1\n").unwrap();
+    let expected = {
+        let mut lsp = fixture.start(true);
+        let diagnostics = lsp.open_ready(&main_uri, source);
+        wait_for_diagnostic_snapshot(&fixture.0.join("cache"), &main_uri);
+        lsp.request("shutdown", serde_json::Value::Null);
+        diagnostics
+    };
+    fs::write(&peer, "set peer 2\n").unwrap();
+    let mut lsp = fixture.start(true);
+    lsp.open_document(&main_uri, source);
+    lsp.await_log(
+        &["index: diagnostics restored"],
+        scaled_timeout(Duration::from_secs(10)),
+        0,
+    );
+    assert_eq!(lsp.await_diagnostics(&main_uri), expected);
 }
 
 #[test]
@@ -651,12 +683,7 @@ fn wait_for_spectcl_databases(cache: &Path, expected: usize) {
             })
             .filter(|file| {
                 tcl_lsp_core::workspace_index::persistence::inspect(&file.path(), false).is_ok_and(
-                    |report| {
-                        let executable = report["executableArtifacts"].as_u64().unwrap_or_default();
-                        report["artifacts"]
-                            .as_object()
-                            .is_some_and(|rows| rows.len() as u64 > executable)
-                    },
+                    |report| report["evaluatedArtifacts"].as_u64().unwrap_or_default() > 0,
                 )
             })
             .count();
@@ -1022,7 +1049,7 @@ fn package_rename_keeps_proc_local_imports_with_their_selected_release() {
         fs::write(
             path,
             format!(
-                "proc caller{version} {{}} {{\n    package require -exact Example {version}\n    namespace import ::example::hello\n}}\n"
+                "proc caller{version} {{}} {{\n    package require -exact Example {version}\n    namespace import ::example::hello\n    hello\n}}\n"
             ),
         )
         .unwrap();
@@ -1035,12 +1062,22 @@ fn package_rename_keeps_proc_local_imports_with_their_selected_release() {
     assert!(edits["changes"].get(uri(&second)).is_none(), "{edits:?}");
     assert!(edits["changes"].get(uri(&other)).is_none(), "{edits:?}");
     assert!(
+        edits["changes"][uri(&first)]
+            .as_array()
+            .is_some_and(|edits| edits.iter().any(|edit| {
+                edit["range"]["start"]["line"] == 0 && edit["newText"] == "renamed"
+            })),
+        "{edits:?}"
+    );
+    assert!(
         edits["changes"][uri(&importer)]
             .as_array()
             .is_some_and(|edits| {
                 edits.iter().any(|edit| {
                     edit["range"]["start"]["line"] == 2 && edit["newText"] == "::example::renamed"
-                })
+                }) && edits
+                    .iter()
+                    .any(|edit| edit["range"]["start"]["line"] == 3 && edit["newText"] == "renamed")
             }),
         "{edits:?}"
     );

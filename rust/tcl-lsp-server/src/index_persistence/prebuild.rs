@@ -22,7 +22,7 @@ use std::sync::Arc;
 
 use super::{CacheSource, LibrarySource, library_cache_path, library_root};
 use crate::vfs::{NativeStore, SourceStore};
-use tcl_lsp_core::workspace_index::persistence::{self, IndexCache};
+use tcl_lsp_core::workspace_index::persistence::{self, DropGeneration, IndexCache};
 
 type BuildError = Box<dyn std::error::Error + Send + Sync>;
 const BATCH_SIZE: usize = 64;
@@ -42,6 +42,7 @@ pub fn build_library_indexes(
     if directories.is_empty() {
         return Err("provide at least one library directory".into());
     }
+    let generation = DropGeneration::capture()?;
     let store = NativeStore;
     let mut libraries = BTreeMap::<_, BTreeSet<_>>::new();
     for dir in directories {
@@ -65,7 +66,7 @@ pub fn build_library_indexes(
     let inputs = analysis_inputs(&store, dialect)?;
     let mut failed = false;
     for (root, files) in libraries {
-        if let Err(error) = build_library(&store, &root, files, &inputs) {
+        if let Err(error) = build_library(&store, &root, files, &inputs, generation) {
             eprintln!("{}: {error}", root.display());
             failed = true;
         }
@@ -135,11 +136,17 @@ fn build_library(
     root: &Path,
     files: BTreeSet<PathBuf>,
     inputs: &crate::ScanAnalysisInputs,
+    generation: DropGeneration,
 ) -> Result<(), BuildError> {
     let started = std::time::Instant::now();
     let database = library_cache_path(store, root).ok_or("cannot identify the library cache")?;
     let producer = CacheSource::Library(root.to_path_buf()).producer();
-    let (cache, recovery) = IndexCache::open_recovering_with_producer(&database, Some(&producer))?;
+    let (cache, recovery) = {
+        let _fence = generation
+            .begin_write()?
+            .ok_or("index was cleared during the build")?;
+        IndexCache::open_recovering_with_producer(&database, Some(&producer))?
+    };
     println!("{} -> {}", root.display(), database.display());
     if let Some(recovery) = recovery {
         eprintln!("Using a recovery database after {recovery}");
@@ -162,11 +169,14 @@ fn build_library(
             }
         }
         if entries.len() == BATCH_SIZE {
-            commit_entries(&cache, &entries)?;
+            commit_entries(&cache, &entries, generation)?;
             entries.clear();
         }
     }
-    commit_entries(&cache, &entries)?;
+    commit_entries(&cache, &entries, generation)?;
+    let _fence = generation
+        .begin_write()?
+        .ok_or("index was cleared during the build")?;
     let removed = cache.missing_library_rows(root, || true)?;
     if !removed.is_empty()
         && !cache.try_write_idle(
@@ -253,8 +263,15 @@ fn build_file(
 fn commit_entries(
     cache: &IndexCache,
     entries: &BTreeMap<String, persistence::Entry>,
+    generation: DropGeneration,
 ) -> Result<(), BuildError> {
-    if !entries.is_empty() && !cache.write_scan(entries, None, false, None, || true)? {
+    if entries.is_empty() {
+        return Ok(());
+    }
+    let _fence = generation
+        .begin_write()?
+        .ok_or("index was cleared during the build")?;
+    if !cache.write_scan(entries, None, false, None, || true)? {
         return Err("index was cleared during the build".into());
     }
     Ok(())

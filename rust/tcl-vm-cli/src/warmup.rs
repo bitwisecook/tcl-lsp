@@ -23,7 +23,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use tcl_lsp_core::workspace_index::persistence::{self, ExecutableCache, IndexCache, IndexReader};
+use tcl_lsp_core::workspace_index::persistence::{
+    self, DropGeneration, ExecutableCache, IndexCache, IndexReader,
+};
 use tcl_runtime_api::ExecutableArtifactStore;
 
 type Pending = Box<dyn FnOnce() -> Option<Vec<u8>> + Send>;
@@ -32,8 +34,10 @@ const WARMUP_VERSION: u64 = 1;
 pub(crate) struct WarmupCache {
     path: PathBuf,
     source: PathBuf,
+    runtime_version: tcl_dialect::TclVersion,
     cache: ExecutableCache,
     epoch: Option<u64>,
+    generation: DropGeneration,
     active: AtomicBool,
     used: AtomicBool,
     rebuild_ms: AtomicU64,
@@ -42,21 +46,24 @@ pub(crate) struct WarmupCache {
 }
 
 impl WarmupCache {
-    pub(crate) fn open(profile: &str) -> Option<Arc<Self>> {
+    pub(crate) fn open(profile: &tcl_dialect::DialectProfile) -> Option<Arc<Self>> {
         if persistence::disabled() {
             return None;
         }
-        let source = PathBuf::from(format!("embedded/{profile}-autoload.tcl"));
+        let source = PathBuf::from(format!("embedded/{}-autoload.tcl", profile.name));
         let path = IndexCache::artifact_path("vm.warmup", WARMUP_VERSION, &source)?;
+        let generation = DropGeneration::capture_for(&path).ok()?;
         let epoch = IndexReader::open(&path)
             .ok()
             .and_then(|reader| reader.epoch().ok());
-        let cache = ExecutableCache::new(path.clone(), profile.as_bytes());
+        let cache = ExecutableCache::new(path.clone(), profile.name.as_bytes());
         Some(Arc::new(Self {
             path,
             source,
+            runtime_version: profile.vm_runtime_version,
             cache,
             epoch,
+            generation,
             active: true.into(),
             used: false.into(),
             rebuild_ms: 0.into(),
@@ -81,7 +88,9 @@ impl WarmupCache {
         let path = self.path.clone();
         let source = self.source.clone();
         let cache = self.cache.clone();
+        let version = self.runtime_version;
         let epoch = self.epoch;
+        let generation = self.generation;
         let worker = std::thread::Builder::new().name("tclvm-warmup-cache".to_owned()).spawn(move || {
             if pending.is_empty() {
                 if let Ok(reader) = IndexReader::open(&path) {
@@ -89,24 +98,18 @@ impl WarmupCache {
                 }
                 return;
             }
-            let producer = serde_json::json!({
-                "program": "tclvm",
-                "version": tcl_version::VERSION,
-                "gitCommit": tcl_version::FULL_COMMIT,
-                "profile": tcl_version::PROFILE,
-                "target": tcl_version::TARGET,
-                "rustc": tcl_version::RUSTC_VERSION,
-                "executable": std::env::current_exe().ok().map(|path| path.display().to_string()),
-                "buildId": persistence::build_identity(),
-                "platform": persistence::platform_information(),
-                "source": {"kind": "artifact", "namespace": "vm.warmup", "formatVersion": WARMUP_VERSION, "file": source},
+            let Ok(Some(_fence)) = generation.begin_write_for(&path) else { return };
+            let mut producer = persistence::producer_information("tclvm", &tcl_version::BUILD_FIELDS);
+            producer["source"] = serde_json::json!({
+                "kind": "artifact", "namespace": "vm.warmup", "formatVersion": WARMUP_VERSION, "file": source,
             });
             let Ok((db, _)) = IndexCache::open_recovering_with_producer(&path, Some(&producer)) else { return };
             if epoch.is_some_and(|epoch| db.epoch() != epoch) {
                 return;
             }
+            let source_hash = persistence::digest(tcl_vm::Vm::autoload_source(version).as_bytes());
             for (key, encode) in pending {
-                if let Some(payload) = encode().and_then(|payload| cache.seal(key, payload)) {
+                if let Some(payload) = encode().and_then(|payload| cache.seal(key, source_hash, payload)) {
                     let _ = db.try_write_artifact(cache.row_key(key), &payload, || true);
                 }
             }

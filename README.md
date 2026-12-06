@@ -2058,6 +2058,10 @@ Run `tcl index` to see the saved indexes, their sources and record counts. Use
 `tcl index --database PATH files` to inspect one database or `tcl index info` to
 see its producer build and platform. Prebuild library facts with
 `tcl index build <dirlist>`.
+Use `tcl index serve` to browse the saved databases in a local browser, or
+`tcl index tui` in a CLI build with the `tui` feature. The explorers show
+source checks, retention scores, and the compiler's disassembly of saved
+SpecTcl and TclVM bytecode.
 [Workspace index settings and editor commands](docs/kcs/kcs-howto-reuse-the-workspace-index.md)
 [CLI screenshot](docs/screenshots/workspace-index-cli.png)
 [VS Code screenshot](docs/screenshots/workspace-index-vscode.png)

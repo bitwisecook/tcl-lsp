@@ -42,7 +42,7 @@ use ratatui::widgets::{Block, Borders, List, ListItem, ListState, Paragraph};
 use serde_json::Value;
 
 /// The concrete terminal type: a Ratatui terminal over the Termina backend.
-type AppTerminal = Terminal<TerminaBackend<PlatformTerminal>>;
+pub(crate) type AppTerminal = Terminal<TerminaBackend<PlatformTerminal>>;
 
 /// Build a private-mode CSI for the named [`csi::DecPrivateModeCode`].
 macro_rules! dec_set {
@@ -184,8 +184,7 @@ impl App {
         let rows = self.visible();
         rows.get(self.cursor)
             .and_then(|r| Self::node_at(&self.roots, &r.path))
-            .map(|n| n.detail.clone())
-            .unwrap_or_default()
+            .map_or_default(|n| n.detail.clone())
     }
 }
 
@@ -215,7 +214,7 @@ pub fn run(
 
 /// Enter raw mode + the alternate screen and build the Ratatui/Termina
 /// terminal, returning it alongside the event reader.
-fn init_terminal() -> anyhow::Result<(AppTerminal, EventReader)> {
+pub(crate) fn init_terminal() -> anyhow::Result<(AppTerminal, EventReader)> {
     let mut output = PlatformTerminal::new()?;
     output.enter_raw_mode()?;
     // Alternate screen, hidden cursor — a full-screen navigation UI.
@@ -233,7 +232,7 @@ fn init_terminal() -> anyhow::Result<(AppTerminal, EventReader)> {
 }
 
 /// Leave the alternate screen and restore the cursor (raw mode is reset on drop).
-fn restore_terminal(terminal: &mut AppTerminal) -> anyhow::Result<()> {
+pub(crate) fn restore_terminal(terminal: &mut AppTerminal) -> anyhow::Result<()> {
     let backend = terminal.backend_mut();
     write!(
         backend,

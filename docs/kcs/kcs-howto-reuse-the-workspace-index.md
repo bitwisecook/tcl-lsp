@@ -77,6 +77,20 @@ JSON lines. Use `dump --table contexts` for the stored analysis inputs or
 `dump --table artifacts` for artifact IDs and sizes. These read commands also
 work across all databases if you omit `--database`.
 
+Run `tcl index serve` and open the loopback address it prints. The browser
+explorer has no sign-in. Use `/` to search, and Command-Shift-P or
+Ctrl-Shift-P for commands. Links open a specific database, source or artifact.
+The **Eviction** panel shows the applied retention score and its inputs.
+Compiled SpecTcl and TclVM records use the compiler explorer's disassembly
+pane. **Validate source** checks the selected record's saved disk inputs or
+embedded bootstrap. **Drop record** removes the selected cache entry and fences
+queued writes. Use the same records from the terminal with `tcl index tui`
+when the CLI was built with `--features tui`. Press F2 for its commands.
+
+Pass `record TABLE KEY` or `validate TABLE KEY` to `tcl index --database PATH`
+to get the same details in JSON. The tables are `files`, `contexts` and
+`artifacts`.
+
 Prebuild libraries with `tcl index build "/opt/tcl/lib/tcl8.6 {/opt/Tk Install/lib/tk8.6}"`.
 Pass separate directories or one quoted Tcl list. With no arguments the
 command uses `TCL_LIBRARY`. Use `--server PATH` if the language server used by
@@ -103,6 +117,8 @@ the current SpecTcl packs and rebuilds the workspace.
 ![The index status before and after clearing the saved facts](../screenshots/workspace-index-cli.png)
 
 ![Rebuild Workspace Index in the VS Code Command Palette](../screenshots/workspace-index-vscode.png)
+
+![A VM warmup record, its eviction score, and the saved Tcl disassembly in the index explorer](../screenshots/workspace-index-explorer.png)
 
 `TCL_LSP_INDEX_CACHE_DISABLE=1` disables reuse for the server process.
 `TCL_LSP_INDEX_CACHE_DIR` overrides the index directory for the server and

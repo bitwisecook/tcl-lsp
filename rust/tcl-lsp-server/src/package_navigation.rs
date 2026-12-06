@@ -245,6 +245,7 @@ impl<'a> Navigation<'a> {
     pub(super) fn filter_rename(
         &self,
         qualified: &str,
+        new_name: &str,
         origin: RunPoint<'_>,
         mut intents: Vec<tcl_lsp_core::rename::WorkspaceTextEdit>,
     ) -> Option<Vec<tcl_lsp_core::rename::WorkspaceTextEdit>> {
@@ -289,7 +290,102 @@ impl<'a> Navigation<'a> {
             ambiguous |= site == Site::Ambiguous;
             site == Site::Selected
         });
-        (!ambiguous).then_some(intents)
+        if ambiguous {
+            return None;
+        }
+        self.add_import_rename_edits(qualified, new_name, &scope, &mut intents)?;
+        Some(intents)
+    }
+
+    fn add_import_rename_edits(
+        &self,
+        qualified: &str,
+        new_name: &str,
+        scope: &SymbolScope,
+        intents: &mut Vec<tcl_lsp_core::rename::WorkspaceTextEdit>,
+    ) -> Option<()> {
+        use tcl_lsp_core::rename::WorkspaceTextEdit;
+        let imports: Vec<_> = self
+            .index
+            .exact_imports_of(qualified)
+            .into_iter()
+            .filter(|link| {
+                link.import_gate.as_ref().is_some_and(|gate| {
+                    scope.site(self, &link.uri, gate.at, gate.enclosing_body) == Site::Selected
+                })
+            })
+            .collect();
+        if imports.is_empty() {
+            return Some(());
+        }
+        if imports
+            .iter()
+            .any(|link| self.index.import_name_conflicts(link, new_name))
+        {
+            return None;
+        }
+
+        let (_, old_name) = tcl_compiler::naming::key_holder_and_tail(qualified);
+        let mut exported = false;
+        for export in self
+            .index
+            .exports_of(qualified)
+            .filter(|export| scope.is_provider(&export.uri))
+        {
+            if export.pattern == old_name {
+                exported = true;
+                intents.push(WorkspaceTextEdit {
+                    uri: export.uri.clone(),
+                    span: export.range,
+                    new_text: new_name.to_owned(),
+                });
+            } else if export.matches(new_name) {
+                exported = true;
+            }
+        }
+        if !exported {
+            return None;
+        }
+
+        let direct: HashSet<_> = self
+            .index
+            .invocations_of(qualified, "")
+            .into_iter()
+            .map(|call| (call.uri.as_str(), call.range.start()))
+            .collect();
+        for (call, proven) in self.index.calls_with_exact_import(qualified, &imports) {
+            if direct.contains(&(call.uri.as_str(), call.range.start())) {
+                continue;
+            }
+            let Some(name) = call
+                .name
+                .rsplit("::")
+                .next()
+                .filter(|name| *name == old_name)
+            else {
+                continue;
+            };
+            let point = RunPoint {
+                uri: &call.uri,
+                at: call.range.start(),
+                enclosing_body: call.enclosing_body,
+            };
+            match scope.site(self, point.uri, point.at, point.enclosing_body) {
+                Site::Other => continue,
+                Site::Ambiguous => return None,
+                Site::Selected => {}
+            }
+            if !proven || call.indirect || !call.rename_safe {
+                return None;
+            }
+            let prefix = &call.name[..call.name.len() - name.len()];
+            intents.push(WorkspaceTextEdit {
+                uri: call.uri.clone(),
+                span: call.range,
+                new_text: format!("{prefix}{new_name}"),
+            });
+        }
+        Some(())
     }
 
     fn routes(

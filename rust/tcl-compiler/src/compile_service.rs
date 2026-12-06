@@ -667,6 +667,15 @@ mod tests {
         };
         let _ = compile(replacement, profile);
         assert_eq!(artifacts.0.lock().unwrap().len(), 3);
+
+        // A SpecTcl sandbox uses the permissive Tcl VM profile. A saved
+        // procedure for that profile must restore just like a catalogue one.
+        let sandbox = DialectProfile::plain_tcl();
+        let cold = compile(procedure, sandbox);
+        let warm = compile(procedure, sandbox);
+        assert!(std::ptr::eq(warm.profile, sandbox));
+        assert_eq!(cold.top_level.instructions, warm.top_level.instructions);
+        assert_eq!(artifacts.0.lock().unwrap().len(), 4);
     }
 
     /// The registry a profile-backed service compiles `profile` against.

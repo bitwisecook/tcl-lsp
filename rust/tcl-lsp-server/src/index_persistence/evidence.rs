@@ -30,7 +30,7 @@ use tcl_lsp_db::CompilerDiagnostics;
 use super::writer::{Job, PendingArtifact, Target, Writer};
 use crate::vfs::SourceStore;
 
-pub(super) const KEY: u128 = u128::from_le_bytes(*b"TCL-SEMANTICS-01");
+pub(super) use persistence::SEMANTIC_EVIDENCE as KEY;
 const MAX_ROWS: usize = 65_536;
 
 #[derive(Serialize, Deserialize)]
@@ -204,7 +204,7 @@ impl EvidenceCache {
         let mut job = Job::new(Arc::clone(&self.target));
         let state = Arc::clone(&self.state);
         let source = Arc::clone(&self.source);
-        job.artifacts.insert(
+        job.insert_artifact(
             KEY,
             PendingArtifact::Deferred(Box::new(move || encode_updates(&state, source.as_ref()))),
         );

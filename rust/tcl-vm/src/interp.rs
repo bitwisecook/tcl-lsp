@@ -2773,16 +2773,21 @@ impl Vm {
     /// name`, matching C's miss. Requires a compiler (uses `eval_source`); call
     /// after [`Self::set_compiler`]. Returns the bootstrap's completion.
     pub fn init_auto_load(&mut self) -> Completion<Value> {
-        let errorcode = if self.runtime_version.has_lookup_error_code("COMMAND") {
+        match self.eval_source(&Self::autoload_source(self.runtime_version)) {
+            Ok(c) => c,
+            Err(e) => err(e.message),
+        }
+    }
+
+    /// Return the embedded autoloader source for a Tcl release.
+    #[must_use]
+    pub fn autoload_source(version: tcl_dialect::TclVersion) -> String {
+        let errorcode = if version.has_lookup_error_code("COMMAND") {
             "-errorcode [list TCL LOOKUP COMMAND $cmd]"
         } else {
             ""
         };
-        let bootstrap = AUTO_LOAD_BOOTSTRAP.replace("@LOOKUP_ERRORCODE@", errorcode);
-        match self.eval_source(&bootstrap) {
-            Ok(c) => c,
-            Err(e) => err(e.message),
-        }
+        AUTO_LOAD_BOOTSTRAP.replace("@LOOKUP_ERRORCODE@", errorcode)
     }
 
     /// Initialise the selected Tcl script library through the same compiler and

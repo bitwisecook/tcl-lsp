@@ -192,6 +192,8 @@ pub struct MergedPack {
     pub trust: WorkspaceTrust,
     /// The files that contributed, in merge (sorted path) order.
     pub files: Vec<PathBuf>,
+    /// Digest of the original source for a single-file executable cache scope.
+    pub source_digest: Option<u128>,
     /// The pack's human-readable name, from the first file that declares
     /// one (`display_name {IEEE 1801 UPF}`).
     pub display_name: Option<String>,
@@ -465,7 +467,11 @@ pub(crate) fn load_sources(
     // merge below consumes these `Pack`s rather than re-reading the source.
     let mut by_name: BTreeMap<String, Vec<(PackFile, Pack)>> = BTreeMap::new();
     let mut load_errors = Vec::new();
+    let mut source_digests = BTreeMap::new();
     for (file, source) in sources {
+        if let Some(digest) = crate::cache::executable_source_digest(&source) {
+            source_digests.insert(file.path.clone(), digest);
+        }
         let file_trust = file.tier.trust_under(trust);
         let pack = crate::cache::evaluate_pack_file(&source, file.tier, file_trust, &file.path);
         if let Some(error) = &pack.load_error {
@@ -514,6 +520,9 @@ pub(crate) fn load_sources(
             winners,
             &mut notices,
         );
+        if let [file] = merged.files.as_slice() {
+            merged.source_digest = source_digests.remove(file);
+        }
         admit_commands(&mut merged, &mut notices);
         read_any |= provision_beside(&mut merged, store, &mut provisioned, &mut notices);
         crate::loader::derive_implementations(&mut merged.commands, &mut notices);
@@ -854,6 +863,7 @@ fn merge_group(
         tier,
         trust,
         files: files.iter().map(|(f, _)| f.path.clone()).collect(),
+        source_digest: None,
         display_name: None,
         file_extensions: Vec::new(),
         ambient_packages: Vec::new(),

@@ -209,3 +209,28 @@ The MCP tool `index_status` reports the saved databases. `tcl index dump
 `tcl index verify` validates the database header and every saved artifact.
 `TCL_LSP_INDEX_VERIFY=sample` or `all` compares restored workspace rows
 with fresh facts and queues a replacement row on a mismatch.
+
+
+## Inspection and maintenance
+
+The terminal and browser explorers and the CLI's `record` and `validate`
+commands use the same paged index inspection operations. Each request opens
+its own read transaction. Links carry the database identity and the exact
+stored row key, including alternate `source` views. Bytecode inspection
+checks the executable envelope and uses the compiler explorer's disassembly
+serializer and browser renderer. The VM's embedded autoloader source is
+supplied by the same runtime function that produces it at startup.
+
+The database panel uses the score calculated by idle maintenance. File and
+context rows inherit database retention. Shared startup artifacts are kept
+during per-database trimming. Other artifacts are bounded by count and bytes
+and trimmed in write order. The explorer shows the stored order and budget
+alongside database retention.
+
+Clear establishes a new cache-wide generation while holding an exclusive
+filesystem lock. Publishers hold the shared lock while committing and check
+the generation captured before computing the work. Targeted removal checks
+both the database epoch and the selected row digest. It updates row and
+secondary-index data in one redb transaction. The browser server binds to
+IPv4 loopback, checks the exact Host and Origin, and accepts operations through
+a bounded JSON API. It requires no sign-in or token.

@@ -52,7 +52,6 @@ pub(crate) struct Access {
 impl Access {
     pub(crate) async fn for_document(server: &crate::Backend, uri: &Uri) -> Option<Self> {
         if persistence::disabled()
-            || tcl_registry::pack_hooks::has_dispatched_hook()
             || (server.workspace_scan_ready.is_complete()
                 && server.index_write_permission().await.is_none())
         {
@@ -101,7 +100,6 @@ impl Access {
         let store = Arc::clone(&server.store);
         let expected = crate::rt::spawn_blocking(move || {
             use crate::{config_ini, core_tcl_install, read_ini_layer};
-            const SETTING: &str = "/workspaceScan/persistIndex";
             let project = read_ini_layer(
                 store.as_ref(),
                 primary
@@ -111,8 +109,8 @@ impl Access {
                 config_ini::Layer::Project,
             );
             project
-                .pointer(SETTING)
-                .or_else(|| editor.pointer(SETTING))
+                .pointer(crate::PERSIST_INDEX_SETTING)
+                .or_else(|| editor.pointer(crate::PERSIST_INDEX_SETTING))
                 .map_or_else(
                     || {
                         let user = read_ini_layer(
@@ -120,7 +118,9 @@ impl Access {
                             core_tcl_install::user_config_path(),
                             config_ini::Layer::Global,
                         );
-                        user.pointer(SETTING).and_then(serde_json::Value::as_bool) == Some(true)
+                        user.pointer(crate::PERSIST_INDEX_SETTING)
+                            .and_then(serde_json::Value::as_bool)
+                            == Some(true)
                     },
                     |setting| setting.as_bool() == Some(true),
                 )
@@ -210,14 +210,30 @@ impl Access {
         let candidates = candidates
             .filter(|saved| !cache.rebuild && cache.target.observed_epoch() == Some(saved.epoch));
         let epoch = cache.target.observed_epoch();
-        let mut context = Context::capture(inputs, job, &cache).await?;
+        let document_only = candidates.as_ref().is_some_and(|saved| {
+            saved
+                .reports
+                .iter()
+                .filter(|row| row.text == text)
+                .all(|row| !row.workspace)
+        });
+        let mut context = Context::capture(inputs, job, &cache, document_only).await?;
+        if document_only
+            && let Some(saved) = &candidates
+            && !saved
+                .reports
+                .iter()
+                .any(|row| row.text == text && context.inputs.key(false) == Some(row.context))
+        {
+            context = Context::capture(inputs, job, &cache, false).await?;
+        }
         if let Some(saved) = &candidates
             && saved.needs_call_site_evidence(&context, text).await
         {
             let handles = crate::EvidenceHandles::from_inputs(inputs);
             let changed = crate::sync_cross_file_evidence(&handles).await.changed;
             crate::reschedule_peers(&inputs.diag_slots, uri, changed).await;
-            context = Context::capture(inputs, job, &cache).await?;
+            context = Context::capture(inputs, job, &cache, false).await?;
         }
         Some(Run {
             cache,
@@ -226,17 +242,46 @@ impl Access {
             context,
             candidates,
             epoch,
+            workspace_required: false,
         })
     }
 }
 
-fn artifact_key(uri: &Uri) -> u128 {
-    fingerprint(&("TCL-DIAGNOSTICS-1", uri.as_str()))
+pub(crate) async fn diagnostic_passes_are_hook_free(
+    ctx: &crate::SalsaAnalysisCtx<'_>,
+    project: Option<tcl_lsp_db::Project>,
+) -> bool {
+    let Some(file) = ctx.file else { return false };
+    let config = ctx.config;
+    let snapshot = ctx.db.snapshot("diagnostic cache hook evidence").await;
+    crate::rt::spawn_blocking(move || {
+        crate::with_pack_hooks(|| {
+            salsa::Cancelled::catch(|| {
+                tcl_lsp_db::diagnostic_passes_are_hook_free(&*snapshot, file, config, project)
+            })
+            .unwrap_or(false)
+        })
+    })
+    .await
+    .unwrap_or(false)
 }
 
-/// The standalone index records used by didOpen, before workspace diagnostics
-/// replace them. The diagnostic proof can then be checked against the same
-/// index the first cold diagnostic pass used, without repeating this analysis.
+fn artifact_key(uri: &Uri) -> u128 {
+    diagnostic_key(uri.as_str())
+}
+
+fn diagnostic_key(uri: &str) -> u128 {
+    fingerprint(&("TCL-DIAGNOSTICS-2", uri))
+}
+
+fn open_seed_key(uri: &str) -> u128 {
+    fingerprint(&("TCL-OPEN-SEED-2", uri))
+}
+
+pub(super) fn document_artifact_keys(uri: &str) -> [u128; 2] {
+    [diagnostic_key(uri), open_seed_key(uri)]
+}
+
 pub(crate) struct OpenCache {
     writer: Writer,
     target: Arc<Target>,
@@ -249,11 +294,15 @@ pub(crate) struct OpenCache {
     len: usize,
     dialect: String,
     epoch: Option<u64>,
-    sidecars: Dependencies,
+    sidecars: Arc<Dependencies>,
 }
 
 #[derive(Serialize, Deserialize)]
 struct OpenSeed {
+    #[serde(default)]
+    uri: String,
+    #[serde(default)]
+    dependencies: Option<Dependencies>,
     text: u128,
     context: u128,
     seed: Vec<u8>,
@@ -291,8 +340,9 @@ impl OpenCache {
         let dialect = dialect.to_owned();
         let probe_dialect = dialect.clone();
         let repair_permission = Arc::clone(&permission);
-        let (database, epoch, sidecars) = crate::rt::spawn_blocking(move || {
+        let (database, epoch, generation, sidecars) = crate::rt::spawn_blocking(move || {
             let database = IndexCache::workspace_path(roots.iter().map(String::as_str))?;
+            let generation = persistence::DropGeneration::capture_for(&database).ok()?;
             let epoch = IndexReader::open_after_crash(&database, &repair_permission)
                 .ok()
                 .and_then(|db| db.epoch().ok());
@@ -308,13 +358,13 @@ impl OpenCache {
             {
                 return None;
             }
-            Some((database, epoch, observed.into_dependencies()?))
+            Some((database, epoch, generation, observed.into_dependencies()?))
         })
         .await
         .ok()
         .flatten()?;
         let target = Arc::new(
-            Target::new(database.clone(), permission, epoch)
+            Target::new_at_generation(database, permission, epoch, Some(generation))
                 .with_source(super::CacheSource::Workspace(access.roots.clone())),
         );
         Some(Self {
@@ -323,13 +373,13 @@ impl OpenCache {
             store,
             uri: uri.as_str().to_owned(),
             path,
-            key: fingerprint(&("TCL-OPEN-SEED-1", uri.as_str())),
+            key: open_seed_key(uri.as_str()),
             context,
             text: persistence::digest(text.as_bytes()),
             len: text.len(),
             dialect,
             epoch,
-            sidecars,
+            sidecars: Arc::new(sidecars),
         })
     }
 
@@ -343,6 +393,7 @@ impl OpenCache {
         let path = self.path.clone();
         let database = self.target.path().to_owned();
         let store = Arc::clone(&self.store);
+        let sidecars = Arc::clone(&self.sidecars);
         let seed = crate::rt::spawn_blocking(move || {
             let db = IndexReader::open(&database).ok()?;
             let bytes = db.artifact(key)?;
@@ -353,6 +404,11 @@ impl OpenCache {
             if row.text != text
                 || row.context != context
                 || !matches_text(store.as_ref(), &path, text)
+                || !sidecars.matches(store.as_ref())
+                || row
+                    .dependencies
+                    .as_ref()
+                    .is_some_and(|deps| deps != sidecars.as_ref())
             {
                 return None;
             }
@@ -362,7 +418,7 @@ impl OpenCache {
         .await
         .ok()
         .flatten()?;
-        (self.target.enabled() && !tcl_registry::pack_hooks::has_dispatched_hook()).then_some(seed)
+        self.target.enabled().then_some(seed)
     }
 
     pub(crate) fn queue(
@@ -370,12 +426,12 @@ impl OpenCache {
         analysis: Arc<tcl_compiler::analyser::AnalysisResult>,
         client: &crate::Client,
     ) {
-        if analysis.dialect != self.dialect || tcl_registry::pack_hooks::has_dispatched_hook() {
+        if analysis.dialect != self.dialect {
             return;
         }
         let mut job = Job::new_at_epoch(Arc::clone(&self.target), self.epoch);
         let writer = self.writer.clone();
-        job.artifacts.insert(
+        job.insert_artifact(
             self.key,
             PendingArtifact::Deferred(Box::new(move || {
                 if !matches_text(self.store.as_ref(), &self.path, self.text)
@@ -384,6 +440,8 @@ impl OpenCache {
                     return None;
                 }
                 let row = OpenSeed {
+                    uri: self.uri.clone(),
+                    dependencies: Some((*self.sidecars).clone()),
                     text: self.text,
                     context: self.context,
                     seed: persistence::encode_diagnostic_seed(
@@ -406,9 +464,12 @@ fn matches_text(store: &dyn SourceStore, path: &Path, hash: u128) -> bool {
 
 #[derive(Serialize, Deserialize)]
 struct Report {
+    #[serde(default)]
+    uri: String,
     text: u128,
     context: u128,
     call_sites: u128,
+    workspace: bool,
     dependencies: Dependencies,
     seed: Vec<u8>,
     diagnostics: Vec<Diagnostic>,
@@ -436,11 +497,11 @@ impl Candidates {
         let inputs = Arc::clone(&context.inputs);
         let call_sites = context.call_sites;
         crate::rt::spawn_blocking(move || {
-            inputs.key().is_some_and(|key| {
-                let matches = |row: &&Report| row.text == text && row.context == key;
-                let mut matching = rows.iter().filter(matches).peekable();
-                matching.peek().is_some() && matching.all(|row| row.call_sites != call_sites)
-            })
+            let mut matching = rows
+                .iter()
+                .filter(|row| row.text == text && inputs.key(row.workspace) == Some(row.context))
+                .peekable();
+            matching.peek().is_some() && matching.all(|row| row.call_sites != call_sites)
         })
         .await
         .unwrap_or(false)
@@ -454,9 +515,15 @@ pub(crate) struct Run {
     context: Context,
     candidates: Option<Candidates>,
     epoch: Option<u64>,
+    workspace_required: bool,
 }
 
 impl Run {
+    pub(crate) fn with_workspace_requirement(mut self, required: bool) -> Self {
+        self.workspace_required = required;
+        self
+    }
+
     pub(crate) async fn restore(
         &mut self,
         uri: &Uri,
@@ -472,11 +539,13 @@ impl Run {
         let call_sites = self.context.call_sites;
         let context = Arc::clone(&self.context.inputs);
         crate::rt::spawn_blocking(move || {
-            let key = context.key()?;
             let report = saved.reports.iter().find(|row| {
-                row.text == text_hash && row.context == key && row.call_sites == call_sites
+                row.text == text_hash
+                    && context.key(row.workspace) == Some(row.context)
+                    && row.call_sites == call_sites
             })?;
-            if !context.matches_disk(store.as_ref()) || !report.dependencies.matches(store.as_ref())
+            if !context.matches_disk(store.as_ref(), report.workspace)
+                || !report.dependencies.matches(store.as_ref())
             {
                 return None;
             }
@@ -495,9 +564,7 @@ impl Run {
     }
 
     pub(crate) async fn is_current(&self, inputs: &DiagInputs) -> bool {
-        self.cache.is_enabled()
-            && !tcl_registry::pack_hooks::has_dispatched_hook()
-            && self.context.is_current(inputs).await
+        self.cache.is_enabled() && self.context.is_current(inputs).await
     }
 
     pub(crate) fn matches_publication(
@@ -506,7 +573,6 @@ impl Run {
         index: &tcl_lsp_core::workspace_index::WorkspaceIndex,
     ) -> bool {
         self.cache.is_enabled()
-            && !tcl_registry::pack_hooks::has_dispatched_hook()
             && self
                 .epoch
                 .is_none_or(|epoch| self.cache.target.observed_epoch() == Some(epoch))
@@ -548,7 +614,8 @@ impl Run {
         let uri = uri.as_str().to_owned();
         let target = Arc::clone(&self.cache.target);
         let mut job = Job::new_at_epoch(Arc::clone(&target), self.epoch);
-        job.artifacts.insert(
+        let workspace = self.workspace_required || self.context.inputs.document_key().is_none();
+        job.insert_artifact(
             key,
             PendingArtifact::update(
                 self.text,
@@ -560,12 +627,12 @@ impl Run {
                     if !matches_text(source.as_ref(), &self.path, self.text) {
                         return None;
                     }
-                    if !self.context.inputs.matches_disk(source.as_ref())
+                    if !self.context.inputs.matches_disk(source.as_ref(), workspace)
                         || !dependencies.matches(source.as_ref())
                     {
                         return None;
                     }
-                    let context = self.context.inputs.key()?;
+                    let context = self.context.inputs.key(workspace)?;
                     let call_sites = self.context.call_sites;
                     let seed = persistence::encode_diagnostic_seed(
                         DiskIndexSeed::from_shared_analysis(&uri, &analysis),
@@ -582,9 +649,11 @@ impl Run {
                     rows.insert(
                         0,
                         Report {
+                            uri,
                             text: self.text,
                             context,
                             call_sites,
+                            workspace,
                             dependencies,
                             seed,
                             diagnostics,
@@ -611,30 +680,63 @@ struct Context {
 type Sources = BTreeMap<String, (String, u128)>;
 
 struct DiskInputs {
+    own_sidecars: Dependencies,
+    workspace: Option<WorkspaceInputs>,
+    document_only_valid: bool,
+    semantic_key: u128,
+    policy_key: u128,
+}
+
+struct WorkspaceInputs {
     sidecars: Dependencies,
     sources: Sources,
     index: DiagnosticIndexSnapshot,
     resolver: crate::PackageResolver,
-    semantic_key: u128,
-    policy_key: u128,
     fingerprint: OnceLock<Option<u128>>,
 }
 
 impl DiskInputs {
-    fn key(&self) -> Option<u128> {
-        *self.fingerprint.get_or_init(|| {
+    fn document_key(&self) -> Option<u128> {
+        self.document_only_valid.then(|| {
+            fingerprint(&(
+                "document",
+                self.policy_key,
+                self.semantic_key,
+                fingerprint(&self.own_sidecars),
+            ))
+        })
+    }
+
+    fn key(&self, workspace: bool) -> Option<u128> {
+        if !workspace {
+            return self.document_key();
+        }
+        let workspace = self.workspace.as_ref()?;
+        *workspace.fingerprint.get_or_init(|| {
             let key = (
                 self.policy_key,
                 self.semantic_key,
-                fingerprint(&self.sources),
-                self.index.fingerprint()?,
-                persistence::digest(&self.resolver.diagnostic_inputs()?),
-                fingerprint(&self.sidecars),
+                fingerprint(&self.own_sidecars),
+                fingerprint(&workspace.sources),
+                workspace.index.fingerprint()?,
+                persistence::digest(&workspace.resolver.diagnostic_inputs()?),
+                fingerprint(&workspace.sidecars),
             );
             Some(fingerprint(&key))
         })
     }
 
+    fn matches_disk(&self, store: &dyn SourceStore, workspace: bool) -> bool {
+        self.own_sidecars.matches(store)
+            && (!workspace
+                || self
+                    .workspace
+                    .as_ref()
+                    .is_some_and(|workspace| workspace.matches_disk(store)))
+    }
+}
+
+impl WorkspaceInputs {
     fn matches_disk(&self, store: &dyn SourceStore) -> bool {
         self.sidecars.matches(store)
             && self.sources.iter().all(|(path, (_, expected))| {
@@ -654,26 +756,39 @@ impl Context {
         clippy::too_many_lines,
         reason = "enumerates the inputs covered by one diagnostic proof"
     )]
-    async fn capture(inputs: &DiagInputs, job: &DiagJob, cache: &ScanCache) -> Option<Self> {
+    async fn capture(
+        inputs: &DiagInputs,
+        job: &DiagJob,
+        cache: &ScanCache,
+        document_only: bool,
+    ) -> Option<Self> {
         let policy_epoch = inputs.policy_epoch;
         let index = inputs.workspace_index.read().await;
         let index_generation = index.generation();
-        let index_snapshot = index.diagnostic_index_snapshot();
+        let index_snapshot = (!document_only).then(|| index.diagnostic_index_snapshot());
         drop(index);
         let (resolver, resolver_revision) = {
             let resolver = inputs.package_resolver.read().await;
-            (resolver.clone(), resolver.revision())
+            (
+                (!document_only).then(|| resolver.clone()),
+                resolver.revision(),
+            )
         };
-        let project = *inputs.db_project.lock().await;
+        let project = if document_only {
+            None
+        } else {
+            *inputs.db_project.lock().await
+        };
         let snapshot = inputs.db.snapshot("diagnostic cache inputs").await;
         let file = job.file?;
         let config = job.config;
         let overlay = config.spec_pack_key(&*snapshot);
-        if cache.analysis.pack_key != overlay || tcl_registry::pack_hooks::has_dispatched_hook() {
+        if cache.analysis.pack_key != overlay {
             return None;
         }
         let db_revision = tcl_lsp_db::database_revision(&snapshot);
         let provider = inputs.store.clone();
+        let cross_file = inputs.toggles.xc.cross_file_resolution;
         let policy_key = fingerprint(&(
             (
                 &inputs.policy_layers.global,
@@ -703,7 +818,7 @@ impl Context {
                 project.files(db).as_slice()
             });
             let mut sources = BTreeMap::new();
-            for source in files.iter().copied().chain(std::iter::once(file)) {
+            for source in files.iter().copied().filter(|source| *source != file) {
                 let path = source.path(db).as_ref()?;
                 sources.insert(
                     path.to_owned(),
@@ -731,7 +846,21 @@ impl Context {
                 classes,
             ));
             let call_sites = fingerprint(&file.external_call_sites(db).as_deref());
+            let own_path = file.path(db).as_ref()?.clone();
+            let own_dialect = file.dialect(db).clone();
+            let document_only_valid = !cross_file
+                && file.external_call_sites(db).is_none()
+                && file.workspace_class_factories(db).is_none()
+                && file.workspace_subclass_methods(db).is_none()
+                && file.workspace_class_defs(db).is_none();
             drop(snapshot);
+            let own = DiscoveryStore::new(provider.as_ref());
+            tcl_compiler::analyser::utils::find_sidecar_stubs(
+                Some(Path::new(&own_path)),
+                &own_dialect,
+                |path| own.read_to_string(path),
+            );
+            let own_sidecars = own.into_dependencies()?;
             let recording = DiscoveryStore::new(provider.as_ref());
             let mut sidecar_reads = BTreeMap::new();
             for (path, (dialect, _)) in &sources {
@@ -751,15 +880,22 @@ impl Context {
                 );
             }
             let sidecars = recording.into_dependencies()?;
-            Some((
-                DiskInputs {
+            let workspace = index_snapshot
+                .zip(resolver)
+                .map(|(index, resolver)| WorkspaceInputs {
                     sidecars,
                     sources,
-                    index: index_snapshot,
+                    index,
                     resolver,
+                    fingerprint: OnceLock::new(),
+                });
+            Some((
+                DiskInputs {
+                    own_sidecars,
+                    workspace,
+                    document_only_valid,
                     semantic_key,
                     policy_key,
-                    fingerprint: OnceLock::new(),
                 },
                 call_sites,
             ))
@@ -786,5 +922,79 @@ impl Context {
                 .policy_epoch_clock
                 .load(std::sync::atomic::Ordering::Acquire)
                 == self.policy_epoch
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_sidecar_created_after_capture_invalidates_the_open_seed() {
+        let root = std::env::temp_dir().join(format!(
+            "tcl-open-seed-sidecar-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let database = root.join("workspace.redb");
+        let path = root.join("project").join("main.tcl");
+        let uri = crate::canonical_file_uri(&path).unwrap().to_string();
+        let source = "proc greeting {} {puts hello}";
+        let store = Arc::new(crate::vfs::MemoryStore::new());
+        store.upsert(&path, source.as_bytes());
+        let recorded = DiscoveryStore::new(store.as_ref());
+        let dialect = "tcl8.6";
+        assert!(
+            tcl_compiler::analyser::utils::find_sidecar_stubs(Some(&path), dialect, |path| {
+                recorded.read_to_string(path)
+            })
+            .is_none()
+        );
+        let sidecars = recorded.into_dependencies().unwrap();
+        let db = IndexCache::open(&database).unwrap();
+        let epoch = Some(db.epoch());
+        let key = 7;
+        let context = 11;
+        let text = persistence::digest(source.as_bytes());
+        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+        let seed = persistence::encode_diagnostic_seed(DiskIndexSeed::from_shared_analysis(
+            &uri, &analysis,
+        ))
+        .unwrap();
+        let row = OpenSeed {
+            uri: uri.clone(),
+            dependencies: Some(sidecars.clone()),
+            text,
+            context,
+            seed,
+        };
+        assert!(
+            db.try_write_artifact(key, &serde_json::to_vec(&row).unwrap(), || true)
+                .unwrap()
+        );
+        drop(db);
+        let cache = OpenCache {
+            writer: Writer::default(),
+            target: Arc::new(Target::new(database, Arc::new(true.into()), epoch)),
+            store: Arc::clone(&store) as Arc<dyn SourceStore>,
+            uri,
+            path: path.clone(),
+            key,
+            context,
+            text,
+            len: source.len(),
+            dialect: dialect.to_owned(),
+            epoch,
+            sidecars: Arc::new(sidecars),
+        };
+        store.upsert(
+            path.with_file_name("tcl8.6.tcl.stubs"),
+            b"proc other {} {}\n",
+        );
+        assert!(cache.restore().await.is_none());
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

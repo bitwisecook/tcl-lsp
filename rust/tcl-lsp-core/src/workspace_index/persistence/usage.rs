@@ -135,7 +135,26 @@ pub(super) fn record(
     write_sidecar(&path.with_extension("usage"), &bytes, false)
 }
 
-pub(super) fn rank(path: &Path, metadata: &Metadata, last_used: u64, now: u64) -> (u128, u64) {
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct EvictionScore {
+    pub score: u128,
+    pub last_used_unix: u64,
+    decayed_use_units: u64,
+    units_per_use: u64,
+    rebuild_ms: u64,
+    estimated: bool,
+    size_kib: u64,
+    half_life_seconds: u64,
+}
+
+pub(super) fn eviction_score(path: &Path, metadata: &Metadata, now: u64) -> EvictionScore {
+    let last_used = timestamp(
+        metadata
+            .modified()
+            .unwrap_or(SystemTime::UNIX_EPOCH)
+            .max(metadata.accessed().unwrap_or(SystemTime::UNIX_EPOCH)),
+    );
     let usage = file_identity(metadata)
         .ok()
         .and_then(|identity| load(path, digest(&identity)));
@@ -148,6 +167,8 @@ pub(super) fn rank(path: &Path, metadata: &Metadata, last_used: u64, now: u64) -
         // a single hook, so byte size predicts less rebuilding work here.
         _ => 25 + size_kib / 4,
     };
+    let estimated = usage.as_ref().is_none_or(|usage| usage.rebuild_ms == 0);
+    let half_life_seconds = half_life(path);
     let (heat, cost, last) = usage.map_or_else(
         || {
             let observed = Usage {
@@ -156,7 +177,7 @@ pub(super) fn rank(path: &Path, metadata: &Metadata, last_used: u64, now: u64) -
                 rebuild_ms: 0,
             };
             (
-                observed.heat_at(now, half_life(path)),
+                observed.heat_at(now, half_life_seconds),
                 fallback_ms,
                 last_used,
             )
@@ -167,9 +188,18 @@ pub(super) fn rank(path: &Path, metadata: &Metadata, last_used: u64, now: u64) -
             } else {
                 usage.rebuild_ms
             };
-            (usage.heat_at(now, half_life(path)), cost, usage.last)
+            (usage.heat_at(now, half_life_seconds), cost, usage.last)
         },
     );
     let score = u128::from(cost) * u128::from(heat) / u128::from(size_kib.isqrt().max(1));
-    (score, last)
+    EvictionScore {
+        score,
+        last_used_unix: last,
+        decayed_use_units: heat,
+        units_per_use: ONE_USE,
+        rebuild_ms: cost,
+        estimated,
+        size_kib,
+        half_life_seconds,
+    }
 }

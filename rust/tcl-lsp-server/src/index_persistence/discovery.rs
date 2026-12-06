@@ -29,7 +29,7 @@ use crate::PackageResolver;
 use crate::vfs::{DirEntry, Metadata, SourceStore};
 use tcl_lsp_core::workspace_index::persistence::digest;
 
-pub(super) const KEY: u128 = u128::from_le_bytes(*b"TCL-PKG-SCAN-001");
+pub(super) use tcl_lsp_core::workspace_index::persistence::PACKAGE_DISCOVERY as KEY;
 const MAX_PROBES: usize = 65_536;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -54,7 +54,7 @@ enum Observation {
 }
 
 /// File and directory results observed while computing a derived result.
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Dependencies(Vec<(PathBuf, Input, Option<u128>)>);
 
 #[derive(Debug)]

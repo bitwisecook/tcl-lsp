@@ -245,7 +245,7 @@ fn configure_vm(mut vm: Vm, options: &Options) -> Vm {
     let (compiler, warmup) = {
         let warmup = options
             .persist_warmup
-            .then(|| warmup::WarmupCache::open(profile.name))
+            .then(|| warmup::WarmupCache::open(profile))
             .flatten();
         let compiler = if let Some(cache) = &warmup {
             compiler.with_executable_artifacts(

@@ -713,6 +713,14 @@ pub enum IndexCommand {
         #[arg(long, value_parser = DialectValues::environment())]
         dialect: Option<String>,
     },
+    /// Browse the saved indexes in the terminal.
+    Tui,
+    /// Serve the index explorer on the local loopback interface.
+    Serve {
+        /// TCP port to bind. Use 0 for an available port.
+        #[arg(long, default_value_t = 0)]
+        port: u16,
+    },
     /// Show which language server produced each saved index.
     Info,
     /// List saved databases and their sizes.
@@ -725,6 +733,22 @@ pub enum IndexCommand {
     Explain { file: String },
     /// Show cached facts containing a qualified name.
     Show { name: String },
+    /// Show one saved file, context or artifact as JSON.
+    Record {
+        /// Table containing the record.
+        #[arg(value_enum)]
+        table: IndexTable,
+        /// File key or hexadecimal record key.
+        key: String,
+    },
+    /// Compare one saved record's inputs with the current source.
+    Validate {
+        /// Table containing the record.
+        #[arg(value_enum)]
+        table: IndexTable,
+        /// File key or hexadecimal record key.
+        key: String,
+    },
     /// Dump index facts or metadata as JSON lines.
     Dump {
         /// Emit file keys and decoded facts in stable order.
@@ -745,6 +769,14 @@ pub enum IndexCommand {
     Clear,
     /// Sweep fact blobs no file references and compact available databases.
     Gc,
+}
+
+#[cfg(not(target_family = "wasm"))]
+#[derive(Clone, Copy, Debug, clap::ValueEnum)]
+pub enum IndexTable {
+    Files,
+    Contexts,
+    Artifacts,
 }
 
 #[derive(Debug, Subcommand)]

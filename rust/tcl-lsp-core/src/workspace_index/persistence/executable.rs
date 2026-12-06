@@ -28,7 +28,30 @@ use sha2::Sha256;
 
 use super::{IndexReader, digest};
 
-const MAGIC: &[u8; 8] = b"TCLIDXE1";
+const MAGIC: &[u8; 8] = b"TCLIDXE2";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Kind {
+    Code,
+    Evaluation,
+}
+
+impl Kind {
+    fn byte(self) -> u8 {
+        match self {
+            Self::Code => 1,
+            Self::Evaluation => 2,
+        }
+    }
+
+    fn from_byte(byte: u8) -> Option<Self> {
+        match byte {
+            1 => Some(Self::Code),
+            2 => Some(Self::Evaluation),
+            _ => None,
+        }
+    }
+}
 const TAG_BYTES: usize = 32;
 
 /// A source- and trust-scoped adapter for executable payloads. Each app owns
@@ -67,18 +90,51 @@ impl ExecutableCache {
     /// alone cannot grant permission to execute a file supplied by a workspace.
     #[must_use]
     pub fn restore(&self, key: u128) -> Option<Vec<u8>> {
-        let row_key = self.row_key(key);
-        let bytes = IndexReader::open(&self.path).ok()?.artifact(row_key)?;
-        verify(row_key, &bytes).map(ToOwned::to_owned)
+        self.restore_from(&IndexReader::open(&self.path).ok()?, key)
     }
 
-    /// Authenticate compiler output on the idle writer before committing it.
+    /// Authenticate a payload through a reader the caller already opened.
     #[must_use]
-    pub fn seal(&self, key: u128, payload: Vec<u8>) -> Option<Vec<u8>> {
+    pub fn restore_from(&self, reader: &IndexReader, key: u128) -> Option<Vec<u8>> {
+        let row_key = self.row_key(key);
+        let bytes = reader.artifact(row_key)?;
+        verify(row_key, &bytes).map(|artifact| artifact.bytes.to_owned())
+    }
+
+    /// Authenticate compiled bytecode together with the digest of its root source.
+    #[must_use]
+    pub fn seal(&self, key: u128, source_digest: u128, payload: Vec<u8>) -> Option<Vec<u8>> {
+        self.seal_kind(key, source_digest, payload, Kind::Code)
+    }
+
+    /// Authenticate evaluated registrations and their original source digest.
+    #[must_use]
+    pub fn seal_evaluation(
+        &self,
+        key: u128,
+        source_digest: u128,
+        payload: Vec<u8>,
+    ) -> Option<Vec<u8>> {
+        self.seal_kind(key, source_digest, payload, Kind::Evaluation)
+    }
+
+    fn seal_kind(
+        &self,
+        key: u128,
+        source_digest: u128,
+        payload: Vec<u8>,
+        kind: Kind,
+    ) -> Option<Vec<u8>> {
         let mut mac = mac(self.row_key(key), true)?;
+        let source = source_digest.to_le_bytes();
+        mac.update(&[kind.byte()]);
+        mac.update(&source);
         mac.update(&payload);
-        let mut sealed = Vec::with_capacity(MAGIC.len() + payload.len() + TAG_BYTES);
+        let mut sealed =
+            Vec::with_capacity(MAGIC.len() + 1 + source.len() + payload.len() + TAG_BYTES);
         sealed.extend_from_slice(MAGIC);
+        sealed.push(kind.byte());
+        sealed.extend(source);
         sealed.extend(payload);
         sealed.extend_from_slice(&mac.finalize().into_bytes());
         Some(sealed)
@@ -93,14 +149,30 @@ pub(super) fn is_executable(payload: &[u8]) -> bool {
     payload.starts_with(MAGIC)
 }
 
-fn verify(key: u128, raw: &[u8]) -> Option<&[u8]> {
-    let bytes = raw.strip_prefix(MAGIC)?;
+pub(super) fn kind(payload: &[u8]) -> Option<Kind> {
+    let (&tag, _) = payload.strip_prefix(MAGIC)?.split_first()?;
+    Kind::from_byte(tag)
+}
+
+pub(super) struct Verified<'a> {
+    pub source_digest: u128,
+    pub bytes: &'a [u8],
+}
+
+pub(super) fn verify(key: u128, raw: &[u8]) -> Option<Verified<'_>> {
+    let kind = kind(raw)?;
+    let (source, bytes) = raw.get(MAGIC.len() + 1..)?.split_first_chunk::<16>()?;
     let size = bytes.len().checked_sub(TAG_BYTES)?;
     let (payload, tag) = bytes.split_at(size);
     let mut mac = mac(key, false)?;
+    mac.update(&[kind.byte()]);
+    mac.update(source);
     mac.update(payload);
     mac.verify_slice(tag).ok()?;
-    Some(payload)
+    Some(Verified {
+        source_digest: u128::from_le_bytes(*source),
+        bytes: payload,
+    })
 }
 
 fn mac(key: u128, create: bool) -> Option<Hmac<Sha256>> {

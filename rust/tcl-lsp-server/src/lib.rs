@@ -53,6 +53,10 @@ pub mod service;
 #[cfg(not(target_family = "wasm"))]
 pub mod stdio_pump;
 pub mod transport_liveness;
+#[cfg(not(target_family = "wasm"))]
+pub use index_persistence::{document_artifact_keys, validate_index_probes};
+const PERSIST_INDEX_SETTING: &str = "/workspaceScan/persistIndex";
+
 pub mod uri_norm;
 pub mod vfs;
 
@@ -6359,6 +6363,23 @@ async fn run_deep_diagnostics(
     )
     .await;
 
+    // Per-file compiler evidence follows Salsa memo reuse. Cross-file and
+    // XC refinement also consult inputs outside those queries, so keep the
+    // conservative fence for those paths until they carry separate proofs.
+    #[cfg(not(target_family = "wasm"))]
+    if cached.is_some()
+        && tcl_registry::pack_hooks::has_dispatched_hook()
+        && (needs_inheritance
+            || needs_settling
+            || (lift_inputs.xc_diagnostics && lift_inputs.dialect.is_irules())
+            || !index_persistence::published_diagnostics::diagnostic_passes_are_hook_free(
+                salsa_ctx, project,
+            )
+            .await)
+    {
+        cached = None;
+    }
+
     publish_diagnostics_result(
         delivery,
         inputs.workspace_index,
@@ -6370,7 +6391,12 @@ async fn run_deep_diagnostics(
         #[cfg(not(target_family = "wasm"))]
         cached.and_then(|(run, context, text)| {
             Some(DiagnosticCachePublication::Save {
-                run,
+                run: run.with_workspace_requirement(
+                    needs_inheritance
+                        || needs_settling
+                        || project.is_some()
+                        || (lift_inputs.xc_diagnostics && lift_inputs.dialect.is_irules()),
+                ),
                 inputs: context,
                 text,
                 analysis: Arc::clone(&analysis),
@@ -12103,7 +12129,7 @@ impl Backend {
         dialect: String,
     ) -> FreshAnalysisSeed {
         let inputs = self.fresh_seed_inputs(uri).await;
-        let result = Self::analyse_fresh_seed(&inputs, uri, text, dialect).await;
+        let (result, _) = Self::analyse_fresh_seed(&inputs, uri, text, dialect).await;
         inputs.with_records(result)
     }
 
@@ -12136,11 +12162,13 @@ impl Backend {
         {
             return inputs.with_records(OpenIndexRecords::Restored(seed));
         }
-        let result = Self::analyse_fresh_seed(&inputs, uri, text, dialect).await;
+        let (result, hook_free) = Self::analyse_fresh_seed(&inputs, uri, text, dialect).await;
         #[cfg(not(target_family = "wasm"))]
-        if let Some(cache) = cache {
+        if hook_free && let Some(cache) = cache {
             cache.queue(Arc::clone(&result), &self.client);
         }
+        #[cfg(target_family = "wasm")]
+        let _ = hook_free;
         inputs.with_records(OpenIndexRecords::Fresh(result))
     }
 
@@ -12186,13 +12214,15 @@ impl Backend {
         uri: &Uri,
         text: Arc<str>,
         dialect: String,
-    ) -> Arc<AnalysisResult> {
+    ) -> (Arc<AnalysisResult>, bool) {
         let inputs = inputs.clone();
         let path = uri.to_file_path().map(|path| path.display().to_string());
         crate::rt::spawn_blocking(move || {
+            let observation = tcl_registry::pack_hooks::HookObservation::begin();
             let analysis_text = tcl_lexer::normalise_lone_cr(&text);
             let mut analyser = inputs.analyser().with_file_path(path);
-            Arc::new(analyser.analyse(&analysis_text, &dialect))
+            let analysis = Arc::new(analyser.analyse(&analysis_text, &dialect));
+            (analysis, !observation.was_used())
         })
         .await
         .unwrap_or_default()
@@ -17617,7 +17647,8 @@ impl Backend {
                     &index,
                     uri.as_str(),
                 );
-                let Some(edits) = navigation.filter_rename(qualified, origin, edits) else {
+                let Some(edits) = navigation.filter_rename(qualified, new_name, origin, edits)
+                else {
                     return true;
                 };
                 intents.extend(edits);
@@ -17693,7 +17724,8 @@ impl Backend {
                 else {
                     return;
                 };
-                let Some(edits) = navigation.filter_rename(qualified, origin, symbol_intents)
+                let Some(edits) =
+                    navigation.filter_rename(qualified, new_name, origin, symbol_intents)
                 else {
                     return;
                 };
@@ -20044,11 +20076,10 @@ impl Backend {
             .first()
             .cloned()
             .unwrap_or_else(|| serde_json::json!({}));
-        let setting = "/workspaceScan/persistIndex";
         let enabled = primary
-            .pointer(setting)
-            .or_else(|| editor.pointer(setting))
-            .or_else(|| global.pointer(setting));
+            .pointer(PERSIST_INDEX_SETTING)
+            .or_else(|| editor.pointer(PERSIST_INDEX_SETTING))
+            .or_else(|| global.pointer(PERSIST_INDEX_SETTING));
         if folders.len() < 2 || enabled != Some(&serde_json::Value::Bool(true)) {
             return (primary, None);
         }
@@ -20060,10 +20091,11 @@ impl Backend {
             let editor = configured
                 .and_then(|values| values.get(index))
                 .map(normalize_config_payload);
-            project
-                .pointer(setting)
-                .or_else(|| editor.as_ref().and_then(|editor| editor.pointer(setting)))
-                == Some(&serde_json::Value::Bool(false))
+            project.pointer(PERSIST_INDEX_SETTING).or_else(|| {
+                editor
+                    .as_ref()
+                    .and_then(|editor| editor.pointer(PERSIST_INDEX_SETTING))
+            }) == Some(&serde_json::Value::Bool(false))
         });
         if veto {
             primary = config_ini::merge_settings(
@@ -20261,7 +20293,7 @@ impl Backend {
         #[cfg(not(target_family = "wasm"))]
         self.apply_cache_limits(cfg, index_revision);
         let persist = cfg
-            .pointer("/workspaceScan/persistIndex")
+            .pointer(PERSIST_INDEX_SETTING)
             .and_then(serde_json::Value::as_bool)
             .unwrap_or(false);
         rescan_workspace |= self.update_index_persistence(persist, index_revision).await;

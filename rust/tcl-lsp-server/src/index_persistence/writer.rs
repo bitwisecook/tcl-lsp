@@ -26,7 +26,7 @@ use std::time::{Duration, Instant};
 
 use tcl_lsp_core::workspace_index::{
     DiskIndexSeed,
-    persistence::{self, CacheLimits, Entry, IdleWrite, IndexCache, Probe},
+    persistence::{self, CacheLimits, DropGeneration, Entry, IdleWrite, IndexCache, Probe},
 };
 use tower_lsp_server::Client;
 
@@ -104,17 +104,29 @@ pub(super) struct Target {
     enabled: AtomicBool,
     epoch: AtomicU64,
     replacement_epoch: AtomicU64,
+    generation: Mutex<Option<DropGeneration>>,
     source: Option<super::CacheSource>,
 }
 
 impl Target {
     pub(super) fn new(path: PathBuf, permission: Arc<AtomicBool>, epoch: Option<u64>) -> Self {
+        let generation = DropGeneration::capture_for(&path).ok();
+        Self::new_at_generation(path, permission, epoch, generation)
+    }
+
+    pub(super) fn new_at_generation(
+        path: PathBuf,
+        permission: Arc<AtomicBool>,
+        epoch: Option<u64>,
+        generation: Option<DropGeneration>,
+    ) -> Self {
         Self {
             path,
             permission,
             enabled: true.into(),
             epoch: epoch.unwrap_or(UNKNOWN_EPOCH).into(),
             replacement_epoch: UNKNOWN_EPOCH.into(),
+            generation: Mutex::new(generation),
             source: None,
         }
     }
@@ -128,6 +140,13 @@ impl Target {
         (epoch != UNKNOWN_EPOCH).then_some(epoch)
     }
 
+    pub(super) fn generation(&self) -> Option<DropGeneration> {
+        *self
+            .generation
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
     pub(super) fn path(&self) -> &std::path::Path {
         &self.path
     }
@@ -136,10 +155,10 @@ impl Target {
         self.enabled.store(false, Ordering::Release);
     }
 
-    pub(super) fn renewed(&self, permission: Arc<AtomicBool>) -> Self {
+    pub(super) fn renewed(&self, permission: Arc<AtomicBool>, generation: DropGeneration) -> Self {
         Self {
             source: self.source.clone(),
-            ..Self::new(self.path.clone(), permission, None)
+            ..Self::new_at_generation(self.path.clone(), permission, None, Some(generation))
         }
     }
 
@@ -152,6 +171,19 @@ impl Target {
         self.replacement_epoch
             .store(UNKNOWN_EPOCH, Ordering::Release);
         self.epoch.store(epoch, Ordering::Release);
+    }
+
+    fn refresh_after_clear(&self) {
+        let current = DropGeneration::capture_for(&self.path).ok();
+        if let Ok(reader) = persistence::IndexReader::open(&self.path)
+            && let Ok(epoch) = reader.epoch()
+        {
+            self.observe_external_epoch(epoch);
+        }
+        *self
+            .generation
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = current;
     }
 }
 
@@ -221,16 +253,29 @@ pub(super) struct Job {
     pub(super) replace: bool,
     pub(super) context: Option<(u128, String)>,
     pub(super) report: Option<super::ScanReport>,
-    pub(super) artifacts: BTreeMap<u128, PendingArtifact>,
+    artifacts: BTreeMap<u128, ScheduledArtifact>,
     pub(super) used: bool,
     pub(super) rebuild_ms: u64,
     saved_artifacts: usize,
     db: Option<Arc<IndexCache>>,
     epoch: u64,
+    generation: Option<DropGeneration>,
     advanced_epoch: bool,
     queued_at: Instant,
     retry_at: Instant,
     failures: u32,
+}
+
+struct ScheduledArtifact {
+    pending: PendingArtifact,
+    enqueued: Instant,
+}
+
+fn shared_artifact(key: u128) -> bool {
+    matches!(
+        key,
+        super::discovery::KEY | super::evidence::KEY | persistence::ITEM_TREES
+    )
 }
 
 pub(super) enum PendingArtifact {
@@ -318,15 +363,61 @@ impl PendingArtifact {
 }
 
 impl Job {
+    pub(super) fn insert_artifact(&mut self, key: u128, pending: PendingArtifact) {
+        self.add_artifact(
+            key,
+            ScheduledArtifact {
+                pending,
+                enqueued: Instant::now(),
+            },
+        );
+    }
+
+    fn add_artifact(&mut self, key: u128, artifact: ScheduledArtifact) {
+        match self.artifacts.entry(key) {
+            std::collections::btree_map::Entry::Occupied(mut entry) => {
+                let existing = entry.get_mut();
+                existing.pending.merge(artifact.pending);
+                existing.enqueued = existing.enqueued.max(artifact.enqueued);
+            }
+            std::collections::btree_map::Entry::Vacant(entry) => {
+                entry.insert(artifact);
+            }
+        }
+        if self.artifacts.len() > 64
+            && let Some(key) = self.oldest_artifact(|key| !shared_artifact(key))
+        {
+            self.artifacts.remove(&key);
+        }
+    }
+
+    fn oldest_artifact(&self, eligible: impl Fn(u128) -> bool) -> Option<u128> {
+        self.artifacts
+            .iter()
+            .filter(|(key, _)| eligible(**key))
+            .min_by_key(|(_, artifact)| artifact.enqueued)
+            .map(|(key, _)| *key)
+    }
+
     pub(super) fn new(target: Arc<Target>) -> Self {
         let epoch = target.observed_epoch();
         Self::new_at_epoch(target, epoch)
     }
 
     pub(super) fn new_at_epoch(target: Arc<Target>, epoch: Option<u64>) -> Self {
+        let generation = target.generation();
+        Self::new_at_generation(target, epoch, generation)
+    }
+
+    pub(super) fn new_at_generation(
+        target: Arc<Target>,
+        epoch: Option<u64>,
+        generation: Option<DropGeneration>,
+    ) -> Self {
         let now = Instant::now();
         Self {
             epoch: epoch.unwrap_or(UNKNOWN_EPOCH),
+            generation,
             target,
             rows: BTreeMap::new(),
             inventory: None,
@@ -387,7 +478,10 @@ impl Job {
     }
 
     fn merge(&mut self, newer: Self) {
-        if self.epoch != UNKNOWN_EPOCH && newer.epoch != UNKNOWN_EPOCH && self.epoch != newer.epoch
+        if self.generation != newer.generation
+            || (self.epoch != UNKNOWN_EPOCH
+                && newer.epoch != UNKNOWN_EPOCH
+                && self.epoch != newer.epoch)
         {
             if newer.queued_at >= self.queued_at {
                 *self = newer;
@@ -414,18 +508,8 @@ impl Job {
         self.rows.extend(newer.rows);
         self.used |= newer.used;
         self.rebuild_ms = self.rebuild_ms.max(newer.rebuild_ms);
-        for (key, pending) in newer.artifacts {
-            match self.artifacts.entry(key) {
-                std::collections::btree_map::Entry::Occupied(mut entry) => {
-                    entry.get_mut().merge(pending);
-                }
-                std::collections::btree_map::Entry::Vacant(entry) => {
-                    entry.insert(pending);
-                }
-            }
-        }
-        while self.artifacts.len() > 64 {
-            self.artifacts.pop_first();
+        for (key, artifact) in newer.artifacts {
+            self.add_artifact(key, artifact);
         }
         if newer.context.is_some() {
             self.context = newer.context;
@@ -814,11 +898,21 @@ fn run_batch(job: &mut Job, idle: &impl Fn() -> bool, limit: usize, shutting_dow
     };
     if shutting_down {
         job.artifacts
-            .retain(|_, pending| matches!(pending, PendingArtifact::Encoded(_)));
+            .retain(|_, artifact| matches!(artifact.pending, PendingArtifact::Encoded(_)));
     }
     if !job.has_writes() && library_root.is_none() {
         return Step::Progress;
     }
+    let _fence = match job.generation.map_or(Ok(None), |generation| {
+        generation.begin_write_for(&target.path)
+    }) {
+        Ok(Some(fence)) => fence,
+        Ok(None) => {
+            target.refresh_after_clear();
+            return Step::Superseded;
+        }
+        Err(error) => return Step::Retry(error.to_string()),
+    };
     let db = match job.open_db() {
         Ok(db) => db,
         Err(error) => return Step::Retry(error),
@@ -930,17 +1024,28 @@ fn run_batch(job: &mut Job, idle: &impl Fn() -> bool, limit: usize, shutting_dow
 }
 
 fn write_artifact(job: &mut Job, db: &IndexCache, allowed: impl Fn() -> bool) -> Step {
-    let Some(mut artifact) = job.artifacts.first_entry() else {
+    let Some(key) = job
+        .oldest_artifact(shared_artifact)
+        .or_else(|| job.oldest_artifact(|_| true))
+    else {
         return Step::Progress;
     };
-    let key = *artifact.key();
-    let Some(payload) = artifact.get_mut().encoded() else {
-        artifact.remove();
+    let Some(payload) = job
+        .artifacts
+        .get_mut(&key)
+        .and_then(|artifact| artifact.pending.encoded())
+    else {
+        job.artifacts.remove(&key);
         return Step::Progress;
     };
-    match db.try_write_artifact(key, payload, &allowed) {
+    let written = if shared_artifact(key) {
+        db.try_write_shared_artifact(key, payload, &allowed)
+    } else {
+        db.try_write_artifact(key, payload, &allowed)
+    };
+    match written {
         Ok(true) => {
-            artifact.remove();
+            job.artifacts.remove(&key);
             job.saved_artifacts += 1;
             job.failures = 0;
             Step::Progress
@@ -965,6 +1070,30 @@ fn write_artifact(job: &mut Job, db: &IndexCache, allowed: impl Fn() -> bool) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn artifact_queue_prefers_shared_and_newer_work_under_pressure() {
+        let target = Arc::new(Target::new(
+            PathBuf::from("index.redb"),
+            Arc::new(AtomicBool::new(true)),
+            None,
+        ));
+        let mut job = Job::new(target);
+        let now = Instant::now();
+        let shared = super::super::discovery::KEY;
+        let record = |order| ScheduledArtifact {
+            pending: PendingArtifact::Encoded(Some(vec![0])),
+            enqueued: now + Duration::from_secs(order),
+        };
+        job.add_artifact(shared, record(0));
+        for (ordinal, key) in (1..=64).rev().enumerate() {
+            job.add_artifact(key, record(ordinal as u64 + 1));
+        }
+        assert!(job.artifacts.contains_key(&shared));
+        assert!(job.artifacts.contains_key(&1));
+        assert!(!job.artifacts.contains_key(&64));
+        assert_eq!(job.artifacts.len(), 64);
+    }
 
     #[test]
     fn artifact_updates_preserve_variants_of_one_source_revision() {
@@ -998,7 +1127,7 @@ mod tests {
             None,
         ));
         let mut job = Job::new(target);
-        job.artifacts.insert(
+        job.insert_artifact(
             1,
             PendingArtifact::Deferred(Box::new(|| panic!("started optional work at shutdown"))),
         );

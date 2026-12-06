@@ -86,28 +86,59 @@ pub fn serialise_asm(result: &ExplorerResult, li: &LineIndex, source: &str) -> V
         &result.unit.command_mutations,
     );
 
-    let mut entries: Vec<Value> = Vec::new();
-    entries.push(function_explorer(
-        &module.top_level,
-        &module.top_level.name,
-        "top",
-        top_source_range(&result.unit.ir_module, li, source),
-        li,
-        source,
-    ));
-
-    let mut qnames: Vec<&String> = module.procedures.keys().collect();
-    qnames.sort();
-    for qname in qnames {
-        let asm = &module.procedures[qname];
-        let src_range = result
+    serialise_module(&module, li, source, |name| match name {
+        None => top_source_range(&result.unit.ir_module, li, source),
+        Some(qname) => result
             .unit
             .ir_module
             .procedures
             .get(qname)
-            .map_or(Value::Null, |p| range_dict(p.span, li, source));
-        entries.push(function_explorer(asm, qname, "proc", src_range, li, source));
+            .map_or(Value::Null, |proc| range_dict(proc.span, li, source)),
+    })
+}
+
+/// Render saved module assembly using its original compiled source. No
+/// lowering, compilation, linking or VM execution is needed.
+#[must_use]
+pub fn serialise_cached_asm(module: &ModuleAsm) -> Value {
+    let source = &module.source;
+    let li = LineIndex::new(source);
+    let mut entries = serialise_module(module, &li, source, |_| Value::Null);
+    if let Some(functions) = entries.as_array_mut() {
+        functions.insert(
+            1,
+            function_explorer(
+                &module.top_level_body,
+                "::top (procedure body)",
+                "body",
+                Value::Null,
+                &li,
+                source,
+            ),
+        );
     }
+    entries
+}
+
+fn serialise_module(
+    module: &ModuleAsm,
+    li: &LineIndex,
+    source: &str,
+    source_range: impl Fn(Option<&str>) -> Value,
+) -> Value {
+    let mut entries = vec![function_explorer(
+        &module.top_level,
+        &module.top_level.name,
+        "top",
+        source_range(None),
+        li,
+        source,
+    )];
+    let mut procedures: Vec<_> = module.procedures.iter().collect();
+    procedures.sort_unstable_by_key(|(name, _)| *name);
+    entries.extend(procedures.into_iter().map(|(name, asm)| {
+        function_explorer(asm, name, "proc", source_range(Some(name)), li, source)
+    }));
     Value::Array(entries)
 }
 

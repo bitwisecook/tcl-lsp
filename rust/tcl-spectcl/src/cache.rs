@@ -107,14 +107,15 @@ use crate::loader::{
     eval_snapshot_key,
 };
 #[cfg(not(target_family = "wasm"))]
-use tcl_lsp_core::workspace_index::persistence::IndexReader;
+use tcl_lsp_core::workspace_index::persistence::{DropGeneration, ExecutableCache, IndexReader};
 
 /// Version of the persisted evaluated-registration structure.
 #[cfg(not(target_family = "wasm"))]
-pub const EVALUATED_FORMAT_VERSION: u64 = 1;
+pub const EVALUATED_FORMAT_VERSION: u64 = 2;
 
 /// Namespace of the evaluated registration cache.
 #[cfg(not(target_family = "wasm"))]
+/// Cache namespace for evaluated `SpecTcl` source files.
 pub const EVALUATED_NAMESPACE: &str = "spectcl.evaluated";
 
 /// The reusable results of one pack load, to be written when idle.
@@ -138,16 +139,49 @@ pub struct EvaluatedArtifact {
     pub database: PathBuf,
     /// Clear epoch before evaluation, when a database already existed.
     pub epoch: Option<u64>,
-    /// Fingerprint of the evaluation inputs.
-    pub key: u128,
+    /// Cache-wide clear generation captured before evaluation.
+    pub generation: DropGeneration,
     /// Name declared by `speclib`.
     pub pack_name: String,
     /// `SpecTcl` vocabulary version declared by `speclib`.
     pub vocabulary_version: String,
-    /// The replayable registrations.
-    pub snapshot: EvaluatedSnapshot,
+    /// The replayable registrations and the scope for sealing them.
+    pub record: EvaluatedRecord,
     /// Cost of computing the registrations on the cold path.
     pub rebuild_ms: u64,
+}
+
+/// A pending registration snapshot bound to its source and trust scope.
+#[cfg(not(target_family = "wasm"))]
+pub struct EvaluatedRecord {
+    cache: ExecutableCache,
+    key: u128,
+    snapshot: EvaluatedSnapshot,
+    source_digest: u128,
+}
+
+#[cfg(not(target_family = "wasm"))]
+impl EvaluatedRecord {
+    /// The key of the authenticated artifact row.
+    #[must_use]
+    pub fn row_key(&self) -> u128 {
+        self.cache.row_key(self.key)
+    }
+
+    /// Authenticate registration data, which can include executable hook bodies.
+    #[must_use]
+    pub fn seal(&self) -> Option<Vec<u8>> {
+        self.cache
+            .seal_evaluation(self.key, self.source_digest, self.snapshot.encode()?)
+    }
+}
+
+/// Show authenticated registrations as saved, without replaying hooks.
+/// Callers must authenticate the artifact envelope before decoding.
+#[cfg(not(target_family = "wasm"))]
+#[must_use]
+pub fn inspect_evaluated(bytes: &[u8]) -> Option<EvaluatedSnapshot> {
+    postcard::from_bytes(bytes).ok()
 }
 
 #[cfg(not(target_family = "wasm"))]
@@ -157,9 +191,32 @@ struct EvaluatedCache {
     report: EvaluatedCacheReport,
 }
 
+/// The source and runtime scope a pack's executable cache is bound to.
+pub struct ExecutableSource<'a> {
+    /// Original package source or a synthetic embedded path.
+    pub path: &'a Path,
+    /// Declared pack name when available.
+    pub name: &'a str,
+    /// `SpecTcl` vocabulary version.
+    pub vocabulary: &'a str,
+    /// Sandbox capabilities or hook plan identity.
+    pub scope: &'a str,
+    /// Digest of the source actually evaluated by the pack loader.
+    pub source_digest: u128,
+}
+
 /// Resolve the executable artifact scope of a `SpecTcl` source.
 pub type ExecutableSources =
-    Arc<dyn Fn(&Path, &str, &str, &str) -> Option<Arc<dyn ExecutableArtifactStore>> + Send + Sync>;
+    Arc<dyn Fn(ExecutableSource<'_>) -> Option<Arc<dyn ExecutableArtifactStore>> + Send + Sync>;
+
+pub(crate) fn executable_source_digest(source: &str) -> Option<u128> {
+    #[cfg(not(target_family = "wasm"))]
+    if EXECUTABLE_SOURCES.with(|slot| slot.borrow().is_some()) {
+        return Some(xxhash_rust::xxh3::xxh3_128(source.as_bytes()));
+    }
+    let _ = source;
+    None
+}
 
 #[cfg(not(target_family = "wasm"))]
 thread_local! {
@@ -467,20 +524,24 @@ fn evaluate_with_snapshot(source: &str, options: &EvalOptions, path: &Path) -> O
     })?;
     let key = eval_snapshot_key(source, options);
     let database = database_for(path)?;
+    let generation = DropGeneration::capture_for(&database).ok()?;
     let reader = IndexReader::open(&database).ok();
     let epoch = reader.as_ref().and_then(|db| db.epoch().ok());
     let artifact = evaluated_key(key.content_hash, key.tier, key.trust);
+    let envelope = ExecutableCache::new(database.clone(), EVALUATED_NAMESPACE.as_bytes());
     let bytes = if force {
         None
     } else {
-        reader.as_ref().and_then(|db| db.artifact(artifact))
+        reader
+            .as_ref()
+            .and_then(|db| envelope.restore_from(db, artifact))
     };
     if let Some(bytes) = bytes.as_deref() {
         if let Some(hit) = snapshot_get(&key).filter(|pack| pack.load_error.is_none()) {
             note_evaluated_hit(database, false);
             return Some(hit);
         }
-        if let Ok(snapshot) = postcard::from_bytes::<EvaluatedSnapshot>(bytes) {
+        if let Some(snapshot) = inspect_evaluated(bytes) {
             let pack = snapshot.load(key.content_hash, options);
             note_evaluated_hit(database, true);
             snapshot_put(key, &pack);
@@ -489,14 +550,16 @@ fn evaluate_with_snapshot(source: &str, options: &EvalOptions, path: &Path) -> O
     }
     let executable = EXECUTABLE_SOURCES.with(|slot| {
         let provider = slot.borrow().clone()?;
-        provider(
+        provider(ExecutableSource {
             path,
-            path.file_stem()
+            name: path
+                .file_stem()
                 .and_then(std::ffi::OsStr::to_str)
                 .unwrap_or_default(),
-            VOCABULARY_VERSION,
-            &format!("pack program/{key:?}/budget={:?}", options.config.budget),
-        )
+            vocabulary: VOCABULARY_VERSION,
+            scope: &format!("pack program/{key:?}/budget={:?}", options.config.budget),
+            source_digest: xxhash_rust::xxh3::xxh3_128(source.as_bytes()),
+        })
     });
     tcl_spec_hooks::with_executable_cache(executable, || {
         // Only the cold path needs to check whether the original source includes files.
@@ -522,10 +585,17 @@ fn evaluate_with_snapshot(source: &str, options: &EvalOptions, path: &Path) -> O
                         source: path.to_path_buf(),
                         database,
                         epoch,
-                        key: artifact,
+                        generation,
                         pack_name: pack.name.clone(),
                         vocabulary_version: pack.dsl_version.clone(),
-                        snapshot,
+                        record: EvaluatedRecord {
+                            cache: envelope,
+                            key: artifact,
+                            snapshot,
+                            source_digest: tcl_lsp_core::workspace_index::persistence::digest(
+                                source.as_bytes(),
+                            ),
+                        },
                         rebuild_ms: u64::try_from(started.elapsed().as_millis())
                             .unwrap_or(u64::MAX)
                             .max(1),
@@ -1076,13 +1146,21 @@ speclib mylib 1 {
         let (cold, report) = with_evaluated_cache(locate, false, trusted);
         assert_eq!(cold.commands.len(), 2);
         assert_eq!(report.pending.len(), 1);
-        for artifact in report.pending {
-            let bytes = artifact.snapshot.encode().unwrap();
-            assert!(
-                db.try_write_artifact(artifact.key, &bytes, || true)
-                    .unwrap()
-            );
-        }
+        let record = report.pending.into_iter().next().unwrap().record;
+        let row = record.row_key();
+        let unsealed = record.snapshot.encode().unwrap();
+        assert!(db.try_write_artifact(row, &unsealed, || true).unwrap());
+        forget_snapshots();
+        let (fallback, report) = with_evaluated_cache(locate, false, trusted);
+        assert_eq!(
+            report.restored, 0,
+            "an ordinary row checksum cannot authorize replay"
+        );
+        assert_eq!(report.pending.len(), 1);
+        assert_eq!(shape(&fallback), shape(&cold));
+
+        let bytes = record.seal().unwrap();
+        assert!(db.try_write_artifact(row, &bytes, || true).unwrap());
         assert!(cache_dir.entries().is_empty());
         forget_snapshots();
         let (warm, report) = with_evaluated_cache(locate, false, trusted);
