@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/lattice_rebase.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/lattice_rebase.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_ir::rebase::*;
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 
 #[test]
 fn rebase_shifts_structured_word_sites() {

@@ -30,10 +30,10 @@ use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 /// file, which runs in the procedure's own frame. A callee the module cannot
 /// see sets a procedure's local through `upvar 1` under a name it is handed,
 /// which the per-name abstention answers
-/// ([`tcl_compiler::interprocedural::collect_opaque_callee_name_args`]), so its marker
+/// ([`tcl_unit::interprocedural::collect_opaque_callee_name_args`]), so its marker
 /// is no site here.
 pub(super) fn collect_unseen_call_sites(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     considered: &HashSet<BlockId>,
     initial_global: bool,
     semantics: UndefSuppressionSemantics<'_>,
@@ -78,7 +78,7 @@ pub(super) fn collect_unseen_call_sites(
 }
 
 pub(super) fn collect_expr_cmd_sub_writes(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     considered: &HashSet<BlockId>,
     semantics: UndefSuppressionSemantics<'_>,
 ) -> FxHashMap<String, Vec<(BlockId, usize)>> {
@@ -293,7 +293,7 @@ fn collect_original_command_writes(
 /// the `set` landed in the *caller's* frame. Suppressing on those would hide
 /// a real read-before-set.
 pub(super) fn collect_script_concat_writes(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     considered: &HashSet<BlockId>,
     semantics: UndefSuppressionSemantics<'_>,
 ) -> FxHashSet<String> {

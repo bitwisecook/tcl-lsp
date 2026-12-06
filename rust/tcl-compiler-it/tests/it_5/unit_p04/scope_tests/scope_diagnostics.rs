@@ -16,14 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/scope/tests/scope_diagnostics.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/scope/tests/scope_diagnostics.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use super::*;
 use tcl_core_types::DiagCode;
 
 fn diag_codes(source: &str, dialect: &str) -> Vec<String> {
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.analyse(source, dialect)
         .diagnostics
         .iter()
@@ -98,7 +97,7 @@ fn w215_suggests_close_in_scope_variable() {
     crate::install_surfaces();
     // TP: `"a}b"` is a stray-brace typo of the already-defined `ab`
     // (edit distance 1) — the message names it.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("set ab 1\nset \"a}b\" 2\n", "tcl");
     let d = r
         .diagnostics
@@ -117,7 +116,7 @@ fn w215_no_suggestion_when_nothing_is_close() {
     crate::install_surfaces();
     // FP guard: no defined variable sits within the edit budget —
     // the message keeps its plain form.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("set totally 1\nset \"qq}zz\" 2\n", "tcl");
     let d = r
         .diagnostics
@@ -175,7 +174,7 @@ fn sidecar_stub_shadows_never_point_into_the_source_document() {
     )
     .unwrap();
     let source = root.join("main.tcl");
-    let result = Analyser::new()
+    let result = tcl_irules::analyser()
         .with_file_path(Some(source.display().to_string()))
         .analyse("set value 1\n", "tcl");
     assert!(

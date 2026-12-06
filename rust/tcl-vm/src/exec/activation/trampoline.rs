@@ -225,25 +225,28 @@ impl Vm {
                 invoked,
                 argv,
                 lambda_registration,
-            } => match self.enter_proc(&proc.proc, &proc.body, &invoked, &argv) {
-                Ok(()) => {
-                    self.install_native_procedure_binding(proc.declaration_binding);
-                    let mut frame = Frame::new(proc.body, true);
-                    // The C bytecode caller keeps its operand stack until
-                    // TclNREvalObjv returns (tclExecute.c doInvocation/cleanupV).
-                    // Move those same owning references with this activation.
-                    frame.procedure_invocation = Some((invoked, argv));
-                    frame.lambda_registration = lambda_registration;
-                    self.push_frame(acts, frame);
-                    TickAction::Resume
-                }
-                Err(completion) => {
-                    if let Some(registration) = lambda_registration {
-                        self.retire_original_lambda_registration(&registration);
+                usage,
+            } => {
+                match self.enter_proc_with_usage(&usage, &proc.proc, &proc.body, &invoked, &argv) {
+                    Ok(()) => {
+                        self.install_native_procedure_binding(proc.declaration_binding);
+                        let mut frame = Frame::new(proc.body, true);
+                        // The C bytecode caller keeps its operand stack until
+                        // TclNREvalObjv returns (tclExecute.c doInvocation/cleanupV).
+                        // Move those same owning references with this activation.
+                        frame.procedure_invocation = Some((invoked, argv));
+                        frame.lambda_registration = lambda_registration;
+                        self.push_frame(acts, frame);
+                        TickAction::Resume
                     }
-                    TickAction::Complete(self.settle_pending_exec_leave(completion))
+                    Err(completion) => {
+                        if let Some(registration) = lambda_registration {
+                            self.retire_original_lambda_registration(&registration);
+                        }
+                        TickAction::Complete(self.settle_pending_exec_leave(completion))
+                    }
                 }
-            },
+            }
             Tick::PushScript {
                 script,
                 label,

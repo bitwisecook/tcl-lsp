@@ -34,7 +34,7 @@ impl DbState {
     pub async fn cross_file_evidence_for(
         &self,
         uri: &Uri,
-    ) -> Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>> {
+    ) -> Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>> {
         let db = self.db.lock().await;
         let files = self.db_files.lock().await;
         files.get(uri)?.external_call_sites(&*db).clone()
@@ -72,7 +72,7 @@ impl DbState {
             // The snapshot and retained analysis are read-only. Cancellation
             // discards this projection before any diagnostics are published.
             salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
-                tcl_lsp_db::project_callback_diagnostics_for_analysis_with_inputs(
+                tcl_db::project_callback_diagnostics_for_analysis_with_inputs(
                     &*db,
                     project,
                     &source,
@@ -109,7 +109,10 @@ impl DbState {
         let config = self.resolved_db_config(uri).await;
         let snapshot = self.db.snapshot("db_document_symbols").await;
         crate::rt::spawn_blocking(move || {
-            salsa::Cancelled::catch(|| tcl_lsp_db::document_symbols(&*snapshot, file, config)).ok()
+            salsa::Cancelled::catch(|| {
+                crate::display_queries::document_symbols(&*snapshot, file, config)
+            })
+            .ok()
         })
         .await
         .ok()
@@ -133,7 +136,10 @@ impl DbState {
         let config = self.resolved_db_config(uri).await;
         let snapshot = self.db.snapshot("db_folding_ranges").await;
         crate::rt::spawn_blocking(move || {
-            salsa::Cancelled::catch(|| tcl_lsp_db::folding_ranges(&*snapshot, file, config)).ok()
+            salsa::Cancelled::catch(|| {
+                crate::display_queries::folding_ranges(&*snapshot, file, config)
+            })
+            .ok()
         })
         .await
         .ok()
@@ -148,7 +154,7 @@ impl DbState {
     /// keeps the on-demand feature analyses (hover / definition / references /
     /// completion / code-actions) consistent with the published squiggles in a
     /// multi-root workspace.
-    pub async fn resolved_db_config(&self, uri: &Uri) -> tcl_lsp_db::AnalyserConfig {
+    pub async fn resolved_db_config(&self, uri: &Uri) -> tcl_db::AnalyserConfig {
         let folder = self.folder_db_configs.lock().await;
         match tcl_session::dialects::longest_folder_match(
             uri.as_str(),
@@ -177,7 +183,7 @@ impl DbState {
         let snapshot = self.db.snapshot("db_file_analysis_handle").await;
         Some(crate::rt::spawn_blocking(move || {
             cancellable_catch(&snapshot, || {
-                tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config)
+                tcl_db::file_analysis_incremental(&*snapshot, file, config)
             })
             .ok()
             .filter(|_| sidecar_revision.is_published_current())
@@ -198,19 +204,19 @@ impl DbState {
     /// differently from both.  It is also the diagnostics path's own build, so
     /// a viewport request after the diagnostics pass is a cache hit.
     ///
-    /// [`CompilationUnit`]: tcl_compiler::compilation_unit::CompilationUnit
+    /// [`CompilationUnit`]: tcl_unit::compilation_unit::CompilationUnit
     pub async fn db_compilation_unit_handle(
         &self,
         uri: &Uri,
         sidecar_revision: Arc<SidecarRevision>,
-    ) -> Option<crate::rt::JoinHandle<Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>>>
+    ) -> Option<crate::rt::JoinHandle<Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>>>
     {
         let file = (*self.db_files.lock().await).get(uri).copied()?;
         let config = self.resolved_db_config(uri).await;
         let snapshot = self.db.snapshot("db_compilation_unit_handle").await;
         Some(crate::rt::spawn_blocking(move || {
             cancellable_catch(&snapshot, || {
-                tcl_lsp_db::document_compilation_unit_for(&*snapshot, file, config)
+                tcl_db::document_compilation_unit_for(&*snapshot, file, config)
             })
             .ok()
             // `None` from the query is an abstention: the workspace's packs
@@ -239,9 +245,9 @@ impl DbState {
     /// `db` mutex — so a stalled read here would stall the write, and the
     /// write holds the lock every other read waits on too. This only stays
     /// live because `semantic_tokens` calls the cancellable, per-item
-    /// [`tcl_lsp_db::file_analysis_incremental`] (checked at each proc/method
+    /// [`tcl_db::file_analysis_incremental`] (checked at each proc/method
     /// body boundary), not the coarse whole-file
-    /// [`tcl_lsp_db::file_analysis`]: an edit's `set_text` flips the cancel
+    /// [`tcl_db::file_analysis`]: an edit's `set_text` flips the cancel
     /// flag, this detached read unwinds at its next item boundary, and the
     /// write proceeds promptly. Routing this query back through the coarse
     /// `file_analysis` would be worse still: a single cold background token
@@ -264,10 +270,10 @@ impl DbState {
         Some(crate::rt::spawn_blocking(move || {
             cancellable_catch(&snapshot, || {
                 match project.filter(|project| project.files(&*snapshot).contains(&file)) {
-                    Some(project) => {
-                        tcl_lsp_db::semantic_tokens_project_for_inputs(&*snapshot, file, project)
-                    }
-                    None => tcl_lsp_db::semantic_tokens(&*snapshot, file, config),
+                    Some(project) => crate::display_queries::semantic_tokens_project_for_inputs(
+                        &*snapshot, file, project,
+                    ),
+                    None => crate::display_queries::semantic_tokens(&*snapshot, file, config),
                 }
             })
             .ok()
@@ -290,7 +296,7 @@ impl<D, P, A: PartialEq, S: Clone> Session<D, P, FreshAnalysisCache<A, S>> {
     pub async fn db_compilation_unit_handle(
         &self,
         uri: &Uri,
-    ) -> Option<crate::rt::JoinHandle<Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>>>
+    ) -> Option<crate::rt::JoinHandle<Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>>>
     {
         let revision = self.published_sidecar_revision()?;
         self.database

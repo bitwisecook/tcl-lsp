@@ -21,9 +21,9 @@ use tcl_dialect::model::{Family, SurfaceQuery};
 use self::src_scope::*;
 mod src_scope {
 
-    pub use tcl_compiler::compilation_unit::CompilationUnit;
-    pub use tcl_compiler::irules_checks::*;
     pub use tcl_core_types::DiagCode;
+    pub use tcl_irules::irules_checks::*;
+    pub use tcl_unit::api::CompilationUnit;
 
     pub use tcl_registry::CommandRegistry;
 }
@@ -104,7 +104,7 @@ fn irule3102_non_irules_dialect_returns_empty() {
     let cu = CompilationUnit::build_for("set u [HTTP::uri]", registry().facts(), false);
     assert_eq!(
         find_unnormalised_getter_warnings(&cu, registry().facts(), None),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_irules::irules_checks::IrulesCheckWarning; 0]
     );
     assert_eq!(
         find_unnormalised_getter_warnings(
@@ -518,7 +518,7 @@ fn source_unit(
     );
     let cu = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,
@@ -1653,7 +1653,7 @@ fn generic_static_warning_declines_foreign_module_source_without_spelling_fallba
             Some(SurfaceQuery::any_release(Family::F5Irules)),
             None
         ),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_irules::irules_checks::IrulesCheckWarning; 0]
     );
 }
 
@@ -1699,7 +1699,7 @@ fn irule4002_ignores_a_static_in_a_dead_arm() {
     crate::install_surfaces();
     assert_eq!(
         generic_warnings("when RULE_INIT { if {0} { set static::debug 1 } }"),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_irules::irules_checks::IrulesCheckWarning; 0]
     );
     // A fresh `RULE_INIT` reading an unset `$x` errors before its arm runs;
     // a connection event's `$x` is unknown, so its arm is reachable.
@@ -1724,7 +1724,7 @@ fn irule4002_only_in_irules_dialect() {
     let (cu, _context) = source_unit("when RULE_INIT { set static::debug 1 }");
     assert_eq!(
         find_generic_static_name_warnings(&cu, None, None),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_irules::irules_checks::IrulesCheckWarning; 0]
     );
 }
 

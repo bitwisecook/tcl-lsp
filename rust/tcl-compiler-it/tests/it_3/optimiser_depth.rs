@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Depth coverage for the `tcl-compiler` optimiser passes — the *uncovered*
+//! Depth coverage for the `tcl-unit` optimiser passes — the *uncovered*
 //! branches the existing `optimiser.rs` / `optimiser_coverage.rs`
 //! suites do not reach.
 //!

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Rewritten from `tcl-compiler/src/var_escape/helpers.rs` (item 264a). The
+//! Rewritten from `tcl-unit/src/var_escape/helpers.rs` (item 264a). The
 //! originals called private or `#[cfg(test)]` helpers
 //! (`original_substitution_invocations`, `scan_value_for_info_hazards`,
 //! `is_frameless_runtime_command[_in]`, `is_name_first_command`); these read

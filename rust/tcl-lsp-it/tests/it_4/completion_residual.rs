@@ -44,7 +44,7 @@
 //! yields no completion) are asserted directly — tclsh has no opinion on
 //! editor presentation.
 
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::model::{Family, SurfaceLayer};
 use tcl_ide_assist::completion::{CompletionKind, completions};
 use tcl_ide_workspace::workspace_index::WorkspaceIndex;
@@ -52,7 +52,7 @@ use tcl_registry::CommandRegistry;
 
 /// Analyse `source` under the `tcl8.6` dialect (shared harness shape).
 fn analyse(source: &str) -> AnalysisResult {
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.analyse(source, "tcl8.6").clone()
 }
 
@@ -60,7 +60,7 @@ fn analyse(source: &str) -> AnalysisResult {
 /// reads the document's own analysis (its registry and input), so an iRule
 /// analysed under `tcl8.6` has no `when` to complete the clauses of.
 fn analyse_irules(source: &str) -> AnalysisResult {
-    Analyser::new().analyse(source, "f5-irules")
+    tcl_irules::analyser().analyse(source, "f5-irules")
 }
 
 /// A default (plain-Tcl) command registry, built fresh per call.

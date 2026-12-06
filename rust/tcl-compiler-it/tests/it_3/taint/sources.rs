@@ -29,7 +29,7 @@ mod tcl_taint_sources {
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         // tclsh: `read $fd` returns channel contents — attacker-influenced I/O.
         let ws = channel_of_code("set data [read $fd]\neval $data", D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].variable, "data");
     }
 
@@ -39,7 +39,7 @@ mod tcl_taint_sources {
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         // tclsh: `gets $fd` (no varName) returns the line read from the channel.
         let ws = channel_of_code("set line [gets $fd]\neval $line", D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].variable, "line");
     }
 
@@ -381,7 +381,7 @@ set x [gets stdin]
         crate::install_surfaces();
         // tclsh: `exec ls` returns subprocess stdout.
         let ws = of_code("set output [exec ls]\neval $output", D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].variable, "output");
     }
 
@@ -389,7 +389,7 @@ set x [gets stdin]
     fn socket_taints() {
         crate::install_surfaces();
         let ws = of_code("set s [socket localhost 80]\neval $s", D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -397,7 +397,7 @@ set x [gets stdin]
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set data [chan read $fd]\neval $data", D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -405,7 +405,7 @@ set x [gets stdin]
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set data [chan gets $fd]\neval $data", D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -431,7 +431,7 @@ mod irules_taint_sources {
         crate::install_surfaces();
         // f5-dialect: HTTP::payload returns the request body.
         let ws = of_code("set body [HTTP::payload]\neval $body", IR, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].variable, "body");
     }
 
@@ -440,7 +440,7 @@ mod irules_taint_sources {
         crate::install_surfaces();
         // f5-dialect.
         let ws = of_code("set hdr [HTTP::header \"Host\"]\neval $hdr", IR, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -448,7 +448,7 @@ mod irules_taint_sources {
         crate::install_surfaces();
         // f5-dialect.
         let ws = of_code("set uri [HTTP::uri]\neval $uri", IR, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -456,7 +456,7 @@ mod irules_taint_sources {
         crate::install_surfaces();
         // f5-dialect.
         let ws = of_code("set data [TCP::payload]\neval $data", IR, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -464,7 +464,7 @@ mod irules_taint_sources {
         crate::install_surfaces();
         // f5-dialect: IP addresses are tainted but carry the IP_ADDRESS colour.
         let ws = of_code("set addr [IP::client_addr]\neval $addr", IR, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].variable, "addr");
     }
 }
@@ -479,7 +479,7 @@ mod source_colour_augmentation {
         crate::install_surfaces();
         assert_eq!(
             of_code("set addr [IP::client_addr]\nregexp $addr test", IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -488,7 +488,7 @@ mod source_colour_augmentation {
         crate::install_surfaces();
         assert_eq!(
             of_code("set port [TCP::client_port]\nregexp $port test", IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -497,7 +497,7 @@ mod source_colour_augmentation {
         crate::install_surfaces();
         assert_eq!(
             of_code("set sni [SSL::sni]\nregexp $sni test", IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -506,7 +506,7 @@ mod source_colour_augmentation {
         crate::install_surfaces();
         assert_eq!(
             of_code("set uri [HTTP::uri]\nregexp $uri test", IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -515,7 +515,7 @@ mod source_colour_augmentation {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set raw [read $fd]\nregexp $raw test", D, "T102");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 }
 
@@ -568,7 +568,7 @@ mod special_variable_sources {
         // as a taint source there.
         assert_eq!(
             of_code("eval $env(CMD)", IR, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }

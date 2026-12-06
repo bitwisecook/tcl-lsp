@@ -18,7 +18,7 @@
 
 //! Compute and render source transforms for workspace commands.
 
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_diagnostics::diagnostic_policy::{Directives, Policy};
 use tcl_ide_diagnostics::diagnostic_report::admit_optimisations;
 use tcl_ide_edit::rename::TextEdit;
@@ -148,7 +148,7 @@ fn optimise_document_source(
                 Directives::from_analysis(analysis, current)
             } else {
                 // A rewrite can move the command a directive covers.
-                let afterimage = Analyser::new()
+                let afterimage = tcl_irules::analyser()
                     .with_resolved_input(input.clone())
                     .analyse(current, input.analyser_profile().name);
                 Directives::from_analysis(&afterimage, current)
@@ -174,7 +174,7 @@ impl minify::MinifyHost for DocumentMinifyHost {
         source: &str,
         input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> AnalysisResult {
-        Analyser::new()
+        tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, input.analyser_profile().name)
     }

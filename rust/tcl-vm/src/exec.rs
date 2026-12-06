@@ -680,6 +680,8 @@ enum Tick {
         invoked: Value,
         argv: Vec<Value>,
         lambda_registration: Option<crate::interp::CommandSidecarHandle>,
+        /// The ensemble words the procedure's `wrong # args` names.
+        usage: Vec<crate::command::NativeArgumentUsageRewrite>,
     },
     /// Run a compiled script on the explicit stack — push a *transparent* script
     /// activation ([`Frame::new_script`]). Used by `EVAL_STK` (and the

@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Public observations of analyser behaviour whose private-state tests were
-//! deleted from `tcl-compiler/src/analyser` (item 264a, package P04). Each
+//! deleted from `tcl-unit/src/analyser` (item 264a, package P04). Each
 //! keeps the part of the former test that a public entry can see.
 
 use tcl_core_types::DiagCode;

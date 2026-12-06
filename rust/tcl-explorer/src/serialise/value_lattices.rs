@@ -255,7 +255,7 @@ fn refinement_json(
 /// version's lattice value, with the folded type the producing evaluation
 /// states when it states one — the type with how the route built the value
 /// (`bytearray (constructed)`).
-fn lattice_values_json(unit: &tcl_compiler::compilation_unit::FunctionUnit) -> Vec<Value> {
+fn lattice_values_json(unit: &tcl_unit::compilation_unit::FunctionUnit) -> Vec<Value> {
     let ssa = &unit.ssa;
     let mut values: Vec<_> = unit.sccp.values.iter().collect();
     values.sort_by(|(a, _), (b, _)| ssa.var_name(a.0).cmp(ssa.var_name(b.0)).then(a.1.cmp(&b.1)));

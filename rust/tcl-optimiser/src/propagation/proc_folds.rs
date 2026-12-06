@@ -23,9 +23,9 @@ use super::{is_value_safe_bare_word, render_propagation_word};
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::interprocedural::ConstantReturn;
 use tcl_core_types::DiagCode;
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
+use tcl_unit::interprocedural::ConstantReturn;
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
@@ -35,7 +35,7 @@ use tcl_values::lattice::{ConstValue, LatticeValue};
 ///
 /// Seeds the parameters as version-0 lattice constants, re-runs SCCP over
 /// the callee's CFG, then reads the one exact value every reachable exit
-/// gives ([`tcl_compiler::interprocedural::exit_value`], the reading the summary's
+/// gives ([`tcl_unit::interprocedural::exit_value`], the reading the summary's
 /// seedless run shares). Used for the argument-sensitive O103 fold
 /// (`[::math::add 2 4]` → `6`) that the summary's argument-independent
 /// `constant_return` cannot express.
@@ -67,7 +67,7 @@ pub(super) fn evaluate_proc_with_constants(
     // A call the callee makes to another procedure of the module is applied
     // as that procedure's transfer summary says, its result too: the
     // re-run's module is the unit's.
-    let module = tcl_compiler::interprocedural::ModuleProcedures::of_unit(cu, registry);
+    let module = tcl_unit::interprocedural::ModuleProcedures::of_unit(cu, registry);
     let no_escaping = std::collections::HashSet::new();
     let result = tcl_analysis::sccp::sccp_in_module(&tcl_analysis::sccp::SolveInputs {
         cfg: &callee.cfg,
@@ -100,10 +100,10 @@ pub(super) fn evaluate_proc_with_constants(
             reads_exits: true,
         },
     });
-    tcl_compiler::interprocedural::exit_value(
-        tcl_compiler::interprocedural::ExitBody::of(callee),
+    tcl_unit::interprocedural::exit_value(
+        tcl_unit::interprocedural::ExitBody::of(callee),
         &result,
-        tcl_compiler::interprocedural::ExitReading {
+        tcl_unit::interprocedural::ExitReading {
             policy,
             grammar: callee
                 .source_lexer_config()
@@ -485,7 +485,7 @@ fn exact_proc_return_text<'a>(
 fn summary_answers(params: &[String], literal_words: Option<usize>) -> bool {
     literal_words
         .and_then(|count| u16::try_from(count).ok())
-        .is_some_and(|count| tcl_compiler::interprocedural::arity_from_names(params).accepts(count))
+        .is_some_and(|count| tcl_unit::interprocedural::arity_from_names(params).accepts(count))
 }
 
 /// Parse the head word out of a CMD-subst interior. Returns

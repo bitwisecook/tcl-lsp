@@ -336,7 +336,7 @@ fn smoke_recovery_known_commands() {
 
 /// A frozen, byte-for-byte snapshot of the pre-CST token-loop segmenter.
 ///
-/// Lifted verbatim from `rust/tcl-compiler/src/segmenter.rs` as it stood
+/// Lifted verbatim from `rust/tcl-unit/src/segmenter.rs` as it stood
 /// before the token loop was replaced with the CST derivation.  Kept here
 /// as the **independent reference** the CST derivation is differentially
 /// validated against: comparing

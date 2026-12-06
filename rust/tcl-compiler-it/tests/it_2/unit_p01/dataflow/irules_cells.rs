@@ -26,7 +26,7 @@ fn analyse_irule4005_racy_static_emitted_for_per_request_writes() {
     // ``static::counter`` written in HTTP_REQUEST and read
     // in HTTP_RESPONSE — both per-request events; the
     // cross-event flow is racy ⇒ IRULE4005 fires.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(
         "when HTTP_REQUEST { incr static::counter }\n\
              when HTTP_RESPONSE { log local0. \"$static::counter\" }",
@@ -44,7 +44,7 @@ fn analyse_irule4005_no_emit_for_rule_init_writes() {
     // ``static::config`` written in RULE_INIT is racy-safe
     // (RULE_INIT runs once at iRule load) — IRULE4005 must
     // not fire.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(
         "when RULE_INIT { set static::config 1 }\n\
              when HTTP_REQUEST { log local0. \"$static::config\" }",

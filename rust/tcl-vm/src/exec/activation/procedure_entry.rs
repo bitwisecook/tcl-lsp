@@ -34,6 +34,15 @@ fn proc_usage(vm: &mut Vm, proc: &ProcDef, invoked: &Value) -> Result<Vec<u8>, C
     if let Some(words) = proc.usage_name.as_deref() {
         return procedure_usage_message(vm, &parameters, proc.parameter_grammar, words);
     }
+    // Reached through an ensemble, C's `Tcl_WrongNumArgs` names the
+    // ensemble's words instead.
+    if !vm.native_invocation.usage_rewrites.is_empty() {
+        let words = tcl_cmd_core::ensemble::rewrite_argument_usage(
+            std::slice::from_ref(invoked),
+            &vm.native_invocation.usage_rewrites,
+        );
+        return procedure_usage_message(vm, &parameters, proc.parameter_grammar, &words);
+    }
     let called = vm
         .native_name_operand_bytes_checked(invoked)
         .map_err(|error| crate::command::completion_from_cmd_error(vm, error))?;
@@ -201,6 +210,20 @@ impl Vm {
     }
 
     /// Push a call-frame and bind `argv` to the prepared procedure activation.
+    pub(in super::super) fn enter_proc_with_usage(
+        &mut self,
+        usage: &[crate::command::NativeArgumentUsageRewrite],
+        proc: &Rc<ProcDef>,
+        body: &crate::compiled::CompiledUnit,
+        invoked: &Value,
+        argv: &[Value],
+    ) -> Result<(), Completion<Value>> {
+        let scope = self.enter_native_usage_scope(usage);
+        let entered = self.enter_proc(proc, body, invoked, argv);
+        self.leave_native_usage_scope(scope);
+        entered
+    }
+
     pub(in super::super) fn enter_proc(
         &mut self,
         proc: &Rc<ProcDef>,

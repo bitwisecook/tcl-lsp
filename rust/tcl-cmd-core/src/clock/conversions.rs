@@ -16,67 +16,27 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The clock conversions whose reading differs between Tcl 8.4's glibc
-//! `strftime` and 8.5's `clock.tcl`.
+//! Tcl 8.4's glibc `strftime` readings of the locale modifiers and composite
+//! conversions. 8.5 on renders through [`super::format9`].
 
 use super::{Civil, MONTHS, WEEKDAYS, hour12};
-use tcl_dialect::ClockFormatGrammar;
 
-/// Whether `grammar` reads the locale modifier `modifier` (`E` or `O`) before
-/// `letter`; any other pair renders verbatim. Tcl 8.4 hands the format to
-/// glibc `strftime`, which drops the modifier; 8.5 on reads only the pairs
-/// `clock.tcl` lists (tclsh 8.4.20 and 8.5.19 to 9.1.0: `%Ez` is `+0000`
-/// on 8.4 and `%Ez` from 8.5, `%OC` is `19` on 8.4 and `%OC` from 8.5).
-pub(super) fn modifies(grammar: ClockFormatGrammar, modifier: char, letter: char) -> bool {
-    match (grammar, modifier) {
-        (ClockFormatGrammar::Strftime84, 'E') => {
-            matches!(letter, 'C' | 'c' | 'x' | 'X' | 'y' | 'Y' | 'z')
-        }
-        (ClockFormatGrammar::Strftime84, _) => matches!(
-            letter,
-            'C' | 'd' | 'e' | 'H' | 'I' | 'k' | 'l' | 'm' | 'M' | 'S' | 'u' | 'w' | 'y' | 'z'
-        ),
-        (ClockFormatGrammar::Tcl85, 'E') => {
-            matches!(letter, 'C' | 'E' | 'c' | 'x' | 'X' | 'y' | 'Y')
-        }
-        (ClockFormatGrammar::Tcl85, _) => matches!(
-            letter,
-            'd' | 'e' | 'H' | 'I' | 'k' | 'l' | 'm' | 'M' | 'S' | 'u' | 'w' | 'y'
-        ),
-    }
-}
-
-/// `clock.tcl`'s own reading of a modified conversion: `%EE` is the era, and
-/// `%O` prints the field through the C locale's two-digit numerals (`%Ou` is
-/// `03`). `None` for a pair that renders as its plain conversion.
-pub(super) fn locale_conversion(c: &Civil, modifier: char, letter: char) -> Option<String> {
+/// Whether glibc reads the locale modifier `modifier` (`E` or `O`) before
+/// `letter`, dropping it; any other pair renders verbatim (tclsh 8.4.20: `%Ez`
+/// is `+0000`, `%OC` is `19`, `%EE` stays `%EE`).
+pub(super) fn modifies(modifier: char, letter: char) -> bool {
     if modifier == 'E' {
-        return (letter == 'E').then(|| (if c.year > 0 { "C.E." } else { "B.C.E." }).to_owned());
+        return matches!(letter, 'C' | 'c' | 'x' | 'X' | 'y' | 'Y' | 'z');
     }
-    let field = match letter {
-        'd' | 'e' => i64::from(c.day),
-        'H' | 'k' => c.hour,
-        'I' | 'l' => hour12(c.hour),
-        'm' => i64::from(c.month),
-        'M' => c.min,
-        'S' => c.sec,
-        'u' => {
-            if c.weekday == 0 {
-                7
-            } else {
-                c.weekday
-            }
-        }
-        'w' => c.weekday,
-        _ => c.year.rem_euclid(100),
-    };
-    Some(format!("{field:02}"))
+    matches!(
+        letter,
+        'C' | 'd' | 'e' | 'H' | 'I' | 'k' | 'l' | 'm' | 'M' | 'S' | 'u' | 'w' | 'y' | 'z'
+    )
 }
 
-/// The composite conversions whose C-locale spelling differs between
-/// `clock.tcl` (8.5 on) and 8.4's glibc `strftime`: `%D`/`%x` keep a
-/// four-digit year and `%r` a lower-case `am`/`pm` only from 8.5.
-pub(super) fn composite(c: &Civil, spec: char, tcl85: bool) -> String {
+/// glibc's C-locale composites: `%D`/`%x` take a two-digit year and `%r` an
+/// upper-case `AM`/`PM`.
+pub(super) fn composite(c: &Civil, spec: char) -> String {
     match spec {
         'c' => format!(
             "{} {} {:2} {:02}:{:02}:{:02} {}",
@@ -93,14 +53,8 @@ pub(super) fn composite(c: &Civil, spec: char, tcl85: bool) -> String {
             hour12(c.hour),
             c.min,
             c.sec,
-            match (c.hour < 12, tcl85) {
-                (true, true) => "am",
-                (false, true) => "pm",
-                (true, false) => "AM",
-                (false, false) => "PM",
-            }
+            if c.hour < 12 { "AM" } else { "PM" }
         ),
-        _ if tcl85 => format!("{:02}/{:02}/{}", c.month, c.day, c.year),
         _ => format!("{:02}/{:02}/{:02}", c.month, c.day, c.year.rem_euclid(100)),
     }
 }

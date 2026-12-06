@@ -28,8 +28,8 @@ use tcl_dialect::{DialectProfile, TclVersion};
 use tcl_test_support::{locate_source_tree, run_script_from_source_tree};
 use tcl_vm::Value;
 
-/// Each probe returns one line; free-form `clock scan` (C's `Oldscan`) is
-/// outside the shared core.
+/// Each probe returns one line; every zone is explicit so the host's does not
+/// matter.
 const PROBE: &str = r"
 proc probe {} {
     set lines {}
@@ -55,7 +55,19 @@ proc probe {} {
         {::tcl::clock::ConvertLocalToUTC {localseconds 3600} {} 2299161}
         {::tcl::clock::GetDateFields 86400 {{-9223372036854775808 -18000 0 EST}} 2299161}
         {::tcl::clock::ParseFormatArgs 0 -gmt 1}
-        {lsort [info commands ::tcl::clock::\[A-Zg\]*]}
+        {set cs {}; foreach c [lsort [info commands ::tcl::clock::\[A-Zg\]*]] {if {[info procs $c] eq {}} {lappend cs $c}}; set cs}
+        {clock scan 1999 -base 1700000000 -gmt 1}
+        {clock scan {Jan 1 2000} -base 1700000000 -gmt 1}
+        {clock scan {next monday} -base 1700000000 -gmt 1}
+        {clock scan {1 day ago} -base 1700000000 -gmt 1}
+        {clock scan {Tue, 14 Nov 2023 22:13:20 +0100} -base 1700000000 -gmt 1}
+        {clock scan {12/25/2023 3pm} -base 1700000000 -timezone :America/New_York}
+        {clock scan {next friday} -base 1700000000 -timezone :Europe/Paris}
+        {clock scan {last month} -base 1706659200 -gmt 1}
+        {clock scan garbage -base 1700000000 -gmt 1}
+        {clock scan 10:00 -format %H:%M -timezone CEST -base 1700000000}
+        {llength [info commands ::tcl::clock::monotonic]}
+        {::tcl::clock::catch {error inner} m}
     } {
         set code [catch $script result]
         set errorCode [expr {$code ? $::errorCode : {}}]
@@ -154,10 +166,10 @@ fn tclvm_probe(release: TclVersion, library: &Path) -> String {
 }
 
 #[test]
-fn library_clock_matches_tclsh_on_8_5_and_8_6() {
+fn clock_matches_tclsh_on_every_release() {
     crate::install_surfaces();
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    for release in [TclVersion::V8_5, TclVersion::V8_6] {
+    for release in TclVersion::ALL {
         let Some(tree) =
             locate_source_tree(&repo_root, release, None).expect("source tree discovery")
         else {

@@ -67,8 +67,8 @@ use tcl_lexer::{SourceImage, Span};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_lowering::ssa::{Symbol, ValueKey, Version};
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
 
 /// Source spans of the def-site value literals that feed a `regexp` / `regsub`
 /// pattern through a variable whose reaching definitions are all lexical

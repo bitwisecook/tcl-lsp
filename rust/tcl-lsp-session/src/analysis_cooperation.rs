@@ -153,12 +153,8 @@ mod tests {
             false
         }));
         owner.set_buffered_ready(true);
-        let result = tcl_diagnostics::analyser::Analyser::new().try_analyse_owned(
-            "set x 1",
-            "tcl",
-            None,
-            owner.control(),
-        );
+        let result =
+            tcl_irules::analyser().try_analyse_owned("set x 1", "tcl", None, owner.control());
         assert!(result.is_err());
         assert_eq!(reads.load(Ordering::Relaxed), 0);
     }

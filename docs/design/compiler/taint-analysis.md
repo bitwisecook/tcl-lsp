@@ -10,7 +10,7 @@ input) and whether they reach dangerous sinks (XSS, injection, SSRF).
 model which sanitisation properties hold.  Interprocedural propagation extends
 taint tracking across procedure boundaries.
 
-Source: `rust/tcl-compiler/src/taint.rs` — `TaintColour`, `TaintLattice`,
+Source: `rust/tcl-unit/src/taint.rs` — `TaintColour`, `TaintLattice`,
 `propagate_taints`, `find_taint_warnings` / `find_taint_warnings_for_cu`,
 `classify_network_interp_sinks`, `emit_double_encode_warnings`,
 `find_destructive_file_warnings`, `find_setter_constraint_warnings`;
@@ -43,7 +43,7 @@ TaintLattice::tainted().with(TaintColour::URL_ENCODED)   // tainted, but URI-enc
 the registry-owned `TaintColourAtom` enum at `rust/tcl-registry/src/taint.rs`.
 Spec data (`taint_transform`,
 `taint_double_encode_colour`, `taint_sink_safe_colour`) can name colours.
-`rust/tcl-compiler/src/taint.rs` declares a same-width mirror. Its bridge
+`rust/tcl-unit/src/taint.rs` declares a same-width mirror. Its bridge
 exhaustively matches the registry-owned `TaintColourAtom` enum in both
 directions, then asserts the mapped mask is bit-identical; adding a registry
 colour therefore breaks the compiler match until it is handled deliberately.
@@ -169,12 +169,40 @@ every version of the variable and of every withdrawn-world write of it
 ### Interprocedural taint propagation
 
 `solve_interprocedural_taints`
-(`rust/tcl-compiler/src/taint_interproc.rs`) extends taint tracking across
+(`rust/tcl-unit/src/taint_interproc.rs`) extends taint tracking across
 procedure boundaries using `ProcTaintSummary` values:
 1. Analyse each procedure in isolation.
 2. For each call site, propagate caller taints into callee parameters.
 3. Propagate callee return taint back to the caller's result variable.
 4. Iterate until fixpoint.
+
+#### Parameter starting taint
+
+A value is clean when it is static. A parameter's starting taint is the join
+of what every call site the solve sees passes it: clean when each passes a
+literal or a value already proven clean, tainted (with the join's
+mitigations) when one passes a tainted or unknown value. A parameter with no
+seen caller starts clean, so a library procedure called only from another
+file does not warn on its own. A call the solve cannot resolve is not a
+seen call site: after `eval` of tainted text, which may redefine any
+procedure, a later `aaa [gets stdin]` does not seed `aaa`. A default is clean: `proc` stores it as a
+literal word and Tcl never substitutes it (`proc f {{x {[clock seconds]}}}
+{return $x}` returns the text `[clock seconds]` on tclsh 8.4–9.1).
+
+`seed_entry_taints` is the one owner of these starting values: it writes an
+explicit version-0 entry for every formal, clean or not. Propagation reads an
+absent version as clean (the fixpoint's bottom); the positioned sink readers
+read an absent version as unknown. With every formal seeded, the two agree on
+parameters. An absent version-0 entry is then an incoming non-local value
+(a global or namespace variable, a linked caller variable) that no seed
+describes.
+
+A literal store is static too: after `catch {set x 1}`, `$x` is clean. Two
+literal stores are not yet seen as static, because the read after them has no
+represented version and stays unknown: a store inside a substituted `catch`
+(`set code [catch {set x 1} rc]`), which leaves `x` only maybe defined and its
+contents written by nested evaluation, and `uplevel 0 {set x 1}`, which widens
+the variable context.
 
 Source-backed interprocedural option-write summaries use the selected original
 call owner. The compiler first reborrows a registered-instance write schema,
@@ -226,7 +254,7 @@ value is substitution-bearing)`.  Collapsing that last `17×` needs a different
 representation — one multi-colour symbolic traversal carrying a
 per-`(parameter, basis)` dependency bitset — which changes what the solver
 computes rather than skipping work it can prove redundant, and is not attempted.
-`cargo run --release -p tcl-lsp-db-it --example tail_profile` measures the phase.
+`cargo run --release -p tcl-db-it --example tail_profile` measures the phase.
 
 #### Original source formal topology
 

@@ -1159,7 +1159,7 @@ exists to say when that is not the whole story. Defined as
 `tcl_compiler::compilation_unit`, built by
 `CompilationUnit::build_with_options`; the language server takes one
 per document from the [salsa](#salsa) `compilation_unit` query in
-`tcl-lsp-db`.
+`tcl-db`.
 
 See also: [Compilation unit contracts](design/compiler/compilation-unit-contracts.md)
 and [Compilation unit scope](design/compiler/compilation-unit-scope.md).
@@ -1226,7 +1226,7 @@ so it holds for every caller, while a value exact only under a seed
 belongs to the argument-sensitive re-run instead. One summary per
 procedure, context-insensitive, composed bottom-up over the call graph
 beside [`ProcSummary`](#ipa): `TransferSummary` in
-`rust/tcl-compiler/src/interprocedural/transfer.rs`.
+`rust/tcl-unit/src/interprocedural/transfer.rs`.
 
 See also: [Value transfers § Proc-level transfer summaries](design/compiler/value-transfers.md#proc-level-transfer-summaries).
 KCS tag: `ipa`.
@@ -1966,7 +1966,7 @@ KCS tag: `codegen`.
 
 The incremental query and database framework that powers the LSP's
 on-keystroke recomputation. A single memoised query graph (in
-`tcl-lsp-db`) replaces hand-maintained caches: inputs such as
+`tcl-db`) replaces hand-maintained caches: inputs such as
 `SourceFile` and `AnalyserConfig` feed `#[salsa::tracked]` queries that
 wrap the pure, deterministic functions in `tcl_compiler` and
 `tcl_lsp_core`. salsa owns memoisation and dependency-precise

@@ -87,12 +87,12 @@ impl DiagInputs {
         Some(job)
     }
 
-    /// The folder-scoped salsa [`tcl_lsp_db::AnalyserConfig`] handle for `uri`
+    /// The folder-scoped salsa [`tcl_db::AnalyserConfig`] handle for `uri`
     /// (longest matching folder override, else the process-global config) — the
     /// same resolution [`Self::capture_job`] applies, reused for the closed-file
     /// job capture so a closed file honours the same per-folder
     /// disabled-code / non-ASCII settings it did while open.
-    pub(super) async fn closed_file_config(&self, uri: &Uri) -> tcl_lsp_db::AnalyserConfig {
+    pub(super) async fn closed_file_config(&self, uri: &Uri) -> tcl_db::AnalyserConfig {
         let folder = self.folder_db_configs.lock().await;
         match longest_folder_match(&folder, uri) {
             Some(cfg) => *cfg,

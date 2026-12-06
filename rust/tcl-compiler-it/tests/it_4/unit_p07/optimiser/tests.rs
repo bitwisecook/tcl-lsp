@@ -42,8 +42,8 @@
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
-use tcl_compiler::interprocedural::InterproceduralAnalysis; // p07-parent-use
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use
+use tcl_unit::interprocedural::InterproceduralAnalysis; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_optimiser::*;

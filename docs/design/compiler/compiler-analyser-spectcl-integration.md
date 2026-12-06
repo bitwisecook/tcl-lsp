@@ -299,7 +299,7 @@ step designs.
 | purity and effects | `ProcSummary` (`interprocedural.rs:264`) | transitive calls per procedure (`interprocedural/summary_fixpoints.rs:91`), then round-robin `loop` in `fixpoint_pure` (`:110`, `:119`) and `while changed` in `fixpoint_effects` (`:179`, `:190`) |
 | value transfer | `TransferSummary` (`interprocedural/transfer.rs:112`) | Tarjan components (`transfer/summarisation.rs:430`), callees before callers (`:41`) |
 | return values | — | `summarise_returns` (`interprocedural/return_summaries.rs:331`) |
-| taint | `ProcTaintSummary` (`taint_interproc.rs:185`) | a dirty-set worklist (`taint_interproc/summary_fixpoint.rs:19`–`48`), and again per procedure in `tcl-lsp-db` as `proc_summary_cascade` (`check_solve.rs:115`, `lru = 512`) |
+| taint | `ProcTaintSummary` (`taint_interproc.rs:185`) | a dirty-set worklist (`taint_interproc/summary_fixpoint.rs:19`–`48`), and again per procedure in `tcl-db` as `proc_summary_cascade` (`check_solve.rs:115`, `lru = 512`) |
 | object types | `ObjectHandleFacts` (`object_types.rs:248`) | `loop` over the whole unit's flow edges until no set grows (`object_types/object_flow.rs:97`) |
 | escape | `ProcEscapeSummary` (`var_escape/types.rs:273`) | `while changed` (`var_escape/interprocedural.rs:273`) |
 
@@ -599,7 +599,7 @@ lower crates are pure, `tcl-db` holds every cache.
 
 ### Inputs
 
-`tcl-lsp-db`'s inputs today are `EvaluatorEpoch` (`lib.rs:556`),
+`tcl-db`'s inputs today are `EvaluatorEpoch` (`lib.rs:556`),
 `OverlayEpoch` (`:584`), `SourceFile` (`:699`), `AnalyserConfig` (`:810`),
 `Project` (`:919`) and `RetainedModules` (`memoised_units.rs:239`, which
 step 14 deletes). The integration adds:
@@ -742,7 +742,7 @@ normal,build --prefix none`. VM: `cargo tree -e normal -i tcl-vm`.
 
 | Consumer | Direct workspace edges today | Cone | `tcl-vm` in cone |
 |---|---|---|---|
-| `tcl-lsp-server` | `f5-xc`, `tcl-bigip`, `tcl-bigip-query`, `tcl-compiler`, `tcl-core-types`, `tcl-diagram`, `tcl-dialect`, `tcl-explorer`, `tcl-lexer`, `tcl-lsp-core`, `tcl-lsp-db`, `tcl-registry`, `tcl-spectcl`, `tcl-syntax`, `tcl-version` | 202 | yes, through `tcl-spectcl` → `tcl-spec-hooks` |
+| `tcl-lsp-server` | `f5-xc`, `tcl-bigip`, `tcl-bigip-query`, `tcl-compiler`, `tcl-core-types`, `tcl-diagram`, `tcl-dialect`, `tcl-explorer`, `tcl-lexer`, `tcl-lsp-core`, `tcl-db`, `tcl-registry`, `tcl-spectcl`, `tcl-syntax`, `tcl-version` | 202 | yes, through `tcl-spectcl` → `tcl-spec-hooks` |
 | `tcl-mcp` | `f5-cli`, `f5-xc`, `tcl-bigip`, `tcl-cli`, `tcl-cli-support`, `tcl-codegen`, `tcl-compiler`, `tcl-diagram`, `tcl-dialect`, `tcl-irules`, `tcl-lexer`, `tcl-lsp-core`, `tcl-registry`, `tcl-spec-studio`, `tcl-spectcl`, `tcl-syntax`, `tcl-version` | 341 | yes |
 | `tcl-cli` | `tcl-cli-support`, `tcl-codegen`, `tcl-compiler`, `tcl-diagram`, `tcl-dialect`, `tcl-explorer`, `tcl-lexer`, `tcl-lsp-core`, `tcl-pkg`, `tcl-registry`, `tcl-sandbox`, `tcl-spec-studio`, `tcl-spectcl`, `tcl-syntax`, `tcl-version` | 227 | yes |
 | `tcl-lsp-core` (formatter, minifier) | `tcl-bigip`, `tcl-cmd-core`, `tcl-compiler`, `tcl-core-types`, `tcl-dialect`, `tcl-irules`, `tcl-lexer`, `tcl-platform`, `tcl-regex`, `tcl-registry`, `tcl-sslictcl`, `tcl-syntax` | 134 | no |
@@ -953,7 +953,7 @@ Where the designs disagree about order:
 | C6 | 370: `DialectPoint::grammars() -> &'static GrammarProfile` | 370 and spec ch. 4: pack profiles live in the salsa generation; step 14: no `Box::leak` | `GrammarProfileId` plus `Arc<GrammarProfile>` from the generation; compiled-in profiles may stay `&'static` constants |
 | C7 | 307, spec ch. 1 and ch. 7 (*Placement*): core images `include_bytes!` in their own crate | 265 rule 1: generic crates dev-depend on `tcl-dialect-tcl` | every fact an image, the Tcl core's included; images in `tcl-catalogue`; surface crates hold hooks only; tests read images at run time through `tcl_registry::testing` (INT-b) |
 | C8 | 391: the engine lives in "the analyser" | step 13: `object_types` goes to `tcl-unit`; code: `object_handle_facts` takes a built unit (`object_types.rs:508`) | domain in `tcl-analysis`, solved by `tcl-unit`; records in `tcl-model`; diagnostics in `tcl-diagnostics` |
-| C9 | today: taint cascade in `tcl-lsp-db` per procedure (`check_solve.rs:115`) | step 10: taint is a whole-unit pass in `tcl-unit` | one `body_summary` query for every domain |
+| C9 | today: taint cascade in `tcl-db` per procedure (`check_solve.rs:115`) | step 10: taint is a whole-unit pass in `tcl-unit` | one `body_summary` query for every domain |
 | C10 | 380: `ebpf_contribution -> Box<dyn AnalyserContribution>` | step 12: `UnitRule`, `SiteRule`, `RuleSet` | `UnitRule`/`SiteRule` |
 | C11 | crate-split overview: `bpf-tcl-ir` needs `tcl-analysis` | 380: that edge is unused outside tests | `bpf-tcl-ir` over `tcl-lowering` (INT-k) |
 | C12 | 313's hook table: folds in `tcl-registry::value_transfer` | step 10 and 117b: evaluators to `tcl-values` and `tcl-analysis` | the core keeps the declaration; `CommandSemantics` speaks `ExactValue` and `Interval`, both in `tcl-cmd-core`; `tcl_values::command_kernel` is the one entry, dispatching by ID to `tcl-cmd-core` or a fold hook (D-G, C38) |

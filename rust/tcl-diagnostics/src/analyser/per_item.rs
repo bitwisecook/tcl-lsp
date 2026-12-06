@@ -192,7 +192,7 @@ pub struct DeferredBody {
     ///
     /// Shared behind an `Arc` so the LSP query database can intern it into its
     /// per-body memo key without a second copy of every proc body's full source
-    /// on every edit (`tcl-lsp-db`'s `ItemBodyKey`).
+    /// on every edit (`tcl-db`'s `ItemBodyKey`).
     pub body_text: std::sync::Arc<str>,
     /// The body's `Str` token (absolute span) — drives offset arithmetic.
     pub body_tok: Token,
@@ -226,7 +226,7 @@ pub struct DeferredBody {
     /// is supplied by the *shell* walk (`oo::walk_method_body`), which the
     /// graft keeps for shell-owned keys (`merge_one_var`); the isolated body
     /// pass below only needs the names, so this stays `Vec<String>` (and salsa
-    /// -interning-friendly — see `tcl-lsp-db`'s `ItemBodyKey`).
+    /// -interning-friendly — see `tcl-db`'s `ItemBodyKey`).
     pub seeded_variables: Vec<String>,
     /// The whole-file command-mutation trust snapshot, attached by
     /// [`Analyser::fill_deferred_bodies`] to every deferred body whose text
@@ -235,7 +235,7 @@ pub struct DeferredBody {
     /// `None` for every other body. The isolated pass folds only under this
     /// snapshot — its own body-only source cannot see a `rename` elsewhere
     /// in the file, so an absent snapshot means *distrust everything*.
-    /// Canonical/sorted so it keys `tcl-lsp-db`'s `ItemBodyKey`: a rename
+    /// Canonical/sorted so it keys `tcl-db`'s `ItemBodyKey`: a rename
     /// appearing (or disappearing) anywhere in the file re-keys exactly the
     /// bodies whose folds it could affect.
     pub command_trust: Option<std::sync::Arc<tcl_binding::command_binding::CommandTrustSnapshot>>,
@@ -247,7 +247,7 @@ pub struct DeferredBody {
     /// point), filtered to ensembles whose tail name occurs in the body text
     /// (so an unrelated ensemble edit re-keys no body) and canonically
     /// sorted (outer by ensemble, inner by subcommand) so it can key
-    /// `tcl-lsp-db`'s `ItemBodyKey`.  Attached by
+    /// `tcl-db`'s `ItemBodyKey`.  Attached by
     /// [`Analyser::fill_deferred_bodies`]; empty at construction.  The
     /// isolated pass seeds its own result map from this, so an
     /// `<ensemble> <sub> …` call inside the body records the same
@@ -262,7 +262,7 @@ pub struct DeferredBody {
     /// [`Self::ensemble_targets`] — the visible slice of
     /// [`super::types::AnalysisResult::prefixless_ensembles`], under the same
     /// precedes-the-body and occurs-in-the-body-text filters, sorted so it can
-    /// key `tcl-lsp-db`'s `ItemBodyKey`.
+    /// key `tcl-db`'s `ItemBodyKey`.
     ///
     /// **Travels with `ensemble_targets`, and must keep doing so.** The two
     /// are read together by
@@ -297,16 +297,14 @@ impl Analyser {
         let factories = self.workspace_class_factories.clone();
         let workspace = self.workspace_declared_commands.clone();
         let no_declarations = tcl_registry::model::DeclaredSurface::new();
+        let rules = self.rules.clone();
         let mut body_fn = |db: &DeferredBody| {
-            analyse_proc_body_isolated(
-                db,
-                dialect,
-                &disabled,
-                non_ascii,
-                Some(no_declarations.clone()),
-                factories.clone(),
-                workspace.clone(),
-            )
+            let mut analyser = Self::with_disabled_diagnostics(disabled.clone())
+                .with_non_ascii_mode(non_ascii)
+                .with_workspace_class_factories(factories.clone())
+                .with_workspace_declared_commands(workspace.clone());
+            analyser.rules.clone_from(&rules);
+            analyse_proc_body_isolated(db, dialect, analyser, Some(no_declarations.clone()))
         };
         self.analyse_per_item_with(source, dialect, &mut body_fn)
     }
@@ -509,6 +507,8 @@ impl Analyser {
     ) -> Vec<tcl_source::segment::SegmentedCommand> {
         use std::collections::HashSet;
 
+        self.whole_document_site_rules = false;
+        self.site_rule_memo.get_mut().clear();
         let retained = self.retain_walk_source(source);
         let source: &str = &retained;
         let tk_ambient = self.resolve_walk_environment(dialect);

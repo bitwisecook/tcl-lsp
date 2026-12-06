@@ -445,6 +445,11 @@ pub trait Clock {
     fn now_micros(&self) -> i128 {
         self.now_millis() * 1000
     }
+    /// Monotonic microseconds from an arbitrary origin (`clock monotonic`).
+    /// Defaults to the wall clock for a host without a monotonic source.
+    fn monotonic_micros(&self) -> i128 {
+        self.now_micros()
+    }
     /// The local time zone, behind `clock format`/`scan`/`add` without `-gmt`
     /// or `-timezone`. Defaults to UTC, so a host with no zone of its own (a
     /// sandbox, a bare browser) keeps local time equal to UTC.
@@ -607,6 +612,8 @@ pub trait Host {
 /// prevents a runtime from silently acquiring a different platform surface.
 pub mod bootstrap {
     use super::{Host, backend};
+
+    pub mod library;
 
     /// Compose Tcl's library search path from already-parsed path lists.
     /// Existing entries retain their order and multiplicity; additions are unique.

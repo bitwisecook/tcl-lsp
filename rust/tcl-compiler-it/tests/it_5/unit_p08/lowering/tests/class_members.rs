@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/tests/class_members.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/tests/class_members.rs` (item 264a, package P08).
 
 //! Members lifted out of class definitions: `TclOO`, snit and itcl method units, declared variables and the evidence left by unreadable bodies.
 

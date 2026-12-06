@@ -84,19 +84,19 @@ struct ProposalCurrentness<'a> {
     pub(super) admission: &'a Arc<DocumentPathAdmission>,
     pub(super) inputs_epoch: u64,
     pub(super) database_revision: DatabaseRevision,
-    project: tcl_lsp_db::Project,
+    project: tcl_db::Project,
     members: &'a HashSet<Uri>,
     pub(super) rehomed_source_seeds: &'a HashMap<String, Vec<String>>,
-    token_configurations: &'a [(tcl_lsp_db::SourceFile, tcl_lsp_db::AnalyserConfig)],
-    source_receipts: &'a [(Uri, tcl_lsp_db::SourceFile, Arc<DocumentPathAdmission>)],
-    selected_original_file: tcl_lsp_db::SourceFile,
+    token_configurations: &'a [(tcl_db::SourceFile, tcl_db::AnalyserConfig)],
+    source_receipts: &'a [(Uri, tcl_db::SourceFile, Arc<DocumentPathAdmission>)],
+    selected_original_file: tcl_db::SourceFile,
     index_generation: u64,
     pub(super) class_factory_generation: u64,
     evaluator_epoch: u64,
     overlay_epoch: u64,
     package_revision: u64,
-    folder_configs: &'a [(Uri, tcl_lsp_db::AnalyserConfig)],
-    global_config: tcl_lsp_db::AnalyserConfig,
+    folder_configs: &'a [(Uri, tcl_db::AnalyserConfig)],
+    global_config: tcl_db::AnalyserConfig,
 }
 
 fn proposal_lock_result<T, E>(result: Result<T, E>) -> Result<T, DiagnosticUnavailable> {
@@ -104,7 +104,7 @@ fn proposal_lock_result<T, E>(result: Result<T, E>) -> Result<T, DiagnosticUnava
 }
 
 fn extend_proposal_admissions<'a>(
-    receipts: &'a [(Uri, tcl_lsp_db::SourceFile, Arc<DocumentPathAdmission>)],
+    receipts: &'a [(Uri, tcl_db::SourceFile, Arc<DocumentPathAdmission>)],
     published: &HashMap<Uri, PublishedSourcePath>,
     admissions: &mut Vec<&'a DocumentPathAdmission>,
 ) -> Result<(), DiagnosticUnavailable> {
@@ -129,17 +129,17 @@ pub(super) struct ProposalWorkspaceCapture {
     original_index: core_workspace_index::WorkspaceIndex,
     index_generation: u64,
     pub(super) factory_generation: u64,
-    folder_configs: Vec<(Uri, tcl_lsp_db::AnalyserConfig)>,
-    global_config: tcl_lsp_db::AnalyserConfig,
+    folder_configs: Vec<(Uri, tcl_db::AnalyserConfig)>,
+    global_config: tcl_db::AnalyserConfig,
     pub(super) rehomed_source_seeds: HashMap<String, Vec<String>>,
     package_revision: u64,
 }
 
 struct ProposalSourceRows {
-    original_token_configurations: Vec<(tcl_lsp_db::SourceFile, tcl_lsp_db::AnalyserConfig)>,
+    original_token_configurations: Vec<(tcl_db::SourceFile, tcl_db::AnalyserConfig)>,
     source_inputs: Vec<proposal_diagnostics::SourceInput>,
-    source_receipts: Vec<(Uri, tcl_lsp_db::SourceFile, Arc<DocumentPathAdmission>)>,
-    selected_original_file: tcl_lsp_db::SourceFile,
+    source_receipts: Vec<(Uri, tcl_db::SourceFile, Arc<DocumentPathAdmission>)>,
+    selected_original_file: tcl_db::SourceFile,
     project_uris: HashSet<Uri>,
     source_admissions: HashMap<Uri, super::super::PublishedSourcePath>,
 }
@@ -148,9 +148,9 @@ struct ProposalSourceRowContext<'a> {
     expected: &'a ProposalDiagnosticExpectation,
     document: &'a ProposalDocumentCapture,
     pub(super) captured: &'a CrossFileEvidenceSnapshot,
-    token_configurations: &'a [(tcl_lsp_db::SourceFile, tcl_lsp_db::AnalyserConfig)],
-    folder_configs: &'a [(Uri, tcl_lsp_db::AnalyserConfig)],
-    global_config: tcl_lsp_db::AnalyserConfig,
+    token_configurations: &'a [(tcl_db::SourceFile, tcl_db::AnalyserConfig)],
+    folder_configs: &'a [(Uri, tcl_db::AnalyserConfig)],
+    global_config: tcl_db::AnalyserConfig,
     source_admissions: &'a HashMap<Uri, super::super::PublishedSourcePath>,
 }
 
@@ -166,19 +166,19 @@ struct ProposalCurrentnessData {
     pub(super) admission: Arc<DocumentPathAdmission>,
     pub(super) inputs_epoch: u64,
     pub(super) database_revision: DatabaseRevision,
-    project: tcl_lsp_db::Project,
+    project: tcl_db::Project,
     members: HashSet<Uri>,
     pub(super) rehomed_source_seeds: HashMap<String, Vec<String>>,
-    token_configurations: Vec<(tcl_lsp_db::SourceFile, tcl_lsp_db::AnalyserConfig)>,
-    source_receipts: Vec<(Uri, tcl_lsp_db::SourceFile, Arc<DocumentPathAdmission>)>,
-    selected_original_file: tcl_lsp_db::SourceFile,
+    token_configurations: Vec<(tcl_db::SourceFile, tcl_db::AnalyserConfig)>,
+    source_receipts: Vec<(Uri, tcl_db::SourceFile, Arc<DocumentPathAdmission>)>,
+    selected_original_file: tcl_db::SourceFile,
     index_generation: u64,
     pub(super) class_factory_generation: u64,
     evaluator_epoch: u64,
     overlay_epoch: u64,
     package_revision: u64,
-    folder_configs: Vec<(Uri, tcl_lsp_db::AnalyserConfig)>,
-    global_config: tcl_lsp_db::AnalyserConfig,
+    folder_configs: Vec<(Uri, tcl_db::AnalyserConfig)>,
+    global_config: tcl_db::AnalyserConfig,
     _project_uris: HashSet<Uri>,
     _source_admissions: HashMap<Uri, super::super::PublishedSourcePath>,
 }
@@ -204,8 +204,8 @@ struct ProposalAnalysisKeepalive<'a> {
     _analysis_text: std::borrow::Cow<'a, str>,
     _projected_rehomed_source_seeds: Arc<Mutex<HashMap<String, Vec<String>>>>,
     _detached_workspace_index: Arc<TrackedRwLock<core_workspace_index::WorkspaceIndex>>,
-    _detached_project: Arc<Mutex<Option<tcl_lsp_db::Project>>>,
-    _detached_db: Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
+    _detached_project: Arc<Mutex<Option<tcl_db::Project>>>,
+    _detached_db: Arc<TrackedMutex<tcl_db::TclDatabase>>,
     _projection: proposal_diagnostics::Projection,
     currentness: ProposalCurrentnessData,
 }
@@ -575,7 +575,7 @@ impl Backend {
         &self,
         context: &ProposalSourceRowContext<'_>,
         uri: &Uri,
-        file: tcl_lsp_db::SourceFile,
+        file: tcl_db::SourceFile,
     ) -> Result<ProposalSourceRow, DiagnosticUnavailable> {
         let published = context
             .source_admissions
@@ -683,11 +683,10 @@ impl Backend {
         let evaluator_epoch = tcl_registry::pack_hooks::evaluator_epoch();
         let overlay_epoch = tcl_registry::overlay_epoch();
         let captured_evaluator_epoch =
-            tcl_lsp_db::EvaluatorEpoch::try_get(&*workspace.captured.snapshot)
+            tcl_db::EvaluatorEpoch::try_get(&*workspace.captured.snapshot)
                 .map_or(0, |epoch| epoch.generation(&*workspace.captured.snapshot));
-        let captured_overlay_epoch =
-            tcl_lsp_db::OverlayEpoch::try_get(&*workspace.captured.snapshot)
-                .map_or(0, |epoch| epoch.generation(&*workspace.captured.snapshot));
+        let captured_overlay_epoch = tcl_db::OverlayEpoch::try_get(&*workspace.captured.snapshot)
+            .map_or(0, |epoch| epoch.generation(&*workspace.captured.snapshot));
         if evaluator_epoch != captured_evaluator_epoch || overlay_epoch != captured_overlay_epoch {
             return Err(DiagnosticUnavailable::Stale);
         }

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/fp/tnt.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/fp/tnt.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! TNT family — taint (T100 expr-operand, T101 puts-content, T102 option,
@@ -274,4 +274,79 @@ fn fp_tnt_05_socket_tainted_host_and_port_fire() {
         "FP-TNT-05 TP: tainted port must fire T104; emitted {:?}",
         codes(src_port, D)
     );
+}
+
+// FP-TNT-06 — a value is clean when it is static. A parameter starts as the
+// join of what its seen call sites pass (a default is a literal word: tclsh
+// 8.4–9.1 never substitute it), clean when none passes a tainted value; a
+// literal store through `catch` is static.
+
+const VERSIONED: [&str; 4] = ["tcl8.4", "tcl8.6", "tcl9.0", "tcl9.1"];
+
+fn assert_silent(src: &str, code: &str) {
+    for dialect in VERSIONED.iter().copied().chain(["tcl"]) {
+        assert!(
+            !fires(src, dialect, code),
+            "{dialect}: {src:?} must not fire {code}; emitted {:?}",
+            codes(src, dialect)
+        );
+    }
+}
+
+fn assert_fires(src: &str, code: &str) {
+    for dialect in VERSIONED {
+        assert!(
+            fires(src, dialect, code),
+            "{dialect}: {src:?} must fire {code}; emitted {:?}",
+            codes(src, dialect)
+        );
+    }
+}
+
+#[test]
+fn fp_tnt_06_static_parameters_and_literal_stores_no_t101() {
+    crate::install_surfaces();
+    for src in [
+        "proc f {x} {puts $x}\nf yes\n",
+        "proc f {x} {puts $x}\n",
+        "proc f {x} {set y $x; puts $y}\nf yes\n",
+        "proc f {{x 1}} {puts $x}\nf\n",
+        "proc f {{x {[gets stdin]}}} {puts $x}\nf\n",
+        "proc f {x} {puts $x}\nproc g {y} {f $y}\ng ok\n",
+        "catch {set x 1}\nputs $x\n",
+        "proc f {} {catch {set x 1}; puts $x}\nf\n",
+    ] {
+        assert_silent(src, "T101");
+    }
+}
+
+#[test]
+fn fp_tnt_06_tainted_parameters_and_stores_still_fire() {
+    crate::install_surfaces();
+    for (src, code) in [
+        ("proc f {x} {puts $x}\nf [gets stdin]\n", "T101"),
+        ("proc f {x} {puts $x}\nf yes\nf [gets stdin]\n", "T101"),
+        ("proc f {x} {set y $x; puts $y}\nf [gets stdin]\n", "T101"),
+        ("proc f {{x 1}} {puts $x}\nf [gets stdin]\n", "T101"),
+        (
+            "proc f {x} {puts $x}\nproc g {y} {f $y}\ng [gets stdin]\n",
+            "T101",
+        ),
+        ("proc f {x} {eval $x}\nf [gets stdin]\n", "T100"),
+        ("proc f {x} {exec $x}\nf [gets stdin]\n", "T100"),
+        (
+            "proc f {} {uplevel 0 {set x [gets stdin]}; puts $x}\nf\n",
+            "T101",
+        ),
+        (
+            "proc f {} {set code [catch {set x [gets stdin]} rc]; if {$code == 0} {puts $x}}\nf\n",
+            "T101",
+        ),
+        (
+            "proc f {} {set code [catch {set x 1; gets stdin} x]; puts $x}\nf\n",
+            "T101",
+        ),
+    ] {
+        assert_fires(src, code);
+    }
 }

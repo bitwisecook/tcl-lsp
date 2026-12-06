@@ -77,7 +77,7 @@ below both of them.
 
 The policy lives in `tcl-lsp-core` because that is the lowest crate every
 surface reaches: `tcl-cli`, `tcl-cli-support` and `tcl-mcp` depend on it
-and on neither `tcl-lsp-db` nor `tcl-lsp-server`, which sit above it. The
+and on neither `tcl-db` nor `tcl-lsp-server`, which sit above it. The
 style pass, the decode report, the SslicTcl projection and the code
 actions live there too.
 
@@ -122,7 +122,7 @@ and decides nothing — `tcl-lsp.optimiseDocument` runs
 `optimise_under_policy`, and `tcl-lsp.fixAllSafeIssues` applies the fixes
 of the findings its report shows.
 
-**tcl-lsp-db** — `rust/tcl-lsp-db/src/lib.rs`: `file_analysis` and
+**tcl-db** — `rust/tcl-db/src/lib.rs`: `file_analysis` and
 `file_analysis_incremental` hand the analyser its production skip through
 `Analyser::with_disabled_diagnostics` — the saving rule 2 permits, which the
 report declares — and `compiler_check_diagnostics` computes every check and
@@ -917,7 +917,7 @@ row records one.
     and [diagnostics-calculation.md](diagnostics-calculation.md) point at
     the policy step;
     [pass-fact-ownership-matrix.md](pass-fact-ownership-matrix.md) gives
-    `tcl-lsp-db` the final LSP diagnostic projection and no suppression
+    `tcl-db` the final LSP diagnostic projection and no suppression
     policy;
     [shared-utility-contracts-rust.md](../contracts/shared-utility-contracts-rust.md)
     names the policy step as the directive map's one consumer;
@@ -997,7 +997,7 @@ row records one.
   `optimise_document_command`, `is_fast_tier`
 - `rust/tcl-lsp-server/src/policy_truth_table.rs` — the LSP, code-action
   and `optimiseDocument` passes over the truth table
-- `rust/tcl-lsp-db/src/lib.rs` — `file_analysis`,
+- `rust/tcl-db/src/lib.rs` — `file_analysis`,
   `file_analysis_incremental`, `compiler_check_diagnostics`,
   `compiler_check_diagnostics_uncached`, `CompilerDiagnostics`,
   `project_diagnostics`, `apply_project_callback_arity`
@@ -1044,7 +1044,7 @@ row records one.
 - [diagnostics-calculation.md](diagnostics-calculation.md) — the two
   tiers; its Suppression section points here.
 - [pass-fact-ownership-matrix.md](pass-fact-ownership-matrix.md) — who
-  owns each pass fact; `tcl-lsp-db` owns the final LSP diagnostic
+  owns each pass fact; `tcl-db` owns the final LSP diagnostic
   projection, this page's step the suppression policy.
 - [async-diagnostics-tiering.md](async-diagnostics-tiering.md) — the
   scheduling, which policy does not touch.

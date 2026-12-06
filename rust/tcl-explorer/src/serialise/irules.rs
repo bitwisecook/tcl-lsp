@@ -22,7 +22,7 @@ use super::{RetainedExplorerSource, retained_explorer_source};
 use crate::ExplorerResult;
 use crate::formatters::range_dict;
 use serde_json::{Value, json};
-use tcl_compiler::irules_checks::{
+use tcl_irules::irules_checks::{
     find_conditional_collection_source_pairing_advice, find_hoistable_set_warnings,
     find_unnormalised_getter_warnings,
 };
@@ -61,7 +61,7 @@ pub fn serialise_irules_flow(result: &ExplorerResult, li: &LineIndex, source: &s
 }
 
 pub(super) enum IrulesFlowReport {
-    Check(tcl_compiler::irules_checks::IrulesCheckWarning),
+    Check(tcl_irules::irules_checks::IrulesCheckWarning),
     ConditionalSource {
         code: tcl_diagnostics::compiler_checks::DiagCode,
         message: String,

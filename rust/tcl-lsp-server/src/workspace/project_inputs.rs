@@ -22,6 +22,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use tcl_lsp_session::db_state::sync_evaluator_epoch;
+use tcl_lsp_session::tracked_locks::cancellable_catch;
 use tcl_lsp_session::workspace_evidence::{
     CrossFileEvidenceChanges, CrossFileEvidenceSnapshot, apply_cross_file_evidence_if_current,
     compute_pending_cross_file_evidence, refresh_can_change_result,
@@ -174,7 +175,7 @@ pub(in super::super) async fn capture_cross_file_evidence_snapshot(
     .await
 }
 
-/// Refresh every project file's [`tcl_lsp_db::SourceFile::external_call_sites`]
+/// Refresh every project file's [`tcl_db::SourceFile::external_call_sites`]
 /// — the call sites in *other* files that reach the procedures it declares —
 /// and report the URIs whose evidence actually moved.
 ///
@@ -249,7 +250,7 @@ pub(in super::super) async fn sync_cross_file_evidence(
 }
 
 /// Refresh every file's
-/// [`tcl_lsp_db::SourceFile::workspace_subclass_methods`] — the
+/// [`tcl_db::SourceFile::workspace_subclass_methods`] — the
 /// subclass-provided-method view behind the cross-file half of the
 /// template-method W308 abstention — and report the URIs whose
 /// stored view actually moved.
@@ -283,7 +284,7 @@ pub(in super::super) async fn sync_cross_file_evidence(
 /// is taken (the global order puts `db` before `workspace_index`; holding
 /// neither across the other sidesteps the ordering entirely).
 /// Give every document the procedures the *other* documents define that a
-/// call may trust ([`tcl_lsp_db::world_preserving_procedure_declarations`])
+/// call may trust ([`tcl_db::world_preserving_procedure_declarations`])
 /// as declarations, so a cross-file call keeps the rest of the document proved.
 /// A document's own procedures are excluded: its definitions resolve them.
 ///
@@ -291,9 +292,88 @@ pub(in super::super) async fn sync_cross_file_evidence(
 /// nothing. Trusting a declaration only removes widening, so verdicts grow
 /// monotonically and repeated publishes converge.
 pub(super) async fn sync_workspace_declared_commands(handles: &EvidenceHandles) -> Vec<Uri> {
-    let mut db = handles.db.lock().await;
-    let db_files = handles.db_files.lock().await;
-    replace_workspace_declared_commands(&mut db, &db_files)
+    let mut changed = Vec::new();
+    // A procedure calling another document's procedure is declared once that
+    // one is: each round publishes what the previous one proved.
+    for _ in 0..DECLARED_COMMAND_ROUNDS {
+        prefetch_procedure_declarations(handles).await;
+        let moved = {
+            let mut db = handles.db.lock().await;
+            let db_files = handles.db_files.lock().await;
+            replace_workspace_declared_commands(&mut db, &db_files)
+        };
+        if moved.is_empty() {
+            break;
+        }
+        for uri in moved {
+            if !changed.contains(&uri) {
+                changed.push(uri);
+            }
+        }
+    }
+    changed
+}
+
+/// Bounds the declared-commands fixpoint: each round walks every document whose
+/// view moved, and a call chain deeper than this across documents stays
+/// unproved until a later sync.
+const DECLARED_COMMAND_ROUNDS: usize = 4;
+
+/// Memoise every file's [`tcl_db::world_preserving_procedure_declarations`]
+/// across the blocking pool before the merge reads them under the database
+/// lock: each is a structure walk of the whole file.
+async fn prefetch_procedure_declarations(handles: &EvidenceHandles) {
+    prefetch_per_file(handles, "prefetch_procedure_declarations", |db, file| {
+        tcl_db::world_preserving_procedure_declarations(db, file);
+    })
+    .await;
+}
+
+/// Run `read` for every workspace file across the blocking pool, so a serial
+/// project-wide fold that follows finds each file's memo already computed.
+/// A cancelled read is left for the fold to compute.
+pub(super) async fn prefetch_per_file(
+    handles: &EvidenceHandles,
+    site: &'static str,
+    read: impl Fn(&tcl_db::TclDatabase, tcl_db::SourceFile) + Send + Sync + 'static,
+) {
+    let captured = {
+        let db = handles.db.lock().await;
+        let files = handles
+            .db_files
+            .lock()
+            .await
+            .values()
+            .copied()
+            .collect::<Vec<_>>();
+        (0..crate::rt::available_parallelism().min(files.len()))
+            .map(|_| handles.db.snapshot_from(&db, site))
+            .collect::<Option<Vec<_>>>()
+            .map(|snapshots| (snapshots, Arc::new(files)))
+    };
+    let Some((snapshots, files)) = captured else {
+        return;
+    };
+    let next = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let read = Arc::new(read);
+    let workers = snapshots
+        .into_iter()
+        .map(|snapshot| {
+            let (files, next, read) = (Arc::clone(&files), Arc::clone(&next), Arc::clone(&read));
+            crate::rt::spawn_blocking(move || {
+                let _ = cancellable_catch(&snapshot, || {
+                    while let Some(&file) =
+                        files.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+                    {
+                        read(&snapshot, file);
+                    }
+                });
+            })
+        })
+        .collect::<Vec<_>>();
+    for worker in workers {
+        let _ = worker.await;
+    }
 }
 
 /// Offer every document the sibling files that define classes, as an implicit

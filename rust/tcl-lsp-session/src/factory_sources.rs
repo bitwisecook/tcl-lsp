@@ -24,8 +24,8 @@ use std::sync::Arc;
 use ls_types::Uri;
 use salsa::plumbing::AsId as _;
 use tcl_binding::registry_invocation::source_structure::OriginalProjectFactoryHeaders;
+use tcl_db::{AnalyserConfig, Project, SourceFile};
 use tcl_diagnostics::analyser::AnalysisResult;
-use tcl_lsp_db::{AnalyserConfig, Project, SourceFile};
 use tcl_model::class_factories::ClassFactoryIndex;
 
 use crate::db_state::{DatabaseRevision, DbState};
@@ -179,8 +179,8 @@ impl DbState {
         crate::rt::spawn_blocking(move || {
             salsa::Cancelled::catch(|| {
                 let headers =
-                    tcl_lsp_db::project_factory_header_census_for_inputs(&*snapshot, project)?;
-                let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
+                    tcl_db::project_factory_header_census_for_inputs(&*snapshot, project)?;
+                let analysis = tcl_db::file_analysis_incremental(&*snapshot, file, config);
                 Some(FactoryHoverAnalysis {
                     source,
                     analysis,

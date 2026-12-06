@@ -21,10 +21,10 @@
 use super::Optimisation;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use tcl_compiler::body_analysis_capsule::BodyAnalysisCapsule;
-use tcl_compiler::compilation_unit::OriginalOptimiserPreparedUnit;
-use tcl_compiler::compilation_unit::{CompilationUnit, OriginalOptimiserSourceOrigin};
 use tcl_registry::facts::FactView;
+use tcl_unit::body_analysis_capsule::BodyAnalysisCapsule;
+use tcl_unit::compilation_unit::OriginalOptimiserPreparedUnit;
+use tcl_unit::compilation_unit::{CompilationUnit, OriginalOptimiserSourceOrigin};
 
 type Dialect = Option<&'static tcl_dialect::DialectProfile>;
 
@@ -184,7 +184,7 @@ impl OriginalOptimiserAssembly {
         let owner = cu
             .original_optimiser_prepared_unit(registry, dialect)
             .filter(
-                tcl_compiler::compilation_unit::OriginalOptimiserPreparedUnit::is_whole_source_unit,
+                tcl_unit::compilation_unit::OriginalOptimiserPreparedUnit::is_whole_source_unit,
             );
         let mut expected = HashMap::new();
         let mut complete = cu.methods.is_empty();

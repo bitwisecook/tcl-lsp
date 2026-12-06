@@ -87,7 +87,7 @@ fn authored_declaration_coverage_keeps_completed_static_original_name() {
 
 fn module(source: &str) -> tcl_binding::command_binding::ir::Module {
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
-    tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
         context.commands().facts(),
         false,

@@ -356,7 +356,7 @@ fn full_tcllib_clay_dialect_metaclass_resolves_when_the_corpus_is_available() {
     //
     // Corpus-gated: a checkout without the corpus must not
     // read as a silent pass — announce the skip on stderr, matching the
-    // convention `tcl-lsp-db/tests/compiler_check_corpus.rs` already uses
+    // convention `tcl-db/tests/compiler_check_corpus.rs` already uses
     // for the same tcllib-2.0 corpus ("skip: {path} not present"), so
     // `cargo test -- --nocapture` (or a failure elsewhere in the run)
     // makes it obvious this test asserted nothing.

@@ -26,13 +26,13 @@ use tcl_analysis::interval_bounds::{
     BoundsRelease, BoundsSemantics, find_divide_by_zero_with_entered_operands,
     find_interval_bounds_in_release,
 };
-use tcl_compiler::shimmer::{
+use tcl_lexer::LineIndex;
+use tcl_model::types::type_name;
+use tcl_unit::shimmer::{
     find_byte_array_warnings_for_cu, find_sharing_warnings_for_cu, find_shimmer_warnings_for_cu,
     find_thunking_warnings_for_cu,
 };
-use tcl_compiler::taint::{TaintReplayAnalysis, taint_warning_report_for_cu};
-use tcl_lexer::LineIndex;
-use tcl_model::types::type_name;
+use tcl_unit::taint::{TaintReplayAnalysis, taint_warning_report_for_cu};
 
 /// Serialise the `shimmer` view: intrep-shimmer (S100/S101), loop-thunking
 /// (S102), and shared-value copy-on-write (S103) warnings, combining

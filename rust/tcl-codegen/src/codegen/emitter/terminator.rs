@@ -29,7 +29,7 @@
 )]
 
 use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
-use tcl_compiler::expr_ast::ExprNode;
+use tcl_expr::ast::ExprNode;
 
 use super::super::cmd_subst::is_pure_cmd_subst_with_config;
 use super::super::{CodegenCtx, Op, Operand};
@@ -408,7 +408,7 @@ impl CodegenCtx<'_> {
         next_block: Option<&str>,
         skip_blocks: &mut std::collections::HashSet<String>,
     ) -> bool {
-        use tcl_compiler::expr_ast::{BinOp, ExprNode, render_expr};
+        use tcl_expr::ast::{BinOp, ExprNode, render_expr};
 
         let Some(Terminator::Branch { .. }) = &blk.terminator else {
             return false;

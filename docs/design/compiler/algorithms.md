@@ -182,7 +182,7 @@ under-approximation.
 Variables in Programs," *POPL* 1988 (the value-partitioning basis of value
 numbering).
 
-**Where.** `rust/tcl-compiler/src/gvn.rs`.
+**Where.** `rust/tcl-unit/src/gvn.rs`.
 
 **Adaptation.** Value numbering plus loop-invariant code-motion hints.
 `find_loop_invariants` derives its own header → block-set map from a back-edge
@@ -231,8 +231,8 @@ worklist solvers).
 **Where.** `rust/tcl-lowering/src/slot_allocation.rs` (`live_out_by_name`) and
 `rust/tcl-diagnostics/src/dead_stores.rs` (liveness),
 `rust/tcl-analysis/src/type_infer.rs` (`propagate_types`),
-`rust/tcl-compiler/src/rendered_properties.rs` (`propagate_rendered_props`),
-`rust/tcl-compiler/src/taint.rs`.  `analyses.rs` holds only the shared lattice
+`rust/tcl-unit/src/rendered_properties.rs` (`propagate_rendered_props`),
+`rust/tcl-unit/src/taint.rs`.  `analyses.rs` holds only the shared lattice
 types.
 
 **Adaptation.** Standard monotone worklists over the SSA value graph, sharing one
@@ -248,8 +248,8 @@ across an edge a no-op.  Tcl barriers act as ⊤-introducing transfer functions.
 **Basis.** Not a single classic paper — the standard incremental/demand-driven
 recomputation idea: recompute a unit only when its inputs change.
 
-**Where.** `rust/tcl-compiler/src/compilation_unit.rs`; the salsa-backed
-query layer in `rust/tcl-lsp-db/src/lib.rs`.
+**Where.** `rust/tcl-unit/src/compilation_unit.rs`; the salsa-backed
+query layer in `rust/tcl-db/src/lib.rs`.
 
 **Adaptation.** The salsa `function_lattice` query is keyed by `FnLatticeKey`,
 which retains a `BodyLatticeInputs` value plus the qualified name, parameters,

@@ -81,7 +81,7 @@ fn i230_message_quotes_bare_var_as_source_spells_it() {
     // Message fidelity: `if $n …` must render the condition as `$n`, not
     // the segmenter's re-braced `${n}` reconstruction.
     let src = "set n 1\nif $n { puts a } else { puts b }\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     a.emit_document_cfg_ssa_diagnostics_for_test(src);
     let i230: Vec<_> = a
@@ -112,7 +112,7 @@ fn i230_message_keeps_braced_var_spelling() {
     crate::install_surfaces();
     // A source-braced `${n}` stays `${n}` — fidelity cuts both ways.
     let src = "set n 1\nif ${n} { puts a } else { puts b }\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     a.emit_document_cfg_ssa_diagnostics_for_test(src);
     let i230: Vec<_> = a
@@ -146,8 +146,7 @@ fn the_existence_branch_fact_is_stored_once() {
     crate::install_surfaces();
     let src = "proc f {a} {\n    if {[info exists b]} { puts hi }\n    if {1} { puts one }\n}\n";
     let registry = tcl_registry::CommandRegistry::build_default();
-    let unit =
-        tcl_compiler::compilation_unit::CompilationUnit::build_for(src, registry.facts(), false);
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(src, registry.facts(), false);
     let function = unit.function("::f").expect("the procedure");
     let kinds: Vec<(&str, BranchFactKind)> = function
         .sccp
@@ -182,7 +181,7 @@ fn the_existence_branch_fact_is_stored_once() {
     let irule = "when HTTP_REQUEST {\n    set ans_cleared 1\n}\nwhen HTTP_RESPONSE {\n    \
                  if {[info exists ans_cleared]} { log local0. cleared }\n    \
                  if {[info exists never_set]} { log local0. never }\n}\n";
-    let result = Analyser::new().analyse(irule, "f5-irules");
+    let result = tcl_irules::analyser().analyse(irule, "f5-irules");
     let reported: Vec<&str> = result
         .diagnostics
         .iter()
@@ -214,7 +213,7 @@ fn native_existence_result(
         },
         ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     };
-    let analysis = Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_source_analysis_entry(std::sync::Arc::from(entry))
         .analyse(src, dialect);
     crate::unit_support::native_entry::RetainedNativeFixture::new(analysis, owner)
@@ -244,9 +243,8 @@ fn info_exists_fresh_activation_absence_does_not_borrow_namespace_contents() {
     crate::install_surfaces();
     // Native proof naming.activation.fresh-local-absence:
     // docs/design/analysis/name-resolution-proofs/activation-fresh-local-absence.md
-    let source = include_str!(
-        "../../../../../tcl-compiler/tests/data/native_activation_presence/source.tcl"
-    );
+    let source =
+        include_str!("../../../../../tcl-unit/tests/data/native_activation_presence/source.tcl");
     assert_eq!(
         source,
         "set ::b PRESENT; proc f {} {list [info exists b] [info exists Params(key)]}; puts [f]\n"
@@ -296,7 +294,7 @@ fn info_exists_actual_folds_do_not_borrow_declaration_or_missing_entry() {
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         ..Default::default()
     };
-    let result = Analyser::new()
+    let result = tcl_irules::analyser()
         .with_source_analysis_entry(std::sync::Arc::from(unknown))
         .analyse(&format!("{declaration}; f VALUE"), "tcl8.6");
     assert!(

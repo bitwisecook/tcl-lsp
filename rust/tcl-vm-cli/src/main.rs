@@ -20,7 +20,7 @@
 //!
 //! Promotes the `tcl-vm` examples (`eval` / `run_test`) to a shipping binary.
 //! The VM library is compiler-optional by design (the [`CompileService`] seam
-//! keeps it off `tcl-compiler`), so this crate supplies the concrete
+//! keeps it off `tcl-unit`), so this crate supplies the concrete
 //! compiler-backed service and the host wiring.
 //!
 //! Modes (resolved like `tclsh`):
@@ -75,13 +75,15 @@ const STACK_BYTES: usize = 512 * 1024 * 1024;
 
 fn main() {
     tcl_catalogue::install().expect("the shipped surface set installs");
-    let code = std::thread::Builder::new()
+    let outcome = std::thread::Builder::new()
         .stack_size(STACK_BYTES)
         .spawn(run)
         .expect("spawn worker thread")
-        .join()
-        .expect("worker thread panicked");
-    std::process::exit(code);
+        .join();
+    // Whatever ends the run, the output it already wrote reaches stdout.
+    let _ = std::io::stdout().flush();
+    // A panicking worker has already reported itself on stderr.
+    std::process::exit(outcome.unwrap_or(101));
 }
 
 /// What the parsed command line asks the driver to do.
@@ -178,12 +180,27 @@ fn usage() {
 /// Build a VM with the compiler-backed `CompileService` and stdout host
 /// output, as `options` ask.
 fn new_vm(options: &Options) -> Vm {
-    build_vm(Box::new(Stdout), options)
+    // `tclvm` is a shell: its `stdin` is the process's, as in `tclsh`.
+    build_vm_on(
+        Box::new(Stdout),
+        options,
+        tcl_vm::host_native::NativeHost::new().with_stdin(),
+    )
 }
 
 /// [`configure_vm`] over a fresh VM writing to `output`, with the `load` the
-/// options ask for.
+/// options ask for. Its host leaves the process's stdin alone.
+#[cfg(test)]
 fn build_vm(output: Box<dyn Write>, options: &Options) -> Vm {
+    build_vm_on(output, options, tcl_vm::host_native::NativeHost::new())
+}
+
+/// [`configure_vm`] over a fresh VM on `host`, with the `load` the options ask for.
+fn build_vm_on(
+    output: Box<dyn Write>,
+    options: &Options,
+    host: tcl_vm::host_native::NativeHost,
+) -> Vm {
     // The VM is a native-core interpreter of the selected release: only that
     // constructor installs the engine's command-name protocol, without which
     // the interpreter refuses every command lookup.
@@ -200,7 +217,7 @@ fn build_vm(output: Box<dyn Write>, options: &Options) -> Vm {
     .unit_profile();
     let vm = Vm::with_native_core(
         output,
-        std::rc::Rc::new(tcl_vm::host_native::NativeHost::new()),
+        std::rc::Rc::new(host),
         profile,
         tcl_registry::special_vars::NativeBootstrapInputs {
             package_path: Vec::new(),
@@ -266,11 +283,15 @@ fn configure_vm(mut vm: Vm, version: Option<TclVersion>) -> Vm {
         Arc::new(Mutex::new(Box::new(Stdout) as Box<dyn Write + Send>)),
     );
     // `Tcl_Init` as `Tcl_Main` runs it: find and source the library's
-    // `init.tcl` as the emulated release does. Its `unknown`, `auto_path`,
+    // `init.tcl` as the emulated release does, from `TCL_LIBRARY` when it is
+    // this release's and otherwise from the release's pinned library. Its `unknown`, `auto_path`,
     // `tclIndex` autoload and `package unknown` reach the standard library
     // (`::pkg::create`, msgcat, …). A library found but failing is reported
     // as `Tcl_Main` reports it; with none found, or after a failure, the
     // on-demand autoloader stands in so library procs (word.tcl, …) resolve.
+    if let Some(cache) = tcl_userdirs::cache_dir().join("tcl-library").to_str() {
+        vm.select_release_library(cache);
+    }
     let completion = vm.init_library();
     if completion.code.is_ok() {
         return vm;

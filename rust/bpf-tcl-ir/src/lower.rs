@@ -31,7 +31,8 @@ use std::collections::HashMap;
 
 use tcl_binding::command_binding::cfg::{Block as CfgBlock, Function, Terminator};
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::{BinOp, ExprNode, UnaryOp, parse_expr};
+use tcl_expr::ast::{BinOp, ExprNode, UnaryOp};
+use tcl_expr::expr::parser::parse_expr;
 use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::Traits;
 use tcl_registry::bpf_op::{

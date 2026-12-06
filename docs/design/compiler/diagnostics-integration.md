@@ -7,11 +7,11 @@ the same finding.
 
 The server's deep pass combines:
 
-- the semantic analyser (`tcl_lsp_db::file_analysis`);
+- the semantic analyser (`tcl_db::file_analysis`);
 - the style checks (`tcl_lsp_core::source_style::style_diagnostics`);
-- the compiler checks and optimiser (`tcl_lsp_db::compiler_check_diagnostics`:
+- the compiler checks and optimiser (`tcl_db::compiler_check_diagnostics`:
   `run_all_checks` and `optimise_unit` over the memoised `CompilationUnit`);
-- cross-file resolution (`tcl_lsp_db::project_diagnostics`).
+- cross-file resolution (`tcl_db::project_diagnostics`).
 
 `rust/tcl-lsp-server/src/lib.rs` converts each producer's output into the
 shared `Finding` shape (`analyser_findings`, `compiler_findings`,
@@ -60,7 +60,7 @@ in [diagnostic-policy.md](diagnostic-policy.md).
 
 ## Anchors
 
-- `rust/tcl-lsp-db/src/lib.rs` — `file_analysis`,
+- `rust/tcl-db/src/lib.rs` — `file_analysis`,
   `compiler_check_diagnostics`, `project_diagnostics`
 - `rust/tcl-lsp-server/src/lib.rs` — `lifted_report`, `lift_report`,
   `document_policy`

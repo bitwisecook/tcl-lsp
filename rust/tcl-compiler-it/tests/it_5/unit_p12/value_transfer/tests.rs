@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::value_queries::*;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::Span;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
+use tcl_unit::value_queries::*;
 use tcl_values::lattice::ConstValue;
 use tcl_values::lattice::LatticeValue;
 
@@ -36,7 +36,7 @@ fn an_array_set_writes_the_elements_it_names() {
     let source = "proc p {i} {\n    set arr(k3) keep\n    array set arr {k1 v1 k2 v2}\n    \
                       puts \"$arr(k1) $arr(k2) $arr(k3)\"\n    set arr($i) x\n    puts $arr(k1)\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         source,
         registry.facts(),
         false,
@@ -80,7 +80,7 @@ fn adjacent_command_substitutions_do_not_fold_as_one_call() {
         (r#""[string length ab]x[string length c]""#, "2x1"),
     ] {
         let source = format!("proc p {{}} {{ set x {word}; return $x }}");
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
             &source,
             registry.facts(),
             false,
@@ -105,7 +105,7 @@ fn adjacent_command_substitutions_do_not_fold_as_one_loop_list() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc p {} { foreach v [list a][list b] {puts $v} }";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         source,
         registry.facts(),
         false,
@@ -133,7 +133,7 @@ fn a_proven_subject_resolves_the_targets_roles() {
                       set l {1 2}\n    lassign $l a b\n    set t zz\n    set m before\n    \
                       regexp {(x)} $t -> m\n    puts \"$g $a $b $m\"\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         source,
         registry.facts(),
         false,
@@ -174,7 +174,7 @@ fn proven_word_value_reads_the_lattice_at_the_statement() {
                       if {$c} { set f %s }\n    format $f 1\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let config = LexerConfig::for_profile(registry.profile());
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         source,
         registry.facts(),
         false,
@@ -227,7 +227,7 @@ fn a_loop_header_binds_each_binder_its_elements() {
     let source = "proc p {} {\n    foreach {a b} {1 10 2 20 3} {\n        puts $a$b\n    }\n    \
                       foreach {c c} {x y z w} {\n        puts $c\n    }\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         source,
         registry.facts(),
         false,
@@ -282,7 +282,7 @@ fn a_subst_call_records_its_template_plan() {
     let source = "proc p {} {\n    set opt -novariables\n    subst $opt {hello $name}\n    \
                       subst -nocommands {a$b}\n    if {0} { subst {dead $x} }\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         source,
         registry.facts(),
         false,
@@ -325,7 +325,7 @@ fn a_subst_call_records_its_template_plan() {
 /// The selection records of `::p` in `source` under `dialect`.
 fn selections_of(source: &str, dialect: &str) -> Vec<tcl_analysis::sccp::SelectionRecord> {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         source,
         registry.facts(),
         false,
@@ -438,7 +438,7 @@ fn an_unreached_arm_is_a_selected_branch_fact() {
                       switch -glob -- $s {a* - z* {set r A} y* {set r B}}\n\
                       }\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         source,
         registry.facts(),
         false,
@@ -487,7 +487,7 @@ fn a_redefined_switch_records_no_selection() {
     let source = "proc switch {args} {return x}\n\
                       proc p {} {\nswitch -glob -- abc {a* {set r A} default {set r D}}\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         source,
         registry.facts(),
         false,

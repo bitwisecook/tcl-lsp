@@ -28,13 +28,13 @@ This database declaration-header/arity invariant is a Rust implementation contra
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs), `item_sigs`: Carries body-stripped original declaration headers across the signature cache boundary.
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs), `file_decls`: Aggregates original source declaration metadata from item signatures.
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs), `project_original_command_arities`: Builds original source-publication arity candidates independently of UI tails.
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs), `OriginalCommandSlot`: Interns byte slot and naming policy; supplies no command-publication or execution grant.
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs), `original_command_arity`: Projects exact original candidate arities through the shared byte/policy publication matcher.
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs), `tests::original_project_headers_keep_opaque_slots_and_body_free_arity` (linked): Opaque original slots retain distinct arities; wrong provider is rejected; body-only edits preserve projection; formal-header edits update the selected slot.
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs), `item_sigs`: Carries body-stripped original declaration headers across the signature cache boundary.
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs), `file_decls`: Aggregates original source declaration metadata from item signatures.
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs), `project_original_command_arities`: Builds original source-publication arity candidates independently of UI tails.
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs), `OriginalCommandSlot`: Interns byte slot and naming policy; supplies no command-publication or execution grant.
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs), `original_command_arity`: Projects exact original candidate arities through the shared byte/policy publication matcher.
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs), `tests::original_project_headers_keep_opaque_slots_and_body_free_arity` (linked): Opaque original slots retain distinct arities; wrong provider is rejected; body-only edits preserve projection; formal-header edits update the selected slot.
 
 ## Evidence
 
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs)
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs)

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/tests/body_units.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/tests/body_units.rs` (item 264a, package P08).
 
 //! `namespace eval` and `apply` bodies as their own units: written spans and the namespace a nested `proc` homes to.
 

@@ -704,7 +704,7 @@ impl Vm {
         &mut self,
         scope: &native_operation_currency::NativeOperationScope,
     ) -> Result<Value, Completion<Value>> {
-        let existing = self.read_var_traced("::auto_path").unwrap_or_default();
+        let existing = self.read_var_quietly("::auto_path");
         scope
             .check(self)
             .map_err(|error| crate::command::completion_from_cmd_error(self, error))?;
@@ -720,9 +720,7 @@ impl Vm {
             .transpose()?;
         let mut environment = Vec::new();
         if existing.is_none()
-            && let Some(value) = self
-                .read_var_traced("::env(TCLLIBPATH)")
-                .unwrap_or_default()
+            && let Some(value) = self.read_var_quietly("::env(TCLLIBPATH)")
         {
             environment = self.auto_path_list(&value)?;
             let home = self.host_rc().env().get("HOME");
@@ -736,7 +734,7 @@ impl Vm {
             )
             .map_err(|error| crate::command::completion_from_cmd_error(self, error))?;
         }
-        let library = self.read_var_traced("::tcl_library").unwrap_or_default();
+        let library = self.read_var_quietly("::tcl_library");
         let library = library
             .as_ref()
             .map(|value| {
@@ -754,8 +752,7 @@ impl Vm {
             tcl_cmd_core::path::PathReading::of_release(self.runtime_version()),
         );
         let packages = self
-            .read_var_traced("::tcl_pkgPath")
-            .unwrap_or_default()
+            .read_var_quietly("::tcl_pkgPath")
             .as_ref()
             .and_then(|value| self.auto_path_list(value).ok())
             .unwrap_or_default();
@@ -777,6 +774,17 @@ impl Vm {
         self.store_var_result("::auto_path", value)
     }
 
+    /// A read whose failure counts as absence, as `Tcl_GetVar2` without
+    /// `TCL_LEAVE_ERR_MSG`: no error code a trace staged outlives it.
+    fn read_var_quietly(&mut self, name: &str) -> Option<Value> {
+        let saved = self.save_native_error_trace_state();
+        let read = self.read_var_traced(name);
+        if let Some(saved) = saved {
+            self.replace_native_error_trace_state(saved);
+        }
+        read.ok().flatten()
+    }
+
     fn auto_path_list(&mut self, value: &Value) -> Result<Vec<Vec<u8>>, Completion<Value>> {
         let elements = tcl_syntax::value::ValueOps::list_elements(self, value)
             .map_err(|error| crate::command::completion_from_cmd_error(self, error.into()))?;
@@ -788,6 +796,59 @@ impl Vm {
                     .map_err(|error| crate::command::completion_from_cmd_error(self, error.into()))
             })
             .collect()
+    }
+
+    /// Choose the emulated release's script library before
+    /// [`Self::init_library`] (`tcl-platform`'s `bootstrap::library`): the one
+    /// `TCL_LIBRARY` names when its `init.tcl` names this release, or names
+    /// none; otherwise the release's pinned library, written under `cache` and
+    /// set as `::tcl_library`. A `TCL_LIBRARY` of another release is passed
+    /// over with one line on stderr naming both. An embedder's own
+    /// `::tcl_library` stands, as does the search when the build carries no
+    /// library or the host cannot write one.
+    pub fn select_release_library(&mut self, cache: &str) {
+        let host = self.host_rc();
+        let environment = host.env().get("TCL_LIBRARY");
+        if self
+            .get_var("::tcl_library")
+            .is_some_and(|library| *library.to_str() != *environment.as_deref().unwrap_or(""))
+        {
+            return;
+        }
+        let Some(library) =
+            tcl_platform::bootstrap::library::for_release(self.runtime_version().patchlevel())
+        else {
+            return;
+        };
+        let Some(fs) = host.filesystem() else {
+            return;
+        };
+        let tcl_platform::bootstrap::library::Selection::Pinned { displaced } =
+            tcl_platform::bootstrap::library::select(
+                library.patchlevel(),
+                environment.as_deref(),
+                fs,
+            )
+        else {
+            return;
+        };
+        let unique = format!(
+            "{}.{:x}",
+            host.clock().now_micros(),
+            std::ptr::from_ref(self).addr()
+        );
+        let Ok(directory) =
+            tcl_platform::bootstrap::library::materialise(library, fs, cache, &unique)
+        else {
+            return;
+        };
+        if let Some(other) = displaced {
+            self.report_stderr_text(&format!(
+                "tclvm: TCL_LIBRARY is Tcl {other}'s library; Tcl {} uses its own",
+                library.patchlevel()
+            ));
+        }
+        let _ = self.set_var_bytes(b"::tcl_library", Value::string(directory));
     }
 
     /// `Tcl_Init`: find and source the script library's `init.tcl` the way

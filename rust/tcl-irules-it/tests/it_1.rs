@@ -16,6 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+#[path = "it_1/diagnostic_rules.rs"]
+mod diagnostic_rules;
 #[path = "it_1/event_emission.rs"]
 mod event_emission;
 #[path = "it_1/event_handlers.rs"]

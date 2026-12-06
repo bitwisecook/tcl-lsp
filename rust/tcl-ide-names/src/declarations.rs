@@ -25,8 +25,8 @@ use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_lexer::SourceImage;
 
-pub use tcl_compiler::source_graph::invocation_targets_declaration_in;
-use tcl_compiler::source_graph::reference_matches_declaration;
+pub use tcl_unit::source_graph::invocation_targets_declaration_in;
+use tcl_unit::source_graph::reference_matches_declaration;
 
 /// Match an actual original call/reference to a declaration in the same
 /// document. Direct references compare the called slot and policy; terminal
@@ -40,7 +40,7 @@ pub fn invocation_targets_declaration<T>(
     declaration: &SourceDeclarationMetadata<T>,
     follow_links: bool,
 ) -> bool {
-    tcl_compiler::source_graph::invocation_targets_declaration_in(
+    tcl_unit::source_graph::invocation_targets_declaration_in(
         source,
         analysis,
         source,
@@ -89,7 +89,7 @@ pub fn math_function_targets_declaration_in<T>(
     if reference.original_name_policy() != Some(declaration.name().policy()) {
         return false;
     }
-    tcl_compiler::source_graph::reference_matches_declaration(reference, declaration, follow_links)
+    tcl_unit::source_graph::reference_matches_declaration(reference, declaration, follow_links)
 }
 
 /// Match an API's literal Unicode command value at global lookup scope. This

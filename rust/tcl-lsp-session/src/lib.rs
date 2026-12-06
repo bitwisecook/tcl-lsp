@@ -30,6 +30,7 @@ pub mod db_state;
 pub mod diagnostic_queries;
 pub mod diagnostic_read_cancellation;
 pub mod dialect_state;
+pub mod display_queries;
 pub mod document_path;
 pub mod document_requests;
 pub mod document_store;

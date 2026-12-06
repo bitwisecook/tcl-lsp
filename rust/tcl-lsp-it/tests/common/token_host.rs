@@ -19,8 +19,8 @@
 use tcl_dialect::DialectProfile;
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_tokens::SemanticTokens;
+use tcl_ide_tokens::semantic_tokens::standalone_token_analysis;
 use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
-use tcl_lsp_db::standalone_token_analysis;
 use tcl_registry::facts::FactView;
 
 pub fn full(

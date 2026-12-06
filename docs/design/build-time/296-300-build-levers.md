@@ -22,7 +22,7 @@ Every workspace feature enabled only from `[dev-dependencies]`:
 |---|---|---|
 | `tcl-compiler/test-support` (`tcl-compiler/Cargo.toml:61`, 9 gated items) | `tcl-codegen` (`Cargo.toml:47`); `tcl-compiler-it` after item 266 | `tcl-compiler` (564k production lines) and `tcl-codegen`; under `tcl-compiler-it`, also `tcl-lsp-core`, `tcl-spectcl`, `tcl-spec-hooks`, `tcl-engine-tclvm` and `tcl-vm` |
 | `tcl-vm/test-support` (`tcl-vm/Cargo.toml:97`: `test_support`, `native_conformance`, one accessor) | `tcl-vm` itself (`:107`), `tcl-engine-tclvm` (`:50`), `tcl-irule-test` (`:58`), `tcl-spectcl` (`:71`) | `tcl-vm`, `tcl-engine-tclvm`, `tcl-spec-hooks`, `tcl-spectcl` |
-| `tcl-lsp-core/{truth-table, transport-fixtures}` (`tcl-lsp-core/Cargo.toml:34,36`) | `tcl-lsp-server` (`:149`), `tcl-cli` (`:79`), `tcl-mcp` (`:69`) | `tcl-lsp-core` (245k), `tcl-lsp-db`, `tcl-spectcl` and the rest of each consumer's graph above `tcl-lsp-core` |
+| `tcl-lsp-core/{truth-table, transport-fixtures}` (`tcl-lsp-core/Cargo.toml:34,36`) | `tcl-lsp-server` (`:149`), `tcl-cli` (`:79`), `tcl-mcp` (`:69`) | `tcl-lsp-core` (245k), `tcl-db`, `tcl-spectcl` and the rest of each consumer's graph above `tcl-lsp-core` |
 | `tcl-irules/test-instrumentation` (`tcl-irules/Cargo.toml:33`) | `tcl-mcp` (`:66`) | `tcl-irules` and everything above it in `tcl-mcp`'s graph, `tcl-lsp-core` included |
 
 The last two rows are not in item 296's text. The target directory here keeps

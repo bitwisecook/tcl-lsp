@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/tests/nesting_depth.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/tests/nesting_depth.rs` (item 264a, package P08).
 
 //! Nesting past the lowering depth cap becomes a barrier instead of a crash.
 

@@ -99,6 +99,7 @@ namespace eval ::tmm {
         ::tcl::clock::GetJulianDayFromEraYearWeekDay
         ::tcl::clock::Oldscan
         ::tcl::clock::ParseFormatArgs
+        ::tcl::clock::catch
         ::tcl::clock::getenv
         ::tcl::dict::append
         ::tcl::dict::create

@@ -428,8 +428,8 @@ fn user_proc_var_name_arg_highlights_array_element() {
     // that call-site position a variable-name spot — so `myset arr(key) 1`
     // highlights `arr(key)` like `set arr(key) 1`.
     // The plumbing is analysis-driven, so it needs the enriched path.
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_diagnostics::analyser::Analyser;
+    use tcl_unit::compilation_unit::CompilationUnit;
     super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     let src = "proc myset {varName value} {\n\
@@ -471,8 +471,8 @@ fn user_proc_var_name_arg_highlights_array_element() {
 fn user_proc_var_name_computed_subscript_survives() {
     // `myset arr($i) 1` — even with the proc role, a computed subscript is
     // multi-token, so it is not painted whole and the inner `$i` survives.
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_diagnostics::analyser::Analyser;
+    use tcl_unit::compilation_unit::CompilationUnit;
     super::super::install_surfaces();
     let registry = reg();
     let src = "proc myset {varName value} {\n\
@@ -502,8 +502,8 @@ fn user_proc_var_read_arg_highlights_as_reference() {
     // then reads `v`) infers a `VarRead` role, so a literal name at the
     // call site highlights as a plain `Variable` reference — no
     // `declaration` modifier.
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_diagnostics::analyser::Analyser;
+    use tcl_unit::compilation_unit::CompilationUnit;
     super::super::install_surfaces();
     let registry = reg();
     let src = "proc myexists {varName} {\n\
@@ -532,8 +532,8 @@ fn user_proc_dynamic_name_read_args_stay_uncoloured() {
     // `return [set ${v}($k)]` reads in b's own frame, so the call-site words
     // `aa` and `foo` name no caller variable. tclsh 8.4.20-9.1.0: `b aa foo`
     // raises can't read "aa(foo)": no such variable.
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_diagnostics::analyser::Analyser;
+    use tcl_unit::compilation_unit::CompilationUnit;
     super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     let src = "array set aa {foo 1}\n\
@@ -561,8 +561,8 @@ fn user_proc_command_arg_highlights_as_function() {
     // A dispatcher proc invokes its parameter as a command (`$cmd …`), so
     // the analyser infers `cmd` is a `Command`.  The literal command name at
     // the call site (`dispatch greet …`) then highlights as a `Function`.
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_diagnostics::analyser::Analyser;
+    use tcl_unit::compilation_unit::CompilationUnit;
     super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     let src = "proc dispatch {cmd arg} {\n\

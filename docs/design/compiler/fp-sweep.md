@@ -25,7 +25,7 @@ style facts without editor suppression policy:
 | `tcl_lsp_core::source_style::style_facts_from_analysis` | Source-style facts (W111/W112/W115/W118) using retained analysis, plus byte-backed encoding checks (W107/W109) |
 
 That is a superset of `tcl diag`'s own collector, which deliberately drops the
-O-series. It mirrors `tcl_lsp_db::compiler_check_diagnostics_uncached`, the
+O-series. It mirrors `tcl_db::compiler_check_diagnostics_uncached`, the
 no-salsa-input fallback path.
 
 ## Dialect awareness

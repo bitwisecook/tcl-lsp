@@ -35,6 +35,13 @@ pub(super) struct OriginalInvocationBindingCache {
 }
 
 impl OriginalInvocationBindingCache {
+    pub(super) fn clear(&self) {
+        self.entries
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clear();
+    }
+
     fn get_or_prepare(
         &self,
         offset: u32,

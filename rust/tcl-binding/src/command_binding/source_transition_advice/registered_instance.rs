@@ -806,10 +806,10 @@ impl AdviceInvocationContext<'_> {
         // of the instance (a Tk constructor's path), which this cell refines.
         if let Some(instance) = factory
             && instance.factory.matches_context(self.context)
-            && !graph
+            && graph
                 .cells
                 .get(&instance.slot)
-                .is_some_and(|cell| !matches!(cell, AdviceCell::Deleted | AdviceCell::Shadowed))
+                .is_none_or(|cell| matches!(cell, AdviceCell::Deleted | AdviceCell::Shadowed))
         {
             graph.cells.insert(
                 instance.slot.clone(),
@@ -819,10 +819,10 @@ impl AdviceInvocationContext<'_> {
         if let Some(handle) = handle
             && handle.setter.matches_context(self.context)
             && handle.instance.factory.matches_context(self.context)
-            && !graph
+            && graph
                 .cells
                 .get(&handle.instance.slot)
-                .is_some_and(|cell| !matches!(cell, AdviceCell::Deleted | AdviceCell::Shadowed))
+                .is_none_or(|cell| matches!(cell, AdviceCell::Deleted | AdviceCell::Shadowed))
             && let Some(key) = graph.handle_key(handle.variable.bytes())
         {
             graph.handles.retain(|(owned, _)| owned != &key);

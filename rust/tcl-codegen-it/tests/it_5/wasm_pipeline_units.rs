@@ -18,11 +18,11 @@
 
 use crate::body_identity::fixture_id;
 use tcl_analysis::executable_ir::SourceCompatibilityDecline;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 use tcl_native_plan::backend_registry::BackendDeclineReason;
 use tcl_native_plan::mixed_region_plan::MixedRegionPlanAvailability;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 use tcl_codegen::codegen::wasm::WasmOp;
 use tcl_codegen::codegen::wasm::*;
@@ -101,7 +101,7 @@ fn compiler_admission_evaluates_one_original_chunk_before_any_stores_or_exports(
     };
     let unit = CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),

@@ -61,7 +61,7 @@
 //! Heavy + gated: it builds `runtime/rust` to wasm (cached after the first
 //! run) and shells out to the `wasmtime` CLI. Four things must be present:
 //! the `wasmtime` CLI, the `wasm32-wasip1` Rust target, wasi-sdk, and the
-//! libtommath source. [`common::wasm_link::missing_requirements`] enumerates **all** of them that
+//! libtommath source. [`wasm_link::missing_requirements`] enumerates **all** of them that
 //! are absent, each with its install command.
 //!
 //! Set **`TCL_REQUIRE_WASM_LINK=1`** in any environment that is supposed to
@@ -84,9 +84,9 @@
 //!
 //! # Hermetic across checkouts and processes
 //!
-//! The reserved runtime builds into [`common::wasm_link::reserved_runtime_target_dir`] — inside
+//! The reserved runtime builds into [`wasm_link::reserved_runtime_target_dir`] — inside
 //! *this* checkout's `target/`, never a machine-global `/tmp` name — and every
-//! transient module/bootstrap goes through [`common::wasm_link::scratch`], which is keyed by both
+//! transient module/bootstrap goes through [`wasm_link::scratch`], which is keyed by both
 //! checkout and pid. Sharing either was not a tidiness problem: a suite could
 //! link a `tcl_runtime.wasm` built from a different checkout's source, and
 //! when that stale runtime lacks the current tree's host wiring `puts` is
@@ -102,19 +102,19 @@ use std::process::Command;
 
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_codegen::codegen::wasm::{WasmCodegenPlan, WasmCompileOptions, compile_wasm};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 use tcl_registry::CommandRegistry;
 use tcl_runtime_api::codegen_abi::CodegenAbiImportId;
+use tcl_unit::compilation_unit::CompilationUnit;
 
-#[path = "../../tcl-compiler/tests/common/mod.rs"]
-mod common;
 #[path = "common/native_whole_program.rs"]
 mod native_whole_program;
+#[path = "../../tcl-unit/tests/common/wasm_link.rs"]
+mod wasm_link;
 use native_whole_program::native_whole_program_fixture;
 
-use common::wasm_link::{LinkRefusal, check_manifest, real_link_runtime, scratch};
 use tcl_runtime_api::codegen_abi::WASM32_FUNCTION_TABLE_IMPORT;
+use wasm_link::{LinkRefusal, check_manifest, real_link_runtime, scratch};
 
 #[path = "wasm_real_link/argv_invocations.rs"]
 mod argv_invocations;

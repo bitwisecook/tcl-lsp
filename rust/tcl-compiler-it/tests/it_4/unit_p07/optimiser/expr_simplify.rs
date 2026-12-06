@@ -19,7 +19,7 @@
 //! Moved from `tcl-optimiser/src/expr_simplify.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_core_types::DiagCode; // p07-parent-use
@@ -27,11 +27,11 @@ use tcl_core_types::DiagCode; // p07-parent-use
 // p07-parent-use
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_optimiser::Optimisation; // p07-parent-use
 use tcl_optimiser::PassContext; // p07-parent-use
 use tcl_optimiser::expr_simplify::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default()
@@ -84,7 +84,7 @@ fn original_expression_candidates_follow_consumed_source_without_native_edits() 
     let registry = context.commands();
     let unit = CompilationUnit::build_with_analysis_input(
         "set result [expr {2 + 0}]",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config,
@@ -108,7 +108,7 @@ fn original_expression_candidates_follow_consumed_source_without_native_edits() 
     let collect = |unit: &CompilationUnit| {
         let mut ctx = PassContext::with_dialect(
             &unit.source,
-            tcl_compiler::interprocedural::InterproceduralAnalysis::default(),
+            tcl_unit::interprocedural::InterproceduralAnalysis::default(),
             Some(profile),
         );
         ctx.registry = Some(registry.facts());

@@ -47,13 +47,13 @@ use crate::workspace_state::PackageResolver;
 /// Database handles and source identity for a single analysis pass.
 pub struct SalsaAnalysisCtx<'a> {
     /// Database mutex used to read current analysis inputs.
-    pub db: &'a Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
+    pub db: &'a Arc<TrackedMutex<tcl_db::TclDatabase>>,
     /// The selected document URI.
     pub uri: &'a Uri,
     /// The tracked source input, when the document has one.
-    pub file: Option<tcl_lsp_db::SourceFile>,
+    pub file: Option<tcl_db::SourceFile>,
     /// The analyser configuration selected for the URI.
-    pub config: tcl_lsp_db::AnalyserConfig,
+    pub config: tcl_db::AnalyserConfig,
     /// The exact document supplied for this pass.
     pub text: &'a str,
     /// The document's resolved dialect profile.
@@ -120,7 +120,7 @@ pub async fn prepare_base_completeness_input(
         let db = ctx.db.lock().await;
         (
             ctx.file
-                .map(|file| tcl_lsp_db::document_analysis_input(&*db, file, ctx.config)),
+                .map(|file| tcl_db::document_analysis_input(&*db, file, ctx.config)),
             ctx.config.spec_pack_key(&*db),
             ResourceAnalyserInputs::from_db_config(ctx.config, &*db),
         )

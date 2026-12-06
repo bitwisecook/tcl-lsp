@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/compiler_checks.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/compiler_checks.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn shimmer_variables(src: &str, function: &str) -> Vec<(DiagCode, String)> {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();

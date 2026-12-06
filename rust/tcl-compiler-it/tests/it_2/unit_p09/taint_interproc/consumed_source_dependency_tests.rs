@@ -32,9 +32,9 @@ fn native_consumed_source_heads_do_not_read_unrelated_procedure_summaries() {
         std::sync::Arc::clone(&context),
         config,
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,
@@ -67,7 +67,7 @@ fn native_consumed_source_heads_do_not_read_unrelated_procedure_summaries() {
                 ))
         );
         assert_eq!(
-            tcl_compiler::taint_interproc::resolved_callees(
+            tcl_unit::taint_interproc::resolved_callees(
                 &unit,
                 Some(body),
                 &known,
@@ -76,7 +76,7 @@ fn native_consumed_source_heads_do_not_read_unrelated_procedure_summaries() {
             [] as [tcl_runtime_api::ProcedureId; 0]
         );
         assert_eq!(
-            tcl_compiler::taint_interproc::command_subst_callees(
+            tcl_unit::taint_interproc::command_subst_callees(
                 &unit,
                 body,
                 &known,

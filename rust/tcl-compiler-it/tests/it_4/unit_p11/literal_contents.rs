@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/literal_contents.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/literal_contents.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::literal_contents::*;

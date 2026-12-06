@@ -65,7 +65,7 @@ use body_identity::fixture_id;
 
 use tcl_binding::command_binding::cfg::{CfgModule, Function, Terminator};
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::expr_ast::render_expr;
+use tcl_expr::ast::render_expr;
 use tcl_lowering::cfg_builder::{build_cfg, build_cfg_codegen};
 use tcl_lowering::cfg_layout::{EdgeKind, assign_lanes, build_cfg_edges, ordered_block_names};
 use tcl_lowering::lowering::lower_to_ir;

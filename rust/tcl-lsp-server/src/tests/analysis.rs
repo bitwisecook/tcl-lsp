@@ -28,6 +28,6 @@ fn fresh_analysis_driver_preserves_native_send_boundary() {
     fn require_send<T: Send>() {}
 
     require_send::<Analyser>();
-    require_send::<Arc<tcl_compiler::compilation_unit::CompilationUnit>>();
+    require_send::<Arc<tcl_unit::compilation_unit::CompilationUnit>>();
     require_send::<Box<FreshAnalysisDriver>>();
 }

@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/connection_scope.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/connection_scope.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashMap;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::FunctionUnit;
-use tcl_compiler::connection_scope::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::FunctionUnit;
+use tcl_unit::connection_scope::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
 fn cu(source: &str) -> CompilationUnit {
     // `when` is registry-resolved.  This
@@ -93,7 +93,7 @@ fn supplied_unit(
     };
     let unit = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,

@@ -23,11 +23,8 @@
 
 #[cfg(test)]
 use std::collections::HashMap;
-use std::collections::HashSet;
-use tcl_registry::facts::FactView;
 
 use tcl_lexer::{SourceMap, Span, Token};
-use tcl_registry::Traits;
 
 use tcl_binding::command_binding::ir::Statement;
 
@@ -153,7 +150,7 @@ pub fn possible_paste_fingerprint(stmt: &Statement) -> Option<(String, String)> 
 /// Return argv tokens widened to each Tcl word's full token span.
 ///
 /// The segmenter already returns argv tokens with word-wide spans
-/// (see `rust/tcl-compiler/src/segmenter.rs`), so this is the
+/// (see `rust/tcl-unit/src/segmenter.rs`), so this is the
 /// identity function. The helper is kept as a transparent
 /// passthrough so the indirection layer at the call sites stays
 /// intact.
@@ -194,31 +191,7 @@ pub fn full_word_span_in(source_map: &SourceMap<'_>, token: Token) -> Span {
     tcl_lexer::word_span(source_map, token)
 }
 
-/// The set of iRules commands that may only appear at the top
-/// level of an event handler, computed fresh from the supplied
-/// `registry`.
-///
-/// Reads the `IRULES_TOP_LEVEL_ONLY` trait from `registry` and
-/// returns the matching command names.
-///
-/// **Not cached.** Caching the first-call result in a static
-/// `OnceLock` silently returns stale data once a non-default
-/// `CommandRegistry` is passed on a later call. The trait scan is `O(n)` over the registry's
-/// command specs (~150 entries) and the registry itself is
-/// already cached at the call sites that need this — so per-call
-/// recomputation is cheap in practice and removes a correctness
-/// trap. Callers that want caching should cache at their own
-/// layer, keyed by whatever identity makes sense for them.
-#[must_use]
-pub fn irules_top_level_only(registry: FactView<'_>) -> HashSet<String> {
-    registry
-        .commands_with_trait(Traits::IRULES_TOP_LEVEL_ONLY)
-        .into_iter()
-        .map(String::from)
-        .collect()
-}
-
-/// The exact source window a [`Traits::SCRIPT_CONCATENATES_ARGS`] tail
+/// The exact source window a [`tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS`] tail
 /// evaluates — every content byte at its true offset, every structural
 /// byte blanked to a space — or `None` when the script is not statically
 /// knowable.
@@ -275,7 +248,7 @@ pub fn irules_top_level_only(registry: FactView<'_>) -> HashSet<String> {
 /// then consume the command without walking it rather than guess.
 ///
 /// This is **not** the rule for `namespace inscope`, whose tail is appended
-/// as list elements — see [`Traits::SCRIPT_APPENDS_LIST_ARGS`].
+/// as list elements — see [`tcl_registry::Traits::SCRIPT_APPENDS_LIST_ARGS`].
 #[must_use]
 pub fn concat_script_window(
     words: &[String],

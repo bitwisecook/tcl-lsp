@@ -64,7 +64,7 @@ use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::var_refs::{VarReferenceScanner, VarScanOptions};
-use tcl_compiler::expr_ast::{ExprNode, render_expr};
+use tcl_expr::ast::{ExprNode, render_expr};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
@@ -552,9 +552,8 @@ impl Frame<'_> {
                         );
                         parser.lexer_grammar =
                             self.source.config.grammar_over(parser.lexer_grammar);
-                        let expression = tcl_compiler::expr_parser::parse_expr_with_syntax_context(
-                            text, &parser,
-                        );
+                        let expression =
+                            tcl_expr::expr::parser::parse_expr_with_syntax_context(text, &parser);
                         self.expression(&expression, bound)?;
                     } else if text.contains('$') {
                         // The recursive substitution rewrite cannot alter literal

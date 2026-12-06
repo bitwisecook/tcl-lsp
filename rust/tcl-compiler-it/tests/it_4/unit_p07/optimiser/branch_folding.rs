@@ -21,7 +21,7 @@
 
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_core_types::DiagCode; // p07-parent-use // p07-parent-use
@@ -31,11 +31,11 @@ use tcl_core_types::DiagCode; // p07-parent-use // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_optimiser::PassContext; // p07-parent-use
 use tcl_optimiser::PassId;
 use tcl_optimiser::branch_folding::run;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default().project_for_profile(

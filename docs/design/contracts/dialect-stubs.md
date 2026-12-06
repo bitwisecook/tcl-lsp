@@ -310,7 +310,7 @@ Two properties are load-bearing:
 - **A user pack describes the workspace procedure it covers.** The server
   declares each document's world-preserving procedures to the others
   (`SourceFile::workspace_declared_commands`,
-  `tcl_lsp_db::world_preserving_procedure_declarations`). A procedure the
+  `tcl_db::world_preserving_procedure_declarations`). A procedure the
   defining document also stubs travels as that stub; any other is inferred
   from its formals (`DeclaredCommand::inferred_from_procedure`) under the
   document's parameter grammar: `args` is a rest formal only when last in
@@ -333,7 +333,7 @@ Two properties are load-bearing:
   in `::app`, as the interpreters' namespace-first lookup does
   ([evidence](../../../evidence/tcl/lsp-2532-namespace-procedure-shadows-global-command.md)).
   Every merge — the analyser's, the source-entry contracts' and
-  `tcl_lsp_db::declared_command_surface` — goes through
+  `tcl_db::declared_command_surface` — goes through
   `DeclaredSurface::over_workspace_procedures` or
   `DeclaredSurface::workspace_procedures_under`; a document's own stubs win
   over all of them.
@@ -392,7 +392,7 @@ lowering asked.
 `tcl_binding::stubs::document_declared_surface` is the one
 ingestion path all of them use: the analyser for its own
 `declared_commands`, and every host that supplies a unit through the
-`cu_override` seam (`tcl diag`, `tcl_lsp_db`, `xtask fp_sweep`), so the unit
+`cu_override` seam (`tcl diag`, `tcl_db`, `xtask fp_sweep`), so the unit
 it supplies declares exactly what the analyser's own unit would.
 
 ## Parsing
@@ -418,10 +418,10 @@ draft declared.
 | File | Purpose |
 |---|---|
 | `rust/tcl-diagnostics/src/analyser/utils.rs` | `scan_source_for_stubs`, `scan_sidecar_stubs`, `document_declared_surface` |
-| `rust/tcl-compiler/src/compilation_unit.rs` | `UnitBuildOptions::declared_commands`, `CompilationUnit::declared_commands` |
+| `rust/tcl-unit/src/compilation_unit.rs` | `UnitBuildOptions::declared_commands`, `CompilationUnit::declared_commands` |
 | `rust/tcl-lowering/src/lowering/mod.rs` | `Lowerer::with_declared_commands`, `Lowerer::command_surface` |
-| `rust/tcl-compiler/src/interprocedural.rs` | `ScanCtx::surface`, `scan_role_code_arguments` |
-| `rust/tcl-compiler/src/unit_scope.rs` | `CallSiteScanCtx::surface`, `note_surface_var_writes` |
+| `rust/tcl-unit/src/interprocedural.rs` | `ScanCtx::surface`, `scan_role_code_arguments` |
+| `rust/tcl-unit/src/unit_scope.rs` | `CallSiteScanCtx::surface`, `note_surface_var_writes` |
 | `rust/tcl-diagnostics/src/analyser/state.rs` | `Analyser::command_surface` |
 | `rust/tcl-diagnostics/src/analyser/types.rs` | `StubCommandDef`, `StubArgDef`, `StubExprDef`, `StubFlags`, `declared_traits`, `declared_side_effects` |
 | `rust/tcl-binding/src/command_binding.rs` | the module's command table, which binds a declared plain call beside the registry's names |

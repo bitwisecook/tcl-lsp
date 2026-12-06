@@ -615,7 +615,7 @@ pub(super) fn registered_original_words_at<'a>(
         // The retained catalogue bounds a command inside a body script, as in
         // `source_registry_words_at`; a parsed suffix would run past its brace.
         let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
-            &tcl_lexer::SourceMap::new(source),
+            &tcl_lexer::SourceMap::from_image(&image),
             config,
             &segment,
         );
@@ -623,10 +623,12 @@ pub(super) fn registered_original_words_at<'a>(
     } else {
         // The original tape remains the body/source-role authority below.
         // Parsing a suffix only supplies unchanged word geometry for that join.
-        let tail = source.get(usize::try_from(offset).ok()?..)?;
-        let segment = first_tail_command(tail, offset, config.nested())?;
+        let nested = config.nested();
+        let segment = realm.original_tail_command(source, offset, nested, |tail| {
+            first_tail_command(tail, offset, nested)
+        })?;
         let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
-            &tcl_lexer::SourceMap::new(source),
+            &tcl_lexer::SourceMap::from_image(&image),
             config,
             &segment,
         );
@@ -712,7 +714,7 @@ pub fn source_produced_command_prefix_words_in(
         && realm.matches_original_source_image(&image, config))
     .then_some(())?;
     let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
-        &tcl_lexer::SourceMap::new(source),
+        &tcl_lexer::SourceMap::from_image(&image),
         config,
         producer,
     );

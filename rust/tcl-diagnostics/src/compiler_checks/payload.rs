@@ -21,6 +21,7 @@
 
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
+use tcl_model::diagnostic::LibraryCheckPayload;
 
 use super::TaintDiagnosticSubject;
 
@@ -81,9 +82,8 @@ pub enum CheckPayload {
         /// Variable receiving the concatenated path.
         variable: String,
     },
-    /// IRULE1005–IRULE1008, IRULE1201, IRULE1202, IRULE3102, IRULE4002,
-    /// IRULE4004, IRULE5002, IRULE5004.
-    Irules(tcl_compiler::irules_checks::IrulesCheckPayload),
+    /// A check contributed by a library.
+    Library(LibraryCheckPayload),
 }
 
 impl CheckPayload {
@@ -106,28 +106,17 @@ impl CheckPayload {
         DiagCode::T106,
         DiagCode::W201,
         DiagCode::W313,
-        DiagCode::Irule1005,
-        DiagCode::Irule1006,
-        DiagCode::Irule1007,
-        DiagCode::Irule1008,
-        DiagCode::Irule1201,
-        DiagCode::Irule1202,
         DiagCode::Irule3001,
         DiagCode::Irule3002,
         DiagCode::Irule3003,
         DiagCode::Irule3004,
         DiagCode::Irule3101,
         DiagCode::Irule3103,
-        DiagCode::Irule4002,
-        DiagCode::Irule4004,
-        DiagCode::Irule5002,
-        DiagCode::Irule5004,
     ];
 
     /// Payload family, without its fields.
     #[must_use]
     pub fn kind(&self) -> CheckPayloadKind {
-        use tcl_compiler::irules_checks::IrulesCheckPayload as I;
         match self {
             Self::ConstantBranch { .. } => CheckPayloadKind::ConstantBranch,
             Self::Redundancy { .. } => CheckPayloadKind::Redundancy,
@@ -136,19 +125,7 @@ impl CheckPayload {
             Self::SharedCopy { .. } => CheckPayloadKind::SharedCopy,
             Self::Taint(_) => CheckPayloadKind::Taint,
             Self::PathConcatenation { .. } => CheckPayloadKind::PathConcatenation,
-            Self::Irules(payload) => match payload {
-                I::UnnormalisedGetter { .. } => CheckPayloadKind::UnnormalisedGetter,
-                I::UnguardedDrop { .. } => CheckPayloadKind::UnguardedDrop,
-                I::UnguardedDnsReturn => CheckPayloadKind::UnguardedDnsReturn,
-                I::EventWithoutCollect { .. } => CheckPayloadKind::EventWithoutCollect,
-                I::PayloadWithoutCollect { .. } => CheckPayloadKind::PayloadWithoutCollect,
-                I::CollectWithoutRelease { .. } => CheckPayloadKind::CollectWithoutRelease,
-                I::ReleaseWithoutCollect { .. } => CheckPayloadKind::ReleaseWithoutCollect,
-                I::ContextAfterResponse { .. } => CheckPayloadKind::ContextAfterResponse,
-                I::RepeatedResponse { .. } => CheckPayloadKind::RepeatedResponse,
-                I::GenericStaticName { .. } => CheckPayloadKind::GenericStaticName,
-                I::HoistableAssignment { .. } => CheckPayloadKind::HoistableAssignment,
-            },
+            Self::Library(payload) => CheckPayloadKind::Library(payload.code),
         }
     }
 
@@ -176,28 +153,8 @@ pub enum CheckPayloadKind {
     Taint,
     /// [`CheckPayload::PathConcatenation`].
     PathConcatenation,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::UnnormalisedGetter`].
-    UnnormalisedGetter,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::UnguardedDrop`].
-    UnguardedDrop,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::UnguardedDnsReturn`].
-    UnguardedDnsReturn,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::EventWithoutCollect`].
-    EventWithoutCollect,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::PayloadWithoutCollect`].
-    PayloadWithoutCollect,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::CollectWithoutRelease`].
-    CollectWithoutRelease,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::ReleaseWithoutCollect`].
-    ReleaseWithoutCollect,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::ContextAfterResponse`].
-    ContextAfterResponse,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::RepeatedResponse`].
-    RepeatedResponse,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::GenericStaticName`].
-    GenericStaticName,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::HoistableAssignment`].
-    HoistableAssignment,
+    /// A library family identified by its diagnostic code.
+    Library(DiagCode),
 }
 
 impl CheckPayloadKind {
@@ -230,17 +187,7 @@ impl CheckPayloadKind {
                     | DiagCode::Irule3103
             ),
             Self::PathConcatenation => code == DiagCode::W201,
-            Self::UnnormalisedGetter => code == DiagCode::Irule3102,
-            Self::UnguardedDrop => code == DiagCode::Irule5002,
-            Self::UnguardedDnsReturn => code == DiagCode::Irule5004,
-            Self::EventWithoutCollect => code == DiagCode::Irule1005,
-            Self::PayloadWithoutCollect => code == DiagCode::Irule1006,
-            Self::CollectWithoutRelease => code == DiagCode::Irule1007,
-            Self::ReleaseWithoutCollect => code == DiagCode::Irule1008,
-            Self::ContextAfterResponse => code == DiagCode::Irule1201,
-            Self::RepeatedResponse => code == DiagCode::Irule1202,
-            Self::GenericStaticName => code == DiagCode::Irule4002,
-            Self::HoistableAssignment => code == DiagCode::Irule4004,
+            Self::Library(expected) => expected == code,
         }
     }
 }

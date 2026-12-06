@@ -22,7 +22,7 @@
 Drives the *real* `tcl-lsp-server` binary over stdio JSON-RPC — exactly what an
 editor does — under concurrent edit/request load, exercising semantic-token
 responses and workspace-scan diagnostics. See
-`rust/tcl-lsp-db-it/examples/stress_concurrent_analysis.rs` for the sibling
+`rust/tcl-db-it/examples/stress_concurrent_analysis.rs` for the sibling
 "direct infrastructure, no LSP" half of this suite.
 
 Only the Python standard library is used, so this runs on any host with
@@ -86,7 +86,7 @@ from dataclasses import dataclass
 
 # -- failure artifacts: self-contained reproduction bundles ------------------
 #
-# Mirrors `rust/tcl-lsp-db-it/examples/stress_concurrent_analysis.rs`'s
+# Mirrors `rust/tcl-db-it/examples/stress_concurrent_analysis.rs`'s
 # `dump_repro_bundle`: on any scenario failure, write everything needed to
 # reconstruct it — the exact document text(s), the JSON-RPC messages sent
 # (a replay log), server stderr, and a plain-English description — to a

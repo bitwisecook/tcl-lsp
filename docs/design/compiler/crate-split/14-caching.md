@@ -23,7 +23,7 @@ lists 245 rows:
 | `tcl-mcp`, `tcl-irules` | 2 each |
 | `tcl-expr`, `tcl-codegen` | 1 each |
 
-`tcl-lsp-db` is not in the ledger, as the database, but it holds
+`tcl-db` is not in the ledger, as the database, but it holds
 `RetainedModules`: a `Mutex<RetainedModuleTable>` inside a salsa input,
 which is a hand-written 512-entry LRU (`memoised_units.rs:190–240`).
 

@@ -93,7 +93,7 @@ fn a_module_with_a_foreign_intrinsic_table_is_refused() {
     // against: the honest module agrees with it and links.
     let (honest, honest_abi) = compile(|_| {});
     assert_eq!(check_manifest(&runtime, &honest), Ok(()));
-    let identity = common::wasm_link::runtime_identity(&runtime);
+    let identity = wasm_link::runtime_identity(&runtime);
     assert_eq!(
         identity.intrinsic_table_hash,
         tcl_registry::intrinsic_table_hash()

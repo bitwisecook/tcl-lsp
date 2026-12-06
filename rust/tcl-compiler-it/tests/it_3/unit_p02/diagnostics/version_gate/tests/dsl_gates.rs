@@ -16,15 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/version_gate/tests/dsl_gates.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/version_gate/tests/dsl_gates.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! W137, W138, W200 and W202: `format`, `scan`, `binary` and `string is` forms gated by release.
 
 /// Version-gate + argument-DSL codes for `source` under `dialect`.
-use tcl_diagnostics::analyser::Analyser;
 fn dsl_diags(source: &str, dialect: &str) -> Vec<(String, String)> {
-    Analyser::new()
+    tcl_irules::analyser()
         .analyse(source, dialect)
         .diagnostics
         .iter()
@@ -47,7 +46,7 @@ fn original_format_gates_keep_alias_ordinals_and_written_template_anchors() {
         "binary fo cu 5\n",
         "set output [binary format cu 5]\n",
     ] {
-        let analysis = Analyser::new().analyse(source, "tcl8.4");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.4");
         let found = analysis
             .diagnostics
             .iter()

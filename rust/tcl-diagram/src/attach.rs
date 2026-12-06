@@ -24,9 +24,9 @@
 //! or object deletion safety.
 
 use serde_json::{Value, json};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, SourceMap};
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Cap on patterns collected per object type per rule body — a runaway-input
 /// backstop far above any real iRule.
@@ -352,7 +352,7 @@ pub fn proc_call_refs(source: &str) -> Vec<String> {
     );
     let unit =
         CompilationUnit::build_for_profile(source, context.commands().facts(), false, profile);
-    let mut analyser = tcl_diagnostics::analyser::Analyser::new().with_resolved_input(input);
+    let mut analyser = tcl_irules::analyser().with_resolved_input(input);
     analyser.set_owned_cu_override(unit);
     let analysis = analyser.analyse(source, profile.name);
     proc_call_refs_for_analysis(source, &analysis, &context)

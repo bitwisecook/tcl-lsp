@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/structured/tests.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/structured/tests.rs` (item 264a, package P08).
 
 use super::*;
 use tcl_lowering::lowering::lower_to_ir;

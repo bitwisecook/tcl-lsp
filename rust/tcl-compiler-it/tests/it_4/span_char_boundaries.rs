@@ -35,8 +35,6 @@
 //! file read as clean while a `WARNING IRULE3102` URL-evasion finding went
 //! missing.
 
-use tcl_diagnostics::analyser::Analyser;
-
 /// The minimised repro: one compound body word with one zero-width space
 /// welded to its closing brace.  Every larger shape in this file reduces to it.
 const MINIMAL: &str = "if {1} {puts hi}\u{200b}\n";
@@ -66,7 +64,7 @@ const NESTED: &str = concat!(
 /// the quieter half of the same bug: an off-by-one span that happens to stay on
 /// a boundary is still a wrong position handed to the editor.
 fn assert_spans_are_sliceable(src: &str, dialect: &str) {
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let result = analyser.analyse(src, dialect);
     for diagnostic in &result.diagnostics {
         let (start, end) = (
@@ -115,7 +113,7 @@ fn the_zero_width_irule_still_reports_its_security_finding() {
     // non-normalised `HTTP::uri`) is a real security finding, and an
     // aborting panic would take it — and every other diagnostic for the
     // file — with it.
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let result = analyser.analyse(NESTED, "f5-irules");
     let codes: Vec<String> = result
         .diagnostics
@@ -135,7 +133,7 @@ fn a_well_formed_braced_body_is_analysed_whole() {
     // braced body: `contiguous_prefix` returns it unchanged, so the nested
     // command is still reached.
     let src = "when HTTP_REQUEST {\n  if {1} {\n    log local0. \"[HTTP::uri]\"\n  }\n}\n";
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let result = analyser.analyse(src, "f5-irules");
     let codes: Vec<String> = result
         .diagnostics

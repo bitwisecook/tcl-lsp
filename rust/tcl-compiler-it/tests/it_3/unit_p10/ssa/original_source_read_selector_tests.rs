@@ -21,7 +21,7 @@
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::ssa_source_view::*;
+use tcl_unit::ssa_source_view::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -49,9 +49,9 @@ fn source_read_selector_uses_original_occurrence_and_current_function_owner() {
     );
     let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input)
         .expect("actual complete Logical source input");
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             config,
             dialect: Some(profile),

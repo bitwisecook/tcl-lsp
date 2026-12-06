@@ -23,7 +23,7 @@ fn irule_snippet_labels(
     character: u32,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Vec<String> {
-    let analysis = Analyser::new().analyse(source, dialect.name);
+    let analysis = tcl_irules::analyser().analyse(source, dialect.name);
     let registry = irules_registry();
     completions(
         source,

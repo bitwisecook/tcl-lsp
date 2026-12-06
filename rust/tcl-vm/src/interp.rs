@@ -672,7 +672,7 @@ struct NativeTraceInterpreterState {
 
 /// C interpreter error roots and their publication/logging state. Field order
 /// retains the original native owner release order.
-struct NativeErrorState {
+pub(crate) struct NativeErrorState {
     error_info: Option<Vec<u8>>,
     native_error_info: Option<Value>,
     native_error_info_len: usize,

@@ -395,7 +395,7 @@ fn a_cross_file_factory_keeps_method_checks_live_when_it_can() {
 // The workspace index is published by the host as a *fixpoint*, because a
 // metaclass manufactured by another file's metaclass is only provable once
 // the manufacturing one is already in the index.  The salsa-layer loop is
-// covered by `tcl-lsp-db`'s `class_factory_fixpoint` suite; what belongs
+// covered by `tcl-db`'s `class_factory_fixpoint` suite; what belongs
 // here is the analyser half of the same fact — that a round handed the
 // deeper index really does prove the next link, and that the surfaces the
 // language allows around it behave.

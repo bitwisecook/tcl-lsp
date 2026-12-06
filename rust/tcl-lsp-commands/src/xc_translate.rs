@@ -20,10 +20,10 @@
 
 use f5_xc::{DEFAULT_LB_NAME, DEFAULT_NAMESPACE, OutputFormat, XCTranslationResult};
 use serde_json::Value;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_diagnostics::diagnostic_policy::Finding;
 use tcl_registry::facts::FactView;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Translate standalone source with the selected iRules command facts.
 #[must_use]

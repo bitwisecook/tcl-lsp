@@ -27,7 +27,6 @@ use tcl_binding::command_binding::{OriginalCommandLookup, SourceCommandReference
 use tcl_binding::declarations::{ClassDef, ProcDef};
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_binding::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameInput};
-use tcl_compiler::source_graph::reference_matches_declaration;
 use tcl_core_types::{ByteCommandSlot, NameBytes};
 use tcl_ide_model::dispatch_regions;
 use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
@@ -39,6 +38,7 @@ use tcl_ide_names::original_source_views::OriginalSourceViewDocument;
 use tcl_ide_names::{math_function_symbol, original_name_edit};
 use tcl_lexer::{SourceImage, Span};
 use tcl_syntax::naming::NamePolicyProtocol;
+use tcl_unit::source_graph::reference_matches_declaration;
 
 use crate::WorkspaceTextEdit;
 

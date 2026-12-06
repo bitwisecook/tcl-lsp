@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/indirection.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/indirection.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_diagnostics::analyser::Analyser;
@@ -35,7 +35,7 @@ fn after(src: &str, needle: &str) -> u32 {
 }
 
 fn qualify(name: &str) -> String {
-    tcl_compiler::naming::normalise_qualified_name(name)
+    tcl_syntax::naming::normalise_qualified_name(name)
 }
 
 #[test]

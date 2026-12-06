@@ -823,7 +823,7 @@ impl<'a> CfgBuilder<'a> {
 
 /// Body-keyed caller-frame, parameter and outer-write summaries, closed
 /// command bindings, and the original Module owner selecting summary edges.
-/// `tcl_compiler::compilation_unit` shares this canonical tuple.
+/// `tcl_unit::compilation_unit` shares this canonical tuple.
 pub type CfgContext = (
     HashMap<tcl_binding::command_binding::ir::ProcedureId, UpvarInfo>,
     HashMap<tcl_binding::command_binding::ir::ProcedureId, Vec<String>>,

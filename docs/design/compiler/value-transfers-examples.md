@@ -1810,7 +1810,7 @@ no W220, and O109 keeps `set c {}`.
 ### A private command in a workspace pack
 
 `tenant::label` is the completion-test fixture
-(`rust/tcl-compiler/tests/fixtures/value_transfers/tenant.tclspec`, under
+(`rust/tcl-unit/tests/fixtures/value_transfers/tenant.tclspec`, under
 `speclib tenant 2.2`), reproduced verbatim. The fixture declares a renamed
 twin (`tenant::tag`) and a subcommand form (`tenant label NAME`)
 identically, and none of the three needs a consumer edit:

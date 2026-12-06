@@ -27,7 +27,7 @@ use tcl_core_types::BodyFrameId;
 use tcl_lowering::ssa::DiagnosticVersion;
 
 pub(super) fn w307_function_ranges(
-    cu: &tcl_compiler::compilation_unit::CompilationUnit,
+    cu: &tcl_unit::api::CompilationUnit,
 ) -> Vec<W307FunctionRange<'_>> {
     let mut func_ranges = vec![W307FunctionRange {
         function: &cu.top_level,
@@ -371,7 +371,7 @@ pub(super) fn is_callback_array_slot(var_name: &str) -> bool {
 /// Literal element assignment candidates from the retained source May
 /// envelope. They suppress W307 only; they are not SSA or executed-store facts.
 fn harvest_array_element_set_constants(
-    cu: &tcl_compiler::compilation_unit::CompilationUnit,
+    cu: &tcl_unit::api::CompilationUnit,
     out: &mut HashMap<String, HashSet<String>>,
     registry: tcl_registry::facts::FactView<'_>,
 ) {
@@ -416,7 +416,7 @@ fn harvest_array_element_set_constants(
 }
 
 pub(super) fn harvest_array_set_constants(
-    cu: &tcl_compiler::compilation_unit::CompilationUnit,
+    cu: &tcl_unit::api::CompilationUnit,
     out: &mut HashMap<String, HashSet<String>>,
     context: &tcl_registry::model::ContextRegistry,
 ) {
@@ -482,7 +482,7 @@ pub(super) fn harvest_array_set_constants(
 /// dictionary read and its represented SSA use version. The binder plan keeps
 /// alias captures and the actual retained availability and grammar together.
 fn harvest_dict_with_constants(
-    cu: &tcl_compiler::compilation_unit::CompilationUnit,
+    cu: &tcl_unit::api::CompilationUnit,
     out: &mut HashMap<String, HashSet<String>>,
     registry: tcl_registry::facts::FactView<'_>,
 ) {
@@ -548,9 +548,9 @@ fn harvest_dict_with_constants(
 /// tainted SSA version of a name disqualifies it from W307 dispatcher
 /// suppression.
 pub(super) fn build_tainted_by_scope(
-    cu: &tcl_compiler::compilation_unit::CompilationUnit,
+    cu: &tcl_unit::api::CompilationUnit,
 ) -> FxHashMap<BodyFrameId, HashSet<String>> {
-    let tainted_names_of = |fu: &tcl_compiler::compilation_unit::FunctionUnit| -> HashSet<String> {
+    let tainted_names_of = |fu: &tcl_unit::api::FunctionUnit| -> HashSet<String> {
         fu.taints
             .iter()
             .filter(|(_, tl)| tl.is_tainted())
@@ -587,13 +587,13 @@ pub(super) fn build_tainted_by_scope(
 /// then fold in the element writes each statement states and the keys a
 /// `dict with` binds.  Used by the W307 non-literal-command-name check.
 pub(super) fn aggregate_constsets(
-    cu: &tcl_compiler::compilation_unit::CompilationUnit,
+    cu: &tcl_unit::api::CompilationUnit,
     context: &tcl_registry::model::ContextRegistry,
 ) -> std::collections::HashMap<String, HashSet<String>> {
     let mut all_constsets: std::collections::HashMap<String, HashSet<String>> =
         std::collections::HashMap::new();
     let collect_from =
-        |fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        |fu: &tcl_unit::api::FunctionUnit,
          out: &mut std::collections::HashMap<String, HashSet<String>>| {
             for ((sym, _ver), lv) in fu.diagnostic_value_facts().values() {
                 let Some(values) = lattice_command_values(lv) else {
@@ -736,7 +736,7 @@ fn w307_precise_cmd_values(
 /// Conditional declaration-local value advice for this exact original head read.
 /// No represented SSA use, executed lookup or physical read is created.
 fn declaration_head_value_version(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
     offset: u32,

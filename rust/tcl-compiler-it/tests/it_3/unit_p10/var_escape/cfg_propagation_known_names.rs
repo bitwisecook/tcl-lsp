@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/var_escape/cfg_propagation/known_names.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/var_escape/cfg_propagation/known_names.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p10-parent-use
-use tcl_compiler::var_escape::cfg_propagation::known_names::*;
 use tcl_lowering::cfg_builder::build_cfg_function_with_upvars_and_config;
 use tcl_lowering::cfg_builder::prepare_cfg_context_with_registry;
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_lowering::ssa::SsaFunction; // p10-parent-use
 use tcl_lowering::ssa::build_ssa;
 use tcl_registry::CommandRegistry;
+use tcl_unit::var_escape::cfg_propagation::known_names::*;
 
 fn ssa_of(src: &str) -> SsaFunction {
     let registry = CommandRegistry::build_default()

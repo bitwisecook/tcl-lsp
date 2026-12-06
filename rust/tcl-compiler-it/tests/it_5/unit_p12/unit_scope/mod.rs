@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/unit_scope` (item 264a).
+//! Moved from `tcl-unit/src/unit_scope` (item 264a).
 
 use std::collections::BTreeSet;
 use std::collections::HashSet;
 use tcl_binding::command_binding::ir::Module as IrModule;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::unit_scope::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::Traits;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
+use tcl_unit::unit_scope::*;
 
 /// The Tcl 8.6 catalogue: a fixture that defines a procedure names a release.
 fn registry() -> CommandRegistry {
@@ -122,7 +122,7 @@ fn evidence_for_dialect(
         .values()
         .map(|procedure| procedure.qualified_name.clone())
         .collect();
-    tcl_compiler::unit_scope::scan_source_call_sites(src, reg.facts(), None, dialect, &known, &[])
+    tcl_unit::unit_scope::scan_source_call_sites(src, reg.facts(), None, dialect, &known, &[])
 }
 
 fn evidence(src: &str) -> CallSiteEvidence {
@@ -198,9 +198,9 @@ fn native_argument_caller_unit(
         native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_profile(Some(profile)),

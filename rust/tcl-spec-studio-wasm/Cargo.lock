@@ -1022,9 +1022,9 @@ dependencies = [
  "tcl-binding",
  "tcl-bytecode",
  "tcl-cmd-core",
- "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-expr",
  "tcl-lexer",
  "tcl-lowering",
  "tcl-model",
@@ -1035,6 +1035,7 @@ dependencies = [
  "tcl-runtime-api",
  "tcl-source",
  "tcl-syntax",
+ "tcl-unit",
  "tcl-values",
 ]
 
@@ -1046,9 +1047,9 @@ dependencies = [
  "tcl-binding",
  "tcl-bytecode",
  "tcl-codegen",
- "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-expr",
  "tcl-ir",
  "tcl-lexer",
  "tcl-lowering",
@@ -1060,39 +1061,7 @@ dependencies = [
  "tcl-runtime-api",
  "tcl-source",
  "tcl-syntax",
-]
-
-[[package]]
-name = "tcl-compiler"
-version = "0.1.0"
-dependencies = [
- "bitflags",
- "imbl",
- "num-bigint",
- "num-integer",
- "num-traits",
- "regex",
- "rustc-hash",
- "tcl-analysis",
- "tcl-binding",
- "tcl-bytecode-tables",
- "tcl-cmd-core",
- "tcl-core-types",
- "tcl-dialect",
- "tcl-expr",
- "tcl-ir",
- "tcl-lexer",
- "tcl-lowering",
- "tcl-model",
- "tcl-names",
- "tcl-native-model",
- "tcl-regex",
- "tcl-registry",
- "tcl-runtime-api",
- "tcl-source",
- "tcl-syntax",
- "tcl-values",
- "thiserror",
+ "tcl-unit",
 ]
 
 [[package]]
@@ -1103,12 +1072,10 @@ version = "0.1.0"
 name = "tcl-diagnostics"
 version = "0.1.0"
 dependencies = [
- "regex",
  "rustc-hash",
  "tcl-analysis",
  "tcl-binding",
  "tcl-cmd-core",
- "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-expr",
@@ -1123,6 +1090,7 @@ dependencies = [
  "tcl-runtime-api",
  "tcl-source",
  "tcl-syntax",
+ "tcl-unit",
  "tcl-values",
  "unicode-general-category",
 ]
@@ -1173,7 +1141,6 @@ name = "tcl-engine-tclvm"
 version = "0.1.0"
 dependencies = [
  "tcl-compile",
- "tcl-compiler",
  "tcl-dialect",
  "tcl-engine-api",
  "tcl-native-model",
@@ -1225,10 +1192,10 @@ dependencies = [
  "serde",
  "serde_json",
  "tcl-binding",
- "tcl-compiler",
  "tcl-core-types",
  "tcl-diagnostics",
  "tcl-dialect",
+ "tcl-expr",
  "tcl-ide-model",
  "tcl-lexer",
  "tcl-lowering",
@@ -1238,6 +1205,7 @@ dependencies = [
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",
+ "tcl-unit",
  "tcl-values",
 ]
 
@@ -1249,7 +1217,6 @@ dependencies = [
  "serde",
  "tcl-binding",
  "tcl-cmd-core",
- "tcl-compiler",
  "tcl-core-types",
  "tcl-diagnostics",
  "tcl-dialect",
@@ -1261,6 +1228,7 @@ dependencies = [
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",
+ "tcl-unit",
 ]
 
 [[package]]
@@ -1269,7 +1237,6 @@ version = "0.1.0"
 dependencies = [
  "rustc-hash",
  "tcl-binding",
- "tcl-compiler",
  "tcl-core-types",
  "tcl-diagnostics",
  "tcl-dialect",
@@ -1281,6 +1248,7 @@ dependencies = [
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",
+ "tcl-unit",
 ]
 
 [[package]]
@@ -1299,6 +1267,30 @@ dependencies = [
  "tcl-runtime-api",
  "tcl-source",
  "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-irules"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "tcl-analysis",
+ "tcl-binding",
+ "tcl-core-types",
+ "tcl-diagnostics",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-unit",
+ "tcl-values",
 ]
 
 [[package]]
@@ -3011,6 +3003,7 @@ name = "tcl-model"
 version = "0.1.0"
 dependencies = [
  "bitflags",
+ "serde_json",
  "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",
@@ -3055,7 +3048,6 @@ dependencies = [
  "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode-tables",
- "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
@@ -3067,6 +3059,7 @@ dependencies = [
  "tcl-runtime-api",
  "tcl-source",
  "tcl-syntax",
+ "tcl-unit",
  "tcl-values",
 ]
 
@@ -3088,7 +3081,6 @@ dependencies = [
  "tcl-analysis",
  "tcl-binding",
  "tcl-cmd-core",
- "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-expr",
@@ -3102,6 +3094,7 @@ dependencies = [
  "tcl-runtime-api",
  "tcl-source",
  "tcl-syntax",
+ "tcl-unit",
  "tcl-values",
 ]
 
@@ -3122,6 +3115,7 @@ version = "0.1.0"
 dependencies = [
  "jiff",
  "libc",
+ "serde_json",
 ]
 
 [[package]]
@@ -3160,6 +3154,7 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
+ "tcl-platform",
  "tcl-syntax",
 ]
 
@@ -3203,11 +3198,11 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "tcl-binding",
- "tcl-compiler",
  "tcl-diagnostics",
  "tcl-dialect",
  "tcl-ide-format",
  "tcl-ide-names",
+ "tcl-irules",
  "tcl-lexer",
  "tcl-model",
  "tcl-native-model",
@@ -3215,6 +3210,7 @@ dependencies = [
  "tcl-source",
  "tcl-spectcl",
  "tcl-syntax",
+ "tcl-unit",
 ]
 
 [[package]]
@@ -3238,7 +3234,6 @@ version = "0.1.0"
 dependencies = [
  "rustc-hash",
  "tcl-binding",
- "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
@@ -3252,6 +3247,7 @@ dependencies = [
  "tcl-source-store",
  "tcl-spec-hooks",
  "tcl-syntax",
+ "tcl-unit",
  "tcl-userdirs",
  "xxhash-rust",
 ]
@@ -3268,6 +3264,37 @@ dependencies = [
  "tcl-lexer",
  "tcl-numeric",
  "tcl-value-syntax",
+]
+
+[[package]]
+name = "tcl-unit"
+version = "0.1.0"
+dependencies = [
+ "bitflags",
+ "imbl",
+ "num-bigint",
+ "num-integer",
+ "num-traits",
+ "rustc-hash",
+ "tcl-analysis",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+ "thiserror",
 ]
 
 [[package]]

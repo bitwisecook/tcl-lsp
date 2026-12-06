@@ -145,10 +145,10 @@ impl AdviceGraph {
         let local = tcl_syntax::naming::authored_source_command_slot(namespace, bytes)?;
         if !tcl_syntax::naming::is_absolute_bytes(bytes)
             && self.unknown_paths.contains(namespace)
-            && !self
+            && self
                 .cells
                 .get(&local)
-                .is_some_and(|cell| !matches!(cell, AdviceCell::Deleted))
+                .is_none_or(|cell| matches!(cell, AdviceCell::Deleted))
         {
             return None;
         }

@@ -26,14 +26,14 @@ fn retained_original_interpolation_extent_requires_same_source_config_and_inside
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "puts \"a[format %s b]$value\"";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_standalone_for(
         source,
         registry.facts(),
         false,
     );
     let mut ctx = tcl_optimiser::PassContext::new(
         source,
-        tcl_compiler::interprocedural::InterproceduralAnalysis::default(),
+        tcl_unit::interprocedural::InterproceduralAnalysis::default(),
     );
     ctx.registry = Some(registry.facts());
     ctx.ir_module = Some(&unit.ir_module);
@@ -86,14 +86,11 @@ fn original_statement_extent_reborrows_actual_complete_command_and_refuses_forei
         "set value [format %s {[literal]}]",
         "return [format %s {]}]",
     ] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
-            source,
-            registry.facts(),
-            false,
-        );
+        let unit =
+            tcl_unit::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
         let mut ctx = tcl_optimiser::PassContext::new(
             source,
-            tcl_compiler::interprocedural::InterproceduralAnalysis::default(),
+            tcl_unit::interprocedural::InterproceduralAnalysis::default(),
         );
         ctx.registry = Some(registry.facts());
         ctx.ir_module = Some(&unit.ir_module);
@@ -128,14 +125,11 @@ fn original_statement_extent_keeps_single_word_nested_command_vector() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     for (source, child) in [("proc f {} {f}", 11_u32), ("puts [f]", 6_u32)] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
-            source,
-            registry.facts(),
-            false,
-        );
+        let unit =
+            tcl_unit::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
         let mut ctx = tcl_optimiser::PassContext::new(
             source,
-            tcl_compiler::interprocedural::InterproceduralAnalysis::default(),
+            tcl_unit::interprocedural::InterproceduralAnalysis::default(),
         );
         ctx.registry = Some(registry.facts());
         ctx.ir_module = Some(&unit.ir_module);
@@ -161,10 +155,10 @@ fn original_statement_extent_accepts_clipped_ir_end_within_same_complete_vector(
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "set value [format %s {[literal]}]";
     let unit =
-        tcl_compiler::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
+        tcl_unit::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
     let mut ctx = tcl_optimiser::PassContext::new(
         source,
-        tcl_compiler::interprocedural::InterproceduralAnalysis::default(),
+        tcl_unit::interprocedural::InterproceduralAnalysis::default(),
     );
     ctx.registry = Some(registry.facts());
     ctx.ir_module = Some(&unit.ir_module);

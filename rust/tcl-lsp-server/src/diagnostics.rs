@@ -129,8 +129,8 @@ pub(super) struct DiagJob {
     /// deciding what the publish-time currency guard re-checks.
     pub(super) currency: DiagCurrency,
     pub(super) version: Option<i32>,
-    pub(super) file: Option<tcl_lsp_db::SourceFile>,
-    pub(super) config: tcl_lsp_db::AnalyserConfig,
+    pub(super) file: Option<tcl_db::SourceFile>,
+    pub(super) config: tcl_db::AnalyserConfig,
 }
 
 /// One document's last-published diagnostics plus the `result_id` that
@@ -264,21 +264,21 @@ pub(super) struct DiagInputs {
     /// drops it immediately, so an idle worker never holds a clone across the
     /// debounce sleep (which would block the next edit's `set_text` — salsa's
     /// exclusive-access write waits for all outstanding handles to drop).
-    pub(super) db: Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
-    pub(super) db_files: Arc<TrackedMutex<HashMap<Uri, tcl_lsp_db::SourceFile>>>,
+    pub(super) db: Arc<TrackedMutex<tcl_db::TclDatabase>>,
+    pub(super) db_files: Arc<TrackedMutex<HashMap<Uri, tcl_db::SourceFile>>>,
     /// The admitted cross-document subset of `db_files`; local-only orphan
     /// handles must not make a load target look covered.
     pub(super) db_project_members: Arc<Mutex<HashSet<Uri>>>,
     /// The salsa `Project` input handle (workspace file set), read by the worker
     /// for opt-in cross-file callback-arity validation.
-    pub(super) db_project: Arc<Mutex<Option<tcl_lsp_db::Project>>>,
+    pub(super) db_project: Arc<Mutex<Option<tcl_db::Project>>>,
     pub(super) class_factory_generation: Arc<tokio::sync::RwLock<u64>>,
-    pub(super) db_config: Arc<Mutex<tcl_lsp_db::AnalyserConfig>>,
+    pub(super) db_config: Arc<Mutex<tcl_db::AnalyserConfig>>,
     /// Per-folder salsa `AnalyserConfig` handles (see
     /// [`crate::DbState::folder_db_configs`]); `capture_job` resolves the right one by
     /// the document's URI so folder-scoped W-code suppression reaches the
     /// cached analysis, falling back to `db_config`.
-    pub(super) folder_db_configs: Arc<Mutex<Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>>,
+    pub(super) folder_db_configs: Arc<Mutex<Vec<(Uri, tcl_db::AnalyserConfig)>>>,
     /// Pull-diagnostic cache, updated as each push run publishes so the
     /// `textDocument/diagnostic` / `workspace/diagnostic` paths return the
     /// last-published set.
@@ -322,7 +322,7 @@ pub(super) struct AnalyserPathInputs<'a> {
     pub(super) generic_variable_patterns: Option<&'a [String]>,
     pub(super) non_ascii_mode: NonAsciiMode,
     pub(super) script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
-    pub(super) db_project: &'a Arc<Mutex<Option<tcl_lsp_db::Project>>>,
+    pub(super) db_project: &'a Arc<Mutex<Option<tcl_db::Project>>>,
     pub(super) workspace_index: &'a Arc<TrackedRwLock<core_workspace_index::WorkspaceIndex>>,
     /// The applied source-site seed record; the publish path invalidates
     /// entries.

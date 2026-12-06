@@ -13,7 +13,7 @@ comes second, memory a distant third.
 
 ## The query database replaces hand-maintained caches
 
-The server holds one salsa database (`tcl-lsp-db`) instead of per-feature
+The server holds one salsa database (`tcl-db`) instead of per-feature
 caches with hand-written eviction. `did_open` / `did_change` set the
 `SourceFile` input — the single invalidation point — and every derived value
 (analysis, symbols, tokens, folding ranges, the project indexes) invalidates by
@@ -217,7 +217,7 @@ that remains underneath them.
 | Measurement | Command |
 |---|---|
 | analyser walk vs tail split; lattice costs | `cargo run --release -p tcl-compiler-it --example incr_experiments` |
-| per-edit tail split (analyser / checks / taint solve) | `cargo run --release -p tcl-lsp-db-it --example tail_profile` (`FILE=` picks the document) |
+| per-edit tail split (analyser / checks / taint solve) | `cargo run --release -p tcl-db-it --example tail_profile` (`FILE=` picks the document) |
 | incremental-path fallback distribution | `cargo run --release -p tcl-compiler-it --example per_item_fallbacks` (`ROOT=` picks the corpus) |
 | document-snapshot sharing | `cargo test -p tcl-lsp-server --lib -- concurrent_snapshots` and `cargo test -p tcl-lexer --lib line_index` |
 | interactive latency (edit + trivial request) | drive the built server over JSON-RPC via the `lsp-client` skill |

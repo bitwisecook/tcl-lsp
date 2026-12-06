@@ -367,3 +367,19 @@ pub fn resolve_object_ref_args(
     }
     matches
 }
+
+mod irules_cells;
+pub mod irules_checks;
+mod irules_event_checks;
+mod rules;
+pub use rules::rules;
+
+mod compiler_checks;
+pub use rules::{append_compiler_checks, compiler_check_report, run_all_checks};
+
+/// Construct an analyser with the registered iRules rules. The rules run only
+/// for a resolved iRules input, so dialect-selecting hosts can reuse this entry.
+#[must_use]
+pub fn analyser() -> tcl_diagnostics::analyser::Analyser {
+    tcl_diagnostics::analyser::Analyser::new().with_rules(rules())
+}

@@ -527,7 +527,7 @@ impl Analyser {
     /// carrier and cannot recover it by parsing a propagated value label.
     pub(in crate::analyser) fn settle_pending_instance_class_sites(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
     ) {
         if self.pending_instance_class_sites.is_empty() {
             return;
@@ -551,7 +551,7 @@ impl Analyser {
                 continue;
             }
             let fu = cu.function_unit_at(site.span.start());
-            let Some(contributors) = tcl_compiler::value_provenance::const_contributors(
+            let Some(contributors) = tcl_unit::value_provenance::const_contributors(
                 fu,
                 site.span.start(),
                 &site.class_var,

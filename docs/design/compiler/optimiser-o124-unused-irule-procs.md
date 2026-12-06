@@ -205,7 +205,7 @@ comment as its directive step, and the master toggle as its optimiser gate.
 - `rust/tcl-optimiser/src/manager.rs` — the `optimise_*` façades that run `PassId::all()`
 - `rust/tcl-optimiser/src/profiles.rs` — profile → disabled-code set
 - `rust/tcl-core-types/src/diag_code.rs` — the `O124` row and its `Dce` category
-- `rust/tcl-compiler/src/interprocedural.rs` — the `ProcSummary` call graph the pass walks
+- `rust/tcl-unit/src/interprocedural.rs` — the `ProcSummary` call graph the pass walks
 - `rust/tcl-optimiser/src/helpers/spans.rs` — `full_rewrite_span`
 - `rust/tcl-ide-diagnostics/src/diagnostic_policy.rs` — `PolicyBuilder` and `apply` (per-code and master toggles)
 - `editors/vscode/package.json` — VS Code toggle

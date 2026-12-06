@@ -76,7 +76,7 @@ mod irule3103_uri_split {
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -87,7 +87,7 @@ mod irule3103_uri_split {
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -98,7 +98,7 @@ mod irule3103_uri_split {
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -116,7 +116,7 @@ mod irule3103_uri_split {
     fn tcl_dialect_clean() {
         crate::install_surfaces();
         let ws = of_code("set x \"foo\"\nset parts [split $x \"?\"]", D, "IRULE3103");
-        assert_eq!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -128,7 +128,7 @@ mod irule3103_uri_split {
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 }
 
@@ -236,7 +236,7 @@ mod irule3103_expr_operators {
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -247,7 +247,7 @@ mod irule3103_expr_operators {
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 }
 
@@ -300,7 +300,7 @@ mod irule3103_string_match {
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -311,7 +311,7 @@ mod irule3103_string_match {
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -370,7 +370,7 @@ mod irule3103_edge_cases {
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -424,7 +424,7 @@ mod irule3103_edge_cases {
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -460,7 +460,7 @@ mod irule3103_edge_cases {
         let source = "set cond 0\nif { $cond } {\n    set candidate [HTTP::uri]\n} else {\n    set candidate \"/not-uri\"\n}\nset out [string match \"/api/*\" $candidate]";
         assert_eq!(
             of_code(source, IR, "IRULE3103"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 

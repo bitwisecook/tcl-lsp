@@ -26,7 +26,7 @@
 use tcl_cmd_core::scan::{Scanned, scan_match_in};
 use tcl_runtime_api::Completion;
 
-use crate::interp::{Vm, err, ok};
+use crate::interp::{Vm, ok};
 use crate::value::Value;
 
 pub(crate) fn register(vm: &mut Vm) {
@@ -51,13 +51,13 @@ fn cmd_scan(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     let inp: Vec<char> = input.chars().collect();
     let fch: Vec<char> = fmt.chars().collect();
-    // Reject malformed format strings up front, as C's `ValidateFormat` does.
-    if let Err(msg) = tcl_cmd_core::scan::validate_format(&fch, vars.len()) {
-        return err(msg);
-    }
     let grammar = vm
         .kernel_release_policy()
         .map_or_else(tcl_dialect::ScanGrammar::default, |policy| policy.scan);
+    // Reject malformed format strings up front, as C's `ValidateFormat` does.
+    if let Err(error) = tcl_cmd_core::scan::validate_format_in(&fch, vars.len(), grammar) {
+        return vm.cmd_error(error);
+    }
     let outcome = scan_match_in(&inp, &fch, grammar);
     if let Some(error) = outcome.error {
         return vm.cmd_error(error);

@@ -52,7 +52,7 @@ impl Analyser {
     /// **precedes** the body in source order (the whole-file DFS's own
     /// visibility rule), filtered to ensembles whose tail name occurs in the
     /// body text so an unrelated ensemble edit re-keys no body, canonically
-    /// sorted so the snapshot can key `tcl-lsp-db`'s `ItemBodyKey`.
+    /// sorted so the snapshot can key `tcl-db`'s `ItemBodyKey`.
     ///
     /// The **one** site that decides what an isolated body knows about
     /// ensembles. `-prefixes 0` is attached here beside the map it modifies,

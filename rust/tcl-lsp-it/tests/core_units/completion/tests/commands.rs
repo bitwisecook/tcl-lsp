@@ -610,7 +610,7 @@ fn proc_completion_quotes_retained_callable_source() {
     crate::install_surfaces();
     let source = "proc {odd name} {} {}\nodd";
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-        let analysis = Analyser::new().analyse(source, engine);
+        let analysis = tcl_irules::analyser().analyse(source, engine);
         let items = public_completions_at(source, 1, 3, &analysis);
         assert_eq!(items.len(), 1, "{engine}: {items:?}");
         assert_eq!(items[0].insert_text, "\"::odd name\"", "{engine}");
@@ -621,7 +621,7 @@ fn proc_completion_withdraws_unaddressable_colon_publication() {
     crate::install_surfaces();
     let source = "namespace eval N {proc :f {} {return LOCAL}}\n:f";
     for engine in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-        let analysis = Analyser::new().analyse(source, engine);
+        let analysis = tcl_irules::analyser().analyse(source, engine);
         assert!(
             source_completions_at(source, 1, 2, &analysis).is_empty(),
             "{engine}"

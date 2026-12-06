@@ -257,9 +257,11 @@
 @exclude	tcl-lib-ticklecharts
 @exclude	tcl-lib-argparse
 @dedicated	tcl-lsp-it::conformance	test	tcl-lsp-it	conformance	.github/workflows/command-definitions.yml	scripts/dev/run-conformance.sh	conformance
-1	tcl-compiler	lib	tcl-compiler	tcl_compiler
+1	tcl-unit	lib	tcl-unit	tcl_unit
 1	tcl-analysis	lib	tcl-analysis	tcl_analysis
 1	tcl-native-plan	lib	tcl-native-plan	tcl_native_plan
+1	tcl-diagnostics	lib	tcl-diagnostics	tcl_diagnostics
+1	tcl-optimiser	lib	tcl-optimiser	tcl_optimiser
 2	bigip-report-gen-rust	lib	bigip-report-gen-rust	bigip_report_gen_rust
 2	bpf-tcl-codegen	lib	bpf-tcl-codegen	bpf_tcl_codegen
 2	bpf-tcl-codegen-it	lib	bpf-tcl-codegen-it	bpf_tcl_codegen_it
@@ -298,8 +300,8 @@
 2	tcl-ide-tokens::wire	test	tcl-ide-tokens	wire
 2	tcl-ide-views	lib	tcl-ide-views	tcl_ide_views
 2	tcl-ide-diagnostics-fixtures	lib	tcl-ide-diagnostics-fixtures	tcl_ide_diagnostics_fixtures
-2	tcl-lsp-db-it	lib	tcl-lsp-db-it	tcl_lsp_db_it
-2	tcl-lsp-db-it::it_2	test	tcl-lsp-db-it	it_2
+2	tcl-db-it	lib	tcl-db-it	tcl_db_it
+2	tcl-db-it::it_2	test	tcl-db-it	it_2
 2	tcl-pkg	lib	tcl-pkg	tcl_pkg
 2	tcl-pkg-model	lib	tcl-pkg-model	tcl_pkg_model
 2	tcl-regex::it_2	test	tcl-regex	it_2
@@ -313,6 +315,7 @@
 2	tcl-sslictcl::golden	test	tcl-sslictcl	golden
 2	tcl-syntax::expr_parser_coverage	test	tcl-syntax	expr_parser_coverage
 2	tcl-vm-cli::library_init	test	tcl-vm-cli	library_init
+2	tcl-vm-cli::release_library	test	tcl-vm-cli	release_library
 2	tcl-vm-cli::static_extensions	test	tcl-vm-cli	static_extensions
 2	tcl-vm-cli::switch_option_scan	test	tcl-vm-cli	switch_option_scan
 2	tcl-vm-cli::wide_min_spelling	test	tcl-vm-cli	wide_min_spelling
@@ -339,6 +342,7 @@
 3	tcl-codegen-it	lib	tcl-codegen-it	tcl_codegen_it
 3	tcl-codegen-it::it_3	test	tcl-codegen-it	it_3
 3	tcl-compile	lib	tcl-compile	tcl_compile
+3	tcl-compiler-it::call_scaling	test	tcl-compiler-it	call_scaling
 3	tcl-compiler-it::command_definitions	test	tcl-compiler-it	command_definitions
 3	tcl-compiler-it::command_resolution_conformance	test	tcl-compiler-it	command_resolution_conformance
 3	tcl-compiler-it::it_3	test	tcl-compiler-it	it_3
@@ -420,9 +424,9 @@
 4	tcl-host-native	lib	tcl-host-native	tcl_host_native
 4	tcl-irules	lib	tcl-irules	tcl_irules
 4	tcl-lexer::it_4	test	tcl-lexer	it_4
-4	tcl-lsp-db	lib	tcl-lsp-db	tcl_lsp_db
-4	tcl-lsp-db::file_decls_corpus	test	tcl-lsp-db	file_decls_corpus
-4	tcl-lsp-db::project_diagnostics_corpus	test	tcl-lsp-db	project_diagnostics_corpus
+4	tcl-db	lib	tcl-db	tcl_db
+4	tcl-db::file_decls_corpus	test	tcl-db	file_decls_corpus
+4	tcl-db::project_diagnostics_corpus	test	tcl-db	project_diagnostics_corpus
 4	tcl-numeric	lib	tcl-numeric	tcl_numeric
 4	tcl-regex	lib	tcl-regex	tcl_regex
 4	tcl-regex::reg_test	test	tcl-regex	reg_test
@@ -510,6 +514,7 @@
 5	tcl-vm-it::step_trace_inline_e2e	test	tcl-vm-it	step_trace_inline_e2e
 5	tcl-mcp::installs_surfaces	test	tcl-mcp	installs_surfaces
 5	tcl-names	lib	tcl-names	tcl_names
+5	tcl-names::cell_tables	test	tcl-names	cell_tables
 5	tcl-native-model	lib	tcl-native-model	tcl_native_model
 5	tcl-bigip-schema	lib	tcl-bigip-schema	tcl_bigip_schema
 5	tcl-bigip-schema::it_5	test	tcl-bigip-schema	it_5
@@ -554,12 +559,12 @@
 4	tcl-lsp-it::core_units	test	tcl-lsp-it	core_units
 4	tcl-lsp-server-it::smoke	test	tcl-lsp-server-it	smoke
 4	tcl-lsp-server-it::preview_tickets_e2e	test	tcl-lsp-server-it	preview_tickets_e2e
-2	tcl-lsp-db-it::compiler_check_corpus	test	tcl-lsp-db-it	compiler_check_corpus
-3	tcl-lsp-db-it::file_analysis_corpus	test	tcl-lsp-db-it	file_analysis_corpus
-3	tcl-lsp-db-it::interned_gc	test	tcl-lsp-db-it	interned_gc
-4	tcl-lsp-db-it::class_factory_fixpoint	test	tcl-lsp-db-it	class_factory_fixpoint
-4	tcl-lsp-db-it::db_tests	test	tcl-lsp-db-it	db_tests
-5	tcl-lsp-db-it::it_5	test	tcl-lsp-db-it	it_5
+2	tcl-db-it::compiler_check_corpus	test	tcl-db-it	compiler_check_corpus
+3	tcl-db-it::file_analysis_corpus	test	tcl-db-it	file_analysis_corpus
+3	tcl-db-it::interned_gc	test	tcl-db-it	interned_gc
+4	tcl-db-it::class_factory_fixpoint	test	tcl-db-it	class_factory_fixpoint
+4	tcl-db-it::db_tests	test	tcl-db-it	db_tests
+5	tcl-db-it::it_5	test	tcl-db-it	it_5
 4	tcl-lsp-server-it::configuration	test	tcl-lsp-server-it	configuration
 4	tcl-lsp-server-it::readonly_reports	test	tcl-lsp-server-it	readonly_reports
 4	tcl-lsp-server-it::commands_public	test	tcl-lsp-server-it	commands_public

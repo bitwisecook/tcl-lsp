@@ -21,7 +21,7 @@
 //! runtime fallbacks (`cmd_control.rs`), and `switch`'s runtime path
 //! (`cmd_switch.rs`).
 //!
-//! Each test compiles real Tcl via `tcl-compiler` and runs it through `tcl-vm`,
+//! Each test compiles real Tcl via `tcl-unit` and runs it through `tcl-vm`,
 //! asserting the observable behaviour (result value, captured `puts` output, or
 //! caught error message). Every expected value is the output of real `tclsh`
 //! (8.6 and 9.0, which agree on all of these) — differential testing with tclsh

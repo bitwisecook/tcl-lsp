@@ -641,7 +641,7 @@ mod tests {
             std::sync::Arc::new(context),
             LexerConfig::from_grammar(profile.grammar),
         );
-        let mut lexical = tcl_diagnostics::analyser::Analyser::new()
+        let mut lexical = tcl_irules::analyser()
             .with_resolved_input(input)
             .analyse(source, profile.name);
         assert!(lexical.allows_lexical_declaration_advice());
@@ -651,7 +651,7 @@ mod tests {
         // The shared supplied-source extractor checks the output handler at
         // this source horizon. A report candidate alone cannot restore it.
         let replaced_source = format!("proc class args {{}}; {source}");
-        let replaced = tcl_diagnostics::analyser::Analyser::new()
+        let replaced = tcl_irules::analyser()
             .with_resolved_input(lexical.resolved_input.as_ref().unwrap().clone())
             .analyse(&replaced_source, profile.name);
         let replaced_candidates = suggest_for_analysis(&replaced_source, &replaced);

@@ -1,7 +1,7 @@
 # Step 0b–0e: the other crates' dev-dependency cascades
 
 Status: plan items 269 (`tcl-registry`), 270 (`tcl-lsp-core`), 271
-(`tcl-lsp-db`) and 272 (`tcl-vm`), steps 0b–0e of item 90. Built on
+(`tcl-db`) and 272 (`tcl-vm`), steps 0b–0e of item 90. Built on
 [step 0a](../compiler/crate-split/00-test-dependencies.md) (item 246, the same
 fault in `tcl-compiler`), whose pattern this follows. It reports against
 [item 259's baseline](259-worktree-cost.md). The `module-layers` gate (item
@@ -24,13 +24,13 @@ as workspace / all packages:
 |---|---|---|---|---|---|
 | 269 | `tcl-registry` | `tcl-spectcl` (`Cargo.toml:53`) | 12 / 42 | 29 / 144 | 15 workspace |
 | 270 | `tcl-lsp-core` | `tcl-codegen` (`:66`), `tcl-spectcl` (`:71`) | 18 / 130 | 29 / 194 | 21 |
-| 271 | `tcl-lsp-db` | `tcl-codegen` (`:49`), `tcl-vm` (`:52`), `tcl-spectcl` (`:58`) | 19 / 151 | 30 / 170 | 22 |
+| 271 | `tcl-db` | `tcl-codegen` (`:49`), `tcl-vm` (`:52`), `tcl-spectcl` (`:58`) | 19 / 151 | 30 / 170 | 22 |
 | 272 | `tcl-vm` | `tcl-codegen` (`:100`), `tcl-compiler` (`:103`) | 16 / 56 | 19 / 78 | 17 |
 
 The "after" column is the normal cone joined with the cones of the remaining
 dev-dependencies (`tcl-test-support`, which adds the host crates).
-`tcl-lsp-db`'s `tcl-runtime-api` dev-dependency moves out with its only user,
-the VM test below; the crate stays in `tcl-lsp-db`'s normal cone through
+`tcl-db`'s `tcl-runtime-api` dev-dependency moves out with its only user,
+the VM test below; the crate stays in `tcl-db`'s normal cone through
 `tcl-registry`.
 
 `tcl-spectcl` is the worst edge. Its normal cone is 28 workspace crates. It
@@ -48,7 +48,7 @@ The four crates' dev edges today (dotted), over the normal edges they reach
 flowchart TB
   registry["tcl-registry"]
   lspCore["tcl-lsp-core"]
-  lspDb["tcl-lsp-db"]
+  lspDb["tcl-db"]
   vm["tcl-vm"]
   spectcl["tcl-spectcl"]
   specHooks["tcl-spec-hooks"]
@@ -83,10 +83,10 @@ stack live in two new test crates and in `tcl-spectcl`'s own tests:
 ```mermaid
 flowchart TB
   vmIt["tcl-vm-it (new)"]
-  dbIt["tcl-lsp-db-it (new)"]
+  dbIt["tcl-db-it (new)"]
   spectclTests["tcl-spectcl tests (269's files)"]
   spectcl["tcl-spectcl"]
-  lspDb["tcl-lsp-db"]
+  lspDb["tcl-db"]
   lspCore["tcl-lsp-core"]
   codegen["tcl-codegen"]
   compiler["tcl-compiler"]
@@ -256,7 +256,7 @@ tcl-test-support = { path = "../tcl-test-support" }
 tcl-test-support = { path = "../tcl-test-support" }
 ```
 
-### 271: `tcl-lsp-db` → `tcl-vm`, `tcl-spectcl`, `tcl-codegen`
+### 271: `tcl-db` → `tcl-vm`, `tcl-spectcl`, `tcl-codegen`
 
 **Uses.**
 - `tcl_vm`, `tcl_codegen` and `tcl_runtime_api` appear in one file,
@@ -283,14 +283,14 @@ The five `src` files use `use super::*;` and name crate items such as
 `crate::document_analyser`, `crate::declared_command_surface` and
 `crate::world_preserving_procedure_declarations`.
 
-**Decision: a test crate, `tcl-lsp-db-it`, above `tcl-lsp-db` and
+**Decision: a test crate, `tcl-db-it`, above `tcl-db` and
 `tcl-spectcl`.**
 - The need does not go away after the registry or compiler split. Pack loading
   and hook evaluation stay in `tcl-spectcl`. `tcl-spectcl` still reaches
   `tcl-vm` and `tcl-codegen` through `tcl-spec-hooks` even after item 288
   removes its `tcl-lsp-core` edge.
 - The crate's dev-dependencies are:
-  - `tcl-lsp-db`, through its public API;
+  - `tcl-db`, through its public API;
   - `tcl-spectcl`;
   - `tcl-vm`;
   - `tcl-bytecode`;
@@ -301,9 +301,9 @@ The five `src` files use `use super::*;` and name crate items such as
   - the 60 SpecTcl tests, keeping their module paths as directories;
   - the one VM test, with its `Module` type rewritten to
     `tcl_bytecode::ModuleAsm`, so no `tcl-codegen` dependency remains.
-- Moved tests go through `tcl-lsp-db`'s public API, or become an oracle or
+- Moved tests go through `tcl-db`'s public API, or become an oracle or
   conformance row. A test that only pins internals stays `#[cfg(test)]` in
-  `tcl-lsp-db`, or is listed for deletion. No test body or fixture goes into
+  `tcl-db`, or is listed for deletion. No test body or fixture goes into
   `src` behind a `test-support` feature, and nothing is widened for a test.
 - Item 286 renames the database crate to `tcl-db`. It renames this crate to
   `tcl-db-it` in the same change.
@@ -315,7 +315,7 @@ need SpecTcl at all. They might install the same surface as a Rust-built
 does with `reg.insert`. Rewrite one test of `project_source_inputs/tests.rs`
 that way and compare outcomes. If the database's behaviour depends only on the
 registry generation, and not on the pack's provenance, those 38 tests stay in
-`tcl-lsp-db`. Only 22 then move.
+`tcl-db`. Only 22 then move.
 
 ### 272: `tcl-vm` → `tcl-compiler`, `tcl-codegen`
 
@@ -390,9 +390,9 @@ Its dev-dependencies are `tcl-vm` with `test-support`, `tcl-codegen`,
    - Drop both dev-dependencies.
 3. **271.**
    - Run the one-test experiment.
-   - Create `rust/tcl-lsp-db-it`.
+   - Create `rust/tcl-db-it`.
    - Move the SpecTcl tests that need it and the VM test.
-   - Move them through `tcl-lsp-db`'s public API; widen nothing.
+   - Move them through `tcl-db`'s public API; widen nothing.
    - Drop the three dev-dependencies, and `tcl-runtime-api`, whose only
      user moved.
 4. **272.**
@@ -433,7 +433,7 @@ Rebuild counts to record with item 259:
 - **Global state in moved tests.** The roster store and the hook host are
   process-wide. A test that seeded them alone in one binary may meet another
   test's state in the new binary. The failset comparison catches it.
-- **Work in flight.** `tcl-lsp-db/src/tests/callback_arity.rs` and
+- **Work in flight.** `tcl-db/src/tests/callback_arity.rs` and
   `tcl-registry`'s `channel_protocols` files are being edited on `work` today.
   Moves wait for a clean point.
 
@@ -493,7 +493,7 @@ As designed, with one fixture choice and one fix it exposed.
 
 The experiment came first and settled most of the item.
 
-- **38 tests stay in `tcl-lsp-db`.** They installed a pack only to give the
+- **38 tests stay in `tcl-db`.** They installed a pack only to give the
   database a command to read; the database reads the installed registry by
   its overlay key, never the pack. `src/test_overlays.rs` installs the same
   commands, built as `CommandSpec`s, through the public
@@ -501,17 +501,17 @@ The experiment came first and settled most of the item.
   invocation and pack origin a pack install records. Outcomes match test by
   test, and the 12 that already failed fail with the same message.
 - **13 of `value_transfer_parity`'s 17 tests never named SpecTcl** and stay.
-- **What moved to `tcl-lsp-db-it`:** the 4 parity tests whose pack bodies must
+- **What moved to `tcl-db-it`:** the 4 parity tests whose pack bodies must
   run (hook plan publication), the VM entry test, and `dialect_seam`'s 5
-  tests. All go through `tcl-lsp-db`'s public API; no `test-support` feature
+  tests. All go through `tcl-db`'s public API; no `test-support` feature
   was added and nothing was widened. The VM test's `Module` is
   `tcl_bytecode::ModuleAsm`. Helpers the moved tests share with tests that
   stayed (`fixture_function`, `value_at`, `answers_for`,
   `supplied_cfg_lattice_key`) are copied.
-- `tcl-lsp-db` drops `tcl-codegen`, `tcl-vm`, `tcl-spectcl` and
-  `tcl-runtime-api`. `deny.toml` lists `tcl-lsp-db-it` as a wrapper of
-  `tcl-lsp-db`, `tcl-lsp-core` and `tcl-compiler`, and no longer lists
-  `tcl-lsp-db` as a `tcl-codegen` wrapper. The shard map gives the crate's
+- `tcl-db` drops `tcl-codegen`, `tcl-vm`, `tcl-spectcl` and
+  `tcl-runtime-api`. `deny.toml` lists `tcl-db-it` as a wrapper of
+  `tcl-db`, `tcl-lsp-core` and `tcl-compiler`, and no longer lists
+  `tcl-db` as a `tcl-codegen` wrapper. The shard map gives the crate's
   lib and `it_2` to shard 2.
 
 ### 272 inventory

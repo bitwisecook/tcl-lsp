@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/signature_scan` (item 264a).
+//! Moved from `tcl-unit/src/signature_scan` (item 264a).
 
 mod command_prefix_tests;
 mod ctx_original_hosted_source_metadata_tests;

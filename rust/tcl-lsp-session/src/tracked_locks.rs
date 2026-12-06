@@ -33,9 +33,9 @@ use tokio::sync::{Mutex, RwLock};
 /// cooperative checkpoints probe this clone's token and unwind with
 /// `Cancelled::Local`; Salsa never memoises a query that unwound. The token is
 /// read without Salsa's "local cancellation disabled" bit, which only cycle
-/// recovery sets; `tcl-lsp-db` declares no cycle-recovering query.
+/// recovery sets; `tcl-db` declares no cycle-recovering query.
 pub fn cancellable_catch<T>(
-    db: &tcl_lsp_db::TclDatabase,
+    db: &tcl_db::TclDatabase,
     read: impl FnOnce() -> T,
 ) -> Result<T, salsa::Cancelled> {
     use tcl_model::analysis_control::{AnalysisControl, run};
@@ -68,13 +68,13 @@ pub trait SnapshotCancellation {
     }
 }
 
-impl SnapshotCancellation for tcl_lsp_db::TclDatabase {
+impl SnapshotCancellation for tcl_db::TclDatabase {
     fn snapshot_cancellation(&self) -> Option<salsa::CancellationToken> {
         Some(salsa::Database::cancellation_token(self))
     }
 }
 
-impl<S: std::hash::BuildHasher> SnapshotCancellation for HashMap<Uri, tcl_lsp_db::SourceFile, S> {}
+impl<S: std::hash::BuildHasher> SnapshotCancellation for HashMap<Uri, tcl_db::SourceFile, S> {}
 
 type CensusEntry = (
     &'static str,
@@ -258,7 +258,7 @@ impl SnapshotCensus {
 /// `&snapshot` and is otherwise unchanged. Move it into the worker it was
 /// cloned for and let it drop there — see `db_set_source` for what
 /// holding one across an unrelated `await` costs.
-pub struct DbSnapshot<T = tcl_lsp_db::TclDatabase> {
+pub struct DbSnapshot<T = tcl_db::TclDatabase> {
     // `Option` lets `Drop` destroy the value explicitly before retiring its
     // census entry. Rust otherwise runs `Drop::drop` before dropping fields,
     // which would leave a false-zero window while the Salsa clone still lives.

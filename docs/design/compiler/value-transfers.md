@@ -32,7 +32,7 @@ C-extension contracts, none of which this one depends on.
 > blocks on this page sketch capabilities and answer shapes; where one differs
 > from its definition in the source, the source is the contract.
 > `TransferSummary` and `ParamRole` (§ Proc-level transfer summaries) are
-> `rust/tcl-compiler/src/interprocedural/transfer.rs`'s, and
+> `rust/tcl-unit/src/interprocedural/transfer.rs`'s, and
 > `LoopEnumeration` (§ Bounded-loop enumeration) is
 > `rust/tcl-analysis/src/static_loops.rs`'s; every command that declares
 > purity has a route or an explicit `none` with its reason
@@ -2072,6 +2072,13 @@ reachability and drops no block. `Proven` names a condition proven with no
 reachability applied, and no producer states it. A consumer reads the stored
 kind and never reruns the proof.
 
+An edge fact needs an edge. Inside one condition there is none today:
+`[info exists x] && $x > 0` cannot narrow `x` for its right operand, and the
+interim `collect_existence_guards` walk re-reads `&&`, `||` and `!` to narrow
+the body only. Plan item 635 gives each short-circuit operand a block, so the
+existence, value and type refinements below apply inside conditions through
+the same `EdgeRefinement`, and the walk is deleted.
+
 ### `if`, `elseif`, `while`, `for`
 
 Conditions are parsed expressions, and `evaluate_branch` in `sccp.rs` runs
@@ -2859,7 +2866,7 @@ rules:
 5. **Availability and revision are part of the contract.** A fast-tier
    request can lack a deep fact without that fact being false; the
    workspace-refinable policy and the lightweight structure queries stay.
-   `file_token_facts` in `rust/tcl-lsp-db/src/lib.rs` deliberately uses
+   `file_token_facts` in `rust/tcl-db/src/lib.rs` deliberately uses
    structure-only analysis, and its source records the reduction that
    choice bought on an 883-file workload; "every consumer shares the
    contracts" never becomes "every consumer eagerly computes every fact". A
@@ -3154,15 +3161,15 @@ unit-level lattice evaluates.
 - `rust/tcl-binding/src/dynamic_names.rs` — `DynamicNameBarrier` and its template-word scan
 - `rust/tcl-analysis/src/static_loops.rs` — `enumerate_loop`, `enumerate_script`, `LoopEnumeration`, `LoopState`, `Slot`, `DEFAULT_MAX_STATIC_LOOP_ITERS`, and the `summarise_for_statement` summaries over the enumeration
 - `rust/tcl-analysis/src/intervals.rs` — `transfer`, `widen`, `MAX_ITERS`, `refine_interval`
-- `rust/tcl-compiler/src/interprocedural.rs` — `ProcSummary`, `ProcArgTrait`, `ReturnKind`, `summarise_returns`, `MAX_INTERPROCEDURAL_WALK_DEPTH`
+- `rust/tcl-unit/src/interprocedural.rs` — `ProcSummary`, `ProcArgTrait`, `ReturnKind`, `summarise_returns`, `MAX_INTERPROCEDURAL_WALK_DEPTH`
 - `rust/tcl-optimiser/src/propagation.rs` — `evaluate_proc_with_constants`, `seed_params_from_args`
 - `rust/tcl-diagnostics/src/analyser/param_traits.rs`, `bounds_checks.rs` — the copy trackers over the `VarWrite` role and the W240–W242 loop-bound readers
 - `rust/tcl-lowering/src/cfg_builder/mod.rs` — `emit_opaque_catch`, `lower_try_dispatch`, `with_faithful_exceptions`, a statement's word effects (`Statement::word_effects`)
 - `rust/tcl-registry/src/completion.rs` — `CompletionDescriptor`, `CompletionCodeDomain`, `CompletionCode`
 - `rust/tcl-registry/src/frame_effect.rs` — `FrameLevel`
-- `rust/tcl-compiler/src/connection_scope.rs`, `compilation_unit.rs` — `cross_event_defs`
-- `rust/tcl-compiler/src/compilation_unit.rs`, `compiler_checks.rs` — `FunctionUnit::build`, the diagnostic envelope
-- `rust/tcl-lsp-db/src/lib.rs` — `FnLatticeKey`, `compilation_unit`, `file_token_facts`, `spec_pack_key`
+- `rust/tcl-unit/src/connection_scope.rs`, `compilation_unit.rs` — `cross_event_defs`
+- `rust/tcl-unit/src/compilation_unit.rs`, `compiler_checks.rs` — `FunctionUnit::build`, the diagnostic envelope
+- `rust/tcl-db/src/lib.rs` — `FnLatticeKey`, `compilation_unit`, `file_token_facts`, `spec_pack_key`
 - `rust/tcl-lsp-core/src/diagnostic_report.rs` — `brace_expr_hints`, the O111 producer; `rust/tcl-lsp-server/src/lib.rs` — `lifted_report`, the LSP adapter
 - `rust/tcl-diagnostics/src/analyser/handlers.rs` — the native `Foreach` handler, `switch_body_is_selected`
 - `specs/sdc_base.tclspec` — `foreach_in_collection`
@@ -3185,7 +3192,7 @@ unit-level lattice evaluates.
 - `rust/tcl-registry/src/substitution.rs` — `tp_*`, `fp_*`: the kinds oracle
 - `rust/tcl-lowering/src/lowering/mod.rs`, `specialise_factories.rs`, `rust/tcl-ide-edit/src/refactor/extract_proc.rs` — `proc_subst_nocommands_*`, `detects_*`, `rejects_factory_with_computed_subst_switch`, `tp_a_substituting_call_can_switch_its_variable_reads_off`, `tp_a_substituted_bracket_*`: the four template consumers
 
-- `rust/tcl-compiler/src/interprocedural/transfer/source_context/native.rs` — exact Native receiver/SSA ownership and child refusal controls
+- `rust/tcl-unit/src/interprocedural/transfer/source_context/native.rs` — exact Native receiver/SSA ownership and child refusal controls
 - `rust/tcl-spectcl-it/tests/it_5/native_normal_store.rs` — real pack Implementation outcomes at the original Native parent store
 
 ## Related docs

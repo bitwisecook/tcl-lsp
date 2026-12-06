@@ -17,7 +17,7 @@ procedure's return from its own lattice, run with no call-site seed.
 Summaries are consumed by ICIP (O103), the elimination passes, unused-proc
 detection (O124), and taint analysis.
 
-Source: `rust/tcl-compiler/src/interprocedural.rs`
+Source: `rust/tcl-unit/src/interprocedural.rs`
 
 ### Summary construction
 

@@ -63,7 +63,7 @@ fn test_resolve(
             name,
         )
     })?;
-    let child = tcl_ide_workspace::source_graph::resolve_under(dir, &raw);
+    let child = tcl_binding::project_paths::resolve_under(dir, &raw);
     Some(format!("file://{}", child.display()))
 }
 

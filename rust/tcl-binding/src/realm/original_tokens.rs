@@ -45,6 +45,13 @@ pub(super) struct OriginalCommandTokenCache {
 }
 
 impl OriginalCommandTokenCache {
+    pub(super) fn clear(&self) {
+        self.entries
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clear();
+    }
+
     fn get_or_prepare(
         &self,
         key: OriginalCommandTokenKey,

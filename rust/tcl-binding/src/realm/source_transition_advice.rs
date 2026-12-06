@@ -89,6 +89,13 @@ pub(super) struct OriginalSourceTransitionAdviceCache {
     entries: Arc<Mutex<Vec<SourceAdviceCacheEntry>>>,
 }
 impl OriginalSourceTransitionAdviceCache {
+    pub(super) fn clear(&self) {
+        self.entries
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clear();
+    }
+
     fn get_or_prepare_with_shared_fallback(
         &self,
         context: &ContextRegistry,

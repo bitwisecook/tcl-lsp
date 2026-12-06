@@ -56,7 +56,7 @@ STRESS_PROCS="$PROCS" \
 STRESS_READERS=8 \
 STRESS_WRITES="$((DURATION * 5))" \
 STRESS_TIMEOUT_SECS="$((DURATION * 6 + 60))" \
-  cargo run $CARGO_PROFILE_FLAG -p tcl-lsp-db-it --example stress_concurrent_analysis
+  cargo run $CARGO_PROFILE_FLAG -p tcl-db-it --example stress_concurrent_analysis
 
 echo
 echo "==> [2/2] LSP-API suite: stress_lsp.py"

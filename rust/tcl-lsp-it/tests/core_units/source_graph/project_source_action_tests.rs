@@ -18,7 +18,7 @@
 
 use std::path::{Path, PathBuf};
 
-use tcl_ide_workspace::source_graph::{project_source_association, relative_source_path};
+use tcl_binding::project_paths::{project_source_association, relative_source_path};
 
 #[test]
 fn rename_association_requires_a_unique_declared_base_and_same_host_root() {

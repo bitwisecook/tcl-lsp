@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_transition_advice/source_publication_proposal.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_transition_advice/source_publication_proposal.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
@@ -56,7 +56,7 @@ fn logical_publication_proposals_retain_timeline_occupants_and_constructor_selec
     crate::install_surfaces();
     for source in ["", "namespace eval N {proc helper {value} {return $value}}"] {
         let analysis = analyse(source);
-        let proposal = tcl_compiler::source_graph::original_logical_publication_proposal(
+        let proposal = tcl_unit::source_graph::original_logical_publication_proposal(
             source, &analysis, TEMPLATE, CALL,
         )
         .expect("complete conditional root source proposal");
@@ -67,7 +67,7 @@ fn logical_publication_proposals_retain_timeline_occupants_and_constructor_selec
             analysis.resolved_input.as_ref().unwrap(),
         ));
         assert!(
-            tcl_compiler::source_graph::original_logical_publication_proposal(
+            tcl_unit::source_graph::original_logical_publication_proposal(
                 &format!("#{source}"),
                 &analysis,
                 TEMPLATE,
@@ -90,7 +90,7 @@ fn logical_publication_proposals_retain_timeline_occupants_and_constructor_selec
     ] {
         let analysis = analyse(source);
         assert!(
-            tcl_compiler::source_graph::original_logical_publication_proposal(
+            tcl_unit::source_graph::original_logical_publication_proposal(
                 source, &analysis, TEMPLATE, CALL,
             )
             .is_none(),
@@ -118,7 +118,7 @@ fn logical_publication_proposals_retain_timeline_occupants_and_constructor_selec
         ),
     ] {
         assert!(
-            tcl_compiler::source_graph::original_logical_publication_proposal(
+            tcl_unit::source_graph::original_logical_publication_proposal(
                 "", &analysis, template, call,
             )
             .is_none(),
@@ -128,7 +128,7 @@ fn logical_publication_proposals_retain_timeline_occupants_and_constructor_selec
     let mut missing = analysis;
     missing.resolved_input = None;
     assert!(
-        tcl_compiler::source_graph::original_logical_publication_proposal(
+        tcl_unit::source_graph::original_logical_publication_proposal(
             "", &missing, TEMPLATE, CALL,
         )
         .is_none()
@@ -141,7 +141,7 @@ fn logical_publication_proposals_keep_deferred_source_hazards_terminal() {
     for source in ["proc later {} {}", "proc later {} {return literal}"] {
         let analysis = analyse(source);
         assert!(
-            tcl_compiler::source_graph::original_logical_publication_proposal(
+            tcl_unit::source_graph::original_logical_publication_proposal(
                 source, &analysis, TEMPLATE, CALL,
             )
             .is_some(),
@@ -159,7 +159,7 @@ fn logical_publication_proposals_keep_deferred_source_hazards_terminal() {
     ] {
         let analysis = analyse(source);
         assert!(
-            tcl_compiler::source_graph::original_logical_publication_proposal(
+            tcl_unit::source_graph::original_logical_publication_proposal(
                 source, &analysis, TEMPLATE, CALL,
             )
             .is_none(),

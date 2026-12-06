@@ -23,7 +23,7 @@
 use tcl_core_types::DiagCode; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
@@ -38,10 +38,10 @@ use tcl_optimiser::Optimisation; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_lowering::ssa::SsaSourceView;
 use tcl_optimiser::structure_elimination::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 use tcl_values::lattice::ConstValue;
 use tcl_values::lattice::LatticeValue;
 

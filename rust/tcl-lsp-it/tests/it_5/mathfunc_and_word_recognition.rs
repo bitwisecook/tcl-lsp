@@ -40,17 +40,17 @@
 //! set t {plain $level here}              ;# prints: plain $level here
 //! ```
 
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::model::{Family, SurfaceQuery};
 use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
 use tcl_registry::model::ingress::static_context_for;
 
 fn analyse(source: &str) -> AnalysisResult {
-    Analyser::new().analyse(source, "tcl8.6").clone()
+    tcl_irules::analyser().analyse(source, "tcl8.6").clone()
 }
 
 fn analyse_as(source: &str, dialect: &str) -> AnalysisResult {
-    Analyser::new().analyse(source, dialect).clone()
+    tcl_irules::analyser().analyse(source, dialect).clone()
 }
 
 /// Hover markdown at (`line`, `col`) under `dialect`.

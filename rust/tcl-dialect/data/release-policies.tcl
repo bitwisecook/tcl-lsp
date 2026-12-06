@@ -24,9 +24,18 @@ proc ::release_fact_frame {} {
 ::release_fact_frame
 puts "scan-int-narrow\t[scan ffffffff %x]"
 puts "scan-int-wide\t[scan 1ffffffff %x]"
+puts "scan-binary\t[expr {![catch {scan 101 %b}]}]"
+puts "scan-bignum\t[expr {![catch {scan 123 %lld}]}]"
+set code [catch {scan 123 %llu} result]
+puts "scan-unsigned-bignum\t$code [expr {$code ? $::errorCode : $result}]"
+puts "scan-upper-l\t[scan 18446744073709551616 %Ld]"
 puts "clock-add\t[expr {![catch {clock add 0 1 day -gmt 1}]}]"
 puts "clock-add-unit-prefix\t[expr {![catch {clock add 0 1 d -gmt 1}]}]"
 puts "clock-format-ez\t[clock format 0 -format %Ez -gmt 1]"
 puts "clock-bad-switch\t[expr {[catch {clock format 0 -bogus 1} message] && [string match {bad switch*} $message]}]"
+set code [catch {clock scan 1999 -base 1700000000 -gmt 1} result]
+if {$code} {set result [lindex [split $result :] 0]}
+puts "clock-free-scan\t$code $result"
+puts "clock-monotonic\t[expr {![catch {clock monotonic}]}]"
 puts "clock-scan-format\t[expr {![catch {clock scan 1970 -format %Y -gmt 1}]}]"
 puts "binary-format-m\t[expr {![catch {binary format m 1}]}]"

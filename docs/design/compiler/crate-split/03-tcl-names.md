@@ -328,7 +328,7 @@ item 77's own:
    dependencies allow; tests that build bindings stay behind.
 4. Rewrite the consumers' paths in the same change: inside `tcl-compiler`,
    and in `tcl-codegen`, `tcl-lsp-core`, `tcl-lsp-server`, `tcl-explorer` and
-   `tcl-lsp-db`. Nothing is re-exported from `command_binding`.
+   `tcl-db`. Nothing is re-exported from `command_binding`.
 5. Add the `deny.toml` wrapper list. Re-point the roots of `owner-resolution`
    (the name owner) and `walker-ownership`.
 6. Then 274, one representation change at a time. Each change is its own

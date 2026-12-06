@@ -365,8 +365,8 @@ fn unresolved_word_without_an_unknown_handler_draws_no_i230() {
 // that calls its procs with a different literal, must not fold. `lib.tcl`
 // analysed alone sees only its own two `helper prod` callers and would seed
 // `mode` as `"prod"`. The project's call sites are threaded into the
-// compilation unit (`tcl_lsp_db::project_call_site_evidence` →
-// `SourceFile::external_call_sites` → `tcl_compiler::unit_scope`), so
+// compilation unit (`tcl_db::project_call_site_evidence` →
+// `SourceFile::external_call_sites` → `tcl_unit::unit_scope`), so
 // `main.tcl`'s `helper dev` retracts the fold.
 
 /// The library file from the issue: no `package provide`, two agreeing

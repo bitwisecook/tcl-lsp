@@ -33,7 +33,7 @@ fn original_conditional_source_catalogue_requires_current_custom_cell_barriers()
             "::report::defstyle st",
         ),
     ] {
-        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         let config = analysis.body_lexer_config.unwrap();
         let mut actual = None;
         let start = u32::try_from(source.find(target).unwrap()).unwrap();

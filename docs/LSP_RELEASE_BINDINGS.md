@@ -90,7 +90,7 @@ assertions are not yet runtime results. The first gate attempt stopped on two
 missing tracked registry include fixtures; only those exact files were restored
 before the new source seal. No source-callee authority fallback is included.
 
-The 20:23 checkpoint retains [public stage baseline controls](../rust/tcl-compiler/tests/data/w210-empty-loop-exact-source/stage-baseline/README.md).
+The 20:23 checkpoint retains [public stage baseline controls](../rust/tcl-unit/tests/data/w210-empty-loop-exact-source/stage-baseline/README.md).
 They confirm the loop-only opaque-name contribution and a genuine unseen-call
 contrast, while both nested word-effect controls are already quiet. All 138
 emitted baseline libraries stay unchanged. The narrow IR-stage patch is
@@ -137,7 +137,7 @@ Current-source verification on `ad4d43160` now passes production Clippy and
 both integration-only targets. All 100 functional rows, the strengthened
 sentinel control and the existing 185 rows pass; 15,227 source files and all
 145 production dependency files remain unchanged. The permanent receipt is
-[`reviewed-stage-snapshot/current-ad4`](../rust/tcl-compiler/tests/data/w210-empty-loop-exact-source/reviewed-stage-snapshot/current-ad4/README.md).
+[`reviewed-stage-snapshot/current-ad4`](../rust/tcl-unit/tests/data/w210-empty-loop-exact-source/reviewed-stage-snapshot/current-ad4/README.md).
 The minimal fix changes only the IR stage predicate and its opaque-callee
 inventory consumer. Jim's combined procedure position has `unknown=true`,
 zero targets and an ordinary call, unlike its closed-target standalone
@@ -146,7 +146,7 @@ execution claim; #2441 remains open.
 
 ## Fresh exact-input W210 diagnostic receipt (2026-11-04)
 
-A separate [36-process binding control audit](../rust/tcl-compiler/tests/data/binding-diagnostic-controls-2026-11-04/README.md)
+A separate [36-process binding control audit](../rust/tcl-unit/tests/data/binding-diagnostic-controls-2026-11-04/README.md)
 rechecks #2296, #2297 and #2247 against the preserved verified production
 library. It distinguishes retained original reads and working availability
 checks from the C profiles' missing unused-local control. All three issues
@@ -200,7 +200,7 @@ The byte-exact native script and per-interpreter results, including the
 Its fixed source was run with Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.4, 9.1.0 and Jim
 0.84. The retained analyser driver, all 102 rows, source/build hashes and the
 separate Jim #2376 guard controls are in
-[`w210-arrays-foreach-current`](../rust/tcl-compiler/tests/data/lsp-external-bindings/validation-2026-11-04/w210-arrays-foreach-current/README.md).
+[`w210-arrays-foreach-current`](../rust/tcl-unit/tests/data/lsp-external-bindings/validation-2026-11-04/w210-arrays-foreach-current/README.md).
 `make check-tcl-evidence` passed on `587ba05cff2a3b166689b6f8d463357ec9379acc`
 (1,324 files and 14 format tests; log SHA-256
 `9667fa777796d1582e429785b478dc05169248213f44a15435ce53d88221a06c`). This is
@@ -243,7 +243,7 @@ The restored-environment external validation uses product source
 only in this documentation. Complete fetched files, licence notices, original
 issue snippets, source/input/binary hashes, raw results and draft evidence
 comments are retained in
-[`lsp-external-bindings/validation-2026-11-04`](../rust/tcl-compiler/tests/data/lsp-external-bindings/validation-2026-11-04/README.md).
+[`lsp-external-bindings/validation-2026-11-04`](../rust/tcl-unit/tests/data/lsp-external-bindings/validation-2026-11-04/README.md).
 The five selected tests pass; all 60 original-input/profile measurements are
 complete. This is scoped diagnostic evidence, with the Tcltest and adjacent
 missing-read control failures recorded explicitly, not a full diagnostic or
@@ -255,7 +255,7 @@ preserved in the local stash named
 recovery copies under `/tmp`. They were excluded from every new validation.
 
 The independent #940 review matrix is in
-[`shimmer-940-source-owner`](../rust/tcl-compiler/tests/data/shimmer-940-source-owner/README.md).
+[`shimmer-940-source-owner`](../rust/tcl-unit/tests/data/shimmer-940-source-owner/README.md).
 It records exact source inputs, warning/IR expectations and source-purpose,
 provider-obligation and codegen negative controls. Its observational baseline at
 `182ea7784` completed 27 cases with unchanged source hashes; a separate
@@ -266,9 +266,9 @@ does not. The exact receipts distinguish existing compiler/Normal authority
 and provider plans from absent child proofs. No production fix is included.
 
 The #2371 fixed-input native matrix is in
-[`w210-unset-guards.json`](../rust/tcl-compiler/tests/data/w210-unset-guards.json),
+[`w210-unset-guards.json`](../rust/tcl-unit/tests/data/w210-unset-guards.json),
 with all 54 direct C Tcl 8.4–9.1/Jim interpreter observations in
-[`w210-unset-guards-oracles.json`](../rust/tcl-compiler/tests/data/w210-unset-guards-oracles.json).
+[`w210-unset-guards-oracles.json`](../rust/tcl-unit/tests/data/w210-unset-guards-oracles.json).
 Each row records its exact input digest, catch wrapper and interpreter command;
 a caught status of one preserves the native missing-variable error. Safe
 controls preserve a guarded value, restore a destroyed value or destroy an
@@ -286,12 +286,12 @@ the first original-program Tcl 8.4 assertion: no W210 appeared, and the remainin
 `dynamic_writes=true` and `physical_missing=0`, before that candidate check can
 help. Exact hashes, failed output, archived patch/test and nine refreshed
 current-Jim runs are in
-[`w210-unset-guards-attempt`](../rust/tcl-compiler/tests/data/w210-unset-guards-attempt/README.md).
+[`w210-unset-guards-attempt`](../rust/tcl-unit/tests/data/w210-unset-guards-attempt/README.md).
 The implementation and failing test are safely stashed, with no physical/source
 gate change or failing CI test installed. #2371 remains unresolved.
 
 The #2376 source matrix is in
-[`w210-short-circuit.json`](../rust/tcl-compiler/tests/data/w210-short-circuit.json),
+[`w210-short-circuit.json`](../rust/tcl-unit/tests/data/w210-short-circuit.json),
 with 138 fixed native observations in
 `w210-short-circuit-oracles.json`.
 It includes `&&`/`||`, nested negation, the later genuine read's intended span,
@@ -321,7 +321,7 @@ is unchanged; the proposal is neither compiled nor claimed to fix the current
 report. Its iterative negation walk adds no parser or name interpretation.
 
 The archived initial #2376 production observation completed all 115 case/profile rows;
-see [`w210-short-circuit-baseline`](../rust/tcl-compiler/tests/data/w210-short-circuit-baseline/README.md).
+see [`w210-short-circuit-baseline`](../rust/tcl-unit/tests/data/w210-short-circuit-baseline/README.md).
 Source hashes matched across compilation/runtime, and genuine unsafe controls
 remain active. All retained final-Normal probes are unavailable; those Native
 completion refusals must remain intact. The consumer proposal is still
@@ -347,7 +347,7 @@ completed-value cases must retain their existing result refusals.
 
 Another 72 native observations, with full sources and interpreter binary hashes,
 are in
-[`w210-short-circuit-native-boundaries.json`](../rust/tcl-compiler/tests/data/w210-short-circuit-native-boundaries.json).
+[`w210-short-circuit-native-boundaries.json`](../rust/tcl-unit/tests/data/w210-short-circuit-native-boundaries.json).
 They include the verbatim multiline report and distinct scalar/array-element
 controls: an existence query cannot guard a different cell. Tcl 8.4 accepts NaN
 inside `expr {$x || 0}` but errors on the whole `if {$x}` condition; Jim accepts
@@ -365,12 +365,12 @@ values become available and match native outcomes. The existing
 neither a physical object nor totality; separate admission/totality gates and
 whole-expression values require review before revising that blanket invariant.
 Exact frozen inputs, patch and failed/passing receipts are in
-[`w210-short-circuit-canonical-attempt`](../rust/tcl-compiler/tests/data/w210-short-circuit-canonical-attempt/README.md).
+[`w210-short-circuit-canonical-attempt`](../rust/tcl-unit/tests/data/w210-short-circuit-canonical-attempt/README.md).
 The draft remains uncommitted. Five missing authentic sparse unit fixtures are
 restored for the next private-model retry; full gates remain pending.
 
 The corrected model build and all six focused tests now pass; see
-[`w210-short-circuit-model-gates`](../rust/tcl-compiler/tests/data/w210-short-circuit-model-gates/README.md).
+[`w210-short-circuit-model-gates`](../rust/tcl-unit/tests/data/w210-short-circuit-model-gates/README.md).
 All 12 actual-input probes retain AuthoredSimulation/Direct purpose, supplied
 metadata, no Native entry and no inline/named compiler admission. Final-store
 source values are `0`, with normal completion for that invocation when reached;
@@ -384,7 +384,7 @@ published, and full gates remain pending.
 Final canonical-consumer verification passes all six focused units and all 130
 integration assertions with 41,082 unchanged file hashes. Exact receipts and
 the additional 35 uncalled-procedure observations are in
-[`w210-short-circuit-final`](../rust/tcl-compiler/tests/data/w210-short-circuit-final/README.md).
+[`w210-short-circuit-final`](../rust/tcl-unit/tests/data/w210-short-circuit-final/README.md).
 The uncalled bodies retain the safe-guard false positive and earlier deduped
 span in all profiles, while unsafe and unguarded controls remain active. The
 canonical known-result repair is therefore separately scoped; #2376 stays open
@@ -401,7 +401,7 @@ It is stashed for this integration; no new passing result is claimed. The
 canonical repair is published as `a6408fb3e`; #2376 remains open.
 
 The 16:30 UTC checkpoint records the first read-local attempt in
-[`w210-short-circuit-read-local-attempt`](../rust/tcl-compiler/tests/data/w210-short-circuit-read-local-attempt/README.md).
+[`w210-short-circuit-read-local-attempt`](../rust/tcl-unit/tests/data/w210-short-circuit-read-local-attempt/README.md).
 The cleanly built production matrix passes 175/175 assertions with 41,094
 unchanged file hashes. The expanded owner suite is 6/7: a same-array-element
 positive has no guard. Subsequent trace/other-element owner cases did not run.
@@ -413,14 +413,14 @@ IR, SSA, source result/completion gates, Native admission and provider obligatio
 remain unchanged; Bytecode/Traced snapshots agree. The named-procedure variant
 remains a measured warning gap, and #940/S102 is not claimed fixed. Exact library
 custody, source inputs and receipts are in
-[`independent-s100-guards`](../rust/tcl-compiler/tests/data/shimmer-940-source-owner/independent-s100-guards/README.md).
+[`independent-s100-guards`](../rust/tcl-unit/tests/data/shimmer-940-source-owner/independent-s100-guards/README.md).
 
 The extra array owner's first failure was a fixture error: its query was
 provably false and retained no original RHS read. A public probe of the exact
 compiled candidate confirms that a conditional array-element write produces
 the required original Element identity/read. Thirty native observations pass
 on all six engines; see
-[`w210-short-circuit-array-boundaries`](../rust/tcl-compiler/tests/data/w210-short-circuit-array-boundaries/README.md).
+[`w210-short-circuit-array-boundaries`](../rust/tcl-unit/tests/data/w210-short-circuit-array-boundaries/README.md).
 Only the positive harness changes; the production guard code is byte-identical
 to the 175-assertion passing snapshot. The corrected 185-row/14-case run and
 production Clippy are pending allocation.
@@ -428,7 +428,7 @@ production Clippy are pending allocation.
 Final read-local verification passes 7/7 focused units (fourteen guard cases)
 and all 185 integration rows, with 41,817 unchanged file hashes. The permanent
 receipt is
-[`w210-short-circuit-read-local-final`](../rust/tcl-compiler/tests/data/w210-short-circuit-read-local-final/README.md).
+[`w210-short-circuit-read-local-final`](../rust/tcl-unit/tests/data/w210-short-circuit-read-local-final/README.md).
 The additional query-owner suite is 6/8; both strict-query must-None failures
 reproduce in the preserved pre-read-local canonical binary. Production Clippy
 is blocked by the unrelated retained-source cache type. Full gates remain
@@ -437,7 +437,7 @@ exception; #2376 remains open while the coordinator reviews the baseline causes.
 
 The two query-owner baseline failures are now scoped by 48 bounded public API
 observations in
-[`w210-query-purpose-review`](../rust/tcl-compiler/tests/data/w210-query-purpose-review/README.md).
+[`w210-query-purpose-review`](../rust/tcl-unit/tests/data/w210-query-purpose-review/README.md).
 The ordinary uncalled fresh-source path intentionally models a call after load;
 Native entry and complete-normal proofs remain absent. A genuinely Conditional
 factory-child fixture is under review while preserving the old negative
@@ -463,7 +463,7 @@ old query failures were fixture-scope errors under the intended after-load
 model; both negative assertions remain unchanged and now use a genuine
 Conditional child. The earlier cache-type lint is fixed upstream. Exact current
 fixture/guard output and source custody are in
-[`verified-fixtures`](../rust/tcl-compiler/tests/data/w210-query-purpose-review/verified-fixtures/README.md).
+[`verified-fixtures`](../rust/tcl-unit/tests/data/w210-query-purpose-review/verified-fixtures/README.md).
 No production source-purpose change was needed. #2376 remains open for the
 coordinator's final receipt review; full workspace gates remain separate.
 
@@ -481,7 +481,7 @@ The proposed next change is a stock-Jim, registry-issued empty paired-list
 source phase after original argument/observer handling, with no binder/body,
 Native compiler or physical-object permission. It is not implemented or built.
 Native source/effect and available-observer controls have been captured on all
-six engines in the [permanent raw receipt](../rust/tcl-compiler/tests/data/w210-empty-loop-exact-source/reviewed-stage-snapshot/jim-empty-phase-native/README.md).
+six engines in the [permanent raw receipt](../rust/tcl-unit/tests/data/w210-empty-loop-exact-source/reviewed-stage-snapshot/jim-empty-phase-native/README.md).
 The exact scripts and streams are in the two linked `evidence/tcl` records.
 Jim malformed-list behaviour and unavailable observer interfaces remain
 explicit. No #2441 closure or general conditional-body authority is claimed.
@@ -492,7 +492,7 @@ At the user's request to stop after the next completed issue and push all
 current work, the isolated three-file Jim source-phase draft is included as an
 **UNBUILT development checkpoint**. Its exact patch SHA-256 is
 `1ff1dd50908f572fdc69c03cc5d9d5d4f279fd00d0de92b485c21a1fc70f9823`;
-[the handoff](../rust/tcl-compiler/tests/data/w210-empty-loop-exact-source/reviewed-stage-snapshot/jim-empty-phase-native/README.md)
+[the handoff](../rust/tcl-unit/tests/data/w210-empty-loop-exact-source/reviewed-stage-snapshot/jim-empty-phase-native/README.md)
 retains its source base, raw native controls and remaining obligations. No
 build, test, Clippy, rust-check or prep-pr result is claimed for this draft.
 The current compiled libraries still represent the separately verified

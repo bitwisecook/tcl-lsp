@@ -21,7 +21,6 @@
 use super::{PolicyInputs, ToolResult, arg_str, registry, resolve_dialect, tool_error};
 use serde_json::{Value, json};
 use tcl_cli_support::optimise::optimise_under_policy;
-use tcl_diagnostics::analyser::Analyser;
 use tcl_lexer::{LexerConfig, LineIndex};
 
 pub(super) fn format_source(args: &Value) -> Value {
@@ -45,7 +44,7 @@ pub(super) fn format_source(args: &Value) -> Value {
         &config,
         registry(&dialect).facts(),
         |source, input| {
-            Analyser::new()
+            tcl_irules::analyser()
                 .with_resolved_input(input.clone())
                 .analyse(source, input.analyser_profile().name)
         },
@@ -156,7 +155,7 @@ pub(super) fn compile_wasm(args: &Value) -> Value {
     let dialect = resolve_dialect(args, source);
     let registry = registry(&dialect);
     let profile = crate::environment::profile_for_dialect(&dialect);
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
         registry.facts(),
         false,

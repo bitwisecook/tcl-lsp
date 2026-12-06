@@ -34,8 +34,7 @@ use super::entry_point_uri;
 fn resolve_source_uri(parent_uri: &str, raw_path: &str) -> Option<String> {
     let parent = Uri::from_str(parent_uri).ok()?;
     let parent_path = parent.document_path()?;
-    let child =
-        tcl_ide_workspace::source_graph::resolve_source_target(parent_path.as_ref(), raw_path);
+    let child = tcl_binding::project_paths::resolve_source_target(parent_path.as_ref(), raw_path);
     canonical_file_uri(&child).map(|u| u.as_str().to_owned())
 }
 

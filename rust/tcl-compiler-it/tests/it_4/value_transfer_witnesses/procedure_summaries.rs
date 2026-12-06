@@ -795,7 +795,7 @@ const RESET: &str = "proc reset {name} {upvar 1 $name v; unset v}\n";
 /// Whether the analyser reports W210 for `name` in `source` under `dialect`.
 fn reads_before_set(source: &str, dialect: &str, name: &str) -> bool {
     let named = format!("'{name}'");
-    tcl_diagnostics::analyser::Analyser::new()
+    tcl_irules::analyser()
         .analyse(source, dialect)
         .diagnostics
         .iter()

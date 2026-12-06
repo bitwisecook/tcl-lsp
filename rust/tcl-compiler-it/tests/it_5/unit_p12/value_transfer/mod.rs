@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/value_transfer` (item 264a).
+//! Moved from `tcl-unit/src/value_transfer` (item 264a).
 
 mod original_child_script_purpose_tests;
 mod original_diagnostic_values_tests;

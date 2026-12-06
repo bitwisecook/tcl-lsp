@@ -90,7 +90,7 @@ pub fn spec() -> CommandSpec {
         // are given): Tcl's own `library/auto.tcl` defines
         // `proc auto_mkindex {dir args} …`, matching the `{dir args}`
         // fixture already asserted for this proc's real parameter list by
-        // `tcl-compiler`'s FP-STY-13 regression test
+        // `tcl-unit`'s FP-STY-13 regression test
         // (`analyser/diagnostics/fp/sty.rs`). Unchanged across every
         // documented release, Tcl library.n 8.4 through 9.1.
         arity: Arity::at_least(1),

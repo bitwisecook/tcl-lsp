@@ -82,7 +82,7 @@ impl Analyser {
             builtin_dialect: None,
             conditional_depth: 0,
             control_flow_body_depth: 0,
-            irules_debug_gate_depth: 0,
+            suppressed_site_rules: Vec::new(),
             body_depth: 0,
             presubstituted_args: false,
             evaluated_body_invocation: None,
@@ -173,10 +173,8 @@ impl Analyser {
             probe_skip_duplicate_fallback: false,
             took_fast_path: false,
             per_item_fallback: None,
-            irules_file_profiles: None,
-            irules_event_bodies: None,
-            irules_debug_flags: None,
-            irules_debug_flags_open: false,
+            whole_document_site_rules: false,
+            site_rule_memo: std::cell::RefCell::default(),
             deferred_class_creations: Vec::new(),
         }
     }

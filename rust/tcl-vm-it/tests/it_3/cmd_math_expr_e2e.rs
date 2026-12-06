@@ -18,7 +18,7 @@
 
 //! End-to-end coverage of `expr` operators, `tcl::mathfunc::*` math functions,
 //! and `::tcl::mathop::*` operator commands — each compiled as real Tcl via
-//! `tcl-compiler` and run through `tcl-vm`. Expected outputs are taken from real
+//! `tcl-unit` and run through `tcl-vm`. Expected outputs are taken from real
 //! `tclsh` (8.6 and 9.0); each non-obvious assertion cites a `// tclsh:` comment.
 //!
 //! The `bug_*` tests document valid input where the VM must not diverge from

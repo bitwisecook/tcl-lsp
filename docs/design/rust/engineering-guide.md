@@ -113,7 +113,7 @@ Each choice serves the two principles above.
   async layer built on top; `async-lsp` has a smaller ecosystem.
 - **Incremental engine: [`salsa`](https://crates.io/crates/salsa).** A
   demand-driven memoised query graph with exactly the cascade / invalidate /
-  rebuild semantics the analysis layer needs. Lives in `tcl-lsp-db`.
+  rebuild semantics the analysis layer needs. Lives in `tcl-db`.
 - **Errors: [`thiserror`](https://crates.io/crates/thiserror)** in library
   crates, [`anyhow`](https://crates.io/crates/anyhow) in binaries.
 - **CLI parsing: [`clap`](https://crates.io/crates/clap)** with `derive`.
@@ -364,7 +364,7 @@ rust/
   f5-xc/                  BIG-IP → F5-XC translator + XC diagnostics
   # --- LSP ---
   tcl-lsp-core/           pure LSP feature providers (folding, symbols, diagnostics, inlay_hints)
-  tcl-lsp-db/             salsa incremental DB (file_analysis_incremental, semantic_tokens, lattices)
+  tcl-db/             salsa incremental DB (file_analysis_incremental, semantic_tokens, lattices)
   tcl-lsp-server/         tower-lsp-server binary (async document store, routing, cancellation)
   # --- tooling ---
   tcl-explorer/           compiler-explorer pipeline + serialiser (CLI/TUI/WASM consume this)

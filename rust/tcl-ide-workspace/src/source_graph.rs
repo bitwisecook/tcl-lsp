@@ -52,13 +52,8 @@
 //!   so there is no position in *our* text to gate on.
 
 mod package_requirements;
-mod source_paths;
 
 pub use package_requirements::{
     PlacedRequire, PlacedRequirement, ancestor_prefer_latest_raised, ancestor_requirements,
     ancestor_requires, descendant_requirements, descendant_requires,
-};
-pub use source_paths::{
-    ProjectSourceAssociation, conditional_project_source_target, project_source_association,
-    relative_source_path, resolve_source_target, resolve_under,
 };

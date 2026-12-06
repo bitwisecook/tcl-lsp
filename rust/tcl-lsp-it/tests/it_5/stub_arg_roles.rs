@@ -617,8 +617,8 @@ fn stubbed(stub: &str, source: &str) -> String {
 
 /// The unit of `source`, built as the server builds one: the document's own
 /// declarations reach the lowering and the interprocedural summary.
-fn summarised_unit(source: &str) -> tcl_compiler::compilation_unit::CompilationUnit {
-    use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+fn summarised_unit(source: &str) -> tcl_unit::compilation_unit::CompilationUnit {
+    use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
     let profile = tcl_registry::model::ingress::resolve_environment(DIALECT).analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for(DIALECT).commands();
     let declared = tcl_binding::stubs::document_declared_surface(source, None, DIALECT);

@@ -9,10 +9,17 @@ step 11 (items 256 and 283, `tcl-native-plan` and named API), step 6 (item
 applies to its dev-dependency. Items 272 and 271's test crates and item 294's
 explorer work build on it.
 
-State (4 December 2026): the split is built (see [As built](#as-built)).
-`tcl-compile` holds the compile service and inlining; the WASM pipeline stayed
-with the emitters. The first and third "done when" lines wait for items 257
-and 258 and for `tcl-native-plan`'s edge to the unit crate (item 659).
+State after item 258. `tcl-compile` holds the compile service and inlining.
+The WASM pipeline lives with the emitters. `tcl-codegen` reaches `tcl-unit`
+both directly and through `tcl-native-plan`. The WASM planner and emitter
+read retained per-function facts and body receipts from `CompilationUnit`.
+The native-plan proofs use the same unit's caller scope, escape facts and
+function lattice. Item 659 tracks the verification, and item 50 owns the
+annotated-command reads that would narrow the emitter inputs further.
+The `tcl-compile` WASM linking test now imports only the linking fixture, so
+it has no `tcl-diagnostics` dev-dependency. The plan's warm analyser edit
+now rebuilds neither the driver nor the emitter. It rebuilds the diagnostics
+library and its test harness in 84.98 s. The unit-crate dependency remains.
 
 ## Problem
 
@@ -108,7 +115,7 @@ Its consumers use the drivers almost exclusively:
 
 | Consumer | Uses |
 |---|---|
-| `tcl-vm` tests (57), `tcl-engine-tclvm` (5), `tcl-irule-test` (4), `tcl-debugger`, `tcl-vm-cli`, `tcl-lsp-db` tests | `compile_service` |
+| `tcl-vm` tests (57), `tcl-engine-tclvm` (5), `tcl-irule-test` (4), `tcl-debugger`, `tcl-vm-cli`, `tcl-db` tests | `compile_service` |
 | `tcl-cli` (3), `tcl-mcp` (4) | `codegen::wasm::{compile_wasm, WasmCompileOptions, WasmSemanticDecline, WasmModule}` |
 | `tcl-explorer` (14 + 1), `tcl-fuzz` (3 + 2) | emitters (`codegen_module`, `format::format_module_asm_named`, `ModuleAsm`, `Instruction`) and `compile_service` |
 
@@ -122,7 +129,7 @@ the drivers need the unit crate by definition.
 | Crate | Holds | Depends on | Consumers |
 |---|---|---|---|
 | `tcl-codegen` (emitters) | `codegen` minus the WASM `pipeline` driver: bytecode and WASM emission, peephole, operand widths, format | `tcl-ir`, `tcl-native-plan`, `tcl-lowering`, `tcl-analysis`, `tcl-values`, `tcl-model`, `tcl-bytecode`, the registry core | `tcl-compile`, `tcl-explorer`'s bytecode view (item 294), `tcl-fuzz`'s emitter differential |
-| `tcl-compile` (new; drivers) | `compile_service`, the WASM `pipeline` and `compile_wasm`, `inlining` | the unit crate, `tcl-optimiser`, `tcl-codegen` | `tcl-engine-tclvm`, `tcl-vm-cli`, `tcl-debugger`, `tcl-irule-test`, `tcl-cli`, `tcl-mcp`, `tcl-fuzz`, and the test crates `tcl-vm-it` and `tcl-lsp-db-it` |
+| `tcl-compile` (new; drivers) | `compile_service`, the WASM `pipeline` and `compile_wasm`, `inlining` | the unit crate, `tcl-optimiser`, `tcl-codegen` | `tcl-engine-tclvm`, `tcl-vm-cli`, `tcl-debugger`, `tcl-irule-test`, `tcl-cli`, `tcl-mcp`, `tcl-fuzz`, and the test crates `tcl-vm-it` and `tcl-db-it` |
 
 Before, every consumer takes the one crate, and through it the whole compiler:
 
@@ -410,10 +417,11 @@ Departures:
    feature edge went without moving any; `tcl-codegen-it` and
    `tcl-compiler-it` keep theirs (item 296).
 
-Done-when status: `cargo tree -p tcl-codegen -e dev --depth 1` shows no
-`test-support` feature. `cargo tree -p tcl-codegen -e normal` still lists
-`tcl-compiler`, directly (`compilation_unit`, `expr_ast`, `expr_parser`,
-`var_escape`) and through `tcl-native-plan`, which sits above the unit crate;
-`tcl-diagnostics` and `tcl-optimiser` are not yet crates (item 257), so an
-analyser edit still rebuilds both crates. Those lines wait for items 257 and
-258 and the native-plan question above.
+Done-when status after items 257, 258 and 284. `cargo tree -p tcl-codegen
+-e dev --depth 1` shows no `test-support` feature. The normal dependency
+tree excludes `tcl-diagnostics` and `tcl-optimiser`. It includes `tcl-unit`
+for the WASM emitter and the native planner, and `tcl-binding` for the
+remaining binding queries. The warm item 259 analyser edit rebuilt
+`tcl-diagnostics` and `tcl-compile` in 5.71 s. The driver's WASM test helpers
+retain a diagnostics dev-dependency. Cargo rebuilt zero `tcl-codegen` units.
+See [item 659's handover](../../work/name-handling/handover/659/README.md).

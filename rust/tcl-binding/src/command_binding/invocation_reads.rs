@@ -18,6 +18,7 @@
 
 //! Actual post-argv variable reads, independently of lexical body containment.
 
+use super::variable_access::{LazyContextFingerprint, same_context};
 use super::{
     Arc, Hash, InvocationFacts, ModuleCommandBindings, SourceCommandBindings,
     SourceExecutionContext, SourceInvocationBinding, SourceOutcomes, SourceVariableAccess,
@@ -37,19 +38,33 @@ pub enum SourceVariableReadResidual {
 }
 
 /// A native named-variable access at its actual physical read phase.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct SourceInvocationVariableRead {
     /// Selected physical address, including any bounded unknown-address envelope.
     pub place: tcl_names::place::Place,
     /// Variable world at that read, before its own observer callback.
     pub variable_context: Arc<crate::var_resolve::ResolveContext>,
-    context_fingerprint: u64,
+    context_fingerprint: LazyContextFingerprint,
 }
+
+impl PartialEq for SourceInvocationVariableRead {
+    fn eq(&self, other: &Self) -> bool {
+        self.place == other.place
+            && same_context(
+                (&self.variable_context, &self.context_fingerprint),
+                (&other.variable_context, &other.context_fingerprint),
+            )
+    }
+}
+
+impl Eq for SourceInvocationVariableRead {}
 
 impl Hash for SourceInvocationVariableRead {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         self.place.hash(state);
-        self.context_fingerprint.hash(state);
+        self.context_fingerprint
+            .of(&self.variable_context)
+            .hash(state);
     }
 }
 
@@ -96,7 +111,7 @@ impl SourceInvocationVariableReads {
                     let context = Arc::new(read.variable_context.relocated(relocation));
                     SourceInvocationVariableRead {
                         place: relocation.place(&read.place),
-                        context_fingerprint: SourceVariableAccess::fingerprint(&context),
+                        context_fingerprint: LazyContextFingerprint::default(),
                         variable_context: context,
                     }
                 })
@@ -281,7 +296,7 @@ impl SourceCommandBindings {
             .map(|place| SourceInvocationVariableRead {
                 place,
                 variable_context: Arc::clone(&state.source_variables),
-                context_fingerprint: SourceVariableAccess::fingerprint(&state.source_variables),
+                context_fingerprint: LazyContextFingerprint::default(),
             })
             .collect();
         let bounded = facts.arg_roles_complete

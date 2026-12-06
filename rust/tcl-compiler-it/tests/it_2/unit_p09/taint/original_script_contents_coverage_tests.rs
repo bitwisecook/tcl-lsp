@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Only a complete literal store before the sink makes `eval $x` clean;
 /// any unknown write, alias, conditional or nested store keeps the root

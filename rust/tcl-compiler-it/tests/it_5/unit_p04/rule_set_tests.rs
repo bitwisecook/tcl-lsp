@@ -65,7 +65,7 @@ impl UnitRule for EveryUnit {
 
     fn check(
         &self,
-        _unit: &tcl_compiler::compilation_unit::CompilationUnit,
+        _unit: &tcl_unit::compilation_unit::CompilationUnit,
         _registry: tcl_registry::facts::FactView<'_>,
         out: &mut Vec<Diagnostic>,
     ) {
@@ -120,7 +120,10 @@ fn a_rule_that_does_not_apply_reports_nothing() {
         unit: Vec::new(),
         site: vec![Box::new(Probe { applies: false })],
     };
-    assert!(messages(rules, "probe a\n", "tcl8.6", DiagCode::Irule4001).is_empty());
+    assert_eq!(
+        messages(rules, "probe a\n", "tcl8.6", DiagCode::Irule4001),
+        Vec::<String>::new()
+    );
 }
 
 #[test]
@@ -136,5 +139,5 @@ fn a_registered_unit_rule_reports_with_the_analysis() {
         "tcl8.6",
         DiagCode::Irule4002,
     );
-    assert!(!found.is_empty());
+    assert_ne!(found, Vec::<String>::new());
 }

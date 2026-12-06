@@ -42,8 +42,8 @@ use std::collections::HashSet;
 use tcl_core_types::DiagCode;
 
 use tcl_binding::command_binding::ir::{Module, Script, Statement};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_syntax::naming::normalise_var_name;
+use tcl_unit::api::CompilationUnit;
 
 use super::helpers::literals::is_safe_word;
 use super::helpers::spans::{original_statement_rewrite_span, statement_delete_rewrite_range};

@@ -15,12 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::value_queries::*;
 use tcl_lexer::LexerConfig;
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::UnitBuildOptions;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
+use tcl_unit::value_queries::*;
 
 fn supplied(
     source: &str,

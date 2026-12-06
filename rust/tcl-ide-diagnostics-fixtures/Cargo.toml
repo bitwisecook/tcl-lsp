@@ -28,8 +28,9 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+tcl-irules = { path = "../tcl-irules" }
 serde_json = "1"
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
 tcl-optimiser = { path = "../tcl-optimiser" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-core-types = { path = "../tcl-core-types" }

@@ -38,9 +38,7 @@ fn the_flattened_form_yields_o107() {
         if f5_refuses_top_level(source, dialect) {
             continue;
         }
-        let diagnostics = tcl_diagnostics::analyser::Analyser::new()
-            .analyse(source, dialect)
-            .diagnostics;
+        let diagnostics = tcl_irules::analyser().analyse(source, dialect).diagnostics;
         assert!(
             diagnostics
                 .iter()
@@ -118,9 +116,7 @@ fn program_four_yields_o112_and_i231_for_every_form() {
                 continue;
             }
             let has_the_form = first == "8.4" || !matches!(dialect, "tcl8.4" | "f5-irules" | "tcl");
-            let diagnostics = tcl_diagnostics::analyser::Analyser::new()
-                .analyse(&source, dialect)
-                .diagnostics;
+            let diagnostics = tcl_irules::analyser().analyse(&source, dialect).diagnostics;
             let registry = static_context_for(dialect).commands();
             let raw = optimise_raw(&source, registry.facts(), Some(dialect));
             if !has_the_form {
@@ -160,11 +156,7 @@ fn program_four_yields_o112_and_i231_for_every_form() {
                     "{dialect}: no block is dropped\n{source}"
                 );
                 let profile = resolve_environment(dialect).analyser_profile();
-                let checks = tcl_diagnostics::compiler_checks::run_all_checks(
-                    &unit,
-                    registry.facts(),
-                    Some(profile),
-                );
+                let checks = tcl_irules::run_all_checks(&unit, registry.facts(), Some(profile));
                 assert!(
                     checks.iter().all(|check| check.code != DiagCode::O100),
                     "{dialect}: a selection fact hints at no branch\n{source}\n{checks:#?}"
@@ -212,7 +204,7 @@ fn a_selection_fact_folds_no_condition_beside_it() {
 fn a_decided_loop_header_gives_w240_or_w241() {
     crate::install_surfaces();
     let codes = |source: &str, dialect: &str| -> Vec<String> {
-        let mut found: Vec<String> = tcl_diagnostics::analyser::Analyser::new()
+        let mut found: Vec<String> = tcl_irules::analyser()
             .analyse(source, dialect)
             .diagnostics
             .iter()

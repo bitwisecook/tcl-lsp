@@ -16,10 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/oo/tests/retained_member_source.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/oo/tests/retained_member_source.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
-
-use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn original_vendor_class_declarations_keep_selected_source_role_and_unavailable_units() {
@@ -29,7 +27,7 @@ fn original_vendor_class_declarations_keep_selected_source_role_and_unavailable_
     let source = r"snit::type {Plain} {}
 snit::type {C\uD800} {}";
     for profile in ["f5-irules", "f5-iapps", "f5-tmsh"] {
-        let result = Analyser::new().analyse(source, profile);
+        let result = tcl_irules::analyser().analyse(source, profile);
         let classes = result
             .original_vendor_class_declarations()
             .collect::<Vec<_>>();
@@ -68,6 +66,6 @@ snit::type {C\uD800} {}";
         );
         assert_eq!(result.original_class_declarations().count(), 0);
     }
-    let result = Analyser::new().analyse("snit::type Plain {}", "tcl8.6");
+    let result = tcl_irules::analyser().analyse("snit::type Plain {}", "tcl8.6");
     assert_eq!(result.original_vendor_class_declarations().count(), 0);
 }

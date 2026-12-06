@@ -22,16 +22,13 @@ use tcl_binding::command_binding::ir_facts::ModuleBinding;
 fn possible_root_script_sink_uses_original_argv_without_execution_grant() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_standalone_for(
         "set x [read $fd]\neval $x",
         registry.facts(),
         false,
     );
-    let warnings = tcl_compiler::taint::find_taint_warnings_for_cu(
-        &unit,
-        registry.facts(),
-        registry.profile(),
-    );
+    let warnings =
+        tcl_unit::taint::find_taint_warnings_for_cu(&unit, registry.facts(), registry.profile());
     assert!(
         warnings
             .iter()
@@ -50,12 +47,9 @@ fn literal_script_write_and_unknown_rhs_keep_distinct_advisory_taint() {
         ("set x VALUE\neval $x", false),
         ("set x [read $fd]\neval $x", true),
     ] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
-            text,
-            registry.facts(),
-            false,
-        );
-        let warnings = tcl_compiler::taint::find_taint_warnings_for_cu(
+        let unit =
+            tcl_unit::compilation_unit::CompilationUnit::build_for(text, registry.facts(), false);
+        let warnings = tcl_unit::taint::find_taint_warnings_for_cu(
             &unit,
             registry.facts(),
             registry.profile(),

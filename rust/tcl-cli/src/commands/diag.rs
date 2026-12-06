@@ -18,7 +18,7 @@
 
 //! Diagnostic verbs: `diag` / `lint` (identical) and `validate`.
 //!
-//! Drive the analyser in `tcl-compiler`. Unlike the transform verbs, these
+//! Drive the analyser in `tcl-unit`. Unlike the transform verbs, these
 //! analyse each input document separately (a per-file loop), each under its
 //! own policy (`docs/design/compiler/diagnostic-policy.md` § Adapters): the
 //! rows are the report's shown findings, and this verb decides nothing.
@@ -28,7 +28,6 @@ use std::collections::HashSet;
 use serde::Serialize;
 use tcl_cli_support::diagnostics::{StandaloneDocument, standalone_findings};
 use tcl_cli_support::{InputDocument, OutputTarget, registry_for_dialect, write_text_output};
-use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_diagnostics::analyser::Severity;
 use tcl_ide_diagnostics::diagnostic_policy::{Directives, Policy, PolicyBuilder, Reason, Report};
 use tcl_ide_diagnostics::diagnostic_report::{
@@ -36,6 +35,7 @@ use tcl_ide_diagnostics::diagnostic_report::{
 };
 use tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH;
 use tcl_lexer::LineIndex;
+use tcl_unit::unit_scope::CallSiteEvidence;
 
 use crate::cli::{DiagArgs, InputArgs, ReportArgs};
 use crate::commands::policy::{ConfigLayers, invocation_layer};
@@ -233,7 +233,7 @@ fn cross_file_call_site_evidence(
     // Naming several files on one command line asserts they are one program,
     // so an unenumerable dispatch in any of them may reach any of their
     // procedures.  The editor derives the same bound from the `source` graph
-    // (`tcl_lsp_db::file_dispatch_reach`); here the user has stated it.
+    // (`tcl_db::file_dispatch_reach`); here the user has stated it.
     let mut reach: Vec<String> = known.iter().cloned().collect();
     reach.sort();
     let mut merged = CallSiteEvidence::default();
@@ -249,7 +249,7 @@ fn cross_file_call_site_evidence(
             file_path.as_deref(),
             dialect.name,
         );
-        merged.merge_from(&tcl_compiler::unit_scope::scan_source_call_sites(
+        merged.merge_from(&tcl_unit::unit_scope::scan_source_call_sites(
             &source,
             registry_for_dialect(dialect.name).facts(),
             Some(&declared),

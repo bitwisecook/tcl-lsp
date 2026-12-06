@@ -24,8 +24,8 @@ use std::sync::{Arc, Mutex};
 
 use ls_types::Uri;
 use salsa::Setter as _;
+use tcl_db::{SourceFile, TclDatabase};
 use tcl_diagnostics::analyser::AnalysisResult;
-use tcl_lsp_db::{SourceFile, TclDatabase};
 use tcl_model::class_factories::ClassFactoryIndex;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;

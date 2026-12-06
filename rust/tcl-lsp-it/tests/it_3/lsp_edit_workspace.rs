@@ -66,7 +66,7 @@
 use std::collections::{HashMap, HashSet};
 
 use tcl_cli_support::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_assist::snippets::SnippetContext;
 use tcl_ide_assist::snippets::snippet_completions;
 use tcl_ide_diagnostics::diagnostic_policy::{
@@ -87,7 +87,7 @@ use tcl_registry::model::ingress::static_context_for;
 // shared helpers
 
 fn analyse(source: &str) -> AnalysisResult {
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.analyse(source, "tcl8.6").clone()
 }
 
@@ -225,7 +225,7 @@ fn workspace_symbols_classmethod_surfaces_as_method() {
     // pinned 9.0.4 and 9.1.0 accept it and `info class methods C` reports make.
     // Keep the member/kind assertions and analyse the genuine 9.0 declaration.
     let src = "oo::class create C {\n    classmethod make {} {}\n}\n";
-    let analysis = Analyser::new().analyse(src, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(src, "tcl9.0");
     let mut index = WorkspaceIndex::new();
     index.add_document("file:///doc.tcl", &analysis);
     let syms = index.symbols_matching("make", MAX_WORKSPACE_SYMBOL_RESULTS);

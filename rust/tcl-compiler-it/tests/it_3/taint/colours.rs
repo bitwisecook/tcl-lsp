@@ -28,7 +28,7 @@ mod taint_colours {
         crate::install_surfaces();
         // T100 still fires (dangerous sink regardless of colour).
         let ws = of_code("set uri [HTTP::uri]\neval $uri", IR, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].variable, "uri");
     }
 
@@ -36,7 +36,7 @@ mod taint_colours {
     fn http_path_getter_has_path_colour() {
         crate::install_surfaces();
         let ws = of_code("set p [HTTP::path]\neval $p", IR, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].variable, "p");
     }
 
@@ -58,7 +58,7 @@ mod taint_colours {
                 IR,
                 "T102",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -77,7 +77,7 @@ mod taint_colours {
                 IR,
                 "T102",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -91,7 +91,7 @@ mod taint_colours {
                 IR,
                 "T102",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -111,7 +111,7 @@ mod crlf_free {
                 IR,
                 "IRULE3003"
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -124,7 +124,7 @@ mod crlf_free {
                 IR,
                 "IRULE3003"
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -133,7 +133,7 @@ mod crlf_free {
         crate::install_surfaces();
         assert_eq!(
             of_code("set sni [SSL::sni]\nlog local0. $sni", IR, "IRULE3003"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -147,7 +147,7 @@ mod crlf_free {
                 IR,
                 "IRULE3003",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -161,7 +161,7 @@ mod crlf_free {
             IR,
             "IRULE3003",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -169,7 +169,7 @@ mod crlf_free {
         crate::install_surfaces();
         // Dialect build: a standalone unit without an invocation dialect stays opaque.
         let ws = dialect_of_code("set raw [HTTP::query]\nlog local0. $raw", IR, "IRULE3003");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -181,7 +181,7 @@ mod crlf_free {
                 IR,
                 "IRULE3002",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -200,7 +200,7 @@ mod crlf_free {
                 IR,
                 "IRULE3003",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -218,7 +218,7 @@ mod crlf_free {
                 IR,
                 "IRULE3003",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -232,21 +232,21 @@ mod shell_atom {
     fn ip_addr_augments_shell_atom() {
         crate::install_surfaces();
         let ws = of_code("set addr [IP::client_addr]\neval $addr", IR, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
     fn port_augments_shell_atom() {
         crate::install_surfaces();
         let ws = of_code("set port [TCP::client_port]\neval $port", IR, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
     fn fqdn_augments_shell_atom() {
         crate::install_surfaces();
         let ws = of_code("set sni [SSL::sni]\neval $sni", IR, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -256,7 +256,7 @@ mod shell_atom {
         let source = "set a [IP::client_addr]\nset g [HTTP::payload]\nif {[HTTP::header exists X-Branch]} {\n    set x $a\n} else {\n    set x $g\n}\neval $x\n";
         assert_ne!(
             of_code(source, IR, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -280,7 +280,7 @@ mod list_canonical {
             D,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.sink_command == "eval"));
     }
 
@@ -295,7 +295,7 @@ mod list_canonical {
             D,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.sink_command == "eval"));
     }
 
@@ -308,7 +308,7 @@ mod list_canonical {
             D,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.sink_command == "eval"));
     }
 
@@ -321,7 +321,7 @@ mod list_canonical {
             D,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.sink_command == "eval"));
     }
 
@@ -334,7 +334,7 @@ mod list_canonical {
             D,
             "T101",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -347,7 +347,7 @@ mod list_canonical {
             D,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.sink_command == "eval"));
     }
 
@@ -360,7 +360,7 @@ mod list_canonical {
             D,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -374,7 +374,7 @@ mod list_canonical {
             D,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.sink_command == "eval"));
     }
 
@@ -387,7 +387,7 @@ mod list_canonical {
             D,
             "T101",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 }
 
@@ -409,7 +409,7 @@ mod regex_literal {
             D,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -423,7 +423,7 @@ mod regex_literal {
             D,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -435,7 +435,7 @@ mod regex_literal {
             D,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 }
 
@@ -453,7 +453,7 @@ mod path_normalised {
             D,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -465,7 +465,7 @@ mod path_normalised {
             D,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -477,7 +477,7 @@ mod path_normalised {
             D,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 }
 
@@ -495,7 +495,7 @@ mod html_escaped {
                 IR,
                 "IRULE3001",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -508,7 +508,7 @@ mod html_escaped {
             IR,
             "IRULE3001",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -520,7 +520,7 @@ mod html_escaped {
             IR,
             "IRULE3001",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -532,7 +532,7 @@ mod html_escaped {
                 IR,
                 "IRULE3001",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -544,7 +544,7 @@ mod html_escaped {
             IR,
             "IRULE3001",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 }
 
@@ -561,7 +561,7 @@ mod url_encoded {
             IR,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -572,7 +572,7 @@ mod url_encoded {
             IR,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -583,7 +583,7 @@ mod url_encoded {
             IR,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -595,7 +595,7 @@ mod url_encoded {
                 IR,
                 "IRULE3003",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -614,7 +614,7 @@ mod header_token_safe {
                 IR,
                 "IRULE3002",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -627,7 +627,7 @@ mod header_token_safe {
                 IR,
                 "IRULE3002",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -640,7 +640,7 @@ mod header_token_safe {
             IR,
             "IRULE3002",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 }
 
@@ -662,7 +662,7 @@ mod interpolation_colour_invalidation {
         // recovered, `$x`/`$y` are tainted, and T100 fires at `eval $y`.
         assert_ne!(
             channel_of_code(source, D, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -677,7 +677,7 @@ mod interpolation_colour_invalidation {
         // is now recovered (nesting-aware arg split), so T100 fires at eval.
         assert_ne!(
             channel_of_code(source, D, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -688,7 +688,7 @@ mod interpolation_colour_invalidation {
         let source = "set raw [HTTP::query]\nset safe [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nset broken \"<b>$safe</b>\"\nHTTP::respond 200 content $broken";
         assert_ne!(
             dialect_of_code(source, IR, "IRULE3001"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -699,7 +699,7 @@ mod interpolation_colour_invalidation {
             "set raw [HTTP::payload]\nset enc [URI::encode $raw]\nset y \"pre$enc\"\neval $y";
         assert_ne!(
             of_code(source, IR, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -714,7 +714,7 @@ mod interpolation_colour_invalidation {
             set y \"^$q\"\neval $y";
         assert_ne!(
             channel_of_code(source, D, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -724,7 +724,7 @@ mod interpolation_colour_invalidation {
         let source = "set addr [IP::client_addr]\nset y \"host:$addr\"\neval $y";
         assert_ne!(
             of_code(source, IR, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -736,7 +736,7 @@ mod interpolation_colour_invalidation {
         // IRULE3003 stays suppressed.
         assert_eq!(
             of_code(source, IR, "IRULE3003"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -753,7 +753,7 @@ mod transform_colour_edge_cases {
         // [list hello] is untainted → eval is clean.
         assert_eq!(
             dialect_of_code("set x [list hello]\neval $x", D, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -765,7 +765,7 @@ mod transform_colour_edge_cases {
         let source = "set fd stdin\nset fd2 stdin\nset raw [read $fd]\nset a [list $raw]\nset b [read $fd2]\nset c [concat $a $b]\neval $c";
         assert_ne!(
             dialect_of_code(source, D, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -775,7 +775,7 @@ mod transform_colour_edge_cases {
         // f5-dialect: URI::encode on untainted data is still untainted.
         assert_eq!(
             of_code("set enc [URI::encode \"hello\"]\neval $enc", IR, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -789,7 +789,7 @@ mod transform_colour_edge_cases {
                 D,
                 "T100"
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }

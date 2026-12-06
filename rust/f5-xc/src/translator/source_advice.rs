@@ -97,7 +97,7 @@ impl<'a> SourceExpressionAdvice<'a> {
         &self,
         operand: &NativeWord,
     ) -> Option<OriginalRegistryWords> {
-        let selected = tcl_compiler::source_graph::registry_words_for_original_substitution(
+        let selected = tcl_unit::source_graph::registry_words_for_original_substitution(
             self.source,
             self.analysis,
             self.module,

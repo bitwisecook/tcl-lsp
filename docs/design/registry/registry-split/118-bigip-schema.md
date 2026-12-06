@@ -190,7 +190,7 @@ what `cargo test --workspace` rebuilds:
 The 20 are `tcl-bigip-schema`, `tcl-bigip`, `tcl-bigip-io`,
 `tcl-bigip-query`, `bigip-report-gen-rust`, `f5-cli`, `f5-xc`, `tcl-cli`,
 `tcl-cli-support`, `tcl-compiler-it`, `tcl-explorer`, `tcl-irule-test`,
-`tcl-lsp-core`, `tcl-lsp-db`, `tcl-lsp-db-it`, `tcl-lsp-server`, `tcl-mcp`,
+`tcl-lsp-core`, `tcl-db`, `tcl-db-it`, `tcl-lsp-server`, `tcl-mcp`,
 `tcl-spec-studio`, `tcl-spectcl` and `xtask`. The 20 that drop out include
 `tcl-registry`, `tcl-compiler`, `tcl-codegen`, `tcl-vm`, `tcl-runtime` and
 `tcl-vm-it`.

@@ -26,7 +26,7 @@ worktree a large build today (cargo metadata and `cargo tree`, 26 November
 | `tcl-mcp` → `tcl-cli`, `f5-cli` | a tool above two binaries (293) |
 | `tcl-lsp-server` → `tcl-explorer`, `f5-xc`, `tcl-bigip`, `tcl-bigip-query`, `tcl-diagram` | domain commands linked into the one server crate (290) |
 | `tcl-explorer` → `tcl-spectcl`, `tcl-vm` (optional) | the explorer chooses its own registry (294) |
-| dev: `tcl-registry`, `tcl-compiler`, `tcl-lsp-core`, `tcl-lsp-db` → `tcl-spectcl`; `tcl-lsp-core`, `tcl-lsp-db`, `tcl-vm` → `tcl-codegen` | tests pull the upper stack (items 246, 269–272) |
+| dev: `tcl-registry`, `tcl-compiler`, `tcl-lsp-core`, `tcl-db` → `tcl-spectcl`; `tcl-lsp-core`, `tcl-db`, `tcl-vm` → `tcl-codegen` | tests pull the upper stack (items 246, 269–272) |
 | features: `tcl-lsp-core`'s `truth-table` and `transport-fixtures`, enabled by `tcl-lsp-server`'s and `tcl-mcp`'s dev-dependencies | a worktree that builds and tests the server compiles `tcl-lsp-core` and everything above it twice (item 296) |
 
 The result is that the top crates' cones hold almost the whole workspace.
@@ -82,6 +82,11 @@ flowchart LR
 
 ## Design
 
+The unit extraction has landed in the worktree. `tcl-unit` houses the
+compilation-unit build and whole-unit passes. `tcl-native-plan`,
+`tcl-diagnostics` and `tcl-optimiser` consume it directly. See the
+[crate map](../contracts/project-layout.md) for the current owners.
+
 ### Layers
 
 Each crate has one layer. A crate depends only on crates of lower layers;
@@ -98,12 +103,12 @@ may depend only on lower ranks.
 | 4a. Compiler | CSD's crates in CSD's order (`tcl-source` sits lower): `tcl-names` (new, 248: the source-key descriptors and the rules that intern them to `tcl-core-types`' `*Ref`s, which stay in layer 0; D-D revised, so a `tcl-names` edit does not rebuild the registry core or `tcl-runtime-api`) and `tcl-decl-reader` (new, item 453: the generic declaration reader, over `tcl-source` and the registry core only), both ranked first, `tcl-values`, `tcl-model`, `tcl-ir`, `tcl-binding` (`tcl-invocation` stays inside it, item 282), `tcl-lowering`, `tcl-analysis`, the unit crate `tcl-unit` (step 13), then `tcl-semantic` (item 85, the one analysis query API), `tcl-native-plan` and `tcl-optimiser`, then `tcl-diagnostics` (rules over `tcl-semantic`) |
 | 4b. Engines | `tcl-vm` (291), `tcl-runtime` (`runtime/rust`) |
 | 5. Back ends and engine hosts | `tcl-codegen` (292, emitters), then `tcl-compile` (new, 292: the drivers, over `tcl-codegen`, `tcl-optimiser` and `tcl-unit`; ranked above `tcl-codegen`, below `tcl-engine-tclvm`), `bpf-tcl-ir`, `bpf-tcl-codegen`, `bpf-tcl`, `tcl-engine-tclvm`, `tcl-engine-wasm`, `tcl-cshim`, `tcl-spec-hooks` |
-| 6. Database, domains and loaders | `tcl-db` (today's `tcl-lsp-db`, item 286); `tcl-sslictcl`, `tcl-irules`, `bpf-tcl-rules` (new, 464: BPF diagnostics over `tcl-diagnostics`' rule traits), `tcl-bigip`, `tcl-bigip-io`, `tcl-bigip-query`, `tcl-diagram`; `tcl-spectcl`, `tcl-pkg` |
+| 6. Database, domains and loaders | `tcl-db` (today's `tcl-db`, item 286); `tcl-sslictcl`, `tcl-irules`, `bpf-tcl-rules` (new, 464: BPF diagnostics over `tcl-diagnostics`' rule traits), `tcl-bigip`, `tcl-bigip-io`, `tcl-bigip-query`, `tcl-diagram`; `tcl-spectcl`, `tcl-pkg` |
 | 7. Feature crates (protocol-neutral) | `tcl-session` (new, 290, rank 1: dialect state, the configuration stack and the rename tiers, D-M), `tcl-ide-model`, `tcl-ide-names`, `tcl-ide-diagnostics`, `tcl-ide-workspace`, `tcl-ide-symbols`, `tcl-ide-format`, `tcl-ide-nav`, `tcl-ide-assist`, `tcl-ide-tokens`, `tcl-ide-views`, `tcl-ide-edit` (all new, 289, from `tcl-lsp-core`) |
 | 8. Domain adapters | `tcl-ide-f5`, `tcl-ide-sslictcl` (new, 289; interim, until 457); dev-only: `tcl-ide-diagnostics-fixtures` (new, 289) |
 | 9. Tool libraries | `f5-xc`, `tcl-spec-studio`, `tcl-explorer`, `tcl-cli-support`, `tcl-kcs-help` (new, 293), `f5-explain` (new, 293), `tcl-irule-test`, `tcl-debugger`, `tcl-fuzz`, `bigip-report-gen-rust` |
 | 10. Server stack | `tcl-lsp-session`, `tcl-lsp-documents`, `tcl-lsp-diagnostics`, `tcl-lsp-navigation`, `tcl-lsp-workspace`, `tcl-lsp-commands` (all new, 290), `tcl-lsp-server` (transport) |
-| 11. Entry points | binaries: `tcl-cli`, `f5-cli`, `tcl-mcp`, `tcl-vm-cli`, the `tcl-lsp-server` binary; `xtask`; build tools nothing links: `tcl-spec-images` (the image generator, over the `tcl-spectcl` reader, `tcl-source` and the registry core, D-A) and `tcl-spec-tabulate` (new, 307: the opt-in tabulation pass, which links the hook runner); test-only: `tcl-compiler-it` (item 266), `tcl-lsp-it` (new, 289), `tcl-vm-it` and `tcl-db-it` (new, 292; 292 calls the second `tcl-lsp-db-it`); outside the workspace: `tcl-lsp-server-wasm`, `tcl-lsp-server-wasi`, `tcl-explorer-wasm`, `tcl-spec-studio-wasm`, `tcl-vm-wasm`, `bigip-query-wasm`, `bigip-report-gen/wasm`, `bigip-report-gen/python`, `zed-query-check`, `editors/zed` |
+| 11. Entry points | binaries: `tcl-cli`, `f5-cli`, `tcl-mcp`, `tcl-vm-cli`, the `tcl-lsp-server` binary; `xtask`; build tools nothing links: `tcl-spec-images` (the image generator, over the `tcl-spectcl` reader, `tcl-source` and the registry core, D-A) and `tcl-spec-tabulate` (new, 307: the opt-in tabulation pass, which links the hook runner); test-only: `tcl-compiler-it` (item 266), `tcl-lsp-it` (new, 289), `tcl-vm-it` and `tcl-db-it` (new, 292; 292 calls the second `tcl-db-it`); outside the workspace: `tcl-lsp-server-wasm`, `tcl-lsp-server-wasi`, `tcl-explorer-wasm`, `tcl-spec-studio-wasm`, `tcl-vm-wasm`, `bigip-query-wasm`, `bigip-report-gen/wasm`, `bigip-report-gen/python`, `zed-query-check`, `editors/zed` |
 
 `f5-xc` and `tcl-spec-studio` are tool libraries, not domain crates: after
 289 and 293 they use feature crates (`tcl-ide-diagnostics`, `tcl-ide-format`,
@@ -326,7 +331,7 @@ It becomes a rank gate:
     over `tcl-source` and the registry core only, so `tcl-spectcl`,
     `tcl-sslictcl` and the feature crates all read it without a sibling edge;
   - `tcl-lsp-it` and `tcl-db-it` (layer 11, `test`; 292 calls the second
-    `tcl-lsp-db-it`);
+    `tcl-db-it`);
   - `tcl-ide-sslictcl` (layer 8, `adapter`) until item 457 deletes it.
 
   The registry and compiler steps add `tcl-spec-images`,

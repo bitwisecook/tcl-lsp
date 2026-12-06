@@ -21,7 +21,7 @@
 //! Compares two sources across three layers, byte-for-byte with the captured
 //! golden output (modulo a residual CFG/SSA construction gap on complex scripts):
 //!
-//! - **AST** — segments each side (`tcl-compiler` segmenter) and serialises
+//! - **AST** — segments each side (`tcl-unit` segmenter) and serialises
 //!   the command list to canonical JSON (`sort_keys`).
 //! - **IR** — reproduces the `serialise_result(compiled)["ir"]` view via the
 //!   `tcl-explorer` `serialise::serialise_ir`, so the diff calls it directly
@@ -41,8 +41,7 @@ use tcl_cli_support::{
     OutputTarget, combine_sources, combined_effective_dialect, difflib, ensure_ascii,
     read_input_documents, registry_for_dialect, write_text_output,
 };
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
@@ -50,6 +49,7 @@ use tcl_registry::snapshot::Json;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::UnclosedDelimiter;
 use tcl_source::segment::segment_commands_with_offset_and_config;
+use tcl_unit::api::{CompilationUnit, UnitBuildOptions};
 
 /// Unified-diff context lines. Exposes `--context` (default
 /// 3); the Rust CLI surface does not, so the default is used.
@@ -157,7 +157,7 @@ impl<'a> DiffDocument<'a> {
     fn capture(source: &'a str, input: &ResolvedAnalysisInput, build_unit: bool) -> Option<Self> {
         // naming.compiler.original-analysis-metadata-context
         // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .structure_only()
             .with_resolved_input(input.clone())
             .analyse(source, input.analyser_profile().name);

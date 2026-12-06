@@ -19,7 +19,7 @@
 //! Native Rust MCP server for the tcl-lsp analysis engine.
 //!
 //! Built on the official [`rmcp`] SDK (`JSON-RPC` 2.0 over `stdio`). Every tool
-//! handler calls the Rust analysis crates (`tcl-lsp-core`, `tcl-compiler`,
+//! handler calls the Rust analysis crates (`tcl-lsp-core`, `tcl-unit`,
 //! `tcl-registry`) **directly**. Tool results carry JSON payloads in the MCP
 //! text content blocks.
 

@@ -117,7 +117,7 @@ const DOCUMENT_AUTO_PATH_DIR_CAP: usize = 64;
 pub fn extend_resolver_with_document_auto_paths(
     store: &dyn SourceStore,
     mut resolver: PackageResolver,
-    analysed: &[(Uri, String, String, AnalysisResult)],
+    analysed: &[&(Uri, String, String, AnalysisResult)],
 ) -> PackageResolver {
     let mut dirs: Vec<PathBuf> = Vec::new();
     for (uri, _, _, analysis) in analysed {
@@ -218,7 +218,7 @@ pub fn document_module_paths(
             if path.is_empty() {
                 continue;
             }
-            let root = tcl_ide_workspace::source_graph::resolve_source_target(&file, &path);
+            let root = tcl_binding::project_paths::resolve_source_target(&file, &path);
             if !roots.contains(&root) {
                 roots.push(root);
             }
@@ -276,7 +276,7 @@ pub fn document_auto_path_dirs(uri: &Uri, analysis: &AnalysisResult) -> Vec<Path
             // Anchor a rootless fold on the document's own directory (see
             // this function's doc comment); an already-rooted one passes
             // through unchanged.
-            let dir = tcl_ide_workspace::source_graph::resolve_source_target(&file_path, &folded);
+            let dir = tcl_binding::project_paths::resolve_source_target(&file_path, &folded);
             if !dirs.contains(&dir) {
                 dirs.push(dir);
             }

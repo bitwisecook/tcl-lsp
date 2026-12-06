@@ -32,7 +32,7 @@ use rayon::prelude::*;
 use tcl_diagnostics::analyser::Analyser;
 use tcl_source::segment::segment_commands;
 
-#[path = "../../tcl-compiler/tests/common/mod.rs"]
+#[path = "../../tcl-unit/tests/common/mod.rs"]
 mod common;
 use common::{Progress, describe_analysis_divergence};
 

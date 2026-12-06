@@ -2,6 +2,15 @@
 
 **[completed]** 4 December 2026, for the split; the `cargo tree` and rebuild lines of "done when" wait for items 257 and 258 (follow-up item 659). Started from `de3d6b298e` (`origin/work`). The design is [292-codegen.md](../../../../design/build-time/292-codegen.md); the owner decision of 26 November 2026 split `tcl-codegen` in two. Item 256 (`tcl-native-plan`) ran at the same time in another session; its wip had landed on `work` by this item's first merge, so the native-plan paths below are its.
 
+The [item 659 handover](../659/README.md) records the current dependency and
+rebuild checks after the unit and diagnostics extractions.
+
+In the resumed check, the normal tree still reaches `tcl-unit`
+through the WASM emitter and native planner. The compile driver's
+`wasm_real_link` test now imports just the linker helper. Its dependency
+tree no longer reaches `tcl-diagnostics`; the timed analyser edit rerun
+is pending.
+
 Done when (plan): `cargo tree -p tcl-codegen -e normal` lists no `tcl-diagnostics`, `tcl-optimiser` or unit crate; consumers that need only emitters depend on `tcl-codegen` alone; and an analyser edit rebuilds neither crate.
 
 ## As built
@@ -44,3 +53,13 @@ Commits: `5835a7c071` (the move), `dfaf372db0` (consumers, ledgers, gates), `72a
 - **Item 659:** the rest of "done when": `tcl-codegen`'s direct `tcl-compiler` reads (`compilation_unit`, `expr_ast`, `expr_parser`, `var_escape`), its path to the unit crate through `tcl-native-plan`, and step 3's binding reads (item 50), after items 257 and 258.
 - Item 296: `tcl-codegen-it` and `tcl-compiler-it` still enable `tcl-compiler/test-support`.
 - Stale commands outside this item: `samples/wasm/README.md`, `budgets.tsv` and `scripts/dev/run-resolution-oracles.sh` run `-p tcl-codegen` for tests that live in `tcl-codegen-it`.
+
+## After the unit split
+
+The dependency check after items 258 and 659 still finds `tcl-unit` directly
+in the WASM emitter and through `tcl-native-plan`. The driver now includes
+only the shared `wasm_link.rs` fixture in its integration test.
+`tcl-diagnostics` is absent from both crates' selected test dependency trees.
+The warm one-line analyser edit rebuilt neither crate, which passes line 3.
+Line 1 remains open because of the two unit paths. See the
+[item 659 follow-up](../659/README.md) for the measurement.

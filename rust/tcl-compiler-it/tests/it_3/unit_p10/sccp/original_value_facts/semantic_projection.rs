@@ -29,7 +29,7 @@ fn analysis_value_keeps_native_conversion_obligations_out_of_execution_constants
     crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "set x 3; expr {$x + 1}",
         registry.facts(),
         false,
@@ -72,7 +72,7 @@ fn analysis_value_keeps_native_conversion_obligations_out_of_execution_constants
 }
 
 fn semantic_facts_for_unit(
-    unit: &tcl_compiler::compilation_unit::CompilationUnit,
+    unit: &tcl_unit::compilation_unit::CompilationUnit,
     registry: &CommandRegistry,
 ) -> SemanticValueFacts {
     semantic_value_facts(
@@ -148,7 +148,7 @@ fn native_result_protocols_do_not_become_contents_only_execution_constants() {
         let owner = tcl_registry::model::ingress::static_context_for(selected);
         let registry = owner.commands();
         let profile = registry.profile().expect("actual selected native profile");
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
             source,
             registry.facts(),
             false,
@@ -193,7 +193,7 @@ fn procedure_body_execution_constants_use_retained_preparation() {
         let registry = owner.commands();
         let profile = registry.profile().expect("selected profile");
         let source = format!("proc p {{}} {{set result [expr {{{expression}}}]; return $result}}");
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
             &source,
             registry.facts(),
             false,
@@ -235,7 +235,7 @@ fn lambda_body_execution_constants_use_retained_preparation() {
     let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = owner.commands();
     let profile = registry.profile().expect("selected profile");
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "apply {{} {set result [expr {2 + 2}]; return $result}}",
         registry.facts(),
         false,
@@ -424,7 +424,7 @@ fn semantic_math_dependencies_survive_only_successful_reached_evaluations() {
             0,
         ),
     ] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
             source,
             registry.facts(),
             false,
@@ -455,7 +455,7 @@ fn semantic_solver_propagates_numeric_contents_without_erasing_producer_effects(
     crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "set x 3; set y [expr {$x + 1}]; set z [expr {$y + 1}]; expr {$z + 1}",
         registry.facts(),
         false,
@@ -524,7 +524,7 @@ fn semantic_solver_keeps_selected_native_result_bytes_separate_from_number() {
         .profile()
         .unwrap();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "set x 003; set y [expr {$x}]; expr {$y + 1}",
         registry.facts(),
         false,
@@ -568,7 +568,7 @@ fn successful_lazy_expression_analysis_retains_preparation_without_reached_calls
     crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "set x [expr {0 && future_function(1)}]",
         registry.facts(),
         false,

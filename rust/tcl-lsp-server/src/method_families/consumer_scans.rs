@@ -222,7 +222,7 @@ impl Backend {
         family_uris.dedup();
         let family_norm: std::collections::HashSet<&str> = family
             .iter()
-            .map(|s| tcl_compiler::naming::unroot_rooted_key(s).unwrap_or(s))
+            .map(|s| tcl_syntax::naming::unroot_rooted_key(s).unwrap_or(s))
             .collect();
         // The index answers with a `HashSet`; sort so the per-document scan
         // order (and so the emitted edit / location order) does not ride on

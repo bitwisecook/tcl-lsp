@@ -16,12 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/input.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/input.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_model::input::*;
-
-use tcl_diagnostics::analyser::Analyser;
 
 fn input() -> ResolvedAnalysisInput {
     let mut profile = tcl_registry::model::ingress::resolve_environment("tcl8.4")
@@ -47,7 +45,7 @@ fn advice_entry_points(
         0,
         input.lexer_config(),
     );
-    let analyser = || Analyser::new().with_resolved_input(input.clone());
+    let analyser = || tcl_irules::analyser().with_resolved_input(input.clone());
     vec![
         analyser().analyse(source, profile.name),
         analyser().analyse_per_item(source, profile.name),
@@ -130,7 +128,7 @@ fn logical_declaration_advice_requires_its_retained_input_after_copying_metadata
     // naming.minifier.complete-logical-metadata
     // docs/design/analysis/name-resolution-proofs/minifier-complete-logical-metadata.md
     let source = "proc lexical {} {}; set ordinary 1";
-    let logical = Analyser::new().analyse(source, "tcl");
+    let logical = tcl_irules::analyser().analyse(source, "tcl");
     assert!(logical.allows_lexical_declaration_advice());
     assert!(logical.allows_retained_logical_declaration_advice());
     let mut missing = logical.clone();
@@ -146,7 +144,7 @@ fn logical_declaration_advice_requires_its_retained_input_after_copying_metadata
         "jim",
         "f5-irules",
     ] {
-        let original = Analyser::new().analyse(source, dialect);
+        let original = tcl_irules::analyser().analyse(source, dialect);
         let mut copied = logical.clone();
         copied.resolved_input = original.resolved_input;
         assert!(!copied.allows_lexical_declaration_advice(), "{dialect}");
@@ -161,10 +159,10 @@ fn logical_declaration_advice_requires_its_retained_input_after_copying_metadata
 fn retained_input_survives_reuse_and_snapshot_restore() {
     crate::install_surfaces();
     let input = input();
-    let mut analyser = Analyser::new().with_resolved_input(input.clone());
+    let mut analyser = tcl_irules::analyser().with_resolved_input(input.clone());
     analyser.analyse("proc p {} {return 1}", "presentation-only");
     let snapshot = analyser.snapshot();
-    let mut restored = Analyser::new();
+    let mut restored = tcl_irules::analyser();
     restored.restore(snapshot);
     assert_eq!(restored.resolved_analysis_input(), input);
     let reused = restored.analyse("proc q {} {return 2}", "tcl9.0");

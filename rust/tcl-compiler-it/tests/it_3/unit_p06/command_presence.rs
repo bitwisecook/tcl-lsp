@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/command_presence.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/command_presence.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::SourceCommandBindings;
@@ -282,7 +282,7 @@ fn logical_source_slot_advice_uses_the_retained_input_instead_of_site_kind() {
             SourceCommandSlotPresence::unavailable(),
         ),
     ] {
-        let analysis = tcl_diagnostics::analyser::Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, input.analyser_profile().name);
         let offset = tcl_source::segment::segment_commands_with_offset_and_config(
@@ -332,7 +332,7 @@ fn logical_source_slot_advice_uses_the_interpreted_head_not_query_labels() {
     // docs/design/analysis/name-resolution-proofs/original-workspace-diagnostic-refinement.md
     let input = logical_source_input();
     let source = "missing 1 2";
-    let analysis = tcl_diagnostics::analyser::Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_resolved_input(input.clone())
         .analyse(source, input.analyser_profile().name);
     let realm = analysis.retained_command_realm().unwrap();
@@ -355,7 +355,7 @@ fn logical_source_slot_advice_uses_the_interpreted_head_not_query_labels() {
 /// Whether the analyser reports W123 (unresolved command) on the command
 /// head written as `head` in `source` under `profile`.
 fn w123_at(source: &str, profile: &str, head: &str) -> bool {
-    tcl_diagnostics::analyser::Analyser::new()
+    tcl_irules::analyser()
         .analyse(source, profile)
         .diagnostics
         .iter()
@@ -499,7 +499,7 @@ fn native_empty_and_trailing_tail_slots_use_the_common_lookup_owner() {
             ),
             ("proc tail: {} {return yes}; tail:", "tail:"),
         ] {
-            let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
+            let analysis = tcl_irules::analyser().analyse(source, profile);
             assert!(
                 analysis
                     .diagnostics

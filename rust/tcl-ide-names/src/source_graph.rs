@@ -272,7 +272,10 @@ struct SequenceCommand {
 pub struct SourceOrderContext {
     image: tcl_lexer::SourceImage,
     input: tcl_model::input::ResolvedAnalysisInput,
-    realm: tcl_binding::realm::CommandBindingRealm,
+    // The workspace index retains one context per file: naming the realm
+    // without keeping it alive keeps the index from retaining every realm.
+    // Capture checked the realm against `image` and `input`.
+    realm: tcl_binding::realm::RealmIdentity,
     sites: Vec<OriginalSourceOrderSite>,
     // Complete only for the retained readonly syntax inventory, never execution.
     command_spans: Vec<tcl_lexer::Span>,
@@ -307,11 +310,15 @@ impl SourceOrderContext {
     #[must_use]
     pub fn capture(analysis: &tcl_diagnostics::analyser::AnalysisResult) -> Option<Self> {
         let input = analysis.resolved_input.as_ref()?;
-        let realm = analysis.retained_command_realm()?;
+        let realm =
+            tcl_binding::command_binding::body_report::BodyReport::retained_command_realm_arc(
+                analysis,
+            )?;
         let image = realm.original_source_image()?;
         let config = input.lexer_config();
         if image.channel() != tcl_lexer::SourceChannel::Document
             || !analysis.matches_original_source_image(image, config)
+            || !realm.matches_original_source_image(image, config)
             || !realm.matches_resolved_analysis_input(input)
         {
             return None;
@@ -395,7 +402,7 @@ impl SourceOrderContext {
         Some(Self {
             image: image.clone(),
             input: input.clone(),
-            realm: realm.clone(),
+            realm: tcl_binding::realm::RealmIdentity::new(realm),
             sites,
             command_spans,
             literal_head_commands,
@@ -413,17 +420,10 @@ impl SourceOrderContext {
     /// Whether the retained source owner was captured under this analysis input.
     #[must_use]
     pub fn matches_input(&self, input: &tcl_model::input::ResolvedAnalysisInput) -> bool {
-        &self.input == input && self.realm.matches_resolved_analysis_input(input)
+        &self.input == input
     }
 
     fn site(&self, at: u32) -> Option<&OriginalSourceOrderSite> {
-        if !self.realm.matches_resolved_analysis_input(&self.input)
-            || !self
-                .realm
-                .matches_original_source_image(&self.image, self.input.lexer_config())
-        {
-            return None;
-        }
         // Select syntax before admission: an unissued inner command must not
         // borrow a wider enclosing declaration command's source/body owner.
         let command_span = self
@@ -508,14 +508,9 @@ impl SourceOrderContext {
     /// Whether `at` is a straight-line sequence position of this document
     /// under the same retained image/input/Realm currency as [`Self::site`].
     fn sequence_position(&self, at: u32) -> bool {
-        self.realm.matches_resolved_analysis_input(&self.input)
-            && self
-                .realm
-                .matches_original_source_image(&self.image, self.input.lexer_config())
-            && self
-                .sequence
-                .as_ref()
-                .is_some_and(|sequence| sequence.contains(at))
+        self.sequence
+            .as_ref()
+            .is_some_and(|sequence| sequence.contains(at))
     }
 
     fn edge_site(&self, edge: &RunEdge) -> Option<&OriginalSourceOrderSite> {

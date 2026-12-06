@@ -69,7 +69,7 @@ use crate::analyser::class_hierarchy::{ClassHierarchy, build_class_hierarchy};
 use crate::analyser::state::VarCommandSite;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::declarations::ClassDef;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
 
 /// Why an object→class binding (or a dispatch) collapsed to ⊤.
 ///

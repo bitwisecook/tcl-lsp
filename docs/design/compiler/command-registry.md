@@ -1695,7 +1695,7 @@ calling `arg_indices_for_role`, and threads the resolved canonical name
 forward as `Statement`'s `canonical_command`, so codegen-hook selection,
 side-effect classification, GVN purity, and var-escape all key off the
 real target rather than the source spelling. Taint sink classification
-(`rust/tcl-compiler/src/taint.rs`) reads that same resolved name back via
+(`rust/tcl-unit/src/taint.rs`) reads that same resolved name back via
 `canonical_command_or_source()` before dispatching, so `interp alias {} myEval
 {} eval; myEval $tainted` and `rename eval myEval; myEval $tainted` both
 raise `T100` through the alias. So purity, side-effects, codegen

@@ -227,7 +227,7 @@ Measured with `rg -l 'tcl_compiler::segmenter'` and the same for `parsing`
 | `tcl-lsp-core` | `segmenter` in 79 files, `parsing::spectcl_source` in 2, `text` in 2 |
 | `tcl-codegen` | `segmenter` in 9 files |
 | `tcl-spectcl`, `tcl-spec-studio` | `parsing` in 11 and 4 files |
-| `tcl-diagram`, `tcl-irules`, `tcl-lsp-db`, `tcl-vm` | `segmenter` in 2 files each |
+| `tcl-diagram`, `tcl-irules`, `tcl-db`, `tcl-vm` | `segmenter` in 2 files each |
 | `tcl-sslictcl`, `tcl-explorer`, `tcl-cli`, `tcl-mcp`, `tcl-lsp-server`, `tcl-irule-test`, `xtask` | 1 file each |
 | inside `tcl-compiler` | `segmenter` in 248 production files, `parsing` in 11, `text` in 9 |
 

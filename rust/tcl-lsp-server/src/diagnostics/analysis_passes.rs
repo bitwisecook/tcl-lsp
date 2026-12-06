@@ -150,7 +150,7 @@ pub(in super::super) async fn compute_base_analysis_with_read_cancellations(
 
 pub(super) async fn compute_project_diags_with_read_cancellations(
     ctx: &SalsaAnalysisCtx<'_>,
-    project: Option<tcl_lsp_db::Project>,
+    project: Option<tcl_db::Project>,
     cancellations: Option<&DiagnosticReadCancellations>,
 ) -> ControlFlow<bool, Option<Vec<tcl_diagnostics::analyser::Diagnostic>>> {
     match read_project_diagnostics(ctx, project, cancellations).await {
@@ -179,7 +179,7 @@ pub(super) async fn compute_compiler_diags_after_base_with_read_cancellations(
     generic_variable_patterns: Option<&[String]>,
     base: impl std::future::Future<Output = ControlFlow<bool, Arc<AnalysisResult>>>,
     cancellations: Option<&DiagnosticReadCancellations>,
-) -> ControlFlow<bool, Option<Arc<tcl_lsp_db::CompilerDiagnostics>>> {
+) -> ControlFlow<bool, Option<Arc<tcl_db::CompilerDiagnostics>>> {
     let analysis = if ctx.file.is_some() {
         None
     } else {

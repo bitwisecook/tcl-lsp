@@ -24,7 +24,7 @@ use super::*;
 // (generalises E002/E003 beyond the builtin registry).
 
 fn arity_codes(src: &str, dialect: &str) -> Vec<String> {
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.analyse(src, dialect)
         .diagnostics
         .iter()
@@ -95,7 +95,7 @@ proc demonstrate {arg1 arg2 arg3 arg4 arg5 arg6 arg7} {
 }
 demonstrate one two three four five six seven eight
 ";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     let e003: Vec<&Diagnostic> = r
         .diagnostics
@@ -137,7 +137,7 @@ fn same_file_proc_call_too_few_args_fires_e002() {
 fn same_file_proc_required_after_default_forces_exact_count() {
     crate::install_surfaces();
     // Same regression as `cross_file_arity_required_after_default_forces_exact_count`
-    // (tcl-lsp-db), but exercised same-file: `proc opt {a {b 5} c}`
+    // (tcl-db), but exercised same-file: `proc opt {a {b 5} c}`
     // accepts exactly 3 arguments per real tclsh 9.0.4, not 2.
     let src = "proc opt {a {b 5} c} {}\nopt 1 2\n";
     assert_eq!(
@@ -652,7 +652,7 @@ fn same_file_deleted_alias_call_is_unknown_command() {
     // the call went through completely unchecked, neither an arity
     // diagnostic nor an unknown-command one. Confirmed against tclsh 9.0.4:
     // a call through a deleted alias fails "invalid command name".
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let src = "interp alias {} bar {} puts\ninterp alias {} bar {}\nbar 1\n";
     let r = a.analyse(src, "tcl8.6");
     assert!(
@@ -668,7 +668,7 @@ fn same_file_redeclared_alias_after_deletion_is_still_known() {
     // re-declared later in the file must stay known — the re-declaration
     // wins, exactly as `command_aliases`'s last-write-wins map already
     // implies for arity resolution.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let src = "interp alias {} bar {} puts\ninterp alias {} bar {}\ninterp alias {} bar {} format\nbar 1\n";
     let r = a.analyse(src, "tcl8.6");
     assert!(

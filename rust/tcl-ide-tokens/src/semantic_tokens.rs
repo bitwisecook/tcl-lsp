@@ -88,11 +88,11 @@
 //! standalone `.irul`.
 
 use rustc_hash::FxHashMap;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_ide_model::positions::LspRange;
 use tcl_lexer::{LineIndex, Span};
 use tcl_registry::facts::FactView;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 mod original;
 mod receiver_source;
@@ -304,7 +304,7 @@ fn collect_with_facts(
     let original_collections = cu
         .filter(|_| lexical || project_classes.is_some())
         .and_then(|unit| {
-            tcl_compiler::object_types::OriginalObjectCollectionSources::capture(
+            tcl_unit::object_types::OriginalObjectCollectionSources::capture(
                 source, analysis?, unit,
             )
         });
@@ -369,13 +369,11 @@ fn token_object_maps(
     let mut object_classes: ObjectClassMap = cu
         .and_then(|cu| {
             if lexical {
-                tcl_compiler::object_types::logical_source_object_handle_classes(
+                tcl_unit::object_types::logical_source_object_handle_classes(
                     cu, registry, analysis?,
                 )
             } else {
-                Some(tcl_compiler::object_types::object_handle_classes(
-                    cu, registry,
-                ))
+                Some(tcl_unit::object_types::object_handle_classes(cu, registry))
             }
         })
         .unwrap_or_default();
@@ -398,7 +396,7 @@ fn token_object_maps(
     // retrieval dispatch resolves the element's method.  Empty
     // without a `CompilationUnit`.
     let object_collections: ObjectClassMap = cu.map_or_else(ObjectClassMap::default, |cu| {
-        tcl_compiler::object_types::object_collection_classes(cu)
+        tcl_unit::object_types::object_collection_classes(cu)
     });
 
     // A loop that iterates an object collection binds its value variable to an
@@ -447,4 +445,29 @@ fn collect_context_entries(
 
     // Sort by (line, column) so the delta encoding works.
     entries.sort_by_key(|(line, col, _, _, _)| (*line, *col));
+}
+
+/// Acquire source structure using the supplied profile and exact command store.
+///
+/// Also used for embedded Tcl in configuration documents, which has no
+/// retained database analysis.
+#[must_use]
+pub fn standalone_token_analysis(
+    source: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> AnalysisResult {
+    let context = tcl_registry::model::context_for_profile(profile);
+    let context =
+        std::sync::Arc::new(context.with_command_store(registry.snapshot().shared_registry()));
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
+        profile,
+        profile,
+        context,
+        tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
+    );
+    tcl_diagnostics::analyser::Analyser::new()
+        .with_resolved_input(input)
+        .structure_only()
+        .analyse(source, profile.name)
 }

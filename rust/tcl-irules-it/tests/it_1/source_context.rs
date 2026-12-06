@@ -21,12 +21,11 @@ mod tests {
     use std::sync::Arc;
 
     use tcl_binding::registry_invocation::source_structure::OriginalRegistryWords;
-    use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_irules::*;
     use tcl_lexer::{LexerConfig, SourceImage};
     use tcl_model::input::ResolvedAnalysisInput;
     use tcl_registry::{CommandRegistry, Traits};
+    use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
     #[test]
     fn original_irules_source_context_keeps_event_receipts_and_handler_barriers() {
@@ -195,7 +194,7 @@ mod tests {
                 None,
                 context.clone(),
             ));
-            let mut analyser = Analyser::new().with_resolved_input(input);
+            let mut analyser = tcl_irules::analyser().with_resolved_input(input);
             analyser.set_cu_override(unit.clone());
             let analysis = analyser.analyse(source, profile.name);
             assert!(
@@ -207,7 +206,7 @@ mod tests {
             );
             assert!(
                 unit.ir_module.procedures.iter().any(|(id, procedure)| {
-                    tcl_compiler::source_graph::event_body_for_procedure(
+                    tcl_unit::source_graph::event_body_for_procedure(
                         &unit.ir_module,
                         id,
                         procedure,
@@ -387,7 +386,7 @@ mod tests {
             None,
             context.clone(),
         ));
-        let mut analyser = Analyser::new().with_resolved_input(input);
+        let mut analyser = tcl_irules::analyser().with_resolved_input(input);
         analyser.set_cu_override(unit.clone());
         let mut analysis = analyser.analyse(source, profile.name);
         analysis.all_procs.clear();

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/version_gate/tests/floor_sources.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/version_gate/tests/floor_sources.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! Where the effective floor comes from: pack ambient declarations, package pins, configured BIG-IP floors and the F5 baseline.
@@ -41,7 +41,7 @@ fn analyser_with_ambient(
             registry.insert_ambient_package(package, version);
         }
     });
-    Analyser::new().with_pack_overlay(key)
+    tcl_irules::analyser().with_pack_overlay(key)
 }
 
 fn gate_messages(analyser: &mut Analyser, source: &str, dialect: &str) -> Vec<(String, String)> {
@@ -95,7 +95,7 @@ fn a_pack_ambient_package_is_not_reported_as_a_missing_require() {
     // pack the missing require is real and W120 fires. That is the
     // baseline the pack has to change.
     let src = "entry .e\n";
-    let bare = Analyser::new()
+    let bare = tcl_irules::analyser()
         .analyse(src, "tcl8.6")
         .diagnostics
         .iter()
@@ -193,7 +193,7 @@ fn no_pack_overlay_leaves_every_floor_where_it_was() {
     crate::install_surfaces();
     let src = "package require Tk\nentry .e -placeholder hi\n";
     let before = version_diags_for(src, "tcl8.6", None);
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     assert_eq!(gate_messages(&mut analyser, src, "tcl8.6"), before);
     assert!(
         before
@@ -309,7 +309,7 @@ fn baseline_floor_declares_the_f5_surface_15_0_plus() {
     // 15.0 baseline. TN at the 16.1 default and any 15.0+ pin…
     let src = "when HTTP_REQUEST {\n  pool p\n  HTTP::uri\n}\n";
     for pin in [None, Some("15.0.0"), Some("17.1.0")] {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         a.library_versions.bigip_version = pin.map(str::to_owned);
         let w135: Vec<String> = a
             .analyse(src, "f5-irules")
@@ -322,7 +322,7 @@ fn baseline_floor_declares_the_f5_surface_15_0_plus() {
     }
     // …TP below the baseline: the whole modelled surface is declared
     // 15.0+, so a 14.x target flags it.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.library_versions.bigip_version = Some("14.1.0".to_owned());
     let diags = a.analyse(src, "f5-irules").diagnostics;
     assert!(
@@ -338,7 +338,7 @@ fn baseline_floor_declares_the_f5_surface_15_0_plus() {
     );
     // Explicit data still wins over the baseline: HTTP2::header is
     // 16.1.0-introduced, so a 15.1 pin flags it while `pool` is fine.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.library_versions.bigip_version = Some("15.1.0".to_owned());
     let diags = a
         .analyse(
@@ -358,7 +358,7 @@ fn baseline_floor_declares_the_f5_surface_15_0_plus() {
 fn event_version_clause_follows_the_declared_range() {
     crate::install_surfaces();
     // Known event at the default target: clean (baseline 15.0 ≤ 16.1).
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let diags = a
         .analyse("when HTTP_REQUEST {\n}\n", "f5-irules")
         .diagnostics;
@@ -369,7 +369,7 @@ fn event_version_clause_follows_the_declared_range() {
         "events at the default target stay clean"
     );
     // Pinned below the baseline: the event's declared range excludes it.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.library_versions.bigip_version = Some("14.1.0".to_owned());
     let diags = a
         .analyse("when HTTP_REQUEST {\n}\n", "f5-irules")
@@ -389,7 +389,7 @@ fn ambient_f5_surface_never_draws_missing_require() {
     // HTTP2::header carries `required_package: f5-irules-cmds`, but the
     // profile ships that surface ambiently (§7.1) — no W120, and the
     // command stays resolved (no W123/W002 either).
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let result = a.analyse(
         "when HTTP_REQUEST {\n  HTTP2::header :path\n}\n",
         "f5-irules",

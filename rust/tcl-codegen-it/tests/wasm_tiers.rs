@@ -73,13 +73,13 @@ use std::process::Command;
 use tcl_codegen::codegen::wasm::{
     WasmCodegenPlan, WasmCompileOptions, WasmModule, WasmOp, compile_wasm,
 };
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_native_plan::common_aot_plan::NativePremise;
 use tcl_registry::CommandRegistry;
 use tcl_runtime_api::codegen_abi::CodegenAbiImportId;
+use tcl_unit::compilation_unit::CompilationUnit;
 
-#[path = "../../tcl-compiler/tests/common/mod.rs"]
+#[path = "../../tcl-unit/tests/common/mod.rs"]
 mod common;
 #[path = "../../tcl-compile/tests/common/native_whole_program.rs"]
 mod native_whole_program;
@@ -632,7 +632,7 @@ fn render_budgets() -> String {
 /// reviewed regeneration.
 ///
 /// This test deliberately needs **no** wasm toolchain — it only compiles — so
-/// the framing measurement runs in every partition that builds `tcl-compiler`,
+/// the framing measurement runs in every partition that builds `tcl-unit`,
 /// not just the one job that installs wasmtime.
 #[test]
 fn framing_budgets_match_the_committed_golden() {
@@ -649,7 +649,7 @@ fn framing_budgets_match_the_committed_golden() {
 
     let committed = std::fs::read_to_string(&path).unwrap_or_else(|e| {
         panic!(
-            "read {}: {e}\nRegenerate it with `{UPDATE_VAR}=1 cargo test -p tcl-compiler \
+            "read {}: {e}\nRegenerate it with `{UPDATE_VAR}=1 cargo test -p tcl-unit \
              --test wasm_tiers framing_budgets`.",
             path.display()
         )

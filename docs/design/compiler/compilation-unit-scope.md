@@ -3,7 +3,7 @@
 > One contract: when may an interprocedural fact derived from the call sites
 > a single file contains be trusted as a fact about *every* caller?
 
-Source: [`rust/tcl-compiler/src/unit_scope.rs`](../../../rust/tcl-compiler/src/unit_scope.rs).
+Source: [`rust/tcl-unit/src/unit_scope.rs`](../../../rust/tcl-unit/src/unit_scope.rs).
 
 ## The problem
 
@@ -67,7 +67,7 @@ itself. `CallSiteEvidence::merge_from` folds them in before seeding.
 
 | Producer | How it enumerates the project |
 |---|---|
-| LSP | `tcl_lsp_db::file_call_site_evidence` → `project_call_site_evidence` → `file_external_call_sites` (sliced to the file's own declarations), compare-then-set onto `SourceFile::external_call_sites` by the server's `sync_cross_file_evidence` |
+| LSP | `tcl_db::file_call_site_evidence` → `project_call_site_evidence` → `file_external_call_sites` (sliced to the file's own declarations), compare-then-set onto `SourceFile::external_call_sites` by the server's `sync_cross_file_evidence` |
 | `tcl` CLI | `cross_file_call_site_evidence` across a multi-input `diag` / `validate` invocation |
 | Standalone (tests, a library call) | `UnitBuildOptions::external_call_sites: None` — no view |
 

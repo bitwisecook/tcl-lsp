@@ -34,10 +34,10 @@ mod salsa_paths;
 mod value_driver;
 
 const LEGACY_PROTECTED: &[&str] = &[
-    "tcl-compiler",
+    "tcl-unit",
     "tcl-codegen",
     "tcl-compile",
-    "tcl-lsp-db",
+    "tcl-db",
     "tcl-bigip-schema",
     "tcl-source",
     "tcl-names",
@@ -137,12 +137,10 @@ const ANALYSIS_FOUNDATION_OWNERS: &[&str] = &[
     "tcl-values",
 ];
 
-/// `tcl-compiler` stands in for `tcl-unit` until item 258.
 const NATIVE_PLAN_FOUNDATION_OWNERS: &[&str] = &[
     "tcl-analysis",
     "tcl-binding",
     "tcl-bytecode-tables",
-    "tcl-compiler",
     "tcl-core-types",
     "tcl-dialect",
     "tcl-lexer",
@@ -154,15 +152,14 @@ const NATIVE_PLAN_FOUNDATION_OWNERS: &[&str] = &[
     "tcl-runtime-api",
     "tcl-source",
     "tcl-syntax",
+    "tcl-unit",
     "tcl-values",
 ];
 
-/// `tcl-compiler` stands in for `tcl-unit` until item 258.
 const OPTIMISER_FOUNDATION_OWNERS: &[&str] = &[
     "tcl-analysis",
     "tcl-binding",
     "tcl-cmd-core",
-    "tcl-compiler",
     "tcl-core-types",
     "tcl-dialect",
     "tcl-expr",
@@ -176,15 +173,14 @@ const OPTIMISER_FOUNDATION_OWNERS: &[&str] = &[
     "tcl-runtime-api",
     "tcl-source",
     "tcl-syntax",
+    "tcl-unit",
     "tcl-values",
 ];
 
-// `tcl-compiler` stands in for `tcl-unit` until item 258.
 const DIAGNOSTICS_FOUNDATION_OWNERS: &[&str] = &[
     "tcl-analysis",
     "tcl-binding",
     "tcl-cmd-core",
-    "tcl-compiler",
     "tcl-core-types",
     "tcl-dialect",
     "tcl-expr",
@@ -199,6 +195,7 @@ const DIAGNOSTICS_FOUNDATION_OWNERS: &[&str] = &[
     "tcl-runtime-api",
     "tcl-source",
     "tcl-syntax",
+    "tcl-unit",
     "tcl-values",
 ];
 

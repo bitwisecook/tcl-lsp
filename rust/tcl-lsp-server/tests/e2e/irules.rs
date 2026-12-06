@@ -1395,7 +1395,7 @@ fn recollect_inside_http_data_event_reports_irule1007_end_to_end() {
 /// opaque expression the fold cannot evaluate, so I230 would not fire here
 /// even with the iRules dialect selected.
 /// The plain-Tcl control (the same text must draw no I230, only W003) lives in
-/// `tcl-compiler`'s `dialect_threading` suite: this server is iRules-dedicated,
+/// `tcl-unit`'s `dialect_threading` suite: this server is iRules-dedicated,
 /// so opening a plain Tcl document on it would switch its dialect.
 #[test]
 fn i230_fires_on_irules_word_operator_condition() {

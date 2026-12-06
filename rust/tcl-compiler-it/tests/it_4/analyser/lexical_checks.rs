@@ -23,7 +23,7 @@ pub(super) mod regex_patterns {
     use super::super::*;
 
     fn pats(src: &str) -> Vec<(String, String)> {
-        Analyser::new()
+        tcl_irules::analyser()
             .analyse(src, D)
             .regex_patterns
             .iter()
@@ -310,7 +310,7 @@ mod canonicalisation_matrix {
     #[test]
     fn w216_brace_then_paren_with_fix() {
         crate::install_surfaces();
-        let r = Analyser::new().analyse("set arr(name) hello\nputs ${arr}(name)", D);
+        let r = tcl_irules::analyser().analyse("set arr(name) hello\nputs ${arr}(name)", D);
         let w216: Vec<_> = r
             .diagnostics
             .iter()
@@ -324,7 +324,7 @@ mod canonicalisation_matrix {
     #[test]
     fn w216_brace_array_with_dollar_index() {
         crate::install_surfaces();
-        let r = Analyser::new().analyse("set foo bar\nputs ${arr($foo)}", D);
+        let r = tcl_irules::analyser().analyse("set foo bar\nputs ${arr($foo)}", D);
         let w216: Vec<_> = r
             .diagnostics
             .iter()
@@ -337,7 +337,7 @@ mod canonicalisation_matrix {
     #[test]
     fn w216_funny_name_falls_back_to_set_indirection() {
         crate::install_surfaces();
-        let r = Analyser::new().analyse("set \"funny name\" 1\nputs ${funny name($foo)}", D);
+        let r = tcl_irules::analyser().analyse("set \"funny name\" 1\nputs ${funny name($foo)}", D);
         let w216: Vec<_> = r
             .diagnostics
             .iter()

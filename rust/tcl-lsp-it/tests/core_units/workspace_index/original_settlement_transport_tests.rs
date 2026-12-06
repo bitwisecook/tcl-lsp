@@ -21,7 +21,7 @@ use std::sync::Arc;
 use tcl_binding::signature_scan::scope::SignatureSourceCommand;
 use tcl_source_store::SourceStore;
 fn original_analysis(source: &str) -> AnalysisResult {
-    Analyser::new().analyse(source, "tcl8.6").clone()
+    tcl_irules::analyser().analyse(source, "tcl8.6").clone()
 }
 
 fn clear_reporting(analysis: &mut AnalysisResult) {
@@ -62,7 +62,7 @@ fn lexical_rename_advice_requires_every_captured_provider_and_refuses_vendor_con
         tcl_registry::model::ingress::context_for_profile(profile),
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
-    let logical = Analyser::new()
+    let logical = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse("proc lexical {} {}", profile.name);
     assert!(logical.allows_lexical_declaration_advice());
@@ -70,14 +70,14 @@ fn lexical_rename_advice_requires_every_captured_provider_and_refuses_vendor_con
     let mut index = WorkspaceIndex::from_documents([("file:///logical.tcl", &logical)]);
     assert!(index.allows_lexical_rename_advice());
     assert!(index.clone().allows_lexical_rename_advice());
-    let mut native = Analyser::new().analyse(r"proc p\uD800 {} {}", "tcl8.6");
+    let mut native = tcl_irules::analyser().analyse(r"proc p\uD800 {} {}", "tcl8.6");
     native.dialect = profile.name.to_owned();
     index.add_document("file:///native.tcl", &native);
     assert!(!index.allows_lexical_rename_advice());
     index.remove_document("file:///native.tcl");
     assert!(index.allows_lexical_rename_advice());
     for source in ["proc vendor {} {}", ""] {
-        let mut vendor = Analyser::new().analyse(source, "f5-irules");
+        let mut vendor = tcl_irules::analyser().analyse(source, "f5-irules");
         vendor.dialect = profile.name.to_owned();
         index.add_document("file:///vendor.tcl", &vendor);
         assert!(!index.allows_lexical_rename_advice(), "{source:?}");
@@ -107,7 +107,7 @@ fn host_roster_must_be_complete_before_lexical_rename_advice_is_allowed() {
         tcl_registry::model::ingress::context_for_profile(profile),
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
-    let analysis = Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse("proc lexical {} {}", profile.name);
     let uri = "file:///workspace/lexical.tcl";
@@ -173,11 +173,11 @@ fn host_roster_must_be_complete_before_lexical_rename_advice_is_allowed() {
 fn logical_declaration_source_views_use_original_occurrences_and_current_input() {
     super::super::install_surfaces();
     let source = "proc helper {} {}; proc helper {} {}; proc ::fixed {} {}";
-    let standalone = Analyser::new().analyse(source, "tcl");
+    let standalone = tcl_irules::analyser().analyse(source, "tcl");
     assert!(standalone.allows_retained_logical_declaration_advice());
     assert_eq!(standalone.original_procedure_declarations().count(), 3);
-    let first = Analyser::new().analyse_with_source_namespace(source, "tcl", "::x");
-    let second = Analyser::new().analyse_with_source_namespace(source, "tcl", "::y");
+    let first = tcl_irules::analyser().analyse_with_source_namespace(source, "tcl", "::x");
+    let second = tcl_irules::analyser().analyse_with_source_namespace(source, "tcl", "::y");
     let uri = "file:///source-views.tcl";
     let mut index = WorkspaceIndex::from_documents([(uri, &first), (uri, &second)]);
     for offset in [5, 24] {
@@ -198,14 +198,14 @@ fn logical_declaration_source_views_use_original_occurrences_and_current_input()
         index.logical_declaration_source_names_at(uri, "proc helper {} {changed}", &standalone, 5),
         Some(Vec::new())
     );
-    let native = Analyser::new().analyse(source, "tcl8.6");
+    let native = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert_eq!(
         index.logical_declaration_source_names_at(uri, source, &native, 5),
         Some(Vec::new())
     );
     index.replace_document(
         uri,
-        &Analyser::new().analyse("proc helper {} {changed}", "tcl"),
+        &tcl_irules::analyser().analyse("proc helper {} {changed}", "tcl"),
     );
     assert_eq!(
         index.logical_declaration_source_names_at(uri, source, &standalone, 5),
@@ -227,7 +227,7 @@ fn workspace_symbols_require_current_source_context_before_report_advice() {
     // docs/design/analysis/name-resolution-proofs/minifier-complete-logical-metadata.md
     let source = "proc visible {} {}";
     let uri = "file:///symbols.tcl";
-    let logical = Analyser::new().analyse(source, "tcl");
+    let logical = tcl_irules::analyser().analyse(source, "tcl");
     assert!(logical.allows_lexical_declaration_advice());
     let mut index = WorkspaceIndex::from_documents([(uri, &logical)]);
     let symbols = index.symbols_matching("visible", 100);
@@ -246,7 +246,7 @@ fn workspace_symbols_require_current_source_context_before_report_advice() {
     assert!(logical_source.matches_source(uri, source));
     assert!(!logical_source.matches_source(uri, "proc other {} {}"));
     assert!(!logical_source.matches_source("file:///other.tcl", source));
-    let native = Analyser::new().analyse(source, "tcl8.6");
+    let native = tcl_irules::analyser().analyse(source, "tcl8.6");
     index.replace_document(uri, &native);
     let symbols = index.symbols_matching("visible", 100);
     assert_eq!(symbols.len(), 1);
@@ -262,7 +262,7 @@ fn workspace_symbols_require_current_source_context_before_report_advice() {
             [] as [tcl_ide_workspace::workspace_symbols::IndexedWorkspaceSymbol; 0]
         );
     }
-    let mut stale_config = Analyser::new().analyse(source, "tcl8.6");
+    let mut stale_config = tcl_irules::analyser().analyse(source, "tcl8.6");
     let config = stale_config.body_lexer_config.as_mut().unwrap();
     config.strict_quoting = !config.strict_quoting;
     index.replace_document(uri, &stale_config);
@@ -286,7 +286,7 @@ fn diagnostic_source_context_retains_currency_and_clears_reused_slots() {
     // docs/design/analysis/name-resolution-proofs/original-diagnostic-invalidation.md
     let uri = "file:///provider.tcl";
     let source = "proc p\\uD800 {} {}";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let mut index = WorkspaceIndex::from_documents([(uri, &analysis)]);
     let context = index.diagnostic_source_context(uri).unwrap();
     assert_eq!(context.image(), &tcl_lexer::SourceImage::document(source));
@@ -521,7 +521,7 @@ fn original_source_class_candidates_require_the_retained_input_and_availability(
         older,
         input.lexer_config(),
     );
-    let unavailable = Analyser::new()
+    let unavailable = tcl_irules::analyser()
         .with_resolved_input(supplied)
         .analyse(source, "tcl8.6");
     index.replace_document(uri, &unavailable);

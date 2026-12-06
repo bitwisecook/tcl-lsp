@@ -96,6 +96,33 @@ impl Default for NativeErrorState {
 }
 
 impl Vm {
+    /// C's `Tcl_SaveInterpState` of the error roots.
+    /// C 8.4's execution names belong to the interpreter, not the state.
+    pub(crate) fn saved_error_state(&self) -> NativeErrorState {
+        let state = &self.native_errors;
+        NativeErrorState {
+            error_info: state.error_info.clone(),
+            native_error_info: state.native_error_info.clone(),
+            native_error_info_len: state.native_error_info_len,
+            native_error_result: state.native_error_result.clone(),
+            native_return_options: state.native_return_options.clone(),
+            native_c_return_state: state.native_c_return_state,
+            c84_execution_names: None,
+            native_error_legacy_copy: state.native_error_legacy_copy,
+            c84_global_code_set: state.c84_global_code_set,
+            primitive_error_code: state.primitive_error_code.clone(),
+            error_logged: state.error_logged,
+            error_stack: state.error_stack.clone(),
+            error_line: state.error_line,
+        }
+    }
+
+    /// C's `Tcl_RestoreInterpState` of the error roots.
+    pub(crate) fn restore_error_state(&mut self, mut saved: NativeErrorState) {
+        saved.c84_execution_names = self.native_errors.c84_execution_names.take();
+        self.native_errors = saved;
+    }
+
     /// Clear `ERR_ALREADY_LOGGED` at a frame boundary (a nested `eval`/`[subst]`
     /// returned an error), so the enclosing command logs its own frame.
     pub(crate) fn command_error_is_logged(&self) -> bool {

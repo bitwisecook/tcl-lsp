@@ -43,7 +43,7 @@
 //! command, and so is already the definition's.
 
 use tcl_binding::command_binding::ir::{CommandTokens, Script, Statement};
-use tcl_compiler::expr_ast::ExprNode;
+use tcl_expr::ast::ExprNode;
 use tcl_lexer::LexerConfig;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 

@@ -569,7 +569,7 @@ pub fn spec() -> CommandSpec {
         traits: Traits::NOT_PROC_FACTORY | Traits::BYTE_COMPILED | Traits::WHOLE_ARRAY_ARG,
         arity: Arity::at_least(1),
         // Deliberately *not* `assigns_variable_at: Some(1)`: that field's
-        // consumer (`classify_variable_assignment`, tcl-compiler's
+        // consumer (`classify_variable_assignment`, tcl-unit's
         // side_effects.rs) assumes a single fixed index is always the
         // written variable across every call shape, which does not hold
         // for this ensemble. Index 1 is the array name for most

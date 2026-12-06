@@ -20,7 +20,7 @@
 //! codegen suites
 //! (`optimiser.rs`, `optimiser_coverage.rs`, `optimiser_depth.rs`,
 //! `codegen.rs`, `codegen_depth.rs`, `compiler_residual.rs`)
-//! leave in three `tcl-compiler` source files:
+//! leave in three `tcl-unit` source files:
 //!
 //!   * `src/optimiser/propagation.rs` — the constant/copy-propagation match
 //!     arms across the *non-`Call`* statement kinds (`Return` O101/O115 value
@@ -61,7 +61,7 @@
 //!     grouped/hint-only, and the emitted *opcode shape* of a command
 //!     substitution describe the compiler IR / bytecode layout — not a Tcl
 //!     runtime value — and are asserted structurally. (`tcl-vm` is not a
-//!     `tcl-compiler` dependency, so no end-to-end VM execution is available
+//!     `tcl-unit` dependency, so no end-to-end VM execution is available
 //!     from this crate; for codegen the folded literal *is* the observable
 //!     result and is the thing pinned to tclsh.)
 //!
@@ -73,17 +73,17 @@ use tcl_codegen::codegen::cmd_subst::{
     unroll_nested_set,
 };
 
-#[path = "../../../tcl-compiler/tests/common/mod.rs"]
+#[path = "../../../tcl-unit/tests/common/mod.rs"]
 mod common;
 
 use common::command_tokens;
 
 use tcl_codegen::codegen::{CodegenCtx, Op};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_optimiser::manager::optimise_raw_for_profile;
 use tcl_optimiser::{Optimisation, PassContext, PassId, run_passes};
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 // Shared helpers.
 

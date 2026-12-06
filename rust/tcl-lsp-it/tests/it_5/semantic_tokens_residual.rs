@@ -54,8 +54,8 @@ use std::collections::HashSet;
 use tcl_dialect::model::{Family, SurfaceLayer};
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_tokens::legend_token_types;
+use tcl_ide_tokens::semantic_tokens::standalone_token_analysis;
 use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
-use tcl_lsp_db::standalone_token_analysis;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::{ArgRole, Arity, CommandRegistry, CommandSpec, Traits};
 
@@ -1439,7 +1439,6 @@ fn st_binary_non_format_subcommand_has_no_field_override() {
 /// costs about a third of the full analysis.
 #[test]
 fn tokens_do_not_depend_on_the_analysis_tier() {
-    use tcl_diagnostics::analyser::Analyser;
     fn gather(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
         let Ok(entries) = std::fs::read_dir(dir) else {
             return;
@@ -1477,8 +1476,10 @@ fn tokens_do_not_depend_on_the_analysis_tier() {
         } else {
             "tcl8.6"
         };
-        let structure = Analyser::new().structure_only().analyse(&source, dialect);
-        let full = Analyser::new().analyse(&source, dialect);
+        let structure = tcl_irules::analyser()
+            .structure_only()
+            .analyse(&source, dialect);
+        let full = tcl_irules::analyser().analyse(&source, dialect);
         let tokens = |analysis| {
             IRULES_TOKENS
                 .full(&source, None, TokenAnalysis::Analysed(analysis))

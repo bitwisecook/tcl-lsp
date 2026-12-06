@@ -259,7 +259,7 @@ fn compwasm_emits_valid_module_header() {
 /// survives.
 ///
 /// The pass set itself is execution-verified elsewhere:
-/// `tcl-compiler`'s `wasm_tiers::native_plan_samples_reproduce_the_tclsh_oracles`
+/// `tcl-unit`'s `wasm_tiers::native_plan_samples_reproduce_the_tclsh_oracles`
 /// links the same `native_tier()` options against the real runtime, runs
 /// every `samples/wasm` script under wasmtime, and diffs stdout against the
 /// committed `tclsh9.0` oracles.

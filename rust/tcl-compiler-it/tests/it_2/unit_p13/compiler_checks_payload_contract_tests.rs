@@ -16,13 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/compiler_checks/payload_contract_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/compiler_checks/payload_contract_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::irules_checks::IrulesCheckPayload;
 use tcl_core_types::DiagCode;
-use tcl_diagnostics::compiler_checks::{CheckPayload, Diagnostic, run_all_checks};
+use tcl_diagnostics::compiler_checks::{CheckPayload, Diagnostic};
+use tcl_irules::irules_checks::IrulesCheckPayload;
+use tcl_irules::run_all_checks;
+use tcl_unit::api::CompilationUnit;
 
 /// End-to-end sources. The payload contract is release-invariant: Tcl
 /// codes run under Tcl 9.0.4 and iRules codes under the F5 iRules dialect.
@@ -164,12 +165,16 @@ fn every_emitted_diagnostic_carries_its_code_family_payload() {
             found.iter().map(|d| d.code).collect::<Vec<_>>()
         );
         for diagnostic in &found {
+            let payload = &diagnostic.evidence.payload;
+            let matches_family = match payload {
+                CheckPayload::Library(payload) => IrulesCheckPayload::try_from(payload)
+                    .is_ok_and(|typed| typed.code() == diagnostic.code),
+                _ => CheckPayload::CODES.contains(&diagnostic.code),
+            };
             assert!(
-                CheckPayload::CODES.contains(&diagnostic.code)
-                    && diagnostic.evidence.payload.accepts(diagnostic.code),
-                "{} carries {:?}",
-                diagnostic.code,
-                diagnostic.evidence.payload
+                matches_family && payload.accepts(diagnostic.code),
+                "{} carries {payload:?}",
+                diagnostic.code
             );
         }
     }
@@ -204,9 +209,12 @@ fn payload_fields_are_the_producer_subjects() {
     let drop = diagnostics("f5-irules", "when CLIENT_ACCEPTED { drop }");
     assert!(
         drop.iter().any(|d| d.evidence.payload
-            == CheckPayload::Irules(IrulesCheckPayload::UnguardedDrop {
-                command: "drop".to_owned(),
-            })),
+            == CheckPayload::Library(
+                (IrulesCheckPayload::UnguardedDrop {
+                    command: "drop".to_owned(),
+                })
+                .library_payload()
+            )),
         "{drop:?}"
     );
 }

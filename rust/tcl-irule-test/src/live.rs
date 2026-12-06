@@ -625,7 +625,7 @@ impl LiveSession {
                 RuleLoaderRefusal::OriginalBytes { profile, finding },
             ));
         }
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
+        let result = tcl_irules::analyser().analyse(source, "f5-irules");
         if let Some(diagnostic) = result.diagnostics.iter().find(|diagnostic| {
             matches!(
                 diagnostic.code,

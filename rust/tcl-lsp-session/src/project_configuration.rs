@@ -23,7 +23,7 @@ use std::hash::BuildHasher;
 
 use ls_types::Uri;
 use salsa::Setter as _;
-use tcl_lsp_db::{AnalyserConfig, TclDatabase};
+use tcl_db::{AnalyserConfig, TclDatabase};
 
 use crate::analyser_inputs::{AnalyserConfigValues, AnalyserPolicyValues, ResourceAnalyserInputs};
 use crate::db_state::DbState;
@@ -177,12 +177,12 @@ fn clear_retired_folder_configuration(db: &mut TclDatabase, handle: AnalyserConf
 /// source handle. The caller owns the source publication or configuration
 /// transaction; semantic-token readers never mutate this input.
 pub fn sync_db_project_with_configurations(
-    db: &mut tcl_lsp_db::TclDatabase,
-    files: &HashMap<Uri, tcl_lsp_db::SourceFile, impl BuildHasher>,
+    db: &mut tcl_db::TclDatabase,
+    files: &HashMap<Uri, tcl_db::SourceFile, impl BuildHasher>,
     members: &HashSet<Uri, impl BuildHasher>,
-    project: &mut Option<tcl_lsp_db::Project>,
-    global_config: tcl_lsp_db::AnalyserConfig,
-    folder_configs: &[(Uri, tcl_lsp_db::AnalyserConfig)],
+    project: &mut Option<tcl_db::Project>,
+    global_config: tcl_db::AnalyserConfig,
+    folder_configs: &[(Uri, tcl_db::AnalyserConfig)],
 ) {
     let mut entries = files
         .iter()
@@ -210,7 +210,7 @@ pub fn sync_db_project_with_configurations(
             handle.set_token_configurations(db).to(Some(configurations));
         }
         None => {
-            *project = Some(tcl_lsp_db::Project::with_token_configurations(
+            *project = Some(tcl_db::Project::with_token_configurations(
                 &*db,
                 sources,
                 Some(configurations),
@@ -223,14 +223,11 @@ pub fn sync_db_project_with_configurations(
 /// actual folder/global configuration. Input handles stay reusable across
 /// source edits and configuration changes.
 pub fn sync_db_project_membership_with_configurations<'a>(
-    db: &mut tcl_lsp_db::TclDatabase,
-    files: &HashMap<Uri, tcl_lsp_db::SourceFile, impl BuildHasher>,
+    db: &mut tcl_db::TclDatabase,
+    files: &HashMap<Uri, tcl_db::SourceFile, impl BuildHasher>,
     members: &mut HashSet<Uri, impl BuildHasher>,
-    project: &mut Option<tcl_lsp_db::Project>,
-    configurations: (
-        tcl_lsp_db::AnalyserConfig,
-        &[(Uri, tcl_lsp_db::AnalyserConfig)],
-    ),
+    project: &mut Option<tcl_db::Project>,
+    configurations: (tcl_db::AnalyserConfig, &[(Uri, tcl_db::AnalyserConfig)]),
     changes: (
         impl IntoIterator<Item = &'a Uri>,
         impl IntoIterator<Item = &'a Uri>,

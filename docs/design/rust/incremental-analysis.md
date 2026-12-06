@@ -54,7 +54,7 @@ separate from the diagnostic consumer contract described above.
 
 ## Query graph
 
-The shape, with the queries that implement it in `tcl-lsp-db`:
+The shape, with the queries that implement it in `tcl-db`:
 
 ```
 input    source(file), config(global), project(files); registry is a durable field
@@ -328,11 +328,11 @@ Two structural properties bound how much further this goes:
 - **Cost split, item-locality, offset-invariance, lattice costs, shared-unit
   saving:** `cargo run --release -p tcl-compiler-it --example incr_experiments`
   (reads the `tmp/` corpus).
-- **Salsa early cutoff and cascade breadth:** `cargo test -p tcl-lsp-db --test
+- **Salsa early cutoff and cascade breadth:** `cargo test -p tcl-db --test
   it_5 early_cutoff::`.
 - **`incremental == fresh` differential:** `cargo test -p tcl-compiler-it --test
   differential_incremental -- --ignored` (corpus-gated, slow).
-- **Per-edit phase timing:** `cargo run --release -p tcl-lsp-db --example
+- **Per-edit phase timing:** `cargo run --release -p tcl-db --example
   tail_profile FILE=…` (warm db, single-character body edit).
 - **Fallback distribution:** `cargo run --release -p tcl-compiler --example
   per_item_fallbacks` (`ROOT=` picks the corpus).

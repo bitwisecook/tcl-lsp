@@ -26,9 +26,9 @@
 use tcl_registry::facts::FactView;
 use tcl_runtime_api::closed_native_consumer::ClosedSourceRefusal;
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_lowering::const_subst::{ConstSubstCtx, SelectedConstFold};
 use tcl_source::words::WordExpr;
+use tcl_unit::api::CompilationUnit;
 
 /// Maximum accepted UTF-8 source bytes for request selection.
 pub const MAX_APPLICATION_SOURCE_BYTES: usize = 4096;

@@ -48,13 +48,13 @@
 //! soundly less aggressive in a way that looks like a shortcoming are omitted
 //! rather than `#[ignore]`-d.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_diagnostics::analyser::{Analyser, Severity};
-use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_diagnostics::analyser::Severity;
+use tcl_irules::run_all_checks;
 use tcl_optimiser::manager::{
     apply_optimisations, optimise_source_multipass, optimise_with_dialect,
 };
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::api::CompilationUnit;
 
 mod code_motion;
 mod dead_code;
@@ -116,7 +116,7 @@ fn opt_count(src: &str, dialect: &str, code: &str) -> usize {
 /// keeps only `Severity::Error`, so a warning-level code (W210, W211) needs
 /// this instead.
 fn analyser_codes(src: &str, dialect: &str) -> Vec<String> {
-    Analyser::new()
+    tcl_irules::analyser()
         .analyse(src, dialect)
         .diagnostics
         .iter()
@@ -129,7 +129,7 @@ fn analyser_codes(src: &str, dialect: &str) -> Vec<String> {
 /// dropped, mirroring `checks.rs::codes`. Empty means the source re-parses;
 /// a rewrite that emits unbalanced text surfaces here as an `E2xx`.
 fn reparse_errors(src: &str, dialect: &str) -> Vec<String> {
-    let mut out: Vec<String> = Analyser::new()
+    let mut out: Vec<String> = tcl_irules::analyser()
         .analyse(src, dialect)
         .diagnostics
         .iter()

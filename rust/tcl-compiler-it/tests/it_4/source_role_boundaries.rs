@@ -43,8 +43,8 @@ fn lambda_body_locals_do_not_become_global_declarations() {
     assert!(!result.global_scope.variables.contains_key("local"));
 }
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 #[test]
 fn proc_body_statement_spans_are_absolute() {

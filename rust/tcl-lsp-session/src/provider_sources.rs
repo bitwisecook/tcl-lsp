@@ -59,10 +59,10 @@ pub struct ProviderDbRow {
 
 /// The session handles a provider read needs, retaining their existing owners.
 pub struct ProviderDbSources<'a> {
-    pub db: &'a Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
-    pub files: &'a Arc<TrackedMutex<HashMap<Uri, tcl_lsp_db::SourceFile>>>,
-    pub global: &'a Arc<Mutex<tcl_lsp_db::AnalyserConfig>>,
-    pub folders: &'a Arc<Mutex<Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>>,
+    pub db: &'a Arc<TrackedMutex<tcl_db::TclDatabase>>,
+    pub files: &'a Arc<TrackedMutex<HashMap<Uri, tcl_db::SourceFile>>>,
+    pub global: &'a Arc<Mutex<tcl_db::AnalyserConfig>>,
+    pub folders: &'a Arc<Mutex<Vec<(Uri, tcl_db::AnalyserConfig)>>>,
 }
 
 impl ProviderDbSources<'_> {
@@ -115,7 +115,7 @@ impl ProviderDbSources<'_> {
                             receipt: TrackedSourceReceipt::from(file),
                             text: Arc::from(file.text(&*db).as_str()),
                             dialect: file.dialect(&*db).clone(),
-                            input: tcl_lsp_db::document_analysis_input(&*db, file, config),
+                            input: tcl_db::document_analysis_input(&*db, file, config),
                             analyser_path: file.path(&*db).clone(),
                         },
                         file.workspace_class_factories(&*db).clone(),
@@ -141,8 +141,8 @@ impl ProviderDbSources<'_> {
 /// Check a retained indexed provider against guards the host already holds.
 #[must_use]
 pub fn provider_source_is_current(
-    db: &tcl_lsp_db::TclDatabase,
-    files: &HashMap<Uri, tcl_lsp_db::SourceFile, impl BuildHasher>,
+    db: &tcl_db::TclDatabase,
+    files: &HashMap<Uri, tcl_db::SourceFile, impl BuildHasher>,
     uri: &Uri,
     receipt: TrackedSourceReceipt,
     text: &str,

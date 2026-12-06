@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Coverage for four `tcl-compiler` pipeline modules:
+//! Coverage for four `tcl-unit` pipeline modules:
 //!   * `src/interval_bounds.rs` — integer-interval / list-length / string-length
 //!     dynamic bounds checks (W230 lindex / W231 lset / W232 string index /
 //!     W233 divide-by-zero). Covers the branches `intervals.rs` leaves
@@ -69,14 +69,14 @@ use body_identity::fixture_id_if_present;
 
 use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_binding::ir_helpers::{defs_from_expr, defs_from_ir_script, expr_has_command};
-use tcl_compiler::compilation_unit::{CompilationUnit, decode_param_constants};
-use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::expr_parser::parse_expr;
-use tcl_diagnostics::analyser::Analyser;
+use tcl_expr::ast::ExprNode;
+use tcl_expr::expr::parse_expr;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::model::semantic::SemanticContext;
+use tcl_unit::api::CompilationUnit;
+use tcl_unit::compilation_unit::decode_param_constants;
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
 /// Default dialect — 8.6 and 9.0 agree on every Tcl fact exercised here.
@@ -88,7 +88,7 @@ const D: &str = "tcl8.6";
 
 /// How many diagnostics of `code` the analyser emits for `src`.
 fn count(src: &str, code: &str) -> usize {
-    Analyser::new()
+    tcl_irules::analyser()
         .analyse(src, D)
         .diagnostics
         .iter()
@@ -98,7 +98,7 @@ fn count(src: &str, code: &str) -> usize {
 
 /// The messages of every `code` diagnostic for `src`.
 fn messages(src: &str, code: &str) -> Vec<String> {
-    Analyser::new()
+    tcl_irules::analyser()
         .analyse(src, D)
         .diagnostics
         .iter()
@@ -109,7 +109,7 @@ fn messages(src: &str, code: &str) -> Vec<String> {
 
 /// Count of W210 read-before-set diagnostics whose message names `var`.
 fn w210_for(src: &str, var: &str) -> usize {
-    Analyser::new()
+    tcl_irules::analyser()
         .analyse(src, D)
         .diagnostics
         .iter()

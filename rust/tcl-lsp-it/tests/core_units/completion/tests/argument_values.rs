@@ -160,7 +160,7 @@ fn fuzzy_switch_offers_nocase_for_ncoase() {
 fn irules_subcommand_completion_uses_configured_bigip_version() {
     crate::install_surfaces();
     let source = "SSL::c3d ";
-    let analysis_21_0 = Analyser::new()
+    let analysis_21_0 = tcl_irules::analyser()
         .with_bigip_version(Some("21.0.0".to_owned()))
         .analyse(source, "f5-irules");
     let labels_21_0: Vec<String> = public_completions_at(source, 0, 9, &analysis_21_0)
@@ -170,7 +170,7 @@ fn irules_subcommand_completion_uses_configured_bigip_version() {
     assert!(!labels_21_0.iter().any(|label| label == "cert_lifespan"));
     assert!(!labels_21_0.iter().any(|label| label == "cert_start_date"));
 
-    let analysis_21_1 = Analyser::new()
+    let analysis_21_1 = tcl_irules::analyser()
         .with_bigip_version(Some("21.1.0".to_owned()))
         .analyse(source, "f5-irules");
     let labels_21_1: Vec<String> = public_completions_at(source, 0, 9, &analysis_21_1)

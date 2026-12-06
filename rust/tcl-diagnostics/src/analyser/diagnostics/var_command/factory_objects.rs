@@ -99,7 +99,7 @@ impl Analyser {
 
     pub(super) fn compute_factory_object_ranges(
         &self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> FactoryObjectAdvice {
         // naming.compiler.original-analysis-metadata-context
@@ -127,7 +127,7 @@ impl Analyser {
             return FactoryObjectAdvice::default();
         }
         let top_scope = BodyFrameId::Top(cu.ir_module.procedure_ids.module_id());
-        let units: Vec<(BodyFrameId, &tcl_compiler::compilation_unit::FunctionUnit)> =
+        let units: Vec<(BodyFrameId, &tcl_unit::api::FunctionUnit)> =
             std::iter::once((top_scope, &cu.top_level))
                 .chain(
                     cu.procedures
@@ -276,7 +276,7 @@ struct FactoryBodyFacts {
 
 fn collect_factory_body_facts(
     qname: BodyFrameId,
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     module: &tcl_binding::command_binding::ir::Module,
     context: &tcl_registry::model::ContextRegistry,
     nominal_result: &impl Fn(
@@ -378,7 +378,7 @@ fn collect_factory_body_facts(
 
 fn seed_factory_maps(
     qname: BodyFrameId,
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     module: &tcl_binding::command_binding::ir::Module,
     nominal_result: &impl Fn(
         &tcl_source::words::WordExpr,

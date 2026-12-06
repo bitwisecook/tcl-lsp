@@ -26,16 +26,16 @@ use super::{
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::compilation_unit::ExistencePoint;
 use tcl_core_types::DiagCode;
 use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
+use tcl_unit::compilation_unit::ExistencePoint;
 
 impl Analyser {
     pub(super) fn static_read_alternatives<'a>(
         &self,
-        fu: &'a tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &'a tcl_unit::api::FunctionUnit,
         procedure: &tcl_binding::command_binding::ir::Procedure,
-        unit: Option<&tcl_compiler::compilation_unit::CompilationUnit>,
+        unit: Option<&tcl_unit::api::CompilationUnit>,
     ) -> Option<StaticReadUseScope<'a>> {
         let registry = self.profile_registry();
         let input = fu.source_metadata_input()?;
@@ -61,7 +61,7 @@ impl Analyser {
 
     pub(super) fn declared_read_flow_for_procedure(
         &self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         procedure: &tcl_binding::command_binding::ir::Procedure,
         original_image: &tcl_lexer::SourceImage,
     ) -> Option<std::sync::Arc<tcl_binding::command_binding::DeclarationFlowReport>> {
@@ -130,7 +130,7 @@ impl Analyser {
     /// withdraws unknown writers, dispatch or callback alternatives.
     pub(super) fn declaration_potential_read_spans(
         &self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         procedure: &tcl_binding::command_binding::ir::Procedure,
         declaration: &tcl_binding::script_binds::AuthoredProcedureReadAdvice,
         report: &tcl_binding::command_binding::DeclarationFlowReport,
@@ -224,7 +224,7 @@ impl Analyser {
     /// Keep existing flow-report projection and source-only occurrences distinct.
     pub(super) fn conditional_read_spans_for_purpose(
         &self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         procedure: &tcl_binding::command_binding::ir::Procedure,
         declaration: &tcl_binding::script_binds::AuthoredProcedureReadAdvice,
         report: Option<&tcl_binding::command_binding::DeclarationFlowReport>,
@@ -254,7 +254,7 @@ impl Analyser {
     /// physical warning suppression or other diagnostic families.
     fn original_declared_source_potential_reads(
         &self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         procedure: &tcl_binding::command_binding::ir::Procedure,
         declaration: &tcl_binding::script_binds::AuthoredProcedureReadAdvice,
         ctx: &ReadBeforeSetCtx<'_>,
@@ -363,7 +363,7 @@ impl Analyser {
     }
 
     fn original_read_reference_was_killed(
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         ctx: &ReadBeforeSetCtx<'_>,
         read_reference: Option<tcl_lowering::ssa::SsaReadReference>,
     ) -> bool {
@@ -381,7 +381,7 @@ impl Analyser {
     /// `info exists` fold removes the edge the unbound alternative arrives
     /// on). `index` is the statement, or `usize::MAX` for the terminator.
     fn read_is_proven_bound(
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         read_reference: Option<tcl_lowering::ssa::SsaReadReference>,
         block: tcl_binding::command_binding::cfg::BlockId,
         index: usize,
@@ -404,7 +404,7 @@ impl Analyser {
     /// cannot donate an undef finding.
     pub(super) fn definite_missing_read_spans(
         &self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         ctx: &ReadBeforeSetCtx<'_>,
         exists_guards: &[super::super::helpers::ExistenceGuard],
     ) -> std::collections::HashMap<String, tcl_lexer::Span> {

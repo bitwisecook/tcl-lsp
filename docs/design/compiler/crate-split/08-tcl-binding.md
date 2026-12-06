@@ -146,7 +146,7 @@ wholesale.
 |---|---|
 | `tcl-lsp-core` | 76 / 114 |
 | `tcl-codegen` | 42 / 27 |
-| `tcl-lsp-db` | 13 / 15 |
+| `tcl-db` | 13 / 15 |
 | `tcl-lsp-server` | 11 / 13 |
 | `tcl-irules`, `tcl-spectcl`, `tcl-diagram`, `f5-xc`, `tcl-explorer`, `tcl-cli`, others | 1–5 each |
 

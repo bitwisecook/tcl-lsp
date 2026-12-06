@@ -208,7 +208,7 @@ The hidden items here (`type_infer` 3, `tcl_expr_eval` 3, the rest in
 - `tcl-codegen` (`sccp` 2 files, `executable_ir` 6, `semantic_analysis`).
 - `bpf-tcl-ir`: it names `executable_ir` 20 times, plus `dispatch_proof`,
   `semantic_analysis` and `world_state_ssa`, so it depends on this crate.
-- `tcl-lsp-db` (`sccp`) and the crates above.
+- `tcl-db` (`sccp`) and the crates above.
 
 ### Item 117's evaluation half
 
@@ -281,7 +281,7 @@ registration.
 3. Create `rust/tcl-analysis` with the per-function tier and the
    executable-IR group, and write `tcl_analysis::api`.
 4. Rewrite the consumers (`tcl-codegen`, `tcl-explorer`, `bpf-tcl-ir`,
-   `tcl-lsp-db`, and the rest of `tcl-compiler`).
+   `tcl-db`, and the rest of `tcl-compiler`).
 5. Gates:
    - add `deny.toml` `wrappers`;
    - re-root `value-transfers` and `registry-axes` (item 255's "done when");

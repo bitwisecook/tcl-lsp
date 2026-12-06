@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/types/original_declaration_inventory_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/types/original_declaration_inventory_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::signature_scan::types::SignatureCommandInvocation;
@@ -104,7 +104,7 @@ namespace eval a {:p}";
                     .find(|declaration| declaration.name().slot() == slot)
                     .expect("independently retained typed slot");
                 assert_eq!(
-                    tcl_compiler::source_graph::invocation_targets_declaration_in(
+                    tcl_unit::source_graph::invocation_targets_declaration_in(
                         source,
                         &result,
                         source,
@@ -228,7 +228,7 @@ fn substituted_heads_and_consumed_names_retain_original_lookup() {
             assert_eq!(
                 rows.iter()
                     .filter(
-                        |row| tcl_compiler::source_graph::invocation_targets_declaration_in(
+                        |row| tcl_unit::source_graph::invocation_targets_declaration_in(
                             &source, &result, &source, &result, row, target, false
                         )
                     )

@@ -33,7 +33,6 @@ mod brace_expr {
         }
     }
 
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::{RefactorEdit, Refactoring, brace_expr};
     use tcl_lexer::LineIndex;
 
@@ -84,7 +83,7 @@ mod brace_expr {
     fn logical_expr_edit_consumes_the_complete_original_scalar_operand() {
         crate::install_surfaces();
         let source = "expr $left + ${right}";
-        let analysis = Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl");
         let action = brace_expr(source, 0, &analysis).unwrap();
         assert_refused_unchanged(source, &action);
         let mut missing = analysis;
@@ -111,7 +110,7 @@ mod brace_expr {
         crate::install_surfaces();
         for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
             let source = "expr \"1 + 2\"";
-            let analysis = Analyser::new().analyse(source, profile);
+            let analysis = tcl_irules::analyser().analyse(source, profile);
             let action = brace_expr(source, 0, &analysis).unwrap_or_else(|| panic!("{profile}"));
             assert!(
                 action.disabled.is_none(),
@@ -122,7 +121,7 @@ mod brace_expr {
             assert!(brace_expr("# changed\nexpr \"1 + 2\"", 0, &analysis).is_none());
         }
         for source in ["expr \"$value + 2\"", "expr 1 + 2", "expr \"abs(1)\""] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
+            let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
             let action = brace_expr(source, 0, &analysis).expect("current expression shape");
             assert_eq!(action.edits, [] as [RefactorEdit; 0]);
         }
@@ -130,11 +129,10 @@ mod brace_expr {
 }
 
 mod expression_parens {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::{parenthesise_expression, remove_redundant_parens};
 
     fn analysis(source: &str, dialect: &str) -> tcl_diagnostics::analyser::AnalysisResult {
-        Analyser::new().analyse(source, dialect)
+        tcl_irules::analyser().analyse(source, dialect)
     }
 
     #[test]
@@ -181,7 +179,6 @@ mod expression_parens {
 }
 
 mod source_command {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_model::source_command::find_original_command_at;
 
     #[test]
@@ -191,7 +188,7 @@ mod source_command {
         // docs/design/analysis/name-resolution-proofs/original-refactor-command-selection.md
         for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
             let source = "proc p {} {\n    set timeout 30\n    puts $timeout\n}\np";
-            let mut analysis = Analyser::new().analyse(source, engine);
+            let mut analysis = tcl_irules::analyser().analyse(source, engine);
             analysis.all_procs.clear();
             analysis.command_invocations.clear();
             analysis.global_scope.variables.clear();
@@ -211,7 +208,7 @@ mod source_command {
     fn original_command_cursor_keeps_complete_prefix_before_an_unavailable_tail() {
         crate::install_surfaces();
         let source = "puts ${source}\nputs ${unfinished";
-        let analysis = Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl");
         let command = find_original_command_at(source, 0, &analysis)
             .expect("the earlier complete original command");
         assert_eq!(command.name(), "puts");
@@ -228,7 +225,7 @@ mod source_command {
         // Implementation contract: naming.source.original-refactor-command-selection
         // docs/design/analysis/name-resolution-proofs/original-refactor-command-selection.md
         let source = "apply {{arg} {set local [list $arg]; return $local}} VALUE";
-        let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+        let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         analysis.all_procs.clear();
         analysis.command_invocations.clear();
         for (needle, expected) in [
@@ -242,7 +239,7 @@ mod source_command {
             assert_eq!(command.name(), expected);
         }
         let quoted = r#"proc p {} "set local \u0031""#;
-        let analysis = Analyser::new().analyse(quoted, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(quoted, "tcl8.6");
         let cursor = u32::try_from(quoted.find("set local").unwrap()).unwrap();
         let command = find_original_command_at(quoted, cursor, &analysis).unwrap();
         assert_eq!(command.span.start(), 0);
@@ -255,12 +252,11 @@ mod switch_to_dict;
 mod extract_variable;
 
 mod switch_to_dict_additional {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::{Refactoring, switch_to_dict};
     use tcl_lexer::LineIndex;
 
     fn run(source: &str, cursor: u32, dialect: &str) -> Option<Refactoring> {
-        let analysis = Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         switch_to_dict(source, cursor, &analysis, &LineIndex::new(source))
     }
 
@@ -569,12 +565,11 @@ mod datagroup_schema {
 }
 
 mod if_to_switch_source_contracts {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::{Refactoring, if_to_switch};
     use tcl_lexer::LineIndex;
 
     fn run(source: &str, cursor: u32) -> Option<Refactoring> {
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         if_to_switch(source, cursor, &analysis, &LineIndex::new(source))
     }
 
@@ -651,11 +646,10 @@ mod inline_variable;
 mod inline_proc;
 
 mod inline_proc_original_source {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::{Refactoring, inline_proc};
 
     fn action(source: &str, call: &str, clear_reports: bool) -> Option<Refactoring> {
-        let mut analyser = Analyser::new();
+        let mut analyser = tcl_irules::analyser();
         let mut analysis = analyser.analyse(source, "tcl8.6").clone();
         if clear_reports {
             analysis.all_procs.clear();
@@ -750,13 +744,12 @@ mod inline_variable_source_behavior;
 mod extraction_availability;
 
 mod member_formals {
-    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn member_formals_keep_the_selected_original_paramlist_word() {
         crate::install_surfaces();
         let source = "oo::class create C {method m {value} {puts literal}}";
-        let analysis = Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl");
         let image = tcl_lexer::SourceImage::document(source);
         let member = analysis
             .logical_source_member_at(
@@ -785,7 +778,7 @@ fn logical_analysis(
     let context = std::sync::Arc::new(
         tcl_registry::model::ingress::static_context_for(environment).with_command_store(registry),
     );
-    tcl_diagnostics::analyser::Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
             profile, profile, context, config,
         ))
@@ -809,7 +802,7 @@ fn lexical_analysis(source: &str, registry: &tcl_registry::CommandRegistry) -> A
         std::sync::Arc::new(context),
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
-    let analysis = tcl_diagnostics::analyser::Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, profile.name);
     assert!(analysis.allows_lexical_declaration_advice());
@@ -869,7 +862,7 @@ mod authored_clause_plan {
                 original.context_registry(),
                 config,
             );
-            tcl_diagnostics::analyser::Analyser::new()
+            tcl_irules::analyser()
                 .with_resolved_input(input)
                 .analyse(source, original.analyser_profile().name)
         };
@@ -988,7 +981,6 @@ mod standalone_body_roles {
 }
 
 mod original_extraction_permissions {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::extract_proc;
 
     fn run(
@@ -996,7 +988,7 @@ mod original_extraction_permissions {
         command: &str,
         dialect: &str,
     ) -> Option<tcl_ide_edit::refactor::Refactoring> {
-        let analysis = Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         let start = u32::try_from(source.find(command).unwrap()).unwrap();
         let end = start + u32::try_from(command.len()).unwrap();
         extract_proc(
@@ -1027,7 +1019,6 @@ mod original_extraction_permissions {
 
 mod deeply_nested_scopes {
     use std::fmt::Write as _;
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::inline_variable;
     use tcl_lexer::LineIndex;
 
@@ -1047,7 +1038,7 @@ mod deeply_nested_scopes {
         std::thread::Builder::new()
             .stack_size(16 * 1024 * 1024)
             .spawn(move || {
-                let analysis = Analyser::new().analyse(&source, "tcl8.6");
+                let analysis = tcl_irules::analyser().analyse(&source, "tcl8.6");
                 let _ = inline_variable(
                     &source,
                     cursor,

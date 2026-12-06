@@ -176,7 +176,7 @@ pub(in super::super) use tcl_lsp_diagnostics::analyser_findings;
 /// Assemble the configured report from the retained compiler outputs.
 pub(in super::super) fn published_findings(
     analyser_diags: &[tcl_diagnostics::analyser::Diagnostic],
-    compiler_diags: &tcl_lsp_db::CompilerDiagnostics,
+    compiler_diags: &tcl_db::CompilerDiagnostics,
     xc_document: Option<&AnalysisResult>,
     analysis_text: &str,
 ) -> Vec<core_policy::Finding> {
@@ -202,7 +202,7 @@ pub(in super::super) fn published_findings(
 pub(super) async fn refine_and_lift_diagnostics(
     analysis: &Arc<AnalysisResult>,
     analyser_diags: Vec<tcl_diagnostics::analyser::Diagnostic>,
-    compiler_diags: &Arc<tcl_lsp_db::CompilerDiagnostics>,
+    compiler_diags: &Arc<tcl_db::CompilerDiagnostics>,
     refinement: &RefinementInputs<'_>,
     inputs: &LiftInputs<'_>,
 ) -> Result<Vec<tower_lsp_server::ls_types::Diagnostic>, crate::rt::JoinError> {

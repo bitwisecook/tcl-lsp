@@ -47,9 +47,9 @@ fn public_ssa_reborrows_the_supplied_host_grammar_for_return_reads() {
     let input =
         tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
     let source = "return $($::value)";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             config,
             dialect: Some(profile),

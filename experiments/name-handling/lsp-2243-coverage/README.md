@@ -44,7 +44,7 @@ To reproduce after restoring the sealed patch and fixed input:
 
 ```sh
 source scripts/dev/agent-build-env.sh
-cargo test --locked -j 1 -p tcl-lsp-db --lib --test compiler_check_corpus --no-run
+cargo test --locked -j 1 -p tcl-db --lib --test compiler_check_corpus --no-run
 ```
 
 Run the emitted library test executable with

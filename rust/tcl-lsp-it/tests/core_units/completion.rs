@@ -25,11 +25,11 @@ use tcl_names::word::SignatureSourceNameKey;
 use tcl_registry::CommandRegistry;
 
 fn analyse(source: &str) -> AnalysisResult {
-    Analyser::new().analyse(source, "tcl8.6").clone()
+    tcl_irules::analyser().analyse(source, "tcl8.6").clone()
 }
 
 fn analyse_for(source: &str, environment: &str) -> AnalysisResult {
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let input = analyser
         .prepare_analysis_input(environment)
         .expect("test environment has a complete analysis input");
@@ -38,7 +38,7 @@ fn analyse_for(source: &str, environment: &str) -> AnalysisResult {
 }
 
 fn analyse9(source: &str) -> AnalysisResult {
-    Analyser::new().analyse(source, "tcl9.0").clone()
+    tcl_irules::analyser().analyse(source, "tcl9.0").clone()
 }
 
 fn irules_registry() -> CommandRegistry {
@@ -153,7 +153,7 @@ mod logical_scoped_environment_tests {
     fn logical_scoped_completion_keeps_actual_parent_body_after_reporting_region_erasure() {
         crate::install_surfaces();
         let source = "# 😀\r\n::report::defstyle st {} {\r\n    to\r\n}\r\n";
-        let analysis = Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl");
         let cursor = source.find("    to").unwrap() + 6;
         let index = tcl_lexer::LineIndex::new_lsp(source);
         let position = index.position_at_utf16(u32::try_from(cursor).unwrap(), source);
@@ -185,7 +185,7 @@ mod logical_scoped_environment_tests {
     fn logical_scoped_vocabulary_follows_genuine_alias_parent_and_known_shadow_barriers() {
         crate::install_surfaces();
         let source = "interp alias {} style {} ::report::defstyle\nstyle st {} {\n to\n}\n";
-        let analysis = Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl");
         let cursor = source.find(" to").unwrap() + 3;
         let index = tcl_lexer::LineIndex::new_lsp(source);
         let position = index.position_at_utf16(u32::try_from(cursor).unwrap(), source);
@@ -204,7 +204,7 @@ mod logical_scoped_environment_tests {
             "rename ::report::defstyle {}\n",
         ] {
             let source = format!("{prefix}::report::defstyle st {{}} {{\n to\n}}\n");
-            let analysis = Analyser::new().analyse(&source, "tcl");
+            let analysis = tcl_irules::analyser().analyse(&source, "tcl");
             let cursor = source.find(" to").unwrap() + 3;
             let position = tcl_lexer::LineIndex::new_lsp(&source)
                 .position_at_utf16(u32::try_from(cursor).unwrap(), &source);
@@ -227,7 +227,7 @@ mod logical_scoped_environment_tests {
             ("::report::defstyle st {} {if {1} {\n to\n}}", true),
             ("::report::defstyle st {} {proc p {} {\n to\n}}", false),
         ] {
-            let analysis = Analyser::new().analyse(source, "tcl");
+            let analysis = tcl_irules::analyser().analyse(source, "tcl");
             let cursor = source.find(" to").unwrap() + 3;
             let position = tcl_lexer::LineIndex::new_lsp(source)
                 .position_at_utf16(u32::try_from(cursor).unwrap(), source);
@@ -243,7 +243,7 @@ mod logical_scoped_environment_tests {
             assert_eq!(items.iter().any(|item| item.label == "top"), expected);
         }
         let source = "puts to";
-        let analysis = Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl");
         let items = completions(
             source,
             0,
@@ -272,7 +272,7 @@ mod original_command_cursor_tests {
                 let marked = format!("{HEADER}{written} remaining");
                 let cursor = marked.find("<|>").unwrap();
                 let source = marked.replacen("<|>", "", 1);
-                let analysis = Analyser::new().analyse(&source, dialect);
+                let analysis = tcl_irules::analyser().analyse(&source, dialect);
                 let index = tcl_lexer::LineIndex::new(&source);
                 let position = index.position_at_utf16(u32::try_from(cursor).unwrap(), &source);
                 let items = completions(
@@ -312,7 +312,7 @@ mod original_command_cursor_tests {
             let marked = format!("proc {{two words}} {{}} {{}}; {tail}");
             let cursor = marked.find("<|>").unwrap();
             let source = marked.replacen("<|>", "", 1);
-            let analysis = Analyser::new().analyse(&source, "tcl");
+            let analysis = tcl_irules::analyser().analyse(&source, "tcl");
             let position = tcl_lexer::LineIndex::new(&source)
                 .position_at_utf16(u32::try_from(cursor).unwrap(), &source);
             assert!(
@@ -330,7 +330,7 @@ mod original_command_cursor_tests {
             );
         }
         let source = "proc 😀name {} {}; 😀";
-        let analysis = Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl");
         let end = tcl_lexer::LineIndex::new(source)
             .position_at_utf16(u32::try_from(source.len()).unwrap(), source);
         assert_eq!(
@@ -352,7 +352,7 @@ mod original_command_cursor_tests {
         let marked = r"lsearch \x2dno<|>suffix";
         let cursor = marked.find("<|>").unwrap();
         let source = marked.replacen("<|>", "", 1);
-        let analysis = Analyser::new().analyse(&source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(&source, "tcl8.6");
         let position = tcl_lexer::LineIndex::new(&source)
             .position_at_utf16(u32::try_from(cursor).unwrap(), &source);
         let items = completions(
@@ -399,7 +399,7 @@ mod original_document_grammar_tests {
                 std::sync::Arc::clone(&context),
                 config,
             );
-            tcl_diagnostics::analyser::Analyser::new()
+            tcl_irules::analyser()
                 .with_resolved_input(input)
                 .analyse(source, profile.name)
         };
@@ -428,7 +428,7 @@ mod original_expression_completion_tests {
     fn incomplete_nested_expression_offers_math_functions() {
         crate::install_surfaces();
         let source = "set a [expr {si\n";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let items = completions(
             source,
             0,
@@ -441,7 +441,7 @@ mod original_expression_completion_tests {
         assert!(items.iter().any(|item| item.label == "sin"));
 
         let source = "proc sizzler {} {}\nset a [expr {si\n";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let items = completions(
             source,
             1,
@@ -463,7 +463,7 @@ mod original_expression_completion_tests {
             ("proc if args {}; if {ma\n", "ma", false),
             ("set data {ma\n", "ma", false),
         ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
+            let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
             let cursor = u32::try_from(source.rfind(needle).unwrap() + needle.len()).unwrap();
             let items = completions(
                 source,
@@ -491,7 +491,7 @@ mod original_expression_completion_tests {
             ("proc expr args {}; expr {si}", false),
             ("set data {si}", false),
         ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
+            let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
             let cursor = u32::try_from(source.rfind("si").unwrap() + 2).unwrap();
             let registry = analysis.resolved_registry().unwrap();
             let items = completions(
@@ -521,7 +521,7 @@ mod original_opaque {
         fn complete(marked: &str) -> Vec<CompletionItem> {
             let cursor = u32::try_from(marked.find("<|>").expect("cursor marker")).unwrap();
             let source = marked.replacen("<|>", "", 1);
-            let analysis = Analyser::new().analyse(&source, "sslictcl");
+            let analysis = tcl_irules::analyser().analyse(&source, "sslictcl");
             let position = tcl_lexer::LineIndex::new(&source).position_at_utf16(cursor, &source);
             completions(
                 &source,
@@ -566,7 +566,7 @@ mod original_opaque {
         fn opaque_command_authoring_public_entry_keeps_current_source_and_opt_in() {
             crate::install_surfaces();
             let source = "policy p {check c {predicate {set banner 😀; se}}}";
-            let analysis = Analyser::new().analyse(source, "sslictcl");
+            let analysis = tcl_irules::analyser().analyse(source, "sslictcl");
             let profile = analysis.resolved_profile().unwrap();
             let cursor = u32::try_from(source.find("; se").unwrap() + 4).unwrap();
             let position = tcl_lexer::LineIndex::new(source).position_at_utf16(cursor, source);
@@ -653,7 +653,7 @@ mod original_package_completion_tests {
         // Implementation contract: naming.core.original-package-completion-advice
         // docs/design/analysis/name-resolution-proofs/original-package-completion-advice.md
         let source = "package require Tk\nbutt\n";
-        let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+        let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         assert!(analysis.package_requires[0].original_name.is_some());
         analysis.package_requires[0].name = "Other".to_owned();
         let wrong_profile = tcl_dialect::DialectProfile::find("f5-irules").unwrap();
@@ -680,7 +680,7 @@ mod original_package_completion_tests {
             [] as [CompletionItem; 0]
         );
         let plain_source = "package require Tk\nbutt\n";
-        let plain = Analyser::new().analyse(plain_source, "tcl9.1");
+        let plain = tcl_irules::analyser().analyse(plain_source, "tcl9.1");
         let items = completions(
             plain_source,
             1,
@@ -701,7 +701,7 @@ mod original_proc_completion_tests {
         crate::install_surfaces();
         for engine in ["tcl8.4", "tcl8.5", "tcl9.0", "tcl9.1"] {
             let source = "proc café😀 {} {}\ncaf";
-            let analysis = Analyser::new().analyse(source, engine);
+            let analysis = tcl_irules::analyser().analyse(source, engine);
             let declaration = analysis.original_procedure_declarations().next().unwrap();
             let items = source_completions_at(source, 1, 3, &analysis);
             assert_eq!(items.len(), 1, "{engine}");
@@ -720,7 +720,7 @@ mod original_proc_completion_tests {
     fn eda_proc_completion_uses_the_selected_authored_tcl_layer() {
         crate::install_surfaces();
         let source = "proc greet {value} {return $value}\ngre";
-        let analysis = Analyser::new().analyse(source, "xilinx-eda-tcl");
+        let analysis = tcl_irules::analyser().analyse(source, "xilinx-eda-tcl");
         assert!(!analysis.allows_lexical_declaration_advice());
         let declaration = analysis.original_procedure_declarations().next().unwrap();
         let policy = declaration.name().policy();
@@ -745,7 +745,7 @@ mod original_proc_completion_tests {
     fn logical_proc_completion_inserts_original_headers_after_report_labels_change() {
         crate::install_surfaces();
         let source = "namespace eval N {proc helper {arg} {return $arg}}\nhel";
-        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl");
         let original = source_completions_at(source, 1, 3, &analysis);
         assert_eq!(original.len(), 1);
         assert_eq!(original[0].label, "helper");
@@ -756,7 +756,7 @@ mod original_proc_completion_tests {
         crate::install_surfaces();
         let source =
             "proc old {value} {}; proc deleted {} {}; rename old moved; rename deleted {}\n";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         // naming.source.original-procedure-publications
         // docs/design/analysis/name-resolution-proofs/source-original-procedure-publications.md
         let items = source_completions_at(source, 1, 0, &analysis);
@@ -785,7 +785,7 @@ mod original_proc_completion_tests {
     fn original_hosted_proc_completion_preserves_source_candidates_without_a_native_recipe() {
         crate::install_surfaces();
         let source = "proc greet {value} {return $value}\ngre";
-        let analysis = Analyser::new().analyse(source, "f5-irules");
+        let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
         assert!(!analysis.allows_lexical_declaration_advice());
         assert!(analysis.has_original_vendor_source_names());
         assert_eq!(analysis.original_vendor_procedure_declarations().count(), 1);
@@ -807,7 +807,7 @@ mod original_proc_completion_tests {
         // Implementation contract: naming.vendor.original-source-declaration-consumers
         // docs/design/analysis/name-resolution-proofs/vendor-original-source-declaration-consumers.md
         let source = "proc helper {argument} {return $argument}\nproc p\\uD800 {} {}\nhel";
-        let analysis = Analyser::new().analyse(source, "f5-iapps");
+        let analysis = tcl_irules::analyser().analyse(source, "f5-iapps");
         assert_eq!(analysis.original_vendor_procedure_declarations().count(), 2);
         let profile = tcl_ide_model::profile_for_analysis(&analysis);
         let items = completions(source, 2, 3, &analysis, None, None, profile);
@@ -869,7 +869,7 @@ mod original_properties {
                 "oo::configurable create C {property readable -kind readable writable -kind writable}; set o [C new]; $o configure ",
                 "oo::configurable create C {property readable -kind readable writable -kind writable}; C create object; interp alias {} read {} object configure; read ",
             ] {
-                let analysis = Analyser::new().analyse(source, "tcl9.0");
+                let analysis = tcl_irules::analyser().analyse(source, "tcl9.0");
                 let cursor = u32::try_from(source.len()).unwrap();
                 let options = items(source, cursor, 0, &analysis, "").unwrap();
                 assert_eq!(
@@ -885,7 +885,7 @@ mod original_properties {
                         .is_some_and(|edit| edit.start_char == cursor && edit.end_char == cursor)
                 }));
                 let with_value = format!("{source}ordinary-value");
-                let value_analysis = Analyser::new().analyse(&with_value, "tcl9.0");
+                let value_analysis = tcl_irules::analyser().analyse(&with_value, "tcl9.0");
                 let value_cursor = u32::try_from(with_value.len()).unwrap();
                 assert_eq!(
                     items(
@@ -909,7 +909,7 @@ mod original_properties {
             // naming.tcloo.original-property-accessor-source-advice
             // docs/design/analysis/name-resolution-proofs/tcloo-original-property-accessor-source-advice.md
             let source = "oo::configurable create C {property readable -kind readable writable -kind writable}\nset object [C new]\n$object configure \n";
-            let analysis = Analyser::new().analyse(source, "tcl9.0").clone();
+            let analysis = tcl_irules::analyser().analyse(source, "tcl9.0").clone();
             let cursor = u32::try_from(source.len() - 1).unwrap();
             let index = tcl_lexer::LineIndex::new(source);
             let line = index.position_at(cursor).line;
@@ -917,10 +917,12 @@ mod original_properties {
             assert_eq!(completed.len(), 2, "{completed:?}");
             assert!(items(&format!("#{source}"), cursor, line, &analysis, "").is_none());
             let no_receiver = "oo::configurable create C {property readable}\nunknown configure \n";
-            let analysis = Analyser::new().analyse(no_receiver, "tcl9.0").clone();
+            let analysis = tcl_irules::analyser()
+                .analyse(no_receiver, "tcl9.0")
+                .clone();
             let cursor = u32::try_from(no_receiver.len() - 1).unwrap();
             assert!(items(no_receiver, cursor, 1, &analysis, "").is_none());
-            let old = Analyser::new().analyse(source, "tcl8.6").clone();
+            let old = tcl_irules::analyser().analyse(source, "tcl8.6").clone();
             assert!(
                 items(
                     source,
@@ -943,7 +945,7 @@ mod original_receiver_domain_tests {
         // naming.consumer.original-receiver-completion-domain
         // docs/design/analysis/name-resolution-proofs/original-receiver-completion-domain.md
         let source = ".w confgure";
-        let analysis = Analyser::new().analyse(source, "tk");
+        let analysis = tcl_irules::analyser().analyse(source, "tk");
         let character = u32::try_from(source.encode_utf16().count()).unwrap();
         let items = completions(
             source,
@@ -986,7 +988,7 @@ mod original_scoped_completion_tests {
         // Implementation contract: naming.core.original-scoped-body-completion
         // docs/design/analysis/name-resolution-proofs/original-scoped-body-completion.md
         let source = "::report::defstyle st {} {\n    to\n}\n";
-        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let profile = analysis.resolved_profile().unwrap();
         let labels = completions(source, 1, 6, &analysis, None, None, profile)
             .into_iter()
@@ -1010,7 +1012,7 @@ mod original_scoped_completion_tests {
             "namespace eval ::report {}\nproc ::report::defstyle {args} {}\nrename ::report::defstyle {}\n",
         ] {
             let custom = format!("{prefix}{source}");
-            let blocked = tcl_diagnostics::analyser::Analyser::new().analyse(&custom, "tcl8.6");
+            let blocked = tcl_irules::analyser().analyse(&custom, "tcl8.6");
             let cursor = u32::try_from(custom.find("    to").unwrap() + 6).unwrap();
             let position =
                 tcl_lexer::LineIndex::new_lsp(&custom).position_at_utf16(cursor, &custom);
@@ -1051,7 +1053,7 @@ mod original_snippet_context_tests {
         for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
             let selected = tcl_registry::model::ingress::resolve_environment(environment);
             let config = tcl_lexer::LexerConfig::for_profile(Some(selected.analyser_profile()));
-            let analysis = Analyser::new()
+            let analysis = tcl_irules::analyser()
                 .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
                     profile,
                     profile,
@@ -1097,7 +1099,7 @@ mod original_snippet_context_tests {
         // naming.core.original-snippet-source-context
         // docs/design/analysis/name-resolution-proofs/original-snippet-source-context.md
         let source = "when RULE_INIT {\n  irule-http-request\n}\nirule-http-request";
-        let analysis = Analyser::new().analyse(source, "f5-irules");
+        let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
         let inside = source.find("irule-http-request").unwrap() + "irule-http-request".len();
         let outside = source.len();
         assert!(
@@ -1117,7 +1119,7 @@ mod original_snippet_context_tests {
         // naming.core.original-snippet-source-context
         // docs/design/analysis/name-resolution-proofs/original-snippet-source-context.md
         let source = "set {café🙂} LIST\nset v\\uD800 OTHER\ntcl-foreach";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let candidates = at(source, &analysis, source.len());
         let snippet = candidates
             .iter()
@@ -1146,7 +1148,7 @@ mod original_source_instance_completion_tests {
             let source = format!(
                 "oo::class create C {{method longMethod {{}} {{}}}}; set o [C new]; $o {selector}"
             );
-            let analysis = Analyser::new().analyse(&source, "tcl8.6");
+            let analysis = tcl_irules::analyser().analyse(&source, "tcl8.6");
             let items = completions(
                 &source,
                 0,
@@ -1189,7 +1191,7 @@ mod original_source_instance_completion_tests {
             }
         }
         let source = "oo::class create C {method longMethod args {}}; C create object; interp alias {} fixed {} object longMethod; fixed argument";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let items = completions(
             source,
             0,
@@ -1231,8 +1233,8 @@ mod original_workspace {
         fn logical_workspace_insertion_uses_original_header_and_current_indexed_source() {
             crate::install_surfaces();
             let source = "namespace eval N {proc helper {arg} {return $arg}}";
-            let producer = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
-            let consumer = tcl_diagnostics::analyser::Analyser::new().analyse("hel\n", "tcl");
+            let producer = tcl_irules::analyser().analyse(source, "tcl");
+            let consumer = tcl_irules::analyser().analyse("hel\n", "tcl");
             let index = WorkspaceIndex::from_documents([("file:///producer.tcl", &producer)]);
             let original = items("hel\n", 3, &consumer, &index, "hel");
             assert_eq!(original.len(), 1);
@@ -1249,10 +1251,10 @@ mod original_workspace {
             // Implementation contract: naming.core.original-workspace-procedure-completion
             // docs/design/analysis/name-resolution-proofs/original-workspace-procedure-completion.md
             let source = "p\n";
-            let consumer = Analyser::new().analyse(source, "tcl8.6");
+            let consumer = tcl_irules::analyser().analyse(source, "tcl8.6");
             let producer_source =
                 r"proc p\uD800 {} {}; proc p\uD801 {} {}; proc {p $[literal]} {} {}";
-            let producer = Analyser::new().analyse(producer_source, "tcl8.6");
+            let producer = tcl_irules::analyser().analyse(producer_source, "tcl8.6");
             let expected = producer
                 .original_procedure_declarations()
                 .map(|row| row.name().slot().clone())
@@ -1284,16 +1286,16 @@ mod original_workspace {
             crate::install_surfaces();
             // Implementation contract: naming.core.original-workspace-procedure-completion
             // docs/design/analysis/name-resolution-proofs/original-workspace-procedure-completion.md
-            let producer = Analyser::new().analyse("proc public {} {}", "tcl8.6");
+            let producer = tcl_irules::analyser().analyse("proc public {} {}", "tcl8.6");
             let index = WorkspaceIndex::from_documents([("file:///producer.tcl", &producer)]);
             for dialect in ["jimtcl", "tcl9.0", "f5-irules"] {
-                let consumer = Analyser::new().analyse("p\n", dialect);
+                let consumer = tcl_irules::analyser().analyse("p\n", dialect);
                 assert!(
                     items("p\n", 1, &consumer, &index, "p").is_empty(),
                     "{dialect}"
                 );
             }
-            let consumer = Analyser::new().analyse("p\n", "tcl8.6");
+            let consumer = tcl_irules::analyser().analyse("p\n", "tcl8.6");
             let suggestions = items("p\n", 1, &consumer, &index, "p");
             assert_eq!(suggestions.len(), 1);
             assert_eq!(suggestions[0].label, "public");
@@ -1313,19 +1315,19 @@ mod original_workspace {
             // naming.core.original-workspace-procedure-completion
             // docs/design/analysis/name-resolution-proofs/original-workspace-procedure-completion.md
             let source = "m\n";
-            let consumer = Analyser::new().analyse(source, "tcl8.6");
+            let consumer = tcl_irules::analyser().analyse(source, "tcl8.6");
             let producer_source = "proc original {value} {}; proc removed {} {}; rename original moved; rename removed {}";
-            let producer = Analyser::new().analyse(producer_source, "tcl8.6");
+            let producer = tcl_irules::analyser().analyse(producer_source, "tcl8.6");
             let mut index = WorkspaceIndex::from_documents([("file:///producer.tcl", &producer)]);
             let suggestions = items(source, 1, &consumer, &index, "");
             assert_eq!(suggestions.len(), 1, "{suggestions:?}");
             assert_eq!(suggestions[0].label, "moved");
             assert!(suggestions[0].detail.as_ref().unwrap().contains("value"));
-            let replacement = Analyser::new()
+            let replacement = tcl_irules::analyser()
                 .analyse("proc original {value} {}; rename original other", "tcl8.6");
             index.replace_document("file:///producer.tcl", &replacement);
             let other_source = "o\n";
-            let other_consumer = Analyser::new().analyse(other_source, "tcl8.6");
+            let other_consumer = tcl_irules::analyser().analyse(other_source, "tcl8.6");
             let suggestions = items(other_source, 1, &other_consumer, &index, "o");
             assert_eq!(suggestions.len(), 1, "{suggestions:?}");
             assert_eq!(suggestions[0].label, "other");
@@ -1342,8 +1344,8 @@ mod original_workspace {
             // Implementation contract: naming.core.original-workspace-procedure-completion
             // docs/design/analysis/name-resolution-proofs/original-workspace-procedure-completion.md
             let source = "p\n";
-            let consumer = Analyser::new().analyse(source, "f5-irules");
-            let producer = Analyser::new().analyse(
+            let consumer = tcl_irules::analyser().analyse(source, "f5-irules");
+            let producer = tcl_irules::analyser().analyse(
                 r"proc public {value} {return $value}; proc p\uD800 {} {}",
                 "f5-irules",
             );
@@ -1364,7 +1366,7 @@ mod original_workspace {
                     .unwrap()
                     .contains("Hosted source declaration")
             );
-            let foreign = Analyser::new().analyse(source, "f5-iapps");
+            let foreign = tcl_irules::analyser().analyse(source, "f5-iapps");
             assert_eq!(
                 items(source, 1, &foreign, &index, "p"),
                 [] as [CompletionItem; 0]
@@ -1381,13 +1383,12 @@ mod source_catalogue_word_tests {
 
     #[test]
     fn event_candidates_use_the_actual_configured_placement() {
-        use tcl_diagnostics::analyser::Analyser;
         crate::install_surfaces();
         let source = "when ";
-        let old = Analyser::new()
+        let old = tcl_irules::analyser()
             .with_bigip_version(Some("9.4.0".to_owned()))
             .analyse(source, "f5-irules");
-        let current = Analyser::new()
+        let current = tcl_irules::analyser()
             .with_bigip_version(Some("16.1.0".to_owned()))
             .analyse(source, "f5-irules");
         let old_items = public_completions_at(source, 0, 5, &old);

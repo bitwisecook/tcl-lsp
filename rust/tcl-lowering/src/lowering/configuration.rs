@@ -211,7 +211,7 @@ impl<'r> Lowerer<'r> {
     /// thread-ambient target; `Some` pins the profile's grammar), so a caller
     /// holding an optional ingress spelling must map the unstated case to
     /// `None` rather than defaulting to the plain profile. Matches
-    /// `tcl_compiler::compilation_unit::UnitBuildOptions::dialect`.
+    /// `tcl_unit::compilation_unit::UnitBuildOptions::dialect`.
     #[must_use]
     pub fn with_dialect(mut self, dialect: Option<&'static tcl_dialect::DialectProfile>) -> Self {
         self.retain_authoring_dialect(dialect);

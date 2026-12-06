@@ -30,9 +30,8 @@ use tcl_registry::facts::FactView;
 use tcl_binding::command_binding::ir::Module;
 #[cfg(test)]
 use tcl_binding::registry_invocation::source_structure::original_single_source_command_substitution;
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_core_types::DiagCode;
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 #[cfg(test)]
 use tcl_lexer::SourceImage;
 use tcl_lexer::Span;
@@ -45,6 +44,7 @@ use tcl_syntax::expr::ast::BinOp;
 use tcl_syntax::expr::ast::ExprNode;
 #[cfg(test)]
 use tcl_syntax::expr::parse_expr;
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
 use crate::mapping::{advisory_event, translatable_event, untranslatable_event};
 use crate::model::{
@@ -287,7 +287,7 @@ fn translation_source(
         availability,
         config,
     );
-    let mut analyser = Analyser::new().with_resolved_input(input);
+    let mut analyser = tcl_irules::analyser().with_resolved_input(input);
     let input = analyser
         .prepare_analysis_input("f5-irules")
         .expect("explicit registry context is available");
@@ -365,7 +365,7 @@ fn translate_unit(
     let mut event_procs = Vec::new();
     let mut regular_procs = Vec::new();
     for (id, procedure) in module.procedures.iter() {
-        if let Some(event) = tcl_compiler::source_graph::event_body_for_procedure(
+        if let Some(event) = tcl_unit::source_graph::event_body_for_procedure(
             module,
             id,
             procedure,

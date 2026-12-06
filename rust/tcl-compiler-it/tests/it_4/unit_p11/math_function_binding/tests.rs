@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/math_function_binding.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/math_function_binding.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
@@ -28,7 +28,7 @@ use tcl_names::origin::SourceOriginId;
 fn materialised_preparation_requires_the_exact_invocation_and_source() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.1").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         r#"set a 3; set b 4; set r [expr "$a + $b"]"#,
         registry.facts(),
         false,

@@ -17,11 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
-use tcl_compiler::expr_ast::{BinOp, ExprNode};
+use tcl_expr::ast::{BinOp, ExprNode};
 
 use tcl_registry::CommandRegistry;
 
-use tcl_compiler::expr_ast::UnaryOp;
+use tcl_expr::ast::UnaryOp;
 
 /// Helper: collect opcodes from a context's instruction stream.
 fn opcodes(ctx: &CodegenCtx) -> Vec<Op> {

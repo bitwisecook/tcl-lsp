@@ -19,7 +19,7 @@ them. This design covers these five:
 | `tcl-mcp` | `.mcp.json` starts `scripts/tcl-mcp`, which runs `cargo run --quiet --locked -p tcl-mcp` each time a client starts |
 | `tcl-cli` | the compiler-explorer skill runs `cargo run -q -p tcl-cli --bin tcl` (`.claude/skills/compiler-explorer/explore.py:103`); and `tcl-mcp` depends on it |
 | `tcl-lsp-server` | the lsp-client skill drives a built server (`lsp_client.py:719`); editors run it |
-| `tcl-lsp-core` | it is in the cone of all three, of `xtask` (every `cargo xtask` gate), of `tcl-spectcl` until 288, and of `tcl-lsp-db`, `tcl-cli-support`, `tcl-spec-studio`, `f5-cli` and `f5-xc` |
+| `tcl-lsp-core` | it is in the cone of all three, of `xtask` (every `cargo xtask` gate), of `tcl-spectcl` until 288, and of `tcl-db`, `tcl-cli-support`, `tcl-spec-studio`, `f5-cli` and `f5-xc` |
 | `tcl-compiler-it` | created by item 266; every compiler-split worktree runs its tests (item 287) |
 
 What builds them is the tooling, not the code. Every agent session starts the

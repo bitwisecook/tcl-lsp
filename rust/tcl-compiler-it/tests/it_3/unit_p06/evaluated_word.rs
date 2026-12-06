@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/evaluated_word.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/evaluated_word.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
@@ -133,37 +133,27 @@ fn original_static_template_completion_requires_its_literal_world() {
 const ORIGINAL_TEXT_SOURCE_CONTROLS: &[(&str, &str)] = &[
     (
         "tcl8.4",
-        include_str!(
-            "../../../../tcl-compiler/tests/data/native_original_jim_text/tcl8.4/stdout.tsv"
-        ),
+        include_str!("../../../../tcl-unit/tests/data/native_original_jim_text/tcl8.4/stdout.tsv"),
     ),
     (
         "tcl8.5",
-        include_str!(
-            "../../../../tcl-compiler/tests/data/native_original_jim_text/tcl8.5/stdout.tsv"
-        ),
+        include_str!("../../../../tcl-unit/tests/data/native_original_jim_text/tcl8.5/stdout.tsv"),
     ),
     (
         "tcl8.6",
-        include_str!(
-            "../../../../tcl-compiler/tests/data/native_original_jim_text/tcl8.6/stdout.tsv"
-        ),
+        include_str!("../../../../tcl-unit/tests/data/native_original_jim_text/tcl8.6/stdout.tsv"),
     ),
     (
         "tcl9.0",
-        include_str!(
-            "../../../../tcl-compiler/tests/data/native_original_jim_text/tcl9.0/stdout.tsv"
-        ),
+        include_str!("../../../../tcl-unit/tests/data/native_original_jim_text/tcl9.0/stdout.tsv"),
     ),
     (
         "tcl9.1",
-        include_str!(
-            "../../../../tcl-compiler/tests/data/native_original_jim_text/tcl9.1/stdout.tsv"
-        ),
+        include_str!("../../../../tcl-unit/tests/data/native_original_jim_text/tcl9.1/stdout.tsv"),
     ),
     (
         "jim",
-        include_str!("../../../../tcl-compiler/tests/data/native_original_jim_text/jim/stdout.tsv"),
+        include_str!("../../../../tcl-unit/tests/data/native_original_jim_text/jim/stdout.tsv"),
     ),
 ];
 

@@ -192,7 +192,7 @@ pub(super) use procedure_definition::stub_declines;
 #[test]
 fn the_runtime_states_its_identity_to_a_host() {
     use tcl_runtime_api::codegen_abi::CODEGEN_ABI_VERSION;
-    use tcl_runtime_api::manifest::EMBEDDED_STDLIB_REVISION;
+    use tcl_runtime_api::manifest::embedded_stdlib_revision;
     use tcl_runtime_api::ArtefactIdentityManifest;
 
     // SAFETY: every buffer is as long as the capacity it is passed with.
@@ -228,7 +228,10 @@ fn the_runtime_states_its_identity_to_a_host() {
             manifest.intrinsic_table_hash,
             tcl_registry::intrinsic_table_hash()
         );
-        assert_eq!(manifest.embedded_stdlib_revision, EMBEDDED_STDLIB_REVISION);
+        assert_eq!(
+            manifest.embedded_stdlib_revision,
+            embedded_stdlib_revision("8.6")
+        );
         assert!(manifest.packs.is_empty());
 
         tcl_runtime_set_current_interp(ptr::null_mut());

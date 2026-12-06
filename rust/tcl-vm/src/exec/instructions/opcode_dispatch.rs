@@ -1703,13 +1703,14 @@ impl Vm {
             // `clockRead <which>` reads the same host clock `clock clicks` /
             // `clock seconds` do (`cmd_clock`), so the opcode and the command
             // agree. C: 0 = clicks (wide clicks — microseconds here, as
-            // `clock clicks` returns), 1 = µs, 2 = ms, 3 = s.
+            // `clock clicks` returns), 1 = µs, 2 = ms, 3 = s, 4 = monotonic µs.
             Op::CLOCK_READ => {
                 let clock = self.host_rc();
                 let clock = clock.clock();
                 let wide = match imm0(instr) {
                     2 => i64::try_from(clock.now_millis()).unwrap_or(i64::MAX),
                     3 => clock.now_secs(),
+                    4 => i64::try_from(clock.monotonic_micros()).unwrap_or(i64::MAX),
                     // 0 (clicks) and 1 (microseconds) read the same counter.
                     _ => i64::try_from(clock.now_micros()).unwrap_or(i64::MAX),
                 };

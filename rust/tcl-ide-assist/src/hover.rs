@@ -36,7 +36,7 @@
 //!
 //! Inferred-interp / taint annotations on `$var` hovers: when a
 //! registry is supplied the provider builds a compiler
-//! [`tcl_compiler::compilation_unit::CompilationUnit`] and reads
+//! [`tcl_unit::compilation_unit::CompilationUnit`] and reads
 //! the per-variable type / taint lattices off it.
 //!
 //! Cache + debounce + `spawn_blocking` + `Ok(None)`-on-no-cached-

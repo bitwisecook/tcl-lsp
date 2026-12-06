@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_core_types::DiagCode;
-use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn mask_inside_script_is_reported_at_the_literal_only_2440() {
@@ -39,7 +38,7 @@ fn mask_inside_script_is_reported_at_the_literal_only_2440() {
             &["255.0.255.0"][..],
         ),
     ] {
-        let result = Analyser::new().analyse(source, dialect);
+        let result = tcl_irules::analyser().analyse(source, dialect);
         let findings: Vec<_> = result
             .diagnostics
             .iter()
@@ -51,6 +50,6 @@ fn mask_inside_script_is_reported_at_the_literal_only_2440() {
             .collect();
         assert_eq!(spans, expected, "{source}: {findings:?}");
     }
-    let result = Analyser::new().analyse("set value {255.0.255.0}", "tcl8.6");
+    let result = tcl_irules::analyser().analyse("set value {255.0.255.0}", "tcl8.6");
     assert!(result.diagnostics.iter().any(|d| d.code == DiagCode::W121));
 }

@@ -22,17 +22,17 @@
 use tcl_core_types::DiagCode; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_optimiser::Optimisation; // p07-parent-use
 use tcl_optimiser::PassContext; // p07-parent-use
 use tcl_optimiser::end_offset::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default().project_for_profile(
@@ -168,7 +168,7 @@ fn end_offset_applicability_requires_actual_module_availability() {
     };
     let mut unit = CompilationUnit::build_with_context_registry(
         "set L {a b c}; lindex $L [expr {[llength $L] - 2}]",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect("tcl8.6"),

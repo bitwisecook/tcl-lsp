@@ -18,7 +18,7 @@
 
 //! End-to-end coverage of the collection commands (`array`, `dict`, and the
 //! `list`/`l*` family) served by `tcl-vm`'s adapters over the shared
-//! `tcl-cmd-core`. Each script is compiled as real Tcl via `tcl-compiler` and
+//! `tcl-cmd-core`. Each script is compiled as real Tcl via `tcl-unit` and
 //! run through `tcl-vm`, asserting observable behaviour against real tclsh
 //! (tclsh8.6 + tclsh9.0 — the oracle; cited per test in `// tclsh:` comments).
 //!

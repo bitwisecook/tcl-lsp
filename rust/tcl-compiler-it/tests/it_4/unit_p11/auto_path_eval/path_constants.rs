@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/auto_path_eval/path_constants.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/auto_path_eval/path_constants.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_diagnostics::auto_path_eval::*;
@@ -38,10 +38,10 @@ fn original_native_scope_names_keep_six_engine_colon_and_home_rules() {
     // Native proof naming.variable.scope-repeated-colon-written-key:
     // docs/design/analysis/name-resolution-proofs/variable-scope-repeated-colon-written-key.md
     let source = include_str!(
-        "../../../../../tcl-compiler/tests/data/native_path_constant_scopes/colon-home.tcl"
+        "../../../../../tcl-unit/tests/data/native_path_constant_scopes/colon-home.tcl"
     );
     let raw = include_str!(
-        "../../../../../tcl-compiler/tests/data/native_path_constant_scopes/raw-qualified-key.tcl"
+        "../../../../../tcl-unit/tests/data/native_path_constant_scopes/raw-qualified-key.tcl"
     );
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let constants = view(source, engine);
@@ -77,7 +77,7 @@ fn original_native_jim_qualified_variable_at_root_writes_only_local_tail() {
     // Native proof naming.variable.scope-root-qualified-declaration:
     // docs/design/analysis/name-resolution-proofs/variable-scope-root-qualified-declaration.md
     let source = include_str!(
-        "../../../../../tcl-compiler/tests/data/native_path_constant_scopes/root-qualified-variable.tcl"
+        "../../../../../tcl-unit/tests/data/native_path_constant_scopes/root-qualified-variable.tcl"
     );
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let constants = view(source, engine);
@@ -101,7 +101,7 @@ fn original_native_root_namespace_activation_does_not_export_jim_locals() {
     // Native proof naming.variable.scope-root-namespace-activation:
     // docs/design/analysis/name-resolution-proofs/variable-scope-root-namespace-activation.md
     let source = include_str!(
-        "../../../../../tcl-compiler/tests/data/native_path_constant_scopes/root-activation.tcl"
+        "../../../../../tcl-unit/tests/data/native_path_constant_scopes/root-activation.tcl"
     );
     let inside = u32::try_from(source.find("puts \"in:").unwrap()).unwrap();
     let outside = u32::try_from(source.find("puts \"out:").unwrap()).unwrap();
@@ -131,7 +131,7 @@ fn namespace_read_sites_retain_c8_c9_and_jim_receiver_channels() {
     // Native proof naming.variable.scope-namespace-local-and-linked-publication:
     // docs/design/analysis/name-resolution-proofs/variable-scope-namespace-local-and-linked-publication.md
     let source = include_str!(
-        "../../../../../tcl-compiler/tests/data/native_path_constant_scopes/local-and-linked.tcl"
+        "../../../../../tcl-unit/tests/data/native_path_constant_scopes/local-and-linked.tcl"
     );
     let inside = u32::try_from(source.find("puts \"local:").unwrap()).unwrap();
     let outside = u32::try_from(source.find("puts \"global:").unwrap()).unwrap();

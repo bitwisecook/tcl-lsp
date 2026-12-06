@@ -94,7 +94,7 @@ impl Backend {
                 diagnostic.record("source.retained_publication_mismatch", &[]);
                 return Ok(None);
             }
-            let Ok(input) = tcl_lsp_db::document_analysis_input(&*db, file, config) else {
+            let Ok(input) = tcl_db::document_analysis_input(&*db, file, config) else {
                 diagnostic.record("source.analysis_input_unavailable", &[]);
                 return Ok(None);
             };

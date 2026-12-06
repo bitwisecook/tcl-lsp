@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/var_escape/known_names.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/var_escape/known_names.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p10-parent-use
 use tcl_binding::command_binding::ir::Script;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::var_escape::known_names::*;
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
+use tcl_unit::var_escape::known_names::*;
 
 fn reg() -> std::sync::Arc<CommandRegistry> {
     tcl_registry::model::ingress::static_context_for("tcl8.6")

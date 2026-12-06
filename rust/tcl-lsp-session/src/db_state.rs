@@ -35,13 +35,13 @@ pub struct DatabaseRevision(salsa::Revision);
 impl DatabaseRevision {
     /// Capture the revision while holding the database side of the transaction.
     #[must_use]
-    pub fn capture(db: &tcl_lsp_db::TclDatabase) -> Self {
-        Self(tcl_lsp_db::database_revision(db))
+    pub fn capture(db: &tcl_db::TclDatabase) -> Self {
+        Self(tcl_db::database_revision(db))
     }
 
     /// Check whether the transaction still reads the captured database state.
     #[must_use]
-    pub fn is_current(self, db: &tcl_lsp_db::TclDatabase) -> bool {
+    pub fn is_current(self, db: &tcl_db::TclDatabase) -> bool {
         self == Self::capture(db)
     }
 }
@@ -54,10 +54,10 @@ impl std::fmt::Debug for DatabaseRevision {
 
 /// The tracked source handle selected for an analysis input read.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub struct TrackedSourceReceipt(tcl_lsp_db::SourceFile);
+pub struct TrackedSourceReceipt(tcl_db::SourceFile);
 
-impl From<tcl_lsp_db::SourceFile> for TrackedSourceReceipt {
-    fn from(file: tcl_lsp_db::SourceFile) -> Self {
+impl From<tcl_db::SourceFile> for TrackedSourceReceipt {
+    fn from(file: tcl_db::SourceFile) -> Self {
         Self(file)
     }
 }
@@ -65,13 +65,13 @@ impl From<tcl_lsp_db::SourceFile> for TrackedSourceReceipt {
 impl TrackedSourceReceipt {
     /// Whether this receipt still names the supplied live handle.
     #[must_use]
-    pub fn matches_file(self, file: tcl_lsp_db::SourceFile) -> bool {
+    pub fn matches_file(self, file: tcl_db::SourceFile) -> bool {
         self.0 == file
     }
 
     /// Recover the handle for host code that already works with database inputs.
     #[must_use]
-    pub fn into_db_file(self) -> tcl_lsp_db::SourceFile {
+    pub fn into_db_file(self) -> tcl_db::SourceFile {
         self.0
     }
 }
@@ -84,7 +84,7 @@ pub struct DbState {
     /// W-code suppression reaches the cached `file_analysis` query, not just the
     /// server-side lift.  Folders without such overrides fall back to
     /// [`crate::db_state::DbState::db_config`].
-    pub folder_db_configs: Arc<Mutex<Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>>,
+    pub folder_db_configs: Arc<Mutex<Vec<(Uri, tcl_db::AnalyserConfig)>>>,
 
     /// Retired per-folder `AnalyserConfig` handles, keyed by folder URI.
     ///
@@ -94,7 +94,7 @@ pub struct DbState {
     /// second one salsa can never reclaim.  A `.tcl-lsp.ini` watcher re-pulls the
     /// whole layered config on every save, so the churn is per keystroke-save,
     /// not per session.
-    pub folder_db_config_tombstones: Arc<Mutex<HashMap<Uri, tcl_lsp_db::AnalyserConfig>>>,
+    pub folder_db_config_tombstones: Arc<Mutex<HashMap<Uri, tcl_db::AnalyserConfig>>>,
 
     /// Serialises analyser-input mutations with the final standalone-index
     /// epoch check and replacement. Writers hold this across the mutation and
@@ -106,11 +106,11 @@ pub struct DbState {
     /// `db` handle is the write side (set inputs); reads clone it onto a
     /// worker thread and catch `salsa::Cancelled` when a newer edit supersedes
     /// the request.
-    pub db: Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
+    pub db: Arc<TrackedMutex<tcl_db::TclDatabase>>,
 
     /// Per-URI salsa `SourceFile` input handles — the input-of-record the
     /// query graph reads.  Kept current by `did_open` / `did_change`.
-    pub db_files: Arc<TrackedMutex<HashMap<Uri, tcl_lsp_db::SourceFile>>>,
+    pub db_files: Arc<TrackedMutex<HashMap<Uri, tcl_db::SourceFile>>>,
 
     /// Retired `SourceFile` handles, keyed by the URI they belonged to.
     ///
@@ -126,8 +126,8 @@ pub struct DbState {
     /// allocating a second one.  The cost is one input per distinct URI the
     /// session ever saw, each holding near-nothing while retired.  Retired
     /// handles are never in `db_files`, so they never reach the salsa
-    /// [`tcl_lsp_db::Project`] file set either.
-    pub db_tombstones: Arc<Mutex<HashMap<Uri, tcl_lsp_db::SourceFile>>>,
+    /// [`tcl_db::Project`] file set either.
+    pub db_tombstones: Arc<Mutex<HashMap<Uri, tcl_db::SourceFile>>>,
 
     /// URIs admitted to the Salsa project. An edited open orphan keeps its
     /// local `db_files` handle but is deliberately absent here, so its dead
@@ -137,12 +137,12 @@ pub struct DbState {
     /// The salsa `Project` input — the cross-document workspace file set,
     /// re-set only when `db_project_members` changes.
     /// `None` until the first document is tracked.
-    pub db_project: Arc<Mutex<Option<tcl_lsp_db::Project>>>,
+    pub db_project: Arc<Mutex<Option<tcl_db::Project>>>,
 
     /// The salsa `AnalyserConfig` input (disabled diagnostics + non-ASCII
     /// mode); `set_*` on `workspace/didChangeConfiguration`.  Used as the
     /// fallback when no per-folder override applies to the document.
-    pub db_config: Arc<Mutex<tcl_lsp_db::AnalyserConfig>>,
+    pub db_config: Arc<Mutex<tcl_db::AnalyserConfig>>,
 }
 
 impl DbState {
@@ -154,15 +154,15 @@ impl DbState {
         disabled_diagnostics: Vec<String>,
     ) -> Self {
         Self::new(
-            tcl_lsp_db::TclDatabase::with_token_highlighter(highlighter),
+            tcl_db::TclDatabase::with_token_highlighter(highlighter),
             disabled_diagnostics,
         )
     }
 
     /// Install the supplied database and initialise its analyser inputs.
     #[must_use]
-    pub fn new(db: tcl_lsp_db::TclDatabase, disabled_diagnostics: Vec<String>) -> Self {
-        let config = tcl_lsp_db::AnalyserConfig::new(
+    pub fn new(db: tcl_db::TclDatabase, disabled_diagnostics: Vec<String>) -> Self {
+        let config = tcl_db::AnalyserConfig::new(
             &db,
             disabled_diagnostics,
             tcl_diagnostics::analyser::NonAsciiMode::Default,
@@ -208,7 +208,7 @@ impl DbState {
         if !matches_source_input(&db, file, source, dialect) {
             return None;
         }
-        let input = tcl_lsp_db::document_analysis_input(&*db, file, config).ok()?;
+        let input = tcl_db::document_analysis_input(&*db, file, config).ok()?;
         drop(db);
         Some((TrackedSourceReceipt(file), input))
     }
@@ -231,16 +231,16 @@ impl DbState {
     pub async fn sync_overlay_epoch(&self) {
         let epoch = tcl_registry::overlay_epoch();
         let mut db = self.db.lock().await;
-        tcl_lsp_db::set_overlay_epoch(&mut db, epoch);
+        tcl_db::set_overlay_epoch(&mut db, epoch);
     }
 }
 
 /// Sync the query database with the process's current pack evaluator epoch.
 /// The database setter invalidates analysis only when the epoch changed.
-pub async fn sync_evaluator_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
+pub async fn sync_evaluator_epoch(db: &TrackedMutex<tcl_db::TclDatabase>) {
     let epoch = tcl_registry::pack_hooks::evaluator_epoch();
     let mut db = db.lock().await;
-    tcl_lsp_db::set_evaluator_epoch(&mut db, epoch);
+    tcl_db::set_evaluator_epoch(&mut db, epoch);
 }
 
 /// Build source advice from the analysis's retained registry and exact text.
@@ -248,9 +248,9 @@ pub async fn sync_evaluator_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
 pub fn retained_source_unit(
     source: &str,
     analysis: &tcl_diagnostics::analyser::AnalysisResult,
-) -> Option<tcl_compiler::compilation_unit::CompilationUnit> {
+) -> Option<tcl_unit::compilation_unit::CompilationUnit> {
     let registry = analysis.resolved_registry()?;
-    tcl_lsp_db::compilation_unit_uncached_from_analysis(source, registry, analysis, None)
+    tcl_db::compilation_unit_uncached_from_analysis(source, registry, analysis, None)
 }
 
 /// Currency of document reads across the sidecar-stub publication barrier.

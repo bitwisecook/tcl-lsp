@@ -35,7 +35,8 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register_stock_builtin(
         "::tcl::unsupported::clock::configure",
         |_vm, args| match args {
-            [option] if &*option.to_str() == "-init-complete" => ok(Value::empty()),
+            [option] if CONFIGURE_OPTIONS.contains(&&*option.to_str()) => ok(Value::empty()),
+            [option, value] if CONFIGURE_OPTIONS.contains(&&*option.to_str()) => ok(value.clone()),
             _ => err("unsupported clock configuration option"),
         },
     );
@@ -49,12 +50,22 @@ fn register_clock(vm: &mut Vm) {
         .actual_native_invocation_dialect()
         .ensemble_implementation_namespace(tcl_native_model::EnsembleImplementationFamily::Clock)
     {
-        let subs: Vec<&str> = CLOCK_MEMBERS.iter().map(|&(member, _)| member).collect();
-        vm.register_stock_namespace_ensemble("clock", namespace, CLOCK_MEMBERS, &subs);
+        let subs = crate::environment::release_subcommands(
+            vm.actual_native_execution_profile().name,
+            "clock",
+            CLOCK_SUBS,
+        );
+        vm.register_stock_namespace_ensemble("clock", namespace, CLOCK_MEMBERS, subs);
         return;
     }
     vm.register_stock_builtin("clock", cmd_clock);
-    for &(member, handler) in CLOCK_MEMBERS {
+    let members = vm
+        .actual_native_invocation_dialect()
+        .clock_member_commands();
+    for &(member, handler) in CLOCK_MEMBERS
+        .iter()
+        .filter(|(member, _)| members.contains(member))
+    {
         vm.register_stock_builtin(
             &tcl_syntax::naming::rooted_member_key("::tcl::clock", member),
             handler,
@@ -66,9 +77,14 @@ fn register_clock(vm: &mut Vm) {
 fn register_library_workers(vm: &mut Vm) {
     let dialect = vm.actual_native_invocation_dialect();
     let selected = dialect.clock_library_workers();
-    let native_julian = dialect.clock_native_julian_workers();
+    let native = dialect.clock_native_workers();
+    for &(name, handler) in NATIVE_WORKERS {
+        if native.contains(&name) {
+            vm.register_stock_builtin(name, handler);
+        }
+    }
     for &(name, handler) in LIBRARY_WORKERS {
-        if selected.contains(&name) || native_julian.contains(&name) {
+        if selected.contains(&name) {
             vm.register_stock_builtin(name, handler);
         }
     }
@@ -76,7 +92,7 @@ fn register_library_workers(vm: &mut Vm) {
 
 /// Repinning retains user replacements and selects the release's surface.
 pub(crate) fn refresh_profile(vm: &mut Vm) {
-    for &(name, _) in LIBRARY_WORKERS {
+    for &(name, _) in LIBRARY_WORKERS.iter().chain(NATIVE_WORKERS) {
         let canonical = tcl_syntax::naming::unroot_rooted_key(name).unwrap_or(name);
         if vm.stock_native_identity(name).as_deref() == Some(canonical) {
             vm.remove_registered_command(canonical);
@@ -116,12 +132,65 @@ const CLOCK_MEMBERS: &[(&str, crate::command::BuiltinFn)] = &[
     ("format", |vm, args| member(vm, "format", args)),
     ("microseconds", |vm, args| member(vm, "microseconds", args)),
     ("milliseconds", |vm, args| member(vm, "milliseconds", args)),
+    ("monotonic", |vm, args| member(vm, "monotonic", args)),
     ("scan", |vm, args| member(vm, "scan", args)),
     ("seconds", |vm, args| member(vm, "seconds", args)),
 ];
 
+const CLOCK_SUBS: &[&str] = &[
+    "add",
+    "clicks",
+    "format",
+    "microseconds",
+    "milliseconds",
+    "monotonic",
+    "scan",
+    "seconds",
+];
+
+/// The `configure` options C 9's `clock.tcl` sets; the native clock keeps no
+/// state behind them.
+const CONFIGURE_OPTIONS: &[&str] = &[
+    "-init-complete",
+    "-clear",
+    "-current-locale",
+    "-default-locale",
+    "-system-tz",
+    "-setup-tz",
+];
+
+/// The zones `clock.tcl`'s `InitTZData` holds once C 9 has set one up, which
+/// it does on the first `format`, `scan` or `add`.
+const INITIAL_ZONES: &[(&str, &str)] = &[
+    (":Etc/GMT", "\n\t    {-9223372036854775808 0 0 GMT}\n\t"),
+    (":GMT", "\n\t    {-9223372036854775808 0 0 GMT}\n\t"),
+    (":Etc/UTC", "\n\t    {-9223372036854775808 0 0 UTC}\n\t"),
+    (":UTC", "\n\t    {-9223372036854775808 0 0 UTC}\n\t"),
+    (":localtime", ""),
+];
+
+fn initialise_zone_table(vm: &mut Vm) {
+    if vm.get_var("::tcl::clock::TZData(:localtime)").is_some() {
+        return;
+    }
+    for (zone, table) in INITIAL_ZONES {
+        let _ = vm.set_var(
+            &format!("::tcl::clock::TZData({zone})"),
+            Value::string(*table),
+        );
+    }
+}
+
 /// Dispatch an `::tcl::clock::<sub>` ensemble member by prepending `sub`.
 fn member(vm: &mut Vm, sub: &str, a: &[Value]) -> Completion<Value> {
+    if matches!(sub, "add" | "format" | "scan")
+        && !vm
+            .actual_native_invocation_dialect()
+            .clock_native_workers()
+            .is_empty()
+    {
+        initialise_zone_table(vm);
+    }
     let mut args = Vec::with_capacity(a.len() + 1);
     args.push(Value::string(sub));
     args.extend_from_slice(a);
@@ -154,7 +223,12 @@ const LIBRARY_WORKERS: &[(&str, crate::command::BuiltinFn)] = &[
                 "stringToParse baseYear baseMonth baseDay",
             );
         }
-        vm.cmd_error(library_workers::oldscan())
+        let grammar = vm
+            .kernel_release_policy()
+            .map_or_else(tcl_dialect::ClockGrammar::default, |policy| policy.clock)
+            .free_scan;
+        let result = library_workers::oldscan(vm, args, grammar);
+        worker_result(vm, result)
     }),
     ("::tcl::clock::ConvertLocalToUTC", |vm, args| {
         if args.len() != 3 {
@@ -199,6 +273,104 @@ const LIBRARY_WORKERS: &[(&str, crate::command::BuiltinFn)] = &[
     ),
     ("::tcl::clock::ParseFormatArgs", parse_format_args),
 ];
+
+/// Tcl 9's workers, which name a time zone rather than carry its table.
+const NATIVE_WORKERS: &[(&str, crate::command::BuiltinFn)] = &[
+    ("::tcl::clock::getenv", getenv),
+    ("::tcl::clock::ConvertLocalToUTC", |vm, args| {
+        if args.len() != 3 {
+            return worker_wrong_args(
+                vm,
+                "tcl::clock::ConvertLocalToUTC",
+                "dict timezone changeover",
+            );
+        }
+        let host = vm.host_rc();
+        let probe = library_workers::convert_local_to_utc(
+            vm,
+            &[args[0].clone(), Value::empty(), args[2].clone()],
+            host.clock(),
+        );
+        if let Err(error) = probe {
+            return vm.cmd_error(error);
+        }
+        let table = match zone_table(vm, &args[1]) {
+            Ok(table) => table,
+            Err(completion) => return completion,
+        };
+        let result = library_workers::convert_local_to_utc(
+            vm,
+            &[args[0].clone(), table, args[2].clone()],
+            host.clock(),
+        );
+        worker_result(vm, result)
+    }),
+    ("::tcl::clock::GetDateFields", |vm, args| {
+        if args.len() != 3 {
+            return worker_wrong_args(
+                vm,
+                "tcl::clock::GetDateFields",
+                "seconds timezone changeover",
+            );
+        }
+        let probe = core_clock::get_date_fields(
+            &mut DateOps { vm },
+            &[args[0].clone(), Value::empty(), args[2].clone()],
+        );
+        if let Err(error) = probe {
+            return date_fields_error(vm, error);
+        }
+        let table = match zone_table(vm, &args[1]) {
+            Ok(table) => table,
+            Err(completion) => return completion,
+        };
+        date_fields_result(vm, &[args[0].clone(), table, args[2].clone()])
+    }),
+    (
+        "::tcl::clock::GetJulianDayFromEraYearMonthDay",
+        LIBRARY_WORKERS[4].1,
+    ),
+    (
+        "::tcl::clock::GetJulianDayFromEraYearWeekDay",
+        LIBRARY_WORKERS[5].1,
+    ),
+    ("::tcl::clock::catch", safe_catch),
+];
+
+/// C 9's `ClockGetTZData`: the table `::tcl::clock::TZData` holds for the zone.
+fn zone_table(vm: &mut Vm, timezone: &Value) -> Result<Value, Completion<Value>> {
+    let element = timezone.string_bytes().to_vec();
+    vm.read_variable_result_bytes(b"::tcl::clock::TZData", Some(&element))
+}
+
+/// C 9's `ClockSafeCatchCmd`: `catch`, then the error state as it was.
+fn safe_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    if args.is_empty() || args.len() > 3 {
+        return worker_wrong_args(
+            vm,
+            "::tcl::clock::catch",
+            "script ?resultVarName? ?optionVarName?",
+        );
+    }
+    let error_info = vm.get_var("::errorInfo");
+    let error_code = vm.get_var("::errorCode");
+    let saved = vm.saved_error_state();
+    let level = vm.current_level();
+    let body = vm.eval_value_at_level(level, &args[0]);
+    let reached = vm.finish_catch(body, args.get(1), args.get(2), 0);
+    if reached.code == tcl_core_types::Code::Error {
+        return reached;
+    }
+    for (name, saved) in [("::errorInfo", error_info), ("::errorCode", error_code)] {
+        if let Some(saved) = saved
+            && let Err(completion) = vm.set_var(name, saved)
+        {
+            return completion;
+        }
+    }
+    vm.restore_error_state(saved);
+    reached
+}
 
 fn worker_wrong_args(vm: &mut Vm, fallback: &str, arguments: &str) -> Completion<Value> {
     let mut usage = vm.invoked_name_value().map_or_else(
@@ -262,6 +434,11 @@ impl core_clock::NativeClockDateOps for DateOps<'_> {
     fn date_check(&self) -> Result<(), ValueError> {
         Ok(())
     }
+    fn date_truncates_julian_day(&self) -> bool {
+        self.vm
+            .actual_native_invocation_dialect()
+            .clock_truncated_julian_day()
+    }
     fn date_wide(&mut self, value: &Value) -> Result<i64, ValueError> {
         self.vm.as_int(value)
     }
@@ -323,12 +500,21 @@ fn get_date_fields(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if args.len() != 3 {
         return worker_wrong_args(vm, "tcl::clock::GetDateFields", "seconds tzdata changeover");
     }
-    let result = core_clock::get_date_fields(&mut DateOps { vm }, args);
-    match result {
+    date_fields_result(vm, args)
+}
+
+fn date_fields_result(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    match core_clock::get_date_fields(&mut DateOps { vm }, args) {
         Ok(value) => ok(value),
-        Err(core_clock::DateFieldError::Command(error)) => vm.cmd_error(error),
-        Err(core_clock::DateFieldError::BignumSeconds) => vm.cmd_error(
-            tcl_cmd_core::CmdError::new("integer value too large to represent"),
-        ),
+        Err(error) => date_fields_error(vm, error),
+    }
+}
+
+fn date_fields_error(vm: &mut Vm, error: core_clock::DateFieldError) -> Completion<Value> {
+    match error {
+        core_clock::DateFieldError::Command(error) => vm.cmd_error(error),
+        core_clock::DateFieldError::BignumSeconds => vm.cmd_error(tcl_cmd_core::CmdError::new(
+            "integer value too large to represent",
+        )),
     }
 }

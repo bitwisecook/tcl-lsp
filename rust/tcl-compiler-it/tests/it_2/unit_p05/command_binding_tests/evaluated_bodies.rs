@@ -23,7 +23,7 @@
 //! method) through the module's command-trust summary (`mutations`).
 
 use super::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 
 #[test]
 fn static_apply_replays_binding_changes_in_default_and_explicit_namespaces() {

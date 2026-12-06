@@ -17,12 +17,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod tests {
-    use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_workspace::workspace_index::WorkspaceIndex;
     use tcl_ide_workspace::workspace_symbols::*;
 
     fn analyse(source: &str) -> AnalysisResult {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         a.analyse(source, "tcl8.6").clone()
     }
 
@@ -58,7 +58,7 @@ mod tests {
             );
             let changed = source.replace("D800", "D802");
             assert!(owner.validated_span(&changed, &analysis).is_none());
-            let foreign = Analyser::new().analyse(source, "tcl9.1");
+            let foreign = tcl_irules::analyser().analyse(source, "tcl9.1");
             assert!(owner.validated_span(source, &foreign).is_none());
         }
         index.remove_document("file:///first.tcl");
@@ -71,7 +71,7 @@ mod tests {
         // Implementation contract: naming.vendor.original-source-declaration-consumers
         // docs/design/analysis/name-resolution-proofs/vendor-original-source-declaration-consumers.md
         let source = "proc helper {} {}\nproc p\\uD800 {} {}\n";
-        let analysis = Analyser::new().analyse(source, "f5-iapps");
+        let analysis = tcl_irules::analyser().analyse(source, "f5-iapps");
         let mut index = WorkspaceIndex::new();
         index.add_document("file:///application.tcl", &analysis);
         let symbols = index.symbols_matching("", 100);
@@ -86,7 +86,7 @@ mod tests {
             );
             let changed = source.replace("helper", "helpex");
             assert!(owner.validated_span(&changed, &analysis).is_none());
-            let other = Analyser::new().analyse(source, "f5-irules");
+            let other = tcl_irules::analyser().analyse(source, "f5-irules");
             assert!(owner.validated_span(source, &other).is_none());
         }
     }
@@ -197,13 +197,13 @@ mod tests {
         let source = "oo::class create MyClass {\n\
                  classmethod factory {} {}\n\
              }\n";
-        let analysis = Analyser::new().analyse(source, "tcl9.0");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl9.0");
         let index = WorkspaceIndex::from_documents([("file:///class.tcl", &analysis)]);
         let syms = index.symbols_matching("factory", MAX_WORKSPACE_SYMBOL_RESULTS);
         assert_eq!(syms.len(), 1);
         assert_eq!(syms[0].name, "factory");
         assert_eq!(syms[0].kind, WorkspaceSymbolKind::Method);
-        let earlier = Analyser::new().analyse(source, "tcl8.6");
+        let earlier = tcl_irules::analyser().analyse(source, "tcl8.6");
         assert!(earlier.original_class_declarations().all(|class| {
             class
                 .metadata()

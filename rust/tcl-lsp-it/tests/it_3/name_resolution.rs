@@ -27,12 +27,12 @@
 //!   * **FN** — the shape most easily missed, which must still resolve.
 //!
 //! References come from `tcl-ide-nav`, semantic tokens from `tcl-ide-tokens`,
-//! and W210 diagnostics from the `tcl-compiler` analyser.
+//! and W210 diagnostics from the `tcl-unit` analyser.
 
 #![allow(clippy::cast_possible_truncation)]
 
 use crate::token_host::full;
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::references::references;
@@ -40,7 +40,7 @@ use tcl_ide_tokens::legend_token_types;
 use tcl_registry::model::ingress::static_context_for;
 
 fn analyse(source: &str) -> AnalysisResult {
-    Analyser::new().analyse(source, "tcl8.6").clone()
+    tcl_irules::analyser().analyse(source, "tcl8.6").clone()
 }
 
 /// Sorted, de-duplicated 0-based line numbers of a reference result.
@@ -65,7 +65,7 @@ fn refs_at(src: &str, line: u32, col: u32) -> Vec<u32> {
 }
 
 fn refs_at_dialect(src: &str, dialect: &str, line: u32, col: u32) -> Vec<u32> {
-    let analysis = Analyser::new().analyse(src, dialect).clone();
+    let analysis = tcl_irules::analyser().analyse(src, dialect).clone();
     ref_lines(&references(
         src,
         tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
@@ -92,7 +92,7 @@ fn classmethod_refs_at(src: &str, line: u32, col: u32) -> Vec<u32> {
 
 /// W210 (read-before-set) diagnostic codes for `src` analysed as `path`.
 fn has_w210(src: &str, path: Option<&str>) -> bool {
-    let mut a = Analyser::new().with_file_path(path.map(str::to_string));
+    let mut a = tcl_irules::analyser().with_file_path(path.map(str::to_string));
     a.analyse(src, "tcl8.6")
         .diagnostics
         .iter()
@@ -1521,7 +1521,7 @@ fn class_commands_follow_each_invocations_namespace_path_before_kind_selection()
             assert!(result.success(), "{dialect}: {:?}", result.stderr);
             assert_eq!(result.stdout, b"::left::C\n::right::C\nLOCAL\n");
         }
-        let analysis = Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         for (line, character, declaration, owner) in
             [(5, 13, 0, "::left::C"), (8, 13, 1, "::right::C")]
         {
@@ -1725,7 +1725,7 @@ fn colon_edge_commands_keep_their_own_definitions_and_references() {
                namespace eval a {:p}\n\
                namespace eval a {namespace eval : {p}}\n";
     for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-        let analysis = Analyser::new().analyse(src, dialect).clone();
+        let analysis = tcl_irules::analyser().analyse(src, dialect).clone();
         for (call_line, call_col, def_line, def_col) in
             [(3, 19, 0, 24), (4, 18, 1, 23), (5, 36, 2, 41)]
         {

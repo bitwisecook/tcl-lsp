@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/provider_fixtures` (item 264a).
+//! Moved from `tcl-unit/src/provider_fixtures` (item 264a).
 
 mod itcl_tests;
 mod tests;

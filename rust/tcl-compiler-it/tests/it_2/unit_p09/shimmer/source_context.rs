@@ -18,8 +18,8 @@
 
 mod tests {
     use std::sync::Arc;
-    use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-    use tcl_compiler::shimmer::ShimmerContext;
+    use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
+    use tcl_unit::shimmer::ShimmerContext;
 
     #[test]
     fn original_representation_context_keeps_complete_availability_and_selected_grammar() {
@@ -84,20 +84,20 @@ mod tests {
         assert!(ShimmerContext::for_function(function, foreign_registry.facts()).is_none());
         assert_eq!(
             super::super::find_shimmer_warnings_for_cu(&unit, foreign_registry.facts()),
-            [] as [tcl_compiler::shimmer::ShimmerWarning; 0]
+            [] as [tcl_unit::shimmer::ShimmerWarning; 0]
         );
         assert!(super::super::first_use_commitments_for_cu(&unit, &foreign_registry).is_empty());
         assert_eq!(
             super::super::find_thunking_warnings_for_cu(&unit, foreign_registry.facts()),
-            [] as [tcl_compiler::shimmer::ThunkingWarning; 0]
+            [] as [tcl_unit::shimmer::ThunkingWarning; 0]
         );
         assert_eq!(
             super::super::find_sharing_warnings_for_cu(&unit, foreign_registry.facts()),
-            [] as [tcl_compiler::shimmer::SharingWarning; 0]
+            [] as [tcl_unit::shimmer::SharingWarning; 0]
         );
         assert_eq!(
             super::super::find_byte_array_warnings_for_cu(&unit, foreign_registry.facts()),
-            [] as [tcl_compiler::shimmer::ShimmerWarning; 0]
+            [] as [tcl_unit::shimmer::ShimmerWarning; 0]
         );
         unit.top_level.source_metadata_input = None;
         for function in unit.procedures.values_mut() {
@@ -105,20 +105,20 @@ mod tests {
         }
         assert_eq!(
             super::super::find_shimmer_warnings_for_cu(&unit, registry.facts()),
-            [] as [tcl_compiler::shimmer::ShimmerWarning; 0]
+            [] as [tcl_unit::shimmer::ShimmerWarning; 0]
         );
         assert!(super::super::first_use_commitments_for_cu(&unit, &registry).is_empty());
         assert_eq!(
             super::super::find_thunking_warnings_for_cu(&unit, registry.facts()),
-            [] as [tcl_compiler::shimmer::ThunkingWarning; 0]
+            [] as [tcl_unit::shimmer::ThunkingWarning; 0]
         );
         assert_eq!(
             super::super::find_sharing_warnings_for_cu(&unit, registry.facts()),
-            [] as [tcl_compiler::shimmer::SharingWarning; 0]
+            [] as [tcl_unit::shimmer::SharingWarning; 0]
         );
         assert_eq!(
             super::super::find_byte_array_warnings_for_cu(&unit, registry.facts()),
-            [] as [tcl_compiler::shimmer::ShimmerWarning; 0]
+            [] as [tcl_unit::shimmer::ShimmerWarning; 0]
         );
     }
 
@@ -135,7 +135,7 @@ mod tests {
         );
         assert_ne!(
             super::super::find_shimmer_warnings_for_cu(&stock, registry.facts()),
-            [] as [tcl_compiler::shimmer::ShimmerWarning; 0]
+            [] as [tcl_unit::shimmer::ShimmerWarning; 0]
         );
         let shadow = CompilationUnit::build_for(
             "proc lindex args {return 0}; proc f {lst} {set x [llength $lst]; puts [::lindex $x 0]}",
@@ -144,7 +144,7 @@ mod tests {
         );
         assert_eq!(
             super::super::find_shimmer_warnings_for_cu(&shadow, registry.facts()),
-            [] as [tcl_compiler::shimmer::ShimmerWarning; 0],
+            [] as [tcl_unit::shimmer::ShimmerWarning; 0],
             "known scripted replacement supplies no stock representation contract"
         );
     }

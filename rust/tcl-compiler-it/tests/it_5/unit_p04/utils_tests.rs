@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/utils/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/utils/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_diagnostics::analyser::utils::*;
@@ -144,7 +144,7 @@ fn retained_comment_analysis(source: &str) -> tcl_diagnostics::analyser::Analysi
         std::sync::Arc::new(context),
         config,
     );
-    tcl_diagnostics::analyser::Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
@@ -481,9 +481,11 @@ fn irules_top_level_only_matches_registry() {
     // `{"proc"}`. Pinning the set surfaces registry-spec drift
     // here.
     let reg = CommandRegistry::build_default();
-    let cmds = irules_top_level_only(reg.facts());
+    let cmds = reg
+        .facts()
+        .commands_with_trait(tcl_registry::Traits::IRULES_TOP_LEVEL_ONLY);
     assert!(
-        cmds.contains("proc"),
+        cmds.contains(&"proc"),
         "expected `proc` in irules_top_level_only, got {cmds:?}",
     );
 }

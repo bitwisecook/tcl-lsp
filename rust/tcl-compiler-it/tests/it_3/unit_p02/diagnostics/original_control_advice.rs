@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/original_control_advice.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/original_control_advice.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! Observable source advice under the genuinely selected control descriptor.
 
 use tcl_core_types::DiagCode;
-use tcl_diagnostics::analyser::{Analyser, DiagnosticSubject, RegistrySourceDiagnosticKind};
+use tcl_diagnostics::analyser::{DiagnosticSubject, RegistrySourceDiagnosticKind};
 
 #[test]
 fn original_control_shape_keeps_unknown_payload_and_selected_alias() {
@@ -34,7 +34,7 @@ fn original_control_shape_keeps_unknown_payload_and_selected_alias() {
         "rename if branch; branch {$unknown}",
         "interp alias {} branch {} if; branch {$unknown}",
     ] {
-        let result = Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(source, "tcl8.6");
         let diagnostic = result
             .diagnostics
             .iter()
@@ -52,7 +52,7 @@ fn original_control_shape_refuses_replaced_heads_and_unknown_keywords() {
     // naming.diagnostic.original-control-advice
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-control-advice.md
     for source in ["proc if args {}; if {$unknown}", "if 1 {puts ok} $keyword"] {
-        let result = Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(source, "tcl8.6");
         assert!(
             !result
                 .diagnostics
@@ -68,7 +68,7 @@ fn original_control_capture_keeps_alias_body_and_whole_edit_extent() {
     // naming.diagnostic.original-control-advice
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-control-advice.md
     let source = "interp alias {} capture {} catch; capture {\nerror oops\n}";
-    let result = Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     let diagnostic = result
         .diagnostics
         .iter()
@@ -90,14 +90,15 @@ fn original_control_capture_does_not_donate_teardown_to_namespace_tail() {
     // naming.diagnostic.original-control-advice
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-control-advice.md
     let source = "namespace eval application {proc close args {error actual}}; catch {application::close value}";
-    let result = Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert!(
         result
             .diagnostics
             .iter()
             .any(|diagnostic| diagnostic.code == DiagCode::W302)
     );
-    let replaced = Analyser::new().analyse("proc catch args {}; catch {error actual}", "tcl8.6");
+    let replaced =
+        tcl_irules::analyser().analyse("proc catch args {}; catch {error actual}", "tcl8.6");
     assert!(
         !replaced
             .diagnostics
@@ -111,7 +112,8 @@ fn original_control_context_uses_count_without_guessing_operand_values() {
     crate::install_surfaces();
     // naming.diagnostic.original-control-advice
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-control-advice.md
-    let result = Analyser::new().analyse("when CLIENT_ACCEPTED {return $unknown}", "f5-irules");
+    let result =
+        tcl_irules::analyser().analyse("when CLIENT_ACCEPTED {return $unknown}", "f5-irules");
     let diagnostic = result
         .diagnostics
         .iter()
@@ -120,7 +122,7 @@ fn original_control_context_uses_count_without_guessing_operand_values() {
     assert!(
         matches!(&diagnostic.evidence.subject, Some(DiagnosticSubject::RegistrySource(subject)) if subject.kind() == RegistrySourceDiagnosticKind::ContextGate)
     );
-    let procedure = Analyser::new().analyse("proc f {} {return $unknown}", "f5-irules");
+    let procedure = tcl_irules::analyser().analyse("proc f {} {return $unknown}", "f5-irules");
     assert!(
         !procedure
             .diagnostics
@@ -139,7 +141,7 @@ fn original_control_captured_prefix_does_not_mint_a_written_clause_edit() {
     // where the alias definition writes it; with no call-site word there is
     // no clause edit.
     let source = "interp alias {} branch {} if 1; branch";
-    let result = Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     let found = result
         .diagnostics
         .iter()
@@ -162,7 +164,7 @@ fn original_control_clause_edit_keeps_the_last_compound_word_complete() {
     // naming.diagnostic.original-control-advice
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-control-advice.md
     let source = "if 1 {puts ok} else body trailing[command]";
-    let result = Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     let diagnostic = result
         .diagnostics
         .iter()
@@ -177,7 +179,7 @@ fn original_control_clause_edit_keeps_the_last_compound_word_complete() {
     fixed.replace_range(fix.span.as_range(), &fix.new_text);
     assert_eq!(fixed, "if 1 {puts ok} else {body trailing[command]}");
     assert!(
-        !Analyser::new()
+        !tcl_irules::analyser()
             .analyse(&fixed, "tcl8.6")
             .diagnostics
             .iter()
@@ -191,7 +193,7 @@ fn original_control_clause_edit_uses_the_grammar_keyword_not_a_condition_name() 
     // naming.diagnostic.original-control-advice
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-control-advice.md
     let source = "if 1 {puts ok} elseif elseif";
-    let result = Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     let diagnostic = result
         .diagnostics
         .iter()
@@ -206,7 +208,7 @@ fn original_control_clause_edit_uses_the_grammar_keyword_not_a_condition_name() 
     fixed.replace_range(fix.span.as_range(), &fix.new_text);
     assert_eq!(fixed, "if 1 {puts ok} ");
     assert!(
-        !Analyser::new()
+        !tcl_irules::analyser()
             .analyse(&fixed, "tcl8.6")
             .diagnostics
             .iter()

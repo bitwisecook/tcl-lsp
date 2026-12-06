@@ -32,7 +32,6 @@
 mod constant_conditions;
 mod dead_stores;
 mod declared_reads;
-mod irules_cells;
 mod no_match_outputs;
 mod read_before_set;
 mod return_reads;
@@ -89,7 +88,7 @@ use tcl_expr::ast::ExprNode;
 /// emitters from acquiring separate, subtly divergent entry-scope contracts.
 pub(super) struct ReadBeforeSetCtx<'a> {
     pub initial_global: bool,
-    pub original_unit: Option<&'a tcl_compiler::compilation_unit::CompilationUnit>,
+    pub original_unit: Option<&'a tcl_unit::api::CompilationUnit>,
     pub global_aliases: &'a HashSet<String>,
     pub defined_vars: &'a HashSet<String>,
     pub scope_aliases: &'a HashSet<String>,
@@ -209,7 +208,7 @@ impl Analyser {
     /// Dynamic or ambiguous source ownership suppresses the diagnostic.
     pub(super) fn emit_w128_renamed_command(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
         use tcl_binding::command_binding::ir::Statement;
@@ -260,7 +259,10 @@ is renamed or deleted in this file."
     /// span.  W211 / W220 anchor at the variable-name column, not the command
     /// start.  Re-lexes the command's own source slice (token-based) and
     /// takes the first non-separator word after the command name.
-    fn narrow_to_assigned_name(&self, stmt_span: tcl_lexer::Span) -> Option<tcl_lexer::Span> {
+    pub(super) fn narrow_to_assigned_name(
+        &self,
+        stmt_span: tcl_lexer::Span,
+    ) -> Option<tcl_lexer::Span> {
         let base = stmt_span.start();
         let slice = source_slice(&self.source, stmt_span)?;
         let toks = tcl_lexer::Lexer::with_source_map(
@@ -415,7 +417,7 @@ fn find_case_mismatch<'a>(variable: &str, defined_vars: &'a HashSet<String>) -> 
 }
 
 fn function_declaration_flow(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     procedure: &tcl_binding::command_binding::ir::Procedure,
     image: &tcl_lexer::SourceImage,
     registry: tcl_registry::facts::FactView<'_>,

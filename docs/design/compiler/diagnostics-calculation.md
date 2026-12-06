@@ -5,7 +5,7 @@ keeps a slow pass from publishing stale results, and where a new diagnostic
 belongs.
 
 Source: `rust/tcl-lsp-server/src/lib.rs` (scheduling and publication),
-`rust/tcl-lsp-db/src/lib.rs` (the salsa queries).
+`rust/tcl-db/src/lib.rs` (the salsa queries).
 
 ### Fast tier
 

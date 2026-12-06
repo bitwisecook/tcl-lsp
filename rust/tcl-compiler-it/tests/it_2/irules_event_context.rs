@@ -26,10 +26,9 @@
 //! must not duplicate/corrupt (that's `Irule5006`'s job).
 
 use tcl_core_types::DiagCode;
-use tcl_diagnostics::analyser::Analyser;
 
 fn codes(source: &str, dialect: &str) -> Vec<String> {
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let result = a.analyse(source, dialect);
     result
         .diagnostics
@@ -105,7 +104,7 @@ fn measured_rule_loader_disabled_commands_have_a_single_diagnostic() {
     crate::install_surfaces();
     for command in ["exec", "open"] {
         let source = format!("when RULE_INIT {{ {command} }}");
-        let result = Analyser::new().analyse(&source, "f5-irules");
+        let result = tcl_irules::analyser().analyse(&source, "f5-irules");
         let diagnostics = &result.diagnostics;
         assert_eq!(diagnostics.len(), 1, "{command}: {diagnostics:?}");
         assert_eq!(diagnostics[0].code, DiagCode::W002);
@@ -121,7 +120,7 @@ fn measured_rule_loader_disabled_commands_have_a_single_diagnostic() {
 fn measured_server_ssl_event_spelling_matches_the_catalogue() {
     crate::install_surfaces();
     let invalid = "when SERVERSSL_CLIENTHELLO {}";
-    let result = Analyser::new().analyse(invalid, "f5-irules");
+    let result = tcl_irules::analyser().analyse(invalid, "f5-irules");
     let [diagnostic] = result.diagnostics.as_slice() else {
         panic!("Expected one diagnostic, got {:?}", result.diagnostics);
     };
@@ -149,7 +148,7 @@ fn measured_event_priority_bounds_are_reported_on_the_operand() {
         ("priority $value", None),
     ] {
         let source = format!("when HTTP_REQUEST {clause} {{}}");
-        let result = Analyser::new().analyse(&source, "f5-irules");
+        let result = tcl_irules::analyser().analyse(&source, "f5-irules");
         let findings = result
             .diagnostics
             .iter()

@@ -29,11 +29,11 @@ use crate::factory_sources::CLASS_FACTORY_SYNC_ROUNDS;
 use crate::tracked_locks::TrackedMutex;
 use ls_types::Uri;
 use salsa::Setter as _;
-use tcl_compiler::unit_scope::CallSiteEvidence;
+use tcl_db::{AnalyserConfig, Project, SourceFile, TclDatabase};
 use tcl_diagnostics::analyser::NonAsciiMode;
-use tcl_lsp_db::{AnalyserConfig, Project, SourceFile, TclDatabase};
 use tcl_model::class_factories::ClassFactoryIndex;
 use tcl_model::class_factories::SubclassProvidedMethods;
+use tcl_unit::unit_scope::CallSiteEvidence;
 
 /// Every selected Salsa source input, including the workspace evidence fields.
 /// `text` is replaced only for `selected_uri`; the other rows are copied from
@@ -139,8 +139,8 @@ pub fn build(
     }
 
     let mut db = TclDatabase::default();
-    tcl_lsp_db::set_evaluator_epoch(&mut db, evaluator_epoch);
-    tcl_lsp_db::set_overlay_epoch(&mut db, overlay_epoch);
+    tcl_db::set_evaluator_epoch(&mut db, evaluator_epoch);
+    tcl_db::set_overlay_epoch(&mut db, overlay_epoch);
     let mut files = Vec::with_capacity(rows.len());
     let mut members = HashSet::with_capacity(rows.len());
     let mut source_paths = HashMap::with_capacity(rows.len());
@@ -220,7 +220,7 @@ fn project_source_is_complete(
         return false;
     };
     let text = file.text(db);
-    let analysis = tcl_lsp_db::file_analysis_incremental(db, file, config);
+    let analysis = tcl_db::file_analysis_incremental(db, file, config);
     let Some(coverage) =
         tcl_ide_model::source_structure::SourceSyntaxCoverage::capture(text, &analysis)
     else {
@@ -234,7 +234,7 @@ fn project_source_is_complete(
     {
         return false;
     }
-    tcl_lsp_db::file_source_targets_for_inputs(db, file, project).is_some()
+    tcl_db::file_source_targets_for_inputs(db, file, project).is_some()
 }
 
 /// Recompute project-wide metaclass evidence on blocking workers, then apply
@@ -250,12 +250,11 @@ pub async fn recompute_class_factories(projection: &mut Projection) -> bool {
             if files.iter().any(|(uri, file)| {
                 !members.contains(uri)
                     || !project_source_is_complete(&snapshot, *file, project, &configurations)
-                    || tcl_lsp_db::file_source_targets_for_inputs(&*snapshot, *file, project)
-                        .is_none()
+                    || tcl_db::file_source_targets_for_inputs(&*snapshot, *file, project).is_none()
             }) {
                 return None;
             }
-            Some(tcl_lsp_db::project_class_factories_for_inputs(
+            Some(tcl_db::project_class_factories_for_inputs(
                 &*snapshot, project,
             ))
         })
@@ -307,7 +306,7 @@ pub async fn recompute_call_site_evidence(projection: &mut Projection) -> bool {
             {
                 return None;
             }
-            let targets = tcl_lsp_db::file_source_targets_for_inputs(&*snapshot, *file, project)?;
+            let targets = tcl_db::file_source_targets_for_inputs(&*snapshot, *file, project)?;
             let Some(parent) = source_paths.get(uri) else {
                 if targets.is_empty() {
                     covered.insert(uri.clone());
@@ -316,12 +315,10 @@ pub async fn recompute_call_site_evidence(projection: &mut Projection) -> bool {
             };
             if targets.iter().all(|site| {
                 site.is_literal
-                    && known_paths.contains(
-                        &tcl_ide_workspace::source_graph::resolve_source_target(
-                            parent,
-                            &site.raw_path,
-                        ),
-                    )
+                    && known_paths.contains(&tcl_binding::project_paths::resolve_source_target(
+                        parent,
+                        &site.raw_path,
+                    ))
             }) {
                 covered.insert(uri.clone());
             }
@@ -333,9 +330,7 @@ pub async fn recompute_call_site_evidence(projection: &mut Projection) -> bool {
                     let value = covered
                         .contains(uri)
                         .then(|| {
-                            tcl_lsp_db::file_external_call_sites_for_inputs(
-                                &*snapshot, *file, project,
-                            )
+                            tcl_db::file_external_call_sites_for_inputs(&*snapshot, *file, project)
                         })
                         .flatten();
                     (*file, value)

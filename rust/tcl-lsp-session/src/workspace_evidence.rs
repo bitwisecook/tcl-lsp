@@ -25,7 +25,7 @@ use std::sync::Arc;
 
 use ls_types::Uri;
 use salsa::Setter as _;
-use tcl_lsp_db::{Project, SourceFile, TclDatabase};
+use tcl_db::{Project, SourceFile, TclDatabase};
 use tcl_model::class_factories::{ClassFactoryIndex, SubclassProvidedMethods};
 use tokio::sync::Mutex;
 
@@ -37,7 +37,7 @@ use crate::tracked_locks::{DbSnapshot, TrackedMutex, cancellable_catch};
 pub type CrossFileEvidenceUpdate = (
     Uri,
     SourceFile,
-    Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
+    Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>>,
     bool,
 );
 
@@ -172,10 +172,10 @@ fn wanted_call_site_evidence(
     file: SourceFile,
     project: Project,
     covered: &HashSet<Uri>,
-) -> Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>> {
+) -> Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>> {
     covered
         .contains(uri)
-        .then(|| tcl_lsp_db::file_external_call_sites_for_inputs(db, file, project))
+        .then(|| tcl_db::file_external_call_sites_for_inputs(db, file, project))
         .flatten()
 }
 
@@ -199,7 +199,7 @@ fn wanted_call_site_evidence(
 /// unit is third-party code written without knowledge of this file, so it
 /// cannot name its procedures. The one way it *can* re-enter — a callback
 /// this file registers — is already recorded as an opaque caller by
-/// `tcl_compiler::unit_scope::record_indirect_callers`.
+/// `tcl_unit::unit_scope::record_indirect_callers`.
 fn files_with_covered_load_targets(
     db: &TclDatabase,
     files: &[(Uri, SourceFile)],
@@ -215,8 +215,7 @@ fn files_with_covered_load_targets(
         .iter()
         .filter(|(uri, _)| members.contains(uri))
         .filter(|(uri, file)| {
-            let Some(targets) = tcl_lsp_db::file_source_targets_for_inputs(db, *file, project)
-            else {
+            let Some(targets) = tcl_db::file_source_targets_for_inputs(db, *file, project) else {
                 return false;
             };
             let Some(parent) = uri.document_path().map(|p| p.to_path_buf()) else {
@@ -224,12 +223,10 @@ fn files_with_covered_load_targets(
             };
             targets.iter().all(|site| {
                 site.is_literal
-                    && known_paths.contains(
-                        &tcl_ide_workspace::source_graph::resolve_source_target(
-                            &parent,
-                            &site.raw_path,
-                        ),
-                    )
+                    && known_paths.contains(&tcl_binding::project_paths::resolve_source_target(
+                        &parent,
+                        &site.raw_path,
+                    ))
             })
         })
         .map(|(uri, _)| uri.clone())
@@ -272,8 +269,8 @@ pub async fn apply_cross_file_evidence_if_current(
 /// per file instead of a deep set comparison per file.
 #[must_use]
 pub fn call_site_evidence_matches(
-    have: Option<&Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
-    want: Option<&Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
+    have: Option<&Arc<tcl_unit::unit_scope::CallSiteEvidence>>,
+    want: Option<&Arc<tcl_unit::unit_scope::CallSiteEvidence>>,
 ) -> bool {
     match (have, want) {
         (Some(have), Some(want)) => Arc::ptr_eq(have, want) || **have == **want,
@@ -294,15 +291,25 @@ pub fn replace_workspace_declared_commands(
         .map(|(uri, &file)| (uri, file))
         .collect::<Vec<_>>();
     providers.sort_by(|(left, _), (right, _)| left.as_str().cmp(right.as_str()));
+    // Every view is read before any is published: a document's declarations
+    // depend on the view it was given, so publishing as we go would make the
+    // result depend on the visiting order and re-walk each provider read after
+    // its own view moved.
+    let wanted = providers
+        .iter()
+        .map(|&(uri, file)| {
+            let want = tcl_db::merged_workspace_procedure_declarations(
+                db,
+                providers
+                    .iter()
+                    .filter(|(owner, _)| *owner != uri)
+                    .map(|&(_, provider)| provider),
+            );
+            (uri, file, want)
+        })
+        .collect::<Vec<_>>();
     let mut changed = Vec::new();
-    for (uri, &file) in db_files {
-        let want = tcl_lsp_db::merged_workspace_procedure_declarations(
-            db,
-            providers
-                .iter()
-                .filter(|(owner, _)| *owner != uri)
-                .map(|&(_, provider)| provider),
-        );
+    for (uri, file, want) in wanted {
         let have = file.workspace_declared_commands(db);
         let matches = match (have.as_ref(), want.as_ref()) {
             (Some(have), Some(want)) => Arc::ptr_eq(have, want) || **have == **want,

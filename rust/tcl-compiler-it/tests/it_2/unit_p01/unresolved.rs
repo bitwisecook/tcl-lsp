@@ -24,7 +24,7 @@ use super::*;
 fn w123_anchors_a_missing_materialised_command_to_the_written_operand() {
     crate::install_surfaces();
     let source = "set script {missing_materialised 1}; eval $script";
-    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let result = analyser.analyse(source, "tcl9.0");
     let reports = result
         .diagnostics
@@ -55,7 +55,7 @@ fn w123_checks_a_captured_namespace_at_its_evaluation() {
         "/../../docs/work/name-handling/handover/oo-dispatch-probe/dynamic/e23-ns-code.tcl"
     ));
     for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
+        let mut analyser = tcl_irules::analyser();
         let result = analyser.analyse(source, dialect);
         let reports = result
             .diagnostics
@@ -82,7 +82,7 @@ fn w123_reports_a_deleted_alias_target_after_stdout() {
     ));
     let site = source.rfind("two y").unwrap();
     for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
+        let result = tcl_irules::analyser().analyse(source, dialect);
         assert!(
             result.diagnostics.iter().any(|diagnostic| {
                 diagnostic.code == DiagCode::W123
@@ -112,7 +112,7 @@ fn w123_says_the_call_widens_where_it_does() {
                apply {{} { db_lambda_call }}\n    puts $g\n}\n\
                oo::class create C { method m {} { db_method_call } }\n\
                set g 5\ndb_query x\nif {$g == 5} {puts five} else {puts other}\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let diagnostics = a.analyse(src, "tcl8.6").diagnostics;
     assert!(
         !diagnostics.iter().any(|d| d.code == DiagCode::I230),
@@ -187,7 +187,7 @@ proc foo_hi {} {}
 set suffix _hi
 foo$suffix
 ";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -204,7 +204,7 @@ foo$suffix
 fn w123_tp_issue_1010_interpolated_head_folds_to_deleted_proc_stays_flagged() {
     crate::install_surfaces();
     let src = "proc foo_hi {} {}\nrename foo_hi {}\nset suffix _hi\nfoo$suffix\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl");
     assert!(
         r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -217,7 +217,7 @@ fn w123_fp_issue_1010_interpolated_head_folds_to_reestablished_proc_resolves() {
     crate::install_surfaces();
     let src =
         "proc foo_hi {} {}\nrename foo_hi {}\nproc foo_hi {} {}\nset suffix _hi\nfoo$suffix\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -231,7 +231,7 @@ fn extra_commands_suppress_w123() {
     // `tclLsp.extraCommands` names are treated as known commands.
     let src = "mylibsend foo bar\n";
     // Baseline: an unknown bare command fires W123.
-    let mut base = Analyser::new();
+    let mut base = tcl_irules::analyser();
     let baseline = base.analyse(src, "tcl8.6");
     assert!(
         baseline
@@ -242,7 +242,8 @@ fn extra_commands_suppress_w123() {
         baseline.diagnostics,
     );
     // With the command declared extra, W123 is suppressed.
-    let mut a = Analyser::new().with_extra_commands(["mylibsend".to_owned()].into_iter().collect());
+    let mut a =
+        tcl_irules::analyser().with_extra_commands(["mylibsend".to_owned()].into_iter().collect());
     let r = a.analyse(src, "tcl8.6");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -266,7 +267,7 @@ namespace eval ::ns {
 }
 ::ens f 1 2
 ";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -284,7 +285,7 @@ fn analyse_w123_kept_when_partial_interpolation_resolves_to_unknown() {
 set suffix _missing
 foo$suffix
 ";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl");
     assert!(
         r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -304,7 +305,7 @@ fn w123_tp_unknown_function_name_inside_expr_still_fires() {
     // FP fix must not swallow a genuinely unknown function — `frobnicate` is
     // not a real `::tcl::mathfunc` name in any Tcl release.
     let src = "set x [expr {frobnicate(1)}]\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     assert!(
         r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -322,7 +323,7 @@ fn w123_tp_math_function_before_its_release_dual_fires_with_w002() {
     // `build_w123_known_names`'s profile-filter comment; verified live
     // against `exec` under `f5-irules`).
     let src = "set x [expr {min(1, 2)}]\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.4");
     assert!(
         r.diagnostics.iter().any(|d| d.code == DiagCode::W002),
@@ -343,7 +344,7 @@ fn w123_tp_expr_function_after_rename_away_is_unresolved() {
     // runtime's `expr_routes_through_the_command_table` test) — a call after
     // the deletion must not silently resolve.
     let src = "rename ::tcl::mathfunc::sin {}\nset x [expr {sin(1.0)}]\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     assert!(
         r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -360,7 +361,7 @@ fn w123_tp_bareword_call_to_a_mathfunc_shaped_name_is_still_unresolved() {
     // Tcl, and the fix must not leak resolution into ordinary bareword
     // command dispatch.
     let src = "sin 1.0\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     assert!(
         r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -373,7 +374,7 @@ fn w123_fp_original_issue_968_repro_is_silent() {
     crate::install_surfaces();
     // Built-in `expr` math functions must resolve with no diagnostic at all.
     let src = "set x [expr {sin(1.0) + max(1, 2, 3)}]\nputs $x\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -388,7 +389,7 @@ fn w123_fp_nested_function_calls_both_resolve() {
     // separate mathfunc invocations (`expr_nested_function_calls_are_both_recorded`
     // in commands.rs) — both must resolve.
     let src = "set x [expr {sqrt(abs($y))}]\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -402,7 +403,7 @@ fn w123_fp_version_gated_function_resolves_at_its_introducing_release() {
     // `isnan` is TIP 521 (9.0+) — available (and silent) exactly at tcl9.0,
     // unlike the tcl8.4 case above.
     let src = "set x [expr {isnan(1.0)}]\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl9.0");
     assert!(
         !r.diagnostics
@@ -419,7 +420,7 @@ fn w123_fp_expr_function_resolves_inside_if_condition() {
     // `ArgRole::Expr` role, so it fires for *any* EXPR-role argument —
     // `if`'s condition, not only a literal `expr` command.
     let src = "if {sin($y) > 0} {\n    puts hi\n}\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -440,7 +441,7 @@ namespace eval ::acme {
     }
 }
 ";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -455,7 +456,7 @@ fn w123_tn_user_defined_mathfunc_override_still_resolves() {
     // in commands.rs), unaffected by the built-in-name fix: a user override
     // resolves via `proc_tail_names` exactly as before.
     let src = "proc ::tcl::mathfunc::myfunc {x} { return $x }\nset r [expr {myfunc(1)}]\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -472,7 +473,7 @@ fn w123_tn_unrelated_proc_sharing_a_mathfunc_name_is_unaffected() {
     // regular proc and its ordinary bareword call sites resolve through the
     // normal proc-tail path.
     let src = "proc abs {x} {\n    if {$x < 0} { return [expr {-$x}] }\n    return $x\n}\nputs [abs -5]\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -496,7 +497,7 @@ fn w123_tp_ordinary_call_shaped_like_mathfunc_fires_under_84() {
     // ordinary bareword call to `sin` from inside that namespace is not a
     // real command under an 8.4-based dialect.
     let src = "namespace eval ::tcl::mathfunc {\n    sin 1\n}\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.4");
     let codes: Vec<_> = r.diagnostics.iter().map(|d| d.code).collect();
     assert_eq!(
@@ -513,7 +514,7 @@ fn w123_fp_ordinary_call_shaped_like_mathfunc_resolves_under_86() {
     // The same call is genuinely valid Tcl from 8.5 onward: `::tcl::mathfunc::sin`
     // really is a callable command there, so the bareword call must resolve.
     let src = "namespace eval ::tcl::mathfunc {\n    sin 1\n}\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -531,7 +532,7 @@ fn w123_tp_custom_mathfunc_body_bareword_call_fires_under_84() {
     // `can't create procedure ...: unknown namespace`).
     let src = "namespace eval ::tcl::mathfunc {}\n\
                proc ::tcl::mathfunc::myfunc {x} { return [sin $x] }\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.4");
     let codes: Vec<_> = r.diagnostics.iter().map(|d| d.code).collect();
     assert!(
@@ -548,7 +549,7 @@ fn w123_fp_expr_function_call_unaffected_by_wrapper_availability_under_84() {
     // to a genuine `expr` function-call site, under an 8.4-based dialect
     // as much as any other.
     let src = "set x [expr {sin(1.0)}]\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.4");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -563,7 +564,7 @@ fn analyse_static_rename_does_not_set_has_dynamic_providers() {
     // A fully static `rename OLD NEW` is now recorded precisely
     // (`renamed_commands`) instead of blanket-poisoning
     // `has_dynamic_providers` for the whole document.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("rename set myset\n", "tcl");
     assert!(
         !r.has_dynamic_providers,
@@ -582,7 +583,7 @@ fn analyse_dynamic_but_resolvable_rename_does_not_set_has_dynamic_providers() {
     // `analyse_static_rename_does_not_set_has_dynamic_providers` case,
     // instead of falling back to the conservative
     // `has_dynamic_providers` flag.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("set x set\nrename $x myset\n", "tcl");
     assert!(
         !r.has_dynamic_providers,
@@ -601,7 +602,7 @@ fn analyse_genuinely_dynamic_rename_still_sets_has_dynamic_providers() {
     // document still falls back to the conservative
     // `has_dynamic_providers` flag, matching `command_binding.rs`'s
     // wildcard-collapse convention for the identical shape.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("set x [gets stdin]\nrename $x myset\n", "tcl");
     assert!(
         r.has_dynamic_providers,
@@ -614,7 +615,7 @@ fn analyse_w123_emits_did_you_mean_suggestion() {
     crate::install_surfaces();
     // ``puta`` is one edit away from ``puts`` — the
     // emitter should attach a suggestion and a CodeFix.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("puta hi", "tcl8.6");
     let w123 = r
         .diagnostics
@@ -647,7 +648,7 @@ fn analyse_w123_suppressed_for_inline_stub_declared_command() {
 # tcl-lsp: stubs-end
 my_cmd $x foo
 ";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl");
     assert!(
         !r.diagnostics
@@ -670,7 +671,7 @@ fn analyse_w123_dispatch_target_from_unknown_proc_suppresses() {
 proc unknown {cmd args} {}
 foo
 ";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl");
     // tclsh 8.6: the script's own `unknown` receives `foo` and returns
     // empty, so the call is no unresolved command.
@@ -679,7 +680,7 @@ foo
 #[test]
 fn analyse_w123_no_suggestion_when_far_from_any_known_command() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("xyzzy_unknown_cmd", "tcl");
     let w123 = r
         .diagnostics
@@ -698,7 +699,7 @@ fn analyse_w123_unknown_command() {
     crate::install_surfaces();
     // ``no_such_cmd hello`` — bare name that's not a
     // built-in / proc / class / alias.  W123 fires.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("no_such_cmd hello", "tcl");
     let w123s: Vec<_> = r
         .diagnostics
@@ -717,7 +718,7 @@ fn analyse_w123_unknown_command() {
 fn analyse_no_w123_for_builtin_command() {
     crate::install_surfaces();
     // ``puts hello`` — ``puts`` is a built-in; no W123.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("puts hello", "tcl");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -730,7 +731,7 @@ fn analyse_no_w123_for_user_proc() {
     crate::install_surfaces();
     // User-defined proc, then call it.  Both go through
     // the analyser walk; the call site must NOT trip W123.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("proc greet {} { puts hi }\ngreet", "tcl");
     let w123s: Vec<_> = r
         .diagnostics
@@ -747,7 +748,7 @@ fn analyse_no_w123_for_user_proc() {
 #[test]
 fn analyse_no_w123_for_qualified_command_name() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(
         "namespace eval ns {proc cmd {arg} {return $arg}}\nns::cmd hello",
         "tcl8.6",
@@ -806,7 +807,7 @@ fn analyse_w123_package_require_gate_suppresses_when_recorded() {
     use tcl_binding::signature_scan::types::SignaturePackageRequire;
     use tcl_lexer::Span;
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.result.package_requires.push(SignaturePackageRequire {
         original_name: None,
         original_requirements: vec![None],
@@ -860,7 +861,7 @@ fn analyse_w123_filtered_by_disabled_diagnostics() {
     crate::install_surfaces();
     // ``# tcl-lsp: disable=W123`` at top of file silences
     // the diagnostic via the existing disable filter.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("# tcl-lsp: disable=W123\nno_such_cmd hello", "tcl");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
@@ -874,7 +875,7 @@ fn analyse_w123_filtered_by_disabled_diagnostics() {
 fn w120_fires_for_package_gated_command_without_require() {
     crate::install_surfaces();
     // `http::register` requires the hosted http package.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("http::register foo 80 bar\n", "tcl8.6");
     let w120: Vec<_> = r
         .diagnostics
@@ -895,7 +896,7 @@ fn w120_fires_for_package_gated_command_without_require() {
 #[test]
 fn w120_suppressed_when_package_required() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(
         "package require http\nhttp::register foo 80 bar\n",
         "tcl8.6",
@@ -910,7 +911,7 @@ fn w120_suppressed_when_package_required() {
 fn w120_accepts_the_registered_itcl_alias() {
     crate::install_surfaces();
     for spelling in ["itcl", "Itcl", "ITCL"] {
-        let result = Analyser::new().analyse(
+        let result = tcl_irules::analyser().analyse(
             &format!("package require {spelling}\nitcl::class X {{}}\n"),
             "tcl8.6",
         );
@@ -926,7 +927,7 @@ fn w120_accepts_the_registered_itcl_alias() {
 fn w120_checks_unrelated_packages_with_an_unnameable_requirement() {
     crate::install_surfaces();
     let source = "package require $name\nhttp::register foo 80 bar\n";
-    let result = Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert!(result.diagnostics.iter().any(|diagnostic| {
         diagnostic.code == DiagCode::W120 && diagnostic.message.contains("package require http")
     }));
@@ -937,7 +938,7 @@ fn w120_fix_inserts_after_existing_require() {
     // With an unrelated `package require` present, the fix
     // inserts on the line after it.
     let src = "package require Tcl 8.6\nhttp::register foo 80 bar\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     let w120 = r
         .diagnostics
@@ -960,7 +961,7 @@ fn w120_fix_inserts_after_existing_require() {
 fn w120_emitted_once_per_command_name() {
     crate::install_surfaces();
     let src = "http::register foo 80 bar\nhttp::register baz 81 qux\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     let w120: Vec<_> = r
         .diagnostics
@@ -981,7 +982,7 @@ fn w120_is_silent_under_the_tk_environment_and_nags_under_plain_tcl() {
     crate::install_surfaces();
     let src = "button .b -text hi\npack .b\n";
     let fires = |dialect: &str| {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         a.analyse(src, dialect)
             .diagnostics
             .iter()
@@ -1005,7 +1006,7 @@ fn w120_is_silent_under_the_tk_environment_and_nags_under_plain_tcl() {
         "the `wish` alias resolves to the same row"
     );
     // …and the nag stops on a plain-Tcl document that does require it.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let required = a.analyse(&format!("package require Tk\n{src}"), "tcl8.6");
     assert!(
         !required
@@ -1027,7 +1028,7 @@ fn tk_checks_activate_on_the_ambient_placement_not_the_environment_name() {
     crate::install_surfaces();
     let src = "frame .top\npack .top.a\ngrid .top.b\n";
     let tk_codes = |dialect: &str, source: &str| {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         a.analyse(source, dialect)
             .diagnostics
             .iter()
@@ -1044,7 +1045,7 @@ fn tk_checks_activate_on_the_ambient_placement_not_the_environment_name() {
 #[test]
 fn w120_disabled_via_directive() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("# tcl-lsp: disable=W120\ntcl::idna decode x\n", "tcl9.0");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W120),
@@ -1072,7 +1073,7 @@ fn w120_disabled_via_directive() {
 // textually before a later deletion still resolves. All cases below
 // confirmed against tclsh 8.6.14.
 fn w123_codes(src: &str) -> Vec<String> {
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.analyse(src, "tcl8.6")
         .diagnostics
         .into_iter()
@@ -1180,7 +1181,7 @@ fn w123_reports_the_deleted_terminal_of_a_live_alias_chain() {
     );
     let deleted_call = source.rfind("two y").unwrap();
     for dialect in ["tcl8.6", "tcl9.0"] {
-        let result = Analyser::new().analyse(source, dialect);
+        let result = tcl_irules::analyser().analyse(source, dialect);
         let warnings: Vec<_> = result
             .diagnostics
             .iter()
@@ -1202,7 +1203,7 @@ fn w123_leaves_aliases_with_a_new_target_or_custom_fallback_clean() {
         let source = format!(
             "proc target {{}} {{return old}}; interp alias {{}} retry {{}} target; rename target {{}}; {suffix}"
         );
-        let result = Analyser::new().analyse(&source, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(&source, "tcl8.6");
         assert!(
             result.diagnostics.iter().all(|d| d.code != DiagCode::W123),
             "{source}: {:?}",
@@ -1437,7 +1438,7 @@ fn a_command_the_release_lacks_is_reported_once() {
         ("lseq 5\n", "tcl8.6"),
         ("const x 1\n", "tcl8.6"),
     ] {
-        let codes: Vec<_> = Analyser::new()
+        let codes: Vec<_> = tcl_irules::analyser()
             .analyse(src, dialect)
             .diagnostics
             .into_iter()
@@ -1445,7 +1446,7 @@ fn a_command_the_release_lacks_is_reported_once() {
             .collect();
         assert_eq!(codes, [DiagCode::W002], "{src} under {dialect}");
     }
-    let unknown = Analyser::new().analyse("chann names\n", "tcl8.6");
+    let unknown = tcl_irules::analyser().analyse("chann names\n", "tcl8.6");
     assert!(unknown.diagnostics.iter().any(|d| d.code == DiagCode::W123));
 }
 #[test]
@@ -1455,7 +1456,7 @@ fn w120_fires_for_a_thread_command_without_require() {
     // until `package require Thread`.
     for dialect in ["tcl8.6", "tcl9.0"] {
         let codes = |source: &str| -> Vec<DiagCode> {
-            Analyser::new()
+            tcl_irules::analyser()
                 .analyse(source, dialect)
                 .diagnostics
                 .iter()
@@ -1476,7 +1477,7 @@ fn safe_commands_autoload_without_require() {
     // Item 179, `interps/i09`: `safe::*` loads from `tclIndex`, so tclsh
     // 8.4.20-9.1.0 run `safe::interpCreate` with no `package require`.
     for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
-        let codes: Vec<_> = Analyser::new()
+        let codes: Vec<_> = tcl_irules::analyser()
             .analyse(
                 "set s [safe::interpCreate]\nsafe::interpDelete $s\n",
                 dialect,
@@ -1497,7 +1498,7 @@ fn a_tcl9_numeral_inside_an_expression_reports_w148_before_9_0() {
     // Item 192, `tcl9-changes/t01`: tclsh 8.6.18 rejects `expr {08 + 0}`
     // ("invalid octal number"); 9.0.4 reads 8.
     let w148 = |dialect: &str| {
-        Analyser::new()
+        tcl_irules::analyser()
             .analyse("set r [expr {08 + 0}]\n", dialect)
             .diagnostics
             .iter()
@@ -1507,7 +1508,7 @@ fn a_tcl9_numeral_inside_an_expression_reports_w148_before_9_0() {
     assert_eq!(w148("tcl8.6"), 1);
     assert_eq!(w148("tcl9.0"), 0);
     // A braced whole-word numeral is reported once, not by both checks.
-    let whole = Analyser::new()
+    let whole = tcl_irules::analyser()
         .analyse("set r [expr {0d10}]\n", "tcl8.6")
         .diagnostics
         .iter()
@@ -1524,7 +1525,7 @@ fn a_body_inside_a_quoted_substitution_is_analysed() {
         "puts \"call=[catch {thread::id} m] $m\"\n",
         "puts [catch {thread::id} m]\n",
     ] {
-        let codes: Vec<_> = Analyser::new()
+        let codes: Vec<_> = tcl_irules::analyser()
             .analyse(source, "tcl9.0")
             .diagnostics
             .iter()
@@ -1542,7 +1543,7 @@ fn an_option_the_release_lacks_is_reported_once() {
         "set rc [catch {encoding convertfrom -profile strict utf-8 abc} r]\n",
         "set r [encoding convertfrom -failindex fi utf-8 abcd]; puts $r\n",
     ] {
-        let codes: Vec<_> = Analyser::new()
+        let codes: Vec<_> = tcl_irules::analyser()
             .analyse(source, "tcl8.6")
             .diagnostics
             .iter()

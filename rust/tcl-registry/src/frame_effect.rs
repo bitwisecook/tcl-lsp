@@ -22,7 +22,7 @@
 //!
 //! Tcl's frame-crossing primitives are few but their argument grammars are
 //! all different, and every consumer that reasons about caller-frame
-//! injection (`tcl_compiler`'s frame-effect summaries, the parameter-trait
+//! injection (`tcl_unit`'s frame-effect summaries, the parameter-trait
 //! inference, the analyser's alias handlers) needs the same three answers:
 //!
 //! 1. **Is there a level word, and where?** `upvar` probes its leading word

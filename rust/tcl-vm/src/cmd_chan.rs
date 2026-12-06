@@ -33,8 +33,8 @@ use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
 
 use tcl_cmd_core::CmdError;
 use tcl_cmd_core::channel::{
-    ChannelConfig, ConfigOption, channel_output_error, config_list, config_value, encode_output,
-    is_standard_channel, resolve_open_access_mode, set_config_value,
+    ChannelConfig, ChannelEncoding, ConfigOption, channel_output_error, config_list, config_value,
+    encode_output, is_standard_channel, resolve_open_access_mode, set_config_value,
 };
 use tcl_runtime_api::Completion;
 
@@ -430,6 +430,7 @@ fn cmd_gets(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return not_readable(&id);
     }
     let release = vm.runtime_version();
+    let config = channel_config(vm, &id);
     let line = match vm.channel_mut(&id) {
         None if id == "stdin" => match read_stdin_line(vm) {
             Ok(line) => line,
@@ -464,7 +465,7 @@ fn cmd_gets(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         if bytes.last() == Some(&b'\r') {
             bytes.pop();
         }
-        String::from_utf8_lossy(&bytes).into_owned()
+        channel_text(&bytes, config.as_ref())
     });
     match (var, line) {
         (Some(name), Some(s)) => {
@@ -777,7 +778,8 @@ fn cmd_read_in_original(
         )));
     }
     let release = vm.runtime_version();
-    Ok(match vm.channel_mut(&id) {
+    let config = channel_config(vm, &id);
+    let bytes = match vm.channel_mut(&id) {
         Some(Channel::Read { data, pos, eof, .. }) => {
             let start = (*pos).min(data.len());
             let end = match count {
@@ -786,31 +788,25 @@ fn cmd_read_in_original(
                     .min(data.len()),
                 _ => data.len(),
             };
-            let mut bytes = &data[start..end];
-            if nonewline && bytes.last() == Some(&b'\n') {
-                bytes = &bytes[..bytes.len() - 1];
-            }
-            let string = String::from_utf8_lossy(bytes).into_owned();
             *eof = count.is_none_or(|n| (end - start) < usize::try_from(n).unwrap_or(usize::MAX));
             *pos = pos.saturating_add(end - start);
-            ok(Value::string(string))
+            data[start..end].to_vec()
         }
         Some(Channel::Write { file, eof, .. }) => {
             // A read-write channel reads the file at its shared offset.
             let limit = count.and_then(|count| usize::try_from(count).ok());
             match read_file(file, eof, limit) {
-                Ok(bytes) => {
-                    let mut bytes = &bytes[..];
-                    if nonewline && bytes.last() == Some(&b'\n') {
-                        bytes = &bytes[..bytes.len() - 1];
-                    }
-                    ok(Value::string(String::from_utf8_lossy(bytes).into_owned()))
-                }
-                Err(e) => os_error(&format!("error reading \"{id}\""), &e, release),
+                Ok(bytes) => bytes,
+                Err(e) => return Ok(os_error(&format!("error reading \"{id}\""), &e, release)),
             }
         }
-        None => err(format!("can not find channel named \"{id}\"")),
-    })
+        None => return Ok(err(format!("can not find channel named \"{id}\""))),
+    };
+    let mut bytes = &bytes[..];
+    if nonewline && bytes.last() == Some(&b'\n') {
+        bytes = &bytes[..bytes.len() - 1];
+    }
+    Ok(ok(channel_value(vm, bytes, config.as_ref())))
 }
 fn cmd_eof(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [chan] = args else {
@@ -1092,6 +1088,25 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             vm,
             "wrong # args: should be \"fconfigure channelId ?-option value ...?\"",
         ),
+    }
+}
+
+fn channel_text(bytes: &[u8], config: Option<&ChannelConfig>) -> String {
+    let encoding = config.map_or(ChannelEncoding::Utf8, |config| config.encoding);
+    tcl_cmd_core::channel::decode_text(
+        bytes,
+        encoding
+            .system_encoding()
+            .unwrap_or(tcl_platform::SystemEncoding::Iso88591),
+    )
+}
+
+fn channel_value(vm: &Vm, bytes: &[u8], config: Option<&ChannelConfig>) -> Value {
+    match config.map(|config| config.encoding) {
+        Some(ChannelEncoding::Iso88591 | ChannelEncoding::Tcl8Binary) => {
+            crate::cmd_binary::bytes_to_value(vm, bytes)
+        }
+        _ => Value::string(channel_text(bytes, config)),
     }
 }
 

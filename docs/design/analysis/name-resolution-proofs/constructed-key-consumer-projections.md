@@ -81,7 +81,7 @@ External bigip execution is not applicable to these analytical metadata projecti
 - [rust/tcl-registry/src/profiles.rs](../../../../rust/tcl-registry/src/profiles.rs), `ProfileRegistry::namespace_for_command_spec`: Select pure profile metadata from an already-selected F5 descriptor and its exact constructed holder; no name relookup, event or live namespace authority.
 - [rust/tcl-registry/src/model/assembly.rs](../../../../rust/tcl-registry/src/model/assembly.rs), `ContextRegistry::namespace_package_ownership`: Enumerate actual current-context selected command rows and join immutable unanimous nonempty namespace package ownership; conflicting or unowned rows withhold.
 - [rust/tcl-registry/src/model/namespace_ownership.rs](../../../../rust/tcl-registry/src/model/namespace_ownership.rs), `NamespacePackageOwnership`: Preserve exact namespace case/literal-colon geometry and most-specific unanimous flat-key metadata; reports do not issue lookup, callable or loader authority.
-- [rust/tcl-diagnostics/src/analyser/irules_event_checks.rs](../../../../rust/tcl-diagnostics/src/analyser/irules_event_checks.rs), `Analyser::emit_irule1001_command_event_validity`: Keep selected argument-form gating and the existing namespace-hint then command-requirement fallback order while using the shared selected-descriptor Profile query.
+- [rust/tcl-diagnostics/src/analyser/irules_event_checks.rs](../../../../rust/tcl-irules/src/irules_event_checks.rs), `Analyser::emit_irule1001_command_event_validity`: Keep selected argument-form gating and the existing namespace-hint then command-requirement fallback order while using the shared selected-descriptor Profile query.
 - [rust/tcl-ide-nav/src/references.rs](../../../../rust/tcl-ide-nav/src/references.rs), `invocation_references_named`: Reuse the central one-root constructed compatibility projection only after the existing selected original reference route and terminal known-refusal guard; no original lookup or source-edit authority.
 - [rust/tcl-ide-format/src/minify/name_compaction.rs](../../../../rust/tcl-ide-format/src/minify/name_compaction.rs#L210), `current_proc_call_sites`: Select direct written execution heads through the shared current procedure reader, excluding indirect heads and deduplicating exact spans. The public naming contract remains independent.
 - [rust/tcl-ide-names/src/itcl_class_procs.rs](../../../../rust/tcl-ide-names/src/itcl_class_procs.rs#L48), `itcl_class_proc_at_in_registry`: Explicit standalone metadata supplies its Registry for shared holder/tail, Itcl descriptor-family and class-method row selection; this helper does not establish contextual source currency.
@@ -107,10 +107,10 @@ External bigip execution is not applicable to these analytical metadata projecti
 ## Evidence
 
 - [rust/tcl-diagnostics/src/analyser](../../../../rust/tcl-diagnostics/src/analyser)
-- [rust/tcl-compiler](../../../../rust/tcl-compiler)
+- [rust/tcl-compiler](../../../../rust/tcl-unit)
 - [rust/tcl-syntax](../../../../rust/tcl-syntax)
 - [rust/tcl-syntax/src](../../../../rust/tcl-syntax/src)
-- [rust/tcl-compiler/src](../../../../rust/tcl-compiler/src)
+- [rust/tcl-unit/src](../../../../rust/tcl-unit/src)
 - [rust](../../../../rust)
 - [rust/tcl-lsp-server](../../../../rust/tcl-lsp-server)
 - [rust/tcl-registry](../../../../rust/tcl-registry)

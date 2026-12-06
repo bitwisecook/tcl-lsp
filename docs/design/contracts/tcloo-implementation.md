@@ -302,7 +302,7 @@ implementation without the VM depending on the compiler.
 
 Planned (plan item 623): one receiver surface answers which methods a
 receiver can call, with reach, provider, visibility and arity. Today the
-instance inventory, `validate_method_on_class`, completion and `tcl-lsp-db`
+instance inventory, `validate_method_on_class`, completion and `tcl-db`
 each answer it, and they disagree (#2602–#2605, #2613).
 
 External dispatch reads **two independent facts** off the linearisation, and

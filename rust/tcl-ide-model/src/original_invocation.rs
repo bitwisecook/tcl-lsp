@@ -397,7 +397,7 @@ pub fn source_compilation_unit(
     source: &str,
     analysis: &tcl_diagnostics::analyser::AnalysisResult,
     registry: tcl_registry::facts::FactView<'_>,
-) -> Option<tcl_compiler::compilation_unit::CompilationUnit> {
+) -> Option<tcl_unit::compilation_unit::CompilationUnit> {
     let (_image, config) =
         tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
@@ -419,9 +419,9 @@ pub fn source_compilation_unit(
         Some(input.unit_profile()),
     );
     Some(
-        tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+        tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
             source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
+            tcl_unit::compilation_unit::UnitBuildOptions {
                 registry,
                 defer_top_level: false,
                 config,
@@ -438,7 +438,7 @@ pub fn source_compilation_unit(
 /// Known source contents at a retained word; no erasure or execution licence.
 #[must_use]
 pub fn known_word_contents(
-    unit: &tcl_compiler::compilation_unit::CompilationUnit,
+    unit: &tcl_unit::compilation_unit::CompilationUnit,
     registry: tcl_registry::facts::FactView<'_>,
     span: tcl_lexer::Span,
 ) -> Option<String> {
@@ -446,19 +446,18 @@ pub fn known_word_contents(
         let metadata =
             function.invocation_metadata_context_for_module(registry, &unit.ir_module)?;
         if metadata.permits_logical_source_names() {
-            let values =
-                tcl_compiler::value_queries::OriginalDiagnosticValues::for_module_function(
-                    &unit.ir_module,
-                    function,
-                    registry,
-                )?;
+            let values = tcl_unit::value_queries::OriginalDiagnosticValues::for_module_function(
+                &unit.ir_module,
+                function,
+                registry,
+            )?;
             let (statement, word) = values.word_at(span)?;
             return values.word_contents(statement, word);
         }
         let config = function.source_metadata_input()?.lexer_config();
         let (statement, word) = function.word_at(span)?;
         let (value, _) =
-            tcl_compiler::value_queries::proven_word_value(function, statement, word, config)?;
+            tcl_unit::value_queries::proven_word_value(function, statement, word, config)?;
         value.as_str().ok().map(str::to_owned)
     })
 }

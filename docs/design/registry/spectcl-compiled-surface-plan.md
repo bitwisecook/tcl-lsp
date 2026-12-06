@@ -471,7 +471,7 @@ moving together ([command-spec-studio.md](../contracts/command-spec-studio.md)
 | Registration, routing and collision notices read manifests. | `registration::publish_pack_set`, `publish_pack_extension_routes`, `pack::collision_notices` |
 | Evaluate only the packs whose requirement set the profile admits. Build overlays by cloning the cached overlay-0 store. | `install::registry_with_packs` / `install_into`; `tcl-registry/src/cache.rs` `build_profile_store` |
 | Replace the eager per-profile loop with `ensure_profile_overlay(profile)`, called where a document's dialect resolves (open, dialect change, `package require` seen by the index). | `install_pack_overlays` / `install_reload_pack_overlays` (`tcl-lsp-server/src/lib.rs`) |
-| `OverlayEpoch` keyed per environment. `overlays_current` asks only about installed profiles. | `tcl-lsp-db/src/lib.rs`; `overlays_current` |
+| `OverlayEpoch` keyed per environment. `overlays_current` asks only about installed profiles. | `tcl-db/src/lib.rs`; `overlays_current` |
 | Seed the Jim surface on the first `jim` family environment, not in `initialize`. | `core_surfaces::ensure` call sites |
 
 ### Phase 3: the compiled surface
@@ -483,7 +483,7 @@ moving together ([command-spec-studio.md](../contracts/command-spec-studio.md)
 | `CompiledSurface` built at `ContextRegistry::assemble`, holding the final answers and the derived name sets. | new `tcl-registry/src/model/compiled_surface.rs`; `assembly.rs` |
 | `resolve_spec*` answer from the surface for its own store. | `tcl-registry/src/model/context.rs` |
 | The analyser, completion and interp visibility borrow the surface's name sets instead of rebuilding them. | `analyser/state.rs` `builtin_command_names`, `recovery.rs`, `tcl-lsp-core/src/completion.rs`, `interp_visibility.rs` |
-| A document's surface `Arc` is cached under the global surface epoch. | `TclDb::registry` (`tcl-lsp-db`), `Backend::registry_for_dialect` |
+| A document's surface `Arc` is cached under the global surface epoch. | `TclDb::registry` (`tcl-db`), `Backend::registry_for_dialect` |
 | Differential test: surface ≡ `resolve_spec_in_realm` for every environment × realm × name. | `tcl-registry/tests/` |
 
 ### Phase 4: hooks

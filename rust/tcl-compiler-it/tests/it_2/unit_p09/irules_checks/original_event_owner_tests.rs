@@ -21,16 +21,16 @@ use crate::body_identity::fixture_id_if_present;
 use self::src_scope::*;
 mod src_scope {
 
-    pub use tcl_compiler::compilation_unit::CompilationUnit;
-    pub use tcl_compiler::irules_checks::*;
     pub use tcl_core_types::DiagCode;
     pub use tcl_dialect::model::Family;
     pub use tcl_dialect::model::SurfaceQuery;
+    pub use tcl_irules::irules_checks::*;
+    pub use tcl_unit::api::CompilationUnit;
 
     pub use tcl_registry::CommandRegistry;
 }
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
+use tcl_unit::compilation_unit::UnitBuildOptions;
 
 fn supplied(
     text: &str,
@@ -216,7 +216,7 @@ fn ordinary_procedure_with_an_event_shaped_name_has_no_event_semantics() {
     );
     assert_eq!(
         find_collect_flow_warnings(&unit, context.commands().facts(), surface),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_irules::irules_checks::IrulesCheckWarning; 0]
     );
 }
 
@@ -360,6 +360,6 @@ fn explicitly_standalone_source_retains_events_without_report_name_assistance() 
         .irules_event_body = None;
     assert_eq!(
         find_unguarded_drop_warnings(&unit, Some(SurfaceQuery::any_release(Family::F5Irules))),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_irules::irules_checks::IrulesCheckWarning; 0]
     );
 }

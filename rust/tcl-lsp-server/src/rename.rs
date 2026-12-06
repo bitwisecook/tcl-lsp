@@ -49,7 +49,7 @@ fn analyse_rename_source(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> AnalysisResult {
-    tcl_diagnostics::analyser::Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input.clone())
         .analyse(source, input.analyser_profile().name)
 }

@@ -42,13 +42,24 @@ use crate::codegen_abi::CODEGEN_ABI_VERSION;
 /// The name of the WASM custom section a module carries its manifest in.
 pub const WASM_SECTION: &str = "tcl.manifest";
 
-/// The revision of the Tcl library both runtimes embed: the patchlevel, the
-/// upstream commit it was vendored from (twelve characters) and a digest of
-/// the embedded files' hashes (twelve characters), as
-/// `runtime/rust/vendor/tcl_library/manifest.json` holds them. `cargo xtask
-/// runtime-stdlib` holds this equal to the manifest's, so a refreshed or
-/// patched library cannot leave the revision where it was.
-pub const EMBEDDED_STDLIB_REVISION: &str = "9.0.4+c655b4770b1d.86f5852aba2f";
+/// The release whose library an environment with no Tcl release of its own
+/// runs on: the runtimes' base release.
+const BASE_RELEASE: &str = "9.0";
+
+/// The revision of the Tcl library a unit compiled for `release` (`"8.6"`)
+/// assumes: the patchlevel, the upstream commit it was vendored from (twelve
+/// characters) and a digest of the embedded files' hashes (twelve characters),
+/// as that release's `rust/tcl-platform/vendor/tcl_library/tcl<patchlevel>/
+/// manifest.json` holds them. A release with no library of its own (an
+/// environment with no Tcl ladder) states the base release's. `cargo xtask
+/// runtime-stdlib` holds each manifest's revision to its files.
+#[must_use]
+pub fn embedded_stdlib_revision(release: &str) -> &'static str {
+    let library = tcl_platform::bootstrap::library::for_release(release)
+        .or_else(|| tcl_platform::bootstrap::library::for_release(BASE_RELEASE))
+        .expect("the base release's library is vendored");
+    library.revision()
+}
 
 /// The number of fields a manifest lists.
 const FIELD_COUNT: usize = 8;
@@ -256,7 +267,7 @@ impl RuntimeContext {
             packages: self.packages.clone(),
             packs,
             intrinsic_table_hash,
-            embedded_stdlib_revision: EMBEDDED_STDLIB_REVISION.to_owned(),
+            embedded_stdlib_revision: embedded_stdlib_revision(&self.release).to_owned(),
         }
     }
 }
@@ -970,19 +981,26 @@ mod tests {
 
     #[test]
     fn the_embedded_revision_is_a_patchlevel_a_commit_and_a_digest() {
-        let (patchlevel, rest) = EMBEDDED_STDLIB_REVISION
-            .split_once('+')
-            .expect("a patchlevel and what follows");
-        assert_eq!(patchlevel.split('.').count(), 3);
-        assert!(
-            patchlevel
-                .split('.')
-                .all(|part| part.parse::<u32>().is_ok())
-        );
-        let (commit, digest) = rest.split_once('.').expect("a commit and a digest");
-        for hex in [commit, digest] {
-            assert_eq!(hex.len(), 12);
-            assert!(hex.chars().all(|c| c.is_ascii_hexdigit()));
+        for release in ["8.4", "8.5", "8.6", "9.0", "9.1", ""] {
+            let (patchlevel, rest) = embedded_stdlib_revision(release)
+                .split_once('+')
+                .expect("a patchlevel and what follows");
+            assert_eq!(patchlevel.split('.').count(), 3);
+            assert!(
+                patchlevel
+                    .split('.')
+                    .all(|part| part.parse::<u32>().is_ok())
+            );
+            let (commit, digest) = rest.split_once('.').expect("a commit and a digest");
+            for hex in [commit, digest] {
+                assert_eq!(hex.len(), 12);
+                assert!(hex.chars().all(|c| c.is_ascii_hexdigit()));
+            }
         }
+        assert!(embedded_stdlib_revision("8.6").starts_with("8.6.18+"));
+        assert_eq!(
+            embedded_stdlib_revision(""),
+            embedded_stdlib_revision("9.0")
+        );
     }
 }

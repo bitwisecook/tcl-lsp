@@ -62,8 +62,7 @@ pub(super) fn inline_procedures(
     scope: &Inlining<'_>,
 ) -> Module {
     let catalogue = module.clone();
-    let escape =
-        tcl_compiler::var_escape::analyse_var_escape_with_registry(&catalogue, true, registry);
+    let escape = tcl_unit::var_escape::analyse_var_escape_with_registry(&catalogue, true, registry);
     let summaries = InliningSummaries {
         module: &catalogue,
         registry,

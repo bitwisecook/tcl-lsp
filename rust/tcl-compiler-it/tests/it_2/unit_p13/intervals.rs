@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/intervals.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/intervals.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_analysis::intervals::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
 #[test]
 fn compute_intervals_end_to_end() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::model::ingress::static_context_for;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = static_context_for("tcl8.6").commands();
     // A constant assignment gives a point interval the analysis can infer.
@@ -61,8 +61,8 @@ fn compute_intervals_end_to_end() {
 /// it holds.
 #[test]
 fn incr_adds_the_interval_of_a_var_amount() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::model::ingress::static_context_for;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = static_context_for("tcl8.6").commands();
     let cu = CompilationUnit::build_for(

@@ -21,14 +21,14 @@
 //! `fixtures/real_jobs/README.md`.
 
 use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const SQAWK_ASSEMBLE: &str =
-    include_str!("../../../tcl-compiler/tests/fixtures/real_jobs/sqawk/assemble.tcl");
+    include_str!("../../../tcl-unit/tests/fixtures/real_jobs/sqawk/assemble.tcl");
 const ODO_CHECKSUM: &str =
-    include_str!("../../../tcl-compiler/tests/fixtures/real_jobs/odo-miner/checksum.tcl");
+    include_str!("../../../tcl-unit/tests/fixtures/real_jobs/odo-miner/checksum.tcl");
 
 struct Fixture {
     name: &'static str,

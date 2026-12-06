@@ -46,7 +46,6 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use tcl_binding::declarations::ClassDef;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::analyser::class_lattice::{
     AblationConfig, DispatchVerdict, NsContext, analyse_dispatch,
@@ -54,6 +53,7 @@ use tcl_diagnostics::analyser::class_lattice::{
 use tcl_diagnostics::analyser::state::Analyser;
 use tcl_diagnostics::analyser::types::Diagnostic;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn collect_tcl_files(root: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(root) else {

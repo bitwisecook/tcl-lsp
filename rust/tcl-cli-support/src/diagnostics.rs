@@ -20,17 +20,17 @@
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
-use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_dialect::DialectProfile;
 use tcl_ide_diagnostics::diagnostic_policy::Finding;
 use tcl_ide_diagnostics::diagnostic_report::brace_expr_hints;
+use tcl_irules::run_all_checks;
 use tcl_lexer::LexerConfig;
 use tcl_optimiser::{Optimisation, optimise_unit};
 use tcl_registry::facts::FactView;
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_unit::unit_scope::CallSiteEvidence;
 
 /// One document as a surface without the salsa database analyses it.
 #[derive(Debug, Clone, Copy)]
@@ -151,6 +151,7 @@ pub fn standalone_findings(
     .with_script_encoding(doc.script_encoding);
     let mut analyser =
         Analyser::with_disabled_diagnostics(skip.iter().map(ToString::to_string).collect())
+            .with_rules(tcl_irules::rules())
             .with_file_path(doc.file_path.map(str::to_owned))
             .with_pack_overlay(doc.pack_overlay)
             .with_script_encoding(doc.script_encoding)

@@ -3,6 +3,7 @@
 # integration-test siblings. The contract test checks both the locked
 # closure and these extra classifier paths.
 rust/f5-xc
+rust/tcl-analysis
 rust/tcl-bigip
 rust/tcl-bigip-it
 rust/tcl-bigip-query
@@ -14,8 +15,9 @@ rust/tcl-bytecode-tables
 rust/tcl-catalogue
 rust/tcl-cmd-core
 rust/tcl-codegen
-rust/tcl-compiler
+rust/tcl-compile
 rust/tcl-core-types
+rust/tcl-diagnostics
 rust/tcl-diagram
 rust/tcl-diagram-it
 rust/tcl-dialect
@@ -283,8 +285,8 @@ rust/tcl-lib-yencode
 rust/tcl-lib-zipfile-decode
 rust/tcl-lowering
 rust/tcl-lsp-commands
-rust/tcl-lsp-db
-rust/tcl-lsp-db-it
+rust/tcl-db
+rust/tcl-db-it
 rust/tcl-lsp-diagnostics
 rust/tcl-lsp-documents
 rust/tcl-lsp-it
@@ -296,7 +298,9 @@ rust/tcl-lsp-workspace
 rust/tcl-model
 rust/tcl-names
 rust/tcl-native-model
+rust/tcl-native-plan
 rust/tcl-numeric
+rust/tcl-optimiser
 rust/tcl-pkg-model
 rust/tcl-platform
 rust/tcl-regex
@@ -310,6 +314,7 @@ rust/tcl-spectcl
 rust/tcl-sslictcl
 rust/tcl-syntax
 rust/tcl-test-support
+rust/tcl-unit
 rust/tcl-userdirs
 rust/tcl-value-syntax
 rust/tcl-values

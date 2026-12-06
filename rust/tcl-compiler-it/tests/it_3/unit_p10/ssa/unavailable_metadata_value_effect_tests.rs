@@ -38,7 +38,7 @@ fn unavailable_write_and_delete_fence_held_values_without_changing_standalone() 
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "set x 2\nunset x\nputs $x\n";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_with_config(
         source,
         registry.facts(),
         false,
@@ -131,7 +131,7 @@ fn unavailable_branch_command_fences_values_live_after_the_terminator() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "if {[expr {[eval {set x 1}]}]} {}\nputs $x\n";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_with_config(
         source,
         registry.facts(),
         false,
@@ -180,7 +180,7 @@ fn unavailable_return_command_fences_values_live_in_exception_handler() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "try {return [eval {set x 1}]} on error {message options} {puts $x}\n";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_with_config(
         source,
         registry.facts(),
         false,
@@ -236,7 +236,7 @@ fn no_profile_standalone_keeps_legacy_registry_variable_roles() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     assert!(registry.profile().is_none());
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_with_config(
         "set x\n",
         registry.facts(),
         false,

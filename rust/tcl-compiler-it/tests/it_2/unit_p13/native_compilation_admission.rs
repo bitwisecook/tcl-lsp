@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/native_compilation_admission.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/native_compilation_admission.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
@@ -28,7 +28,7 @@ fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
     let registry = tcl_registry::registry::CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.4").unwrap());
     let source = "set flag 0; set before 1; if {$flag} {set}";
-    let direct = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let direct = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         source,
         registry.facts(),
         false,
@@ -53,9 +53,9 @@ fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
         },
         ..Default::default()
     };
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_source_entry(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),

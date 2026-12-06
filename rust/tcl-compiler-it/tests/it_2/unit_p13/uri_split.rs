@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/uri_split.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/uri_split.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::taint::TaintWarning;
-use tcl_compiler::uri_split::*;
 use tcl_core_types::DiagCode;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::taint::TaintWarning;
+use tcl_unit::uri_split::*;
 
 fn registry() -> CommandRegistry {
     let mut r = CommandRegistry::build_default();
@@ -244,7 +244,7 @@ fn split_under_no_dialect_clean() {
 set parts [split $uri "?"]"#,
         None,
     );
-    assert_eq!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+    assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
 }
 
 #[test]
@@ -255,7 +255,7 @@ fn split_under_tcl_dialect_clean() {
 set parts [split $x "?"]"#,
         Some(tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile()),
     );
-    assert_eq!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+    assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
 }
 
 #[test]

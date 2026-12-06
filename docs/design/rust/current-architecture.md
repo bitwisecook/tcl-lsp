@@ -33,7 +33,7 @@ Dependency direction is consumer → provider, and no edge may point back up.
             ^                  ^                 |
             |                  |                 v
             +---------+--------+        +-----------------+
-                                        |  tcl-lsp-db     |  salsa query database
+                                        |  tcl-db     |  salsa query database
                                         +-----------------+  (incremental analysis)
 ```
 
@@ -92,7 +92,7 @@ plan item 90). The CST and segmenter move to `tcl-source`, the IR types to
 checks to `tcl-diagnostics`. Each row
 changes in the step that moves its module.
 | LSP feature providers | `tcl-lsp-core` | `folding`, `document_symbols`, `hover`, … |
-| Incremental query graph | `tcl-lsp-db` | `lib` |
+| Incremental query graph | `tcl-db` | `lib` |
 
 ## Shared bytecode tables
 
@@ -109,7 +109,7 @@ only as a dev-dependency; `test-support` does not add that production edge.
 The native server holds no hand-maintained analysis caches. Its runtime state
 is a salsa query database plus a document store.
 
-- **`tcl-lsp-db` (salsa 0.28) query database.** `Backend` holds an
+- **`tcl-db` (salsa 0.28) query database.** `Backend` holds an
   `Arc<Mutex<TclDatabase>>`. Inputs are the per-URI `SourceFile { text, dialect,
   path, … }`, the shared `AnalyserConfig`, and the `Project` (the workspace's
   file set). Tracked queries wrap the pure providers: `file_analysis` /
@@ -126,7 +126,7 @@ is a salsa query database plus a document store.
 - **Interned keys are garbage-collected, and that is load-bearing.** Six
   interned structs key on per-keystroke content; the invariant that keeps them
   from leaking is written up in [`salsa-interned-gc.md`](salsa-interned-gc.md).
-  Read it before touching durability or interning in `tcl-lsp-db`.
+  Read it before touching durability or interning in `tcl-db`.
 - **Diagnostics are async, debounced, and tiered.** `schedule_diagnostics`
   spawns the work behind a 50 ms debounce and returns immediately, so the
   message loop is never blocked on analysis. See

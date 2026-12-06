@@ -16,11 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/handlers/tests/definition_warnings.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/handlers/tests/definition_warnings.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_core_types::DiagCode;
-use tcl_diagnostics::analyser::Analyser;
 use tcl_lexer::Span;
 use tcl_lexer::Token;
 use tcl_lexer::TokenType;
@@ -54,7 +53,7 @@ fn handle_proc_emits_w113_for_builtin_shadow() {
     // string and its canonical "tcl" spelling resolve there —
     // dialect-profile-model.md §8, one sink) carries no label, covered
     // by the sibling no-label test below.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     a.handle_proc_command(
         "proc",
@@ -86,7 +85,7 @@ fn handle_proc_emits_w113_for_builtin_shadow() {
 #[test]
 fn irules_profile_without_attached_registry_keeps_valid_proc_semantics() {
     crate::install_surfaces();
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     analyser.profile = tcl_dialect::DialectProfile::irules();
     analyser.source = "proc set {} {}".to_owned().into();
     assert!(analyser.registry.is_none());
@@ -115,7 +114,7 @@ fn irules_profile_without_attached_registry_keeps_valid_proc_semantics() {
 #[test]
 fn irules_profile_without_attached_registry_rejects_malformed_proc() {
     crate::install_surfaces();
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     analyser.profile = tcl_dialect::DialectProfile::irules();
     assert!(analyser.registry.is_none());
     let handled = analyser.handle_proc_command(
@@ -148,7 +147,7 @@ fn irules_profile_without_attached_registry_rejects_malformed_proc() {
 fn handle_proc_no_w113_for_non_builtin_name() {
     crate::install_surfaces();
     // ``foo`` is not a built-in — no W113.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
     a.handle_proc_command(
         "proc",
@@ -176,7 +175,7 @@ fn handle_proc_w113_matches_qualified_form() {
     // ``proc ::set {} {}`` — qualified form also shadows
     // ``set`` because the registry indexes by bare command
     // name (``::`` is trimmed at lookup).
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
     a.handle_proc_command(
         "proc",
@@ -201,7 +200,7 @@ fn handle_proc_w113_matches_qualified_form() {
 fn handle_proc_w113_no_dialect_label_when_dialect_empty() {
     crate::install_surfaces();
     // Empty dialect → no parenthetical label in the message.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     // dialect intentionally left empty
     a.handle_proc_command(
         "proc",
@@ -233,7 +232,7 @@ fn handle_proc_w113_dialect_specific_command_only_shadows_in_that_dialect() {
     // iRules command like ``HTTP::respond`` is never flagged, because a
     // qualified match is a library/package command living in its own
     // namespace, not a core-global shadow.)
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.profile = tcl_dialect::DialectProfile::irules();
     a.source = "proc pool {} {}".to_owned().into();
     a.handle_proc_command(
@@ -256,7 +255,7 @@ fn handle_proc_w113_dialect_specific_command_only_shadows_in_that_dialect() {
     );
 
     // Same proc, plain tcl dialect → no W113.
-    let mut b = Analyser::new();
+    let mut b = tcl_irules::analyser();
     b.profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
     b.handle_proc_command(
         "proc",
@@ -284,7 +283,7 @@ fn handle_proc_w113_silent_on_namespace_qualified_shadow() {
     // FP: a namespace-qualified match (`HTTP::respond` under f5-irules)
     // is a library/package command in its own namespace, not a
     // core-global shadow — never W113.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.profile = tcl_dialect::DialectProfile::irules();
     a.handle_proc_command(
         "proc",

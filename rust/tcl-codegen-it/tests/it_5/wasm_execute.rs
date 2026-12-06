@@ -33,8 +33,8 @@ use tcl_codegen::codegen::wasm::{
     GlobalInit, ValType, WasmCompileOptions, WasmFunction, WasmGlobal, WasmInstruction, WasmModule,
     WasmOp, compile_wasm,
 };
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Is the `wasmtime` CLI present? (Mirrors the skip in `wasm_codegen.rs`.)
 fn have_wasmtime() -> bool {

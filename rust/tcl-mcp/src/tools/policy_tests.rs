@@ -689,7 +689,7 @@ fn original_code_action_candidates_retain_the_supplied_unit_and_refuse_changed_o
         older_input.borrowed_context_registry().commands()
     ));
     assert_ne!(input, &older_input);
-    analysed.findings.analysis = Analyser::new()
+    analysed.findings.analysis = tcl_irules::analyser()
         .with_resolved_input(older_input)
         .analyse(FOLDING, input.analyser_profile().name);
     assert!(analysed.findings.analysis.matches_original_source_image(
@@ -715,7 +715,7 @@ fn original_code_action_candidates_retain_the_supplied_unit_and_refuse_changed_o
         std::sync::Arc::new(foreign_context),
         input.lexer_config(),
     );
-    analysed.findings.analysis = Analyser::new()
+    analysed.findings.analysis = tcl_irules::analyser()
         .with_resolved_input(foreign_input)
         .analyse(FOLDING, input.analyser_profile().name);
     assert!(analysed.findings.analysis.matches_original_source_image(

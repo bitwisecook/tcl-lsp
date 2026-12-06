@@ -521,7 +521,7 @@ execute module initialisation.
   `parse_pkg_index`, `parse_tcl_index`, `transitive_available_packages`.
 - `tcl-ide-workspace/src/workspace_index.rs` owns `WorkspaceIndex`.
   The `load_order` module computes source ancestor package requirements.
-- `tcl-ide-workspace/src/source_graph/source_paths.rs` resolves source paths.
+- `tcl-binding/src/project_paths.rs` resolves source paths.
   `package_requirements.rs` computes ancestor requirements.
 - `tcl-lsp-diagnostics/src/package_refinement.rs` owns
   `refine_workspace_w120` and `compute_source_inheritance`.

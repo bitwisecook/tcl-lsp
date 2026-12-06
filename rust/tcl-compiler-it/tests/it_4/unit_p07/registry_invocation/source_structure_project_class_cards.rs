@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/source_structure/project_class_cards.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/source_structure/project_class_cards.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_diagnostics::analyser::types::AnalysisResult; // p07-parent-use
@@ -29,8 +29,8 @@ use tcl_diagnostics::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_binding::registry_invocation::source_structure::*;
-use tcl_compiler::object_types::original_project_receiver_class_in_unit;
 use tcl_diagnostics::analyser::state::Analyser;
+use tcl_unit::object_types::original_project_receiver_class_in_unit;
 
 fn receiver(
     source: &str,
@@ -57,9 +57,9 @@ fn collection_receiver(
 ) -> Option<OriginalProjectReceiverClass> {
     let analysis = Analyser::new().analyse(source, dialect);
     let input = analysis.resolved_input.as_ref()?;
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: analysis.resolved_registry()?,
             defer_top_level: false,
             config: input.lexer_config(),
@@ -568,4 +568,51 @@ fn project_constructor_body_coverage_preserves_missing_mro_and_effect_barriers()
             "{dialect}"
         );
     }
+}
+
+/// Salsa memoises these captures for every workspace file, so each must name
+/// its declaring realm without keeping that file's whole binding state alive.
+#[test]
+fn project_source_captures_outlive_their_declaring_realm() {
+    crate::install_surfaces();
+    let source = "oo::class create C {method ping {} {}}; C create obj; proc p {a} {}";
+    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let realm = std::sync::Arc::downgrade(
+        tcl_binding::command_binding::body_report::BodyReport::retained_command_realm_arc(
+            &analysis,
+        )
+        .unwrap(),
+    );
+    let cards = OriginalProjectClassCards::capture(&analysis).unwrap();
+    let roles = OriginalProjectProcedureRoles::capture(&analysis).unwrap();
+    let headers = OriginalProjectFactoryHeaders::capture(&analysis).unwrap();
+    drop(analysis);
+    assert!(
+        realm.upgrade().is_none(),
+        "a capture kept its declaring realm"
+    );
+    assert!(headers.matches_declaring_owner());
+    let call = "p 1";
+    let caller = Analyser::new().analyse(call, "tcl8.6");
+    let command = tcl_source::segment::segment_commands_with_offset_and_config(
+        call,
+        0,
+        caller.body_lexer_config.unwrap(),
+    )
+    .pop()
+    .unwrap();
+    let roles = [roles];
+    let arguments = original_project_procedure_arguments(call, &caller, &command, &roles);
+    assert_eq!(
+        arguments.unwrap().declaration().metadata().params[0].name,
+        "a"
+    );
+    assert_eq!(
+        cards
+            .named_instance_display_reports()
+            .into_iter()
+            .map(|(name, class)| (name, class.qualified_name.clone()))
+            .collect::<Vec<_>>(),
+        [("::obj".to_owned(), "::C".to_owned())]
+    );
 }

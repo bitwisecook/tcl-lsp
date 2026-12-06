@@ -18,7 +18,7 @@
 
 //! Liveness-based dead-store detection — the `analysis.dead_stores` the
 //! explorer's `cfgPostSsa` view reports, distinct from the optimiser's O109
-//! dead-store finder ([`tcl_optimiser::find_dead_stores`]).
+//! dead-store finder (`tcl_optimiser::find_dead_stores`).
 //!
 //! A *dead store* is an assignment to a plain proc-local scalar/array whose
 //! SSA value is never read (no use in any statement, branch condition, return
@@ -49,10 +49,10 @@ use tcl_binding::ir_helpers::expr_has_command;
 use tcl_binding::place_bridge::{
     build_point_resolve_contexts, def_places, element_writes_observed_with_contexts,
 };
-use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_lowering::def_use::DefKind;
 use tcl_model::analyses::DeadStore;
 use tcl_names::place::{LOCAL_NS, Place, PlaceKind};
+use tcl_unit::api::FunctionUnit;
 
 /// A def *place* a dead-store check may report: a plain proc-local scalar or
 /// array — not a global/namespace var (`ns != LOCAL_NS`), `upvar` alias or

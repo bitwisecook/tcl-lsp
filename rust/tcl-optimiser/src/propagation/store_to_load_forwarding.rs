@@ -22,9 +22,9 @@ use super::super::helpers::spans::{line_delete_span, original_statement_rewrite_
 use super::super::{Optimisation, PassContext};
 use super::load_forwarding::cell_is_linked_outside_frame;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
-use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_core_types::DiagCode;
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
+use tcl_unit::api::FunctionUnit;
 use tcl_values::lattice::LatticeValue;
 
 /// Whether `stmt`, if it appears between a `O127` store-to-load
@@ -53,7 +53,7 @@ fn statement_may_have_untracked_effects(
     has_dynamic_trace: bool,
 ) -> bool {
     use tcl_binding::word_subst::expr_has_command_subst;
-    use tcl_compiler::gvn::is_pure_tokens_with_metadata_context;
+    use tcl_unit::gvn::is_pure_tokens_with_metadata_context;
 
     match stmt {
         Statement::Barrier { .. } | Statement::NativeCall { .. } | Statement::UpFrame { .. } => {

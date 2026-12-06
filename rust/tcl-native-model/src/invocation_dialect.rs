@@ -214,6 +214,8 @@ pub enum EnsembleImplementationFamily {
     File,
     /// Tcl's encoding became an ensemble with private workers in C Tcl 8.6.
     Encoding,
+    /// `tcl::prefix` (TIP 265) is a C Tcl 8.6 ensemble.
+    Prefix,
 }
 
 /// Initial ensemble geometry, independently of registered callback tokens.
@@ -657,6 +659,11 @@ impl InvocationDialect {
                 if version >= TclVersion::V8_6 =>
             {
                 Some("::tcl::encoding")
+            }
+            (EnsembleImplementationFamily::Prefix, Some(version))
+                if version >= TclVersion::V8_6 =>
+            {
+                Some("::tcl::prefix")
             }
             _ => None,
         }

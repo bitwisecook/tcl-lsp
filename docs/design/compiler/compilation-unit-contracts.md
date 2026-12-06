@@ -59,11 +59,11 @@ handlers. Actual missing targets and opaque mutations remain barriers.
 
 ## Anchors
 
-- `rust/tcl-compiler/src/compilation_unit.rs` — `CompilationUnit`,
+- `rust/tcl-unit/src/compilation_unit.rs` — `CompilationUnit`,
   `FunctionUnit`, `ProcLatticeCache`, `LatticeRequest`, `UnitBuildOptions`
-- `rust/tcl-compiler/src/interprocedural.rs` —
+- `rust/tcl-unit/src/interprocedural.rs` —
   `build_interprocedural_analysis`
-- `rust/tcl-lsp-db/src/lib.rs` — `compilation_unit`, `function_lattice`,
+- `rust/tcl-db/src/lib.rs` — `compilation_unit`, `function_lattice`,
   `FnLatticeKey`, `CfgContext`
 - `rust/tcl-diagnostics/src/analyser/` — CU-assisted semantic diagnostics
 
@@ -76,8 +76,8 @@ handlers. Actual missing targets and opaque mutations remain barriers.
 
 ## Tests
 
-- `rust/tcl-compiler/src/compilation_unit.rs` unit tests.
-- `rust/tcl-lsp-db/src/lib.rs` incremental-versus-fresh differential tests.
+- `rust/tcl-unit/src/compilation_unit.rs` unit tests.
+- `rust/tcl-db/src/lib.rs` incremental-versus-fresh differential tests.
 - `rust/tcl-lsp-server/tests/e2e/` — the diagnostic end-to-end suites.
 
 ## See also

@@ -53,20 +53,20 @@
 //! live in the runtime frame".
 
 use crate::body_identity;
-#[path = "../../../tcl-compiler/tests/support/escape_identity.rs"]
+#[path = "../../../tcl-unit/tests/support/escape_identity.rs"]
 mod escape_identity;
 use escape_identity::FixtureEscapes;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult;
-use tcl_compiler::var_escape::{
-    EscapeTag, ProcEscapeSummary, TOP_LEVEL_QNAME, analyse_cfg_function, analyse_var_escape,
-    analyse_var_escape_cu, analyse_var_escape_cu_with_registry, analyse_var_escape_with_registry,
-    cfg_result_to_summary,
-};
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_lowering::ssa::Version;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::var_escape::cfg_propagation::state::CfgEscapeResult;
+use tcl_unit::var_escape::{
+    EscapeTag, ProcEscapeSummary, TOP_LEVEL_QNAME, analyse_cfg_function, analyse_var_escape,
+    analyse_var_escape_cu, analyse_var_escape_cu_with_registry, analyse_var_escape_with_registry,
+    cfg_result_to_summary,
+};
 
 // Shared helpers
 
@@ -785,7 +785,7 @@ fn ir_eval_literal_body_recurses_into_nested_if() {
 fn ir_eval_dynamic_body_is_pessimistic() {
     // A `$var` reference makes the whole eval body dynamic — the walker can't
     // scan it, so it records an Eval barrier and goes pessimistic.
-    use tcl_compiler::var_escape::BarrierKind;
+    use tcl_unit::var_escape::BarrierKind;
     crate::install_surfaces();
     let s = escape_ir("proc ::p {} { set q 1\n eval {puts $q} }");
     let p = summary(&s, "::p");
@@ -808,7 +808,7 @@ fn ir_eval_multiword_body_escapes_through_the_joined_script() {
     //
     // tclsh8.6.14 / tclsh9.0.4: `set x l2; eval set $x hello; puts $l2`
     // → `hello` — the substituted word really is part of the script.
-    use tcl_compiler::var_escape::BarrierKind;
+    use tcl_unit::var_escape::BarrierKind;
     crate::install_surfaces();
     let s = escape_ir("proc ::p {} { set x 1\n eval set l2 $x }");
     let p = summary(&s, "::p");

@@ -16,7 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_edit::refactor::{Refactoring, extract_variable};
 use tcl_lexer::LineIndex;
 
@@ -27,7 +26,7 @@ fn run_with_dialect(
     name: &str,
     dialect: &str,
 ) -> Option<Refactoring> {
-    let analysis = Analyser::new().analyse(source, dialect);
+    let analysis = tcl_irules::analyser().analyse(source, dialect);
     extract_variable(
         source,
         (start, end),
@@ -149,7 +148,7 @@ fn logical_scalar_value_closers_are_preserved_and_stale_sources_decline() {
 fn unlicensed_extraction_rejects_invalid_names_and_incomplete_words() {
     crate::install_surfaces();
     let source = "proc p {} {puts literal}; p";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let index = LineIndex::new(source);
     let start = u32::try_from(source.find("literal").unwrap()).unwrap();
     let valid = extract_variable(source, (start, start + 7), "result", &analysis, &index).unwrap();
@@ -166,7 +165,7 @@ fn unlicensed_extraction_rejects_invalid_names_and_incomplete_words() {
     );
     assert!(extract_variable(source, (start, start + 6), "result", &analysis, &index).is_none());
     let multiword = "puts helper {a and b} $x";
-    let analysis = Analyser::new().analyse(multiword, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(multiword, "tcl8.6");
     assert!(
         extract_variable(
             multiword,

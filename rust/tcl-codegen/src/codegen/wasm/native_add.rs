@@ -37,7 +37,6 @@ use tcl_registry::value_transfer::NumericValue;
 use tcl_registry::{IntrinsicId, SemanticOperationId};
 
 use tcl_analysis::intervals::Interval;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_model::types::TypeShape;
 use tcl_native_plan::api::{
@@ -51,6 +50,7 @@ use tcl_native_plan::common_aot_plan::{
     NativeDecline, NativeDeclineReason, NativePremise, SemanticCallArgument, SemanticCallDecision,
     SsaValueIdentity,
 };
+use tcl_unit::compilation_unit::CompilationUnit;
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
 use super::pipeline::{WasmCompileOptions, WasmNativeI64AddSelection};

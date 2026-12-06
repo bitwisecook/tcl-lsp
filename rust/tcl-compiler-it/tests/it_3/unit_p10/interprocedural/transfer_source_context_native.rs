@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/interprocedural/transfer/source_context/native.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/interprocedural/transfer/source_context/native.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::CompilationUnit;
 use tcl_values::lattice::ConstValue;
 use tcl_values::lattice::LatticeValue;
 // p10-parent-use

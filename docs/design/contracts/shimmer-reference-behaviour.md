@@ -179,7 +179,7 @@ compiler.
 
 ## Detection scope
 
-Shimmer analysis (`rust/tcl-compiler/src/shimmer/`) runs over every
+Shimmer analysis (`rust/tcl-unit/src/shimmer/`) runs over every
 analysable function unit in a compilation unit — top-level code, `proc`
 bodies, TclOO method bodies (`cu.methods`), and synthetic body units such as
 `namespace eval` bodies and `apply` lambdas (`cu.body_units`) — not just
@@ -330,14 +330,14 @@ dedicated `Statement::Incr` node.
   the braced / quoted / bare triple for both a non-evaluating and an
   evaluating command, `a_braced_argument_commits_no_intrep_for_later_reads`
   the commit half) and the `FP-SH-24` fixtures.
-- Unit tests co-located with each shimmer module (`rust/tcl-compiler/src/shimmer/*.rs`) and in `rust/tcl-compiler-it/tests/it_5/checks.rs`.
+- Unit tests co-located with each shimmer module (`rust/tcl-unit/src/shimmer/*.rs`) and in `rust/tcl-compiler-it/tests/it_5/checks.rs`.
 - TP/FP/TN/FN regression fixtures in `rust/tcl-diagnostics/src/analyser/diagnostics/fp/sh.rs` (the `FP-SH-NN` series).
 - Native `lsp_e2e` coverage in `rust/tcl-lsp-server/tests/e2e/diagnostics.rs` and `rust/tcl-lsp-server/tests/e2e/code_actions.rs` (the noqa suppress quick fix).
 - VS Code integration coverage in `editors/vscode/src/test/shimmerPrecision.test.ts` against `editors/vscode/testFixture/shimmerPrecision.tcl`.
 
 ## Cross-links
 
-- Implementation: `rust/tcl-compiler/src/shimmer/` — `mod.rs` (the
+- Implementation: `rust/tcl-unit/src/shimmer/` — `mod.rs` (the
   per-unit entry points), `hints.rs` (registry hints, numeric
   compatibility, the uncommitted-first-conversion rule), `use_site.rs`,
   `expr.rs`, `commit.rs` (the committed-intrep dataflow), `thunking.rs`,

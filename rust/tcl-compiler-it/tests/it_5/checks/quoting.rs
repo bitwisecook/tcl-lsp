@@ -268,7 +268,7 @@ mod string_compare_in_expr {
                 "if {$a == $b && $c ne {x} || $d eq \"\"} {puts yes}",
             ),
         ] {
-            let mut a = Analyser::new();
+            let mut a = tcl_irules::analyser();
             let r = a.analyse(src, D);
             let fixes: Vec<_> = r
                 .diagnostics

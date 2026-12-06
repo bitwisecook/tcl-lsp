@@ -16,15 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/dataflow/signed_scans/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/dataflow/signed_scans/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_core_types::DiagCode;
-use tcl_diagnostics::analyser::state::Analyser;
 use tcl_diagnostics::analyser::types::Diagnostic;
 
 fn w156(dialect: &str, source: &str) -> Vec<Diagnostic> {
-    Analyser::new()
+    tcl_irules::analyser()
         .analyse(source, dialect)
         .diagnostics
         .into_iter()
@@ -256,7 +255,7 @@ fn irules_follow_tmm_scan_truncation() {
 fn irules_report_the_unsigned_suffix() {
     crate::install_surfaces();
     let source = "when CLIENT_DATA { binary scan [TCP::payload] cu type\n if {$type == 0x81} { log local0. hit } }";
-    let codes: Vec<_> = Analyser::new()
+    let codes: Vec<_> = tcl_irules::analyser()
         .analyse(source, "f5-irules")
         .diagnostics
         .into_iter()

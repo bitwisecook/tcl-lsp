@@ -275,9 +275,9 @@ Also green:
 - `cargo test -p tcl-compiler --test per_item_corpus -- --ignored` — 818
   files, 25 whole-`AnalysisResult` mismatches, **all pre-existing**:
   `object_handle_facts` is identical between the two paths in every one.
-- `cargo run -p tcl-lsp-db-it --example fa_diff` — `clay.tcl` 94=94,
+- `cargo run -p tcl-db-it --example fa_diff` — `clay.tcl` 94=94,
   `generalClasses.tcl` 88=88, `ruff.tcl` 32=32 diagnostics, 0 either-only.
-- `cargo run -p tcl-lsp-db-it --example cc_diff` — 0 memo-only / fresh-only on
+- `cargo run -p tcl-db-it --example cc_diff` — 0 memo-only / fresh-only on
   `clay.tcl` and `ruff.tcl`. `generalClasses.tcl` reports 20 fresh-only
   O100s; that is the pre-existing `function_lattice` memo divergence
   `cc_diff` was written to reproduce — A/B-checked identical with and

@@ -99,7 +99,7 @@ expression, and declared-implementation routes decide nothing here.
 > with an `OverlayMiss`, never the plain generation under another name.
 > `BytecodeCompileService::for_profile_with_overlay` looks the generation up
 > for every compile and declines with a `CompileError` once it is gone;
-> `tcl_lsp_db::compilation_unit` builds no unit, so the compiler checks and
+> `tcl_db::compilation_unit` builds no unit, so the compiler checks and
 > the optimiser's rewrites that read one are absent until the packs install;
 > the analyser and the semantic tokens, which only advise and run again when
 > the packs arrive, read the plain registry meanwhile. No shipped host builds
@@ -1570,7 +1570,7 @@ tclsh 9.1 raises.
   empty, because a WASM site records no claim — a guarded fast path is
   checked against the live command on every call. The runtime exports
   `tcl_runtime_identity`, and the link harness
-  (`rust/tcl-compiler/tests/common/wasm_link.rs`) refuses a module whose ABI
+  (`rust/tcl-unit/tests/common/wasm_link.rs`) refuses a module whose ABI
   version or intrinsic-table hash disagrees with it, or that states no
   manifest, before anything is composed; the other fields are the VM's to
   check.
@@ -1601,11 +1601,11 @@ tclsh 9.1 raises.
   (`rust/tcl-compile/src/compile_service.rs`) looks the generation up for
   every compile, and returns a `CompileError` naming the overlay once it is
   gone, or for a profile the packs are not installed for.
-  `tcl_lsp_db::compilation_unit` answers `None` — no unit, and with it no
+  `tcl_db::compilation_unit` answers `None` — no unit, and with it no
   checks and no rewrites — records the miss once for the host to log
   (`take_overlay_misses`), and reads an overlay epoch
   (`tcl_registry::overlay_epoch`, mirrored as the input
-  `tcl_lsp_db::OverlayEpoch`) that the host moves when it installs the packs,
+  `tcl_db::OverlayEpoch`) that the host moves when it installs the packs,
   so an overlay installed a moment later is found, by the unit and by
   everything that read it, when the epoch moves; the database holds the
   generations it has resolved, so a per-procedure query keeps the registry its
@@ -2140,9 +2140,10 @@ struct ArtefactIdentityManifest {
     /// family and guarded-semantics keys), so a runtime whose table differs
     /// refuses rather than mis-dispatches.
     intrinsic_table_hash: [u8; 32],
-    /// The embedded stdlib revision the unit's `source` route assumed
-    /// (`EMBEDDED_STDLIB_REVISION`, which `cargo xtask runtime-stdlib` holds
-    /// equal to the vendored library's manifest).
+    /// The embedded stdlib revision the unit's `source` route assumed: its
+    /// release's (`manifest::embedded_stdlib_revision`, read from the
+    /// release's vendored library manifest, which `cargo xtask
+    /// runtime-stdlib` holds to its files).
     embedded_stdlib_revision: String,
 }
 ```
@@ -2477,7 +2478,7 @@ flowchart LR
 - `rust/tcl-vm/src/compiled.rs` — `CompiledUnit`, `CompilerProvenance`, and the generations and manifest a unit carries
 - `rust/tcl-engine-api/src/lib.rs`, `rust/tcl-engine-tclvm/src/lib.rs`, `rust/tcl-cshim/src/lib.rs`, `rust/tcl-cshim/src/load.rs`, `rust/tcl-cshim/src/ffi.rs`, `rust/tcl-cshim/src/obj.rs`, `runtime/rust/include/tcl.h`, `rust/tcl-cshim/tests/c/layout.c`, `rust/tcl-vm-cli/src/main.rs` — the engine interface, the VM's implementation (`TclVmEngine`, beside `runtime/rust/src/engine.rs`'s `RuntimeEngine` and `rust/tcl-engine-wasm`'s `WasmEngine`) and `register_host_command`, `Interp::load_static` and its `Loaded` report, `StaticExtensions` (the host's `load`), the 36 exported symbols, the authored header, the layout it declares and the probe that reports it, and `tclvm --static-extensions`
 - `scripts/check_c_extension_wasm.py`, `scripts/check_c_api_ownership.py`, `Makefile` (`check-c-extension-wasm`, `check-c-api-ownership`) — the header's legs held to the runtime's and the shim's exports and to the wasm32 compiles, and the runtime's exports held to their ownership rows
-- `rust/tcl-dialect/src/version.rs`, `profile.rs`, `rust/tcl-registry/src/model/ingress.rs`, `assembly.rs`, `runtime_context.rs`, `rust/tcl-compile/src/compile_service.rs`, `rust/tcl-lsp-db/src/lib.rs` — the release, the pin and the `RuntimeContext` it resolves, the overlay ingress and its `OverlayMiss`, the compile service's overlay door, and the salsa registry queries
+- `rust/tcl-dialect/src/version.rs`, `profile.rs`, `rust/tcl-registry/src/model/ingress.rs`, `assembly.rs`, `runtime_context.rs`, `rust/tcl-compile/src/compile_service.rs`, `rust/tcl-db/src/lib.rs` — the release, the pin and the `RuntimeContext` it resolves, the overlay ingress and its `OverlayMiss`, the compile service's overlay door, and the salsa registry queries
 - `rust/tcl-pkg-model/src/manifest.rs`, `lockfile.rs`, `tier.rs`, `rust/tcl-pkg/src/docker.rs` — the package manager's data model and the derivation of a package's dependency tier, which the pack loader reads too, and the container generator
 - `rust/xtask-backing/src/command_backing.rs`, `gen_irule_test_data.rs`, `docs/generated/wasm-command-backing.md` — the backing gate and its one waiver list, the registry-generated iRules mocks, and the rendered report
 - `rust/tcl-irule-test/tcl/command_mocks.tcl`, `_mock_stubs.tcl` — the simulator's hand-written and generated command backing
@@ -2504,7 +2505,7 @@ flowchart LR
 - `rust/tcl-vm-it/tests/it_5/command_mutation_deopt_e2e.rs` — `a_rung_zero_module_is_admitted_under_a_changed_pack_set`, the claims check's rung-0 floor, and the manifest's per-rung check: `a_manifest_disagreeing_on_packs_refuses_only_rung_one_sites`, `a_rung_zero_unit_is_admitted_under_a_changed_pack_set`, `a_manifest_for_another_world_refuses_the_whole_module`, `a_manifest_for_another_intrinsic_table_refuses_only_shipped_backing_sites`, `a_pin_to_other_package_floors_refuses_the_units_that_rest_on_packs` and `a_running_function_is_checked_against_its_manifest_when_the_pin_changes`
 - `rust/tcl-vm-it/tests/it_4/cross_version_command_surface_e2e.rs` — the pin: `the_profile_form_of_a_pin_is_the_context_the_profile_names`, `a_context_the_ingress_refuses_leaves_the_pin_unchanged`, and `the_trace_gate_reads_the_pinned_profile_not_the_release_name`
 - `runtime/rust/src/interp.rs`, `rust/tcl-vm/src/interp.rs`, `rust/xtask-backing/src/command_backing.rs` — the backing query and its gate: `identities_come_from_the_pinned_generation_never_an_overlay` and `the_sweep_attests_only_the_builtin_it_registered` in each runtime, `a_declared_builtin_the_runtime_lacks_is_drift_unless_waived` and `a_declared_none_the_runtime_registers_is_drift` in the gate
-- `rust/tcl-registry/src/model/ingress.rs`, `rust/tcl-compile/src/compile_service.rs`, `rust/tcl-lsp-db/tests/it_2/overlay_generations.rs`, `dialect_seam.rs`, `rust/tcl-spectcl-it/tests/it_5/codegen_stamps.rs` — the overlay miss: `an_uninstalled_overlay_is_an_error_not_the_plain_generation`, the service's `a_service_for_the_packs_overlay_compiles_against_the_generation_they_installed`, the database's abstention, retry and retired-generation tests, and `the_compilation_unit_sees_the_packs_commands`
+- `rust/tcl-registry/src/model/ingress.rs`, `rust/tcl-compile/src/compile_service.rs`, `rust/tcl-db/tests/it_2/overlay_generations.rs`, `dialect_seam.rs`, `rust/tcl-spectcl-it/tests/it_5/codegen_stamps.rs` — the overlay miss: `an_uninstalled_overlay_is_an_error_not_the_plain_generation`, the service's `a_service_for_the_packs_overlay_compiles_against_the_generation_they_installed`, the database's abstention, retry and retired-generation tests, and `the_compilation_unit_sees_the_packs_commands`
 
 ## Related docs
 

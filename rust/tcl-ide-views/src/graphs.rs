@@ -31,14 +31,6 @@ use serde_json::{Value, json};
 use tcl_analysis::dataflow_graph::{FunctionInputs, extract_dataflow_graph};
 use tcl_binding::command_binding::ir::{Module as IrModule, ProcedureId};
 use tcl_binding::declarations::ProcDef;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::taint::{
-    TaintReplayAnalysis, find_destructive_file_warnings_for_module_function,
-    find_path_concat_warnings_for_module_function,
-    find_setter_constraint_warnings_for_module_function, is_irules_dialect,
-    taint_warning_report_for_module_function,
-};
-use tcl_compiler::uri_split::find_uri_split_suggestions;
 use tcl_diagnostics::analyser::{AnalysisResult, Scope};
 use tcl_ide_model::MAX_SCOPE_WALK_DEPTH;
 use tcl_ide_names::declarations::invocation_targets_declaration;
@@ -47,6 +39,14 @@ use tcl_lexer::{LineIndex, Span};
 use tcl_model::scope::{ScopeKind, VarDef};
 use tcl_model::side_effects::EffectRegion;
 use tcl_registry::facts::FactView;
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_unit::taint::{
+    TaintReplayAnalysis, find_destructive_file_warnings_for_module_function,
+    find_path_concat_warnings_for_module_function,
+    find_setter_constraint_warnings_for_module_function, is_irules_dialect,
+    taint_warning_report_for_module_function,
+};
+use tcl_unit::uri_split::find_uri_split_suggestions;
 
 /// The synthetic caller node for calls made outside any proc body.
 const TOP_LEVEL: &str = "<top-level>";
@@ -434,7 +434,7 @@ fn resolve_invocation_target(
 /// params, 0-based definition line, purity, and the effect-region string.
 fn build_nodes(
     proc_names: &[ProcedureId],
-    interproc: &tcl_compiler::interprocedural::InterproceduralAnalysis,
+    interproc: &tcl_unit::interprocedural::InterproceduralAnalysis,
     ir_module: &IrModule,
     line_index: &LineIndex,
     analysis: &AnalysisResult,
@@ -601,7 +601,7 @@ type GraphExtrema = (Vec<String>, Vec<String>, Vec<String>, Vec<String>);
 fn call_graph_extrema(
     analysis: &AnalysisResult,
     ir_module: &IrModule,
-    interproc: &tcl_compiler::interprocedural::InterproceduralAnalysis,
+    interproc: &tcl_unit::interprocedural::InterproceduralAnalysis,
     proc_names: &[ProcedureId],
     called_set: &std::collections::HashSet<ProcedureId>,
     has_outgoing: &std::collections::HashSet<ProcedureId>,
@@ -663,7 +663,7 @@ struct TaintWarnCtx<'a> {
     /// Byte-offset → line/column index for the source.
     line_index: &'a LineIndex,
     /// The interprocedural solve the supplied taints came from.
-    solved: Option<&'a tcl_compiler::taint_interproc::InterprocTaintResult>,
+    solved: Option<&'a tcl_unit::taint_interproc::InterprocTaintResult>,
 }
 
 /// Aggregate every taint warning kind for one function unit into the
@@ -677,10 +677,7 @@ struct TaintWarnCtx<'a> {
 #[allow(clippy::too_many_lines)] // fixed diagnostic-family ordering mirrors compiler_checks.
 fn collect_taint_warnings(
     fu: &FunctionUnit,
-    taints: &std::collections::HashMap<
-        tcl_lowering::ssa::ValueKey,
-        tcl_compiler::taint::TaintLattice,
-    >,
+    taints: &std::collections::HashMap<tcl_lowering::ssa::ValueKey, tcl_unit::taint::TaintLattice>,
     ctx: TaintWarnCtx<'_>,
     out: &mut Vec<Value>,
 ) -> TaintReplayAnalysis {
@@ -710,13 +707,13 @@ fn collect_taint_warnings(
     // conservatively treated as tainted everywhere in the module — see
     // `taint::apply_module_variable_traces`.
     let taints =
-        tcl_compiler::taint::apply_module_variable_traces(taints.clone(), &fu.ssa, module_traces);
+        tcl_unit::taint::apply_module_variable_traces(taints.clone(), &fu.ssa, module_traces);
     let taints = &taints;
 
     // Sink advice requires the actual retained body and publication scope.
     let mut replays = TaintReplayAnalysis::unavailable();
     if let Some(shadowed) =
-        tcl_compiler::taint::shadowed_builtin_names_for_module_function(fu, unit, registry)
+        tcl_unit::taint::shadowed_builtin_names_for_module_function(fu, unit, registry)
     {
         // 1. Sink injection (T100 / T101 / T102 families).
         let report = taint_warning_report_for_module_function(
@@ -870,7 +867,7 @@ pub fn dataflow_graph(
     // entry taints feed the shared reports; the variable listing keeps
     // each unit's own taint lattice.
     let solved =
-        tcl_compiler::taint_interproc::solve_interprocedural_taints(cu, registry, Some(profile));
+        tcl_unit::taint_interproc::solve_interprocedural_taints(cu, registry, Some(profile));
 
     // Taint warnings: top level first, then each retained procedure.
     let module_traces = tcl_analysis::trace_facts::ModuleTraceFacts {
@@ -967,7 +964,7 @@ pub fn dataflow_graph(
 }
 
 fn procedure_effect_names(
-    interproc: &tcl_compiler::interprocedural::InterproceduralAnalysis,
+    interproc: &tcl_unit::interprocedural::InterproceduralAnalysis,
 ) -> Vec<&ProcedureId> {
     let mut effect_names: Vec<_> = interproc.procedures.keys().collect();
     effect_names.sort_by(|left, right| {
@@ -980,7 +977,7 @@ fn procedure_effect_names(
 }
 
 fn procedure_effect_cards(
-    interproc: &tcl_compiler::interprocedural::InterproceduralAnalysis,
+    interproc: &tcl_unit::interprocedural::InterproceduralAnalysis,
     effect_names: &[&ProcedureId],
 ) -> (Vec<Value>, i64, i64) {
     let mut proc_effects: Vec<Value> = Vec::new();
