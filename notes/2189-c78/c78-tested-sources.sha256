@@ -1,0 +1,5 @@
+90c0ad7007c466993eda76a5e6af42744bb3dc61a3b7315469504397d631914d  runtime/rust/src/cmd_package.rs
+4fd67ab2a9b90e62ed92aa984cb53529553cb76c01e314d37de51c6ad62f283c  rust/tcl-dialect/src/lib.rs
+d6eceebfa176f42402b80ba8f86d1cf59209ac537fab8bb96c51c1df07ddef1c  rust/tcl-dialect/src/version.rs
+72ad17e567e6c6a677997c2c11fda1e7f60bbc080a17536301bc7435cd33acf5  rust/tcl-vm/src/cmd_package.rs
+8151b14b2738876f2cb019b8a0f4b4f22593f7a51921d6ea77f7409329d05e50  rust/tcl-vm/tests/package_diagnostics_e2e.rs
