@@ -137,6 +137,7 @@ pub(super) const RECORDS: &[Record] = &[
         name: Some("BigipSysNtpRestrict"),
         embedded: true,
         fields: &[
+            Model("name", "String"),
             Property(&["restrict", "address"]),
             Property(&["restrict", "mask"]),
             Property(&["restrict", "default-entry"]),
@@ -177,6 +178,7 @@ pub(super) const RECORDS: &[Record] = &[
         name: Some("BigipSysSnmpDiskMonitor"),
         embedded: true,
         fields: &[
+            Model("name", "String"),
             Model("partition", "String"),
             Model("min_space", "String"),
             Property(&["disk-monitors", "description"]),
@@ -187,6 +189,7 @@ pub(super) const RECORDS: &[Record] = &[
         name: Some("BigipSysSnmpProcessMonitor"),
         embedded: true,
         fields: &[
+            Model("name", "String"),
             Property(&["process-monitors", "process"]),
             Property(&["process-monitors", "max-processes"]),
             Property(&["process-monitors", "min-processes"]),
@@ -198,6 +201,7 @@ pub(super) const RECORDS: &[Record] = &[
         name: Some("BigipSysSnmpTrap"),
         embedded: true,
         fields: &[
+            Model("name", "String"),
             Property(&["traps", "host"]),
             Property(&["traps", "port"]),
             Property(&["traps", "version"]),
@@ -215,6 +219,7 @@ pub(super) const RECORDS: &[Record] = &[
         name: Some("BigipSysSnmpUser"),
         embedded: true,
         fields: &[
+            Model("name", "String"),
             Property(&["users", "username"]),
             Property(&["users", "security-level"]),
             Property(&["users", "auth-protocol"]),

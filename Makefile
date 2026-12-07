@@ -2091,7 +2091,7 @@ generate: editors/vscode/src/generated/iruleEvents.json editors/zed/languages/tc
 	cd $(ROOT) && cargo xtask gen-equivalence-packs
 	@echo "==> Generating the historical iRules event categories (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-irule-event-categories
-	@echo "==> Generating the BIG-IP auth, GTM, net, PEM and sys models (cargo xtask)"
+	@echo "==> Generating the BIG-IP model, canonical JSON, scalar parsers and typed dispatch (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-bigip-model
 	@echo "==> Generating BIG-IP monitor inheritance edges (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-bigip-reference-edges

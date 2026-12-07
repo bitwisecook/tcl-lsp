@@ -181,6 +181,7 @@ pub(super) const RECORDS: &[Record] = &[
         name: Some("BigipGtmPoolMember"),
         embedded: true,
         fields: &[
+            Model("name", "String"),
             Model("description", "String"),
             Model("state", "String"),
             Model("member_order", "String"),

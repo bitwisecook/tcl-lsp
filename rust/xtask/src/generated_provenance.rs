@@ -39,10 +39,19 @@ const REGISTERED: &[(&str, &str)] = &[
         "rust/tcl-bigip-schema/src/bigip/monitor_reference_edges.rs",
         BIGIP_REFERENCE_EDGES,
     ),
+    ("rust/tcl-bigip/src/model/gen/apm.rs", BIGIP_MODEL),
     ("rust/tcl-bigip/src/model/gen/auth.rs", BIGIP_MODEL),
+    ("rust/tcl-bigip/src/model/gen/canon.rs", BIGIP_MODEL),
+    ("rust/tcl-bigip/src/model/gen/cm.rs", BIGIP_MODEL),
+    ("rust/tcl-bigip/src/model/gen/dispatch.rs", BIGIP_MODEL),
     ("rust/tcl-bigip/src/model/gen/gtm.rs", BIGIP_MODEL),
+    ("rust/tcl-bigip/src/model/gen/ltm.rs", BIGIP_MODEL),
+    ("rust/tcl-bigip/src/model/gen/mod.rs", BIGIP_MODEL),
     ("rust/tcl-bigip/src/model/gen/net.rs", BIGIP_MODEL),
+    ("rust/tcl-bigip/src/model/gen/object.rs", BIGIP_MODEL),
+    ("rust/tcl-bigip/src/model/gen/parsers.rs", BIGIP_MODEL),
     ("rust/tcl-bigip/src/model/gen/pem.rs", BIGIP_MODEL),
+    ("rust/tcl-bigip/src/model/gen/security.rs", BIGIP_MODEL),
     ("rust/tcl-bigip/src/model/gen/sys.rs", BIGIP_MODEL),
     (
         "rust/tcl-dialect/src/generated_release_facts.rs",
@@ -71,20 +80,8 @@ const REGISTERED: &[(&str, &str)] = &[
     ),
 ];
 
-// Unrecovered model inputs and historical reference emitters. This
-// inventory can shrink. Strict verification still rejects these headers.
-const HISTORICAL: &[&str] = &[
-    "rust/tcl-bigip-schema/src/bigip/references.rs",
-    "rust/tcl-bigip/src/model/gen/apm.rs",
-    "rust/tcl-bigip/src/model/gen/canon.rs",
-    "rust/tcl-bigip/src/model/gen/cm.rs",
-    "rust/tcl-bigip/src/model/gen/dispatch.rs",
-    "rust/tcl-bigip/src/model/gen/ltm.rs",
-    "rust/tcl-bigip/src/model/gen/mod.rs",
-    "rust/tcl-bigip/src/model/gen/object.rs",
-    "rust/tcl-bigip/src/model/gen/parsers.rs",
-    "rust/tcl-bigip/src/model/gen/security.rs",
-];
+// The historical reference table still contains rows without reconciled provenance.
+const HISTORICAL: &[&str] = &["rust/tcl-bigip-schema/src/bigip/references.rs"];
 
 fn header(text: &str) -> bool {
     for line in text.lines().map(str::trim).filter(|line| !line.is_empty()) {
