@@ -2934,7 +2934,10 @@ fn apply_readable_evaluated_body(
             else {
                 return false;
             };
-            let Ok(elements) = tcl_syntax::list::split_list(lambda) else {
+            let Ok(elements) =
+                tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile())
+                    .split_list(lambda)
+            else {
                 // Tcl rejects a malformed lambda before entering its body.
                 return true;
             };

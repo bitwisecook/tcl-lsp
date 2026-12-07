@@ -175,6 +175,7 @@ impl BytecodeCompileService {
                 registry: Box::new(registry),
                 profile_views: Mutex::new(FxHashMap::default()),
             },
+            // dialect-drift-ok: profile-less ingress; document callers use for_profile.
             config: LexerConfig::default(),
             profile: None,
             artifacts: None,

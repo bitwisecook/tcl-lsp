@@ -535,6 +535,7 @@ fn classify_variables(
         read: BTreeMap::new(),
         written: BTreeMap::new(),
     };
+    let word_rules = tcl_syntax::word_rules::WordValueRules::from_config(&walk.config);
     let mut nested = Vec::new();
     let mut holes = Vec::new();
     for command in selected {
@@ -562,9 +563,9 @@ fn classify_variables(
                     .or_insert(at);
             }
         }
-        classify_command(source, command, registry, &mut roles)?;
+        classify_command(source, command, registry, &mut roles, word_rules)?;
         for inner in &nested {
-            classify_command(source, inner, registry, &mut roles)?;
+            classify_command(source, inner, registry, &mut roles, word_rules)?;
         }
     }
     Ok(roles)
@@ -582,6 +583,7 @@ fn classify_command(
     command: &SegmentedCommand,
     registry: &CommandRegistry,
     roles: &mut VariableRoles,
+    word_rules: tcl_syntax::word_rules::WordValueRules,
 ) -> Result<(), String> {
     let head = command.name();
     if head.contains('$') || head.contains('[') || head.contains('{') {
@@ -613,7 +615,7 @@ fn classify_command(
         let Some(word) = args.get(index) else {
             continue;
         };
-        let Ok(names) = tcl_syntax::list::split_list(word) else {
+        let Ok(names) = word_rules.split_list(word) else {
             // An unparseable list is a syntax error in the document, not a
             // binding this transform can name.
             continue;
