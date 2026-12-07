@@ -368,8 +368,8 @@
   {
     "key": "C31",
     "status": "fixing",
-    "title": "The real Tcl 9 library autoloader still cannot find pkg::create",
-    "evidence": "Reopened #2188. Native VM fails package-1.1 through package-1.16, where C Tcl passes all 16. The exact upstream tclIndex is found and package.tcl defines ::tcl::Pkg::Create. Its alias lives under a namespace token that registration interns without publishing the parent edge. A fresh alias and rename into a new nested namespace both reproduce, with existing namespaces and missing qualified proc controls."
+    "title": "The real Tcl 9 library autoloader cannot find pkg::create in a fresh TclVM child",
+    "evidence": "After fixing the separately verified namespace publication defect #2193, the exact upstream cases still failed from the child’s uninitialised standard library. The scoped child lifecycle fix in PR #2734 matches all 16 selected package tests with Tcl 8.6.18 and 9.0.4. Independent review found a child liveness gap around command registration, which is tracked in C76."
   },
   {
     "key": "C32",
@@ -687,12 +687,36 @@
     "key": "C73",
     "status": "reproduced",
     "title": "The tcl-probe settle wait times out for BIG-IP model diagnostics",
-    "evidence": "Fresh LSP publishes current-version findings and acknowledges idle, while the probe waits for a deep-diagnostics timing message that the model branch does not emit. Keep a versioned publication and idle-barrier regression for the probe."
+    "evidence": "Fresh LSP publishes current-version findings and acknowledges idle, while the probe waits for a deep-diagnostics timing message that the model branch does not emit. Two test-first cases fail on the original probe. The candidate passes all five fresh F5 fixtures with matching publication versions and results, including the three empty arrays. Keep the ordinary Tcl timing and idle guards. All 53 probe unit tests pass. The full integration suite exposes one existing E003 position assertion failure, reproduced on the stock probe and tracked as C75. PR gate remains pending."
   },
   {
     "key": "C74",
     "status": "reproduced",
     "title": "Multiword `expr` can hide frame-sensitive command substitutions from refactoring",
     "evidence": "Pinned Tcl executes a bracket split across literal arguments or appearing after the first argument. The existing shared refactor walker only attempts the first expression word. Keep the current inline refusal for an independently parseable first word and validate a source-mapped concatenation separately."
+  },
+  {
+    "key": "C75",
+    "status": "reproduced",
+    "title": "The `puts` arity diagnostic still accepts a third bare argument",
+    "evidence": "The tcl-probe suite expects `c` at column 10 for `puts a b c d`, while the fresh CLI treats three arguments as valid and reports `d` at column 12. The registry declares two positional arguments. Tcl 8.6 accepts a third word only for its literal legacy trailing `nonewline` form, and Tcl 9 rejects that form. Preserve the probe assertion and trace the generic arity selection in the owner before changing it."
+  },
+  {
+    "key": "C76",
+    "status": "investigating",
+    "title": "Child creation must recheck live state after command registration",
+    "evidence": "A replacement callback can retire the child before creation enters it for standard library startup. Review the existing command and interpreter lifecycle owners and clean up only the naming command associated with the retired child. Found while reviewing #2188."
+  },
+  {
+    "key": "P46",
+    "status": "investigating",
+    "title": "Expression command span lookup also collects variable spans",
+    "evidence": "The shared syntax helper currently runs command and variable extraction, including the lexer work for variable contexts, even where interest is only in command substitutions. Measure the cost on many expression-bearing methods once correctness lands, then assess a shared command-only projection that retains the same grammar validation. Found while reviewing #2728."
+  },
+  {
+    "key": "C77",
+    "status": "investigating",
+    "title": "Nested command rebinding is missing from editor dispatch discovery",
+    "evidence": "The document binding realm intentionally skips rebinding within proc bodies. Pinned Tcl 8.6 and 9.0 confirm that a locally rebound `if` can leave a bracketed condition inert. Establish the exact shared editor output for this case and ordinary script-body controls before revising contextual binding. Found while reviewing #2728."
   }
 ]

@@ -1,3 +1,4 @@
+2733	Subcommand completion not offered for commands nested in […] when other words precede them on the same line
 2729	Validate report web requests and support graceful shutdown
 2728	Incorrect analysis when commands are nested inside llength
 2727	Add an optional iRules diagnostic for separate switch pattern and body words
@@ -126,7 +127,6 @@
 2213	runtime package commands retain a second version grammar instead of release-aware shared helpers
 2207	`catch` and `info exists` are inlined only in assignment position, so our LVT is smaller than C's
 2202	Record Tcl 9.0.4 reference crash for exact package versions containing plus and dash
-2193	tclvm: a qualified interp alias under a new parent namespace is not dispatchable
 2189	tclvm: portable package command validation and discovery differ from Tcl 9
 2188	tclvm: real Tcl 9 package.test cannot autoload ::pkg::create
 2183	A parse failure inside `[…]` is reported at the bracket, so its `while executing` frame cannot be built
