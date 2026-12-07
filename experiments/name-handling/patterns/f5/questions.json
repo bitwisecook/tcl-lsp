@@ -2711,7 +2711,8 @@
             "evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-14.md"
           ],
           "adaptation_evidence": [
-            "evidence/tcl/bigip-nh20261012pat1-tmsh-cli-script-0.md"
+            "evidence/tcl/bigip-nh20261012pat1-tmsh-cli-script-0.md",
+            "evidence/tcl/bigip-bq-nativeproc1-cli-tcltest-shared-lifecycle.md"
           ],
           "legacy_record": {
             "answer_record": null,
@@ -2733,7 +2734,8 @@
             "evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-14.md"
           ],
           "adaptation_evidence": [
-            "evidence/tcl/bigip-log-nh20261012pat1-iapp-implementation-0.md"
+            "evidence/tcl/bigip-log-nh20261012pat1-iapp-implementation-0.md",
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-tcltest-shared-lifecycle.md"
           ],
           "legacy_record": {
             "answer_record": null,
@@ -2847,7 +2849,8 @@
             "evidence/tcl/bigip-log-nh20261012exact1-icall-14.md"
           ],
           "adaptation_evidence": [
-            "evidence/tcl/bigip-log-nh20261012pat1-icall-0.md"
+            "evidence/tcl/bigip-log-nh20261012pat1-icall-0.md",
+            "evidence/tcl/bigip-bq-nativeproc1-icall-tcltest-shared-lifecycle.md"
           ],
           "legacy_record": {
             "answer_record": null,
@@ -2884,7 +2887,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "The exact source did not reach its final lookup in any F5 context: tmsh-cli-script, iapp-implementation, icall and iapp-apl stopped with completion 1 `can't read \"debug\": no such variable`; TMM contexts with `can't find package tcltest` (status unavailable everywhere). Only appliance-stock-tclsh observed it, which does not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-14.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-14.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-14.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-14.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-14.md, evidence/tcl/bigip-log-nh20261012exact1-icall-14.md, evidence/tcl/bigip-apl-nh20261012aplexact1-tcltest-shared-lifecycle.md."
+      "exact_existing_answer_note": "The exact source did not reach its final lookup in any F5 context: tmsh-cli-script, iapp-implementation, icall and iapp-apl stopped with completion 1 `can't read \"debug\": no such variable`; TMM contexts with `can't find package tcltest` (status unavailable everywhere). Only appliance-stock-tclsh observed it, which does not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-14.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-14.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-14.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-14.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-14.md, evidence/tcl/bigip-log-nh20261012exact1-icall-14.md, evidence/tcl/bigip-apl-nh20261012aplexact1-tcltest-shared-lifecycle.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the source returns `{{a b} {a b}} 0`; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-prefix-1",
@@ -2921,7 +2924,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-prefix-1.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -2940,7 +2946,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-prefix-1.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -3043,7 +3052,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-prefix-1.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -3069,7 +3081,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-15.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-15.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-15.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-15.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-15.md, evidence/tcl/bigip-log-nh20261012exact1-icall-15.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-prefix-1.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-15.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-15.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-15.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-15.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-15.md, evidence/tcl/bigip-log-nh20261012exact1-icall-15.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-prefix-1.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-prefix-2",
@@ -3106,7 +3118,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-prefix-2.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -3125,7 +3140,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-prefix-2.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -3228,7 +3246,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-prefix-2.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -3254,7 +3275,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-16.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-16.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-16.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-16.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-16.md, evidence/tcl/bigip-log-nh20261012exact1-icall-16.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-prefix-2.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-16.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-16.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-16.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-16.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-16.md, evidence/tcl/bigip-log-nh20261012exact1-icall-16.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-prefix-2.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test is SKIPPED by constraint `tcl85` (no result); see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-prefix-3",
@@ -3291,7 +3312,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-prefix-3.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -3310,7 +3334,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-prefix-3.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -3413,7 +3440,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-prefix-3.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -3439,7 +3469,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-17.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-17.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-17.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-17.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-17.md, evidence/tcl/bigip-log-nh20261012exact1-icall-17.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-prefix-3.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-17.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-17.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-17.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-17.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-17.md, evidence/tcl/bigip-log-nh20261012exact1-icall-17.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-prefix-3.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-code-1",
@@ -3476,7 +3506,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-code-1.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -3495,7 +3528,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-code-1.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -3598,7 +3634,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-code-1.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -3624,7 +3663,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-18.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-18.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-18.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-18.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-18.md, evidence/tcl/bigip-log-nh20261012exact1-icall-18.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-code-1.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-18.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-18.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-18.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-18.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-18.md, evidence/tcl/bigip-log-nh20261012exact1-icall-18.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-code-1.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-code-2",
@@ -3661,7 +3700,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-code-2.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -3680,7 +3722,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-code-2.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -3783,7 +3828,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-code-2.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -3809,7 +3857,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-19.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-19.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-19.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-19.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-19.md, evidence/tcl/bigip-log-nh20261012exact1-icall-19.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-code-2.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-19.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-19.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-19.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-19.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-19.md, evidence/tcl/bigip-log-nh20261012exact1-icall-19.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-code-2.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-code-3",
@@ -3846,7 +3894,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-code-3.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -3865,7 +3916,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-code-3.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -3968,7 +4022,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-code-3.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -3994,7 +4051,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-20.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-20.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-20.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-20.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-20.md, evidence/tcl/bigip-log-nh20261012exact1-icall-20.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-code-3.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-20.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-20.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-20.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-20.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-20.md, evidence/tcl/bigip-log-nh20261012exact1-icall-20.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-code-3.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-code-4",
@@ -4031,7 +4088,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-code-4.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -4050,7 +4110,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-code-4.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -4153,7 +4216,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-code-4.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -4179,7 +4245,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-21.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-21.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-21.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-21.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-21.md, evidence/tcl/bigip-log-nh20261012exact1-icall-21.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-code-4.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-21.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-21.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-21.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-21.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-21.md, evidence/tcl/bigip-log-nh20261012exact1-icall-21.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-code-4.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-code-5",
@@ -4216,7 +4282,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-code-5.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -4235,7 +4304,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-code-5.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -4338,7 +4410,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-code-5.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -4364,7 +4439,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-22.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-22.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-22.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-22.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-22.md, evidence/tcl/bigip-log-nh20261012exact1-icall-22.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-code-5.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-22.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-22.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-22.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-22.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-22.md, evidence/tcl/bigip-log-nh20261012exact1-icall-22.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-code-5.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-code-6",
@@ -4401,7 +4476,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-code-6.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -4420,7 +4498,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-code-6.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -4523,7 +4604,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-code-6.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -4549,7 +4633,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-23.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-23.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-23.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-23.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-23.md, evidence/tcl/bigip-log-nh20261012exact1-icall-23.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-code-6.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-23.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-23.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-23.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-23.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-23.md, evidence/tcl/bigip-log-nh20261012exact1-icall-23.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-code-6.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-code-7",
@@ -4586,7 +4670,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-code-7.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -4605,7 +4692,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-code-7.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -4709,7 +4799,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-code-7.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -4735,7 +4828,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-24.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-24.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-24.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-24.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-24.md, evidence/tcl/bigip-log-nh20261012exact1-icall-24.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-code-7.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-24.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-24.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-24.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-24.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-24.md, evidence/tcl/bigip-log-nh20261012exact1-icall-24.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-code-7.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test is SKIPPED by constraint `noAunt` (no result); see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-factory-1",
@@ -4772,7 +4865,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-factory-1.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -4791,7 +4887,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-factory-1.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -4894,7 +4993,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-factory-1.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -4920,7 +5022,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-25.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-25.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-25.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-25.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-25.md, evidence/tcl/bigip-log-nh20261012exact1-icall-25.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-factory-1.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-25.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-25.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-25.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-25.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-25.md, evidence/tcl/bigip-log-nh20261012exact1-icall-25.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-factory-1.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-factory-2",
@@ -4957,7 +5059,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-factory-2.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -4976,7 +5081,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-factory-2.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -5079,7 +5187,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-factory-2.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -5105,7 +5216,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-26.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-26.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-26.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-26.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-26.md, evidence/tcl/bigip-log-nh20261012exact1-icall-26.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-factory-2.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-26.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-26.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-26.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-26.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-26.md, evidence/tcl/bigip-log-nh20261012exact1-icall-26.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-factory-2.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-alias-1",
@@ -5142,7 +5253,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-alias-1.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -5161,7 +5275,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-alias-1.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -5264,7 +5381,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-alias-1.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -5290,7 +5410,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-27.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-27.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-27.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-27.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-27.md, evidence/tcl/bigip-log-nh20261012exact1-icall-27.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-alias-1.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-27.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-27.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-27.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-27.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-27.md, evidence/tcl/bigip-log-nh20261012exact1-icall-27.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-alias-1.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-alias-2",
@@ -5327,7 +5447,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-alias-2.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -5346,7 +5469,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-alias-2.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -5449,7 +5575,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-alias-2.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -5475,7 +5604,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-28.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-28.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-28.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-28.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-28.md, evidence/tcl/bigip-log-nh20261012exact1-icall-28.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-alias-2.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-28.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-28.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-28.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-28.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-28.md, evidence/tcl/bigip-log-nh20261012exact1-icall-28.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-alias-2.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-rename-1",
@@ -5512,7 +5641,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-rename-1.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -5531,7 +5663,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-rename-1.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -5634,7 +5769,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-rename-1.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -5660,7 +5798,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-29.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-29.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-29.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-29.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-29.md, evidence/tcl/bigip-log-nh20261012exact1-icall-29.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-rename-1.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-29.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-29.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-29.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-29.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-29.md, evidence/tcl/bigip-log-nh20261012exact1-icall-29.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-rename-1.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-upvar-1",
@@ -5697,7 +5835,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-upvar-1.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -5716,7 +5857,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-upvar-1.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -5819,7 +5963,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-upvar-1.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -5845,7 +5992,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-30.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-30.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-30.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-30.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-30.md, evidence/tcl/bigip-log-nh20261012exact1-icall-30.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-upvar-1.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-30.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-30.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-30.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-30.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-30.md, evidence/tcl/bigip-log-nh20261012exact1-icall-30.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-upvar-1.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-upvar-2",
@@ -5882,7 +6029,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-upvar-2.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -5901,7 +6051,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-upvar-2.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -6004,7 +6157,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-upvar-2.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -6030,7 +6186,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-31.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-31.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-31.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-31.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-31.md, evidence/tcl/bigip-log-nh20261012exact1-icall-31.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-upvar-2.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-31.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-31.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-31.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-31.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-31.md, evidence/tcl/bigip-log-nh20261012exact1-icall-31.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-upvar-2.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-upvar-3",
@@ -6067,7 +6223,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-upvar-3.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -6086,7 +6245,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-upvar-3.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -6189,7 +6351,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-upvar-3.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -6215,7 +6380,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-32.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-32.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-32.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-32.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-32.md, evidence/tcl/bigip-log-nh20261012exact1-icall-32.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-upvar-3.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-32.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-32.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-32.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-32.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-32.md, evidence/tcl/bigip-log-nh20261012exact1-icall-32.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-upvar-3.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-upvar-4",
@@ -6252,7 +6417,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-upvar-4.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -6271,7 +6439,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-upvar-4.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -6374,7 +6545,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-upvar-4.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -6400,7 +6574,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-33.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-33.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-33.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-33.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-33.md, evidence/tcl/bigip-log-nh20261012exact1-icall-33.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-upvar-4.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-33.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-33.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-33.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-33.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-33.md, evidence/tcl/bigip-log-nh20261012exact1-icall-33.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-upvar-4.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-variable-1",
@@ -6437,7 +6611,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-variable-1.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -6456,7 +6633,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-variable-1.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -6559,7 +6739,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-variable-1.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -6585,7 +6768,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-34.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-34.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-34.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-34.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-34.md, evidence/tcl/bigip-log-nh20261012exact1-icall-34.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-variable-1.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-34.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-34.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-34.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-34.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-34.md, evidence/tcl/bigip-log-nh20261012exact1-icall-34.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-variable-1.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-global-1",
@@ -6622,7 +6805,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-global-1.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -6641,7 +6827,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-global-1.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -6744,7 +6933,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-global-1.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -6770,7 +6962,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-35.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-35.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-35.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-35.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-35.md, evidence/tcl/bigip-log-nh20261012exact1-icall-35.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-global-1.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-35.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-35.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-35.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-35.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-35.md, evidence/tcl/bigip-log-nh20261012exact1-icall-35.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-global-1.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-autoload-1",
@@ -6807,7 +6999,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-autoload-1.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -6826,7 +7021,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-autoload-1.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -6929,7 +7127,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-autoload-1.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -6955,7 +7156,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-36.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-36.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-36.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-36.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-36.md, evidence/tcl/bigip-log-nh20261012exact1-icall-36.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-autoload-1.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-36.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-36.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-36.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-36.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-36.md, evidence/tcl/bigip-log-nh20261012exact1-icall-36.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-autoload-1.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-unknown-1",
@@ -6992,7 +7193,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-unknown-1.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -7011,7 +7215,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-unknown-1.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -7114,7 +7321,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-unknown-1.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -7140,7 +7350,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-37.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-37.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-37.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-37.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-37.md, evidence/tcl/bigip-log-nh20261012exact1-icall-37.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-unknown-1.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-37.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-37.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-37.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-37.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-37.md, evidence/tcl/bigip-log-nh20261012exact1-icall-37.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-unknown-1.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test PASSES, as in appliance-stock-tclsh 8.4; see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-oo-1",
@@ -7177,7 +7387,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-oo-1.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -7196,7 +7409,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-oo-1.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -7300,7 +7516,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-oo-1.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -7326,7 +7545,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-38.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-38.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-38.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-38.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-38.md, evidence/tcl/bigip-log-nh20261012exact1-icall-38.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-oo-1.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-38.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-38.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-38.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-38.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-38.md, evidence/tcl/bigip-log-nh20261012exact1-icall-38.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-oo-1.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test is SKIPPED by constraint `tcloo` (no result); see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-oo-2",
@@ -7363,7 +7582,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-oo-2.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -7382,7 +7604,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-oo-2.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -7486,7 +7711,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-oo-2.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -7512,7 +7740,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-39.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-39.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-39.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-39.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-39.md, evidence/tcl/bigip-log-nh20261012exact1-icall-39.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-oo-2.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-39.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-39.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-39.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-39.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-39.md, evidence/tcl/bigip-log-nh20261012exact1-icall-39.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-oo-2.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test is SKIPPED by constraint `tcloo` (no result); see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-oo-3",
@@ -7549,7 +7777,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-oo-3.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -7568,7 +7799,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-oo-3.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -7672,7 +7906,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-oo-3.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -7698,7 +7935,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-40.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-40.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-40.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-40.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-40.md, evidence/tcl/bigip-log-nh20261012exact1-icall-40.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-oo-3.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-40.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-40.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-40.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-40.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-40.md, evidence/tcl/bigip-log-nh20261012exact1-icall-40.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-oo-3.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test is SKIPPED by constraint `tcloo` (no result); see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-oo-4",
@@ -7735,7 +7972,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-oo-4.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -7754,7 +7994,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-oo-4.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -7858,7 +8101,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-oo-4.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -7884,7 +8130,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-41.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-41.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-41.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-41.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-41.md, evidence/tcl/bigip-log-nh20261012exact1-icall-41.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-oo-4.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-41.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-41.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-41.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-41.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-41.md, evidence/tcl/bigip-log-nh20261012exact1-icall-41.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-oo-4.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test is SKIPPED by constraint `tcloo` (no result); see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-oo-5",
@@ -7921,7 +8167,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-oo-5.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -7940,7 +8189,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-oo-5.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -8044,7 +8296,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-oo-5.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -8070,7 +8325,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-42.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-42.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-42.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-42.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-42.md, evidence/tcl/bigip-log-nh20261012exact1-icall-42.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-oo-5.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-42.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-42.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-42.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-42.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-42.md, evidence/tcl/bigip-log-nh20261012exact1-icall-42.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-oo-5.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test is SKIPPED by constraint `tcloo` (no result); see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-oo-6",
@@ -8107,7 +8362,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-oo-6.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -8126,7 +8384,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-oo-6.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -8230,7 +8491,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-oo-6.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -8256,7 +8520,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-43.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-43.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-43.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-43.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-43.md, evidence/tcl/bigip-log-nh20261012exact1-icall-43.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-oo-6.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-43.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-43.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-43.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-43.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-43.md, evidence/tcl/bigip-log-nh20261012exact1-icall-43.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-oo-6.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test is SKIPPED by constraint `tcloo` (no result); see adaptation_evidence."
     },
     {
       "id": "f5-pattern-wiki-oo-7",
@@ -8293,7 +8557,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-cli-wiki-oo-7.md"
+          ]
         },
         "iapp-implementation": {
           "status": "unreached",
@@ -8312,7 +8579,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-iapp-wiki-oo-7.md"
+          ]
         },
         "tmm-RULE_INIT": {
           "status": "unreached",
@@ -8416,7 +8686,10 @@
               "answer_document": "experiments/name-handling/patterns/f5/answers/hosted-original-source-review.md"
             }
           },
-          "reason": "Setup failed before the intended operation."
+          "reason": "Setup failed before the intended operation.",
+          "adaptation_evidence": [
+            "evidence/tcl/bigip-bq-nativeproc1-icall-wiki-oo-7.md"
+          ]
         },
         "iapp-apl": {
           "status": "unreached",
@@ -8442,7 +8715,7 @@
         }
       },
       "exact_existing_answer": null,
-      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-44.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-44.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-44.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-44.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-44.md, evidence/tcl/bigip-log-nh20261012exact1-icall-44.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-oo-7.md."
+      "exact_existing_answer_note": "Setup failed in every F5 context, so the exact tcltest case was never reached: tmsh-cli-script, iapp-implementation, icall and iapp-apl setup completion 1 `can't read \"debug\": no such variable`; all three TMM contexts setup completion 1 `can't find package tcltest`. The aplwiki1 APL adaptation also failed setup. Only appliance-stock-tclsh has results, which do not answer F5 contexts. Evidence: evidence/tcl/bigip-nh20261012exact1-tmsh-cli-script-44.md, evidence/tcl/bigip-log-nh20261012exact1-iapp-implementation-44.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-RULE_INIT-44.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-procedure-44.md, evidence/tcl/bigip-log-nh20261012exact2-tmm-traffic-event-44.md, evidence/tcl/bigip-log-nh20261012exact1-icall-44.md, evidence/tcl/bigip-apl-nh20261012aplexact1-wiki-oo-7.md. Adaptation 2026-12-07 (run nativeproc1, with scriptd's native `proc` restored, so not an exact answer): in tmsh-cli-script, iapp-implementation and icall, tcltest 2.2.8 loads and the selected test is SKIPPED by constraint `tcloo` (no result); see adaptation_evidence."
     },
     {
       "id": "corpus-f5-rule-path",

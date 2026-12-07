@@ -43,13 +43,37 @@ cargo xtask import-profile-defaults "$profile_capture" \
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
 | 2026-11-23 | 21.1.0.1 build 0.0.26 | Shipped root client and server SSL profiles, and effective TMSH listing | Both `options` fields contained the four flags in the current 21.1 override. The effective listing ordered them differently. | [Shipped and effective defaults](../tmsh-21.1-name-handling.md#shipped-and-effective-defaults) |
+| 2026-12-07 | 21.1.0.1 build 0.0.26 | `cargo xtask import-profile-defaults` and `--check` on the shipped `/usr/share/defaults/profile_base.conf` (`f5base`; `/config/profile_base.conf` is identical; the bigpipe copy is a different, older-syntax file), and read-only `tmsh list` on the lab unit | Both runs refused with `more than one root profile for fastl4`. 86 parentless stanzas cover 73 kinds, 9 of them with more than one. On the unit, 9 of the extra stanzas inherit from the kind's root and 4 are true roots (`http-transparent`, `http-explicit` and two `access-logonpage-protection` objects). With those 13 removed in a private diagnostic copy, the write and `--check` passed: 73 kinds and 355 fields, the same kinds and field order as the 17.1 fixture. 348 values match, and 7 differ only in braces or line breaks around lists and nested blocks. The 21.1 SSL `options`, `ciphers` and `cipher-group` bands and the 21.0 `JSON` and `SSE` bands match the shipped file. | [Shipped profile defaults](../shipped-profile-defaults-21.1.md) |
 
 ## What the answers mean
 
 The SSL observations support the two existing override fields for that build.
 The full import and public lookup comparison establish wider profile coverage.
 
+The importer cannot read the shipped 21.1 file as written. In `profile_base.conf`,
+a profile with no `defaults-from` is not always a root: `s3-tcp`,
+`full-acceleration` and others inherit from the profile of their own kind. The
+same file also has true roots besides the kind's own profile. A rule that matches
+the appliance takes, for each kind, the stanza named after the kind (`fastL4`,
+`tcp`, `http` and so on). With that rule, the 21.1 values agree with the
+existing table and its 21.0 and 21.1 bands. Only the lexical form of 7 list and
+nested-block values differs: the importer's output keeps braces and line breaks
+where the 17.1 table flattened or removed them. A table regenerated from 21.1
+would change those lookups unless list values are normalised in the same way.
+
+Public lookups are keyed by kind. A derived profile such as `s3-tcp` inherits
+through its kind's root, and its own shipped fields (`proxy-buffer-high 262144`)
+cannot be looked up. On the `tcp` root, 24 effective properties are absent from
+the shipped file, `hardware-syn-cookie enabled` among them. For these the lookup
+returns `None`, as it does for an unknown field, so a missing shipped field and
+an unknown field look the same.
+
 ## Still open
 
-Full 21.1 import and byte check using the owner's local capture, and a record
-of remaining field or profile differences.
+- An importer run that the unmodified shipped file passes, once the
+  root-selection rule is decided by the code that waits on this answer.
+- Effective parents and values for the 7 profile kinds that cannot be listed
+  without their modules (`dns-acceleration`, `traffic-acceleration`, `ilx`,
+  `analytics`, `pcp`, `nat-stats` and `map-t`).
+- Effective values for fields in kinds other than `tcp`, `client-ssl` and
+  `http-compression`, and for the derived profiles that the table does not hold.

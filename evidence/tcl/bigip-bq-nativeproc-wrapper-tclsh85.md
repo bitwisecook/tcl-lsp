@@ -1,0 +1,89 @@
+# scriptd `proc` wrapper and namespace placement (on-box `tclsh8.5`)
+
+## Question
+
+Is `proc` in this context the native Tcl command or a Tcl procedure wrapping it, and if it is a wrapper, which namespace does a bare `proc name` inside `namespace eval ::ns { … }` create its command in? With the native command restored (`rename ::proc ::bnc6_f5_proc; rename ::_proc ::proc`), does the same definition land in `::ns`?
+
+This decides why `package require tcltest` fails or half-loads in the scriptd contexts (`can't read "debug"`, `invalid command name "ProcessCmdLineArgs"`): tcltest defines its commands with bare `proc` inside `namespace eval tcltest`. For the LSP it decides where a bare `proc` in a namespace body defines its command in tmsh `cli script`, iApp and iCall code. The result is for this release and these contexts only.
+
+Filed under [corpus-f5-rule-procedures](../bigip/questions/corpus-f5-rule-procedures.md).
+
+## Assumptions
+
+Run on 2026-12-07 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned, in the on-box `tclsh8.5` context. The script below was copied to the appliance and run.
+
+Each labelled script runs under `catch` from a variable in the probe frame (`lab.probe_body`). Command names made by the probe are `::bnc6_*`; the namespace `::bnc6_ns` is deleted by the probe. `pre` and `post` show the interpreter before and after. Stock control: the on-box `tclsh8.5` has no `::_proc`, so the first rename moved `::proc` aside and the second failed; the `native-*` rows show that, not a native-proc condition.
+
+## Script
+
+```tcl-visible
+proc bq_emit {label value} { regsub -all {[\r\n]+} $value { / } value; puts "BQ|tclsh|$label|$value" }
+set bq_obs {
+    pre {list [namespace exists ::bnc6_ns] [info commands ::bnc6_*] [package provide tcltest] [namespace current] [info level]}
+    f5-proc-kind {list [llength [info procs ::proc]] [llength [info commands ::_proc]] [lsort [info commands ::_*]]}
+    f5-proc-args {info args ::proc}
+    f5-proc-body {info body ::proc}
+    f5-ondefine-body {info body ::_OnProcDefine}
+    f5-onenter-body {info body ::_OnProcExecEnter}
+    f5-onleave-body {info body ::_OnProcExecLeave}
+    f5-bare-in-ns {namespace eval ::bnc6_ns {proc bnc6_inner {} {return inner}}; list [info commands ::bnc6_inner] [info commands ::bnc6_ns::bnc6_inner]}
+    f5-bare-traces {trace info execution ::bnc6_inner}
+    f5-abs-in-ns {namespace eval ::bnc6_ns {proc ::bnc6_ns::bnc6_abs {} {return abs}}; list [info commands ::bnc6_ns::bnc6_abs] [info commands ::bnc6_abs]}
+    f5-rel-in-ns {namespace eval ::bnc6_ns {proc bnc6_ns::bnc6_rel {} {return rel}}; list [info commands ::bnc6_ns::bnc6_rel] [info commands ::bnc6_ns::bnc6_ns::bnc6_rel]}
+    f5-cleanup {foreach c {::bnc6_inner ::bnc6_ns::bnc6_inner} {if {[llength [info commands $c]]} {rename $c {}}}; namespace delete ::bnc6_ns; list [namespace exists ::bnc6_ns] [info commands ::bnc6_*]}
+    restore-native {rename ::proc ::bnc6_f5_proc; rename ::_proc ::proc; list [llength [info procs ::proc]] [info commands ::proc] [info commands ::_proc] [info commands ::bnc6_f5_proc]}
+    native-proc-body {info body ::proc}
+    native-bare-in-ns {namespace eval ::bnc6_ns {proc bnc6_inner {} {return inner}}; list [info commands ::bnc6_inner] [info commands ::bnc6_ns::bnc6_inner] [::bnc6_ns::bnc6_inner]}
+    native-bare-traces {trace info execution ::bnc6_ns::bnc6_inner}
+    native-rel-in-ns {namespace eval ::bnc6_ns {proc bnc6_ns::bnc6_rel {} {return rel}}; list [info commands ::bnc6_ns::bnc6_rel] [info commands ::bnc6_ns::bnc6_ns::bnc6_rel]}
+    native-cleanup {namespace delete ::bnc6_ns; foreach c {::bnc6_inner} {if {[llength [info commands $c]]} {rename $c {}}}; list [namespace exists ::bnc6_ns] [info commands ::bnc6_*]}
+    put-back-f5 {rename ::proc ::_proc; rename ::bnc6_f5_proc ::proc; list [llength [info procs ::proc]] [llength [info commands ::_proc]] [info commands ::bnc6_*]}
+    post {list [string equal [info body ::proc] {}] [info commands ::bnc6_*]}
+}
+foreach {bq_l bq_s} $bq_obs {
+    set bq_c [catch {eval $bq_s} bq_r]
+    if {[string length $bq_r] <= 700} { bq_emit $bq_l "$bq_c|$bq_r"; continue }
+    for {set bq_i 0} {$bq_i * 700 < [string length $bq_r]} {incr bq_i} {
+        bq_emit "$bq_l#$bq_i" "$bq_c|[string range $bq_r [expr {$bq_i * 700}] [expr {$bq_i * 700 + 699}]]"
+    }
+}
+bq_emit done 1
+```
+
+## Results
+
+### BIG-IP 21.1.0.1 build 0.0.26, on-box `tclsh8.5`
+
+- Recorded version: BIG-IP 21.1.0.1 build 0.0.26
+- Recorded input channel: process standard output
+- Exit status: decoded below
+- Standard output: decoded below
+- Standard error: Not recorded
+- Recorded result:
+
+```text-visible
+RUN rc=0
+OUT BQ|tclsh|pre|0|0 {} {} :: 0
+OUT BQ|tclsh|f5-proc-kind|0|0 0 {}
+OUT BQ|tclsh|f5-proc-args|1|"::proc" isn't a procedure
+OUT BQ|tclsh|f5-proc-body|1|"::proc" isn't a procedure
+OUT BQ|tclsh|f5-ondefine-body|1|"::_OnProcDefine" isn't a procedure
+OUT BQ|tclsh|f5-onenter-body|1|"::_OnProcExecEnter" isn't a procedure
+OUT BQ|tclsh|f5-onleave-body|1|"::_OnProcExecLeave" isn't a procedure
+OUT BQ|tclsh|f5-bare-in-ns|0|{} ::bnc6_ns::bnc6_inner
+OUT BQ|tclsh|f5-bare-traces|1|unknown command "::bnc6_inner"
+OUT BQ|tclsh|f5-abs-in-ns|0|::bnc6_ns::bnc6_abs {}
+OUT BQ|tclsh|f5-rel-in-ns|1|can't create procedure "bnc6_ns::bnc6_rel": unknown namespace
+OUT BQ|tclsh|f5-cleanup|0|0 {}
+OUT BQ|tclsh|restore-native|1|can't rename "::_proc": command doesn't exist
+OUT BQ|tclsh|native-proc-body|1|"::proc" isn't a procedure
+OUT BQ|tclsh|native-bare-in-ns|1|invalid command name "proc"
+OUT BQ|tclsh|native-bare-traces|1|unknown command "::bnc6_ns::bnc6_inner"
+OUT BQ|tclsh|native-rel-in-ns|1|invalid command name "proc"
+OUT BQ|tclsh|native-cleanup|0|0 ::bnc6_f5_proc
+OUT BQ|tclsh|put-back-f5|1|can't rename "::proc": command doesn't exist
+OUT BQ|tclsh|post|1|"::proc" isn't a procedure
+OUT BQ|tclsh|done|1
+```
+
+`LOAD rc=<n>` is the exit status of `tmsh load sys config merge file` for the fragment above and its message. `RUN` is the exit status of the command that executed it. `OUT` is a standard-output line and `CREATE` is the `tmsh create sys application service` that created the iApp service (which runs the implementation once; its lines are `LOG(create)`), and `RUN` then the `execute-action definition` that ran it again. `LOG` a line the context wrote (`/var/log/ltm` for TMM, the probe's own output file for iApp and iCall, because scriptd throttles `tmsh::log` after a few messages per invocation), from the `BQ|` tag onward; `BQ|<context>|<label>|<catch code>|<result>` is one probe, with line breaks in the result replaced by ` / `. A label with `#<n>` is chunk n of a long result. `SCRIPTD` is another scriptd line from the same interval.
