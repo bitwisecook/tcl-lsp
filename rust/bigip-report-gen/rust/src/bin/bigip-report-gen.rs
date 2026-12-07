@@ -37,10 +37,12 @@ use base64::Engine as _;
 use jiff::Timestamp;
 
 use bigip_report_gen_rust::{
-    RenderOptions, Source, build_report, collect_model_full, decrypt_secrets,
+    RenderOptions, Source, VexOptions, build_report_with_vex, collect_model_with_vex,
+    decrypt_secrets,
 };
 use tcl_bigip::model::ModelObject;
 use tcl_bigip::parser::driver::parse_bigip_conf;
+use tcl_bigip::vex::{self, Coverage, Rules};
 use tcl_bigip_io::{
     MemberScope, PassphraseOptions, is_pgp_bytes, is_ucs_bytes, list_ucs_members, read_ucs_member,
     resolve_passphrase, ucs_archive_to_scf,
@@ -74,6 +76,9 @@ options:
       --front-matter FILE    Markdown shown in a 'Front matter' tab (rendered at build time)
       --logo FILE        image (PNG/JPEG/SVG/GIF/WebP) inlined as the header logo
       --json             emit the report model as JSON instead of HTML
+      --vex              emit CycloneDX 1.6 VEX (default: bigip-vex.cdx.json)
+      --vex-rules FILE   assess the advisory rules in this JSON file
+      --vex-complete     assert every input includes all relevant config stanzas
   -h, --help             show this help and exit
       --version          show version and exit
 ";
@@ -93,7 +98,17 @@ struct Args {
     copyright_file: Option<String>,
     front_matter: Option<String>,
     logo: Option<String>,
-    json: bool,
+    format: OutputFormat,
+    vex_rules: Option<String>,
+    vex_complete: bool,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum OutputFormat {
+    #[default]
+    Html,
+    Model,
+    Vex,
 }
 
 /// Read the value for an option that takes one, erroring cleanly if missing.
@@ -135,7 +150,20 @@ fn parse_args() -> Result<Args, ExitCode> {
             "--copyright-file" => a.copyright_file = Some(need(&mut it, &arg)?),
             "--front-matter" => a.front_matter = Some(need(&mut it, &arg)?),
             "--logo" => a.logo = Some(need(&mut it, &arg)?),
-            "--json" => a.json = true,
+            "--json" | "--vex" => {
+                let format = if arg == "--json" {
+                    OutputFormat::Model
+                } else {
+                    OutputFormat::Vex
+                };
+                if a.format != OutputFormat::Html && a.format != format {
+                    eprintln!("bigip-report-gen: --json and --vex select different output formats");
+                    return Err(ExitCode::from(2));
+                }
+                a.format = format;
+            }
+            "--vex-rules" => a.vex_rules = Some(need(&mut it, &arg)?),
+            "--vex-complete" => a.vex_complete = true,
             "--" => a.inputs.extend(it.by_ref()),
             s if s.starts_with('-') && s != "-" => {
                 eprintln!("bigip-report-gen: unknown option: {s}\n\n{USAGE}");
@@ -196,7 +224,12 @@ struct Loaded {
 /// Load one path into SCF plus, for a UCS, its cert filestore and forensic file
 /// inventory (the native CLI's edge over the library path). A bare config
 /// contributes only its text.
-fn load_one(path: &str, passphrase: Option<&str>, include_extras: bool) -> Result<Loaded, String> {
+fn load_one(
+    path: &str,
+    passphrase: Option<&str>,
+    include_extras: bool,
+    report_assets: bool,
+) -> Result<Loaded, String> {
     let raw = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
     if !looks_like_ucs(path, &raw) {
         let scf = String::from_utf8_lossy(&raw).into_owned();
@@ -216,8 +249,14 @@ fn load_one(path: &str, passphrase: Option<&str>, include_extras: bool) -> Resul
 
     let scf =
         ucs_archive_to_scf(&raw, &provider, include_extras, path).map_err(|e| e.to_string())?;
-    let cert_pems = extract_cert_pems(&raw, &scf, path, &provider);
-    let files = extract_forensic_files(&raw, path, &provider);
+    let (cert_pems, files) = if report_assets {
+        (
+            extract_cert_pems(&raw, &scf, path, &provider),
+            extract_forensic_files(&raw, path, &provider),
+        )
+    } else {
+        (HashMap::new(), Vec::new())
+    };
     Ok(Loaded {
         source: (path.to_owned(), scf),
         cert_pems,
@@ -301,15 +340,85 @@ fn run() -> Result<(), (u8, String)> {
         (if code == ExitCode::SUCCESS { 0 } else { 2 }, String::new())
     })?;
 
-    let title = args
-        .title
-        .unwrap_or_else(|| "F5 BIG-IP Configuration Report".to_owned());
+    let rules: Option<Rules> = args
+        .vex_rules
+        .as_deref()
+        .map(|file| {
+            let text = read_text_arg(file, "--vex-rules")?;
+            serde_json::from_str(&text).map_err(|e| format!("invalid VEX rules in {file}: {e}"))
+        })
+        .transpose()
+        .map_err(|e| (2, e))?;
+    let vex_options = VexOptions {
+        rules: rules.as_ref().unwrap_or_else(|| vex::bundled_rules()),
+        coverage: if args.vex_complete {
+            Coverage::Complete
+        } else {
+            Coverage::Partial
+        },
+    };
+
+    // Load each input separately so module and option evidence stays device-local.
+    let mut loaded = args
+        .inputs
+        .iter()
+        .map(|path| {
+            load_one(
+                path,
+                args.passphrase.as_deref(),
+                args.include_extras,
+                args.format != OutputFormat::Vex,
+            )
+            .map_err(|e| (2, format!("failed to load inputs: {e}")))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
 
     let master_key = match (&args.f5mku, &args.f5mku_file) {
         (_, Some(f)) => Some(read_text_arg(f, "--f5mku-file").map_err(|e| (2, e))?),
         (Some(k), None) => Some(k.clone()),
         (None, None) => None,
     };
+    if let Some(key) = &master_key {
+        for entry in &mut loaded {
+            let (clear, _) =
+                decrypt_secrets(&entry.source.1, key).map_err(|e| (2, e.to_string()))?;
+            entry.source.1 = clear;
+        }
+    }
+
+    if args.format == OutputFormat::Vex {
+        let assessments = loaded
+            .iter()
+            .map(|entry| {
+                let (path, source) = &entry.source;
+                let label = Path::new(path)
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or("BIG-IP snapshot");
+                vex::assess(label, source, vex_options.rules, vex_options.coverage)
+            })
+            .collect::<Vec<_>>();
+        let mut out = Vec::new();
+        vex::write_cyclonedx(&assessments, &mut out).map_err(|e| (2, e.to_string()))?;
+        return write_output(
+            args.output.as_deref().unwrap_or("bigip-vex.cdx.json"),
+            &out,
+            "VEX",
+            loaded.len(),
+        );
+    }
+
+    run_report(args, &loaded, vex_options)
+}
+
+fn run_report(
+    args: Args,
+    loaded: &[Loaded],
+    vex_options: VexOptions<'_>,
+) -> Result<(), (u8, String)> {
+    let title = args
+        .title
+        .unwrap_or_else(|| "F5 BIG-IP Configuration Report".to_owned());
 
     let copyright = match (&args.copyright, &args.copyright_file) {
         (_, Some(f)) => read_text_arg(f, "--copyright-file").map_err(|e| (2, e))?,
@@ -328,24 +437,6 @@ fn run() -> Result<(), (u8, String)> {
         None => String::new(),
     };
 
-    // Load every input, extracting UCS certs + forensic files along the way.
-    let mut loaded = Vec::with_capacity(args.inputs.len());
-    for path in &args.inputs {
-        loaded.push(
-            load_one(path, args.passphrase.as_deref(), args.include_extras)
-                .map_err(|e| (2, format!("failed to load inputs: {e}")))?,
-        );
-    }
-
-    // Decrypt `$M$…` secrets up front when a master key was supplied, so the
-    // whole model (Secrets tab, monitor/RADIUS/SNMP values) reflects clear text.
-    if let Some(key) = &master_key {
-        for l in &mut loaded {
-            let (clear, _n) = decrypt_secrets(&l.source.1, key).map_err(|e| (2, e.to_string()))?;
-            l.source.1 = clear;
-        }
-    }
-
     let sources: Vec<Source> = loaded.iter().map(|l| l.source.clone()).collect();
     let cert_pems: HashMap<String, HashMap<String, String>> = loaded
         .iter()
@@ -358,8 +449,9 @@ fn run() -> Result<(), (u8, String)> {
         .map(|l| (l.source.0.clone(), l.files.clone()))
         .collect();
 
-    let out = if args.json {
-        let model = collect_model_full(&sources, &title, &cert_pems, &files, None);
+    let emit_model = args.format == OutputFormat::Model;
+    let out = if emit_model {
+        let model = collect_model_with_vex(&sources, &title, &cert_pems, &files, None, vex_options);
         serde_json::to_string_pretty(&model).map_err(|e| (2, e.to_string()))?
     } else {
         let opts = RenderOptions {
@@ -376,21 +468,28 @@ fn run() -> Result<(), (u8, String)> {
             front_matter,
             logo,
         };
-        build_report(&sources, &opts).map_err(|e| (2, e.to_string()))?
+        build_report_with_vex(&sources, &opts, vex_options).map_err(|e| (2, e.to_string()))?
     };
 
     let output = args.output.as_deref().unwrap_or("bigip-report.html");
+    write_output(
+        output,
+        out.as_bytes(),
+        if emit_model { "model" } else { "report" },
+        sources.len(),
+    )
+}
+
+fn write_output(output: &str, out: &[u8], kind: &str, devices: usize) -> Result<(), (u8, String)> {
     if output == "-" {
         use std::io::Write as _;
         std::io::stdout()
-            .write_all(out.as_bytes())
+            .write_all(out)
             .map_err(|e| (2, e.to_string()))?;
     } else {
-        std::fs::write(output, &out).map_err(|e| (2, format!("{output}: {e}")))?;
-        let kind = if args.json { "model" } else { "report" };
+        std::fs::write(output, out).map_err(|e| (2, format!("{output}: {e}")))?;
         eprintln!(
-            "bigip-report-gen: wrote {kind} for {} device(s) to {output} ({} bytes)",
-            sources.len(),
+            "bigip-report-gen: wrote {kind} for {devices} device(s) to {output} ({} bytes)",
             out.len(),
         );
     }

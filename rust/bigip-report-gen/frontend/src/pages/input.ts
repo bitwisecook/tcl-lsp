@@ -47,6 +47,8 @@ const LS_SETTINGS = "f5report-settings";
   const passNote = byId("passNote");
   const titleEl = byId<HTMLInputElement>("title");
   const consoleEl = byId<HTMLInputElement>("console");
+  const vexRulesEl = byId<HTMLInputElement>("vexRules");
+  const vexCompleteEl = byId<HTMLInputElement>("vexComplete");
   const resultEl = byId("result");
   const openTab = byId<HTMLAnchorElement>("openTab");
   const dlAgain = byId<HTMLAnchorElement>("dlAgain");
@@ -572,6 +574,12 @@ const LS_SETTINGS = "f5report-settings";
   });
 
   async function run(): Promise<void> {
+    const advisoryFile = vexRulesEl.files?.[0];
+    if (advisoryFile && advisoryFile.size > 1024 * 1024) {
+      throw new Error("Choose an advisory rules file smaller than 1 MB.");
+    }
+    const vexRules = await advisoryFile?.text();
+    if (advisoryFile && !vexRules?.trim()) throw new Error("The advisory rules file is empty.");
     const opts: GenerateOptions = {
       passphrase: passGroup.style.display === "none" ? "" : passEl.value,
       masterKey: mkuGroup.style.display === "none" ? "" : byId<HTMLInputElement>("mku").value.trim(),
@@ -581,6 +589,8 @@ const LS_SETTINGS = "f5report-settings";
       generatedAt: utcStamp(),
       reportId: reportId(),
       settings: currentSettings(),
+      vexRules,
+      vexComplete: vexCompleteEl.checked,
     };
     const res = await backend.generate(files, opts);
     if (res.locked) revealMku(1);

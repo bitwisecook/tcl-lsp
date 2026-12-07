@@ -246,6 +246,8 @@ feeds, and the `f5` CLI.
 - [bigip-registry-architecture.md](f5/bigip-registry-architecture.md) — the
   registry contract for BIG-IP object kinds and value specs (parse / project
   / render / references), and source-range fidelity.
+- [bigip-vex.md](f5/bigip-vex.md) — advisory rules, configuration evidence,
+  and CycloneDX export.
 - [f5-cli-architecture.md](f5/f5-cli-architecture.md) — verb registry,
   reference graph, IP-redaction model, tmsh emitter, file layout, and the
   recipe for adding a verb.

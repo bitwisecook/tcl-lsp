@@ -18908,6 +18908,61 @@ impl Backend {
         }))
     }
 
+    /// Assess a live BIG-IP document with arguments `[uri, rules?, complete?]`.
+    async fn bigip_vex_command(
+        &self,
+        args: Vec<serde_json::Value>,
+    ) -> jsonrpc::Result<Option<serde_json::Value>> {
+        use tcl_bigip::vex::{self, Coverage, Rules};
+
+        let invalid = |message: String| jsonrpc::Error {
+            code: jsonrpc::ErrorCode::InvalidParams,
+            message: message.into(),
+            data: None,
+        };
+        let (uri, rules, complete): (String, Option<Rules>, Option<bool>) = {
+            let mut args = args;
+            if args.is_empty() || args.len() > 3 {
+                return Err(invalid("expected [uri, rules?, complete?]".into()));
+            }
+            args.resize(3, serde_json::Value::Null);
+            serde_json::from_value(serde_json::Value::Array(args))
+                .map_err(|err| invalid(err.to_string()))?
+        };
+        let uri = Uri::from_str(&uri).map_err(|err| invalid(err.to_string()))?;
+        let doc = self
+            .read_local_document(&uri)
+            .await
+            .filter(|doc| Self::is_bigip_dialect(&doc.dialect))
+            .ok_or_else(|| invalid("expected an open BIG-IP configuration document".into()))?;
+        let assessment = crate::rt::spawn_blocking(move || {
+            let name = uri.as_str().rsplit('/').next().unwrap_or("BIG-IP snapshot");
+            let rules = rules.as_ref().unwrap_or_else(|| vex::bundled_rules());
+            let coverage = if complete == Some(true) {
+                Coverage::Complete
+            } else {
+                Coverage::Partial
+            };
+            let mut json = Vec::new();
+            vex::write_cyclonedx(&[vex::assess(name, &doc.text, rules, coverage)], &mut json)
+                .map_err(|err| err.to_string())?;
+            serde_json::from_slice(&json).map_err(|err| err.to_string())
+        })
+        .await
+        .map_err(|err| jsonrpc::Error {
+            code: jsonrpc::ErrorCode::InternalError,
+            message: format!("BIG-IP VEX worker failed: {err}").into(),
+            data: None,
+        })?;
+        assessment
+            .map(Some)
+            .map_err(|message: String| jsonrpc::Error {
+                code: jsonrpc::ErrorCode::InternalError,
+                message: message.into(),
+                data: None,
+            })
+    }
+
     /// Handle `tcl-lsp.bigipCleanup`: the objects no virtual server or wide-IP
     /// reaches, and a tmsh script that deletes them.
     ///
@@ -28237,6 +28292,7 @@ impl LanguageServer for Backend {
                 self.extract_linked_objects_command(&params.arguments).await
             }
             "tcl-lsp.bigipCleanup" => self.bigip_cleanup_command(&params.arguments).await,
+            "tcl-lsp.bigipVex" => self.bigip_vex_command(params.arguments).await,
             "tcl-lsp.minimizeDiagnostic" => {
                 self.minimize_diagnostic_command(&params.arguments).await
             }
@@ -32147,6 +32203,7 @@ const EXECUTE_COMMANDS: &[&str] = &[
     "tcl-lsp.writeRuleBack",
     "tcl-lsp.extractLinkedObjects",
     "tcl-lsp.bigipCleanup",
+    "tcl-lsp.bigipVex",
     "tcl-lsp.minimizeDiagnostic",
     issue_report::COMMAND,
     "tcl-lsp.renamePartition",
@@ -38604,6 +38661,36 @@ mod tests {
         let docs = backend.documents.lock("test").await;
         let doc = docs.get(&uri).expect("did_open should store the document");
         assert_eq!(&*doc.text, "set x 1\n");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn bigip_vex_command_assesses_the_live_document() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///device.scf").unwrap();
+        backend
+            .did_open(DidOpenTextDocumentParams {
+                text_document: tower_lsp_server::ls_types::TextDocumentItem {
+                    uri: uri.clone(),
+                    language_id: "tcl-bigip".to_owned(),
+                    version: 1,
+                    text: "#TMSH-VERSION: 16.1.3\nsys provision afm { level none }\n".to_owned(),
+                },
+            })
+            .await;
+        let assessment = backend
+            .execute_command(ExecuteCommandParams {
+                command: "tcl-lsp.bigipVex".to_owned(),
+                arguments: vec![serde_json::json!(uri.as_str())],
+                work_done_progress_params: WorkDoneProgressParams::default(),
+            })
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(assessment["specVersion"], "1.6");
+        assert_eq!(
+            assessment["vulnerabilities"][0]["analysis"]["state"],
+            "not_affected"
+        );
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

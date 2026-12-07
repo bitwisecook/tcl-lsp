@@ -201,7 +201,8 @@
     gtmserver: "GTM Server",
     gtmlistener: "GTM Listener",
     fw: "Firewall Rule",
-    nat: "NAT"
+    nat: "NAT",
+    vex: "VEX statement"
   };
   function typeLabel(type) {
     return TYPE_LABELS[type] || (type ? type.charAt(0).toUpperCase() + type.slice(1) : "Object");
@@ -237,7 +238,7 @@
       rows.forEach((row) => {
         const el = row.querySelector("[data-oid]");
         const oid = el ? el.dataset.oid || "" : "";
-        const type = oid ? oid.split(":")[0] : "";
+        const type = row.dataset.searchType || (oid ? oid.split(":")[0] : "");
         const ds = row.dataset.search || row.textContent || "";
         const name = (el && el.textContent ? el.textContent : ds.split(/\s+/)[0] || "").trim();
         out.push({
@@ -338,6 +339,9 @@
       this.section.hidden = true;
       this.restoreSiblings();
     }
+    get visible() {
+      return !this.section.hidden;
+    }
     renderRow(s) {
       const item = document.createElement("button");
       item.type = "button";
@@ -386,7 +390,7 @@
   function initGlobalSearch(cfg) {
     const input = cfg.input;
     const deviceNames = cfg.deviceMeta.map((d) => d.name);
-    const candidates = collectCandidates(cfg.deviceMeta);
+    let candidates = collectCandidates(cfg.deviceMeta);
     const view = new ResultsView();
     function run() {
       const raw = input.value.trim();
@@ -400,6 +404,10 @@
       view.show(scored, raw);
     }
     input.addEventListener("input", run);
+    document.addEventListener("f5-vex-changed", () => {
+      candidates = collectCandidates(cfg.deviceMeta);
+      if (view.visible) run();
+    });
     input.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         input.value = "";

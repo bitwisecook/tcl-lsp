@@ -37,11 +37,20 @@ tcl-syntax = { path = "../tcl-syntax" }
 tcl-sslictcl = { path = "../tcl-sslictcl" }
 serde = { workspace = true }
 serde_json = "1"
+fluent-uri = "0.4"
+cyclonedx-bom = { version = "0.9", optional = true }
 regex = "1"
 ipnet = "2"
 sha2 = "0.11"
 indexmap = "2"
 thiserror = "2"
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+# CycloneDX generates BOM serial numbers via UUID v4.
+uuid = { version = "1", optional = true, features = ["js"] }
+
+[features]
+vex-export = ["dep:cyclonedx-bom", "dep:uuid"]
 
 [lints]
 workspace = true

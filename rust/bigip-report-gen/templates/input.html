@@ -116,13 +116,21 @@ link edge.ucs core.ucs -label internal'></textarea>
 
     <label class="check"><input type="checkbox" id="console" checked> Embed the in-browser <code>f5-query</code> console (larger file)</label>
 
+    <details class="settings-adv">
+      <summary>CVE applicability (VEX)</summary>
+      <p class="sub">Use the bundled advisories or choose a reviewed rules file. Add and review statements in the generated report’s Security panel.</p>
+      <label class="fld" for="vexRules">Advisory rules JSON <span class="hint">Optional</span></label>
+      <input type="file" id="vexRules" accept=".json,application/json">
+      <label class="check"><input type="checkbox" id="vexComplete"> Every device snapshot includes all configuration required by the rules</label>
+    </details>
+
     <div class="actions">
       <button class="primary" id="go" disabled>Generate report</button>
       <span class="status" id="status">loading engine…</span>
     </div>
 
     <div class="result" id="result">
-      <b>Report ready.</b> It downloaded automatically.
+      <b>Report ready.</b> It downloaded automatically. Open its Security panel to review or add VEX statements.
       <div class="dl">
         <a href="#" id="openTab" target="_blank" rel="noopener">Open in a new tab ↗</a>
         <a href="#" id="dlAgain">Download again ↓</a>

@@ -786,6 +786,8 @@ def collect_model(
     copyright: str = "",
     front_matter: str = "",
     logo: str = "",
+    vex_rules: str = "",
+    vex_complete: bool = False,
 ) -> dict[str, Any]:
     """Build the full report model from loaded ``(uri, text)`` sources.
 
@@ -805,7 +807,11 @@ def collect_model(
         sources = [
             (uri, _engine.decrypt_secrets(src, master_key)) for uri, src in sources
         ]
+    assessments = json.loads(_engine.vex_assessments(sources, vex_rules, vex_complete))
     devices = [_collect_device(uri, src, sources) for uri, src in sources]
+    for device, assessment in zip(devices, assessments, strict=True):
+        device["vexVersion"] = assessment["version"]
+        device["vex"] = assessment["findings"]
 
     totals: dict[str, int] = {}
     for d in devices:
@@ -863,6 +869,8 @@ def build_report(
     copyright: str = "",
     front_matter: str = "",
     logo: str = "",
+    vex_rules: str = "",
+    vex_complete: bool = False,
 ) -> str:
     """Collect the model and render it to a standalone HTML document.
 
@@ -880,6 +888,8 @@ def build_report(
             copyright=copyright,
             front_matter=front_matter,
             logo=logo,
+            vex_rules=vex_rules,
+            vex_complete=vex_complete,
         ),
         embed_console=embed_console,
         report_id=report_id,

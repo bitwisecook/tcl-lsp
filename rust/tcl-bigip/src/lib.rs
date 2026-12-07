@@ -55,6 +55,7 @@ pub mod tls;
 pub mod tmsh_emit;
 pub mod validator;
 pub mod value;
+pub mod vex;
 pub mod wireshark_profile;
 
 pub use error::BigipError;
