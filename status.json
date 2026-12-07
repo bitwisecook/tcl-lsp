@@ -1001,7 +1001,7 @@
   },
   "2253": {
     "status": "fixing",
-    "note": "make dry-run omits xtask-dialect-drift because the prerequisite sits after the Makefile help comment. The reported work fix f129ebaf3d/4bdfc499a5 was not merged to rust. Repairing the gate in the Makefile. Dry-run baseline skips the lint and direct lint flags 14 sites. Candidate wires lint in and uses existing dialect facts at the affected call sites; direct lint and reachability self-test pass. Full build pending. The latest direct gate reports 14 sites while the dry-run prerequisite graph still omits it. The original eight-site draft needs a review of six newer sites before enabling the gate."
+    "note": "make dry-run omits xtask-dialect-drift because the prerequisite sits after the Makefile help comment. The reported work fix f129ebaf3d/4bdfc499a5 was not merged to rust. Repairing the gate in the Makefile. Dry-run baseline skips the lint and direct lint flags 14 sites. Candidate wires lint in and uses existing dialect facts at the affected call sites; direct lint and reachability self-test pass. Full build pending. The latest direct gate reports 14 sites while the dry-run prerequisite graph still omits it. The updated draft classifies eight document reads and six fixed contexts. The reachability test fails before and passes after, and the extracted lint reports zero violations in the patched file copies. Full product and workspace gate checks are pending."
   },
   "2254": {
     "status": "fixing",

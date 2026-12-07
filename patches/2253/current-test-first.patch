@@ -1,0 +1,102 @@
+--- a/Makefile
++++ b/Makefile
+@@ -214,7 +214,7 @@
+ .PHONY: rust-check check-all prep-pr _prep-pr-checks _prep-pr-tests _prep-pr-smoke _prep-pr-smoke-tier
+ # Tests
+ .PHONY: test test-ext test-ext-partition test-ext-multi-folder test-emacs test-jetbrains test-rust rust-server rust-tcl rust-f5 rust-mcp rust-clis ensure-server-cross-deps server-cross-build server-cross-build-all mcp-cross-build-all cli-cross-build-all server-cross-test server-cross-test-build print-server-targets-all print-server-targets-jetbrains
+-.PHONY: xtask-check xtask-editor-extensions xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-editor-configs xtask-gen-environment-docs xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-command-backing xtask-audit-option-dialects xtask-registry-oracle xtask-sslictcl-data xtask-runtime-stdlib tcltest-sweep tcltest-sweep-check xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-api-ownership check-c-extension-wasm
++.PHONY: check-xtask-gates xtask-check xtask-editor-extensions xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-editor-configs xtask-gen-environment-docs xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-command-backing xtask-audit-option-dialects xtask-registry-oracle xtask-sslictcl-data xtask-runtime-stdlib tcltest-sweep tcltest-sweep-check xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-api-ownership check-c-extension-wasm
+ .PHONY: xtask-workflow-sync xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-value-transfers xtask-registry-axes xtask-gen-tmlanguage-keywords xtask-option-registry-drift xtask-callback-inventory check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-vscode-test-partitions check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph xtask-dialect-drift xtask-segmentation-drift
+ # Lint / format / typecheck
+ .PHONY: lint format lint-ts format-ts typecheck-ts check-rust check-rust-pr _check-rust-pr rust-deny
+@@ -895,7 +895,7 @@
+ # --- Native (cargo xtask) check gates.  These need the Rust toolchain, so CI
+ # runs them in the rust-tests-shard matrix and its stable rust-tests aggregate
+ # (ci.yml). `xtask-check` is the CI aggregate.
+-xtask-check: check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph check-vsix-web-assets-contract xtask-workflow-sync xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-tmlanguage-keywords xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-segmentation-drift xtask-value-transfers xtask-registry-axes xtask-command-backing xtask-callback-inventory xtask-option-registry-drift xtask-sslictcl-data xtask-runtime-stdlib xtask-editor-extensions xtask-gen-editor-configs xtask-gen-environment-docs xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-extension-wasm ## Rust-side check gates (docs index coverage + generated-table/catalog drift) xtask-dialect-drift
++xtask-check: check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph check-vsix-web-assets-contract xtask-workflow-sync xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-tmlanguage-keywords xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-segmentation-drift xtask-value-transfers xtask-registry-axes xtask-command-backing xtask-callback-inventory xtask-option-registry-drift xtask-sslictcl-data xtask-runtime-stdlib xtask-editor-extensions xtask-gen-editor-configs xtask-gen-environment-docs xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-extension-wasm check-xtask-gates ## Rust-side check gates (docs index coverage + generated-table/catalog drift) xtask-dialect-drift
+ 
+ check-lsp-wasi-lto: ## Verify functional WASI uses thin LTO and tags retain fat LTO
+ 	@bash scripts/dev/test-lsp-wasi-lto.sh
+@@ -1030,6 +1030,9 @@
+ 	@echo "==> Checking for numeric-grammar drift (cargo xtask)"
+ 	cd $(ROOT) && cargo xtask number-drift
+ 
++check-xtask-gates: ## Verify every xtask gate is reachable from xtask-check
++	@python3 scripts/dev/check-xtask-gates.py
++
+ xtask-dialect-drift: ## Check that document text is re-read under the ingress-resolved grammar only (dialect-grammar drift gate)
+ 	@echo "==> Checking for dialect-grammar drift (cargo xtask)"
+ 	cd $(ROOT) && cargo xtask dialect-drift
+--- /dev/null
++++ b/scripts/dev/check-xtask-gates.py
+@@ -0,0 +1,69 @@
++#!/usr/bin/env python3
++# tcl-lsp — a language server and toolchain for Tcl
++# Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++#
++# This program is free software: you can redistribute it and/or modify
++# it under the terms of the GNU Affero General Public License as published by
++# the Free Software Foundation, either version 3 of the License, or
++# (at your option) any later version.
++#
++# This program is distributed in the hope that it will be useful,
++# but WITHOUT ANY WARRANTY; without even the implied warranty of
++# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++# GNU Affero General Public License for more details.
++#
++# You should have received a copy of the GNU Affero General Public License
++# along with this program.  If not, see <https://www.gnu.org/licenses/>.
++#
++# SPDX-License-Identifier: AGPL-3.0-or-later
++
++"""Hold xtask gate reachability to make's parsed prerequisites."""
++
++import re
++import subprocess
++import sys
++from pathlib import Path
++
++
++def main():
++    root = Path(__file__).resolve().parents[2]
++    makefile = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "Makefile"
++    result = subprocess.run(
++        ["make", "-pRrq", "-f", str(makefile),
++         "--eval=__xtask_gate_inventory:", "__xtask_gate_inventory"],
++        cwd=root, capture_output=True, text=True, check=False,
++    )
++    if result.returncode:
++        sys.exit("FAIL: could not read make prerequisites: " + result.stderr.strip())
++    targets = {}
++    for line in result.stdout.splitlines():
++        match = re.match(r"^([a-zA-Z0-9_-]+):(?:\s+(.*))?$", line)
++        if match:
++            targets.setdefault(match[1], set()).update((match[2] or "").split())
++    if "xtask-check" not in targets:
++        sys.exit("FAIL: make did not expose xtask-check prerequisites")
++    outside = {
++        "xtask-check",
++        # These refresh external evidence rather than check authored inputs.
++        "xtask-audit-option-dialects",
++        # The oracle requires a local BIG-IP extract.
++        "xtask-registry-oracle",
++    }
++    reachable = set()
++    pending = ["xtask-check"]
++    while pending:
++        target = pending.pop()
++        if target not in reachable:
++            reachable.add(target)
++            pending.extend(targets.get(target, ()))
++    missing = sorted(
++        name for name in targets
++        if name.startswith("xtask-") and name not in outside | reachable
++    )
++    if missing:
++        sys.exit("FAIL: xtask gates unreachable from xtask-check: " + ", ".join(missing))
++    print("ok: every xtask gate is reachable from xtask-check")
++
++
++if __name__ == "__main__":
++    main()
