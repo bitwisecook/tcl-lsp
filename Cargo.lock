@@ -4631,6 +4631,7 @@ dependencies = [
 name = "tcl-engine-wasm"
 version = "0.1.0"
 dependencies = [
+ "tcl-dialect",
  "tcl-engine-api",
  "tcl-registry",
  "tcl-runtime-api",
