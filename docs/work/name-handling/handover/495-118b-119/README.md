@@ -228,7 +228,6 @@ remain open.
 [Phase measurement](https://github.com/bitwisecook/tcl-lsp/actions/runs/47798149724) ·
 [Phase artifact](https://github.com/bitwisecook/tcl-lsp/actions/runs/47798149724/artifacts/16052577649)
 
-
 The paired `source` workload compared Now 1 `da72a72339` with `ebe60a83fa`
 on one release runner. Both builds and both measurements exited zero. Local
 recomputation matched the hosted comparison byte for byte. One cold scan
@@ -238,12 +237,23 @@ requests changed from 1.738 ms to 1.673 ms at p95 (−3.78%).
 
 Each revision returned `null` for all 20 warm definitions, all 20 reference
 collections and all 20 definitions after an edit. Those rows have no accepted
-samples and no latency comparison. The `large` workload is running as a
-separate pair against the same product revisions.
-[Source run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47824002512) · [Source measurements](https://github.com/bitwisecook/tcl-lsp/actions/runs/47824002512/artifacts/16065855273) · [Large run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47832513795)
+samples and no latency comparison.
+[Source run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47824002512) · [Source measurements](https://github.com/bitwisecook/tcl-lsp/actions/runs/47824002512/artifacts/16065855273)
+
+The paired `large` workload used the same product revisions and compared
+results from one release runner. Both builds and measurements exited zero,
+and local recomputation matched the hosted comparison byte for byte.
+Each revision reached the 600-second wait limit for the workspace-scan
+completion notification on cold start and restart. All four server
+processes were still alive. At the cold timeout, resident memory was
+7,243,124 KiB for Now 1 and 7,754,384 KiB for the candidate. At the restart
+timeout it was 7,247,384 KiB and 7,689,544 KiB. Navigation and formatting
+were never reached. The only accepted timing row was server initialisation,
+which had one observation per revision (14.534 ms and 15.629 ms).
+[Large run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47832513795) · [Large measurements](https://github.com/bitwisecook/tcl-lsp/actions/runs/47832513795/artifacts/16071304524)
 
 The 7 December workspace checkpoint records the completed gates, interpreter
-comparisons and interim failset results from the same candidate revision.
+comparisons and the five failset comparisons from the same candidate revision.
 [Plan](../../plan.md)
 
 ## Item 118b
