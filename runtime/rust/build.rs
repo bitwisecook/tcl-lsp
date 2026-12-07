@@ -32,7 +32,7 @@
 //! tower-less wasm build (with a `cargo:warning`) rather than failing.
 //!
 //! Source location: `$TCL_TOMMATH_DIR`, else the fetched tree at
-//! `<repo>/tmp/tcl9.0.4/libtommath`. The source is not vendored, so a fresh
+//! `<repo>/tmp/tcl<9.0 patchlevel>/libtommath`. The source is not vendored, so a fresh
 //! checkout depends on one of those two being present.
 
 use std::path::{Path, PathBuf};
@@ -316,10 +316,15 @@ fn locate_libtommath() -> Option<PathBuf> {
             return Some(p);
         }
     }
-    // <crate>/../../tmp/tcl9.0.4/libtommath (the session-fetched tree).
-    let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").ok()?);
-    let candidate = manifest
-        .join("../../tmp/tcl9.0.4/libtommath")
+    let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").ok()?).join("../..");
+    let manifest = root.join("rust/tcl-dialect/data/reference-toolchains.tsv");
+    println!("cargo:rerun-if-changed={}", manifest.display());
+    let contents = fs::read_to_string(&manifest).ok()?;
+    let patchlevel = contents
+        .lines()
+        .find_map(|line| line.strip_prefix("9.0\t")?.split('\t').next())?;
+    let candidate = root
+        .join(format!("tmp/tcl{patchlevel}/libtommath"))
         .canonicalize()
         .ok()?;
     candidate.join("tommath.h").is_file().then_some(candidate)

@@ -1237,20 +1237,6 @@ impl<'r, 'w> ResolvedInvocation<'r, 'w> {
             &spellings,
             || self.spec_options(),
             self.dialect,
-            || {
-                crate::registry::arg_roles_in(
-                    spec,
-                    sub,
-                    &spellings,
-                    |role| role == ArgRole::Pattern,
-                    self.dialect,
-                    || true,
-                    Vec::new,
-                )
-                .into_iter()
-                .map(|(index, _)| index)
-                .collect()
-            },
         )
     }
 

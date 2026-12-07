@@ -374,6 +374,7 @@ pub fn compiles_control(
         "for" => words.len() == 4 && literal(1) && literal(2) && literal(3),
         "foreach" => in_procedure && compiles_each_loop(words),
         "lmap" => version >= TclVersion::V8_6 && in_procedure && compiles_each_loop(words),
+        "lfilter" => version >= TclVersion::V9_1 && in_procedure && compiles_each_loop(words),
         "dict" => {
             let sub = words.first().filter(|word| word.literal)?;
             compiles_dict_each(version, sub.text, &words[1..], in_procedure)?
@@ -419,7 +420,7 @@ fn compiles_dict_each(
 pub fn compiled_loop_variables(command: &str, words: &[CompileWord<'_>]) -> Vec<String> {
     let command = command.strip_prefix("::").unwrap_or(command);
     let lists: Vec<&str> = match command {
-        "foreach" | "lmap" => words
+        "foreach" | "lmap" | "lfilter" => words
             .split_last()
             .map_or_default(|(_, pairs)| pairs.iter().step_by(2).map(|word| word.text).collect()),
         "dict" => words.get(1).map_or_default(|word| vec![word.text]),

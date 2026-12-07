@@ -35,3 +35,4 @@ rust/tcl-test-support
 rust/tcl-userdirs
 rust/tcl-version
 rust/tcl-vm
+rust/vendor/unicode-segmentation

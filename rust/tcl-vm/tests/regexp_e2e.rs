@@ -418,3 +418,29 @@ fn compile_error_prefix_follows_the_release() {
         }
     }
 }
+
+#[test]
+fn regexp_iteration_uses_the_selected_release_subject_boundary() {
+    use tcl_dialect::TclVersion::{V9_0, V9_1};
+    for (script, nine_zero, nine_one) in [
+        (r"regexp -all -inline {a*} ab", "a {} {}", "a {}"),
+        (
+            r"regexp -all -inline -indices -start 2 {\A\w} abcde",
+            "{2 2}",
+            "{2 2} {3 3} {4 4}",
+        ),
+        (r"regexp -all -inline {\m\w} {ab cd}", "a c", "a b c d"),
+        (r"regsub -all {\Aa} aabbcc b", "babbcc", "bbbbcc"),
+    ] {
+        assert_eq!(
+            run_for_version(script, V9_0),
+            (true, nine_zero.to_owned()),
+            "{script}"
+        );
+        assert_eq!(
+            run_for_version(script, V9_1),
+            (true, nine_one.to_owned()),
+            "{script}"
+        );
+    }
+}

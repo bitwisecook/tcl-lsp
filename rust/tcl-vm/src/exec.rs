@@ -361,6 +361,13 @@ pub(crate) struct EachLoopGroup {
     pub(crate) values: Vec<Value>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum EachLoopMode {
+    Plain,
+    Map,
+    Filter,
+}
+
 /// A `foreach`/`lmap` runtime-fallback loop deferred to the explicit stack:
 /// each iteration's body runs as a yieldable child script frame. A
 /// value-consuming `lmap`, e.g. `set r [lmap x {1 2} { yield $x }]`, is
@@ -371,7 +378,7 @@ pub(crate) struct EachLoopGroup {
 /// [`Frame::each_loop`]).
 pub(crate) struct EachLoopReq {
     pub(crate) name: &'static str,
-    pub(crate) collect: bool,
+    pub(crate) mode: EachLoopMode,
     pub(crate) groups: Vec<EachLoopGroup>,
     pub(crate) iterations: usize,
     pub(crate) body: crate::compiled::CompiledUnit,
@@ -384,7 +391,7 @@ pub(crate) struct EachLoopReq {
 /// ([`Frame::new_each_loop`]) between ticks.
 struct EachLoopState {
     name: &'static str,
-    collect: bool,
+    mode: EachLoopMode,
     groups: Vec<EachLoopGroup>,
     iterations: usize,
     body: crate::compiled::CompiledUnit,
@@ -579,7 +586,7 @@ impl Frame {
         f.body_invocation = req.invocation;
         f.each_loop = Some(Box::new(EachLoopState {
             name: req.name,
-            collect: req.collect,
+            mode: req.mode,
             groups: req.groups,
             iterations: req.iterations,
             body: req.body,
@@ -2983,20 +2990,12 @@ impl Vm {
         };
         if done {
             let st = f.each_loop.take().expect("each_loop frame carries state");
-            let options = if st.collect {
-                f.last_options.clone()
+            let (result, options) = if st.mode == EachLoopMode::Plain {
+                (Value::empty(), Value::empty())
             } else {
-                Value::empty()
+                (Value::list(st.collected), f.last_options.clone())
             };
-            return Tick::Return(Completion::new(
-                Code::Ok,
-                if st.collect {
-                    Value::list(st.collected)
-                } else {
-                    Value::empty()
-                },
-                options,
-            ));
+            return Tick::Return(Completion::new(Code::Ok, result, options));
         }
         let body = {
             let st = f.each_loop.as_mut().expect("each_loop frame carries state");
@@ -3053,8 +3052,28 @@ impl Vm {
         let st = parent.each_loop.as_mut().expect("each_loop state");
         match c.code {
             Code::Ok => {
-                if st.collect {
-                    st.collected.push(c.result);
+                match st.mode {
+                    EachLoopMode::Plain => {}
+                    EachLoopMode::Map => st.collected.push(c.result),
+                    EachLoopMode::Filter => match c.result.as_bool() {
+                        Ok(true) => {
+                            let group = &st.groups[0];
+                            let index = (st.it - 1) * group.vars.len();
+                            let value = group
+                                .values
+                                .get(index)
+                                .cloned()
+                                .unwrap_or_else(Value::empty);
+                            st.collected.push(value);
+                        }
+                        Ok(false) => {}
+                        Err(e) => {
+                            parent.each_loop = None;
+                            return EachLoopFold::Unwind(
+                                crate::command::completion_from_tcl_error(e),
+                            );
+                        }
+                    },
                 }
                 parent.last_options = c.options;
             }
@@ -3367,6 +3386,15 @@ impl Vm {
             Op::PUSH1 | Op::PUSH4 => {
                 let index = usize::try_from(imm0(instr)).unwrap_or(usize::MAX);
                 let raw = lits.get(index).map_or("", String::as_str);
+                if instr.literal_rep == tcl_bytecode::LiteralRep::BackslashWord {
+                    let bytes = tcl_syntax::backslash::decode_value_bytes(
+                        raw.as_bytes(),
+                        self.escape_syntax(),
+                    );
+                    f.stack
+                        .push(Value::text(tcl_syntax::text::TclText::from_bytes(bytes)));
+                    return Tick::Continue;
+                }
                 let verbatim = instr.literal_rep == tcl_bytecode::LiteralRep::Verbatim;
                 // A compiled command pushes the one object its literal is,
                 // which a later push of the same text, here or in another
@@ -6114,9 +6142,7 @@ impl Vm {
                 Value::string(op),
             ]
         };
-        let mut replacement = None;
-        // Tcl threads a successful leave callback's result to the next
-        // callback, while the traced command's own completion remains `c`.
+        let keep_result = self.runtime_version().leave_traces_keep_command_result();
         // The list is intentionally live: when this owner already had a trace
         // at entry, a leave trace added by an enter callback or by the command
         // body joins the current invocation. Removal, deletion and relocation
@@ -6138,13 +6164,16 @@ impl Vm {
                         self.run_cmd_trace_callback(&entry, &args(trace_result.clone(), "leave"));
                     if !r.code.is_ok() {
                         self.exec_trace_failed("leave", &ctx.cmd_string, &r);
-                        replacement = Some(r);
-                        break;
+                        return Some(r);
                     }
-                    trace_result = r.result;
+                    if !keep_result {
+                        trace_result = r.result;
+                    }
                 }
             }
         }
+        // The interpreter-wide trace walk starts with the command's result.
+        trace_result = c.result.clone();
         let mut leaving = self.step_scopes_to_fire();
         leaving.reverse();
         for scope in leaving {
@@ -6153,13 +6182,14 @@ impl Vm {
                 let r = self
                     .run_cmd_trace_callback(&scope.entry, &args(trace_result.clone(), "leavestep"));
                 if !r.code.is_ok() {
-                    replacement = Some(r);
-                    break;
+                    return Some(r);
                 }
-                trace_result = r.result;
+                if !keep_result {
+                    trace_result = r.result;
+                }
             }
         }
-        replacement
+        None
     }
 
     /// A cloned trace snapshot may outlive an earlier callback removing its

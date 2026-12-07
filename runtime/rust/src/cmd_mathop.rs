@@ -32,15 +32,19 @@ use tcl_syntax::naming::qualifier_segments;
 
 use crate::expr::Owned;
 use crate::interp::{obj_bytes, Code, Interp};
+use crate::namespace::GLOBAL;
 use crate::obj::TclObj;
 
-/// Register `::tcl::mathop::*`.
+/// Register and export the operators from `::tcl::mathop`.
 pub fn install(interp: &mut Interp) {
     for op in crate::builtins::mathop_names() {
         let mut full = b"::tcl::mathop::".to_vec();
         full.extend_from_slice(op.as_bytes());
         interp.register_builtin(&full, mathop);
     }
+    let mut namespaces = interp.namespaces_mut();
+    let namespace = namespaces.ensure_namespace(GLOBAL, b"::tcl::mathop");
+    namespaces.export(namespace, b"*");
 }
 
 fn expr_error(interp: &mut Interp, e: crate::expr::ExprError) -> Code {

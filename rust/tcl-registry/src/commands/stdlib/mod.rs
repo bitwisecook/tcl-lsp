@@ -403,8 +403,9 @@ fn tcl_namespace_specs() -> Vec<CommandSpec> {
 /// |---------|----------|
 /// | 8.4.20  | 2.2.11   |
 /// | 8.5.19  | 2.3.8    |
-/// | 8.6.16  | 2.5.9    |
-/// | 9.0.3   | 2.5.10   |
+/// | 8.6.18  | 2.5.11   |
+/// | 9.0.5   | 2.6.1    |
+/// | 9.1.0   | 2.6.0    |
 ///
 /// Every command below is gated to [`SpecSurface::ALL_TCL`] (Tcl 8.4-9.1) so it
 /// is never offered in the restricted F5 iRules / iApps dialects.  The one
@@ -417,6 +418,7 @@ fn tcltest_specs() -> Vec<CommandSpec> {
         tcltest__bytestring::spec(),
         tcltest__cleanuptests::spec(),
         tcltest__configure::spec(),
+        tcltest__configure::test_iterations(),
         tcltest__custommatch::spec(),
         tcltest__debug::spec(),
         tcltest__errorchannel::spec(),

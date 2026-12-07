@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Tcl 9.0.4-pinned coverage for `{*}` expansion at command-word position.
+//! Tcl 9.0.5-pinned coverage for `{*}` expansion at command-word position.
 
 use std::path::{Path, PathBuf};
 
@@ -62,18 +62,22 @@ fn run_compiled(release: &str, source: &str) -> String {
 }
 
 #[test]
-fn command_head_expansion_matrix_matches_exact_tcl_9_0_4() {
+fn command_head_expansion_matrix_matches_exact_tcl_9_0_5() {
     let source = fixture();
     let tree = locate_source_tree(&repository_root(), TclVersion::V9_0, None)
-        .expect("locate Tcl 9.0.4 source tree")
-        .expect("Tcl 9.0.4 source tree is installed");
-    assert_eq!(tree.patchlevel, "9.0.4", "exact Tcl oracle pin");
+        .expect("locate Tcl 9.0.5 source tree")
+        .expect("Tcl 9.0.5 source tree is installed");
+    assert_eq!(
+        tree.patchlevel,
+        TclVersion::V9_0.patchlevel(),
+        "exact Tcl oracle pin"
+    );
     let oracle_source = format!("{source}\nputs -nonewline [set ::out]\n");
     let oracle = run_script_from_source_tree(&tree, TclVersion::V9_0, oracle_source.as_bytes())
-        .expect("run Tcl 9.0.4 oracle")
+        .expect("run Tcl 9.0.5 oracle")
         .strict_text()
-        .expect("Tcl 9.0.4 oracle succeeds");
-    assert_eq!(oracle, EXPECTED, "unexpected Tcl 9.0.4 oracle result");
+        .expect("Tcl 9.0.5 oracle succeeds");
+    assert_eq!(oracle, EXPECTED, "unexpected Tcl 9.0.5 oracle result");
     assert_eq!(run_compiled("tcl9.0", &source), oracle);
 }
 

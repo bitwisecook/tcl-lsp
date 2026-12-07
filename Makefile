@@ -2819,7 +2819,10 @@ RUNTIME_RUST_DIR := $(ROOT)runtime/rust
 # (`src/engine.rs`) and runs its tests (`tests/engine.rs`) beside the rest.
 runtime-rust-test: ## Run the Rust runtime port's cargo test (leak round-trip + unit/parse/eval suite)
 	@set -eu; \
-	tommath="$${TCL_TOMMATH_DIR:-$(ROOT)tmp/tcl9.0.4/libtommath}"; \
+	. "$(ROOT)scripts/dev/tcl-reference-toolchains.sh"; \
+	tcl_reference_load_toolchains "$(ROOT)"; \
+	patchlevel="$$(tcl_reference_patchlevel 9.0)"; \
+	tommath="$${TCL_TOMMATH_DIR:-$(ROOT)tmp/tcl$$patchlevel/libtommath}"; \
 	if [ ! -f "$$tommath/tommath.h" ]; then \
 		echo "WARNING: no libtommath at $$tommath — the numeric tower (and"; \
 		echo "         therefore 'expr') will be DISABLED in this run."; \
@@ -2842,7 +2845,7 @@ runtime-rust-test: ## Run the Rust runtime port's cargo test (leak round-trip + 
 #
 # Forcing absence takes two things, per `locate_libtommath()` in build.rs:
 # unset $$TCL_TOMMATH_DIR (never pass it, unlike the target above) AND make
-# sure its fallback path — tmp/tcl9.0.4/libtommath — does not exist, since the
+# sure the pinned Tcl 9.0 libtommath directory does not exist, since the
 # build script probes that path itself when the variable is unset. On a fresh
 # checkout that never fetched the tree (the normal CI shape: this target runs
 # BEFORE the Tcl-source fetch step) the fallback path is simply absent
@@ -2853,7 +2856,10 @@ runtime-rust-test: ## Run the Rust runtime port's cargo test (leak round-trip + 
 # offline.
 runtime-rust-test-no-tommath: ## Run the Rust runtime port's cargo test with libtommath deliberately absent (the no-bignum/no-expr fallback build)
 	@set -eu; \
-	tommath_dir="$(ROOT)tmp/tcl9.0.4/libtommath"; \
+	. "$(ROOT)scripts/dev/tcl-reference-toolchains.sh"; \
+	tcl_reference_load_toolchains "$(ROOT)"; \
+	patchlevel="$$(tcl_reference_patchlevel 9.0)"; \
+	tommath_dir="$(ROOT)tmp/tcl$$patchlevel/libtommath"; \
 	hidden="$${tommath_dir}.hidden-for-no-tommath-test"; \
 	restore() { \
 		if [ -d "$$hidden" ]; then \

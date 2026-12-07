@@ -160,15 +160,12 @@ pub struct CmdTrace {
 /// until that command returns (C's `tcmdPtr->stepTrace` + `startLevel`/
 /// `startCmd`). Our call stack brackets the window: it is installed on entry to
 /// the step-traced command's `dispatch_traced` and removed on its exit, so
-/// recursion installs only the outermost (dedup by `owner`/`command`).
+/// recursion installs only the outermost (dedup by registration ID).
 pub struct StepActive {
-    /// The FQN of the command whose execution we are stepping (for dedup).
-    pub owner: Vec<u8>,
-    /// Exact command generation whose trace installed this step observer.
-    pub token: Option<u64>,
-    /// The step ops (`ENTERSTEP`/`LEAVESTEP`) and the callback prefix.
+    /// The step ops (`ENTERSTEP`/`LEAVESTEP`).
     pub ops: u8,
-    pub command: Vec<u8>,
+    /// The owning registration, checked before each step callback.
+    pub id: u64,
 }
 
 /// One variable **cell**, as the callback re-entrancy rule counts them: C sets
@@ -1176,7 +1173,7 @@ mod tests {
     }
 
     #[test]
-    fn exec_trace_order_and_live_result() {
+    fn exec_trace_order_and_command_result() {
         leak_free(|i| {
             ok(i, b"set log {}");
             ok(i, b"proc cb {args} {global log; lappend log $args}");
@@ -1184,11 +1181,11 @@ mod tests {
             ok(i, b"trace add execution baz {enter leave} {cb 1}");
             ok(i, b"trace add execution baz {enter leave} {cb 2}");
             ok(i, b"baz");
-            // enter newest-first (2,1); leave oldest-first (1,2); the 2nd leave
-            // sees the 1st leave callback's result (live, not preserved).
+            // Enter is newest-first (2,1). Leave is oldest-first (1,2),
+            // and each callback sees the command's result in Tcl 9.0.5.
             assert_eq!(
                 ok(i, b"set log"),
-                &b"{2 baz enter} {1 baz enter} {1 baz 0 R leave} {2 baz 0 {{2 baz enter} {1 baz enter} {1 baz 0 R leave}} leave}"[..]
+                &b"{2 baz enter} {1 baz enter} {1 baz 0 R leave} {2 baz 0 R leave}"[..]
             );
             i.eval_str(b"unset -nocomplain log");
         });

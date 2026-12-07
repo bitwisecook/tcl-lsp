@@ -280,6 +280,16 @@ fn decompress(interp: &mut Interp, argv: &[*mut TclObj], format: Format) -> Code
         };
         return interp.wrong_args(usage);
     }
+    if let Some(&arg) = argv.get(3) {
+        match crate::typed_value::wide_int(arg) {
+            Ok(16..=65536) => {}
+            Ok(_) => {
+                return interp
+                    .error_with_code(b"buffer size must be 16 to 65536", b"TCL VALUE BUFFERSIZE");
+            }
+            Err(error) => return interp.report_typed_error(&error),
+        }
+    }
     let data = match interp.binary_bytes(argv[2]) {
         Ok(data) => data,
         Err(code) => return code,
@@ -386,6 +396,33 @@ fn gunzip(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 mod tests {
     use super::{adler32, crc32};
     use crate::interp::{Code, Interp};
+
+    #[test]
+    fn inflate_buffer_size_validation_matches_tcl_9() {
+        let mut interp = Interp::new();
+        for command in ["decompress", "inflate"] {
+            let compressed = if command == "inflate" {
+                "deflate"
+            } else {
+                "compress"
+            };
+            for size in ["16", "65536"] {
+                let script = format!("zlib {command} [zlib {compressed} abc] {size}");
+                assert_eq!(ok(&mut interp, script.as_bytes()), b"abc");
+            }
+            for size in ["15", "65537"] {
+                let script = format!("zlib {command} [zlib {compressed} abc] {size}");
+                assert_eq!(interp.eval_str(script.as_bytes()), Code::Error);
+                assert_eq!(interp.result_bytes(), b"buffer size must be 16 to 65536");
+            }
+            let script = format!("zlib {command} [zlib {compressed} abc] invalid");
+            assert_eq!(interp.eval_str(script.as_bytes()), Code::Error);
+            assert_eq!(
+                interp.result_bytes(),
+                b"expected integer but got \"invalid\""
+            );
+        }
+    }
 
     fn ok(i: &mut Interp, src: &[u8]) -> Vec<u8> {
         assert_eq!(

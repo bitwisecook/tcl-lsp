@@ -881,6 +881,38 @@ mod tests {
     }
 
     #[test]
+    fn lset_large_indices_are_bounded_and_fail_transactionally() {
+        assert_eq!(
+            err(b"set x {}; lset x 0x7fffffffffffffff X"),
+            b"index \"0x7fffffffffffffff\" out of range"
+        );
+        assert_eq!(
+            err(b"set x {}; lset x 0x10000000000000000 X"),
+            b"index \"0x10000000000000000\" out of range"
+        );
+        assert_eq!(
+            err(b"set x {{a b} {c d}}; lset x 2 1 X"),
+            b"index \"1\" out of range"
+        );
+        assert_eq!(
+            ok(b"set x {{a b} {c d}}; set before $x; catch {lset x 2 1 X}; list $before $x"),
+            b"{{a b} {c d}} {{a b} {c d}}"
+        );
+    }
+
+    #[test]
+    fn lset_updates_nested_lists_from_list_operations() {
+        assert_eq!(
+            ok(b"set x [list [lrange {a b c} 0 1] [lreverse {d e}]]; lset x 1 0 X"),
+            b"{a b} {X d}"
+        );
+        assert_eq!(
+            ok(b"set x [list [lrange {a b c} 0 1] [lreverse {d e}]]; lset x {0 1} Y"),
+            b"{a Y} {e d}"
+        );
+    }
+
+    #[test]
     fn ledit_replaces_in_place() {
         // Returns the new value *and* updates the variable in place.
         assert_eq!(ok(b"set l {1 2 3 4 5}; ledit l 1 1 a"), b"1 a 3 4 5");

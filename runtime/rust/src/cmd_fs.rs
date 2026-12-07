@@ -1113,8 +1113,10 @@ fn glob_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // result/error tail still needs mutably.
     let host = interp.host();
     let fs = host.filesystem();
+    let nocase = fs.is_some_and(Filesystem::macos_glob_nocase)
+        && interp.runtime_version() >= tcl_dialect::TclVersion::V9_1;
     for pat in &patterns {
-        glob_one(fs, base.as_deref(), pat, tails, &types, &mut hits);
+        glob_one((fs, nocase), base.as_deref(), pat, tails, &types, &mut hits);
     }
     hits.sort();
     hits.dedup();
@@ -1138,7 +1140,7 @@ fn glob_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// or just the tail when `tails`) onto `hits`. `fs` is the host filesystem
 /// (`None` ⇒ no VFS ⇒ no matches).
 fn glob_one(
-    fs: Option<&dyn Filesystem>,
+    fs: (Option<&dyn Filesystem>, bool),
     directory: Option<&[u8]>,
     pattern: &[u8],
     tails: bool,
@@ -1163,7 +1165,7 @@ fn glob_one(
 /// Recursively match path segments `segs[idx..]` under `dir`, accumulating the
 /// display path (`prefix`).
 fn walk(
-    fs: Option<&dyn Filesystem>,
+    fs: (Option<&dyn Filesystem>, bool),
     dir: &[u8],
     prefix: &[u8],
     segs: &[&[u8]],
@@ -1179,12 +1181,12 @@ fn walk(
     }
     let seg = segs[idx];
     let last = idx + 1 == segs.len();
-    let Some(names) = fs.and_then(|fs| fs.read_dir(as_str(dir)).ok()) else {
+    let Some(names) = fs.0.and_then(|fs| fs.read_dir(as_str(dir)).ok()) else {
         return;
     };
     for name in names {
         let name_b = name.as_bytes();
-        if !glob_seg_match(seg, name_b) {
+        if !glob_seg_match(seg, name_b, fs.1) {
             continue;
         }
         let mut child_prefix = prefix.to_vec();
@@ -1200,7 +1202,7 @@ fn walk(
         child_path.extend_from_slice(name_b);
         if last {
             // `-types`: keep only entries that satisfy every requested test.
-            if !entry_matches_types(fs, &child_path, types) {
+            if !entry_matches_types(fs.0, &child_path, types) {
                 continue;
             }
             hits.push(child_prefix);
@@ -1247,13 +1249,13 @@ fn entry_matches_types(fs: Option<&dyn Filesystem>, path: &[u8], types: &[u8]) -
 
 /// Whether a single path segment matches a glob segment. A literal segment (no
 /// glob metacharacters) matches by equality; otherwise by `string match`.
-fn glob_seg_match(pat: &[u8], name: &[u8]) -> bool {
+fn glob_seg_match(pat: &[u8], name: &[u8], nocase: bool) -> bool {
     if pat.iter().any(|&c| matches!(c, b'*' | b'?' | b'[')) {
         // Hidden files (leading `.`) only match an explicit leading `.` (Unix).
         if name.starts_with(b".") && !pat.starts_with(b".") {
             return false;
         }
-        tcl_syntax::glob::string_match(as_str(pat), as_str(name))
+        tcl_syntax::glob::string_case_match(as_str(pat), as_str(name), nocase)
     } else {
         pat == name
     }
@@ -1264,6 +1266,81 @@ mod tests {
     use super::file_permissions;
     use crate::interp::{Code, Interp};
     use tcl_dialect::TclVersion;
+
+    struct GlobHost {
+        base: std::rc::Rc<dyn tcl_platform::Host>,
+        fs: GlobFilesystem,
+    }
+
+    struct GlobFilesystem(bool);
+
+    impl tcl_platform::Filesystem for GlobFilesystem {
+        fn macos_glob_nocase(&self) -> bool {
+            self.0
+        }
+        fn exists(&self, _: &str) -> bool {
+            false
+        }
+        fn metadata(&self, _: &str) -> Result<tcl_platform::Metadata, tcl_platform::HostError> {
+            Err(tcl_platform::HostError::Unsupported)
+        }
+        fn read(&self, _: &str) -> Result<Vec<u8>, tcl_platform::HostError> {
+            Err(tcl_platform::HostError::Unsupported)
+        }
+        fn write(&self, _: &str, _: &[u8]) -> Result<(), tcl_platform::HostError> {
+            Err(tcl_platform::HostError::Unsupported)
+        }
+        fn read_dir(&self, _: &str) -> Result<Vec<String>, tcl_platform::HostError> {
+            Ok(vec!["Mixed.TCL".to_owned()])
+        }
+        fn create_dir_all(&self, _: &str) -> Result<(), tcl_platform::HostError> {
+            Err(tcl_platform::HostError::Unsupported)
+        }
+        fn remove(&self, _: &str, _: bool) -> Result<(), tcl_platform::HostError> {
+            Err(tcl_platform::HostError::Unsupported)
+        }
+    }
+
+    impl tcl_platform::Host for GlobHost {
+        fn capabilities(&self) -> tcl_platform::Capabilities {
+            tcl_platform::Capabilities::FILESYSTEM
+        }
+        fn clock(&self) -> &dyn tcl_platform::Clock {
+            self.base.clock()
+        }
+        fn stdio(&self) -> &dyn tcl_platform::StdIo {
+            self.base.stdio()
+        }
+        fn env(&self) -> &dyn tcl_platform::Env {
+            self.base.env()
+        }
+        fn filesystem(&self) -> Option<&dyn tcl_platform::Filesystem> {
+            Some(&self.fs)
+        }
+    }
+
+    #[test]
+    fn glob_uses_macos_matching_only_for_tcl91_and_macos_hosts() {
+        for (is_macos, version, expected) in [
+            (true, TclVersion::V9_1, &b"Mixed.TCL"[..]),
+            (true, TclVersion::V9_0, &b""[..]),
+            (false, TclVersion::V9_1, &b""[..]),
+        ] {
+            let host = GlobHost {
+                base: Interp::new().host(),
+                fs: GlobFilesystem(is_macos),
+            };
+            let mut interp = Interp::with_host(std::rc::Rc::new(host));
+            interp.set_runtime_version(version);
+            assert_eq!(
+                ok(
+                    &mut interp,
+                    b"glob -nocomplain -tails -directory /tmp mixed.*"
+                ),
+                expected
+            );
+        }
+    }
 
     /// `file` on names the releases read apart, as tclsh 8.4.20, 8.5.19,
     /// 8.6.18 and 9.0.4 (9.1.0 as 9.0.4) answer: a leading `//` (#2420), a

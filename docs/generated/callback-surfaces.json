@@ -5824,7 +5824,7 @@
     "callback_taint_inputs": [],
     "forms": [
       "lfilter varlist1 list1 ?varlist2 list2 ...? body [all known owning-package versions]",
-      "lfilter varname list expression [all known owning-package versions]"
+      "lfilter varname list body [all known owning-package versions]"
     ],
     "registry_derived": true,
     "registry_owner": "lfilter",

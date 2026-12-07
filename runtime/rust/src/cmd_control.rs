@@ -37,6 +37,7 @@ pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"continue", continue_cmd);
     interp.register_builtin(b"foreach", foreach);
     interp.register_builtin(b"lmap", lmap);
+    interp.register_builtin(b"lfilter", lfilter);
     // `time` only evaluates a body `count` times — no numeric tower needed (the
     // count parses through the shared radix grammar, not `expr`).
     interp.register_builtin(b"time", time_cmd);
@@ -632,7 +633,7 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `foreach varList list ?varList list ...? body` — iterate one or more
 /// (var-list, value-list) groups in parallel, padding exhausted lists with `""`.
 fn foreach(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    each_loop(interp, argv, false)
+    each_loop(interp, argv, EachLoopMode::Plain)
 }
 
 /// `lmap varList list ?varList list ...? body` — `foreach` that collects each
@@ -640,27 +641,39 @@ fn foreach(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// loop and returns the list accumulated so far. Mirrors C's `EachloopCmd`
 /// (`tclCmdAH.c`) with `TCL_EACH_COLLECT`.
 fn lmap(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    each_loop(interp, argv, true)
+    each_loop(interp, argv, EachLoopMode::Map)
 }
 
-/// Shared `foreach`/`lmap` engine. With `collect`, each successful body result
-/// is appended to a result list (the `lmap` return value); without, the result
-/// is the empty string (`foreach`). The two differ only in result collection
-/// and the body-frame command name — exactly as C factors them through one
-/// `EachloopCmd`.
-fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], collect: bool) -> Code {
+/// `lfilter varList list ?varList list ...? body` keeps the first value
+/// bound in each iteration whose body result is true.
+fn lfilter(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    each_loop(interp, argv, EachLoopMode::Filter)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum EachLoopMode {
+    Plain,
+    Map,
+    Filter,
+}
+
+fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> Code {
     use tcl_runtime_api::completion_options::ControlOptionPolicy;
 
-    let name: &[u8] = if collect { b"lmap" } else { b"foreach" };
+    let name: &[u8] = match mode {
+        EachLoopMode::Plain => b"foreach",
+        EachLoopMode::Map => b"lmap",
+        EachLoopMode::Filter => b"lfilter",
+    };
     let compiled = interp.release_compiles_control(argv);
     // [cmd] + N×(varlist, list) pairs + body ⇒ an even arg count ≥ 4.
     if argv.len() < 4 || argv.len() % 2 != 0 {
-        let usage: &[u8] = if collect {
-            b"lmap varList list ?varList list ...? command"
-        } else {
-            b"foreach varList list ?varList list ...? command"
+        let mut usage = match mode {
+            EachLoopMode::Filter => obj_bytes(argv[0]),
+            _ => name.to_vec(),
         };
-        return interp.wrong_args(usage);
+        usage.extend_from_slice(b" varList list ?varList list ...? command");
+        return interp.wrong_args(&usage);
     }
     let body = argv[argv.len() - 1];
 
@@ -678,6 +691,9 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], collect: bool) -> Code {
         if vars.is_empty() {
             let mut m = name.to_vec();
             m.extend_from_slice(b" varlist is empty");
+            if mode == EachLoopMode::Filter {
+                return interp.error_with_code(&m, b"TCL OPERATION LFILTER NEEDVARS");
+            }
             return interp.set_error(&m);
         }
         let vals = match crate::parse::split_list(&obj_bytes(pair[1])) {
@@ -688,8 +704,7 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], collect: bool) -> Code {
         groups.push((vars, vals));
     }
 
-    // Collected body results (bytes; rematerialised into the result list at the
-    // end). Only populated for `lmap`.
+    let collect = mode != EachLoopMode::Plain;
     let policy = if collect {
         ControlOptionPolicy::FRESH_FORWARDED
     } else {
@@ -708,9 +723,7 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], collect: bool) -> Code {
                 let o = new_string(&val);
                 // `arr(a)` writes the array *element*, not a literal scalar
                 // named `arr(a)` — the same `split_array_ref` +
-                // `var_set`/`var_set_elem` routing `set` uses (shared by
-                // `foreach` and `lmap`, this loop's two callers), so this
-                // doesn't hand-roll a second name parser.
+                // `var_set`/`var_set_elem` routing `set` uses.
                 let (base, elem) = crate::frame::split_array_ref(var);
                 let stored = match &elem {
                     Some(key) => interp.var_set_elem(&base, key, o),
@@ -723,11 +736,22 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], collect: bool) -> Code {
             }
         }
         match interp.eval_compiled_control_body(body, compiled) {
-            Code::Ok => {
-                if collect {
-                    collected.push(obj_bytes(interp.get_obj_result()));
+            Code::Ok => match mode {
+                EachLoopMode::Plain => {}
+                EachLoopMode::Map => collected.push(obj_bytes(interp.get_obj_result())),
+                EachLoopMode::Filter => {
+                    match crate::typed_value::boolean(interp.get_obj_result()) {
+                        Ok(true) => {
+                            let (vars, vals) = &groups[0];
+                            collected.push(vals.get(it * vars.len()).cloned().unwrap_or_default());
+                        }
+                        Ok(false) => {}
+                        Err(e) => {
+                            return interp.error_with_code(&e.message, e.code);
+                        }
+                    }
                 }
-            }
+            },
             Code::Continue => {} // skip collection, keep looping
             Code::Break => break,
             Code::Error => {
@@ -972,6 +996,37 @@ mod tests {
     // Needs the numeric tower: the continue/break cases branch via `if`.
     #[cfg(have_tommath)]
     #[test]
+    fn lfilter_keeps_original_values_and_propagates_completions() {
+        leak_free(|i| {
+            i.set_runtime_version(tcl_dialect::TclVersion::V9_1);
+            assert_eq!(
+                run(
+                    i,
+                    b"lfilter {x y} {a b c d} flag {ye no on} {set x changed; set flag}"
+                ),
+                b"a {}"
+            );
+            assert_eq!(
+                run(i, b"lfilter x {a b c d} {if {$x eq {b}} continue; if {$x eq {d}} break; set yes 2.5}"),
+                b"a c"
+            );
+            assert_eq!(
+                run(i, b"list [lfilter x {} {error unused}] [catch {lfilter x a {set x bad}} m o] $m [dict get $o -errorcode]"),
+                b"{} 1 {expected boolean value but got \"bad\"} {TCL VALUE NUMBER}"
+            );
+            assert_eq!(
+                run(
+                    i,
+                    b"proc f {} {lfilter x a {return original}; error unreachable}; f"
+                ),
+                b"original"
+            );
+            i.set_runtime_version(tcl_dialect::TclVersion::V9_0);
+            assert_eq!(run(i, b"info commands lfilter"), b"");
+        });
+    }
+
+    #[test]
     fn lmap_collects_results() {
         leak_free(|i| {
             // Single-var collect.
@@ -985,11 +1040,17 @@ mod tests {
             );
             // `continue` skips collection; `break` ends with the list so far.
             assert_eq!(
-                run(i, b"lmap x {1 2 3 4} {if {$x % 2 == 0} continue; set x}"),
+                run(
+                    i,
+                    b"lmap x {1 2 3 4} {switch -- $x {2 - 4 continue default {set x}}}"
+                ),
                 b"1 3"
             );
             assert_eq!(
-                run(i, b"lmap x {1 2 3 4} {if {$x == 3} break; set x}"),
+                run(
+                    i,
+                    b"lmap x {1 2 3 4} {switch -- $x {3 break default {set x}}}"
+                ),
                 b"1 2"
             );
             // Empty body → one empty element per iteration.

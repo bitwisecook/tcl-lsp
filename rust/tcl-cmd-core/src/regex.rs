@@ -98,6 +98,16 @@ impl RegexpPrecision<RegMatch> {
         }
     }
 
+    fn shift(mut self, offset: usize) -> Self {
+        if let Self::Exact { whole, groups, .. } = &mut self {
+            for span in std::iter::once(whole).chain(groups.iter_mut().flatten()) {
+                span.so += offset;
+                span.eo += offset;
+            }
+        }
+        self
+    }
+
     /// A match vector as an exact answer: index 0 the whole match, a
     /// [`NO_MATCH`] entry a non-participating subexpression.
     #[must_use]
@@ -666,6 +676,31 @@ impl Run<'_, '_> {
     }
 }
 
+/// The subject starts at the original `-start` in 9.0.5, even when a
+/// later search resumes further along it. Tcl 9.1.0 starts a new subject
+/// at the resume point. Returned indices still address the original string.
+fn search_from<E: RegexEngine>(
+    run: &Run<'_, '_>,
+    re: &RefCell<E::Regex>,
+    subject: &[i32],
+    start: usize,
+    offset: usize,
+    version: TclVersion,
+) -> RegexpPrecision<RegMatch> {
+    let origin = if version.regex_keeps_initial_subject() {
+        start
+    } else if version == TclVersion::V9_1 {
+        offset
+    } else {
+        0
+    };
+    let Some(window) = subject.get(origin..) else {
+        return RegexpPrecision::NoMatch;
+    };
+    run.exec::<E>(re, window, offset - origin, notbol_at(subject, origin))
+        .shift(origin)
+}
+
 /// Decode UTF-8 `bytes` into codepoints plus a parallel byte-offset table. The
 /// returned `offsets` has length `codepoints.len() + 1`: `offsets[i]` is the
 /// byte index where codepoint `i` starts, the final entry being `bytes.len()` —
@@ -791,15 +826,10 @@ pub fn compile_error(version: TclVersion, detail: &[u8]) -> RegexError {
 
 const REGEXP_USAGE: &[u8] = b"regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?";
 
-// C's `options[]` in `Tcl_RegexpObjCmd` (`tclCmdMZ.c`), matched with
-// `TCL_EXACT`: abbreviations are rejected, so `regexp -no …` is a bad option
-// here. tclsh's bytecode compiler (`TclCompileRegexpCmd`) separately accepts
-// any two-plus-character prefix of `-nocase` in its no-match-variable fast
-// path `regexp ?-nocase? ?--? exp string`, so that one form abbreviates in
-// tclsh scripts; every other form (match variables, any other option, an
-// `eval`'d word list) reaches the runtime command and is exact-only. We
-// implement the runtime semantics everywhere (probed tclsh 8.6.14; 9.0.4
-// source).
+// Tcl 9.0.5 dropped `TCL_EXACT` from `Tcl_RegexpObjCmd`'s option lookup.
+// Tcl 8.x and 9.1 still
+// require exact runtime options, even though their compiler may abbreviate
+// a literal `-nocase` in its no-match-variable fast path.
 const RE_ALL: usize = 0;
 const RE_ABOUT: usize = 1;
 const RE_INDICES: usize = 2;
@@ -824,6 +854,8 @@ const REGEXP_NAMES: [&str; 11] = [
     "--",
 ];
 const REGEXP_OPTIONS: OptionTable<'static> = OptionTable::exact_only("option", &REGEXP_NAMES);
+const REGEXP_ABBREVIATING_OPTIONS: OptionTable<'static> =
+    OptionTable::abbreviating("option", &REGEXP_NAMES);
 
 /// Drive `regexp` over the engine `E` and value-ops `O` for `version`. `args`
 /// is the command's arguments **without** the command name.
@@ -879,6 +911,11 @@ where
     let mut indices = false;
     let mut inline = false;
     let mut about = false;
+    let options = if version == TclVersion::V9_0 {
+        &REGEXP_ABBREVIATING_OPTIONS
+    } else {
+        &REGEXP_OPTIONS
+    };
 
     let mut i = 0;
     while i < args.len() {
@@ -886,9 +923,7 @@ where
         if name.first() != Some(&b'-') {
             break;
         }
-        let idx = REGEXP_OPTIONS
-            .index_of_cmd(name)
-            .map_err(RegexError::from)?;
+        let idx = options.index_of_cmd(name).map_err(RegexError::from)?;
         i += 1;
         match idx {
             RE_ALL => c.all = true,
@@ -982,9 +1017,9 @@ where
     let mut inline_items: Vec<O::Value> = Vec::new();
     let mut last_matches: Option<Vec<RegMatch>> = None;
 
+    let start = offset;
     loop {
-        let notbol = notbol_at(&subject.units, offset);
-        let answer = run.exec::<E>(&re, &subject.units, offset, notbol);
+        let answer = search_from::<E>(run, &re, &subject.units, start, offset, version);
         if let RegexpPrecision::Declined(decline) = answer {
             return Err(RegexFailure::Declined(decline));
         }
@@ -1019,7 +1054,7 @@ where
             offset += 1; // zero-length match: always advance to avoid looping
         }
         all_count += 1;
-        if offset >= char_len {
+        if offset > char_len || (offset == char_len && !version.regex_keeps_initial_subject()) {
             break;
         }
     }
@@ -1470,9 +1505,9 @@ where
     let mut result: Vec<u8> = Vec::new();
     let mut count: i64 = 0;
 
+    let start = offset;
     while offset <= char_len {
-        let notbol = offset > 0 && cps[offset - 1] != i32::from(b'\n');
-        let answer = run.exec::<E>(&re, &cps, offset, notbol);
+        let answer = search_from::<E>(run, &re, &cps, start, offset, version);
         if let RegexpPrecision::Declined(decline) = answer {
             // A search cut short is not a no-match: the unsubstituted text
             // would claim nothing matched.

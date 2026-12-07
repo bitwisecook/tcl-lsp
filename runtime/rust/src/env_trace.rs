@@ -23,8 +23,9 @@
 //!
 //! - an element write sets the host variable to the element's new value;
 //! - an element unset removes the host variable;
-//! - an element read first refreshes the element from the host, and fails
-//!   with `no such variable` when the host has none;
+//! - an element read refreshes the element from the host. When the host
+//!   variable is absent, it removes any cached value and fails with
+//!   `no such variable`, following Tcl 9.0.5;
 //! - an `array` command first re-syncs the whole array from the host;
 //! - unsetting the whole array leaves the host alone, and the trace dies with
 //!   the variable.
@@ -150,7 +151,12 @@ impl Interp {
             b"unset" => host.env().unset(&name),
             _ => match host.env().get(&name) {
                 Some(value) => self.store_env_element(elem, value.as_bytes()),
-                None => return true,
+                None => {
+                    if self.env_element(elem).is_some() {
+                        self.var_unset_elem_reported(GLOBAL_ENV, Some(b"env"), elem);
+                    }
+                    return true;
+                }
             },
         }
         false
@@ -457,11 +463,9 @@ mod tests {
                 "no such variable\n    (read trace on \"env(LATER)\")\n    \
                  invoked from within\n\"set env(LATER)\""
             );
-            // A cached element the host has lost still exists, as in C,
-            // until an `array` command re-syncs the array.
-            assert_eq!(ok(interp, "info exists env(LATER)"), "1");
-            assert_eq!(ok(interp, "array names env LATER"), "");
+            // Tcl 9.0.5 removes the cached element on the first read failure.
             assert_eq!(ok(interp, "info exists env(LATER)"), "0");
+            assert_eq!(ok(interp, "array names env LATER"), "");
             assert_eq!(ok(interp, "info exists env(NEVER)"), "0");
             host.env.set("ADDED", "a");
             host.env.unset("KEPT");
@@ -557,7 +561,7 @@ mod tests {
             ok(interp, "set env(FROM_PARENT) p");
             assert_eq!(ok(interp, "child eval {set env(FROM_PARENT)}"), "p");
             ok(interp, "unset env(FROM_PARENT)");
-            assert_eq!(ok(interp, "child eval {info exists env(FROM_PARENT)}"), "1");
+            assert_eq!(ok(interp, "child eval {info exists env(FROM_PARENT)}"), "0");
             assert_eq!(
                 ok(
                     interp,
@@ -565,6 +569,9 @@ mod tests {
                 ),
                 "1 {can't read \"env(FROM_PARENT)\": no such variable}"
             );
+            ok(interp, "child eval {unset env(FROM_CHILD)}");
+            assert_eq!(ok(interp, "info exists env(FROM_CHILD)"), "0");
+            assert_eq!(ok(interp, "array names env FROM_CHILD"), "");
             ok(interp, "interp create -safe sandbox");
             assert_eq!(ok(interp, "sandbox eval {info exists env}"), "0");
             ok(

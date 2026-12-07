@@ -224,6 +224,7 @@ pub(crate) fn register_builtins(vm: &mut Vm) {
     crate::cmd_binary::register(vm);
     crate::cmd_mathop::register(vm);
     crate::cmd_lseq::register(vm);
+    crate::cmd_math::register_list_math(vm);
     crate::cmd_prefix::register(vm);
     crate::cmd_namespace::register(vm);
     crate::cmd_package::register(vm);
@@ -235,6 +236,7 @@ pub(crate) fn register_builtins(vm: &mut Vm) {
     crate::cmd_coro::register(vm);
     crate::cmd_event::register(vm);
     crate::cmd_thread::register(vm);
+    crate::cmd_unicode::register(vm);
     // `string` last, as the registration order has always had it.
     crate::cmd_string::register(vm);
     // With the command table complete, attach the registry's identities to the
@@ -278,7 +280,7 @@ fn cmd_exit(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 }
 
 /// `set varName ?newValue?` — read or write a scalar.
-fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+pub(crate) fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     match args {
         [name] => {
             let n = name.to_str();
@@ -1044,6 +1046,7 @@ pub(crate) const INTERP_OPTIONS: &[&str] = &[
     "limit",
     "marktrusted",
     "recursionlimit",
+    "set",
     "slaves",
     "share",
     "transfer",
@@ -1052,16 +1055,12 @@ pub(crate) const INTERP_OPTIONS: &[&str] = &[
 /// The `interp` subcommands the miss message enumerates for the emulated
 /// release: 9.0 retired `slaves` from the advertised list (C reports the miss
 /// against its own `optionsNoSlaves[]`) while still dispatching it.
-fn interp_option_choices(vm: &Vm) -> Vec<&'static str> {
-    if vm.runtime_version() >= tcl_dialect::TclVersion::V9_0 {
-        INTERP_OPTIONS
-            .iter()
-            .copied()
-            .filter(|name| *name != "slaves")
-            .collect()
-    } else {
-        INTERP_OPTIONS.to_vec()
-    }
+fn interp_option_choices(vm: &Vm, dispatch: &[&'static str]) -> Vec<&'static str> {
+    dispatch
+        .iter()
+        .copied()
+        .filter(|name| *name != "slaves" || vm.runtime_version() < tcl_dialect::TclVersion::V9_0)
+        .collect()
 }
 
 /// Resolve an `interp`-family subcommand word through the shared owner:
@@ -1069,7 +1068,7 @@ fn interp_option_choices(vm: &Vm) -> Vec<&'static str> {
 /// (possibly shorter) table the miss message enumerates — C splits the two the
 /// same way for `slaves`.
 pub(crate) fn resolve_interp_option(
-    dispatch: &'static [&'static str],
+    dispatch: &[&'static str],
     advertised: &[&'static str],
     word: &str,
 ) -> Result<&'static str, String> {
@@ -1096,8 +1095,9 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
         return err("wrong # args: should be \"interp cmd ?arg ...?\"");
     };
-    let choices = interp_option_choices(vm);
-    let sub = match resolve_interp_option(INTERP_OPTIONS, &choices, &sub.to_str()) {
+    let dispatch = crate::interp::interp_options(vm.runtime_version(), INTERP_OPTIONS);
+    let choices = interp_option_choices(vm, &dispatch);
+    let sub = match resolve_interp_option(&dispatch, &choices, &sub.to_str()) {
         Ok(name) => name,
         Err(m) => return err(m),
     };
@@ -1136,6 +1136,15 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         // interp eval path arg ?arg ...? — empty path is the current interp
         // (evaluate like `eval`); a named path routes into that child.
         "eval" => interp_eval_cmd(vm, rest),
+        "set" => match rest {
+            [path, args @ ..] if matches!(args.len(), 1 | 2) => {
+                match vm.resolve_interp_path(&path.to_str()) {
+                    Ok(id) => vm.in_interp(id, |target| cmd_set(target, args)),
+                    Err(completion) => completion,
+                }
+            }
+            _ => err_wrong_args("interp set path varName ?value?"),
+        },
         // interp delete ?path ...?
         "delete" => interp_delete_cmd(vm, rest),
         "issafe" => match rest {
@@ -1222,37 +1231,24 @@ fn cmd_auto_load(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
-/// `subst`'s option words. C's `TclSubstOptions` (`tclCmdMZ.c:3341`) resolves
-/// them with `Tcl_GetIndexFromObj` at flags `0`, so abbreviations match and the
-/// *empty* word — which prefixes all three entries — is `ambiguous`, not `bad`.
-/// Shared with the WASM runtime through the one `tcl-cmd-core::prefix` matcher.
-const SUBST_OPTIONS: tcl_cmd_core::prefix::OptionTable<'static> =
-    tcl_cmd_core::prefix::OptionTable::abbreviating(
-        "option",
-        &["-nobackslashes", "-nocommands", "-novariables"],
-    );
-
-/// `subst ?-nobackslashes? ?-nocommands? ?-novariables? string` — perform
-/// backslash / command / variable substitution on a string.
+/// Perform backslash, command and variable substitution on a string.
 fn cmd_subst(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    // C (`TclNRSubstObjCmd`): the *last* argument is the string and every
-    // argument before it is an option, matched by unique abbreviation. So a
-    // non-option word anywhere but last is a `bad option` error (subst-1.2/7.1),
-    // and `-nov`/`-nob`/`-noc` are accepted as prefixes (subst-7.7).
+    let version = vm.runtime_version();
     let Some((string, opts)) = args.split_last() else {
-        return err(
-            "wrong # args: should be \"subst ?-nobackslashes? ?-nocommands? ?-novariables? string\"",
-        );
+        return err_wrong_args(tcl_cmd_core::subst::usage(version));
     };
-    let (mut backslashes, mut commands, mut variables) = (true, true, true);
-    for opt in opts {
-        match SUBST_OPTIONS.index_of(opt.to_str().as_bytes()) {
-            Ok(0) => backslashes = false,
-            Ok(1) => commands = false,
-            Ok(_) => variables = false,
-            Err(m) => return err(String::from_utf8_lossy(&m).into_owned()),
-        }
-    }
+    let flags = tcl_cmd_core::subst::options(
+        version,
+        opts.iter().map(|value| value.to_str().as_bytes().to_vec()),
+    );
+    let tcl_cmd_core::subst::Options {
+        backslashes,
+        commands,
+        variables,
+    } = match flags {
+        Ok(flags) => flags,
+        Err(message) => return err(String::from_utf8_lossy(&message).into_owned()),
+    };
     // Defer to the *explicit* stack so a `yield` inside a `[…]` stays yieldable:
     // park the template + switches in the pending subst request, drained by
     // the trampoline into a scanner-driven subst frame (mirrors `cmd_catch`'s

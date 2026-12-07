@@ -420,17 +420,7 @@ impl CodegenCtx<'_> {
         // which is what the value emitter's `${…}` fast path does — loaded `x`
         // and stored one character instead.
         let decoded_here = value_needs_backsubst && !value.contains('[') && !value.contains("${");
-        let value = if decoded_here {
-            tcl_lexer::backslash_subst_in(value, self.escapes).into_owned()
-        } else {
-            // A value carrying a `[` or `${` (an escaped `\[` / `\${` or
-            // a real substitution) is left raw: the runtime `subst_word`
-            // does backslash decoding plus command / variable substitution in
-            // one left-to-right pass. Pre-decoding would turn escaped markers
-            // into live substitutions and would double-decode other escapes.
-            value.to_owned()
-        };
-        let inline = Self::assign_value_inlines_cmd_subst(&value);
+        let inline = !decoded_here && Self::assign_value_inlines_cmd_subst(value);
         let target = self.store_target(name, name_braced);
         let name = target.name.as_str();
         if needs_stk_var_ref(name, self.compiles_locals()) {
@@ -447,8 +437,8 @@ impl CodegenCtx<'_> {
         // command-name allow/deny list in this consumer.
         if decoded_here {
             // Finished above: byte-exact, with no further reading of the text.
-            self.push_lit_exact(&value);
-        } else if self.try_emit_constant_fold(&value) {
+            self.push_escaped_word(value, true);
+        } else if self.try_emit_constant_fold(value) {
             // The shared fold emitted the value.
         } else if inline {
             // Assignment already owns this shape's direct inline dispatcher:
@@ -456,9 +446,9 @@ impl CodegenCtx<'_> {
             // established specialised hook.  Carry source tokens only as an
             // optional fact for its `info` / `array` local-name decision.
             let nested = self.nested_command_tokens(value_word);
-            self.emit_inline_cmd_subst_with_tokens(&value, nested.as_ref());
+            self.emit_inline_cmd_subst_with_tokens(value, nested.as_ref());
         } else {
-            self.emit_value_interpolated_from_word(&value, value_word);
+            self.emit_value_interpolated_from_word(value, value_word);
         }
         self.store_var(name);
         self.emit(Op::POP, vec![]);
@@ -715,8 +705,9 @@ impl CodegenCtx<'_> {
         // Interpolated string containing an array-element variable
         // (`"…$arr($idx)…"`): the runtime `subst_word` fallback can substitute a
         // normalised `${name}` but not an array element with a substituted
-        // index, so decompose the word at compile time. Plain `$scalar`
-        // interpolation keeps its existing (deferred-literal) lowering.
+        // index, so decompose the word at compile time. Also decompose when a
+        // literal fragment contains isolated surrogates, which cannot pass
+        // through the runtime word scanner's UTF-8 literal path.
         // Also decompose a `{…}`-wrapped value that still carries a live
         // substitution (e.g. `"{[list …]}"`, `"{$z}"`): the braces are literal
         // word content and the `[…]` / `${…}` must run, but pushing the value
@@ -739,19 +730,21 @@ impl CodegenCtx<'_> {
         if (value.contains('$') || value.contains('['))
             && let Some(parts) = parse_subst_template(value, self.escapes, self.braced_var)
             && parts.len() > 1
-            && (parts
-                .iter()
-                .any(|p| matches!(p, SubstPart::Var(n) if split_array_ref(n).is_some()))
-                || (tcl_syntax::word_rules::whole_braced_word(value).is_some()
-                    && parts
-                        .iter()
-                        .any(|p| matches!(p, SubstPart::Cmd(_) | SubstPart::Var(_)))))
+            && (parts.iter().any(|p| match p {
+                SubstPart::EscapedLit(_) => true,
+                SubstPart::Var(name) => split_array_ref(name).is_some(),
+                _ => false,
+            }) || (tcl_syntax::word_rules::whole_braced_word(value).is_some()
+                && parts
+                    .iter()
+                    .any(|p| matches!(p, SubstPart::Cmd(_) | SubstPart::Var(_)))))
         {
             for part in &parts {
                 match part {
                     // A decoded fragment is finished text, never source — see
                     // `push_word_value`, whose fragment rule this is.
                     SubstPart::Lit(text) => self.push_lit_exact(text),
+                    SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
                     SubstPart::Cmd(cmd_text) => self.emit_inline_cmd_subst(cmd_text),
                     SubstPart::Var(name) => self.load_var(name),
                 }
@@ -800,6 +793,7 @@ impl CodegenCtx<'_> {
             for part in &parts {
                 match part {
                     SubstPart::Lit(text) => self.push_lit_exact(text),
+                    SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
                     SubstPart::Cmd(cmd_text) => self.emit_inline_cmd_subst(cmd_text),
                     SubstPart::Var(name) => self.load_var(name),
                 }
@@ -1028,7 +1022,7 @@ impl CodegenCtx<'_> {
             if a.contains('[') || a.contains("${") {
                 self.push_lit(a);
             } else {
-                self.push_word_value(&tcl_lexer::backslash_subst_in(a, self.escapes));
+                self.push_escaped_word(a, false);
             }
         } else {
             self.emit_value_interpolated_from_word(a, word);

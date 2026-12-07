@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Tcl 9 `regexp.test` (the `regexp`/`regsub` command suite) as a Rust
+//! Selected Tcl 9.0.5 `regexp.test` cases as a Rust
 //! cargo test: each case's body is run end-to-end through the VM (compiled
 //! bytecode → the `tcl-regex` ARE engine) and its result compared against the
 //! value real `tclsh` produced. The corpus in `tests/data/regexp_cmd_cases.tsv`
@@ -33,8 +33,8 @@
 //! no case separating the **literal empty pattern** from an RE that merely
 //! *can* match empty, which is exactly the pair #2147 got wrong. They are
 //! written in the same TSV shape (name / constraints / returnCodes / result
-//! codepoints / body codepoints) and their `-result` was measured on tclsh
-//! 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1b0, all five agreeing.
+//! codepoints / body codepoints). Tcl 9.0.5 includes the terminal empty
+//! `regexp -all` match, changing the result of `regsub-empty-2147.3`.
 
 use std::cell::RefCell;
 use std::io::Write;
@@ -132,12 +132,7 @@ fn skip_reason(c: &Case) -> Option<&'static str> {
     // the cmd-core option-parsing + match loop, not the engine.
     if matches!(
         c.name.as_str(),
-        "regexp-6.9"
-            | "regexp-11.8"
-            | "regexp-15.9"
-            | "regexp-16.4"
-            | "regexp-16.7"
-            | "regexp-16.8"
+        "regexp-6.9" | "regexp-11.8" | "regexp-15.9" | "regexp-16.7" | "regexp-16.8"
     ) {
         return Some("cmd-core -start index handling (plumbing, not engine)");
     }

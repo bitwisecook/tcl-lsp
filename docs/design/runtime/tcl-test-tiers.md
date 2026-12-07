@@ -52,7 +52,7 @@ if not, the [backend-constraint overlay](backend-constraints.md) skips it.
 
 ## How to read the file lists
 
-- Every file is `tmp/tcl9.0.4/tests/<name>.test`.
+- Every file is `tmp/tcl9.0.5/tests/<name>.test`.
 - A file (or a command group within it) that spans tiers is listed under
   **each** tier it touches, tagged with the group that puts it there. The three
   big "commands A–H / I–L / M–Z" files are the main offenders:
@@ -211,6 +211,14 @@ no sockets, eBPF has no I/O at all — so this is where the
 > · Files / FS: `fCmd`, `fileName`, `fileSystem`, `fileSystemEncoding`, `pwd`,
 > `link`
 > · `cmdAH` (after/fblocked/fconfigure/file/fileevent/glob group)
+
+Tcl 9.1's `timer` shares the same pending callbacks and IDs as `after`.
+`timer in` uses the monotonic clock and `timer at` uses the host's wall clock.
+Due monotonic callbacks run before due wall-clock callbacks, and both run
+before idle callbacks. `timer sleep` blocks without servicing the event loop.
+Native and WASI hosts can block on these clocks. Bare browser WASM supports
+immediate and idle callbacks, and reports an error when asked to block or
+schedule a positive monotonic delay.
 
 ### Tier 10 — Concurrency & advanced evaluation  *(feature, late)*
 

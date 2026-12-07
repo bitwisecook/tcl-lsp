@@ -356,7 +356,7 @@ mod tests {
             (TclVersion::V8_4, "8.4", "8.4.20"),
             (TclVersion::V8_5, "8.5", "8.5.19"),
             (TclVersion::V8_6, "8.6", "8.6.18"),
-            (TclVersion::V9_0, "9.0", "9.0.4"),
+            (TclVersion::V9_0, "9.0", "9.0.5"),
             (TclVersion::V9_1, "9.1", "9.1.0"),
         ] {
             let mut vm = Vm::new();

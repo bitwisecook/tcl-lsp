@@ -14,11 +14,11 @@ reference C `tclsh`, and read the parity scoreboard?
 
 ## Before you start
 
-- For a full scoreboard run, the pinned Tcl 9.0.4 source tree must be present
-  at `tmp/tcl9.0.4/`. On the web harness the SessionStart hook fetches it;
+- For a full scoreboard run, the pinned Tcl 9.0.5 source tree must be present
+  at `tmp/tcl9.0.5/`. On the web harness the SessionStart hook fetches it;
   locally run `bash
   .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0`.
-- A focused run may select another location for the pinned Tcl 9.0.4 tree with
+- A focused run may select another location for the pinned Tcl 9.0.5 tree with
   `--tcl-root` or `TCL_LSP_TCL_ROOT90`. Overrides must still match the exact
   patchlevel in the central reference-toolchain manifest.
 - A versioned `tclsh9.0` must be on `PATH`, or set `TCL_LSP_TCLSH90` to the
@@ -34,9 +34,9 @@ The `run_test` example sources the real `tcltest.tcl`, then the test file, and
 lets tcltest print its `Total N Passed X Skipped Y Failed Z` summary:
 
 ```
-TCL_LIBRARY=~/src/tcl9.0.4/library \
+TCL_LIBRARY=~/src/tcl9.0.5/library \
   cargo run -p tcl-vm --example run_test -- \
-  ~/src/tcl9.0.4/tests/<stem>.test --match '<test-id-glob>'
+  ~/src/tcl9.0.5/tests/<stem>.test --match '<test-id-glob>'
 ```
 
 `<stem>` is the file stem (e.g. `llength`, `interp`, `coroutine`). Omit
@@ -54,8 +54,8 @@ capability gaps as failures rather than skips.
 Run the same file through the C oracle to compare:
 
 ```
-TCL_LIBRARY=~/src/tcl9.0.4/library tclsh9.0 \
-  ~/src/tcl9.0.4/tests/<stem>.test -match '<test-id-glob>'
+TCL_LIBRARY=~/src/tcl9.0.5/library tclsh9.0 \
+  ~/src/tcl9.0.5/tests/<stem>.test -match '<test-id-glob>'
 ```
 
 ### Run the whole sweep + regenerate the scoreboard
@@ -102,7 +102,7 @@ Each stem's VM result is classified against its C reference:
 
 ## How to tell it worked
 
-`cargo xtask tcltest-sweep --backend both --tcl-root ~/src/tcl9.0.4 --stem
+`cargo xtask tcltest-sweep --backend both --tcl-root ~/src/tcl9.0.5 --stem
 join` prints:
 
 ```

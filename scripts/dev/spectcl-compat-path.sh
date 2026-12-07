@@ -50,6 +50,7 @@ case "$PATH_TO_CLASSIFY" in
     rust/tcl-bytecode/* | rust/tcl-cache/* | rust/tcl-cmd-core/* | rust/tcl-compiler/* | \
     rust/tcl-core-types/* | rust/tcl-dialect/* | rust/tcl-engine-api/* | \
     rust/tcl-engine-tclvm/* | rust/tcl-host-native/* | rust/tcl-lexer/* | \
+    rust/vendor/unicode-segmentation/* | \
     rust/tcl-lsp-core/* | rust/tcl-platform/* | rust/tcl-regex/* | \
     rust/tcl-registry/* | rust/tcl-runtime-api/* | rust/tcl-spec-hooks/* | \
     rust/tcl-spectcl/* | rust/tcl-syntax/* | rust/tcl-test-support/* | \

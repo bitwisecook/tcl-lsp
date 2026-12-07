@@ -36,117 +36,19 @@
 //! C refs: `tclEvent.c` (`Tcl_DoOneEvent`, `Tcl_AfterObjCmd`, `vwait`),
 //! `tclTimer.c`.
 
-use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
+use tcl_cmd_core::event::{self, EventInfo, TimerResult};
 use tcl_runtime_api::{Code, Completion};
 
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
-/// A scheduled timer event (`after ms script`); `after 0` has a now-deadline.
-struct TimerEv {
-    id: u64,
-    deadline: Instant,
-    seq: u64,
-    script: String,
-}
-
-/// The pending event set: due-ordered timers + a FIFO idle queue.
-#[derive(Default)]
-pub(crate) struct EventQueue {
-    timers: Vec<TimerEv>,
-    idle: VecDeque<(u64, String)>,
-    next_id: u64,
-    seq: u64,
-}
-
-impl EventQueue {
-    fn fresh_id(&mut self) -> u64 {
-        // C's `after` ids are 0-based (the first scheduled event is `after#0`).
-        let id = self.next_id;
-        self.next_id += 1;
-        id
-    }
-
-    /// Schedule a timer event `ms` from now; returns its `after#<id>` number.
-    fn push_timer(&mut self, ms: u64, script: String) -> u64 {
-        let id = self.fresh_id();
-        self.seq += 1;
-        self.timers.push(TimerEv {
-            id,
-            deadline: Instant::now() + Duration::from_millis(ms),
-            seq: self.seq,
-            script,
-        });
-        id
-    }
-
-    /// Schedule an idle event; returns its id.
-    fn push_idle(&mut self, script: String) -> u64 {
-        let id = self.fresh_id();
-        self.idle.push_back((id, script));
-        id
-    }
-
-    /// Cancel by id (`after#<id>`); returns the removed script, if any.
-    fn cancel_id(&mut self, id: u64) -> Option<String> {
-        if let Some(p) = self.timers.iter().position(|t| t.id == id) {
-            return Some(self.timers.remove(p).script);
-        }
-        if let Some(p) = self.idle.iter().position(|(i, _)| *i == id) {
-            return self.idle.remove(p).map(|(_, s)| s);
-        }
-        None
-    }
-
-    /// Cancel by exact script text; returns the removed script, if any.
-    fn cancel_script(&mut self, script: &str) -> Option<String> {
-        if let Some(p) = self.timers.iter().position(|t| t.script == script) {
-            return Some(self.timers.remove(p).script);
-        }
-        if let Some(p) = self.idle.iter().position(|(_, s)| s == script) {
-            return self.idle.remove(p).map(|(_, s)| s);
-        }
-        None
-    }
-
-    fn is_empty(&self) -> bool {
-        self.timers.is_empty() && self.idle.is_empty()
-    }
-
-    /// The earliest timer deadline (to know how long `vwait` may sleep).
-    fn earliest_deadline(&self) -> Option<Instant> {
-        self.timers.iter().map(|t| t.deadline).min()
-    }
-
-    /// Pop the next event whose time has come: a due timer (earliest deadline,
-    /// then scheduling order), else an idle event. `None` if nothing is ready
-    /// yet (a future timer remains) or the queue is empty.
-    fn pop_ready(&mut self, now: Instant) -> Option<String> {
-        let due = self
-            .timers
-            .iter()
-            .enumerate()
-            .filter(|(_, t)| t.deadline <= now)
-            .min_by_key(|(_, t)| (t.deadline, t.seq))
-            .map(|(i, _)| i);
-        if let Some(i) = due {
-            return Some(self.timers.remove(i).script);
-        }
-        // No due timer: an idle event runs only when no timer is *due*.
-        self.idle.pop_front().map(|(_, s)| s)
-    }
-
-    /// Pop the next idle event only (never a timer) — `update idletasks` drains
-    /// idle handlers but must not run due timer events.
-    fn pop_idle(&mut self) -> Option<String> {
-        self.idle.pop_front().map(|(_, s)| s)
-    }
-}
+pub(crate) type EventQueue = event::EventQueue<String>;
 
 pub(crate) fn register(vm: &mut Vm) {
     vm.register("after", cmd_after);
+    vm.register("timer", cmd_timer);
     vm.register("vwait", cmd_vwait);
     vm.register("update", cmd_update);
 }
@@ -192,26 +94,25 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 return err("wrong # args: should be \"after idle script ?script ...?\"");
             }
             let script = join_args(&args[1..]);
-            let id = vm.events.push_idle(script);
+            let id = vm.events.schedule_after(None, script);
             ok(after_id(id))
         }
         "cancel" => {
             if args.len() < 2 {
                 return err("wrong # args: should be \"after cancel id|command\"");
             }
-            let arg = args[1].to_str();
-            if let Some(id) = parse_after_id(&arg) {
-                vm.events.cancel_id(id);
-            } else {
-                let script = join_args(&args[1..]);
-                vm.events.cancel_script(&script);
-            }
+            let script = join_args(&args[1..]);
+            vm.events
+                .cancel_after(&script, event::parse_after_id(&script));
             ok(Value::empty())
         }
-        // Minimal `after info`: C lists pending ids / a given id's handler; we
-        // report empty (nothing depends on the detail, and it never lies about
-        // scheduling — a cancelled/fired event is simply absent).
-        "info" => ok(Value::empty()),
+        "info" => {
+            if args.len() > 2 {
+                return err("wrong # args: should be \"after info ?id?\"");
+            }
+            let id = args.get(1).map(Value::to_str);
+            report_event_info(vm, vm.events.info(id.as_deref(), false))
+        }
         _ => {
             // A wide-integer delay, a negative one taken as 0.
             let Ok(ms) = args[0].as_int() else {
@@ -226,9 +127,54 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 return delay(vm, ms);
             }
             let script = join_args(&args[1..]);
-            let id = vm.events.push_timer(ms, script);
+            let id = vm.events.schedule_after(Some(ms), script);
             ok(after_id(id))
         }
+    }
+}
+
+fn cmd_timer(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let result = event::timer(
+        &mut vm.events,
+        args,
+        |value| value.to_str().to_string(),
+        |value| {
+            value.as_int().map_err(|error| {
+                if let Some(code) = error.error_code {
+                    tcl_cmd_core::CmdError::with_error_code(error.message, code)
+                } else {
+                    tcl_cmd_core::CmdError::new(error.message)
+                }
+            })
+        },
+        |value| value.to_str().to_string(),
+    );
+    match result {
+        Ok(TimerResult::Scheduled(id)) => ok(after_id(id)),
+        Ok(TimerResult::Info(info)) => report_event_info(vm, Ok(info)),
+        Ok(TimerResult::Sleep(deadline)) => {
+            if let Err(error) = event::sleep(deadline, || vm.host().clock().now_micros()) {
+                return vm.cmd_error(error);
+            }
+            ok(Value::empty())
+        }
+        Ok(TimerResult::Empty) => ok(Value::empty()),
+        Err(error) => vm.cmd_error(error),
+    }
+}
+
+fn report_event_info(
+    vm: &Vm,
+    result: Result<EventInfo<String>, tcl_cmd_core::CmdError>,
+) -> Completion<Value> {
+    match result {
+        Ok(EventInfo::Ids(ids)) => ok(Value::string(ids)),
+        Ok(EventInfo::Callback { script, kind, time }) => {
+            let mut parts = vec![Value::string(script), Value::string(kind)];
+            parts.extend(time.map(Value::int));
+            ok(Value::list(parts))
+        }
+        Err(error) => vm.cmd_error(error),
     }
 }
 
@@ -270,12 +216,12 @@ fn cmd_update(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         },
         _ => return err("wrong # args: should be \"update ?idletasks?\""),
     };
-    let now = Instant::now();
     loop {
         let script = if idletasks {
             vm.events.pop_idle()
         } else {
-            vm.events.pop_ready(now)
+            let wallclock = vm.host().clock().now_micros();
+            vm.events.pop_ready(wallclock)
         };
         let Some(script) = script else { break };
         run_event(vm, &script);
@@ -287,19 +233,17 @@ fn cmd_update(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// is ready yet. Returns `Some(error)` only if an event handler's error should
 /// propagate (it never does today — handler errors go to `bgerror`), else `None`.
 fn process_one(vm: &mut Vm) -> Option<Completion<Value>> {
-    let now = Instant::now();
-    if let Some(script) = vm.events.pop_ready(now) {
+    let wallclock = vm.host().clock().now_micros();
+    if let Some(script) = vm.events.pop_ready(wallclock) {
         run_event(vm, &script);
         return None;
     }
-    // Nothing ready: wait until the earliest timer deadline, then retry.
-    if let Some(d) = vm.events.earliest_deadline() {
-        let wait = d.saturating_duration_since(Instant::now());
-        if !wait.is_zero() {
-            std::thread::sleep(wait.min(Duration::from_millis(50)));
+    if let Some(wait) = vm.events.next_wait(wallclock) {
+        if let Err(error) = event::wait(wait) {
+            return Some(vm.cmd_error(error));
         }
-        let now = Instant::now();
-        if let Some(script) = vm.events.pop_ready(now) {
+        let wallclock = vm.host().clock().now_micros();
+        if let Some(script) = vm.events.pop_ready(wallclock) {
             run_event(vm, &script);
         }
     }
@@ -324,6 +268,7 @@ fn delay(vm: &mut Vm, ms: u64) -> Completion<Value> {
 /// a background error (C routes event-handler errors to `bgerror`), never
 /// propagated out of the loop.
 fn run_event(vm: &mut Vm, script: &str) {
+    let shift = vm.enter_level(0);
     let failed = match vm.eval_source(script) {
         Ok(c) if c.code == Code::Error => Some(c.result.to_str().to_string()),
         Ok(_) => None,
@@ -332,6 +277,7 @@ fn run_event(vm: &mut Vm, script: &str) {
     if let Some(message) = failed {
         report_bg_error(vm, &message);
     }
+    vm.leave_level(shift);
 }
 
 /// Report a background error the way C's `::tcl::Bgerror` does: hand it to the
@@ -361,11 +307,7 @@ fn join_args(args: &[Value]) -> String {
 
 /// The `after#<id>` token C returns for a scheduled event.
 fn after_id(id: u64) -> Value {
-    Value::string(format!("after#{id}"))
-}
-
-fn parse_after_id(s: &str) -> Option<u64> {
-    s.strip_prefix("after#")?.parse::<u64>().ok()
+    Value::string(event::after_id(id))
 }
 
 /// A variable's current value for `vwait` change detection (`None` = unset).

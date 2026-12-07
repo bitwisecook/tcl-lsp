@@ -34,7 +34,8 @@
 
 use tcl_runtime_api::{Code, Completion};
 
-use crate::command::completion_from_tcl_error;
+use crate::command::{completion_from_tcl_error, err_with_code};
+use crate::exec::EachLoopMode;
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
@@ -44,6 +45,7 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register("for", cmd_for);
     vm.register("foreach", cmd_foreach);
     vm.register("lmap", cmd_lmap);
+    vm.register("lfilter", cmd_lfilter);
 }
 
 /// Evaluate a Tcl expression to a boolean (the `if`/`while`/`for` condition).
@@ -263,37 +265,39 @@ fn clause_error(
 
 /// `foreach varList list ?varList list ...? body`.
 fn cmd_foreach(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    each_loop(vm, args, false)
+    each_loop(vm, args, EachLoopMode::Plain)
 }
 
 /// `lmap varList list ?varList list ...? body` — `foreach` that collects each
 /// (non-`continue`) body result into a list and returns it.
 fn cmd_lmap(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    each_loop(vm, args, true)
+    each_loop(vm, args, EachLoopMode::Map)
 }
 
-/// Shared `foreach`/`lmap` engine. With `collect`, each successful body result
-/// is appended to the result list; without, the result is the empty string.
-///
-/// Parses the grammar up front (same validation, same errors) then defers the
-/// actual iteration to the explicit stack via `vm.pending.each_loop`
-/// (`crate::exec::EachLoopReq`/`Frame::each_loop`), so each iteration's body
-/// runs as a yieldable child script frame instead of through
-/// `Vm::eval_source`'s nested drive. A value-consumed `lmap`
-/// (`set r [lmap x {1 2} { yield $x }]`) reaches this fallback via generic
-/// command dispatch (the compiler's inline `LMAP_COLLECT` loop only lowers a
-/// bare-statement `lmap`), and needs the same yieldability.
-fn each_loop(vm: &mut Vm, args: &[Value], collect: bool) -> Completion<Value> {
+/// `lfilter varList list ?varList list ...? body` keeps the first value
+/// bound in each iteration whose body result is true.
+fn cmd_lfilter(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    each_loop(vm, args, EachLoopMode::Filter)
+}
+
+/// Validate the loop arguments and defer the body to the explicit activation
+/// stack so it can suspend and resume when a coroutine yields.
+fn each_loop(vm: &mut Vm, args: &[Value], mode: EachLoopMode) -> Completion<Value> {
     let compiled = vm.pending.release_compiled.take().is_some();
-    let name = if collect { "lmap" } else { "foreach" };
+    let name = match mode {
+        EachLoopMode::Plain => "foreach",
+        EachLoopMode::Map => "lmap",
+        EachLoopMode::Filter => "lfilter",
+    };
     // (name-stripped) N×(varlist, list) pairs + body ⇒ an odd arg count ≥ 3.
     if args.len() < 3 || args.len() % 2 != 1 {
-        let usage = if collect {
-            "lmap varList list ?varList list ...? command"
+        let message =
+            format!("wrong # args: should be \"{name} varList list ?varList list ...? command\"");
+        return if mode == EachLoopMode::Filter {
+            err_with_code(message, "TCL WRONGARGS")
         } else {
-            "foreach varList list ?varList list ...? command"
+            err(message)
         };
-        return err(format!("wrong # args: should be \"{usage}\""));
     }
     let body = args[args.len() - 1].clone();
 
@@ -306,7 +310,12 @@ fn each_loop(vm: &mut Vm, args: &[Value], collect: bool) -> Completion<Value> {
             Err(e) => return err(e.message),
         };
         if vars.is_empty() {
-            return err(format!("{name} varlist is empty"));
+            let message = format!("{name} varlist is empty");
+            return if mode == EachLoopMode::Filter {
+                err_with_code(message, "TCL OPERATION LFILTER NEEDVARS")
+            } else {
+                err(message)
+            };
         }
         let values: Vec<Value> = match pair[1].as_list() {
             Ok(v) => (*v).clone(),
@@ -314,6 +323,9 @@ fn each_loop(vm: &mut Vm, args: &[Value], collect: bool) -> Completion<Value> {
         };
         iterations = iterations.max(values.len().div_ceil(vars.len()));
         groups.push(crate::exec::EachLoopGroup { vars, values });
+    }
+    if mode == EachLoopMode::Filter && iterations == 0 {
+        return ok(Value::list(Vec::new()));
     }
 
     // Unlike `eval_body`'s other callers in this module, the loop body no
@@ -328,7 +340,7 @@ fn each_loop(vm: &mut Vm, args: &[Value], collect: bool) -> Completion<Value> {
     };
     vm.pending.each_loop = Some(crate::exec::EachLoopReq {
         name,
-        collect,
+        mode,
         groups,
         iterations,
         body: script,

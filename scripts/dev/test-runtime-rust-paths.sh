@@ -75,6 +75,7 @@ closure_dirs=''
 for package in $local_packages; do
     case "$package" in
         tcl-runtime) directory=runtime/rust ;;
+        unicode-segmentation) directory=rust/vendor/unicode-segmentation ;;
         *) directory=rust/$package ;;
     esac
     if [ ! -f "$REPO_ROOT/$directory/Cargo.toml" ]; then

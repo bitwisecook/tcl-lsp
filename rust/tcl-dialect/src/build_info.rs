@@ -129,7 +129,7 @@ mod tests {
     fn version_and_patchlevel_match_the_reference_interpreters() {
         // TP: 9.0.4's three-component patch level splits at the second `.`.
         let ninety = build_info(TclVersion::V9_0, "rust");
-        assert_eq!(query(&ninety, "patchlevel"), "9.0.4");
+        assert_eq!(query(&ninety, "patchlevel"), "9.0.5");
         assert_eq!(query(&ninety, "version"), "9.0");
 
         let ninety_one = build_info(TclVersion::V9_1, "rust");

@@ -98,6 +98,7 @@ members = [
 ]
 exclude = [
     "editors/zed",
+    "rust/vendor/unicode-segmentation",
     # PyO3 bindings for the BIG-IP query engine (built with maturin, not cargo).
     # Excluded for the same reason as `editors/zed`: PyO3's generated glue trips
     # the workspace `unsafe_code = "forbid"` lint, and the cdylib links

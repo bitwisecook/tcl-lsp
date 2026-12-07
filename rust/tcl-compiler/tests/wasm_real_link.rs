@@ -670,6 +670,32 @@ fn emitted_modules_run_against_the_real_runtime() {
     }
 }
 
+#[test]
+fn compiled_dispatch_follows_replaced_imported_builtin() {
+    let Some(runtime) = real_link_runtime() else {
+        return;
+    };
+    // Tcl 9.0.5 namespace-12.3. Keep calling through the same imported
+    // binding after replacing its original builtin.
+    let program = r#"namespace eval math {
+    namespace import ::tcl::mathop::+
+    proc call {} {+ 1 2}
+}
+lappend results [math::call]
+proc ::tcl::mathop::+ {args} {return "+ $args"}
+lappend results [math::call]
+"#;
+    assert_eq!(
+        run_real_link_argv(
+            &runtime,
+            "compiled_import_replacement",
+            program,
+            "set results",
+        ),
+        "3 {+ 1 2}"
+    );
+}
+
 /// A module states the ABI and the intrinsic table it was emitted against in
 /// its `tcl.manifest` section, the runtime states its own through
 /// `tcl_runtime_identity`, and a disagreement is refused before anything is

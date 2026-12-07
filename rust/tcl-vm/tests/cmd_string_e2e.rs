@@ -1738,3 +1738,104 @@ fn string_format_through_puts() {
     assert_eq!(run("puts [format %.2f 1.5]").2, "1.50\n");
     assert_eq!(run("puts [string map {a A} banana]").2, "bAnAnA\n");
 }
+
+#[test]
+fn format_hex_floats_match_tcl_905() {
+    for (script, expected) in [
+        ("format %+.0A 1.0", "+0x1p+0"),
+        ("format %015.1A -1.5", "-0x0000001.8p+0"),
+        ("format %#.0a 1.5", "0x2.p+0"),
+        ("format %a 1e-310", "0x0.012688b70e62bp-1022"),
+        ("format %6A Inf", "   INF"),
+        ("format %.15a -0.0", "-0x0.000000000000000p+0"),
+    ] {
+        let (ok, result, _) = run(script);
+        assert!(ok, "{script}: {result}");
+        assert_eq!(result, expected, "{script}");
+    }
+}
+
+#[test]
+fn positive_subst_switches_select_only_named_substitutions() {
+    use tcl_dialect::TclVersion::{V9_0, V9_1};
+    let script = r"set x value; subst -var -back {\t$x[set x]}";
+    assert!(!run_for_version(script, V9_0).0);
+    assert_eq!(run_for_version(script, V9_1).1, "\tvalue[set x]");
+    let result = run_for_version("subst -commands -novariables x", V9_1);
+    assert!(!result.0);
+    assert_eq!(result.1, "cannot combine positive and negative options");
+}
+
+#[test]
+fn interp_set_accesses_child_variables_without_invoking_set() {
+    use tcl_dialect::TclVersion::{V9_0, V9_1};
+    let script = "interp create child; child eval {rename set oldset};                   list [interp se child a(i) 42] [child set a(i)]";
+    assert!(!run_for_version(script, V9_0).0);
+    let (ok, result, _) = run_for_version(script, V9_1);
+    assert!(ok, "{result}");
+    assert_eq!(result, "42 42");
+}
+
+#[test]
+fn tcl91_unicode_normalisation_profiles() {
+    let script = r"
+        set code [catch {unicode tonfc x\u00E9\u0000\uD800} msg opts]
+        list [unicode tonfc e\u0301] [unicode tonfd \u00E9] \
+            [unicode tonfkc \uFF21] [unicode tonfkd \uFB03] \
+            [unicode tonfc -p replace \uD800] $code $msg [dict get $opts -errorcode]
+    ";
+    let (ok, result, _) = run_for_version(script, tcl_dialect::TclVersion::V9_1);
+    assert!(ok, "{result}");
+    assert_eq!(
+        result,
+        "é e\u{301} A ffi � 1 {unexpected character at index 3: 'U+00D800'} {TCL ENCODING ILLEGALSEQUENCE 5}"
+    );
+}
+
+#[test]
+fn mixed_words_keep_both_surrogate_halves() {
+    let script = r"
+        set expected \uD83D\uDE02
+        set high \uD83D
+        set low \uDE02
+        set suffix $high\uDE02
+        set prefix \uD83D$low
+        list [string equal $suffix $expected] [string equal $prefix $expected]
+    ";
+    for version in [tcl_dialect::TclVersion::V9_0, tcl_dialect::TclVersion::V9_1] {
+        let (ok, result, _) = run_for_version(script, version);
+        assert!(ok, "{result}");
+        assert_eq!(result, "1 1");
+    }
+}
+
+#[test]
+fn tcl91_grapheme_operations_use_clusters_and_character_cursors() {
+    let script = r"
+        interp alias {} gr {} ::tcl::unsupported::grapheme
+        set s e\u0301\U1F1EB\U1F1F7x
+        set cursors(prev) end
+        list [gr len $s] [gr index $s end-1] [gr offset $s 1] \
+            [gr offset $s end+1] [gr range $s -2 1] [gr reverse $s] \
+            [gr split $s] [gr next $s cursors(next)] $cursors(next) \
+            [gr prev $s cursors(prev)] $cursors(prev) \
+            [gr length a\u094D\u0915] [gr next $s cursors(prev)]
+    ";
+    let (ok, result, _) = run_for_version(script, tcl_dialect::TclVersion::V9_1);
+    assert!(ok, "{result}");
+    assert_eq!(
+        result,
+        "3 🇫🇷 2 -1 e\u{301}🇫🇷 x🇫🇷e\u{301} {e\u{301} 🇫🇷 x} e\u{301} 2 x 4 1 x"
+    );
+}
+
+#[test]
+fn tcl91_unicode_commands_are_release_gated() {
+    let script = "list [info commands unicode] [info commands ::tcl::unsupported::grapheme]";
+    let (ok, result, _) = run(script);
+    assert!(ok, "{result}");
+    assert_eq!(result, "{} {}");
+    let (ok, result, _) = run_for_version(script, tcl_dialect::TclVersion::V9_1);
+    assert!(ok, "{result}");
+    assert_eq!(result, "unicode ::tcl::unsupported::grapheme");
+}

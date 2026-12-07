@@ -369,7 +369,7 @@ against, and how it stays fast under an editor's keystroke load.
   as it stands: who owns what, the dependency direction that must not be
   violated, and the runtime shape of the native LSP server.
 - [engineering-guide.md](rust/engineering-guide.md) — the rules every change
-  under `rust/` is held to: C Tcl 9.0.4 as the reference standard,
+  under `rust/` is held to: C Tcl 9.0.5 as the reference standard,
   time-to-first-tokens, the ratified library and data-structure choices, and
   crate layering.
 - [incremental-analysis.md](rust/incremental-analysis.md) — the per-item walk

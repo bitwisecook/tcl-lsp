@@ -349,6 +349,22 @@ mod tests {
     }
 
     #[test]
+    fn regexp_all_follows_the_selected_subject_boundary() {
+        leak_free(|interp| {
+            let end = b"regexp -all -inline {a*} ab";
+            let start = br"regexp -all -inline -indices -start 2 {\A\w} abcde";
+            let replace = br"regsub -all {\Aa} aabbcc b";
+            assert_eq!(ok(interp, end), b"a {} {}");
+            assert_eq!(ok(interp, start), b"{2 2}");
+            assert_eq!(ok(interp, replace), b"babbcc");
+            interp.set_runtime_version(tcl_dialect::TclVersion::V9_1);
+            assert_eq!(ok(interp, end), b"a {}");
+            assert_eq!(ok(interp, start), b"{2 2} {3 3} {4 4}");
+            assert_eq!(ok(interp, replace), b"bbbbcc");
+        });
+    }
+
+    #[test]
     fn regexp_nomatch_leaves_vars_untouched() {
         // tclsh: a failed match does not modify the match variables.
         leak_free(|i| {

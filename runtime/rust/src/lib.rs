@@ -84,6 +84,8 @@ pub mod cmd_format;
 pub mod cmd_fs;
 pub mod cmd_info;
 pub mod cmd_list;
+#[cfg(have_tommath)]
+mod cmd_list_math;
 // `lseq` arithmetic-series generator; needs the numeric tower (doubles / expr).
 #[cfg(have_tommath)]
 pub mod cmd_lseq;
@@ -104,6 +106,7 @@ pub mod cmd_regex;
 pub mod cmd_string;
 pub mod cmd_switch;
 pub mod cmd_trace;
+mod cmd_unicode;
 pub mod cmd_var;
 pub mod cmd_zlib;
 // The codegen-import ABI: the lowercase `tcl_*` host functions the WASM emitter

@@ -1085,18 +1085,8 @@ fn regexp_shared_features() {
         msg.starts_with("bad option \"-bogus\": must be -all, -about"),
         "got: {msg}"
     );
-    // Options are exact-only (C's TCL_EXACT): even a unique prefix is a bad
-    // option. tclsh: `regexp -no a A x` errors identically; only tclsh's
-    // compiled no-match-var fast path (`regexp -no a A`) abbreviates
-    // `-nocase`, and the VM implements the runtime semantics everywhere
-    // (`TclCompileRegexpCmd`).
-    let (ok, msg, _) = run("regexp -no {a} A x");
-    assert!(!ok);
-    assert_eq!(
-        msg,
-        "bad option \"-no\": must be -all, -about, -indices, -inline, \
-         -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --"
-    );
+    // Tcl 9.0.5 accepts a unique runtime option prefix with match variables.
+    assert_eq!(run("list [regexp -no {a} A x] $x").1, "1 A");
     // regsub is exact-only in every context (tclsh compiles only a literal
     // `-all`); the enumeration is tclsh9.0's table (which has `-command`).
     let (ok, msg, _) = run("regsub -no {a} A b");
@@ -1545,10 +1535,11 @@ fn clock_shared_core() {
     let (ok, msg, _) = run("clock scan {2023-13-01} -format {%Y-%m-%d} -gmt 1");
     assert!(!ok);
     assert_eq!(msg, "unable to convert input string: invalid month");
-    // Free-form scan (no -format) is the remaining piece.
-    let (ok, msg, _) = run("clock scan tomorrow");
-    assert!(!ok);
-    assert_eq!(msg, "free-form clock scan is not yet supported");
+    out_eq("puts [clock scan tomorrow -base 86399 -gmt 1]", "86400\n");
+    out_eq(
+        "puts [clock scan {2024-02-29T12:00:00Z} -base 0 -gmt 1]",
+        "1709208000\n",
+    );
 }
 
 /// `-timezone` through jiff's zone database, pinned against tclsh 9.0.4.
@@ -1676,7 +1667,7 @@ fn namespace_code_inscope() {
 
 #[test]
 fn package_stubs() {
-    out_eq("puts [package require Tcl 8.5-]\n", "9.0.4\n");
+    out_eq("puts [package require Tcl 8.5-]\n", "9.0.5\n");
     out_eq("puts [package vsatisfies 9.0 9.0-]\n", "1\n");
     out_eq("puts [package vsatisfies 8.4 8.5-]\n", "0\n");
     out_eq(

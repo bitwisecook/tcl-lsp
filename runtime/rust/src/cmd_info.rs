@@ -908,7 +908,7 @@ mod tests {
             // C installs these globals in `Tcl_CreateInterp`, before `Tcl_Init`;
             // every fresh Rust interp must expose the same core lifecycle.
             assert_eq!(run(i, b"info tclversion"), b"9.0");
-            assert_eq!(run(i, b"info patchlevel"), b"9.0.4");
+            assert_eq!(run(i, b"info patchlevel"), b"9.0.5");
             assert_eq!(
                 run(i, b"info sharedlibextension"),
                 tcl_platform::bootstrap::SHARED_LIBRARY_EXTENSION.as_bytes()

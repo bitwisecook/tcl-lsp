@@ -1164,15 +1164,14 @@ pub(crate) fn arg_roles_in(
 /// [`crate::ResolvedInvocation::pattern_args`]. `options` supplies the
 /// option table available at `dialect`, read only by an option-selected
 /// layout; `sub` is the caller's selection for `args[0]`, whose pattern
-/// language overrides the command's; a static layout's positions are the
-/// caller's `ArgRole::Pattern` answer.
+/// language overrides the command's. A static layout reads `ArgRole::Pattern`
+/// from these same selected descriptors.
 pub(crate) fn pattern_args_in(
     spec: &CommandSpec,
     sub: Option<&SubCommand>,
     args: &[&str],
     options: impl FnOnce() -> Vec<&'static crate::hover::OptionSpec>,
     dialect: Option<SurfaceQuery<'_>>,
-    static_pattern_indices: impl FnOnce() -> Vec<usize>,
 ) -> Vec<crate::patterns::PatternArg> {
     if spec.pattern_arg_resolver.is_some() || spec.option_selects_pattern_language() {
         let options = options();
@@ -1196,11 +1195,19 @@ pub(crate) fn pattern_args_in(
     let Some(kind) = sub.and_then(|sub| sub.pattern_type).or(spec.pattern_type) else {
         return Vec::new();
     };
-    static_pattern_indices()
-        .into_iter()
-        .filter_map(|index| u8::try_from(index).ok())
-        .map(|index| crate::patterns::PatternArg { index, kind })
-        .collect()
+    arg_roles_in(
+        spec,
+        sub,
+        args,
+        |role| role == ArgRole::Pattern,
+        dialect,
+        || true,
+        Vec::new,
+    )
+    .into_iter()
+    .filter_map(|(index, _)| u8::try_from(index).ok())
+    .map(|index| crate::patterns::PatternArg { index, kind })
+    .collect()
 }
 
 /// Whether source words prove the option layout a resolver-derived role of
@@ -5609,7 +5616,6 @@ impl CommandRegistry {
                 )
             },
             effective_dialect,
-            || self.arg_indices_for_role(name, args, ArgRole::Pattern),
         )
     }
 
@@ -8813,21 +8819,34 @@ mod tests {
         use crate::invocation_words::{InvocationArguments, InvocationWord};
         use crate::patterns::{PatternArg, PatternType};
 
-        let strict_abbreviation = [
+        let regexp_abbreviation = [
             InvocationWord::Literal("-sta"),
             InvocationWord::Literal("2"),
             InvocationWord::Literal("a+"),
             InvocationWord::Literal("aaa"),
         ];
         assert!(
+            crate::model::ingress::static_context_for("tcl9.1")
+                .commands()
+                .pattern_args_words(
+                    "regexp",
+                    InvocationArguments::structured(&regexp_abbreviation)
+                )
+                .is_empty(),
+            "Tcl 9.1 regexp rejects a non-exact abbreviation"
+        );
+        assert_eq!(
             crate::model::ingress::static_context_for("tcl9.0")
                 .commands()
                 .pattern_args_words(
                     "regexp",
-                    InvocationArguments::structured(&strict_abbreviation)
-                )
-                .is_empty(),
-            "regexp's strict option table rejects a non-exact abbreviation"
+                    InvocationArguments::structured(&regexp_abbreviation)
+                ),
+            vec![PatternArg {
+                index: 2,
+                kind: PatternType::Regex,
+            }],
+            "Tcl 9.0.5 regexp resolves -sta and consumes its value"
         );
         let stride_abbreviation = [
             InvocationWord::Literal("-str"),

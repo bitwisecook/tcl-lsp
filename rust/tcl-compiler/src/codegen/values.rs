@@ -232,6 +232,25 @@ impl CodegenCtx<'_> {
         self.instructions[pos].literal_rep = tcl_bytecode::LiteralRep::Verbatim;
     }
 
+    /// Decode a literal word's escapes. Preserve the source spelling for the
+    /// VM if the decoded Tcl text cannot be stored in the Rust literal table.
+    pub(super) fn push_escaped_word(&mut self, source: &str, exact: bool) {
+        let bytes = tcl_syntax::backslash::decode_value_bytes(source.as_bytes(), self.escapes);
+        if let Ok(value) = std::str::from_utf8(&bytes) {
+            if exact {
+                self.push_lit_exact(value);
+            } else {
+                self.push_word_value(value);
+            }
+        } else {
+            self.push_lit_exact(source);
+            self.instructions
+                .last_mut()
+                .expect("literal push was emitted")
+                .literal_rep = tcl_bytecode::LiteralRep::BackslashWord;
+        }
+    }
+
     /// Push a word's **finished value** — text every word-level rule has
     /// already been applied to, so the VM must not run `subst_word` over it a
     /// second time.
@@ -428,6 +447,9 @@ impl CodegenCtx<'_> {
                     // Already decoded by the template parser, so byte-exact —
                     // see the finished-key arms below.
                     super::helpers::SubstPart::Lit(text) => self.push_lit_exact(text),
+                    super::helpers::SubstPart::EscapedLit(text) => {
+                        self.push_escaped_word(text, true);
+                    }
                     super::helpers::SubstPart::Cmd(cmd) => self.emit_inline_cmd_subst(cmd),
                     super::helpers::SubstPart::Var(name) => self.load_var(name),
                 }

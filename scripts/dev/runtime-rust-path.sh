@@ -52,6 +52,7 @@ case "$PATH_TO_CLASSIFY" in
     # test script is the gate that keeps it honest.
     rust/tcl-cmd-core/* | rust/tcl-core-types/* | rust/tcl-dialect/* | \
     rust/tcl-engine-api/* | rust/tcl-host-native/* | rust/tcl-lexer/* | \
+    rust/vendor/unicode-segmentation/* | \
     rust/tcl-platform/* | rust/tcl-regex/* | rust/tcl-registry/* | \
     rust/tcl-runtime-api/* | rust/tcl-syntax/* | rust/tcl-test-support/*)
         exit 0

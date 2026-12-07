@@ -710,7 +710,7 @@ mod tests {
     fn the_emulated_release_is_reported_without_init() {
         leak_free(|i| {
             assert_eq!(i.eval_str(b"info patchlevel"), Code::Ok);
-            assert_eq!(i.result_bytes(), b"9.0.4", "the 9.0 default");
+            assert_eq!(i.result_bytes(), b"9.0.5", "the 9.0 default");
             assert_eq!(i.eval_str(b"set ::tcl_version"), Code::Ok);
             assert_eq!(i.result_bytes(), b"9.0");
             i.set_runtime_version(tcl_dialect::TclVersion::V8_6);

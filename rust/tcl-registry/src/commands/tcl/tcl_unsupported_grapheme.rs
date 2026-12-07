@@ -138,6 +138,7 @@ static SUBCOMMANDS: [SubCommand; 8] = [
 fn make_spec(name: &'static str) -> CommandSpec {
     CommandSpec {
         name,
+        runtime_backing: RuntimeBacking::shipped(name),
         surface: Some(SpecSurface::TCL91),
         arity: Arity::at_least(1),
         subcommands: &SUBCOMMANDS,

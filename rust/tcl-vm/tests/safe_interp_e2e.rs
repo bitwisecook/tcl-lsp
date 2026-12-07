@@ -529,3 +529,27 @@ fn children_of_a_safe_interp_inherit_safety() {
     assert!(ok, "safe-inheritance script failed: {out}");
     assert_eq!(out, "1 1 1 0 1\n0");
 }
+
+#[test]
+fn safe_child_alias_keeps_error_code_and_discards_trusted_traceback() {
+    let (ok, output) = run(r#"
+        proc fail {secret} {
+            return -code error -errorcode {MY ERROR} msg
+        }
+        proc parentAlias args {
+            fail "some secret"
+        }
+        interp create -safe child
+        interp alias child test {} parentAlias
+        puts [child eval {
+            catch {test arg} msg opts
+            list $msg [dict get $opts -errorcode] [dict get $opts -errorstack] \
+                [dict get $opts -errorline] [dict get $opts -errorinfo]
+        }]
+        "#);
+    assert!(ok);
+    assert_eq!(
+        output,
+        "msg {MY ERROR} {INNER {invokeStk1 test arg}} 1 {msg\n    while executing\n\"test arg\"}"
+    );
+}

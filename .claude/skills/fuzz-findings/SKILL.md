@@ -106,7 +106,7 @@ reporting the *wrong kind* of error for a shared failure, not just "an error".
 
 `runtime/rust`'s `expr`/`if`/`while`/`for`/math commands are gated behind a
 `have_tommath` cfg that only turns on when a libtommath C source tree is
-found at build time (`$TCL_TOMMATH_DIR`, else `tmp/tcl9.0.4/libtommath` — see
+found at build time (`$TCL_TOMMATH_DIR`, else `tmp/tcl9.0.5/libtommath` — see
 `runtime/rust/build.rs`). Without it, `run_script` is missing most of the
 generator's surface and a `runtime-rust`-paired campaign is dominated by
 false "invalid command name" divergences that are a *build* gap, not a
@@ -116,8 +116,8 @@ excluded by the build script's file filter; 1.3.0 defines it directly in
 `bn_mp_expt_n.c`) before building:
 
 ```bash
-# The Tcl 9.0.4 source tarball already ships libtommath 1.3.0 at
-# tmp/tcl9.0.4/libtommath, so extracting it (which building a 9.0 oracle
+# The Tcl 9.0.5 source tarball already ships libtommath 1.3.0 at
+# tmp/tcl9.0.5/libtommath, so extracting it (which building a 9.0 oracle
 # does anyway) is usually enough — check for that directory FIRST.
 # Only if it is genuinely absent, a shallow tag checkout also works and
 # needs no build of its own:

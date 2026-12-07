@@ -70,7 +70,7 @@ const SIDE_EFFECTS: &[SideEffect] = &[SideEffect {
 // a one-element varlist), so both share the same `arity` below.
 const FORMS: &[FormSpec] = &[
     FormSpec {
-        synopsis: "lfilter varname list expression",
+        synopsis: "lfilter varname list body",
         ..FormSpec::DEFAULT
     },
     FormSpec {
@@ -132,10 +132,10 @@ pub fn spec() -> CommandSpec {
         hover: Some(HoverSnippet {
             summary: "Select elements from a list based on an expression.",
             synopsis: &[
-                "lfilter varname list expression",
+                "lfilter varname list body",
                 "lfilter varlist1 list1 ?varlist2 list2 ...? body",
             ],
-            snippet: "In the simple form, lfilter assigns each element of list to varname in turn (as if by lindex) and evaluates the boolean expression. Whenever the expression completes normally and is true — any of Tcl's boolean spellings (1/0, true/false, yes/no, on/off) — that element is appended to the result. In the general form, each varlist/list pair is handled independently: every iteration assigns the variables of each varlist consecutive values from its corresponding list, running enough iterations to exhaust the longest list and supplying empty strings once a shorter list runs out. Only the value assigned to the first variable of the first varlist is ever appended, regardless of how many lists take part — the rest exist purely to help compute the predicate. break and continue inside the body behave exactly as in for and foreach; either one, or a false result, simply skips that element.",
+            snippet: "In the simple form, lfilter assigns each element of list to varname in turn (as if by lindex) and evaluates the body script as a boolean predicate. Whenever the expression completes normally and is true — any of Tcl's boolean spellings (1/0, true/false, yes/no, on/off) — that element is appended to the result. In the general form, each varlist/list pair is handled independently: every iteration assigns the variables of each varlist consecutive values from its corresponding list, running enough iterations to exhaust the longest list and supplying empty strings once a shorter list runs out. Only the value assigned to the first variable of the first varlist is ever appended, regardless of how many lists take part — the rest exist purely to help compute the predicate. break and continue inside the body behave exactly as in for and foreach; either one, or a false result, simply skips that element.",
             source: "Tcl lfilter(n)",
             examples: "lfilter x {0 2 4 1 3 5 10 8 6 11 9 7} {\n    expr {($x % 2) == 1}\n}\n# Result: 1 3 5 11 9 7\n\nlfilter x [lseq 10] y [lseq 0 .. 1 by 0.1] {\n    expr {$y > 0.3 && $y < 0.7}\n}\n# Result: 4 5 6",
             return_value: "The elements of the first value list for which the predicate evaluated true (a possibly empty list).",

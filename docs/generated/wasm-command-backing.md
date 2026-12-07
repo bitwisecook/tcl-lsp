@@ -17,10 +17,10 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 
 | backing | wasm | count |
 | --- | --- | --- |
-| none | absent | 52 |
+| none | absent | 50 |
 | none | unsupported | 5 |
-| shipped-builtin | absent (known gap) | 42 |
-| shipped-builtin | builtin | 277 |
+| shipped-builtin | absent (known gap) | 35 |
+| shipped-builtin | builtin | 286 |
 | shipped-builtin | object | 6 |
 | tcl-body init.tcl | stdlib init.tcl | 7 |
 | tcl-body package.tcl | stdlib package.tcl | 3 |
@@ -147,7 +147,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `::tcl::mathop::~` | shipped-builtin | builtin | builtin |  |
 | `::tcl::process` | none | absent | absent |  |
 | `::tcl::unsupported::corotype` | shipped-builtin | builtin | builtin |  |
-| `::tcl::unsupported::grapheme` | none | absent | absent |  |
+| `::tcl::unsupported::grapheme` | shipped-builtin | builtin | builtin |  |
 | `::tcl::unsupported::representation` | shipped-builtin | builtin | builtin |  |
 | `::tcl::zipfs` | shipped-builtin | absent (known gap) | absent | ZIP virtual filesystem — no runtime implementation yet; pre-existing gap, unrelated to issue #923 |
 | `<` | none | absent | absent |  |
@@ -188,7 +188,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `coroutine` | shipped-builtin | builtin | builtin |  |
 | `dict` | shipped-builtin | builtin | builtin |  |
 | `disabled_in_irules` | none | absent | absent |  |
-| `divmod` | shipped-builtin | absent (known gap) | absent | TIP 745 (Tcl 9.1) combined quotient/remainder list command; not yet implemented in runtime/rust |
+| `divmod` | shipped-builtin | builtin | builtin |  |
 | `encoding` | shipped-builtin | builtin | builtin |  |
 | `eof` | shipped-builtin | builtin | builtin |  |
 | `eq` | none | absent | absent |  |
@@ -209,7 +209,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `foreachLine` | none | absent | absent |  |
 | `format` | shipped-builtin | builtin | builtin |  |
 | `fpclassify` | shipped-builtin | absent (known gap) | builtin | Tcl 9.0 floating-point classifier (TIP 521); not yet implemented in runtime/rust |
-| `frexp` | shipped-builtin | absent (known gap) | absent | TIP 745 (Tcl 9.1) IEEE-754 mantissa/exponent split; not yet implemented in runtime/rust |
+| `frexp` | shipped-builtin | builtin | builtin |  |
 | `ge` | none | absent | absent |  |
 | `gets` | shipped-builtin | builtin | builtin |  |
 | `glob` | shipped-builtin | builtin | builtin |  |
@@ -226,7 +226,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `lassign` | shipped-builtin | builtin | builtin |  |
 | `le` | none | absent | absent |  |
 | `ledit` | shipped-builtin | builtin | builtin |  |
-| `lfilter` | shipped-builtin | absent (known gap) | absent | Tcl 9.1 list-filter command; not yet implemented in runtime/rust |
+| `lfilter` | shipped-builtin | builtin | builtin |  |
 | `lindex` | shipped-builtin | builtin | builtin |  |
 | `link` | shipped-builtin | absent (known gap) | absent | TclOO oo::Helpers::link (issue #923 idx 113) — installs a per-object-namespace alias to a method via the object's own command table, not a standalone dispatchable command; no runtime handler |
 | `linsert` | shipped-builtin | builtin | builtin |  |
@@ -246,7 +246,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `lsort` | shipped-builtin | builtin | builtin |  |
 | `lt` | none | absent | absent |  |
 | `memory` | none | absent | absent |  |
-| `modf` | shipped-builtin | absent (known gap) | absent | TIP 745 (Tcl 9.1) integer/fractional split; not yet implemented in runtime/rust |
+| `modf` | shipped-builtin | builtin | builtin |  |
 | `my` | shipped-builtin | object | builtin |  |
 | `mymethod` | shipped-builtin | absent (known gap) | absent | TclOO oo::Helpers::mymethod (issue #923 idx 51) — `callback` under its Tcllib-compatibility name; same missing runtime handler |
 | `namespace` | shipped-builtin | builtin | builtin |  |
@@ -287,7 +287,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `regexp::quote` | none | absent | absent |  |
 | `registry` | none | absent | absent |  |
 | `regsub` | shipped-builtin | builtin | builtin |  |
-| `remquo` | shipped-builtin | absent (known gap) | absent | TIP 745 (Tcl 9.1) IEEE remainder with low quotient bits; not yet implemented in runtime/rust |
+| `remquo` | shipped-builtin | builtin | builtin |  |
 | `rename` | shipped-builtin | builtin | builtin |  |
 | `return` | shipped-builtin | builtin | builtin |  |
 | `scan` | shipped-builtin | builtin | builtin |  |
@@ -392,7 +392,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `tcl::prefix` | shipped-builtin | builtin | builtin |  |
 | `tcl::process` | none | absent | absent |  |
 | `tcl::unsupported::corotype` | shipped-builtin | builtin | builtin |  |
-| `tcl::unsupported::grapheme` | none | absent | absent |  |
+| `tcl::unsupported::grapheme` | shipped-builtin | builtin | builtin |  |
 | `tcl::unsupported::representation` | shipped-builtin | builtin | builtin |  |
 | `tclLog` | tcl-body init.tcl | stdlib init.tcl | absent |  |
 | `tclPkgSetup` | tcl-body package.tcl | stdlib package.tcl | absent |  |
@@ -401,11 +401,11 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `tell` | shipped-builtin | builtin | builtin |  |
 | `throw` | shipped-builtin | builtin | builtin |  |
 | `time` | shipped-builtin | builtin | builtin |  |
-| `timer` | shipped-builtin | absent (known gap) | absent | Tcl 9.1 timer command; not yet implemented in runtime/rust |
+| `timer` | shipped-builtin | builtin | builtin |  |
 | `timerate` | shipped-builtin | builtin | absent |  |
 | `trace` | shipped-builtin | builtin | builtin |  |
 | `try` | shipped-builtin | builtin | builtin |  |
-| `unicode` | shipped-builtin | absent (known gap) | absent | Tcl 9.1 Unicode-introspection ensemble; not yet implemented in runtime/rust |
+| `unicode` | shipped-builtin | builtin | builtin |  |
 | `unknown` | tcl-body init.tcl | stdlib init.tcl | absent |  |
 | `unload` | none | absent | absent |  |
 | `unset` | shipped-builtin | builtin | builtin |  |

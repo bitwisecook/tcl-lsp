@@ -114,6 +114,49 @@ fn num_err(message: String) -> Completion<Value> {
     }
 }
 
+/// Classify a typed value using Tcl's numeric tower, including NaN.
+fn read_number(v: &Value) -> Option<NumValue<BigInt>> {
+    if let Ok(i) = v.as_int() {
+        return Some(NumValue::Int(i));
+    }
+    if let Some(b) = crate::expr::value_as_bigint(v) {
+        return Some(NumValue::Big(b));
+    }
+    if let Ok(f) = v.as_double() {
+        return Some(NumValue::Float(f));
+    }
+    matches!(
+        number::parse_whole(v.to_str().trim()),
+        Some(Number::Nan { .. })
+    )
+    .then_some(NumValue::Float(f64::NAN))
+}
+
+/// Register Tcl 9.1's standalone numeric commands. The command surface
+/// masks them in older dialects.
+pub(crate) fn register_list_math(vm: &mut Vm) {
+    use tcl_cmd_core::list_math::Command;
+    vm.register("divmod", |vm, args| list_math(vm, args, Command::Divmod));
+    vm.register("frexp", |vm, args| list_math(vm, args, Command::Frexp));
+    vm.register("modf", |vm, args| list_math(vm, args, Command::Modf));
+    vm.register("remquo", |vm, args| list_math(vm, args, Command::Remquo));
+}
+
+fn list_math(
+    vm: &Vm,
+    args: &[Value],
+    command: tcl_cmd_core::list_math::Command,
+) -> Completion<Value> {
+    match command.eval(args, read_number, |v| v.to_str().to_string()) {
+        Ok(pair) => ok(Value::list(Vec::from(pair.map(|value| match value {
+            NumValue::Int(i) => Value::int(i),
+            NumValue::Big(b) => crate::expr::big_value(&b),
+            NumValue::Float(f) => Value::double(f),
+        })))),
+        Err(error) => vm.cmd_error(error),
+    }
+}
+
 fn shared_math(name: &str, args: &[Value], release: tcl_dialect::TclVersion) -> Completion<Value> {
     let Some(spec) = tcl_syntax::expr::mathfunc::spec(name) else {
         return err(format!("invalid command name \"tcl::mathfunc::{name}\""));
@@ -126,20 +169,8 @@ fn shared_math(name: &str, args: &[Value], release: tcl_dialect::TclVersion) -> 
     let nums: Result<Vec<NumValue<BigInt>>, Completion<Value>> = args
         .iter()
         .map(|v| {
-            if let Ok(i) = v.as_int() {
-                return Ok(NumValue::Int(i));
-            }
-            if let Some(b) = crate::expr::value_as_bigint(v) {
-                return Ok(NumValue::Big(b));
-            }
-            if let Ok(f) = v.as_double() {
-                return Ok(NumValue::Float(f));
-            }
-            if matches!(
-                number::parse_whole(v.to_str().trim()),
-                Some(Number::Nan { .. })
-            ) {
-                return Ok(NumValue::Float(f64::NAN));
+            if let Some(number) = read_number(v) {
+                return Ok(number);
             }
             let (message, code) = tcl_syntax::expr::mathfunc::non_numeric_argument_error(
                 name,

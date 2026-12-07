@@ -1462,6 +1462,9 @@ pub enum LiteralRep {
     /// `TclCompileListCmd` pushes such a list as its list object, a canonical
     /// list.
     List,
+    /// Source escapes for a value containing isolated surrogates. The literal
+    /// table stores Rust strings, so the VM decodes these to Tcl UTF on push.
+    BackslashWord,
 }
 
 /// A statically literal command entered before its remaining words perform

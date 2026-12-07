@@ -1362,6 +1362,24 @@ fn lset_list_and_flat() {
         msg,
         "bad index \"foo\": must be integer?[+-]integer? or end?[+-]integer?"
     );
+
+    // A huge index must not wrap into an append, and a failed nested update
+    // must leave every level of the original value untouched.
+    let (ok, msg, _) = run("set l {}; lset l 0x7fffffffffffffff X");
+    assert!(!ok);
+    assert_eq!(msg, "index \"0x7fffffffffffffff\" out of range");
+    let (ok, msg, _) = run("set l {}; lset l 0x10000000000000000 X");
+    assert!(!ok);
+    assert_eq!(msg, "index \"0x10000000000000000\" out of range");
+    assert_eq!(
+        run("set l {{a b} {c d}}; set before $l; catch {lset l 2 1 X}; list $before $l").1,
+        "{{a b} {c d}} {{a b} {c d}}"
+    );
+    // Values returned by list operations remain valid nested lset targets.
+    assert_eq!(
+        run("set l [list [lrange {a b c} 0 1] [lreverse {d e}]]; lset l 1 0 X; puts $l").2,
+        "{a b} {X d}\n"
+    );
 }
 
 /// `tailcall` — the proc finishes and the named command runs in its place
@@ -2483,4 +2501,30 @@ fn a_top_level_completion_settles_as_tclsh_reports_it() {
             (Code::Ok, "X Y".to_owned())
         );
     }
+}
+
+#[test]
+fn children_share_the_current_system_encoding() {
+    assert_eq!(
+        run("encoding system iso8859-1; interp create child; list [encoding system] [child eval {encoding system}]").1,
+        "iso8859-1 iso8859-1"
+    );
+}
+
+#[test]
+fn child_environment_reads_drop_stale_elements() {
+    let script = r"
+        set ::env(TCL_VM_CHILD_ENV_TEST_PARENT) parent
+        interp create child
+        child eval {set ::env(TCL_VM_CHILD_ENV_TEST_CHILD) child}
+        set ::env(TCL_VM_CHILD_ENV_TEST_CHILD)
+        child eval {unset ::env(TCL_VM_CHILD_ENV_TEST_PARENT)}
+        unset ::env(TCL_VM_CHILD_ENV_TEST_CHILD)
+        list [info exists ::env(TCL_VM_CHILD_ENV_TEST_PARENT)] \
+            [child eval {
+                list [catch {set ::env(TCL_VM_CHILD_ENV_TEST_CHILD)}] \
+                    [info exists ::env(TCL_VM_CHILD_ENV_TEST_CHILD)]
+            }] [array names ::env TCL_VM_CHILD_ENV_TEST_*]
+    ";
+    assert_eq!(run(script).1, "0 {1 0} {}");
 }

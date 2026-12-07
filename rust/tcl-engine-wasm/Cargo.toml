@@ -47,6 +47,7 @@ wasmtime = { version = "51.0.1", default-features = false, features = ["cranelif
 
 [dev-dependencies]
 # For the real-link gate shared by path with `tcl-compiler`'s suites.
+tcl-dialect = { path = "../tcl-dialect" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
 
 [lints]

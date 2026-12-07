@@ -118,7 +118,14 @@ fn the_two_engines_agree_over_the_corpus() {
         .nth(2)
         .expect("repository root");
     let mut files = Vec::new();
-    for corpus in ["samples", "tmp/tcl9.0.4/library", "tmp/tcllib-2.0/modules"] {
+    for corpus in [
+        "samples",
+        &format!(
+            "tmp/tcl{}/library",
+            tcl_dialect::TclVersion::V9_0.patchlevel()
+        ),
+        "tmp/tcllib-2.0/modules",
+    ] {
         collect(&root.join(corpus), &mut files);
     }
     assert!(

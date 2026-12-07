@@ -294,11 +294,11 @@ jobs:
                   ext_changed=true ;;
               esac
               case "$f" in
-                rust/f5-xc/* | rust/tcl-bigip/* | rust/tcl-bytecode/* | rust/tcl-cache/* | rust/tcl-cmd-core/* | rust/tcl-compiler/* | rust/tcl-core-types/* | rust/tcl-diagram/* | rust/tcl-dialect/* | rust/tcl-engine-api/* | rust/tcl-engine-tclvm/* | rust/tcl-explorer/* | rust/tcl-host-native/* | rust/tcl-irules/* | rust/tcl-lexer/* | rust/tcl-lsp-core/* | rust/tcl-lsp-db/* | rust/tcl-lsp-server/* | rust/tcl-lsp-server-wasm/* | rust/tcl-lsp-server-wasi/* | rust/tcl-platform/* | rust/tcl-regex/* | rust/tcl-registry/* | rust/tcl-runtime-api/* | rust/tcl-spec-hooks/* | rust/tcl-spectcl/* | rust/tcl-sslictcl/* | rust/tcl-syntax/* | rust/tcl-userdirs/* | rust/tcl-version/* | rust/tcl-vm/* | .cargo/config.toml | scripts/verify-wasm-externref.mjs | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
+                rust/f5-xc/* | rust/tcl-bigip/* | rust/tcl-bytecode/* | rust/tcl-cache/* | rust/tcl-cmd-core/* | rust/tcl-compiler/* | rust/tcl-core-types/* | rust/tcl-diagram/* | rust/tcl-dialect/* | rust/tcl-engine-api/* | rust/tcl-engine-tclvm/* | rust/tcl-explorer/* | rust/tcl-host-native/* | rust/tcl-irules/* | rust/tcl-lexer/* | rust/tcl-lsp-core/* | rust/tcl-lsp-db/* | rust/tcl-lsp-server/* | rust/tcl-lsp-server-wasm/* | rust/tcl-lsp-server-wasi/* | rust/tcl-platform/* | rust/tcl-regex/* | rust/tcl-registry/* | rust/tcl-runtime-api/* | rust/tcl-spec-hooks/* | rust/tcl-spectcl/* | rust/tcl-sslictcl/* | rust/tcl-syntax/* | rust/tcl-userdirs/* | rust/tcl-version/* | rust/tcl-vm/* | rust/vendor/unicode-segmentation/* | .cargo/config.toml | scripts/verify-wasm-externref.mjs | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
                   lsp_wasm_changed=true ;;
               esac
               case "$f" in
-                rust/tcl-explorer-wasm/* | rust/tcl-vm-wasm/* | rust/tcl-spec-studio-wasm/* | rust/tcl-lsp-server-wasm/* | rust/bigip-query-wasm/* | rust/bigip-report-gen/wasm/* | scripts/dev/ensure-test-deps.sh | scripts/dev/wasm-cc-env.sh | scripts/dev/test-wasm-cc-env.sh | scripts/dev/prepare-homebrew-ci.sh | scripts/dev/test-prepare-homebrew-ci.sh | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
+                rust/tcl-explorer-wasm/* | rust/tcl-vm-wasm/* | rust/tcl-spec-studio-wasm/* | rust/tcl-lsp-server-wasm/* | rust/bigip-query-wasm/* | rust/bigip-report-gen/wasm/* | rust/vendor/unicode-segmentation/* | scripts/dev/ensure-test-deps.sh | scripts/dev/wasm-cc-env.sh | scripts/dev/test-wasm-cc-env.sh | scripts/dev/prepare-homebrew-ci.sh | scripts/dev/test-prepare-homebrew-ci.sh | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
                   wasm_cc_changed=true ;;
               esac
               case "$f" in
@@ -1752,7 +1752,7 @@ jobs:
   # It also runs the mirror-image config: `make runtime-rust-test-no-tommath`,
   # BEFORE the libtommath fetch step below, so the source tree genuinely does
   # not exist yet — no hiding trick needed on this runner. Every job here
-  # fetches the Tcl 9.0.4 source before touching `runtime/rust`, so the
+  # fetches the pinned Tcl 9.0 source before touching `runtime/rust`, so the
   # degraded fallback build.rs takes when that source is absent (no bignum
   # tower, and `expr`/`if`/the `mathfunc`/`mathop` ensembles un-registered)
   # had never once been compiled in CI, let alone tested — despite two real
@@ -1800,12 +1800,14 @@ jobs:
       # the `::tcl::mathfunc`/`mathop` ensembles.  The suite would still be
       # green while covering far less than it appears to.
       # `make runtime-rust-test` passes the directory explicitly.
-      - name: Fetch the Tcl 9.0.4 source (libtommath)
+      - name: Fetch the pinned Tcl 9.0 source (libtommath)
         if: needs.channel.outputs.runtime_rust_changed == 'true' && needs.channel.outputs.already_green != 'true'
         run: |
           set -euo pipefail
           .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          . scripts/dev/tcl-reference-toolchains.sh
+          tcl_reference_load_toolchains "$PWD"
+          test -f "tmp/tcl$(tcl_reference_patchlevel 9.0)/libtommath/tommath.h"
 
       # The shared make target, so a contributor reproducing a failure runs
       # the identical locked command CI ran.
@@ -1826,7 +1828,7 @@ jobs:
   # missing dimension of the toolchain is a hard failure instead of a skip, so
   # the job cannot silently revert to reporting green for nothing.
   #
-  # The Tcl 9.0.4 source is fetched for libtommath: `runtime/rust`'s build
+  # The pinned Tcl 9.0 source is fetched for libtommath: `runtime/rust`'s build
   # script degrades *silently* to a bignum-less runtime without it, and the
   # link then fails with a missing-output diff that reads like a codegen
   # regression rather than a missing dependency.
@@ -1889,12 +1891,14 @@ jobs:
 
       # libtommath.  Fetched through the same helper contributors use, so CI
       # and a developer checkout resolve the identical tree.
-      - name: Fetch the Tcl 9.0.4 source (libtommath)
+      - name: Fetch the pinned Tcl 9.0 source (libtommath)
         if: needs.channel.outputs.docs_only != 'true'
         run: |
           set -euo pipefail
           .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          . scripts/dev/tcl-reference-toolchains.sh
+          tcl_reference_load_toolchains "$PWD"
+          test -f "tmp/tcl$(tcl_reference_patchlevel 9.0)/libtommath/tommath.h"
 
       # `runtime/rust/include/tcl.h` held to both of its hosts: the wasm32
       # compiles need wasi-sdk, so with the toolchain required a missing

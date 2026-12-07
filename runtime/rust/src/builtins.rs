@@ -60,6 +60,8 @@ pub fn install(interp: &mut Interp) {
     crate::cmd_list::install(interp);
     #[cfg(have_tommath)]
     crate::cmd_lseq::install(interp);
+    #[cfg(have_tommath)]
+    crate::cmd_list_math::install(interp);
     crate::cmd_dict::install(interp);
     crate::cmd_alias::install(interp);
     crate::cmd_namespace::install(interp);
@@ -86,6 +88,7 @@ pub fn install(interp: &mut Interp) {
     // TclOO last: its `variable`/`self`/`my`/`next` intentionally override the
     // base `variable` (OO-aware inside `oo::define`, forwarding otherwise).
     crate::cmd_oo::install(interp);
+    crate::cmd_unicode::install(interp);
     // `string` last, as the registration order has always had it.
     crate::cmd_string::install(interp);
     // With the handler table complete, attach the registry's identities to the
@@ -94,8 +97,9 @@ pub fn install(interp: &mut Interp) {
 }
 
 /// Commands that only a build with the numeric tower registers: `expr`, the
-/// expression-driven control commands, `lseq`, and the `::tcl::mathop::*` and
-/// `::tcl::mathfunc::*` families. A build without the tower registers none of
+/// expression-driven control commands, numeric list commands, and the
+/// `::tcl::mathop::*` and `::tcl::mathfunc::*` families. A build without the
+/// tower registers none of
 /// them and reports them as needing it
 /// ([`tcl_runtime_api::RegisteredBacking::NeedsNumericTower`]), so a consumer
 /// of the backing report reads one answer for the registration surface whether
@@ -103,10 +107,12 @@ pub fn install(interp: &mut Interp) {
 /// without a leading `::`.
 #[cfg(any(not(have_tommath), test))]
 pub(crate) fn tower_command_names() -> Vec<String> {
-    let mut names: Vec<String> = ["expr", "if", "while", "for", "lseq"]
-        .into_iter()
-        .map(str::to_owned)
-        .collect();
+    let mut names: Vec<String> = [
+        "expr", "if", "while", "for", "lseq", "divmod", "frexp", "modf", "remquo",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
     names.extend(
         mathop_names()
             .into_iter()
@@ -257,7 +263,7 @@ fn make_constant_error(interp: &mut Interp, name: &[u8], reason: &[u8]) -> Code 
 // set
 
 /// `set varName ?value?` — write (returns the value) or read (returns it).
-fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     match argv.len() {
         2 => {
             let name = obj_bytes(argv[1]);
@@ -699,26 +705,21 @@ fn unset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-/// `subst ?-nobackslashes? ?-nocommands? ?-novariables? string` — perform the
-/// requested substitutions on `string` (default: all three). Errors from an
-/// unset variable or a failing command substitution propagate.
+/// Perform backslash, command and variable substitution on a string.
 fn subst_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    const USAGE: &[u8] = b"subst ?-nobackslashes? ?-nocommands? ?-novariables? string";
-    if argv.len() < 2 {
-        return interp.wrong_args(USAGE);
-    }
-    // Every argument before the last is an option (C's `TclSubstOptions` over
-    // `objv[1 .. objc-1]`), matched with Tcl's unambiguous-prefix rule.
-    let mut flags = crate::subst::SubstFlags::default();
-    for &opt in &argv[1..argv.len() - 1] {
-        match SUBST_OPTIONS.index_of(&obj_bytes(opt)) {
-            Ok(0) => flags.backslashes = false,
-            Ok(1) => flags.cmds = false,
-            Ok(_) => flags.vars = false,
-            Err(m) => return interp.set_error(&m),
-        }
-    }
-    let last = argv[argv.len() - 1];
+    let version = interp.runtime_version();
+    let Some((&last, [_, opts @ ..])) = argv.split_last() else {
+        return interp.wrong_args(tcl_cmd_core::subst::usage(version).as_bytes());
+    };
+    let parsed = tcl_cmd_core::subst::options(version, opts.iter().map(|&opt| obj_bytes(opt)));
+    let flags = match parsed {
+        Ok(options) => crate::subst::SubstFlags {
+            backslashes: options.backslashes,
+            cmds: options.commands,
+            vars: options.variables,
+        },
+        Err(message) => return interp.set_error(&message),
+    };
     let src = obj_bytes(last);
     // TIP 280: a `[...]` inside the substituted string reports the line it sits
     // on, derived from the argument word's recorded source location.
@@ -731,16 +732,6 @@ fn subst_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Err(code) => code, // the failing sub already set the result
     }
 }
-
-/// `subst`'s option words. C's `TclSubstOptions` (`tclCmdMZ.c:3341`) resolves
-/// them with `Tcl_GetIndexFromObj` at flags `0`, so abbreviations match and the
-/// *empty* word — which prefixes all three entries — is `ambiguous`, not `bad`.
-/// Shared with the bytecode VM through the one `tcl-cmd-core::prefix` matcher.
-const SUBST_OPTIONS: tcl_cmd_core::prefix::OptionTable<'static, &[u8]> =
-    tcl_cmd_core::prefix::OptionTable::abbreviating(
-        "option",
-        &[b"-nobackslashes", b"-nocommands", b"-novariables"],
-    );
 
 // helpers
 
@@ -1337,6 +1328,35 @@ mod tests {
             // an unset variable is an error.
             assert_eq!(i.eval_str(b"subst {$nope}"), Code::Error);
             i.eval_str(b"unset -nocomplain x");
+        });
+    }
+
+    #[test]
+    fn subst_positive_switches_are_release_specific() {
+        leak_free(|interp| {
+            let script = br"set x value; subst -var -back {\t$x[set x]}";
+            assert_eq!(interp.eval_str(script), Code::Error);
+            interp.set_runtime_version(tcl_dialect::TclVersion::V9_1);
+            assert_eq!(ok(interp, script), b"\tvalue[set x]");
+            assert_eq!(
+                interp.eval_str(b"subst -commands -novariables x"),
+                Code::Error
+            );
+            assert_eq!(
+                interp.result_bytes(),
+                b"cannot combine positive and negative options"
+            );
+        });
+    }
+
+    #[test]
+    fn interp_set_reads_and_writes_through_both_command_forms() {
+        leak_free(|interp| {
+            let script = b"interp create child; child eval {rename set oldset}; list [interp set child a(i) 42] [child set a(i)]";
+            assert_eq!(interp.eval_str(script), Code::Error);
+            interp.set_runtime_version(tcl_dialect::TclVersion::V9_1);
+            ok(interp, b"interp delete child");
+            assert_eq!(ok(interp, script), b"42 42");
         });
     }
 
