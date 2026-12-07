@@ -24,8 +24,7 @@ Rust drift leg runs `bash rust/bigip-query-wasm/build-wasm.sh --check` to
 rebuild both artefacts and compare their bytes without changing the
 checked-in copies.
 
-`elk.bundled.js` is the unmodified `lib/elk.bundled.js` from the
-[elkjs 0.12.2 npm package](https://www.npmjs.com/package/elkjs/v/0.12.2),
-licensed under EPL-2.0. The report bundles it for offline diagram layout.
+The report uses the unmodified `lib/elk.bundled.js` from elkjs 0.12.2
+for offline diagram layout under EPL-2.0. [npm package](https://www.npmjs.com/package/elkjs/v/0.12.2)
 
 The other files in this directory are SVG assets.
