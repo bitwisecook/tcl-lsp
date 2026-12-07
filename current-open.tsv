@@ -127,7 +127,6 @@
 2207	`catch` and `info exists` are inlined only in assignment position, so our LVT is smaller than C's
 2202	Record Tcl 9.0.4 reference crash for exact package versions containing plus and dash
 2189	tclvm: portable package command validation and discovery differ from Tcl 9
-2188	tclvm: real Tcl 9 package.test cannot autoload ::pkg::create
 2183	A parse failure inside `[…]` is reported at the bracket, so its `while executing` frame cannot be built
 2181	SpecTcl issue with having custom pack automatically apply to files in folders and/or workspaces
 2177	`StringCharacterModel` is threaded into `string length` but into no index: every position-addressing command answers in scalars
