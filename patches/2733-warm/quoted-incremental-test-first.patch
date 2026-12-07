@@ -1,0 +1,70 @@
+--- a/rust/tcl-lsp-server/tests/e2e/completion.rs
++++ b/rust/tcl-lsp-server/tests/e2e/completion.rs
+@@ -814,6 +814,67 @@
+ }
+ 
+ #[test]
++fn quoted_substitution_tracks_incremental_completion_edits_2733() {
++    fn caret(line: &str, prefix: &str) -> u32 {
++        let marker = format!("[clock {prefix}");
++        let (before, _) = line.split_once(&marker).expect("clock substitution");
++        u32::try_from(before.encode_utf16().count() + marker.len()).unwrap()
++    }
++
++    let mut lsp = Lsp::tcl();
++    let uri = unique_uri("tcl");
++    let complete = "if {1} {set x \"😀 [clock s]\"}";
++    let col = caret(complete, "s");
++    lsp.open_document_lang(&uri, complete, "tcl", 1);
++    let initial = by_label(&mut lsp, &uri, 0, col);
++    assert!(initial.contains_key("seconds"), "{initial:?}");
++    assert_eq!(
++        initial["scan"]["detail"], "Parse a date/time string.",
++        "{initial:?}"
++    );
++
++    let end = u32::try_from(complete.encode_utf16().count()).unwrap();
++    lsp.change_document(
++        &uri,
++        2,
++        serde_json::json!([{
++            "range": { "start": {"line": 0, "character": col},
++                       "end": {"line": 0, "character": end} },
++            "text": "",
++        }]),
++    );
++    let unfinished = by_label(&mut lsp, &uri, 0, col);
++    assert!(unfinished.contains_key("seconds"), "{unfinished:?}");
++    assert_eq!(
++        unfinished["scan"]["detail"], "Parse a date/time string.",
++        "{unfinished:?}"
++    );
++
++    lsp.change_document(
++        &uri,
++        3,
++        serde_json::json!([{
++            "range": { "start": {"line": 0, "character": col},
++                       "end": {"line": 0, "character": col} },
++            "text": "e",
++        }]),
++    );
++    let extended = by_label(&mut lsp, &uri, 0, col + 1);
++    assert!(extended.contains_key("seconds"), "{extended:?}");
++    assert!(!extended.contains_key("scan"), "{extended:?}");
++
++    let rebound = format!("rename if original_if\nproc if args {{}}\n{complete}");
++    lsp.replace_document(&uri, 4, &rebound);
++    let inert = by_label(&mut lsp, &uri, 2, col);
++    assert!(!inert.contains_key("seconds"), "{inert:?}");
++    assert_ne!(
++        inert.get("scan").and_then(|item| item["detail"].as_str()),
++        Some("Parse a date/time string."),
++        "{inert:?}"
++    );
++}
++
++#[test]
+ fn subcommand_completion_version_gates_end_to_end() {
+     let mut lsp = Lsp::tcl();
+     let uri = unique_uri("tcl");
