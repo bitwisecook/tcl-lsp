@@ -153,7 +153,9 @@ pub(crate) fn channel_write_arity(
 ) -> Arity {
     use tcl_dialect::model::{SpecSurface, surface_admits};
 
-    let accepts_three = args.exact_argv_len() != Some(3)
+    // A longer call still needs the three-word shape to be legal before the
+    // fourth word can be its first surplus argument.
+    let accepts_three = args.exact_argv_len().is_none()
         // Jim's Tcl wrapper accepts any three words before channel dispatch.
         || surface_admits(SpecSurface::JIM, Some(&dialect))
         || args.literal_at(0).is_none_or(|word| word == "-nonewline")
