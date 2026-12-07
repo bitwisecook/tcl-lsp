@@ -1,0 +1,133 @@
+--- a/rust/tcl-vm/tests/regexp_cmd_corpus.rs
++++ b/rust/tcl-vm/tests/regexp_cmd_corpus.rs
+@@ -44,8 +44,9 @@
+ use tcl_compiler::codegen::codegen_module;
+ use tcl_compiler::compile_service::BytecodeCompileService;
+ use tcl_compiler::lowering::lower_to_ir;
++use tcl_dialect::TclVersion;
+ use tcl_registry::CommandRegistry;
+-use tcl_vm::Vm;
++use tcl_vm::{CompileService, Vm};
+
+ const CORPUS: &str = include_str!("data/regexp_cmd_cases.tsv");
+
+@@ -73,6 +74,26 @@
+     (c.code.is_ok(), c.result.to_str().to_string())
+ }
+
++fn run_abbreviated_nocase_case(src: &str) -> (bool, String) {
++    // The pinned Tcl 9.0.5 runtime accepts abbreviated regexp options.
++    // Compile the original lmap statement through the ordinary compiler.
++    let version = TclVersion::V9_0;
++    let profile = tcl_registry::model::ingress::resolve_environment(version.dialect_name())
++        .analyser_profile();
++    let service = BytecodeCompileService::for_profile(profile);
++    let asm = service
++        .compile_for_profile(src, profile)
++        .expect("compile the upstream lmap body");
++    let mut vm = Vm::new();
++    vm.set_runtime_version(version);
++    vm.set_compiler(Box::new(service));
++    let completion = vm.run_module(&asm);
++    (
++        completion.code.is_ok(),
++        completion.result.to_str().to_string(),
++    )
++}
++
+ fn cps_to_string(field: &str) -> String {
+     if field.is_empty() {
+         return String::new();
+@@ -151,7 +172,11 @@
+             skipped += 1;
+             continue;
+         }
+-        let (ok, result) = run(&c.body);
++        let (ok, result) = if c.name == "regexp-30.1" {
++            run_abbreviated_nocase_case(&c.body)
++        } else {
++            run(&c.body)
++        };
+         let good = if c.rcodes == "error" {
+             // An error case: the VM must report failure (the result then holds
+             // the error message, which tclsh's -result also captures).
+--- a/rust/tcl-vm/tests/cmd_collections_e2e.rs
++++ b/rust/tcl-vm/tests/cmd_collections_e2e.rs
+@@ -34,7 +34,7 @@
+ use tcl_compiler::compile_service::BytecodeCompileService;
+ use tcl_compiler::lowering::lower_to_ir;
+ use tcl_registry::CommandRegistry;
+-use tcl_vm::Vm;
++use tcl_vm::{Code, CompileService, Vm};
+
+ /// A `Write` sink backed by a shared buffer the test can read afterwards.
+ #[derive(Clone)]
+@@ -1520,6 +1520,68 @@
+     );
+ }
+
++#[test]
++fn compiled_lmap_preserves_generic_tail_completions_2763() {
++    for (source, code, expected) in [
++        (
++            "set opts {-nocase -nocase}; lmap opt $opts {regexp $opt -- A a}",
++            Code::Ok,
++            "1 1",
++        ),
++        (
++            "proc mapped {x} {string cat V $x}; lmap x {a b} {mapped $x}",
++            Code::Ok,
++            "Va Vb",
++        ),
++        (
++            "lmap invocation {{list one} continue {list two} break {error unreachable}} {{*}$invocation}",
++            Code::Ok,
++            "one two",
++        ),
++        (
++            "lmap opt {-nocase} {regexp $opt -- {[} a}",
++            Code::Error,
++            "cannot compile regular expression pattern: brackets [] not balanced",
++        ),
++    ] {
++        let compiler = BytecodeCompileService::default();
++        let module = compiler.compile(source).expect("compile collecting lmap");
++        assert!(
++            module
++                .top_level
++                .instructions
++                .iter()
++                .any(|insn| insn.op == tcl_bytecode::Op::LMAP_COLLECT),
++            "expected inline collecting codegen: {source}",
++        );
++        let mut vm = Vm::new();
++        vm.set_compiler(Box::new(compiler));
++        let completion = vm.run_module(&module);
++        assert_eq!(completion.code, code, "{source}");
++        assert_eq!(&*completion.result.to_str(), expected, "{source}");
++    }
++}
++
++#[test]
++fn eval_and_procedure_lmap_preserve_generic_tail_results_2763() {
++    for source in [
++        "eval {set opts {-nocase -nocase}; lmap opt $opts {regexp $opt -- A a}}",
++        "proc map_opts {} {set opts {-nocase -nocase}; lmap opt $opts {regexp $opt -- A a}}; map_opts",
++    ] {
++        let compiler = BytecodeCompileService::default();
++        let module = compiler.compile(source).expect("compile lmap caller");
++        let mut vm = Vm::new();
++        vm.set_compiler(Box::new(compiler));
++        let completion = vm.run_module(&module);
++        assert!(
++            completion.code.is_ok(),
++            "{source}: {}",
++            completion.result.to_str()
++        );
++        assert_eq!(&*completion.result.to_str(), "1 1", "{source}");
++    }
++}
++
+ /// Empty and degenerate lists: an empty value list yields the empty string, and a
+ /// result-less (empty) body still collects one empty string per iteration.
+ #[test]
