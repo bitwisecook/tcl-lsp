@@ -404,7 +404,7 @@ mod tests {
 
     #[test]
     fn zoneinfo_accepts_64_bit_tzif3_and_tzif4_footers() {
-        for version in [b'3', b'4'] {
+        for &version in b"34" {
             // Both blocks contain one EST type and no explicit transitions.
             // The 64-bit block is followed by a POSIX rule with a signed hour.
             let mut bytes = Vec::new();
