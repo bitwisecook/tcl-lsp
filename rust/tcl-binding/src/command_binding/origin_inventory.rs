@@ -650,16 +650,7 @@ impl SourceCommandBindings {
                 .unwrap_or_default()
                 .into();
             selected.root_origin = Some(Arc::clone(&script.origin));
-            selected.dispatch_points.clear();
-            for (index, point) in selected.points.iter().enumerate() {
-                if point.dispatch {
-                    selected
-                        .dispatch_points
-                        .entry(point.offset)
-                        .or_default()
-                        .push(index);
-                }
-            }
+            selected.reindex_selected_source_points();
         }
         Some(selected)
     }
@@ -683,16 +674,7 @@ impl SourceCommandBindings {
             selected
                 .points
                 .retain(|point| &point.namespace_key == namespace);
-            selected.dispatch_points.clear();
-            for (index, point) in selected.points.iter().enumerate() {
-                if point.dispatch {
-                    selected
-                        .dispatch_points
-                        .entry(point.offset)
-                        .or_default()
-                        .push(index);
-                }
-            }
+            selected.reindex_selected_source_points();
         }
         selected.phases.update_if_needed(
             |phases| {

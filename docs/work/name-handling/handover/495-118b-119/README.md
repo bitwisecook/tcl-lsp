@@ -131,6 +131,34 @@ covered rooted and relative stock names, invalid spellings and build
 selection. The ledger has 223 rows across 269 sites. `memo-type --enforce`
 reports 160 delete/input dispositions pending.
 
+The source walk records Jim continuation candidate ordinals in encounter
+order. Selected origin and namespace views rebuild the index when point
+ordinals change. The advice still checks the exact origin, baseline and
+publication ownership at use. The standalone comparison covered 194
+observations through selection, cloning and changed ownership. Pinned Jim
+returned `7` from the class method witness. The rename observer reads its
+runtime trace flag from the start-up snapshot. The compile-time trace stays
+independent. Sixteen launch combinations matched the old observer output.
+All 13 Jim integration cases passed. Origin and retained-body tests matched
+the previous 11 passes and the same one failure. Public rename tests matched
+the previous 25 passes and the same six failure names. Formatting and
+strict Clippy for the touched crates passed, as did all 55 workspace gates.
+The two retirements leave 221 rows covering 267 sites and 158 pending
+delete/input dispositions.
+
+The public source timeline producers do not know which suffix queries will
+be requested. The module CFG builder knows when it needs a suffix. The
+shared `entry_after` method still uses the lazy cell so a timeline without a
+suffix consumer skips the joins and repeated callers reuse them.
+
+Standalone lowering can assemble an environment context for an arbitrary
+caller-supplied command store. Its modules expose the assembled context,
+and `ResolvedAnalysisInput` compares the context by identity. Reassembling
+per snippet repeats descriptor filtering and changes that public identity.
+The explicit-input paths already carry the context. The standalone memo
+needs an equivalent owner that preserves supplied-store identity and the
+existing refusal for missing overlays.
+
 The incomplete-header lookup needs the exact source extent from the
 declaration site to the end of its layout row. The same receipt must arrive
 from compiler preflight, lexical recovery and source-point entry. The
@@ -252,6 +280,15 @@ collections and all 20 definitions after an edit. Those rows have no accepted
 samples and no latency comparison.
 [Source run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47824002512) · [Source measurements](https://github.com/bitwisecook/tcl-lsp/actions/runs/47824002512/artifacts/16065855273)
 
+A local protocol probe on `9183017a2f` varied the source path, call location,
+provider document state and position within the command word. The nested
+call returned `null` for definitions and references in every case. Moving
+the call to the top level restored both expected reference locations for
+literal and computed source paths, with the provider open or closed.
+Definitions still returned `null`. The original nested fixture prints `7`
+on Tcl 8.4–9.1 and Jim. The release workload above still has no valid
+navigation timings.
+
 The paired `large` workload used the same product revisions and compared
 results from one release runner. Both builds and measurements exited zero,
 and local recomputation matched the hosted comparison byte for byte.
@@ -267,6 +304,11 @@ which had one observation per revision (14.534 ms and 15.629 ms).
 The 7 December workspace checkpoint records the completed gates, interpreter
 comparisons and the five failset comparisons from the same candidate revision.
 [Plan](../../plan.md)
+
+A paired small-workspace and repeat-analyser run for `9183017a2f` was still
+building both revisions at the next checkpoint. It compares with Now 1
+`da72a72339` on one runner.
+[Paired release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47868413531)
 
 ## Item 118b
 
@@ -367,16 +409,23 @@ Standalone parity covered 1,444 input bodies across the two parsers and
 5,880 exact old-versus-new evaluator traces. The parser and evaluator tests
 passed through their public entry points.
 
-The largest remaining pins are `parser/bespoke.rs` (22), `graph.rs` (21),
-`value/policy.rs` (20) and `tmsh_emit.rs` (20). The ratchet leaves 174
-comparisons. The final gate needs zero sites and a working
+Full and delta TMSH emission share a typed kind order. The schema owns the
+exact include tokens and their bare LTM delta keys. The emitter retains
+object placement, subtype rendering and reverse caller order for deletes.
+The standalone comparison matched command bytes and counts across 1,272
+observations. The emitter ratchet falls from 20 sites to two model placement
+checks. All 30 parser and emitter integration tests passed.
+
+The largest remaining pins are `parser/bespoke.rs` (22), `graph.rs` (21)
+and `value/policy.rs` (20). The ratchet leaves 156 comparisons.
+The final gate needs zero sites and a working
 `gen-bigip-model --check`.
 
 ## Item 119
 
-`cargo xtask generated-provenance` registers 32 generated outputs.
+`cargo xtask generated-provenance` registers 33 generated outputs.
 `--strict` still reports the historical BIG-IP reference file, which holds
-429 rows.
+425 rows.
 A new unregistered generated header failed the default gate. SpecTcl
 `gen-equivalence-packs --check` is in the batch gate, and `make
 check-posix-tables` compares fresh output from pinned Tcl source.
@@ -452,6 +501,18 @@ reproduced all 668 original rows byte for byte, with 239 generated and
 gates passed on top of the `7ffcaa5d60` tooling refresh. The report WASM
 rebuilt at 25,530,112 bytes and passed the pinned
 byte check and blob URL query smoke test.
+
+The generator derives pool member targets, CM traffic-group device order,
+auth user partition access and WAM application policy from their authored
+property descriptors. All four target kinds are registered. Five remaining
+exact historical projections point to monitor `none` placeholders absent
+from the object registry. The LTM pool's two monitor descriptors also need
+explicit section selection. Those rows remain in the historical table.
+The compiled table reproduced all 668 original rows byte for byte. It now
+contains 243 generated rows. All 87 BIG-IP integration tests, 12 query
+tests and 43 schema tests passed.
+The report WASM rebuilt at 25,535,697 bytes, passed its pinned byte check
+and queried a pool under a blob URL. The tracked-size check passed.
 
 The event properties and profile relationships are authored facts. Preserve
 their provenance when auditing individual rows, and validate relationships

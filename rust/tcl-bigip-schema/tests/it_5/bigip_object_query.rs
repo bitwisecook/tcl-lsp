@@ -428,6 +428,32 @@ fn virtual_server_links_keep_top_level_and_translation_targets_distinct() {
 }
 
 #[test]
+fn object_property_edges_follow_the_authored_target_kind() {
+    let registry = default_registry();
+    for (module, object_type, name, target) in [
+        ("auth", "user", "partition-access", "auth_partition"),
+        ("cm", "traffic-group", "ha-order", "cm_device"),
+        ("ltm", "pool", "members", "ltm_node"),
+        ("wam", "application", "policy", "wam_policy"),
+    ] {
+        let kind = registry
+            .kind_for_header(module, object_type)
+            .expect("BIG-IP source kind");
+        let property = registry
+            .property(module, object_type, &[name])
+            .expect("BIG-IP reference property");
+        assert_eq!(property.references, [target], "{kind}/{name}");
+        assert_eq!(reference_targets(kind, name), property.references);
+        let edges: Vec<_> = REFERENCE_EDGES
+            .iter()
+            .filter(|edge| edge.from_kind == kind && edge.property == name)
+            .map(|edge| (edge.section, edge.to_kinds))
+            .collect();
+        assert_eq!(edges, [(None, property.references)]);
+    }
+}
+
+#[test]
 fn reference_targets_uses_the_first_matching_section() {
     assert_eq!(reference_targets("ltm_virtual", "pool"), ["ltm_pool"]);
     assert_eq!(

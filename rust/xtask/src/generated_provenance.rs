@@ -52,6 +52,10 @@ const REGISTERED: &[(&str, &str)] = &[
         BIGIP_REFERENCE_EDGES,
     ),
     (
+        "rust/tcl-bigip-schema/src/bigip/object_property_reference_edges.rs",
+        BIGIP_REFERENCE_EDGES,
+    ),
+    (
         "rust/tcl-bigip-schema/src/bigip/persistence_reference_edges.rs",
         BIGIP_REFERENCE_EDGES,
     ),

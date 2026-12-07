@@ -41,21 +41,36 @@ use crate::parser::header::{ObjectTypeIndex, parse_generic_header};
 use crate::parser::helpers::extract_blocks;
 use crate::value::ListItemValue;
 use tcl_bigip_schema::BigipRegistry;
+use tcl_bigip_schema::tmsh_emit::TmshEmitKind;
+
+const FOUNDATION_SELECTOR: &str = "generic-foundation";
+
+/// Named kinds in dependency order, shared by full emission and delta.
+const KIND_ORDER: [TmshEmitKind; 9] = [
+    TmshEmitKind::Node,
+    TmshEmitKind::Monitor,
+    TmshEmitKind::DataGroup,
+    TmshEmitKind::Profile,
+    TmshEmitKind::SnatPool,
+    TmshEmitKind::Persistence,
+    TmshEmitKind::Pool,
+    TmshEmitKind::Rule,
+    TmshEmitKind::Virtual,
+];
+
+const fn default_order() -> [&'static str; 10] {
+    let mut order = [FOUNDATION_SELECTOR; 10];
+    let mut i = 0;
+    while i < KIND_ORDER.len() {
+        order[i + 1] = KIND_ORDER[i].selector();
+        i += 1;
+    }
+    order
+}
 
 /// The order in which kinds get emitted. Generic foundation objects come
 /// first so any LTM object that references them resolves cleanly.
-pub const DEFAULT_ORDER: [&str; 10] = [
-    "generic-foundation",
-    "node",
-    "monitor",
-    "data-group",
-    "profile",
-    "snatpool",
-    "persistence",
-    "pool",
-    "rule",
-    "virtual",
-];
+pub const DEFAULT_ORDER: [&str; 10] = default_order();
 
 /// `(module, object_type)` pairs that must be created before any LTM object.
 const FOUNDATION_TYPES: [(&str, &str); 6] = [
@@ -107,49 +122,6 @@ fn index_blocks(source: &str) -> HashMap<(String, String, String), String> {
     out
 }
 
-// Per-kind container accessors
-
-macro_rules! kind_iter {
-    ($cfg:expr, $table:expr, $variant:path) => {{
-        $cfg.objects.iter().filter_map(|p| {
-            if p.table_name == $table {
-                if let $variant(obj) = &p.object {
-                    return Some(obj);
-                }
-            }
-            None
-        })
-    }};
-}
-
-fn nodes(cfg: &BigipConfig) -> impl Iterator<Item = &BigipNode> {
-    kind_iter!(cfg, "nodes", ModelObject::Node)
-}
-fn monitors(cfg: &BigipConfig) -> impl Iterator<Item = &BigipMonitor> {
-    kind_iter!(cfg, "monitors", ModelObject::Monitor)
-}
-fn data_groups(cfg: &BigipConfig) -> impl Iterator<Item = &BigipDataGroup> {
-    kind_iter!(cfg, "data_groups", ModelObject::DataGroup)
-}
-fn profiles(cfg: &BigipConfig) -> impl Iterator<Item = &BigipProfile> {
-    kind_iter!(cfg, "profiles", ModelObject::Profile)
-}
-fn snat_pools(cfg: &BigipConfig) -> impl Iterator<Item = &BigipSnatPool> {
-    kind_iter!(cfg, "snat_pools", ModelObject::SnatPool)
-}
-fn persistences(cfg: &BigipConfig) -> impl Iterator<Item = &BigipPersistence> {
-    kind_iter!(cfg, "persistence", ModelObject::Persistence)
-}
-fn pools(cfg: &BigipConfig) -> impl Iterator<Item = &BigipPool> {
-    kind_iter!(cfg, "pools", ModelObject::Pool)
-}
-fn rules(cfg: &BigipConfig) -> impl Iterator<Item = &BigipRule> {
-    kind_iter!(cfg, "rules", ModelObject::Rule)
-}
-fn virtuals(cfg: &BigipConfig) -> impl Iterator<Item = &BigipVirtualServer> {
-    kind_iter!(cfg, "virtual_servers", ModelObject::VirtualServer)
-}
-
 /// The typed pool members carried by a pool's `members` `BigipList`.
 fn pool_members(pool: &BigipPool) -> Vec<&BigipPoolMember> {
     pool.members
@@ -190,7 +162,7 @@ pub fn emit_tmsh(
     let blocks = index_blocks(source);
     let has = |k: &str| include.contains(&k);
 
-    if has("generic-foundation") {
+    if has(FOUNDATION_SELECTOR) {
         for (_key, obj) in &cfg.generic_objects {
             if !is_foundation(&obj.module, &obj.object_type) {
                 continue;
@@ -204,49 +176,9 @@ pub fn emit_tmsh(
             ));
         }
     }
-    if has("node") {
-        for node in nodes(cfg) {
-            lines.push(render_node(verb, node));
-        }
-    }
-    if has("monitor") {
-        for monitor in monitors(cfg) {
-            lines.push(render_monitor(verb, monitor, &blocks));
-        }
-    }
-    if has("data-group") {
-        for dg in data_groups(cfg) {
-            lines.push(render_data_group(verb, dg));
-        }
-    }
-    if has("profile") {
-        for profile in profiles(cfg) {
-            lines.push(render_profile(verb, profile, &blocks));
-        }
-    }
-    if has("snatpool") {
-        for sp in snat_pools(cfg) {
-            lines.push(render_snatpool(verb, sp));
-        }
-    }
-    if has("persistence") {
-        for pers in persistences(cfg) {
-            lines.push(render_persistence(verb, pers, &blocks));
-        }
-    }
-    if has("pool") {
-        for pool in pools(cfg) {
-            lines.push(render_pool(verb, pool));
-        }
-    }
-    if has("rule") {
-        for rule in rules(cfg) {
-            lines.push(render_rule(verb, rule));
-        }
-    }
-    if has("virtual") {
-        for vs in virtuals(cfg) {
-            lines.push(render_virtual(verb, vs));
+    for kind in KIND_ORDER {
+        if has(kind.selector()) {
+            lines.extend(kind_objects(cfg, kind).map(|object| object.render(verb, &blocks)));
         }
     }
 
@@ -291,7 +223,7 @@ pub fn emit_tmsh_delta(
     let has = |k: &str| include.contains(&k);
 
     // 1. Modifies (foundation first, then dependency order)
-    if has("generic-foundation") {
+    if has(FOUNDATION_SELECTOR) {
         for (gkey, obj) in &new_cfg.generic_objects {
             if !is_foundation(&obj.module, &obj.object_type) {
                 continue;
@@ -315,29 +247,24 @@ pub fn emit_tmsh_delta(
         }
     }
 
-    for kind_name in KIND_TABLE {
-        if !has(kind_name) {
+    for kind in KIND_ORDER {
+        if !has(kind.selector()) {
             continue;
         }
-        delta_modifies(
-            kind_name,
-            old_cfg,
-            new_cfg,
-            &new_blocks,
-            &changed,
-            &mut lines,
-        );
+        delta_modifies(kind, old_cfg, new_cfg, &new_blocks, &changed, &mut lines);
     }
 
     // 2. Deletes (reverse dependency order)
-    for kind_name in include.iter().rev() {
-        if *kind_name == "generic-foundation" {
-            continue;
+    for selector in include.iter().rev() {
+        if let Some(kind) = KIND_ORDER
+            .into_iter()
+            .find(|kind| kind.selector() == *selector)
+        {
+            delta_deletes(kind, old_cfg, new_cfg, &mut lines);
         }
-        delta_deletes(kind_name, old_cfg, new_cfg, &mut lines);
     }
     // Generic foundation deletes, emitted after the per-kind deletes.
-    if has("generic-foundation") {
+    if has(FOUNDATION_SELECTOR) {
         for (key, obj) in &old_cfg.generic_objects {
             if !is_foundation(&obj.module, &obj.object_type) {
                 continue;
@@ -353,7 +280,7 @@ pub fn emit_tmsh_delta(
     }
 
     // 3. Creates (foundation first, then dependency order)
-    if has("generic-foundation") {
+    if has(FOUNDATION_SELECTOR) {
         for (key, obj) in &new_cfg.generic_objects {
             if !is_foundation(&obj.module, &obj.object_type) {
                 continue;
@@ -370,84 +297,50 @@ pub fn emit_tmsh_delta(
             ));
         }
     }
-    for kind_name in KIND_TABLE {
-        if !has(kind_name) {
+    for kind in KIND_ORDER {
+        if !has(kind.selector()) {
             continue;
         }
-        delta_creates(
-            kind_name,
-            old_cfg,
-            new_cfg,
-            new_source,
-            &new_blocks,
-            &mut lines,
-        );
+        delta_creates(kind, old_cfg, new_cfg, new_source, &new_blocks, &mut lines);
     }
 
     finish(&lines)
 }
 
-/// Kinds walked in dependency order by the delta emitter.
-const KIND_TABLE: [&str; 9] = [
-    "node",
-    "monitor",
-    "data-group",
-    "profile",
-    "snatpool",
-    "persistence",
-    "pool",
-    "rule",
-    "virtual",
-];
-
-/// `(module, object_type)` block-index key for a kind.
-fn block_kind(kind_name: &str) -> (&'static str, &'static str) {
-    match kind_name {
-        "node" => ("ltm", "node"),
-        "monitor" => ("ltm", "monitor"),
-        "data-group" => ("ltm", "data-group"),
-        "profile" => ("ltm", "profile"),
-        "snatpool" => ("ltm", "snatpool"),
-        "persistence" => ("ltm", "persistence"),
-        "pool" => ("ltm", "pool"),
-        "rule" => ("ltm", "rule"),
-        "virtual" => ("ltm", "virtual"),
-        _ => ("ltm", ""),
-    }
+fn kind_objects(cfg: &BigipConfig, kind: TmshEmitKind) -> impl Iterator<Item = ObjRef<'_>> {
+    cfg.objects.iter().filter_map(
+        move |placed| match (kind, placed.table_name, &placed.object) {
+            (TmshEmitKind::Node, "nodes", ModelObject::Node(object)) => Some(ObjRef::Node(object)),
+            (TmshEmitKind::Monitor, "monitors", ModelObject::Monitor(object)) => {
+                Some(ObjRef::Monitor(object))
+            }
+            (TmshEmitKind::DataGroup, "data_groups", ModelObject::DataGroup(object)) => {
+                Some(ObjRef::DataGroup(object))
+            }
+            (TmshEmitKind::Profile, "profiles", ModelObject::Profile(object)) => {
+                Some(ObjRef::Profile(object))
+            }
+            (TmshEmitKind::SnatPool, "snat_pools", ModelObject::SnatPool(object)) => {
+                Some(ObjRef::SnatPool(object))
+            }
+            (TmshEmitKind::Persistence, "persistence", ModelObject::Persistence(object)) => {
+                Some(ObjRef::Persistence(object))
+            }
+            (TmshEmitKind::Pool, "pools", ModelObject::Pool(object)) => Some(ObjRef::Pool(object)),
+            (TmshEmitKind::Rule, "rules", ModelObject::Rule(object)) => Some(ObjRef::Rule(object)),
+            (TmshEmitKind::Virtual, "virtual_servers", ModelObject::VirtualServer(object)) => {
+                Some(ObjRef::Virtual(object))
+            }
+            _ => None,
+        },
+    )
 }
 
-/// Ordered `(full_path, rendered)` for a kind, indexed by `full_path`.
-fn collect_kind<'a>(cfg: &'a BigipConfig, kind_name: &str) -> Vec<(String, ObjRef<'a>)> {
-    match kind_name {
-        "node" => nodes(cfg)
-            .map(|o| (o.full_path.clone(), ObjRef::Node(o)))
-            .collect(),
-        "monitor" => monitors(cfg)
-            .map(|o| (o.full_path.clone(), ObjRef::Monitor(o)))
-            .collect(),
-        "data-group" => data_groups(cfg)
-            .map(|o| (o.full_path.clone(), ObjRef::DataGroup(o)))
-            .collect(),
-        "profile" => profiles(cfg)
-            .map(|o| (o.full_path.clone(), ObjRef::Profile(o)))
-            .collect(),
-        "snatpool" => snat_pools(cfg)
-            .map(|o| (o.full_path.clone(), ObjRef::SnatPool(o)))
-            .collect(),
-        "persistence" => persistences(cfg)
-            .map(|o| (o.full_path.clone(), ObjRef::Persistence(o)))
-            .collect(),
-        "pool" => pools(cfg)
-            .map(|o| (o.full_path.clone(), ObjRef::Pool(o)))
-            .collect(),
-        "rule" => rules(cfg)
-            .map(|o| (o.full_path.clone(), ObjRef::Rule(o)))
-            .collect(),
-        "virtual" => virtuals(cfg)
-            .map(|o| (o.full_path.clone(), ObjRef::Virtual(o)))
-            .collect(),
-        _ => Vec::new(),
-    }
+/// Ordered objects indexed by full path.
+fn collect_kind(cfg: &BigipConfig, kind: TmshEmitKind) -> Vec<(String, ObjRef<'_>)> {
+    kind_objects(cfg, kind)
+        .map(|object| (object.full_path().to_owned(), object))
+        .collect()
 }
 
 enum ObjRef<'a> {
@@ -492,20 +385,20 @@ impl ObjRef<'_> {
 }
 
 fn delta_modifies(
-    kind_name: &str,
+    kind: TmshEmitKind,
     old_cfg: &BigipConfig,
     new_cfg: &BigipConfig,
     new_blocks: &HashMap<(String, String, String), String>,
     changed: &dyn Fn(&(String, String, String)) -> bool,
     lines: &mut Vec<String>,
 ) {
-    let (module, object_type) = block_kind(kind_name);
-    let new_objs = collect_kind(new_cfg, kind_name);
-    let old_paths: std::collections::HashSet<String> = collect_kind(old_cfg, kind_name)
+    let (module, object_type) = kind.delta_target();
+    let new_objs = collect_kind(new_cfg, kind);
+    let old_paths: std::collections::HashSet<String> = collect_kind(old_cfg, kind)
         .into_iter()
         .map(|(p, _)| p)
         .collect();
-    let old_objs = collect_kind(old_cfg, kind_name);
+    let old_objs = collect_kind(old_cfg, kind);
 
     for (full_path, obj) in &new_objs {
         if !old_paths.contains(full_path) {
@@ -535,17 +428,17 @@ fn delta_modifies(
 }
 
 fn delta_deletes(
-    kind_name: &str,
+    kind: TmshEmitKind,
     old_cfg: &BigipConfig,
     new_cfg: &BigipConfig,
     lines: &mut Vec<String>,
 ) {
-    let new_paths: std::collections::HashSet<String> = collect_kind(new_cfg, kind_name)
+    let new_paths: std::collections::HashSet<String> = collect_kind(new_cfg, kind)
         .into_iter()
         .map(|(p, _)| p)
         .collect();
-    let (module, object_type) = block_kind(kind_name);
-    for (full_path, _obj) in collect_kind(old_cfg, kind_name) {
+    let (module, object_type) = kind.delta_target();
+    for (full_path, _obj) in collect_kind(old_cfg, kind) {
         if new_paths.contains(&full_path) {
             continue;
         }
@@ -554,22 +447,21 @@ fn delta_deletes(
 }
 
 fn delta_creates(
-    kind_name: &str,
+    kind: TmshEmitKind,
     old_cfg: &BigipConfig,
     new_cfg: &BigipConfig,
     _new_source: &str,
     new_blocks: &HashMap<(String, String, String), String>,
     lines: &mut Vec<String>,
 ) {
-    let old_paths: std::collections::HashSet<String> = collect_kind(old_cfg, kind_name)
+    let old_paths: std::collections::HashSet<String> = collect_kind(old_cfg, kind)
         .into_iter()
         .map(|(p, _)| p)
         .collect();
-    for (full_path, obj) in collect_kind(new_cfg, kind_name) {
+    for (full_path, obj) in collect_kind(new_cfg, kind) {
         if old_paths.contains(&full_path) {
             continue; // modify, already emitted in the modifies pass
         }
-        let _ = obj.full_path();
         lines.push(obj.render("create", new_blocks));
     }
 }

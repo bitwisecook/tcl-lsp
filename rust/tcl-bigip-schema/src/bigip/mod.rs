@@ -36,11 +36,13 @@ pub mod data;
 mod listener_reference_edges;
 pub mod model_dispatch;
 mod monitor_reference_edges;
+mod object_property_reference_edges;
 mod persistence_reference_edges;
 mod profile_reference_edges;
 mod references;
 mod route_domain_reference_edges;
 mod snat_reference_edges;
+pub mod tmsh_emit;
 mod traffic_group_reference_edges;
 mod virtual_server_reference_edges;
 mod wideip_reference_edges;
@@ -48,6 +50,7 @@ mod wideip_reference_edges;
 use analytics_report_reference_edges::ANALYTICS_REPORT_DEVICE_GROUP_EDGES;
 use listener_reference_edges::LISTENER_RULE_EDGES;
 use monitor_reference_edges::MONITOR_DEFAULTS_FROM_EDGES;
+use object_property_reference_edges::OBJECT_PROPERTY_EDGES;
 use persistence_reference_edges::PERSISTENCE_DEFAULTS_FROM_EDGES;
 use profile_reference_edges::PROFILE_DEFAULTS_FROM_EDGES;
 use references::HISTORICAL_REFERENCE_EDGES;
@@ -101,12 +104,15 @@ const ALL_GENERATED_REFERENCE_EDGES: [ReferenceEdge;
     SCHEMA_REFERENCE_EDGES.len() + ROUTE_SNAT_AND_VIRTUAL_EDGES.len()] =
     merge_reference_edges(&SCHEMA_REFERENCE_EDGES, &ROUTE_SNAT_AND_VIRTUAL_EDGES);
 
+const SCHEMA_EDGES: [ReferenceEdge;
+    ALL_GENERATED_REFERENCE_EDGES.len() + OBJECT_PROPERTY_EDGES.len()] =
+    merge_reference_edges(&ALL_GENERATED_REFERENCE_EDGES, OBJECT_PROPERTY_EDGES);
+
 /// Config-level reference edges of the BIG-IP object graph, ordered by
 /// source kind, property and section.
-pub static REFERENCE_EDGES: &[ReferenceEdge] =
-    &merge_reference_edges::<
-        { HISTORICAL_REFERENCE_EDGES.len() + ALL_GENERATED_REFERENCE_EDGES.len() },
-    >(HISTORICAL_REFERENCE_EDGES, &ALL_GENERATED_REFERENCE_EDGES);
+pub static REFERENCE_EDGES: &[ReferenceEdge] = &merge_reference_edges::<
+    { HISTORICAL_REFERENCE_EDGES.len() + SCHEMA_EDGES.len() },
+>(HISTORICAL_REFERENCE_EDGES, &SCHEMA_EDGES);
 
 const fn compare_edge_text(left: &str, right: &str) -> Ordering {
     let (left, right) = (left.as_bytes(), right.as_bytes());

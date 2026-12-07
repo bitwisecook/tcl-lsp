@@ -30,7 +30,6 @@ rust/tcl-binding/src/command_binding/deferred_namespace_index.rs	analysis-memo	D
 rust/tcl-binding/src/command_binding/deferred_namespace_index.rs	analysis-memo	TableIndexEntry:OnceLock	-	1	delete
 rust/tcl-binding/src/command_binding/fixpoint.rs	analysis-memo	fingerprint:thread_local	-	1	delete
 rust/tcl-binding/src/command_binding/incomplete_body_metadata.rs	analysis-memo	Memo:thread_local	-	1	delete
-rust/tcl-binding/src/command_binding/jim_stock_class/source_advice.rs	analysis-memo	JimStockContinuationMemo:Mutex	-	1	delete
 rust/tcl-binding/src/command_binding/layout_projection_memo.rs	analysis-memo	LayoutProjectionMemo:Mutex	-	1	delete
 rust/tcl-binding/src/command_binding/materialized_footprint.rs	analysis-memo	target:thread_local	-	1	delete
 rust/tcl-binding/src/command_binding/module_bindings/source_order.rs	analysis-memo	SourceBindingTimeline:OnceLock	-	1	delete
@@ -88,7 +87,6 @@ rust/tcl-dialect-tcl/src/mathfunc_generated.rs	analysis-memo	SPECS:OnceLock	-	1	
 rust/tcl-dialect-tcl/src/mathop_generated.rs	analysis-memo	SPECS:OnceLock	-	1	constant
 rust/tcl-ide-diagnostics/src/source_advice.rs	analysis-memo	SUBJECTS:OnceLock	-	1	delete
 rust/tcl-ide-diagnostics/src/source_advice/spec_notice.rs	analysis-memo	SUBJECTS:OnceLock	-	1	delete
-rust/tcl-ide-edit/src/original_command_rename.rs	analysis-memo	ENABLED:OnceLock	-	1	delete
 rust/tcl-ide-edit/src/original_command_rename.rs	analysis-memo	renamed_slot:thread_local	-	1	delete
 rust/tcl-ide-names/src/call_resolution/import_slot_events.rs	analysis-memo	DocumentOrderCell:OnceCell	-	1	delete
 rust/tcl-ide-tokens/src/semantic_tokens/script_walk.rs	analysis-memo	WalkFacts:OnceCell	-	1	delete

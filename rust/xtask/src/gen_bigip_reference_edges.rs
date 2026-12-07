@@ -32,6 +32,8 @@ const ANALYTICS_OUTPUT: &str =
     "rust/tcl-bigip-schema/src/bigip/analytics_report_reference_edges.rs";
 const LISTENER_OUTPUT: &str = "rust/tcl-bigip-schema/src/bigip/listener_reference_edges.rs";
 const MONITOR_OUTPUT: &str = "rust/tcl-bigip-schema/src/bigip/monitor_reference_edges.rs";
+const OBJECT_PROPERTY_OUTPUT: &str =
+    "rust/tcl-bigip-schema/src/bigip/object_property_reference_edges.rs";
 const PERSISTENCE_OUTPUT: &str = "rust/tcl-bigip-schema/src/bigip/persistence_reference_edges.rs";
 const PROFILE_OUTPUT: &str = "rust/tcl-bigip-schema/src/bigip/profile_reference_edges.rs";
 const ROUTE_DOMAIN_OUTPUT: &str = "rust/tcl-bigip-schema/src/bigip/route_domain_reference_edges.rs";
@@ -97,7 +99,7 @@ fn render(cohort: &ReferenceCohort) -> Result<String> {
             continue;
         }
         let kind = spec.kind();
-        for &name in property_names {
+        for &name in property_names(spec) {
             let mut properties = spec.properties.iter().filter(|property| {
                 property.name == name
                     && !matches!(
@@ -177,7 +179,7 @@ fn render(cohort: &ReferenceCohort) -> Result<String> {
 struct ReferenceCohort {
     output: &'static str,
     table: &'static str,
-    properties: &'static [&'static str],
+    properties: fn(&BigipObjectSpec) -> &'static [&'static str],
     admits_spec: fn(&BigipObjectSpec) -> bool,
     exclusions: &'static [CompatibilityExclusion],
     sections: &'static [&'static str],
@@ -188,7 +190,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
     ReferenceCohort {
         output: ANALYTICS_OUTPUT,
         table: "ANALYTICS_REPORT_DEVICE_GROUP_EDGES",
-        properties: &["device-group"],
+        properties: |_| &["device-group"],
         admits_spec: |spec| {
             header_matches(spec, |module, object_type| {
                 module == "analytics" && object_type.ends_with(" scheduled-report")
@@ -201,7 +203,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
     ReferenceCohort {
         output: LISTENER_OUTPUT,
         table: "LISTENER_RULE_EDGES",
-        properties: &["rules"],
+        properties: |_| &["rules"],
         admits_spec: |spec| {
             header_matches(spec, |module, object_type| {
                 module == "gtm"
@@ -215,7 +217,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
     ReferenceCohort {
         output: MONITOR_OUTPUT,
         table: "MONITOR_DEFAULTS_FROM_EDGES",
-        properties: &["defaults-from"],
+        properties: |_| &["defaults-from"],
         admits_spec: |spec| {
             header_matches(spec, |module, object_type| {
                 matches!(module, "gtm" | "ltm") && object_type.starts_with("monitor ")
@@ -226,9 +228,24 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
         ignored_sections: &[],
     },
     ReferenceCohort {
+        output: OBJECT_PROPERTY_OUTPUT,
+        table: "OBJECT_PROPERTY_EDGES",
+        properties: |spec| match spec.kind() {
+            "auth_user" => &["partition-access"],
+            "cm_traffic_group" => &["ha-order"],
+            "ltm_pool" => &["members"],
+            "wam_application" => &["policy"],
+            _ => &[],
+        },
+        admits_spec: |_| true,
+        exclusions: &[],
+        sections: &[],
+        ignored_sections: &[],
+    },
+    ReferenceCohort {
         output: PERSISTENCE_OUTPUT,
         table: "PERSISTENCE_DEFAULTS_FROM_EDGES",
-        properties: &["defaults-from"],
+        properties: |_| &["defaults-from"],
         admits_spec: |spec| {
             header_matches(spec, |module, object_type| {
                 module == "ltm"
@@ -247,7 +264,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
     ReferenceCohort {
         output: PROFILE_OUTPUT,
         table: "PROFILE_DEFAULTS_FROM_EDGES",
-        properties: &["defaults-from"],
+        properties: |_| &["defaults-from"],
         admits_spec: |spec| {
             header_matches(spec, |module, object_type| {
                 matches!(module, "api-protection" | "apm" | "ltm" | "pem" | "wom")
@@ -264,7 +281,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
     ReferenceCohort {
         output: ROUTE_DOMAIN_OUTPUT,
         table: "ROUTE_DOMAIN_EDGES",
-        properties: &["route-domain"],
+        properties: |_| &["route-domain"],
         admits_spec: |spec| {
             // net routing descriptors declare route-domain, but the
             // historical public table has no route-domain edges for them.
@@ -281,7 +298,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
     ReferenceCohort {
         output: SNAT_OUTPUT,
         table: "SNAT_POOL_EDGES",
-        properties: &["snatpool"],
+        properties: |_| &["snatpool"],
         admits_spec: |spec| {
             header_matches(spec, |module, object_type| {
                 module == "ltm" && matches!(object_type, "snat" | "virtual")
@@ -294,7 +311,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
     ReferenceCohort {
         output: TRAFFIC_GROUP_OUTPUT,
         table: "TRAFFIC_GROUP_EDGES",
-        properties: &["traffic-group"],
+        properties: |_| &["traffic-group"],
         admits_spec: |spec| {
             // The blacklist publisher has a broader descriptor. The legacy
             // sys failover edge lacks a source descriptor.
@@ -314,7 +331,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
     ReferenceCohort {
         output: VIRTUAL_SERVER_OUTPUT,
         table: "VIRTUAL_SERVER_EDGES",
-        properties: &["destination", "last-hop-pool", "pool"],
+        properties: |_| &["destination", "last-hop-pool", "pool"],
         admits_spec: |spec| {
             header_matches(spec, |module, object_type| {
                 module == "ltm" && object_type == "virtual"
@@ -329,7 +346,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
     ReferenceCohort {
         output: WIDEIP_OUTPUT,
         table: "WIDEIP_POOL_EDGES",
-        properties: &["last-resort-pool", "pools"],
+        properties: |_| &["last-resort-pool", "pools"],
         admits_spec: |spec| {
             header_matches(spec, |module, object_type| {
                 module == "gtm" && object_type.starts_with("wideip ")

@@ -20,7 +20,7 @@
 
 use super::{Arc, OriginalJimStockClass, SourceCommandBindings, SourceJimClassHelper};
 use crate::command_binding::source_command_world::OriginalCommandPublication;
-use crate::command_binding::{BindingBaseline, OriginalSourceAnalysisOwner};
+use crate::command_binding::{BindingBaseline, OriginalSourceAnalysisOwner, SourceBindingPoint};
 
 #[derive(Clone)]
 pub(in crate::command_binding) struct OriginalJimStockSourceEffects {
@@ -139,61 +139,16 @@ impl OriginalJimStockSourceEffects {
         .then_some(self.publications.as_slice())
     }
 }
-/// Whether any point of one undetached point inventory continues a Jim stock
-/// class under one origin and baseline. The answer reads the points and the
-/// two identities only. A weak handle reserves each allocation's address, and
-/// a point inventory with a weak handle is never written in place, so equal
-/// addresses are the same inputs. A clone starts empty.
-#[derive(Default)]
-pub(in crate::command_binding) struct JimStockContinuationMemo(
-    std::sync::Mutex<Option<JimStockContinuationSlot>>,
-);
-
-struct JimStockContinuationSlot {
-    points: std::sync::Weak<Vec<super::super::SourceBindingPoint>>,
-    origin: std::sync::Weak<tcl_names::origin::SourceOriginId>,
-    baseline: std::sync::Weak<super::super::BindingBaseline>,
-    any: bool,
-}
-
-impl Clone for JimStockContinuationMemo {
-    fn clone(&self) -> Self {
-        Self::default()
-    }
-}
-
-impl std::fmt::Debug for JimStockContinuationMemo {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("JimStockContinuationMemo")
-            .finish_non_exhaustive()
-    }
-}
-
-impl JimStockContinuationMemo {
-    fn any(
-        &self,
-        points: &super::super::SharedSourceInventory<Vec<super::super::SourceBindingPoint>>,
-        origin: &Arc<tcl_names::origin::SourceOriginId>,
-        baseline: &Arc<super::super::BindingBaseline>,
-        scan: impl FnOnce(&[super::super::SourceBindingPoint]) -> bool,
-    ) -> bool {
-        let points = points.shared();
-        let mut slot = self.0.lock().expect("jim stock continuation memo poisoned");
-        if let Some(current) = slot.as_ref().filter(|current| {
-            std::ptr::eq(current.points.as_ptr(), Arc::as_ptr(&points))
-                && std::ptr::eq(current.origin.as_ptr(), Arc::as_ptr(origin))
-                && std::ptr::eq(current.baseline.as_ptr(), Arc::as_ptr(baseline))
-        }) {
-            return current.any;
-        }
-        let any = scan(&points);
-        *slot = Some(JimStockContinuationSlot {
-            points: Arc::downgrade(&points),
-            origin: Arc::downgrade(origin),
-            baseline: Arc::downgrade(baseline),
-            any,
-        });
-        any
+impl SourceBindingPoint {
+    pub(in crate::command_binding) fn is_jim_stock_continuation_candidate(&self) -> bool {
+        self.continuation_of.is_some()
+            && !self.declaration_preview
+            && !self.dispatch
+            && self.realm == tcl_dialect::model::InvocationRealm::RuleLoader
+            && self
+                .state
+                .original_command_world
+                .may_hold_jim_stock_publication()
     }
 }
 
@@ -207,33 +162,20 @@ impl SourceCommandBindings {
         let Some(origin) = self.source_origin() else {
             return Vec::new();
         };
-        // A class continuation needs a rule-loader point whose world holds
-        // a Jim stock publication; both are checked before any scan.
-        let continues = |point: &super::super::SourceBindingPoint| {
-            point
-                .state
-                .original_command_world
-                .may_hold_jim_stock_publication()
-                && !point.declaration_preview
-                && !point.dispatch
-                && point.realm == tcl_dialect::model::InvocationRealm::RuleLoader
-                && point
-                    .continuation_of
-                    .as_ref()
-                    .is_some_and(|site| Arc::ptr_eq(&site.source, origin))
-                && Arc::ptr_eq(&point.state.baseline, &self.final_state.baseline)
-        };
-        if !self.derived_indexes.get().jim_stock_continuations.any(
-            &self.points,
-            origin,
-            &self.final_state.baseline,
-            |points| points.iter().any(&continues),
-        ) {
+        let Some(indices) = self.jim_stock_continuation_points.as_ref() else {
             return Vec::new();
-        }
+        };
         let mut effects = Vec::new();
-        for (point_index, point) in self.points.iter().enumerate() {
-            if !continues(point) {
+        for &point_index in indices {
+            let point = &self.points[point_index];
+            debug_assert!(point.is_jim_stock_continuation_candidate());
+            // Candidate ordinals carry no authority across an origin or baseline change.
+            if !point
+                .continuation_of
+                .as_ref()
+                .is_some_and(|site| Arc::ptr_eq(&site.source, origin))
+                || !Arc::ptr_eq(&point.state.baseline, &self.final_state.baseline)
+            {
                 continue;
             }
             for effect in point.state.original_command_world.jim_stock_source_effects(

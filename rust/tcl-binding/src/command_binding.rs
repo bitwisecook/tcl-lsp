@@ -1134,6 +1134,9 @@ pub struct SourceCommandBindings {
     entered_words: SharedSourceInventory<BTreeMap<EnteredWordKey, Vec<ExecutedScriptSource>>>,
     points: SharedSourceInventory<Vec<SourceBindingPoint>>,
     dispatch_points: SharedSourceInventory<BTreeMap<u32, Vec<usize>>>,
+    /// Candidate ordinals in `points`, retained in encounter order and rebuilt
+    /// when a selected source or namespace renumbers the point inventory.
+    jim_stock_continuation_points: Option<SharedSourceInventory<Vec<usize>>>,
     /// Inside one procedure body, only the points of its own declared frame.
     declared_frame_view: Option<Arc<declared_frame_view::DeclaredFrameView>>,
     /// This interpretation with every called procedure's body also walked

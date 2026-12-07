@@ -94,6 +94,15 @@ lookup selects the existing list, monitor or block reader in that order.
 The annotation covers top-level properties and preserves the existing
 selection for concrete GTM pool headers and nested member fields.
 
+### TMSH emission kinds
+
+The schema owns the named include selectors and their bare LTM delta block
+and delete keys. The emitter retains dependency order, model table placement,
+and subtype-specific rendering. Full emission and delta modifies and creates
+treat the include list as membership. Delta deletes walk the caller's include
+list backwards, so repeated selectors repeat their deletes. Unknown selectors
+are ignored, and foundation objects retain their separate ordering.
+
 ### Schema-backed model generation
 
 `cargo xtask gen-bigip-model --check` covers all 152 typed records across

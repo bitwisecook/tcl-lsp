@@ -622,6 +622,7 @@ impl SourceCommandBindings {
     }
 
     pub(in super::super) fn record_point(&mut self, point: SourceBindingPoint) {
+        debug_assert!(point.continuation_of.is_none());
         self.invalidate_unpositioned_projections();
         if self.root_origin != point.state.current_source_origin {
             self.record_origin_point(point);
@@ -634,6 +635,7 @@ impl SourceCommandBindings {
                 && self.points[**index].realm == point.realm
                 && self.points[**index].state.variable_frame == point.state.variable_frame
         }) {
+            debug_assert!(self.points[*index].continuation_of.is_none());
             self.points[*index].original_arguments_complete_normally &=
                 point.original_arguments_complete_normally;
             if point.observer_execution.observed() {

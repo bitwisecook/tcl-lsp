@@ -49,6 +49,11 @@ The completed logical body walk attaches immutable parameter source prefixes
 to the procedure card before the tape publishes it. Deferred-write tracing
 reads its flag from the start-up environment snapshot. The registry admits
 stock Jim 0.84 commands through its immutable roster of 149 observed names.
+The source walk records Jim stock continuation candidates in point order.
+Selected source and namespace views rebuild the index when they renumber
+points. Advice validates the exact origin, baseline and publication owner
+at the query. Rename tracing reads its runtime flag from the start-up
+snapshot and keeps the separate compile-time trace switch.
 
 `cargo xtask memo-type` verifies the disposition and occurrence count for
 each inventoried site. Its `--enforce` mode rejects rows that still need
@@ -67,15 +72,15 @@ so each cache's contribution still needs measurement. [Paired results](../../../
 
 The design inventory grouped 245 rows before the test-only removals. The
 [current memo ledger](../../../work/name-handling/ownership/memos.tsv)
-contains 223 rows covering 269 sites. The largest owners are shown below.
+contains 221 rows covering 267 sites. The largest owners are shown below.
 
 | Crate | Rows | Sites |
 |---|---:|---:|
 | `tcl-registry` | 71 | 88 |
-| `tcl-binding` | 63 | 72 |
+| `tcl-binding` | 62 | 71 |
 | `tcl-lsp-server` | 20 | 33 |
 | `tcl-lsp-session` | 15 | 19 |
-| Other crates | 54 | 57 |
+| Other crates | 53 | 56 |
 
 `tcl-db` is not in the ledger, as the database, but it holds
 `RetainedModules`: a `Mutex<RetainedModuleTable>` inside a salsa input,

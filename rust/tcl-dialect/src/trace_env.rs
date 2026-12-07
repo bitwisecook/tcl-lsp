@@ -32,6 +32,7 @@ struct TraceEnvironment {
     variables: HashMap<OsString, OsString>,
     source_phases: bool,
     deferred_writes_any: bool,
+    coarse_source: bool,
 }
 
 fn snapshot() -> &'static TraceEnvironment {
@@ -53,6 +54,8 @@ fn snapshot() -> &'static TraceEnvironment {
             variables,
             source_phases,
             deferred_writes_any,
+            // Use the platform's lookup semantics, including Windows key casing.
+            coarse_source: std::env::var("TCL_LSP_TRACE_COARSE_SOURCE").as_deref() == Ok("1"),
         }
     })
 }
@@ -67,6 +70,12 @@ pub fn source_phase_tracing() -> bool {
 #[must_use]
 pub fn deferred_writes_any_tracing() -> bool {
     snapshot().deferred_writes_any
+}
+
+/// Whether runtime coarse source tracing is enabled in the start-up environment.
+#[must_use]
+pub fn coarse_source_tracing() -> bool {
+    snapshot().coarse_source
 }
 
 /// [`std::env::var_os`] for a `TCL*` variable, from the start-up snapshot.

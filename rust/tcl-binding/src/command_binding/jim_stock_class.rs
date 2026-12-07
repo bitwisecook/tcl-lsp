@@ -25,9 +25,7 @@ mod reference_prefix;
 mod source_advice;
 use crate::command_binding::SourceOriginLexical;
 pub(super) use entry::OriginalJimStockMethodEntry;
-pub(in crate::command_binding) use source_advice::{
-    JimStockContinuationMemo, OriginalJimStockSourceEffects,
-};
+pub(in crate::command_binding) use source_advice::OriginalJimStockSourceEffects;
 
 use super::{
     Arc, MayBinding, ModuleCommandBindings, ResolvedCommandTarget, SourceCommandBindings,

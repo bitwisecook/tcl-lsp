@@ -26,9 +26,9 @@ use super::root_owner_work;
 #[cfg(debug_assertions)]
 use super::source_world_observer;
 use super::{
-    ModuleCommandBindings, PointBindingMemo, SourceBindingPoint, SourceCommandBindings,
-    SourceExecutionContext, SourceOutcomes, compiled_invocation, compiled_preflight,
-    rule_declaration,
+    ModuleCommandBindings, PointBindingMemo, SharedSourceInventory, SourceBindingPoint,
+    SourceCommandBindings, SourceExecutionContext, SourceOutcomes, compiled_invocation,
+    compiled_preflight, rule_declaration,
 };
 use std::sync::{Arc, OnceLock};
 use tcl_names::command::CommandAllocationSite;
@@ -509,6 +509,43 @@ impl SourceCommandBindings {
         }
     }
 
+    fn retain_jim_stock_continuation_point(
+        indices: &mut Option<SharedSourceInventory<Vec<usize>>>,
+        index: usize,
+        point: &SourceBindingPoint,
+    ) {
+        if point.is_jim_stock_continuation_candidate() {
+            indices.get_or_insert_with(Default::default).push(index);
+        }
+    }
+
+    fn append_continuation_point(&mut self, point: SourceBindingPoint) {
+        Self::retain_jim_stock_continuation_point(
+            &mut self.jim_stock_continuation_points,
+            self.points.len(),
+            &point,
+        );
+        self.points.push(point);
+    }
+
+    pub(super) fn reindex_selected_source_points(&mut self) {
+        self.dispatch_points.clear();
+        self.jim_stock_continuation_points = None;
+        for (index, point) in self.points.iter().enumerate() {
+            if point.dispatch {
+                self.dispatch_points
+                    .entry(point.offset)
+                    .or_default()
+                    .push(index);
+            }
+            Self::retain_jim_stock_continuation_point(
+                &mut self.jim_stock_continuation_points,
+                index,
+                point,
+            );
+        }
+    }
+
     /// Materialise a continuation snapshot outside the recursive script frame.
     #[inline(never)]
     fn record_continuation_source_point(
@@ -524,7 +561,7 @@ impl SourceCommandBindings {
             return;
         }
         self.invalidate_unpositioned_projections();
-        self.points.push(SourceBindingPoint {
+        self.append_continuation_point(SourceBindingPoint {
             declaration_preview: self.declaration_preview_depth != 0,
             walk_entry: PointWalkEntry::at_depth(self.unreached_walk_depth),
             original_arguments_complete_normally: false,

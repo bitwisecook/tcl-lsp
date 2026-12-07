@@ -646,12 +646,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         to_kinds: &["auth_user"],
     },
     ReferenceEdge {
-        from_kind: "auth_user",
-        property: "partition-access",
-        section: None,
-        to_kinds: &["auth_partition"],
-    },
-    ReferenceEdge {
         from_kind: "cli_preference",
         property: "mcp-state",
         section: Some("prompt"),
@@ -674,12 +668,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "edit",
         section: None,
         to_kinds: &["cm_traffic_group"],
-    },
-    ReferenceEdge {
-        from_kind: "cm_traffic_group",
-        property: "ha-order",
-        section: None,
-        to_kinds: &["cm_device"],
     },
     ReferenceEdge {
         from_kind: "cm_trust_domain",
@@ -2042,12 +2030,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "with",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_pool",
-        property: "members",
-        section: None,
-        to_kinds: &["ltm_node"],
     },
     ReferenceEdge {
         from_kind: "ltm_pool",
@@ -3602,12 +3584,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "vlans",
         section: None,
         to_kinds: &["net_vlan"],
-    },
-    ReferenceEdge {
-        from_kind: "wam_application",
-        property: "policy",
-        section: None,
-        to_kinds: &["wam_policy"],
     },
     ReferenceEdge {
         from_kind: "wam_policy",

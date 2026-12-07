@@ -16,10 +16,34 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Public TMSH delta emission contracts.
+//! Public TMSH configuration emission contracts.
 
 use tcl_bigip::parser::parse_bigip_conf;
-use tcl_bigip::tmsh_emit::emit_tmsh_delta;
+use tcl_bigip::tmsh_emit::{emit_tmsh, emit_tmsh_delta};
+
+#[test]
+fn full_emission_uses_dependency_order_and_exact_include_membership() {
+    let source = r"
+ltm pool /Common/pool { }
+ltm node /Common/node { }
+ltm rule /Common/rule { when CLIENT_ACCEPTED { return } }
+";
+    let config = parse_bigip_conf(source, "Common");
+    let script = emit_tmsh(
+        &config,
+        source,
+        &["pool", "Node", "pool", "node", "ltm rule"],
+        false,
+    );
+    assert_eq!(
+        script.text,
+        concat!(
+            "tmsh create ltm node /Common/node\n",
+            "tmsh create ltm pool /Common/pool\n",
+        ),
+    );
+    assert_eq!(script.command_count, 2);
+}
 
 #[test]
 fn delta_keeps_pool_member_changes_and_reverse_include_order() {
