@@ -862,5 +862,11 @@
     "status": "testing",
     "title": "Bundled pack startup disables the retained iRules completion path",
     "evidence": "Found while working on #2733. The then-current candidate returned ordinary global items in six fresh LSP replays for the simple unfinished event, and its settled Rust test returned global choices on the first request and registry subcommands on the second. The startup loader publishes a nonzero SpecTcl overlay key for every dialect, even when vendor rows are filtered from the iRules registry. The new regression waits for pack publication. The candidate gates on actual authored registry rows, labels the memo with the exact registry generation, and excludes speculative spans until their revision and pack key match. The settled editor suite and a fresh tcl-probe run now pass this control. Full crates and CI are pending."
+  },
+  {
+    "key": "C93",
+    "status": "reproduced",
+    "title": "Completion loses subcommand context in deeper and ordinary Tcl substitutions",
+    "evidence": "Fresh product probes on the #2733 candidate return no completions for plain Tcl set c [string le], and 19 global items for iRules set c [list [clock s]] and if {1} {set c [clock s]}. A direct event substitution after an inner semicolon returns scan and seconds. Capture currently covers direct substitutions in original root event bodies. Generalise at the shared executable syntax/analysis owner without a full request-time parse. See notes/C93."
   }
 ]

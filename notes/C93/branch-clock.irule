@@ -1,0 +1,3 @@
+when CLIENT_DATA {
+    if {1} {set c [clock s]}
+}
