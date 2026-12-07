@@ -309,6 +309,124 @@ fn body_depths(
     }
 }
 
+pub(super) fn is_irules_runtime_eval(registry: &tcl_registry::CommandRegistry, name: &str) -> bool {
+    registry.get(name).is_some_and(|spec| {
+        spec.traits
+            .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
+            && tcl_registry::irules_policy::irules_disabled_class(spec.name).is_none()
+    })
+}
+
+fn unfinished_event_binding_is_unknown(
+    registry: &tcl_registry::CommandRegistry,
+    command: &crate::segmenter::SegmentedCommand,
+    terminal: Option<Token>,
+) -> bool {
+    use tcl_registry::ArgRole;
+
+    let name = command.name();
+    let Some(spec) = registry.get(name) else {
+        return true;
+    };
+    if command.expand_word.is_some()
+        || !command.single_token_word.first().copied().unwrap_or(false)
+        || command
+            .argv
+            .first()
+            .is_none_or(|token| token.kind != TokenType::Esc)
+        || command
+            .all_tokens
+            .iter()
+            .any(|token| token.kind == TokenType::Cmd && Some(*token) != terminal)
+        || is_irules_runtime_eval(registry, name)
+        || spec.has_switch_body()
+    {
+        return true;
+    }
+    // The unfinished-body projection only descends into its final live
+    // substitution. A script elsewhere can change what the head resolves to.
+    ArgRole::ALL.iter().copied().any(|role| {
+        (role.carries_script() || role == ArgRole::CommandPrefix)
+            && registry.may_have_arg_role(name, role)
+    })
+}
+
+fn original_event_body(
+    source: &str,
+    command: &crate::segmenter::SegmentedCommand,
+    realm: &crate::realm::CommandBindingRealm,
+    registry: &tcl_registry::CommandRegistry,
+    events: &tcl_registry::events::EventRegistry,
+) -> Option<tcl_lexer::Span> {
+    use tcl_registry::events::{IrulesDeclarationArguments, IrulesTopLevelDeclaration};
+
+    let head = command.argv.first()?;
+    let name = realm.resolve(command.name(), head.span.start()).spec_name();
+    let spec = registry.get(name)?;
+    if !spec.traits.contains(tcl_registry::Traits::IS_EVENT_HANDLER)
+        || command.expand_word.is_some()
+        || !command.single_token_word.first().copied().unwrap_or(false)
+        || head.kind != TokenType::Esc
+        || source.get(head.span.as_range()) != Some(command.name())
+    {
+        return None;
+    }
+    let tokens = command.arg_tokens();
+    let single = command.single_token_word.get(1..)?;
+    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+    let closed = tcl_registry::events::closed_braced_argument_words(source, tokens, single)?;
+    let arguments = IrulesDeclarationArguments::new(&args, tokens, single, &closed)?;
+    let IrulesTopLevelDeclaration::Event { body_index, .. } =
+        registry.irules_top_level_declaration(name, arguments, events)?
+    else {
+        return None;
+    };
+    let body = tokens.get(body_index)?;
+    // The nonempty original body has its closer immediately at the
+    // exclusive end of its content. An empty body cannot contain a Cmd.
+    (body.content_offset == 1 && source.as_bytes().get(body.span.end() as usize) == Some(&b'}'))
+        .then_some(body.span)
+}
+
+fn unfinished_event_body<'a>(
+    source: &'a str,
+    command: &crate::segmenter::SegmentedCommand,
+    realm: &crate::realm::CommandBindingRealm,
+    registry: &tcl_registry::CommandRegistry,
+) -> Option<(&'a str, u32)> {
+    let head = command.argv.first()?;
+    let (index, body) = command.arg_tokens().iter().enumerate().next_back()?;
+    let name = realm.resolve(command.name(), head.span.start()).spec_name();
+    let spec = registry.get(name)?;
+    if !spec.traits.contains(tcl_registry::Traits::IS_EVENT_HANDLER)
+        || command.expand_word.is_some()
+        || !command.single_token_word.first().copied().unwrap_or(false)
+        || head.kind != TokenType::Esc
+        || source.get(head.span.as_range()) != Some(command.name())
+        || command.single_token_word.last() != Some(&true)
+        || body.kind != TokenType::Str
+        || body.content_offset != 1
+        || body.span.end() as usize != source.len()
+        || source.as_bytes().get(body.span.start() as usize) != Some(&b'{')
+    {
+        return None;
+    }
+    let (inner, start) = super::scope::inner_of(source, *body)?;
+    // The original nonempty token ends at the source fence only when there
+    // is no outer closer. Reject the special empty closed token.
+    if inner.is_empty() || inner == "}" {
+        return None;
+    }
+    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+    registry.irules_open_event_body(
+        name,
+        &args,
+        index,
+        super::irules_event_checks::event_registry(),
+    )?;
+    Some((inner, start))
+}
+
 impl Analyser {
     /// Re-segment a body script and dispatch each command at
     /// `scope_path`.
@@ -386,6 +504,13 @@ impl Analyser {
         // `self.source`, but a runaway `"` / `{` only swallows to the body's
         // own end.
         let region_end = base_offset as usize + body_text.len();
+        let capture_substitutions = self.capture_event_substitutions
+            && self.body_depth == 1
+            && self
+                .original_event_bodies
+                .binary_search_by_key(&body_tok.span.start(), |span| span.start())
+                .is_ok_and(|idx| self.original_event_bodies[idx] == body_tok.span)
+            && self.source.get(base_offset as usize..region_end) == Some(body_text);
         let body_commands = crate::segmenter::segment_commands_with_offset_and_config(
             body_text,
             base_offset,
@@ -462,31 +587,48 @@ impl Analyser {
             // forgotten.  The returned count is added to ``cmd_idx``
             // so we skip past the consumed orphans.
             let consumed = self.recover_missing_open_brace(&mut cmd, &body_commands, cmd_idx);
-            // ``# noqa`` directives in the preceding-comment
-            // attribute to this command's line range — same
-            // shape as the top-level loop.
-            if self.cached_line_index_source_len == self.source.len() {
-                super::utils::apply_preceding_noqa(
-                    &cmd,
-                    &self.cached_line_index,
-                    &mut self.result.suppressed_lines,
-                );
-            }
-            self.process_command(
-                &cmd.texts,
-                &cmd.argv,
-                &cmd.single_token_word,
-                cmd.expand_word.as_deref().unwrap_or(&[]),
-                scope_path,
-            );
-            self.emit_w216_brace_then_paren(&cmd);
-            // Record every `$var` substitution in arg positions so
-            // `VarDef.references` carries the read spans the LSP
-            // providers consume.
-            self.record_arg_var_reads(&cmd, scope_path);
+            let unchanged = capture_substitutions
+                && !self.original_event_bodies.is_empty()
+                && cmd_ref
+                    .all_tokens
+                    .iter()
+                    .any(|token| token.kind == TokenType::Cmd)
+                && &cmd == cmd_ref;
+            self.process_body_command(&cmd, scope_path, unchanged.then_some(region_end));
             cmd_idx += 1 + consumed;
         }
         self.body_depth -= 1;
+    }
+
+    fn process_body_command(
+        &mut self,
+        cmd: &crate::segmenter::SegmentedCommand,
+        scope_path: &[usize],
+        event_region_end: Option<usize>,
+    ) {
+        // ``# noqa`` directives in the preceding-comment
+        // attribute to this command's line range — same
+        // shape as the top-level loop.
+        if self.cached_line_index_source_len == self.source.len() {
+            super::utils::apply_preceding_noqa(
+                cmd,
+                &self.cached_line_index,
+                &mut self.result.suppressed_lines,
+            );
+        }
+        self.process_command(
+            &cmd.texts,
+            &cmd.argv,
+            &cmd.single_token_word,
+            cmd.expand_word.as_deref().unwrap_or(&[]),
+            scope_path,
+        );
+        self.emit_w216_brace_then_paren(cmd);
+        // Record every `$var` substitution in arg positions so
+        // `VarDef.references` carries the read spans the LSP
+        // providers consume.
+        let event_region_end = event_region_end.filter(|_| !self.original_event_bodies.is_empty());
+        self.record_arg_var_reads_with_event_capture(cmd, scope_path, event_region_end);
     }
 
     /// Analyse one registry-declared control-flow body while recording that
@@ -2683,17 +2825,23 @@ impl Analyser {
         body_indices: &[usize],
         scope_path: &[usize],
     ) {
-        if self.result.has_dynamic_providers || !self.profile.is_irules() {
+        if !self.profile.is_irules() {
             return;
         }
-        let dynamic_eval = self.registry.as_deref().is_some_and(|registry| {
-            registry.get(cmd_name).is_some_and(|spec| {
-                spec.traits
-                    .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
-            })
-        }) && tcl_registry::irules_policy::irules_disabled_class(cmd_name)
-            .is_none();
-        if !dynamic_eval {
+        if !self
+            .registry
+            .as_deref()
+            .is_some_and(|registry| is_irules_runtime_eval(registry, cmd_name))
+        {
+            return;
+        }
+        self.result.irules_runtime_eval_seen = true;
+        if self.capture_event_substitutions {
+            // A runtime-evaluated command can change the shared table across
+            // events, including commands the rule compiler refuses in source.
+            self.clear_event_substitution_commands();
+        }
+        if self.result.has_dynamic_providers {
             return;
         }
         // The script *head* is hidden exactly when the first script word is
@@ -2716,6 +2864,89 @@ impl Analyser {
                 | tcl_registry::events::IrulesExecutionContext::EventBody
         ) {
             self.result.has_dynamic_providers = true;
+        }
+    }
+
+    pub(super) fn clear_event_substitution_commands(&mut self) {
+        self.original_event_bodies.clear();
+        self.result.event_substitution_commands.clear();
+    }
+
+    /// Completed event bodies from original root segments, before recovery.
+    pub(super) fn event_body_spans(
+        &self,
+        commands: &[crate::segmenter::SegmentedCommand],
+        realm: &crate::realm::CommandBindingRealm,
+    ) -> Vec<tcl_lexer::Span> {
+        let Some(registry) = self
+            .registry
+            .as_deref()
+            .filter(|_| self.capture_event_substitutions && self.profile.is_irules())
+        else {
+            return Vec::new();
+        };
+        let events = super::irules_event_checks::event_registry();
+        let mut spans: Vec<_> = commands
+            .iter()
+            .filter_map(|command| {
+                original_event_body(&self.source, command, realm, registry, events)
+            })
+            .collect();
+        spans.sort_unstable_by_key(|span| span.start());
+        spans
+    }
+
+    /// Project a terminal open event from the original stream, before recovery.
+    /// The normal event analyser still requires a complete declaration.
+    pub(super) fn capture_unfinished_event(
+        &mut self,
+        command: &crate::segmenter::SegmentedCommand,
+    ) {
+        if !self.capture_event_substitutions || !self.profile.is_irules() {
+            return;
+        }
+        let registry = self.registry.as_deref().expect("registry just stashed");
+        let Some((body, base)) =
+            unfinished_event_body(&self.source, command, &self.head_identities, registry)
+        else {
+            return;
+        };
+        let cfg = self.lexer_config().nested();
+        let commands = crate::segmenter::segment_commands_with_offset_and_config(body, base, cfg);
+        let Some(fragment) = commands.last().and_then(|command| {
+            command
+                .all_tokens
+                .iter()
+                .rev()
+                .find(|token| !matches!(token.kind, TokenType::Eol | TokenType::Eof))
+        }) else {
+            return;
+        };
+        if commands
+            .iter()
+            .any(|command| unfinished_event_binding_is_unknown(registry, command, Some(*fragment)))
+        {
+            self.clear_event_substitution_commands();
+            return;
+        }
+        if fragment.kind == TokenType::Cmd
+            && fragment.content_offset == 1
+            && matches!(
+                self.source.get(fragment.span.end() as usize..),
+                Some("" | "]")
+            )
+            && let Some((inner, start)) = super::scope::inner_of(&self.source, *fragment)
+        {
+            let mut sites = Vec::new();
+            let children = super::scope::segment_event_substitution(inner, start, cfg, &mut sites);
+            if children
+                .iter()
+                .any(|command| unfinished_event_binding_is_unknown(registry, command, None))
+            {
+                self.clear_event_substitution_commands();
+            } else {
+                self.result.event_substitution_commands.extend(sites);
+            }
         }
     }
 
@@ -7214,6 +7445,76 @@ mod tests {
                 .iter()
                 .map(|i| i.name.as_str())
                 .collect::<Vec<_>>(),
+        );
+    }
+}
+
+#[cfg(test)]
+mod event_substitution_capture_tests {
+    use super::Analyser;
+
+    const SOURCE: &str =
+        "when CLIENT_DATA {\n    set raw {[clock s]}\n    set c \"😀 [clock s]\"\n}\n";
+
+    #[test]
+    fn original_event_substitution_positions_are_opt_in() {
+        let plain = Analyser::new().analyse(SOURCE, "f5-irules");
+        assert!(plain.event_substitution_commands.is_empty());
+        let mut observed = Analyser::new()
+            .with_event_substitution_commands()
+            .analyse(SOURCE, "f5-irules");
+        let rows = std::mem::take(&mut observed.event_substitution_commands);
+        assert_eq!(observed, plain);
+        let [row] = rows.as_slice() else {
+            panic!("expected one executable substitution, got {rows:?}");
+        };
+        assert_eq!(&SOURCE[row.head.as_range()], "clock");
+        assert_eq!(&SOURCE[row.first_argument.unwrap().as_range()], "s");
+        assert_eq!(&SOURCE[row.insertion_end as usize..][..1], "]");
+    }
+
+    #[test]
+    fn unfinished_original_event_retains_document_end() {
+        let prefix = "when CLIENT_DATA {\n    set c [clock s";
+        for suffix in ["", "]", "\n}"] {
+            let source = format!("{prefix}{suffix}");
+            let analysis = Analyser::new()
+                .with_event_substitution_commands()
+                .analyse_per_item(&source, "f5-irules");
+            let [row] = analysis.event_substitution_commands.as_slice() else {
+                panic!("expected one substitution for {suffix:?}");
+            };
+            assert_eq!(&source[row.head.as_range()], "clock");
+            assert_eq!(row.insertion_end as usize, prefix.len());
+        }
+    }
+
+    #[test]
+    fn deferred_i_rule_procedures_preserve_runtime_eval_evidence() {
+        let source = "proc helper {} {eval $script}\nwhen RULE_INIT {call helper}\nwhen CLIENT_DATA {set now [clock s]}";
+        let full = Analyser::new()
+            .with_event_substitution_commands()
+            .analyse(source, "f5-irules");
+        let incremental = Analyser::new()
+            .with_event_substitution_commands()
+            .analyse_per_item(source, "f5-irules");
+        assert!(full.irules_runtime_eval_seen);
+        assert!(incremental.irules_runtime_eval_seen);
+        assert!(full.event_substitution_commands.is_empty());
+        assert!(incremental.event_substitution_commands.is_empty());
+    }
+
+    #[test]
+    fn completed_event_shell_retains_the_same_positions() {
+        let plain = Analyser::new()
+            .with_event_substitution_commands()
+            .analyse(SOURCE, "f5-irules");
+        let incremental = Analyser::new()
+            .with_event_substitution_commands()
+            .analyse_per_item(SOURCE, "f5-irules");
+        assert_eq!(
+            incremental.event_substitution_commands,
+            plain.event_substitution_commands,
         );
     }
 }

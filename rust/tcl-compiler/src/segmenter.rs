@@ -393,7 +393,30 @@ pub fn segment_commands_with_offset_and_config(
     base_offset: u32,
     config: LexerConfig,
 ) -> Vec<SegmentedCommand> {
-    let commands = segment_commands_local(source, config);
+    segment_commands_with_offset_observed(source, base_offset, config, |_, _, _, _| {})
+}
+
+/// Segment a source region and visit its original commands before compatibility
+/// merging. The views passed to the observer are relative to the region; its
+/// final argument is the absolute offset to apply to retained spans. The
+/// returned segments have the same relocation and merging as the ordinary
+/// offset entry point.
+#[must_use]
+pub fn segment_commands_with_offset_observed(
+    source: &str,
+    base_offset: u32,
+    config: LexerConfig,
+    mut observe: impl FnMut(
+        &crate::parsing::syntax::red::SyntaxNode<'_>,
+        &[crate::parsing::syntax::red::SyntaxNode<'_>],
+        &SegmentedCommand,
+        u32,
+    ),
+) -> Vec<SegmentedCommand> {
+    let source_map = SourceMap::new(source);
+    let commands = segment_with_source_map_observed(&source_map, config, |cmd, words, segment| {
+        observe(cmd, words, segment, base_offset);
+    });
     if base_offset == 0 {
         return commands;
     }
@@ -991,7 +1014,7 @@ pub fn segment_with_recovery(
     (current, diagnostics)
 }
 
-fn segment_commands_local(source: &str, config: LexerConfig) -> Vec<SegmentedCommand> {
+pub(crate) fn segment_commands_local(source: &str, config: LexerConfig) -> Vec<SegmentedCommand> {
     // `SegmentedCommand`s are derived from the canonical red-green CST
     // (`parsing::syntax`), not from a token loop of this module's own:
     // `build_document` reshapes the dialect-configured lexer stream into a
@@ -1008,9 +1031,22 @@ pub(crate) fn segment_with_source_map(
     sm: &SourceMap<'_>,
     config: LexerConfig,
 ) -> Vec<SegmentedCommand> {
+    segment_with_source_map_observed(sm, config, |_, _, _| {})
+}
+
+fn segment_with_source_map_observed(
+    sm: &SourceMap<'_>,
+    config: LexerConfig,
+    observe: impl FnMut(
+        &crate::parsing::syntax::red::SyntaxNode<'_>,
+        &[crate::parsing::syntax::red::SyntaxNode<'_>],
+        &SegmentedCommand,
+    ),
+) -> Vec<SegmentedCommand> {
     let source = sm.source();
     let (document, _warnings) = crate::parsing::syntax::build::build_document(source, config);
-    let segments = crate::parsing::syntax::segment::segments_from_document(document, sm);
+    let tree = crate::parsing::syntax::red::SyntaxTree::new(document);
+    let segments = crate::parsing::syntax::segment::segments_from_tree_observed(&tree, sm, observe);
     if config.brace_line_continuation.continues() {
         return merge_f5_if_else_lookahead(source, segments);
     }

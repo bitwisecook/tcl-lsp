@@ -56,7 +56,7 @@ use super::types::{CodeFix, Severity};
 /// Process-wide cached iRules event registry.  The data is static, so
 /// building it once and sharing it avoids rebuilding the table on every
 /// command (`EventRegistry::build` walks the whole event-props table).
-fn event_registry() -> &'static EventRegistry {
+pub(super) fn event_registry() -> &'static EventRegistry {
     static REGISTRY: OnceLock<EventRegistry> = OnceLock::new();
     REGISTRY.get_or_init(EventRegistry::build)
 }

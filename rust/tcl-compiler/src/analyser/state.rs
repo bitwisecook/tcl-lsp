@@ -406,6 +406,8 @@ fn shift_span(span: Span, delta: u32) -> Span {
 #[allow(clippy::struct_excessive_bools)]
 #[derive(Debug)]
 pub struct Analyser {
+    pub(super) capture_event_substitutions: bool,
+    pub(super) original_event_bodies: Vec<tcl_lexer::Span>,
     /// Public accumulator returned by [`Analyser::analyse`].
     pub result: AnalysisResult,
     /// Path through ``result.global_scope`` to the currently-active
@@ -1706,6 +1708,8 @@ impl Analyser {
     pub fn with_disabled_diagnostics(disabled: HashSet<String>) -> Self {
         Self {
             result: AnalysisResult::default(),
+            capture_event_substitutions: false,
+            original_event_bodies: Vec::new(),
             current_scope_path: Vec::new(),
             source: String::new(),
             profile: tcl_dialect::DialectProfile::plain_tcl(),
@@ -2434,7 +2438,18 @@ impl Analyser {
         } else {
             crate::realm::document_realm_bindings_with_config(source, body_config, registry)
         };
+        self.original_event_bodies = self.event_body_spans(&segments, &self.head_identities);
+        if let Some(command) = segments.last() {
+            self.capture_unfinished_event(command);
+        }
         segments
+    }
+
+    /// Opt in to collecting written substitution geometry in iRules event bodies.
+    #[must_use]
+    pub fn with_event_substitution_commands(mut self) -> Self {
+        self.capture_event_substitutions = true;
+        self
     }
 
     /// Walk a top-level command stream through the dispatcher (the body of
@@ -2973,6 +2988,7 @@ impl Analyser {
             .with_workspace_class_factories(self.workspace_class_factories.clone())
             .with_workspace_subclass_methods(self.workspace_subclass_methods.clone())
             .with_workspace_class_defs(self.workspace_class_defs.clone());
+        fresh.capture_event_substitutions = self.capture_event_substitutions;
         fresh.analyse(new_text, dialect)
     }
 
@@ -3485,6 +3501,7 @@ impl Analyser {
     }
 
     pub(super) fn clear_run_state(&mut self) {
+        self.original_event_bodies.clear();
         self.registry = None;
         self.possible_interp_creates.clear();
         self.context = None;

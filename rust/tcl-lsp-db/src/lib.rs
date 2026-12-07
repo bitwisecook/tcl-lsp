@@ -3960,6 +3960,16 @@ pub fn file_analysis_incremental(
         .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone())
         .with_workspace_class_defs(file.workspace_class_defs(db).clone());
 
+    let overlay = config.spec_pack_key(db);
+    let event_registry = tcl_lsp_core::profile_for_dialect(&dialect)
+        .is_irules()
+        .then(|| unit_registry(db, &dialect, overlay).ok())
+        .flatten()
+        .filter(|registry| !registry.has_overlay_rows());
+    if event_registry.is_some() {
+        analyser = analyser.with_event_substitution_commands();
+    }
+
     // Build the CFG/SSA tail's compilation unit with per-procedure lattices
     // memoised by `function_lattice`, and feed it through the analyser's
     // `cu_override` seam, via the shared [`compilation_unit`] query.  The
@@ -3973,8 +3983,9 @@ pub fn file_analysis_incremental(
     // Without the packs' generation there is no shared unit, and the analyser
     // builds its own against the registry it reads (the plain one until the
     // packs are installed): analysis advises and runs again once they are.
-    if let Some(unit) = compilation_unit(db, file, cfg_key, config.spec_pack_key(db)) {
-        analyser.set_cu_override(unit);
+    let unit = compilation_unit(db, file, cfg_key, overlay);
+    if let Some(unit) = &unit {
+        analyser.set_cu_override(Arc::clone(unit));
     }
 
     let mut body_fn = |body: &DeferredBody| -> BodyFragment {
@@ -4007,7 +4018,49 @@ pub fn file_analysis_incremental(
         // its fields into the shell, so the fragment cannot be shared.
         (*item_body_analysis(db, key)).clone()
     };
-    Arc::new(analyser.analyse_per_item_with(&text, &dialect, &mut body_fn))
+    let mut result = analyser.analyse_per_item_with(&text, &dialect, &mut body_fn);
+    let sites = std::mem::take(&mut result.event_substitution_commands);
+    if let (Some(unit), Some(registry)) = (&unit, event_registry)
+        && !result.irules_runtime_eval_seen
+    {
+        accumulate_event_substitutions(db, &text, unit, registry.generation(), sites);
+    }
+    Arc::new(result)
+}
+
+fn accumulate_event_substitutions(
+    db: &dyn TclDb,
+    text: &str,
+    unit: &CompilationUnit,
+    registry_generation: u64,
+    mut sites: Vec<tcl_compiler::analyser::EventSubstitutionCommand>,
+) {
+    sites.retain(|site| {
+        text.get(site.head.as_range())
+            .is_some_and(|head| unit.command_mutations.observed_binding_is_the_builtin(head))
+    });
+    if !sites.is_empty() {
+        use salsa::Accumulator as _;
+        sites.sort_unstable_by_key(|site| site.head.start());
+        EventSubstitutionSites(registry_generation, sites.into()).accumulate(db);
+    }
+}
+
+#[salsa::accumulator]
+struct EventSubstitutionSites(u64, Arc<[tcl_compiler::analyser::EventSubstitutionCommand]>);
+
+/// Read the source projection produced by the existing file analysis query.
+#[must_use]
+pub fn file_event_substitutions(
+    db: &dyn TclDb,
+    file: SourceFile,
+    config: AnalyserConfig,
+    registry_generation: u64,
+) -> Arc<[tcl_compiler::analyser::EventSubstitutionCommand]> {
+    file_analysis_incremental::accumulated::<EventSubstitutionSites>(db, file, config)
+        .first()
+        .filter(|sites| sites.0 == registry_generation)
+        .map_or_else(Arc::default, |sites| Arc::clone(&sites.1))
 }
 
 #[salsa::accumulator]
@@ -5008,6 +5061,49 @@ mod tests {
             "a single-body edit must recompute exactly one item via the token \
              path: {after_edit:?}"
         );
+    }
+
+    #[test]
+    fn event_substitution_rows_share_the_file_analysis_memo() {
+        use salsa::Setter as _;
+
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&log);
+        let mut db = TclDatabase::with_event_logger(move |event| sink.lock().unwrap().push(event));
+        let config = cfg(&db);
+        let generation = db.registry("f5-irules").generation();
+        let closed = "when CLIENT_DATA {\n    set c [clock s]\n}\n";
+        let unfinished = "when CLIENT_DATA {\n    set c [clock s";
+        let file = SourceFile::new(&db, closed.to_owned(), "f5-irules".to_owned(), None);
+
+        for source in [closed, unfinished] {
+            if source == unfinished {
+                file.set_text(&mut db).to(source.to_owned());
+            }
+            log.lock().unwrap().clear();
+            let analysis = file_analysis_incremental(&db, file, config);
+            let first = file_event_substitutions(&db, file, config, generation);
+            let [site] = first.as_ref() else {
+                panic!("expected one event substitution for {source:?}");
+            };
+            assert_eq!(&source[site.head.as_range()], "clock");
+            assert_eq!(&source[site.first_argument.unwrap().as_range()], "s");
+            let cold = std::mem::take(&mut *log.lock().unwrap());
+            assert_eq!(
+                cold.iter()
+                    .filter(|query| query.contains("file_analysis_incremental"))
+                    .count(),
+                1,
+                "{cold:?}"
+            );
+
+            let warm_analysis = file_analysis_incremental(&db, file, config);
+            let warm_sites = file_event_substitutions(&db, file, config, generation);
+            assert!(Arc::ptr_eq(&analysis, &warm_analysis));
+            assert!(Arc::ptr_eq(&first, &warm_sites));
+            let warm = std::mem::take(&mut *log.lock().unwrap());
+            assert!(warm.is_empty(), "{warm:?}");
+        }
     }
 
     /// End-to-end through the query graph: `lib.tcl` has no
