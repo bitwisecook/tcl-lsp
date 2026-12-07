@@ -1,0 +1,38 @@
+
+running 11 tests
+... 3/11
+completion::irule_clock_completes_before_missing_closers_2733 --- FAILED
+. 5/11
+completion::irule_control_flow_in_unfinished_event_keeps_ordinary_completion_2733 --- FAILED
+... 9/11
+completion::irule_nested_eval_keeps_ordinary_completion_2733 --- FAILED
+.
+failures:
+
+---- completion::irule_clock_completes_before_missing_closers_2733 stdout ----
+
+thread 'completion::irule_clock_completes_before_missing_closers_2733' (2294905) panicked at rust/tcl-lsp-server/tests/e2e/completion.rs:821:5:
+assertion `left == right` failed
+  left: {"scan": Object {"label": String("scan"), "kind": Number(3), "detail": String("Parse a date/time string."), "insertText": String("scan")}, "seconds": Object {"label": String("seconds"), "kind": Number(3), "detail": String("Return current time in seconds."), "insertText": String("seconds")}}
+ right: {"scan": Object {"label": String("scan"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Parse string using conversion specifiers in the style of sscanf"), "sortText": String("B05_scan"), "insertText": String("scan")}, "send": Object {"label": String("send"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Sends data on an existing sideband connection."), "sortText": String("B05_send"), "insertText": String("send")}, "server_addr": Object {"label": String("server_addr"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Returns the IP address of the server."), "sortText": String("B05_server_addr"), "insertText": String("server_addr")}, "server_port": Object {"label": String("server_port"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Returns the TCP port/service number of the specified server."), "sortText": String("B05_server_port"), "insertText": String("server_port")}, "serverside": Object {"label": String("serverside"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Causes the specified iRule command to be evaluated under the server-side context."), "sortText": String("B05_serverside"), "insertText": String("serverside")}, "session": Object {"label": String("session"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Utilizes the persistence table to store arbitrary information based on the same keys as persistence."), "sortText": String("B05_session"), "insertText": String("session")}, "set": Object {"label": String("set"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Read the value of a variable, or set it to a new value."), "sortText": String("B05_set"), "insertText": String("set")}, "sha1": Object {"label": String("sha1"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Returns the SHA version 1.0 message digest of the specified string."), "sortText": String("B05_sha1"), "insertText": String("sha1")}, "sha256": Object {"label": String("sha256"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Returns the Secure Hash Algorithm (SHA2) 256-bit message digest of the specified string."), "sortText": String("B05_sha256"), "insertText": String("sha256")}, "sha384": Object {"label": String("sha384"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Returns the Secure Hash Algorithm (SHA2) 384-bit message digest of the specified string."), "sortText": String("B05_sha384"), "insertText": String("sha384")}, "sha512": Object {"label": String("sha512"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Returns the Secure Hash Algorithm (SHA2) 512-bit message digest of the specified string."), "sortText": String("B05_sha512"), "insertText": String("sha512")}, "sharedvar": Object {"label": String("sharedvar"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Allows a variable to be accessed in both sides of a VIP-targetting-VIP."), "sortText": String("B05_sharedvar"), "insertText": String("sharedvar")}, "snat": Object {"label": String("snat"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Assigns the specified SNAT translation address to the current connection."), "sortText": String("B05_snat"), "insertText": String("snat")}, "snatpool": Object {"label": String("snatpool"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Assigns the specified SNAT pool or SNAT pool member to the current connection."), "sortText": String("B05_snatpool"), "insertText": String("snatpool")}, "split": Object {"label": String("split"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Split a string into a proper Tcl list."), "sortText": String("B05_split"), "insertText": String("split")}, "string": Object {"label": String("string"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Perform one of several string operations, selected by the first argument."), "sortText": String("B05_string"), "insertText": String("string")}, "subst": Object {"label": String("subst"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Perform backslash, command, and variable substitutions on a string."), "sortText": String("B05_subst"), "insertText": String("subst")}, "substr": Object {"label": String("substr"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Returns a substring from a string."), "sortText": String("B05_substr"), "insertText": String("substr")}, "switch": Object {"label": String("switch"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Pattern-based branching on a subject string."), "sortText": String("B05_switch"), "insertText": String("switch")}}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- completion::irule_control_flow_in_unfinished_event_keeps_ordinary_completion_2733 stdout ----
+
+thread 'completion::irule_control_flow_in_unfinished_event_keeps_ordinary_completion_2733' (2294972) panicked at rust/tcl-lsp-server/tests/e2e/completion.rs:947:5:
+{"scan": Object {"label": String("scan"), "kind": Number(3), "detail": String("Parse a date/time string."), "insertText": String("scan")}, "seconds": Object {"label": String("seconds"), "kind": Number(3), "detail": String("Return current time in seconds."), "insertText": String("seconds")}}
+
+---- completion::irule_nested_eval_keeps_ordinary_completion_2733 stdout ----
+
+thread 'completion::irule_nested_eval_keeps_ordinary_completion_2733' (2295024) panicked at rust/tcl-lsp-server/tests/e2e/completion.rs:936:5:
+{"scan": Object {"label": String("scan"), "kind": Number(3), "detail": String("Parse a date/time string."), "insertText": String("scan")}, "seconds": Object {"label": String("seconds"), "kind": Number(3), "detail": String("Return current time in seconds."), "insertText": String("seconds")}}
+
+
+failures:
+    completion::irule_clock_completes_before_missing_closers_2733
+    completion::irule_control_flow_in_unfinished_event_keeps_ordinary_completion_2733
+    completion::irule_nested_eval_keeps_ordinary_completion_2733
+
+test result: FAILED. 8 passed; 3 failed; 0 ignored; 0 measured; 1707 filtered out; finished in 0.93s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`
