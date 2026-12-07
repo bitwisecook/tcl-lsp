@@ -631,9 +631,9 @@
   },
   {
     "key": "C65",
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Optimising a replacement into an empty string erases its value",
-    "evidence": "Fresh oracles confirm string replace {} -1 0 X yields X on all five pinned Tcl releases, while the frozen optimiser rewrites to the empty result. The legacy registry fold uses a separate clamp helper whose empty-subject bounds differ. Route the fold through the same shared splice owner and keep the conservative bound-grammar guard. See 2177/replace."
+    "evidence": "Fresh oracles confirm string replace {} -1 0 X yields X on all five pinned Tcl releases, while the frozen optimiser rewrites to the empty result. The legacy registry fold uses a separate clamp helper whose empty-subject bounds differ. The fold now uses the same shared splice owner with the conservative bound-grammar guard. The CLI test failed first and then passed, with all five pinned Tcl differential controls. PR #2730 merged at 88c7fa3d7. See 2177/replace."
   },
   {
     "key": "C66",
