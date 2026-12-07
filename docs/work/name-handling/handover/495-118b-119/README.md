@@ -110,7 +110,10 @@ replies and process state, RSS and log tails for scan timeouts. Twenty
 harness tests and Ruff passed. `split_baseline.py --compare` verifies the
 paired runner and workload metadata and calculates deltas for complete
 matching results. Thirty-one targeted tests and the pinned lint and type
-checks passed. The hosted runner and remeasurement remain open.
+checks passed. The manual `split-baseline-paired` job builds and measures
+both revisions on one runner and retains the available comparison, logs
+and exit statuses. Actionlint and the workflow shell checks passed. The
+release remeasurement remains open.
 
 ## Item 118b
 

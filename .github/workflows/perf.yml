@@ -52,23 +52,23 @@ on:
         required: true
         type: choice
         default: standard
-        options: [standard, split-baseline, paired, paired-source-point-memo-diagnostic, prep-pr-candidate-validation, jetbrains-candidate-validation, runtime-diagnostics, runtime-fulltom-diagnostics, runtime-fulltom-focused-diagnostics, scoped-lsp-clippy-diagnostics, lsp-startup-diagnostics, spectcl-fold-diagnostics, jim-source-diagnostics, compiler-original58-diagnostics, source-point-corpus2-diagnostics, jim-source-layout11-diagnostics, c84-formatter-diagnostics, wasm-real-link-diagnostics, irules-preflight-diagnostics, release-rust-check-diagnostics, lsp-host-navigation-diagnostics]
+        options: [standard, split-baseline, split-baseline-paired, paired, paired-source-point-memo-diagnostic, prep-pr-candidate-validation, jetbrains-candidate-validation, runtime-diagnostics, runtime-fulltom-diagnostics, runtime-fulltom-focused-diagnostics, scoped-lsp-clippy-diagnostics, lsp-startup-diagnostics, spectcl-fold-diagnostics, jim-source-diagnostics, compiler-original58-diagnostics, source-point-corpus2-diagnostics, jim-source-layout11-diagnostics, c84-formatter-diagnostics, wasm-real-link-diagnostics, irules-preflight-diagnostics, release-rust-check-diagnostics, lsp-host-navigation-diagnostics]
       runtime_sha:
         description: Exact full work commit SHA for temporary diagnostics
         required: false
         type: string
       baseline_sha:
-        description: Full baseline commit SHA (paired mode only)
+        description: Full baseline commit SHA for paired modes
         required: false
         type: string
       candidate_sha:
-        description: Full candidate commit SHA (paired mode only)
+        description: Full candidate commit SHA for paired modes or split-baseline
         required: false
         type: string
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.mode || 'standard' }}-${{ inputs.candidate_sha || '' }}
-  cancel-in-progress: ${{ inputs.mode != 'paired' && inputs.mode != 'paired-source-point-memo-diagnostic' && inputs.mode != 'jetbrains-candidate-validation' && inputs.mode != 'prep-pr-candidate-validation' }}
+  cancel-in-progress: ${{ inputs.mode != 'split-baseline-paired' && inputs.mode != 'paired' && inputs.mode != 'paired-source-point-memo-diagnostic' && inputs.mode != 'jetbrains-candidate-validation' && inputs.mode != 'prep-pr-candidate-validation' }}
 
 permissions:
   contents: read
@@ -83,7 +83,7 @@ jobs:
   # trigger and catches a hand-edited SVG or a results file committed without
   # re-rendering, long before `rust_release.sh verify` would at tag time.
   graphs-current:
-    if: inputs.mode != 'paired' && inputs.mode != 'paired-source-point-memo-diagnostic' && inputs.mode != 'jetbrains-candidate-validation' && inputs.mode != 'prep-pr-candidate-validation' && inputs.mode != 'runtime-diagnostics' && inputs.mode != 'runtime-fulltom-diagnostics' && inputs.mode != 'runtime-fulltom-focused-diagnostics' && inputs.mode != 'scoped-lsp-clippy-diagnostics' && inputs.mode != 'lsp-startup-diagnostics' && inputs.mode != 'spectcl-fold-diagnostics' && inputs.mode != 'jim-source-diagnostics' && inputs.mode != 'compiler-original58-diagnostics' && inputs.mode != 'source-point-corpus2-diagnostics' && inputs.mode != 'jim-source-layout11-diagnostics' && inputs.mode != 'c84-formatter-diagnostics' && inputs.mode != 'wasm-real-link-diagnostics' && inputs.mode != 'irules-preflight-diagnostics' && inputs.mode != 'release-rust-check-diagnostics' && inputs.mode != 'lsp-host-navigation-diagnostics'
+    if: inputs.mode != 'split-baseline-paired' && inputs.mode != 'paired' && inputs.mode != 'paired-source-point-memo-diagnostic' && inputs.mode != 'jetbrains-candidate-validation' && inputs.mode != 'prep-pr-candidate-validation' && inputs.mode != 'runtime-diagnostics' && inputs.mode != 'runtime-fulltom-diagnostics' && inputs.mode != 'runtime-fulltom-focused-diagnostics' && inputs.mode != 'scoped-lsp-clippy-diagnostics' && inputs.mode != 'lsp-startup-diagnostics' && inputs.mode != 'spectcl-fold-diagnostics' && inputs.mode != 'jim-source-diagnostics' && inputs.mode != 'compiler-original58-diagnostics' && inputs.mode != 'source-point-corpus2-diagnostics' && inputs.mode != 'jim-source-layout11-diagnostics' && inputs.mode != 'c84-formatter-diagnostics' && inputs.mode != 'wasm-real-link-diagnostics' && inputs.mode != 'irules-preflight-diagnostics' && inputs.mode != 'release-rust-check-diagnostics' && inputs.mode != 'lsp-host-navigation-diagnostics'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
@@ -295,10 +295,155 @@ jobs:
           path: build/split-baseline
           retention-days: 90
 
+  split-baseline-paired:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'split-baseline-paired'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 265
+    env:
+      BASELINE_SHA: ${{ inputs.baseline_sha }}
+      CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+      HARNESS_SHA: ${{ github.sha }}
+      PAIR_ID: gha-${{ github.run_id }}-${{ github.run_attempt }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Validate full commit identifiers
+        run: |
+          OUT="$RUNNER_TEMP/split-baseline-paired"
+          printf 'OUT=%s\n' "$OUT" >> "$GITHUB_ENV"
+          mkdir -p "$OUT"
+          for rev in "$BASELINE_SHA" "$CANDIDATE_SHA" "$HARNESS_SHA"; do
+            if ! [[ "$rev" =~ ^[0-9a-fA-F]{40}$ ]]; then
+              echo "::error::Baseline, candidate and harness must be full commit SHAs"
+              exit 2
+            fi
+          done
+          if [[ "${BASELINE_SHA,,}" == "${CANDIDATE_SHA,,}" ]]; then
+            echo "::error::Baseline and candidate must be different commits"
+            exit 2
+          fi
+          printf 'pair_id=%s\nharness_sha=%s\nbaseline_sha=%s\ncandidate_sha=%s\n' \
+            "$PAIR_ID" "$HARNESS_SHA" "${BASELINE_SHA,,}" "${CANDIDATE_SHA,,}" > "$OUT/run.txt"
+
+      - name: Checkout baseline
+        timeout-minutes: 3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.baseline_sha }}
+          path: baseline
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Checkout candidate
+        timeout-minutes: 3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          path: candidate
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Checkout fixed harness
+        timeout-minutes: 3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: harness
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Set up one Rust toolchain for both builds
+        timeout-minutes: 5
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          toolchain: stable
+          cache: false
+
+      - name: Verify checkouts and fetch the shared Tcllib 2.0 source
+        timeout-minutes: 10
+        run: |
+          [[ "$(git -C baseline rev-parse HEAD)" == "${BASELINE_SHA,,}" ]]
+          [[ "$(git -C candidate rev-parse HEAD)" == "${CANDIDATE_SHA,,}" ]]
+          [[ "$(git -C harness rev-parse HEAD)" == "${HARNESS_SHA,,}" ]]
+          rustc -vV >> "$OUT/run.txt"
+          cargo --version >> "$OUT/run.txt"
+          python3 --version >> "$OUT/run.txt"
+          bash harness/scripts/dev/ensure-test-deps.sh --tcllib-only 2>&1 | tee "$OUT/tcllib.log"
+
+      - name: Build both release revisions
+        timeout-minutes: 95
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: |
+          for side in baseline candidate; do
+            mkdir -p "$OUT/$side" "$RUNNER_TEMP/split-binaries/$side"
+            target="$RUNNER_TEMP/split-target-$side"
+            bin="$RUNNER_TEMP/split-binaries/$side"
+            build_exit=0
+            (
+              cd "$side" &&
+              timeout --signal=TERM --kill-after=20s 45m \
+                cargo build --locked --release -p tcl-lsp-server -p tcl-vm-cli \
+                --target-dir "$target" \
+                && install "$target/release/tcl-lsp-server" "$target/release/tclvm" "$bin"
+            ) > "$OUT/$side/build.log" 2>&1 || build_exit=$?
+            printf '%s\n' "$build_exit" > "$OUT/$side/build-exit.txt"
+            rm -rf -- "$target"
+            if [[ "$build_exit" != 0 ]]; then
+              echo "::warning::$side release build exited $build_exit"
+            fi
+          done
+
+      - name: Measure both revisions on this runner
+        timeout-minutes: 135
+        run: |
+          for side in baseline candidate; do
+            if [[ "$(cat "$OUT/$side/build-exit.txt")" != 0 ]]; then
+              continue
+            fi
+            bin="$RUNNER_TEMP/split-binaries/$side"
+            measure_exit=0
+            timeout --signal=TERM --kill-after=20s 65m \
+              python3 harness/scripts/perf/split_baseline.py \
+                --server "$bin/tcl-lsp-server" --vm "$bin/tclvm" \
+                --tcllib harness/tmp/tcllib-2.0 --case all \
+                --pair-id "$PAIR_ID" --workload-id "106a:$HARNESS_SHA:tcllib-2.0" \
+                --revision "$(git -C "$side" rev-parse HEAD)" --out "$OUT/$side" \
+                > "$OUT/$side/measurement.log" 2>&1 || measure_exit=$?
+            printf '%s\n' "$measure_exit" > "$OUT/$side/measurement-exit.txt"
+            if [[ "$measure_exit" != 0 ]]; then
+              echo "::warning::$side measurement exited $measure_exit"
+            fi
+          done
+
+      - name: Compare available paired measurements
+        if: always()
+        timeout-minutes: 2
+        run: |
+          if [[ -s "$OUT/baseline/baseline.json" && -s "$OUT/candidate/baseline.json" ]]; then
+            python3 harness/scripts/perf/split_baseline.py \
+              --compare "$OUT/baseline/baseline.json" "$OUT/candidate/baseline.json" \
+              --out "$OUT"
+            echo "Paired 106a comparison is in the result artifact." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Paired 106a comparison unavailable because a measurement artifact is missing." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Preserve paired measurements and logs
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: split-baseline-paired-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUT }}
+          if-no-files-found: warn
+          retention-days: 90
+
   benchmark:
     # Not on PRs — see the `pull_request` trigger comment. Nothing `needs:` this
     # job, so a job-level skip costs no downstream status.
-    if: github.event_name != 'pull_request' && inputs.mode != 'split-baseline' && inputs.mode != 'paired' && inputs.mode != 'paired-source-point-memo-diagnostic' && inputs.mode != 'jetbrains-candidate-validation' && inputs.mode != 'prep-pr-candidate-validation' && inputs.mode != 'runtime-diagnostics' && inputs.mode != 'runtime-fulltom-diagnostics' && inputs.mode != 'runtime-fulltom-focused-diagnostics' && inputs.mode != 'scoped-lsp-clippy-diagnostics' && inputs.mode != 'lsp-startup-diagnostics' && inputs.mode != 'spectcl-fold-diagnostics' && inputs.mode != 'jim-source-diagnostics' && inputs.mode != 'compiler-original58-diagnostics' && inputs.mode != 'source-point-corpus2-diagnostics' && inputs.mode != 'jim-source-layout11-diagnostics' && inputs.mode != 'c84-formatter-diagnostics' && inputs.mode != 'wasm-real-link-diagnostics' && inputs.mode != 'irules-preflight-diagnostics' && inputs.mode != 'release-rust-check-diagnostics' && inputs.mode != 'lsp-host-navigation-diagnostics'
+    if: github.event_name != 'pull_request' && inputs.mode != 'split-baseline' && inputs.mode != 'split-baseline-paired' && inputs.mode != 'paired' && inputs.mode != 'paired-source-point-memo-diagnostic' && inputs.mode != 'jetbrains-candidate-validation' && inputs.mode != 'prep-pr-candidate-validation' && inputs.mode != 'runtime-diagnostics' && inputs.mode != 'runtime-fulltom-diagnostics' && inputs.mode != 'runtime-fulltom-focused-diagnostics' && inputs.mode != 'scoped-lsp-clippy-diagnostics' && inputs.mode != 'lsp-startup-diagnostics' && inputs.mode != 'spectcl-fold-diagnostics' && inputs.mode != 'jim-source-diagnostics' && inputs.mode != 'compiler-original58-diagnostics' && inputs.mode != 'source-point-corpus2-diagnostics' && inputs.mode != 'jim-source-layout11-diagnostics' && inputs.mode != 'c84-formatter-diagnostics' && inputs.mode != 'wasm-real-link-diagnostics' && inputs.mode != 'irules-preflight-diagnostics' && inputs.mode != 'release-rust-check-diagnostics' && inputs.mode != 'lsp-host-navigation-diagnostics'
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     permissions:

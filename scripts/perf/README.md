@@ -347,6 +347,15 @@ share its 1,800-second end-to-end budget. An incomplete scan prevents editor
 latency samples. The source fixture contains an unindented script body so
 formatting produces a real edit instead of an already-formatted null result.
 
+For a same-runner release comparison, dispatch `perf.yml` in
+`split-baseline-paired` mode with full `baseline_sha` and `candidate_sha`
+commit IDs. The job builds both revisions with the same Rust toolchain and
+measures all cases against its dispatch commit's harness and shared verified
+Tcllib 2.0 source. The `split-baseline-paired-<run id>-<attempt>` artifact
+retains each side's checkpoints, logs and exit statuses, plus
+`comparison.json` when both measurement artifacts exist. The process caps
+are 45 minutes per build and 65 minutes per measurement.
+
 To compare two release builds, run both measurements in a single runner job
 from the same harness checkout and fixed corpus. Generate one fresh pair ID
 for that job and one workload ID identifying the harness and its corpus.
