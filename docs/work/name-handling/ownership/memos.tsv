@@ -8,7 +8,6 @@ rust/tcl-diagnostics/src/analyser/commands.rs	analysis-memo	WorkspaceWalkTotals:
 rust/tcl-diagnostics/src/analyser/diagnostics/helpers/phi_undef.rs	analysis-memo	build:thread_local	-	1	delete
 rust/tcl-diagnostics/src/analyser/diagnostics/usage/expression_rewrites.rs	analysis-memo	OPS:OnceLock	-	1	constant
 rust/tcl-diagnostics/src/analyser/diagnostics/validity/expr_operators.rs	analysis-memo	TABLE:OnceLock	-	1	constant
-rust/tcl-diagnostics/src/analyser/handlers/definition_warnings.rs	analysis-memo	SET:OnceLock	-	1	input
 rust/tcl-diagnostics/src/analyser/types/result_caches.rs	analysis-memo	HierarchyCache:OnceLock	-	1	delete
 rust/tcl-diagnostics/src/analyser/types/result_caches.rs	analysis-memo	SourceWordsMemo:Mutex	-	1	delete
 rust/tcl-model/src/analysis_control.rs	analysis-memo	Active:thread_local	-	1	delete
@@ -67,7 +66,6 @@ rust/tcl-binding/src/command_binding/source_transition_advice/advice_graph.rs	an
 rust/tcl-binding/src/command_binding/source_transition_advice/catalogue_seed.rs	analysis-memo	SHARED:OnceLock	-	1	delete
 rust/tcl-binding/src/command_binding/source_transition_advice/source_parameter_template.rs	analysis-memo	ParameterSourcePrefixCache:OnceLock	-	1	delete
 rust/tcl-binding/src/command_binding/source_transition_advice/source_point.rs	analysis-memo	SourcePointQuery:thread_local	-	1	delete
-rust/tcl-binding/src/command_binding/source_walk/target_walk.rs	analysis-memo	PreparedSourceNativeInvocation:OnceLock	-	1	delete
 rust/tcl-binding/src/command_binding/variable_access.rs	analysis-memo	LazyContextFingerprint:OnceLock	-	1	delete
 rust/tcl-analysis/src/trace_facts.rs	analysis-memo	EMPTY:OnceLock	-	1	constant
 rust/tcl-unit/src/compilation_unit.rs	analysis-memo	SourceFunctionPhaseTotals:thread_local	-	1	delete

@@ -101,6 +101,7 @@ mod fp_sweep;
 mod gen_ai;
 mod gen_bigip_grammars;
 mod gen_bigip_model;
+mod gen_bigip_reference_edges;
 mod gen_bundled_environments;
 mod gen_bundled_manifests;
 mod gen_editor_catalogs;
@@ -297,6 +298,13 @@ enum Command {
     /// Render the auth, GTM, net, PEM and sys model structs from the BIG-IP schema.
     GenBigipModel {
         /// Compare the generated modules without rewriting them.
+        #[arg(long)]
+        check: bool,
+    },
+
+    /// Render monitor inheritance reference edges from the BIG-IP schema.
+    GenBigipReferenceEdges {
+        /// Compare the generated edges without rewriting them.
         #[arg(long)]
         check: bool,
     },
@@ -777,6 +785,7 @@ fn dispatch(command: Command) -> anyhow::Result<ExitCode> {
         Command::GenBundledManifests { check } => gen_bundled_manifests::run(check),
         Command::GenEquivalencePacks { check } => gen_equivalence_packs::run(check),
         Command::GenBigipModel { check } => gen_bigip_model::run(check),
+        Command::GenBigipReferenceEdges { check } => gen_bigip_reference_edges::run(check),
         Command::GenIruleEventCategories { check } => gen_irule_event_categories::run(check),
         Command::ImportProfileDefaults {
             input,

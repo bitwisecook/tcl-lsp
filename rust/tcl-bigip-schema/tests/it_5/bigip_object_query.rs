@@ -31,7 +31,7 @@
 
 use std::collections::BTreeSet;
 
-use tcl_bigip_schema::default_registry;
+use tcl_bigip_schema::{REFERENCE_EDGES, ReferenceEdge, default_registry, reference_targets};
 
 fn fixture(name: &str) -> String {
     let path = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
@@ -103,5 +103,50 @@ fn object_query_matches_golden() {
             .cloned()
             .collect::<Vec<_>>()
             .join("\n")
+    );
+}
+
+#[test]
+fn monitor_defaults_from_edges_match_every_authored_monitor() {
+    let registry = default_registry();
+    let mut expected = Vec::new();
+    for spec in registry.specs() {
+        if spec.header_types.iter().any(|&(module, object_type)| {
+            matches!(module, "gtm" | "ltm") && object_type.starts_with("monitor ")
+        }) {
+            for property in spec
+                .properties
+                .iter()
+                .filter(|property| property.name == "defaults-from")
+            {
+                expected.push(ReferenceEdge {
+                    from_kind: spec.kind(),
+                    property: property.name,
+                    section: None,
+                    to_kinds: property.references,
+                });
+            }
+        }
+    }
+    expected.sort_unstable_by_key(|edge| edge.from_kind);
+    assert_ne!(expected, [] as [ReferenceEdge; 0]);
+    let actual: Vec<_> = REFERENCE_EDGES
+        .iter()
+        .filter(|edge| {
+            (edge.from_kind.starts_with("ltm_monitor_")
+                || edge.from_kind.starts_with("gtm_monitor_"))
+                && edge.property == "defaults-from"
+        })
+        .copied()
+        .collect();
+    assert_eq!(actual, expected);
+}
+
+#[test]
+fn reference_targets_uses_the_first_matching_section() {
+    assert_eq!(reference_targets("ltm_virtual", "pool"), ["ltm_pool"]);
+    assert_eq!(
+        reference_targets("security_log_profile", "field-list"),
+        ["net_route_domain"]
     );
 }

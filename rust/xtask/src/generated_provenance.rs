@@ -28,12 +28,17 @@ use anyhow::{Context, Result, bail};
 use crate::util::repo_root;
 
 const BIGIP_MODEL: &str = "'gen-bigip-model --check'";
+const BIGIP_REFERENCE_EDGES: &str = "'gen-bigip-reference-edges --check'";
 const EQUIVALENCE: &str = "'gen-equivalence-packs --check'";
 const RELEASE_FACTS: &str = "'release-facts --check'";
 const POSIX: &str = "check-posix-tables";
 const IRULE_EVENT_CATEGORIES: &str = "'gen-irule-event-categories --check'";
 
 const REGISTERED: &[(&str, &str)] = &[
+    (
+        "rust/tcl-bigip-schema/src/bigip/monitor_reference_edges.rs",
+        BIGIP_REFERENCE_EDGES,
+    ),
     ("rust/tcl-bigip/src/model/gen/auth.rs", BIGIP_MODEL),
     ("rust/tcl-bigip/src/model/gen/gtm.rs", BIGIP_MODEL),
     ("rust/tcl-bigip/src/model/gen/net.rs", BIGIP_MODEL),

@@ -1,11 +1,8 @@
-// @generated — DO NOT EDIT. Regenerate to refresh.
+// @generated — Unreconciled remainder of the historical BIG-IP reference table.
 
 use super::ReferenceEdge;
 
-/// Config-level reference edges of the BIG-IP object graph: which kinds
-/// a given property (optionally within a section) of a source kind may
-/// name. Kind names are the registry's canonical underscore form.
-pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
+pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
     ReferenceEdge {
         from_kind: "analytics_afm_sweeper_scheduled_report",
         property: "device-group",
@@ -1078,30 +1075,6 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
         to_kinds: &["net_vlan"],
     },
     ReferenceEdge {
-        from_kind: "gtm_monitor_bigip",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_bigip"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_bigip_link",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_bigip_link"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_external",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_external"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_firepass",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_firepass"],
-    },
-    ReferenceEdge {
         from_kind: "gtm_monitor_firepass",
         property: "username",
         section: None,
@@ -1109,33 +1082,9 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "gtm_monitor_ftp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_ftp"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_ftp",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_gateway_icmp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_gateway_icmp"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_gtp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_gtp"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_http",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_http"],
     },
     ReferenceEdge {
         from_kind: "gtm_monitor_http",
@@ -1145,21 +1094,9 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "gtm_monitor_https",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_https"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_https",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_imap",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_imap"],
     },
     ReferenceEdge {
         from_kind: "gtm_monitor_imap",
@@ -1169,21 +1106,9 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "gtm_monitor_ldap",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_ldap"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_ldap",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_mssql",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_mssql"],
     },
     ReferenceEdge {
         from_kind: "gtm_monitor_mssql",
@@ -1193,21 +1118,9 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "gtm_monitor_mysql",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_mysql"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_mysql",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_nntp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_nntp"],
     },
     ReferenceEdge {
         from_kind: "gtm_monitor_nntp",
@@ -1217,21 +1130,9 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "gtm_monitor_oracle",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_oracle"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_oracle",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_pop3",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_pop3"],
     },
     ReferenceEdge {
         from_kind: "gtm_monitor_pop3",
@@ -1241,21 +1142,9 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "gtm_monitor_postgresql",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_postgresql"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_postgresql",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_radius",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_radius"],
     },
     ReferenceEdge {
         from_kind: "gtm_monitor_radius",
@@ -1265,33 +1154,9 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "gtm_monitor_radius_accounting",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_radius_accounting"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_radius_accounting",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_real_server",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_real_server"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_scripted",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_scripted"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_sip",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_sip"],
     },
     ReferenceEdge {
         from_kind: "gtm_monitor_sip",
@@ -1300,64 +1165,10 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
         to_kinds: &["auth_user"],
     },
     ReferenceEdge {
-        from_kind: "gtm_monitor_smtp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_smtp"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_snmp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_snmp"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_snmp_link",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_snmp_link"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_soap",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_soap"],
-    },
-    ReferenceEdge {
         from_kind: "gtm_monitor_soap",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_tcp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_tcp"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_tcp_half_open",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_tcp_half_open"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_udp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_udp"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_wap",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_wap"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_monitor_wmi",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["gtm_monitor_wmi"],
     },
     ReferenceEdge {
         from_kind: "gtm_monitor_wmi",
@@ -2287,30 +2098,6 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
         to_kinds: &["ltm_rule"],
     },
     ReferenceEdge {
-        from_kind: "ltm_monitor_diameter",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_diameter"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_dns",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_dns"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_external",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_external"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_firepass",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_firepass"],
-    },
-    ReferenceEdge {
         from_kind: "ltm_monitor_firepass",
         property: "username",
         section: None,
@@ -2318,27 +2105,9 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_ftp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_ftp"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_ftp",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_gateway_icmp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_gateway_icmp"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_http",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_http"],
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_http",
@@ -2348,57 +2117,21 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_http2",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_http2"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_http2",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_https",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_https"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_https",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_icmp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_icmp"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_imap",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_imap"],
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_imap",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_inband",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_inband"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_ldap",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_ldap"],
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_ldap",
@@ -2408,21 +2141,9 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_module_score",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_module_score"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_module_score",
         property: "pool",
         section: None,
         to_kinds: &["ltm_pool"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_mqtt",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_mqtt"],
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_mqtt",
@@ -2432,21 +2153,9 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_mssql",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_mssql"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_mssql",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_mysql",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_mysql"],
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_mysql",
@@ -2456,21 +2165,9 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_nntp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_nntp"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_nntp",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_oracle",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_oracle"],
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_oracle",
@@ -2480,21 +2177,9 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_pop3",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_pop3"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_pop3",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_postgresql",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_postgresql"],
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_postgresql",
@@ -2504,57 +2189,15 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_radius",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_radius"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_radius",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_radius_accounting",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_radius_accounting"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_radius_accounting",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_real_server",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_real_server"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_rpc",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_rpc"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_sasp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_sasp"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_scripted",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_scripted"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_sip",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_sip"],
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_sip",
@@ -2564,93 +2207,21 @@ pub static REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_smb",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_smb"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_smb",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_smtp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_smtp"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_snmp_dca",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_snmp_dca"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_snmp_dca_base",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_snmp_dca_base"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_soap",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_soap"],
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_soap",
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_tcp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_tcp"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_tcp_echo",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_tcp_echo"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_tcp_half_open",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_tcp_half_open"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_udp",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_udp"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_virtual_location",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_virtual_location"],
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_virtual_location",
         property: "pool",
         section: None,
         to_kinds: &["ltm_pool"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_wap",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_wap"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_monitor_wmi",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["ltm_monitor_wmi"],
     },
     ReferenceEdge {
         from_kind: "ltm_monitor_wmi",
