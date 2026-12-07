@@ -37,6 +37,9 @@ case ${1:?phase} in
     red)
         run_logged build-c78-before.log cargo build -q -p tcl-vm --example run_test
         run_exact fresh-before-c78
+        run_logged build-c78-native-cli-before.log cargo build -q -p tcl-vm-cli
+        run_logged build-c78-standalone-before.log cargo build --manifest-path runtime/rust/Cargo.toml -q -p tcl-runtime --example run_script
+        run_logged typed-c78-before.jsonl python3 "$out/replay-c78.py" "$PWD/target/debug" before
         rg -q $'Passed\t0\tSkipped\t401\tFailed\t2' "$out/fresh-before-c78-VM.stdout"
         git apply "$out/unknown-test-first.patch"
         git apply "$out/c78-malformed-test-only.patch"
@@ -45,7 +48,7 @@ case ${1:?phase} in
             exit 1
         fi
         rg -q 'assertion `left == right` failed' "$out/test-c78-VM-before.log"
-        if run_logged test-c78-runtime-before.log cargo test -q -p tcl-runtime --lib "$focused"; then
+        if run_logged test-c78-runtime-before.log cargo test --manifest-path runtime/rust/Cargo.toml -q -p tcl-runtime --lib "$focused"; then
             printf '%s\n' 'The standalone test unexpectedly passed before the fix.' >&2
             exit 1
         fi
@@ -55,7 +58,7 @@ case ${1:?phase} in
             exit 1
         fi
         rg -q 'assertion `left == right` failed' "$out/test-c78-VM-malformed-before.log"
-        if run_logged test-c78-runtime-malformed-before.log cargo test -q -p tcl-runtime --lib "$malformed"; then
+        if run_logged test-c78-runtime-malformed-before.log cargo test --manifest-path runtime/rust/Cargo.toml -q -p tcl-runtime --lib "$malformed"; then
             printf '%s\n' 'The standalone malformed-arity test unexpectedly passed before the fix.' >&2
             exit 1
         fi
@@ -64,17 +67,23 @@ case ${1:?phase} in
     green)
         git apply "$out/unknown-fix-only.patch"
         git apply "$out/c78-malformed-fix-delta.patch"
+        git apply "$out/c78-review-doc.patch"
         cargo fmt --all
+        cargo fmt --manifest-path runtime/rust/Cargo.toml --all
         run_logged test-c78-VM-after.log cargo test -q -p tcl-vm --test package_diagnostics_e2e "$focused" -- --exact
-        run_logged test-c78-runtime-after.log cargo test -q -p tcl-runtime --lib "$focused"
+        run_logged test-c78-runtime-after.log cargo test --manifest-path runtime/rust/Cargo.toml -q -p tcl-runtime --lib "$focused"
         run_logged test-c78-VM-malformed-after.log cargo test -q -p tcl-vm --test package_diagnostics_e2e "$malformed" -- --exact
-        run_logged test-c78-runtime-malformed-after.log cargo test -q -p tcl-runtime --lib "$malformed"
+        run_logged test-c78-runtime-malformed-after.log cargo test --manifest-path runtime/rust/Cargo.toml -q -p tcl-runtime --lib "$malformed"
         run_logged build-c78-after.log cargo build -q -p tcl-vm --example run_test
         run_exact fresh-after-c78
+        run_logged build-c78-native-cli-after.log cargo build -q -p tcl-vm-cli
+        run_logged build-c78-standalone-after.log cargo build --manifest-path runtime/rust/Cargo.toml -q -p tcl-runtime --example run_script
+        run_logged typed-c78-after.jsonl python3 "$out/replay-c78.py" "$PWD/target/debug" after
         for suffix in stdout stderr status; do cmp "$out/fresh-after-c78-C.$suffix" "$out/fresh-after-c78-VM.$suffix"; done
         run_logged full-c78-dialect.log cargo test -q -p tcl-dialect
         run_logged full-c78-tcl-vm.log cargo test -q -p tcl-vm
-        run_logged full-c78-runtime.log cargo test -q -p tcl-runtime
+        run_logged full-c78-runtime.log make runtime-rust-test
+        run_logged clippy-c78-runtime.log cargo clippy --manifest-path runtime/rust/Cargo.toml -q -p tcl-runtime --all-targets -- -D warnings -A clippy::assert_is_empty
         run_logged clippy-c78.log cargo clippy -q --workspace --all-targets -- -D warnings -A clippy::assert_is_empty
         run_logged prep-pr-c78.log env CARGO_BUILD_TARGET=x86_64-unknown-linux-gnu make NPROC=1 prep-pr
         git diff --check

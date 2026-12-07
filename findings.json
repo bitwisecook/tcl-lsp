@@ -796,5 +796,11 @@
     "status": "investigating",
     "title": "Channel-write arity cooks every argument before checking two fixed mode slots",
     "evidence": "The existing generic raw-arity adapter builds a vector of cooked word values and another vector of invocation words, then scans for exact expansion length. For this descriptor it needs the count, expansion information, and at most two known mode words. Measure long-argument calls before changing how registry descriptors request word facts. Found during C75 review."
+  },
+  {
+    "key": "C87",
+    "status": "investigating",
+    "title": "Standalone package discovery misses a direct provide from the unknown callback",
+    "evidence": "Pinned Tcl 8.6.18 and 9.0.4 both complete `package require direct 2.0` with `0 2.0 2.0` when the callback provides the version. An archived standalone CLI returns a missing-package error while its provided version is 2.0. The current native VM rechecks provided state after the callback. Standalone source only does so after an ifneeded load. Confirm on a fresh standalone build and fix in its discovery loop. Tracked separately from C78 callback argv."
   }
 ]
