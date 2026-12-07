@@ -473,8 +473,8 @@ pub enum Command {
     /// and why, as one Markdown file to attach to a bug report.
     ///
     /// The report has the tcl-lsp version, the dialect and the tier that
-    /// chose it, the settings in effect, the load tree (every file the
-    /// analysis read for FILE, the edge that reached it and its outcome), the
+    /// chose it, the settings in effect, saved index activity, the load tree
+    /// (every file the analysis read for FILE, how it was reached), the
     /// diagnostics and code lenses, and at LINE:COL the references,
     /// definition and hover. It ends with the whole bundle as JSON, which
     /// `--replay` reads back.

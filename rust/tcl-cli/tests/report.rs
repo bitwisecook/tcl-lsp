@@ -61,6 +61,8 @@ impl Scratch {
         Command::new(env!("CARGO_BIN_EXE_tcl"))
             .current_dir(self.ws())
             .env("XDG_CONFIG_HOME", self.dir.join("config"))
+            .env("TCL_LSP_INDEX_CACHE_DIR", self.dir.join("indexes"))
+            .env_remove("TCL_LSP_INDEX_CACHE_DISABLE")
             .env_remove("TCLLIBPATH")
             .args(args)
             .output()
@@ -536,6 +538,9 @@ fn without_a_file_the_report_covers_the_workspace() {
     assert_eq!(bundle["request"]["file"], ".");
     assert_eq!(bundle["loadTree"]["nodes"], serde_json::json!([]));
     assert_eq!(bundle["environment"]["dialect"]["tier"], "ini");
+    assert_eq!(bundle["index"]["supported"], true);
+    assert_eq!(bundle["index"]["enabled"], false);
+    assert!(text.contains("## Saved index"));
     assert!(!text.contains("puts hello"), "no file is carried");
     scratch.assert_replays();
 }
