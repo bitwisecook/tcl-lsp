@@ -551,7 +551,9 @@ impl SourceCommandBindings {
         }
         let route =
             container_coercion::ordinary_list_length_completion(native, facts, state, context)
-                .unwrap_or_else(|| prepared.completion_route(state, context));
+                .unwrap_or_else(|| {
+                    prepared.completion_route(state, context, native.original_variable_operands)
+                });
         let implementation =
             native_implementation_dependency_holds(native, facts, effective, state, context);
         #[cfg(debug_assertions)]

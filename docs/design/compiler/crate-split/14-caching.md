@@ -33,6 +33,9 @@ W211 and W220 scans each own their lazily requested declaration report,
 including an absent report. Original command-table timing reads the source
 phase flag from the start-up environment snapshot.
 The analyser owns the finite `foreach` reporting stack from its first entry.
+The native source walk carries original variable operands with its boxed
+argv and passes the receipt to completion routing. W113 reads the override
+trait by exact name from the installed default registry.
 
 `cargo xtask memo-type` verifies the disposition and occurrence count for
 each inventoried site. Its `--enforce` mode rejects rows that still need
@@ -45,7 +48,7 @@ No release-latency measurement qualifies a cache for a new query yet.
 
 The design inventory grouped 245 rows before the test-only removals. The
 [current memo ledger](../../../work/name-handling/ownership/memos.tsv)
-contains 234 rows covering 280 sites.
+contains 232 rows covering 278 sites.
 
 | Crate | Rows |
 |---|---|

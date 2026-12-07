@@ -29,22 +29,13 @@ use tcl_lexer::{Span, Token};
 /// shadowing a C built-in.  Genuine C commands that are not byte-compiled
 /// but still dangerous to redefine (`clock`, `after`, `socket`, `glob`) are
 /// deliberately excluded — they keep firing W113.
-/// Memoised set of the redefinable Tcl library procs (`unknown`,
-/// `auto_*`, `pkg_*`, `tclLog`, `tcl_findLibrary`, the word-boundary
-/// helpers, …), sourced from the registry's
-/// [`Traits::OVERRIDABLE_LIBRARY_PROC`] trait. Redefining one of these
-/// must not fire W113. Cached once; the set is dialect-agnostic core Tcl.
-fn overridable_library_procs() -> &'static std::collections::HashSet<String> {
-    use std::sync::OnceLock;
-    static SET: OnceLock<std::collections::HashSet<String>> = OnceLock::new();
-    SET.get_or_init(|| {
-        tcl_registry::CommandRegistry::build_default()
-            .facts()
-            .commands_with_trait(tcl_registry::Traits::OVERRIDABLE_LIBRARY_PROC)
-            .into_iter()
-            .map(str::to_owned)
-            .collect()
-    })
+fn is_overridable_library_proc(name: &str) -> bool {
+    tcl_registry::default_registry()
+        .get_exact(name)
+        .is_some_and(|spec| {
+            spec.traits
+                .contains(tcl_registry::Traits::OVERRIDABLE_LIBRARY_PROC)
+        })
 }
 
 impl Analyser {
@@ -127,7 +118,7 @@ impl Analyser {
         };
         let shadow_name = shadow_name.filter(|name| {
             !tcl_syntax::naming::is_qualified(name.as_bytes())
-                && !overridable_library_procs().contains(name.as_str())
+                && !is_overridable_library_proc(name)
                 && !self.is_package_gated_non_ambient(name)
         });
         if shadow_name.is_some() {

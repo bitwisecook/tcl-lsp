@@ -34,7 +34,6 @@ use super::completion_receipts::{
 use super::native_target::{delegates_stock_script_effects, is_implicit_stock_stdout_write};
 use super::native_transfer::select_contents_write_source;
 use super::outcomes::boxed_source_branch;
-use std::sync::OnceLock;
 use tcl_registry::InvocationFacts;
 use tcl_registry::facts::FactView;
 
@@ -119,8 +118,6 @@ pub(in super::super) struct PreparedSourceNativeInvocation<'a> {
     pub(in super::super) dialect: Option<tcl_native_model::InvocationDialect>,
     pub(in super::super) route: tcl_registry::completion_route::InvocationCompletionRoute,
     pub(in super::super) facts: Box<InvocationFacts>,
-    pub(in super::super) original_variable_operands:
-        OnceLock<crate::variable_bindings::OriginalVariableInvocation>,
 }
 
 impl PreparedSourceNativeInvocation<'_> {
@@ -128,6 +125,7 @@ impl PreparedSourceNativeInvocation<'_> {
         &self,
         state: &ModuleCommandBindings,
         context: SourceExecutionContext<'_>,
+        original_variable_operands: &crate::variable_bindings::OriginalVariableInvocation,
     ) -> tcl_registry::completion_route::InvocationCompletionRoute {
         // Source-inspection proof: naming.list.constructor-intrinsic-return-code
         // docs/design/analysis/name-resolution-proofs/list-constructor-intrinsic-return-code.md
@@ -149,11 +147,12 @@ impl PreparedSourceNativeInvocation<'_> {
                 self.invocation("").arguments(),
                 context.registry,
             )
-            || self.original_variable_operands.get().is_some_and(|operands| {
-                crate::variable_bindings::variable_trace_registration_is_closed_with_original_operands(
-                    &state.source_variables, &self.facts, context.registry, operands,
-                )
-            })
+            || crate::variable_bindings::variable_trace_registration_is_closed_with_original_operands(
+                &state.source_variables,
+                &self.facts,
+                context.registry,
+                original_variable_operands,
+            )
         {
             tcl_registry::completion_route::InvocationCompletionRoute::Tcl(
                 tcl_registry::completion::CompletionCode::Ok,
@@ -188,6 +187,23 @@ impl PreparedSourceNativeInvocation<'_> {
         head: &'a str,
     ) -> Box<tcl_registry::InvocationWords<'a>> {
         Box::new(self.invocation(head))
+    }
+
+    /// Keep argv and its source operand receipt together through recursive traversal.
+    #[inline(never)]
+    fn invocation_with_operands_boxed<'a>(
+        &'a self,
+        head: &'a str,
+        capture: impl FnOnce(
+            &tcl_registry::InvocationWords<'a>,
+        ) -> crate::variable_bindings::OriginalVariableInvocation,
+    ) -> Box<(
+        tcl_registry::InvocationWords<'a>,
+        crate::variable_bindings::OriginalVariableInvocation,
+    )> {
+        let invocation = self.invocation(head);
+        let operands = capture(&invocation);
+        Box::new((invocation, operands))
     }
 }
 
@@ -265,7 +281,6 @@ pub(in super::super) fn prepare_source_native_invocation<'a>(
             dialect,
             route,
             facts,
-            original_variable_operands: OnceLock::new(),
         }));
     }
     let facts = resolve_source_invocation_facts(registry, semantic_context, invocation, realm)
@@ -280,7 +295,6 @@ pub(in super::super) fn prepare_source_native_invocation<'a>(
         dialect,
         route,
         facts,
-        original_variable_operands: OnceLock::new(),
     }))
 }
 
@@ -508,20 +522,19 @@ impl SourceCommandBindings {
                 );
             }
         };
-        let invocation = prepared.invocation_boxed(&target.command);
         let facts = prepared.facts.as_ref();
         let selection = context
             .selected_compilation
             .unwrap_or(&tcl_registry::native_compilation::NativeCompilationSelection::Unknown);
-        let operands = SourceScriptOperands {
-            compilation_spec: facts.native_compilation.as_ref(),
-            compilation_selection: selection,
-            words,
-            written_arguments: context.written_arguments,
-            target,
-            arguments: invocation.arguments_ref(),
-        };
-        let original_variable_operands = prepared.original_variable_operands.get_or_init(|| {
+        let invocation = prepared.invocation_with_operands_boxed(&target.command, |invocation| {
+            let operands = SourceScriptOperands {
+                compilation_spec: facts.native_compilation.as_ref(),
+                compilation_selection: selection,
+                words,
+                written_arguments: context.written_arguments,
+                target,
+                arguments: invocation.arguments_ref(),
+            };
             original_name_value::original_variable_invocation(
                 operands,
                 segment.span.start(),
@@ -529,6 +542,7 @@ impl SourceCommandBindings {
                 *context,
             )
         });
+        let (invocation, original_variable_operands) = invocation.as_ref();
         self.retain_original_variable_operands(
             state.current_source_origin.as_ref(),
             segment.span.start(),
@@ -541,7 +555,7 @@ impl SourceCommandBindings {
             words,
             written_arguments: context.written_arguments,
             target,
-            invocation: &invocation,
+            invocation,
             original_variable_operands,
         };
         self.walk_prepared_source_target(native, &prepared, effective, state, context, &incoming)

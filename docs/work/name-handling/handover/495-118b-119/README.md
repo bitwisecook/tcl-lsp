@@ -77,6 +77,16 @@ Formatting and strict `tcl-diagnostics` Clippy passed.
 The report WASM rebuilt at 25,401,370 bytes, passed its byte check and
 queried a BIG-IP pool in the blob URL smoke test.
 
+W113 reads the original default registry by exact spelling. Native source
+traversal carries the original variable operands with its boxed argv, and
+completion routing reads that receipt. The iRules declaration path keeps
+its receipt for the duration of the call. The inventory has 232 rows
+covering 278 sites and 169 pending delete/input dispositions. Focused
+compiler runs reproduced all 37 passes and the same five `it_4` failure
+names at `3c240505e8`. Formatting and strict Clippy for `tcl-binding` and
+`tcl-diagnostics` passed. The report WASM rebuilt at 25,398,732 bytes,
+passed its byte check and queried a BIG-IP pool under a blob URL.
+
 Thread each input from its caller or delete the memo as listed in the
 [design](../../../../design/compiler/crate-split/14-caching.md).
 `RetainedModules` remains the explicitly documented `tcl-db` exception pending
