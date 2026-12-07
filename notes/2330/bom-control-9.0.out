@@ -1,0 +1,6 @@
+binary 1 {unknown encoding "binary": No longer supported.
+	please use either "-translation binary" or "-encoding iso8859-1"} NONE
+iso8859-1 1 {invalid command name "ï»¿set"} {TCL LOOKUP COMMAND ï»¿set}
+ascii 1 {couldn't read file "bom.tcl": invalid or incomplete multibyte or wide character} {POSIX EILSEQ {invalid or incomplete multibyte or wide character}}
+unicode 0 6f6b
+utf-8 0 6f6b

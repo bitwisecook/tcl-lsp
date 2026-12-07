@@ -1,0 +1,5 @@
+binary 1 {invalid command name "ï»¿set"} {TCL LOOKUP COMMAND ï»¿set}
+iso8859-1 1 {invalid command name "ï»¿set"} {TCL LOOKUP COMMAND ï»¿set}
+ascii 1 {invalid command name "ï»¿set"} {TCL LOOKUP COMMAND ï»¿set}
+unicode 0 6f6b
+utf-8 0 6f6b

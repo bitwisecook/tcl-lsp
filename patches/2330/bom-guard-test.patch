@@ -1,0 +1,46 @@
+--- a/runtime/rust/src/cmd_fs.rs
++++ b/runtime/rust/src/cmd_fs.rs
+@@ -1722,6 +1722,43 @@
+     }
+ 
+     #[test]
++    fn source_strips_bom_only_for_unicode_encodings() {
++        let root = std::env::temp_dir().join(format!("tclrt_source_bom_{}", std::process::id()));
++        std::fs::create_dir_all(&root).unwrap();
++        let byte_bom = root.join("byte-bom.tcl");
++        std::fs::write(&byte_bom, b"\xef\xbb\xbfset sample ok").unwrap();
++        let unicode_bom = root.join("unicode-bom.tcl");
++        let contents = "\u{feff}set sample ok"
++            .encode_utf16()
++            .flat_map(u16::to_ne_bytes)
++            .collect::<Vec<_>>();
++        std::fs::write(&unicode_bom, contents).unwrap();
++
++        for version in [TclVersion::V8_5, TclVersion::V8_6] {
++            let mut interp = Interp::new();
++            interp.set_runtime_version(version);
++            let path = tcl_syntax::list::join_list([byte_bom.to_str().unwrap()]);
++            for encoding in ["binary", "iso8859-1", "ascii"] {
++                let script = format!("source -encoding {encoding} {path}");
++                assert_eq!(
++                    interp.eval_str(script.as_bytes()),
++                    Code::Error,
++                    "{version} {encoding}"
++                );
++                assert_eq!(
++                    interp.result_bytes(),
++                    "invalid command name \"ï»¿set\"".as_bytes(),
++                    "{version} {encoding} must retain the decoded BOM"
++                );
++            }
++            let path = tcl_syntax::list::join_list([unicode_bom.to_str().unwrap()]);
++            let script = format!("source -encoding unicode {path}");
++            assert_eq!(ok(&mut interp, script.as_bytes()), b"ok");
++        }
++        std::fs::remove_dir_all(&root).unwrap();
++    }
++
++    #[test]
+     fn glob_finds_files() {
+         let mut i = Interp::new();
+         let dir = std::env::temp_dir().join(format!("tclrt_glob_{}", std::process::id()));

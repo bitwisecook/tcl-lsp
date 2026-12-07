@@ -1,0 +1,5 @@
+binary 1 {invalid command name "ï»¿set"} NONE
+iso8859-1 1 {invalid command name "ï»¿set"} NONE
+ascii 1 {invalid command name "ï»¿set"} NONE
+unicode 0 6f6b
+utf-8 0 6f6b

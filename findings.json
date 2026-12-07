@@ -826,5 +826,11 @@
     "status": "investigating",
     "title": "Code actions rebuild the command registry on each request",
     "evidence": "The shared extract and inline refactor adapter builds the default Tcl, stdlib, tcllib and Tk command registry, then loads the F5 surface for every request. The server already has the document registry. Review which refactors need additive iRules contracts, then measure using the existing request registry with pack and dialect guards. No timing measurement yet."
+  },
+  {
+    "key": "P53",
+    "status": "investigating",
+    "title": "Source decoder candidate repeats scans of unchanged input",
+    "evidence": "The #2330 shared decoder draft checks EOF, validates UTF-8, and checks CR separately, with an additional Tcl 8.4 and 8.5 high-byte scan. The revised draft combines the metadata scan while preserving borrowing and uses the existing UTF-8 validator once in the decoder. Compare warmed source loads with valid and malformed inputs before taking the change. Converted Rc-backed text still requires owned bytes. No timing result yet."
   }
 ]
