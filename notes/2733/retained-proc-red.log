@@ -1,0 +1,20 @@
+
+running 2 tests
+. 1/2
+completion::irule_eval_in_called_proc_keeps_ordinary_completion_2733 --- FAILED
+
+failures:
+
+---- completion::irule_eval_in_called_proc_keeps_ordinary_completion_2733 stdout ----
+
+thread 'completion::irule_eval_in_called_proc_keeps_ordinary_completion_2733' (2305401) panicked at rust/tcl-lsp-server/tests/e2e/completion.rs:972:5:
+{"scan": Object {"label": String("scan"), "kind": Number(3), "detail": String("Parse a date/time string."), "insertText": String("scan")}, "seconds": Object {"label": String("seconds"), "kind": Number(3), "detail": String("Return current time in seconds."), "insertText": String("seconds")}}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    completion::irule_eval_in_called_proc_keeps_ordinary_completion_2733
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 1718 filtered out; finished in 1.10s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`

@@ -1103,7 +1103,7 @@ index 25b326846..22449f136 100644
      spec: &tcl_registry::CommandSpec,
      analysis: &AnalysisResult,
 diff --git a/rust/tcl-lsp-db/src/lib.rs b/rust/tcl-lsp-db/src/lib.rs
-index 1a6f88f13..729d99404 100644
+index 1a6f88f13..0c904c423 100644
 --- a/rust/tcl-lsp-db/src/lib.rs
 +++ b/rust/tcl-lsp-db/src/lib.rs
 @@ -3960,6 +3960,16 @@ pub fn file_analysis_incremental(
@@ -1135,14 +1135,18 @@ index 1a6f88f13..729d99404 100644
      }
  
      let mut body_fn = |body: &DeferredBody| -> BodyFragment {
-@@ -4007,7 +4018,47 @@ pub fn file_analysis_incremental(
+@@ -4007,7 +4018,51 @@ pub fn file_analysis_incremental(
          // its fields into the shell, so the fragment cannot be shared.
          (*item_body_analysis(db, key)).clone()
      };
 -    Arc::new(analyser.analyse_per_item_with(&text, &dialect, &mut body_fn))
 +    let mut result = analyser.analyse_per_item_with(&text, &dialect, &mut body_fn);
 +    let sites = std::mem::take(&mut result.event_substitution_commands);
-+    if let (Some(unit), Some(registry)) = (&unit, event_registry) {
++    // The event walk skips deferred procedure bodies. Their dynamic calls
++    // can still change bindings used by another handler.
++    if let (Some(unit), Some(registry)) = (&unit, event_registry)
++        && (result.all_procs.is_empty() || !unit.command_mutations.has_dynamic_mutation())
++    {
 +        accumulate_event_substitutions(db, &text, unit, registry.generation(), sites);
 +    }
 +    Arc::new(result)
@@ -1184,7 +1188,7 @@ index 1a6f88f13..729d99404 100644
  }
  
  #[salsa::accumulator]
-@@ -5010,6 +5061,49 @@ mod tests {
+@@ -5010,6 +5065,49 @@ mod tests {
          );
      }
  
@@ -1357,10 +1361,10 @@ index ef7b630e1..08f132546 100644
              core_completion::completions(
                  &doc.text,
 diff --git a/rust/tcl-lsp-server/tests/e2e/completion.rs b/rust/tcl-lsp-server/tests/e2e/completion.rs
-index a4ce926bc..b9ed985d8 100644
+index a4ce926bc..62f9e7b65 100644
 --- a/rust/tcl-lsp-server/tests/e2e/completion.rs
 +++ b/rust/tcl-lsp-server/tests/e2e/completion.rs
-@@ -813,6 +813,167 @@ fn irules_completion_never_offers_banned_commands_end_to_end() {
+@@ -813,6 +813,184 @@ fn irules_completion_never_offers_banned_commands_end_to_end() {
      );
  }
  
@@ -1511,6 +1515,23 @@ index a4ce926bc..b9ed985d8 100644
 +    lsp.open_ready_lang(&uri, source, "tcl-irule");
 +    let items = by_label(&mut lsp, &uri, 2, 18);
 +    assert!(!items.contains_key("seconds"), "{items:?}");
++}
++
++#[test]
++fn irule_eval_in_called_proc_keeps_ordinary_completion_2733() {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("irule");
++    let source = "proc alter_clock {} {\n    set script {rename clock {}}\n    eval $script\n}\nwhen RULE_INIT {call alter_clock}\nwhen CLIENT_DATA {\n    set c [clock s]\n}\n";
++    lsp.open_ready_lang(&uri, source, "tcl-irule");
++    let items = by_label(&mut lsp, &uri, 6, 18);
++    assert!(!items.contains_key("seconds"), "{items:?}");
++    assert_eq!(items["scan"]["detail"], "built-in", "{items:?}");
++}
++
++#[test]
++fn irule_pure_called_proc_preserves_subcommand_completion_2733() {
++    let source = "proc helper {} {return 42}\nwhen RULE_INIT {call helper}\nwhen CLIENT_DATA {\n    set c [clock s]\n}\n";
++    assert_irule_clock_subcommands(source, 3, 18);
 +}
 +
 +#[test]
