@@ -1,0 +1,25 @@
+[
+  {
+    "name": "Disruption with GitHub Actions",
+    "status": "investigating",
+    "shortlink": "https://stspg.io/cnznxb68y8n8",
+    "updated_at": "2026-12-07T19:42:18.441Z",
+    "incident_updates": [
+      {
+        "status": "investigating",
+        "body": "We have applied mitigations for the GitHub Actions and GitHub Pages disruption on GitHub.com and are observing recovery. Users may still see delays while we work through the remaining backlog. We will share another update as recovery progresses.",
+        "created_at": "2026-12-07T19:42:18.438Z"
+      },
+      {
+        "status": "investigating",
+        "body": "Pages is experiencing degraded performance. We are continuing to investigate.",
+        "created_at": "2026-12-07T19:33:27.822Z"
+      },
+      {
+        "status": "investigating",
+        "body": "We are investigating an issue affecting GitHub Actions on GitHub.com. Users may experience failures or delays when queueing and running workflows. We are actively working to resolve the issue and will provide an update as soon as more information is available.",
+        "created_at": "2026-12-07T19:32:19.251Z"
+      }
+    ]
+  }
+]
