@@ -778,5 +778,11 @@
     "status": "reproduced",
     "title": "Tcl 8.4 accepts a prerelease package version through the VM profile",
     "evidence": "Tcl 8.4.20 rejects `package ifneeded foo 1.2a1` as an invalid version and records no entry. Tcl 8.6.18 and 9.0.4 accept it. The retained native VM 8.4 binary accepts it as well. Check the release gate in the shared package grammar and prove a fresh product run before editing. Found while validating C83."
+  },
+  {
+    "key": "C85",
+    "status": "reproduced",
+    "title": "A compiler-cache outage aborts otherwise runnable CI shards",
+    "evidence": "At the #2277 review SHA, GitHub report jobs 146752079030 and 146752079226 failed while starting the sccache server for `rustc -vV`. The backend returned `ServerBusy` with `Egress is over the account limit`. The workflow accepted the wrapper after checking its version, before exercising storage. Check compiler-cache readiness at the existing CI setup owner and retain an uncached path that runs every selected test."
   }
 ]
