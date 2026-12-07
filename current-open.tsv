@@ -105,6 +105,7 @@
 2335	W210 false positive: a read inside a loop after a call the module cannot see is reported as read before set
 2333	tclvm release emulation diverges from tclsh 8.4–8.6 on integer width, float formatting, unset `incr`, list bounds and index forms
 2332	Interprocedural summary records a global read through `[set ::g]` but not through `$::g`, so a body reading a global is judged pure
+2330	runtime/rust: `source -encoding NAME` is parsed and then ignored, so a Latin-1 file is read as raw bytes
 2327	O125 code sinking moves a store past an intervening write or an unseen call in the target body (miscompile)
 2324	A computed command head inside a command substitution is not resolved: `puts [$e configure]` with `$e` a known widget path
 2313	Both engines let `incr` create an unset variable under the 8.4 profile, where tclsh 8.4 raises an error
