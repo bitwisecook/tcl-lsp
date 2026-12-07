@@ -40,6 +40,7 @@ the reference generator and public table to the consuming item 119 work.
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
 | 2026-12-07 | 21.1.0.1 build 0.0.26 (VE; LTM, APM, ASM nominal) | `tmsh load sys config merge … verify` fragments with positive, missing and wrong-kind controls; committed read-back for monitor sentinels and in-use tracking; 21.1 tmsh manual pages | Of the 421 historical rows: 49 confirmed, 10 confirmed with different targets or section path, 88 need verification, 274 historical only. LTM monitor paths are `ltm pool { monitor }`, `members { <m> { monitor } }`, `ltm node { monitor }` and `ltm default-node-monitor { rule }`; `none`, `"none"`, `/Common/none` store as `none`, `default` is a further sentinel, and neither may appear in `and`/`min` rules | [reference-edges-21.1](../reference-edges-21.1.md) |
+| 2026-12-07 | 21.1.0.1 build 0.0.26 (VE; LTM, APM, ASM nominal, plus GTM, then AFM, then PEM, then CGNAT one at a time at nominal) | verify-only fragments with positive, missing and wrong-kind controls; committed cases where verify does not check (GTM listeners, NAT next-hop pool, application service device-group, lsn-pool SNAT type) | Second pass settled 67 of the 88 open rows; totals now 91 confirmed, 27 confirmed with different targets, 21 need verification, 282 historical only, none contradicting the first pass. GTM monitor rules name GTM monitors with `none` as a sentinel (`/Common/none` refused except on pool members; `default` accepted on GTM pools and members only); prober-pool and region `pool` name GTM objects; listeners name LTM pools, snatpools and VLANs; AFM firewall/NAT policy references reject LTM policies | [reference-edges-21.1](../reference-edges-21.1.md#o9) |
 
 ## What the answers mean
 
@@ -66,19 +67,47 @@ the reference generator and public table to the consuming item 119 work.
 - Some names are accepted without a check: `virtual-location` and `module-score` monitor `pool`, and cipher group
   `exclude`/`require`. Whether they are references for the graph is a design choice for item 119.
 
+Second pass (GTM, AFM, PEM, CGNAT and the unprovisioned siblings):
+
+- GTM monitor rules (link, server, server virtual server, pool `a`/`aaaa` and pool member) name GTM monitors; LTM-only
+  and custom LTM monitors are refused as missing, so the GTM and LTM monitor namespaces are separate. `none` is a
+  sentinel here too: `none` and `"none"` are accepted everywhere, but `/Common/none` (the built-in
+  `gtm monitor none`) is refused on servers, links and pools and accepted only on pool members, where it is stored as
+  `none`. `default` is accepted on GTM pools and members (stored as `default`) and refused on servers and links. So
+  `gtm_monitor_none` is not a usable target, and the sentinel set differs by path. Links take only monitors that
+  apply to addresses; `require` is refused on every GTM path.
+- Rows naming LTM pools from GTM are wrong in two places: datacenter and server `prober-pool` name a
+  `gtm prober-pool`, and region member `pool` names a GTM pool (a or aaaa). GTM listener `pool` and `last-hop-pool`
+  do name LTM pools (a GTM pool is refused), so the authored `gtm_listener` descriptors that target GTM pools are wrong
+  for 21.1. The listener is not a loadable configuration component, so it can only be created with tmsh.
+- AFM: `fw-enforced-policy`, `fw-staged-policy` and `security-nat-policy` take firewall and NAT policies
+  respectively and refuse the other kind and LTM policies, so `ltm_policy` is not a target. Firewall `service-policy`
+  names a net service-policy, firewall `rule-list` a firewall rule list, packet-filter default-rules `policy` a
+  packet-filter policy. Firewall `irule` is an iRule at `rules.<r>.irule`. Most firewall and NAT properties live under
+  `rules.<r>`, not at the top level the rows record. NAT `next-hop.pool` is not checked when the name is missing but is
+  tracked when it names an LTM pool.
+- PEM endpoints name LTM pools and snatpools, flow filters and service-chain endpoints name VLANs, and subscriber
+  `policies` names PEM policies (sentinel `default`). `mandatory-action-list` and `l2-endpoint` are enums.
+- CGNAT: lsn-pool `pcp.profile` names an `ltm profile pcp` only. The SNAT pool on virtual servers and message-routing
+  transport-configs accepts lsn-pools as well as snatpools, and the stored virtual-server `type` is rewritten to match
+  the named pool's kind, so `ltm_lsn_pool` is a real target of those rows.
+- Siblings with no extra module: diameter, mqtt and sip transport-config behave as the generic one. `net stp`
+  `vlans` names VLANs (not vlan groups). `net bwc policy` has no `vlans`. `sys application service` `device-group`
+  names a device group, checked at create but not at verify.
+
 The consuming changes still need the generated-edge check, ordered comparison of all 668 historical public rows,
 and public reference tests.
 
 ## Still open
 
-- 88 rows need verification (listed in the evidence table): GTM (monitor rules on link, server, pool a/aaaa;
-  listener pool/vlans/SNAT; datacenter and server prober-pool; region pool) needs GTM provisioned; AFM firewall and
-  NAT policies, rule lists, iRules and VLAN lists need AFM; PEM, FPS, CGNAT (lsn-pool `pcp { profile }`), SaaS
-  profiles and vCMP guests were not measured; `ltm auth profile` `rule` was blocked (LDAP authentication not
-  licensed); diameter, mqtt and sip transport-config siblings of the measured generic case; `sys application service`
-  and `net stp`/`net bwc policy` VLAN lists.
-- Other target kinds in confirmed rows that were not exercised: `ltm_lsn_pool` for SNAT-pool references, vlan
-  groups and tunnels for VLAN lists, and the full set of LTM profile kinds for `profiles`.
+- 21 rows need verification (listed in the evidence table): SaaS profile pools (11 rows) and FPS anti-fraud pools
+  (3) were not measured; vCMP guest `vlans` needs vCMP-capable hardware; `ltm auth profile` `rule` was blocked (LDAP
+  authentication not licensed); `ltm classification ce` `policies` was not measured; cipher group `exclude`/`require`
+  and monitor `module-score`/`virtual-location` `pool` are accepted unchecked at verify (commit behaviour unmeasured).
+- GTM listener SNAT to an lsn-pool (needs GTM and CGNAT provisioned together; not attempted for memory).
+- Other target kinds in confirmed rows that were not exercised: tunnels for VLAN lists, vlan groups outside AFM
+  rules and `net stp`, and the full set of LTM profile kinds for `profiles`. (`ltm_lsn_pool` for SNAT-pool references
+  was measured in the second pass.)
 - Commit-time behaviour of the names accepted unchecked at verify (cipher group `exclude`/`require`, monitor
   `pool`).
 - Releases other than 21.1 are out of scope.
