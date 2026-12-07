@@ -1,0 +1,6 @@
+invalid command name "when"
+    while executing
+"when CLIENT_DATA {
+    set c [clock s]
+}"
+    (file "/tmp/tcl-since-225/2733/issue-secondary/minimal.irule" line 1)

@@ -1,0 +1,4 @@
+malformed_on 1 {unmatched open brace in list} 0 {TCL VALUE LIST BRACE} {}
+malformed_trap 1 {unmatched open brace in list} 0 {TCL VALUE LIST BRACE} {}
+finally_ok 1 body 1 {BODY CODE} {}
+finally_error 1 cleanup 1 {FINAL CODE} {BODY CODE}
