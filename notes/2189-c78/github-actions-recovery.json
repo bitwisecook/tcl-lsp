@@ -1,0 +1,9 @@
+[
+  {
+    "name": "Disruption with GitHub Actions",
+    "status": "monitoring",
+    "shortlink": "https://stspg.io/cnznxb68y8n8",
+    "updated_at": "2026-12-07T19:58:12.346Z",
+    "last": "The issue affecting GitHub Actions and GitHub Pages on GitHub.com has been mitigated, and services have returned to normal operation. We are continuing to monitor to confirm stability before resolving the incident."
+  }
+]
