@@ -1040,11 +1040,17 @@ mod tests {
             );
             // `continue` skips collection; `break` ends with the list so far.
             assert_eq!(
-                run(i, b"lmap x {1 2 3 4} {if {$x % 2 == 0} continue; set x}"),
+                run(
+                    i,
+                    b"lmap x {1 2 3 4} {switch -- $x {2 - 4 continue default {set x}}}"
+                ),
                 b"1 3"
             );
             assert_eq!(
-                run(i, b"lmap x {1 2 3 4} {if {$x == 3} break; set x}"),
+                run(
+                    i,
+                    b"lmap x {1 2 3 4} {switch -- $x {3 break default {set x}}}"
+                ),
                 b"1 2"
             );
             // Empty body → one empty element per iteration.

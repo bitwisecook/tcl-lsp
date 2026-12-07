@@ -59,6 +59,10 @@ for package in $local_packages; do
             directory=rust/bigip-report-gen/rust
             package_root=rust/bigip-report-gen
             ;;
+        unicode-segmentation)
+            directory=rust/vendor/unicode-segmentation
+            package_root=$directory
+            ;;
         *)
             directory=rust/$package
             package_root=$directory

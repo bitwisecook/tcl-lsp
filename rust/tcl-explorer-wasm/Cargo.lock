@@ -1628,7 +1628,6 @@ dependencies = [
 [[package]]
 name = "unicode-segmentation"
 version = "1.13.3"
-source = "git+https://github.com/unicode-rs/unicode-segmentation?rev=ddcbd5406b509bcdd1acd79f43638dd39e4d7d7a#ddcbd5406b509bcdd1acd79f43638dd39e4d7d7a"
 
 [[package]]
 name = "untrusted"

@@ -23,3 +23,4 @@ rust/tcl-runtime-api
 rust/tcl-sslictcl
 rust/tcl-syntax
 rust/tcl-version
+rust/vendor/unicode-segmentation

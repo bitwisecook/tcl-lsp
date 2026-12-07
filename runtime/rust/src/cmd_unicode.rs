@@ -22,7 +22,7 @@ use tcl_cmd_core::unicode::{self, GraphemeCall};
 use tcl_syntax::value::ValueOps;
 
 use crate::interp::{obj_bytes, Code, Interp};
-use crate::obj::TclObj;
+use crate::obj::{self, TclObj};
 
 pub(crate) fn install(interp: &mut Interp) {
     interp.register_builtin(b"unicode", cmd_unicode);
@@ -68,12 +68,16 @@ fn cmd_grapheme(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 .map(|value| interp.as_str(&value));
             match unicode::step(interp, &text, cursor.as_deref(), forwards) {
                 Ok((value, index)) => {
-                    let index = crate::expr::Owned::fresh(interp.new_int(index));
+                    let index = interp.new_int(index);
+                    // SAFETY: Keep the fresh index alive through variable traces.
+                    unsafe { obj::incr_ref_count(index) };
                     // Tcl returns the grapheme even when the cursor store fails.
                     let _ = match key {
-                        Some(key) => interp.var_set_elem(&base, &key, index.as_ptr()),
-                        None => interp.var_set(&base, index.as_ptr()),
+                        Some(key) => interp.var_set_elem(&base, &key, index),
+                        None => interp.var_set(&base, index),
                     };
+                    // SAFETY: Release our reference. A successful store took its own.
+                    unsafe { obj::decr_ref_count(index) };
                     value
                 }
                 Err(error) => return interp.report_cmd_error(error),

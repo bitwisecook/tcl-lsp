@@ -58,7 +58,7 @@ sha1 = "0.11"
 sha2 = "0.11"
 # Unicode 18 data matches the tables bundled by Tcl 9.1.
 unicode-normalization = "0.1.26"
-unicode-segmentation = { git = "https://github.com/unicode-rs/unicode-segmentation", rev = "ddcbd5406b509bcdd1acd79f43638dd39e4d7d7a" }
+unicode-segmentation = { path = "../vendor/unicode-segmentation", version = "1.13.3" }
 
 [lints]
 workspace = true

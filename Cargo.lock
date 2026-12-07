@@ -4533,7 +4533,7 @@ dependencies = [
  "tcl-runtime-api",
  "tcl-syntax",
  "unicode-normalization",
- "unicode-segmentation 1.13.3 (git+https://github.com/unicode-rs/unicode-segmentation?rev=ddcbd5406b509bcdd1acd79f43638dd39e4d7d7a)",
+ "unicode-segmentation 1.13.3",
 ]
 
 [[package]]
@@ -5490,13 +5490,12 @@ dependencies = [
 [[package]]
 name = "unicode-segmentation"
 version = "1.13.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
 
 [[package]]
 name = "unicode-segmentation"
 version = "1.13.3"
-source = "git+https://github.com/unicode-rs/unicode-segmentation?rev=ddcbd5406b509bcdd1acd79f43638dd39e4d7d7a#ddcbd5406b509bcdd1acd79f43638dd39e4d7d7a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
 
 [[package]]
 name = "unicode-truncate"
