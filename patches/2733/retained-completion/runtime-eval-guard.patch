@@ -1,0 +1,68 @@
+--- a/rust/tcl-compiler/src/analyser/commands.rs
++++ b/rust/tcl-compiler/src/analyser/commands.rs
+@@ -309,6 +309,13 @@
+     }
+ }
+ 
++fn is_irules_runtime_eval(registry: &tcl_registry::CommandRegistry, name: &str) -> bool {
++    registry.get(name).is_some_and(|spec| {
++        spec.traits
++            .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
++    }) && tcl_registry::irules_policy::irules_disabled_class(name).is_none()
++}
++
+ fn original_event_body(
+     source: &str,
+     command: &crate::segmenter::SegmentedCommand,
+@@ -546,6 +553,7 @@
+             // so we skip past the consumed orphans.
+             let consumed = self.recover_missing_open_brace(&mut cmd, &body_commands, cmd_idx);
+             let unchanged = capture_substitutions
++                && !self.original_event_bodies.is_empty()
+                 && cmd_ref
+                     .all_tokens
+                     .iter()
+@@ -2784,16 +2792,19 @@
+         if self.result.has_dynamic_providers || !self.profile.is_irules() {
+             return;
+         }
+-        let dynamic_eval = self.registry.as_deref().is_some_and(|registry| {
+-            registry.get(cmd_name).is_some_and(|spec| {
+-                spec.traits
+-                    .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
+-            })
+-        }) && tcl_registry::irules_policy::irules_disabled_class(cmd_name)
+-            .is_none();
+-        if !dynamic_eval {
++        if !self
++            .registry
++            .as_deref()
++            .is_some_and(|registry| is_irules_runtime_eval(registry, cmd_name))
++        {
+             return;
+         }
++        if self.capture_event_substitutions {
++            // A runtime-evaluated command can change the shared table across
++            // events, including commands the rule compiler refuses in source.
++            self.original_event_bodies.clear();
++            self.result.event_substitution_commands.clear();
++        }
+         // The script *head* is hidden exactly when the first script word is
+         // a substitution (`$s`, `[build]`) or interpolates one; a bare
+         // literal head (`uplevel 1 helper`) is still resolved at load time.
+@@ -2860,6 +2871,15 @@
+         };
+         let cfg = self.lexer_config().nested();
+         let commands = crate::segmenter::segment_commands_with_offset_and_config(body, base, cfg);
++        if let Some(registry) = self.registry.as_deref()
++            && commands
++                .iter()
++                .any(|command| is_irules_runtime_eval(registry, command.name()))
++        {
++            self.original_event_bodies.clear();
++            self.result.event_substitution_commands.clear();
++            return;
++        }
+         let Some(fragment) = commands.last().and_then(|command| {
+             command
+                 .all_tokens

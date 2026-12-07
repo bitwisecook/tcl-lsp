@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**269 of 452 in-scope issues verified complete.** The audit has added 140 in-scope findings. 1 issue excluded by request.
+**269 of 452 in-scope issues verified complete.** The audit has added 141 in-scope findings. 1 issue excluded by request.
 
 0 issues have no individual review yet. 164 were open at the latest GitHub check.
 
@@ -173,6 +173,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [verified complete] C90 Inlining a procedure with an invalid loop variable list changes Tcl error frames. Found while validating #2253. A fresh Tcl 8.6 editor action moves the single foreach with an unmatched list quote out of its procedure. Pinned C Tcl 8.6.18 and 9.0.5 reject both versions with exit 1 and unmatched open quote in list, but the edit removes the loop procedure frame from stderr. The shared refactor temporarily treated a failed loop-varlist parse as absence of bindings. A narrow fail-closed guard and a valid action control are staged in notes/2253/strict-foreach. The first regression on rust 197a9fb28 fails as expected: the product offers an enabled Inline Proc action. The fix is now in the session checkout and its green suites are running. The revised server test passes and fresh tcl-probe returns DISABLED without a transformed source under Tcl 8.6 and 9.0. Final full gates and merge remain pending. Both local gates and full editor suites passed. The same commit is in CI on PR #2767. PR #2767 passed all exact-head CI gates and merged as bfcf56008. Commit 8f61a3761 is on rust.
 - [investigating] P54 Document snapshots can repeat bare-CR normalization across requests. The existing server DocumentState normalises the raw Arc whenever a provider reads a bare-CR snapshot, even though its line index is already revision-owned. #2733 uncovered the warm request path. Measure snapshot scans and copies on CR-only and mixed files. A retained normalized Arc may trade memory for repeated scans, so measure both.
 - [performance test] P55 Completion candidate walks root command bindings again during incremental analysis. The #2733 candidate uses original positioned binding evidence, but the host per-item path does not currently return that evidence. The opt-in path traverses existing root segments again and may resegment namespace scripts. The staged Salsa counter checks that this work stays off warm requests. Measure the added per-revision traversal and reuse an equivalent existing realm proof where possible.
+- [fixing] C91 Retained iRules completion can trust a command removed through runtime eval. Found while checking #2733. With eval {rename clock {}} before [clock s] in an event, the first candidate still offers clock scan and seconds. The iRules registry omits compiler-refused rename, but the runtime can reach it through eval. The existing compilation-unit mutation filter also misses it. The staged guard checks the existing DYNAMIC_EVAL_BODY trait and discards retained rows for that document, including EOF recovery. It uses already-segmented commands.
 
 ## Added since the initial inventory (41)
 

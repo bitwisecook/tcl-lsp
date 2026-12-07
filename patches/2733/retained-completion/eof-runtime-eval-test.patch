@@ -1,0 +1,20 @@
+--- a/rust/tcl-lsp-server/tests/e2e/completion.rs
++++ b/rust/tcl-lsp-server/tests/e2e/completion.rs
+@@ -911,6 +911,17 @@
+ }
+ 
+ #[test]
++fn irule_deleted_clock_in_unfinished_event_keeps_ordinary_completion_2733() {
++    let mut lsp = Lsp::tcl();
++    let uri = unique_uri("irule");
++    let source = "when CLIENT_DATA {\n    eval {rename clock {}}\n    set c [clock s";
++    lsp.open_ready_lang(&uri, source, "tcl-irule");
++    let items = by_label(&mut lsp, &uri, 2, 18);
++    assert!(!items.contains_key("seconds"), "{items:?}");
++    assert_eq!(items["scan"]["detail"], "built-in", "{items:?}");
++}
++
++#[test]
+ fn irule_shadowed_clock_keeps_ordinary_completion_2733() {
+     let mut lsp = Lsp::tcl();
+     let uri = unique_uri("irule");

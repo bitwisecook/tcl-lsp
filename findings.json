@@ -850,5 +850,11 @@
     "status": "performance test",
     "title": "Completion candidate walks root command bindings again during incremental analysis",
     "evidence": "The #2733 candidate uses original positioned binding evidence, but the host per-item path does not currently return that evidence. The opt-in path traverses existing root segments again and may resegment namespace scripts. The staged Salsa counter checks that this work stays off warm requests. Measure the added per-revision traversal and reuse an equivalent existing realm proof where possible."
+  },
+  {
+    "key": "C91",
+    "status": "fixing",
+    "title": "Retained iRules completion can trust a command removed through runtime eval",
+    "evidence": "Found while checking #2733. With eval {rename clock {}} before [clock s] in an event, the first candidate still offers clock scan and seconds. The iRules registry omits compiler-refused rename, but the runtime can reach it through eval. The existing compilation-unit mutation filter also misses it. The staged guard checks the existing DYNAMIC_EVAL_BODY trait and discards retained rows for that document, including EOF recovery. It uses already-segmented commands."
   }
 ]
