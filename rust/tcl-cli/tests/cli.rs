@@ -546,6 +546,66 @@ fn row(file: &str, code: &str, line: u64, column: u64) -> (String, String, u64, 
     (file.to_owned(), code.to_owned(), line, column)
 }
 
+#[test]
+fn diag_anchors_puts_arity_at_the_first_invalid_argument() {
+    let scratch = Scratch::new("puts-surplus-mode");
+    scratch.write(
+        "puts.tcl",
+        concat!(
+            "puts a b c\n",
+            "puts a b c d\n",
+            "puts stdout text nonewline\n",
+            "puts stdout text nonewline extra\n",
+            "puts stdout text nonew\n",
+            "puts stdout text nonew extra\n",
+            "puts stdout text -nonewline\n",
+            "puts -nonewline stdout text\n",
+            "puts -nonewline stdout text extra\n",
+            "puts -nonew stdout text\n",
+            "puts -nonew stdout text extra\n",
+            "puts -nonew text\n",
+            "puts -nonewline\n",
+            "close stdout extra\n",
+            "set x y z\n",
+            "regexp -start 0 -- {a} a\n",
+            "puts stdout text {*}$argv\n",
+            "set mode -nonewline\n",
+            "puts $mode stdout ok\n",
+            "puts {*}{-nonewline stdout expanded}\n",
+        ),
+    );
+    let path = scratch.0.join("puts.tcl");
+    let path = path.to_str().expect("UTF-8 path");
+    for (dialect, legacy_tail) in [("tcl8.6", true), ("tcl9.0", false)] {
+        let output = run_tcl_allow_failure(&["diag", "--json", "--dialect", dialect, path]);
+        let actual: Vec<_> = diag_positioned_rows(&output)
+            .into_iter()
+            .filter(|(_, code, _, _)| matches!(code.as_str(), "E002" | "E003" | "E005"))
+            .collect();
+
+        let mut positions = vec![(1, 10), (2, 10)];
+        if legacy_tail {
+            positions.push((4, 28));
+        } else {
+            positions.extend([(3, 18), (4, 18)]);
+        }
+        positions.extend([
+            (5, 18),
+            (6, 18),
+            (7, 18),
+            (9, 29),
+            (10, 20),
+            (11, 20),
+            (15, 9),
+        ]);
+        let expected: Vec<_> = positions
+            .into_iter()
+            .map(|(line, column)| row("puts.tcl", "E003", line, column))
+            .collect();
+        assert_eq!(actual, expected, "{dialect}");
+    }
+}
+
 /// #2613 (a): a proc another input defines, or a literal `source` target
 /// does, is known, and a call to it is checked against its signature.
 /// tclsh 8.6.18 / 9.0.4: `helper 1 2` fails `wrong # args: should be
