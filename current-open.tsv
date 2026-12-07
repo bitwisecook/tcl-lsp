@@ -135,7 +135,6 @@
 2262	A `foreach` list word's substitution effects are not materialised: `foreach v [incr n] {}` leaves `n` at its old value for the optimiser
 2259	`namespace upvar`'s `otherVar` word carries no `ArgRole`, so every role-driven consumer is blind to the word that names the aliased cell
 2254	hover.rs keeps a dead, test-only hover path that recognises `format`/`scan`/`regexp`/`regsub`/`clock` by whitespace-token spelling under a standing `#[allow(dead_code)]`
-2253	`make rust-check` never runs the dialect-drift gate: `xtask-dialect-drift` sits after the `##` help comment on the `xtask-check` line, and 8 sites on `rust` fail it
 2248	O100 writes a computed non-ASCII value into the source under a Tcl 8.x target, where the release reads source bytes differently
 2247	`::tcl::dict::with` draws W002 and W211 under `tcl8.6` where `dict with` draws neither
 2246	The W210 `dict with` harvest's same-block literal fallback reads through an intervening `dict unset`
