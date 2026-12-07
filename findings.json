@@ -724,5 +724,11 @@
     "status": "investigating",
     "title": "Completion rebuilds its line index despite one already attached to the server snapshot",
     "evidence": "The core entry constructs another index and contextual completion repeats the construction. Verify allocations and latency, then pass the retained index into the shared completion path. Found while reviewing #2733."
+  },
+  {
+    "key": "P48",
+    "status": "investigating",
+    "title": "CST construction builds the same source line index twice",
+    "evidence": "`build_document_with_ghosts` constructs one `SourceMap` for the tree builder and another over the same source for the lexer. Both build a `LineIndex` from scratch. Measure the allocation and scan cost and test sharing the existing map across normal and ghost lexing. Found while reviewing #2733."
   }
 ]

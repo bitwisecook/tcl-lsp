@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**265 of 431 in-scope issues verified complete.** The audit has added 119 in-scope findings. 1 issue excluded by request.
+**265 of 431 in-scope issues verified complete.** The audit has added 120 in-scope findings. 1 issue excluded by request.
 
 0 issues have no individual review yet. 146 were open at the latest GitHub check.
 
@@ -149,6 +149,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [investigating] P46 Expression command span lookup also collects variable spans. The shared syntax helper currently runs command and variable extraction, including the lexer work for variable contexts, even where interest is only in command substitutions. Measure the cost on many expression-bearing methods once correctness lands, then assess a shared command-only projection that retains the same grammar validation. Found while reviewing #2728.
 - [investigating] C77 Nested command rebinding is missing from editor dispatch discovery. The document binding realm intentionally skips rebinding within proc bodies. Pinned Tcl 8.6 and 9.0 confirm that a locally rebound `if` can leave a bracketed condition inert. Establish the exact shared editor output for this case and ordinary script-body controls before revising contextual binding. Found while reviewing #2728.
 - [investigating] P47 Completion rebuilds its line index despite one already attached to the server snapshot. The core entry constructs another index and contextual completion repeats the construction. Verify allocations and latency, then pass the retained index into the shared completion path. Found while reviewing #2733.
+- [investigating] P48 CST construction builds the same source line index twice. `build_document_with_ghosts` constructs one `SourceMap` for the tree builder and another over the same source for the lexer. Both build a `LineIndex` from scratch. Measure the allocation and scan cost and test sharing the existing map across normal and ghost lexing. Found while reviewing #2733.
 
 ## Added since the initial inventory (20)
 
