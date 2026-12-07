@@ -1,5 +1,23 @@
 # Items 495, 118b and 119
 
+## Pause state, 7 December 2026
+
+The crate-split handbacks 291, 293, 294, 317 and 295 are complete. The
+latest code checkpoint is `7fc32e52a9`. It passed all 55 workspace gates,
+the touched-crate Clippy checks and the pinned report WASM checks. The
+full five-suite failset and interpreter checkpoint is `ebe60a83fa` in
+[the plan](../../plan.md). Repeat that full pass after 495, 118b and 119
+meet their done-when lines.
+
+Item 495 has 154 pending memo dispositions, including the two entries for
+the temporary frame-clobber cache. The exact restoration passed the
+earlier warm-repeat regression check. A permanent replacement and the
+other latency workloads remain open. Item 118b has 142 vocabulary
+comparisons. Item 119 has 421 historical reference rows and three
+[registered BIG-IP 21.1 questions](../../../../../evidence/bigip/questions/README.md)
+for the capture and live-evidence handoff. The Now 5 follow-ups remain in
+their existing plan order.
+
 ## Item 495
 
 The process-wide expression parser cache had no callers. Removed it and
@@ -411,6 +429,15 @@ restored files in the same experiment. The published files measured
 1,706.97 and 1,134.14 ms. The driver-owned variant still exceeded the
 latency threshold. The experiment remains in scratch.
 
+A fourth local variant shared the driver maps and read the top-level
+script immediately after lowering the substitution. It skipped the
+module's final metadata and observer passes. On one CPU, in opposite run
+orders, repeats 2–20 took 1,248.48 and 1,146.09 ms. The retained-cache
+control took 749.31 and 678.12 ms. The driver variant with full module
+finalization took 1,387.70 and 1,114.54 ms. All six runs agreed on the 21
+diagnostic signatures. Reading the script earlier still missed the warm
+threshold in both orders.
+
 The earlier two frame-clobber files are restored on `work` as a temporary
 performance fix. The cache's `Mutex` and `OnceLock` entries are again
 pending deletion. The ledger contains 220 rows covering 266 sites and 157
@@ -428,7 +455,14 @@ The original dispatch remained queued without any jobs through an Actions
 outage. Its replacement started with the same exact baseline and candidate.
 The replacement's `acea613545` harness has identical benchmark workflow,
 scripts and toolchain files.
-[Replacement run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47909377991) · [Original dispatch](https://github.com/bitwisecook/tcl-lsp/actions/runs/47899762540)
+The replacement completed both release builds and the same-runner probe.
+Cold time moved from 997.59 ms on Now 1 to 931.14 ms with the restoration
+(−6.66%). The repeat median moved from 570.04 ms to 536.16 ms (−5.94%).
+All 21 diagnostic signatures matched, and the local recomputation matched
+the archived comparison byte for byte. The repeat workload clears the
+5% regression bound for the temporary restoration. Item 495 still needs
+a permanent replacement and full latency coverage.
+[Replacement run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47909377991) · [Repeat measurements](https://github.com/bitwisecook/tcl-lsp/actions/runs/47909377991/artifacts/16100978906) · [Original dispatch](https://github.com/bitwisecook/tcl-lsp/actions/runs/47899762540)
 
 ## Item 118b
 

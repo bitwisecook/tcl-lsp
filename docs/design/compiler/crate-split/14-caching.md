@@ -88,15 +88,20 @@ parent. Repeat median increased from 531.06 ms to 886.30 ms with matching
 diagnostic signatures. A local release comparison restored only the two
 substitution-clobber files from the parent and recovered the lower warm
 timings in both run orders. Sharing the maps across solver rounds still
-exceeded the latency threshold. The whole-file probe creates a fresh
-analyser each time. Sharing work inside a single solver invocation has a
+exceeded the latency threshold. Reading the substitution script before
+module finalization also missed it in two opposite run orders. The
+whole-file probe creates a fresh analyser each time. Sharing work inside a single solver invocation has a
 shorter lifetime than reuse across analyser calls.
 [Frame-clobber interval](https://github.com/bitwisecook/tcl-lsp/actions/runs/47886198934) · [Local comparison](../../../work/name-handling/handover/495-118b-119/README.md#item-495)
 
 The earlier bounded substitution-clobber cache is temporarily restored on
 `work`. Its two ledger entries are pending deletion. The other ownership
 changes in `35e88ad735` stay in place. The repeat gate needs a measured
-replacement that preserves the warm path and the Tcl behavior.
+replacement that preserves the warm path and the Tcl behavior. The paired
+confirmation of `9ecc737a43` against Now 1 matched all 21 diagnostic
+signatures and cleared the repeat workload's 5% regression bound. The
+repeat median moved from 570.04 ms to 536.16 ms (−5.94%).
+[Repeat comparison](https://github.com/bitwisecook/tcl-lsp/actions/runs/47909377991/artifacts/16100978906)
 
 ## Problem
 
