@@ -89,11 +89,11 @@ pub(crate) fn register(vm: &mut Vm) {
 }
 
 fn cmd_regexp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let bytes: Vec<Vec<u8>> = args
+    let texts: Vec<_> = args.iter().map(Value::to_text).collect();
+    let refs: Vec<&[u8]> = texts
         .iter()
-        .map(|v| v.to_str().as_bytes().to_vec())
+        .map(tcl_syntax::text::TclText::as_bytes)
         .collect();
-    let refs: Vec<&[u8]> = bytes.iter().map(Vec::as_slice).collect();
     let version = vm.runtime_version();
     let result = core_re::regexp::<Vm, CrateEngine>(vm, &refs, version);
     if result.is_ok() {
