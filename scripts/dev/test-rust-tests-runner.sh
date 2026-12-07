@@ -44,11 +44,15 @@ if [ -z "$doctest_job" ]; then
     exit 1
 fi
 
+tmp=${TMPDIR:-/tmp}/tcl-lsp-runner-policy.$$
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+mkdir -p "$tmp"
+
 # Parse the workflow without PyYAML or another unprovisioned dependency. This
 # is a strict parser for the YAML subset used by the contract: mappings,
 # sequences, scalar values, and block scalars. It records paths only after
 # walking indentation and list structure, so assertions are structural.
-awk '
+awk -v probe_dir="$tmp" '
 function fail(message) {
     print "ci.yml contract: " message > "/dev/stderr"
     failed = 1
@@ -336,13 +340,66 @@ END {
     server_stats = step(server_job, "name", "Report sccache statistics")
     need(server_stats > server_upload && values[server_job ".steps." server_stats ".if"] == "always() && env.RUN_EXT == '\''true'\''" && values[server_job ".steps." server_stats ".continue-on-error"] == "true", "extension server cache statistics must be resilient and run after the build")
     contains(server_job ".steps." server_stats ".run", "sccache --show-stats", "extension server compiler-cache reuse must be observable")
+
+    count = split("rust-tests-shard build-tcl-lsp-server spectcl-compat", cache_jobs, " ")
+    for (i = 1; i <= count; i++) {
+        job = "jobs." cache_jobs[i]
+        probe = step(job, "name", "Enable sccache when available")
+        run = values[job ".steps." probe ".run"]
+        need(probe >= 0 && run != "", cache_jobs[i] " must define the compiler cache probe")
+        print run > (probe_dir "/" cache_jobs[i] ".sh")
+    }
 }
 ' "$WORKFLOW"
 
 selector=$REPO_ROOT/scripts/dev/select-rust-tests-runner.sh
-tmp=${TMPDIR:-/tmp}/tcl-lsp-runner-policy.$$
-trap 'rm -rf "$tmp"' EXIT HUP INT TERM
-mkdir -p "$tmp"
+
+# A working client binary is insufficient: the compiler request must reach
+# the associated server before a subsequent Cargo step opts into the wrapper.
+cat >"$tmp/sccache" <<'EOF'
+#!/bin/sh
+set -eu
+case "$*" in
+    --version) echo "sccache 0.18.0" ;;
+    'rustc -vV')
+        if [ "$CACHE_SCENARIO" = egress ]; then
+            echo "sccache: ServerBusy: Egress is over the account limit" >&2
+            exit 2
+        fi
+        echo "rustc 1.96.1"
+        ;;
+    *) exit 99 ;;
+esac
+EOF
+# The production jobs are Linux. Keep this contract runnable on developer
+# machines without GNU coreutils and check the probe's bound.
+cat >"$tmp/timeout" <<'EOF'
+#!/bin/sh
+set -eu
+test "$1" = 30s
+shift
+exec "$@"
+EOF
+chmod +x "$tmp/sccache" "$tmp/timeout"
+
+for job in rust-tests-shard build-tcl-lsp-server spectcl-compat; do
+    for scenario in healthy egress setup-failed; do
+        : >"$tmp/github-env"
+        outcome=success
+        if [ "$scenario" = setup-failed ]; then
+            outcome=failure
+        fi
+        PATH="$tmp:$PATH" CACHE_SCENARIO=$scenario SCCACHE_SETUP_OUTCOME=$outcome \
+            GITHUB_ENV="$tmp/github-env" bash -e "$tmp/$job.sh" >"$tmp/enable-log"
+        if [ "$scenario" = healthy ]; then
+            grep -Fxq 'RUSTC_WRAPPER=sccache' "$tmp/github-env"
+        elif [ -s "$tmp/github-env" ] ||
+            ! grep -Fq 'continuing with uncached compilation' "$tmp/enable-log"; then
+            echo "$job: $scenario must continue without the compiler cache" >&2
+            exit 1
+        fi
+    done
+done
 
 cat >"$tmp/gh" <<'EOF'
 #!/bin/sh

@@ -559,7 +559,7 @@ jobs:
         run: |
           if [[ "$SCCACHE_SETUP_OUTCOME" == success ]] \
               && command -v sccache >/dev/null 2>&1 \
-              && sccache --version >/dev/null 2>&1; then
+              && timeout 30s sccache rustc -vV >/dev/null 2>&1; then
             echo 'RUSTC_WRAPPER=sccache' >> "$GITHUB_ENV"
           else
             echo '::warning::sccache is unavailable; continuing with uncached compilation'
@@ -1345,8 +1345,8 @@ jobs:
           disable_annotations: true
 
       # Compiler caching is an optimisation, never a condition of correctness.
-      # Do not export the wrapper until both action setup and the installed
-      # binary have succeeded; Cargo then falls back to rustc automatically.
+      # A version check only exercises the client. Probe Cargo's compiler
+      # metadata invocation before opting into the wrapper.
       - name: Enable sccache when available
         if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5')
         shell: bash
@@ -1355,7 +1355,7 @@ jobs:
         run: |
           if [[ "$SCCACHE_SETUP_OUTCOME" == success ]] \
               && command -v sccache >/dev/null 2>&1 \
-              && sccache --version >/dev/null 2>&1; then
+              && timeout 30s sccache rustc -vV >/dev/null 2>&1; then
             echo 'RUSTC_WRAPPER=sccache' >> "$GITHUB_ENV"
           else
             echo '::warning::sccache is unavailable; continuing with uncached compilation'
@@ -1664,7 +1664,7 @@ jobs:
         run: |
           if [[ "$SCCACHE_SETUP_OUTCOME" == success ]] \
               && command -v sccache >/dev/null 2>&1 \
-              && sccache --version >/dev/null 2>&1; then
+              && timeout 30s sccache rustc -vV >/dev/null 2>&1; then
             echo 'RUSTC_WRAPPER=sccache' >> "$GITHUB_ENV"
           else
             echo '::warning::sccache is unavailable; continuing with uncached compilation'
