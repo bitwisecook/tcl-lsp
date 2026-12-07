@@ -1,0 +1,33 @@
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -293,15 +293,25 @@
+         None => {}
+     }
+     for attempt in 0..2 {
+-        if let Some(version) = best_ifneeded(interp, &name, exact, &requirements) {
++        let loader = best_ifneeded(interp, &name, exact, &requirements);
++        let did_load = loader.is_some();
++        if let Some(version) = loader {
+             let script = interp.packages.borrow().ifneeded[&(name.clone(), version)].clone();
+             if interp.eval_uplevel(0, &script) == Code::Error {
+                 return Code::Error;
+             }
+-            if let Some(Ok(version)) = check_provided(interp, &name, exact, &requirements) {
+-                interp.set_result_bytes(&version);
+-                return Code::Ok;
+-            }
++        }
++        let provided = (did_load || attempt != 0)
++            .then(|| check_provided(interp, &name, exact, &requirements))
++            .flatten();
++        if let Some(result) = provided {
++            return match result {
++                Ok(version) => {
++                    interp.set_result_bytes(&version);
++                    Code::Ok
++                }
++                Err(code) => code,
++            };
+         }
+         if attempt == 0 {
+             let handler = interp.packages.borrow().unknown.clone();

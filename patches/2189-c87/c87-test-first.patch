@@ -1,0 +1,39 @@
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -834,6 +834,36 @@
+     }
+ 
+     #[test]
++    fn package_require_rechecks_a_direct_provide_after_discovery() {
++        for release in [TclVersion::V8_6, TclVersion::V9_0] {
++            leak_free(|i| {
++                i.set_runtime_version(release);
++                run(
++                    i,
++                    b"proc provide_directly {name args} {package provide $name 2.0}",
++                );
++                run(i, b"package unknown provide_directly");
++                assert_eq!(
++                    run(i, b"set rc [catch {package require direct 2.0} result]; list $rc $result [package provide direct]"),
++                    b"0 2.0 2.0",
++                    "{release:?}",
++                );
++                assert_eq!(
++                    run(i, b"set rc [catch {package require different 3.0} result]; list $rc $result [package provide different]"),
++                    br#"1 {version conflict for package "different": have 2.0, need 3.0} 2.0"#,
++                    "{release:?}",
++                );
++                run(i, b"proc loader {name args} {package provide $name 2.0; package ifneeded $name 2.0 {set ::ran yes}}; package unknown loader; set ran no");
++                assert_eq!(
++                    run(i, b"set rc [catch {package require loaded 2.0} result]; list $rc $result $ran"),
++                    b"0 2.0 yes",
++                    "{release:?}",
++                );
++            });
++        }
++    }
++
++    #[test]
+     fn ifneeded_and_unknown() {
+         leak_free(|i| {
+             run(i, b"package ifneeded foo 1.0 {set loaded yes}");
