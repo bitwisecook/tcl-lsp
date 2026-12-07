@@ -31,6 +31,9 @@ use tcl_bigip_schema::{BigipRegistry, ValueKind};
 
 use crate::util::write_if_changed;
 
+/// A parentless `ltm profile` stanza: its name and its properties.
+type RootStanza = (String, Vec<(String, String)>);
+
 struct Profile {
     kind: String,
     fields: Vec<(String, String)>,
@@ -56,8 +59,12 @@ fn read_profile_rows(source: &str) -> Result<BTreeMap<String, Profile>> {
     }
     ensure!(depth == 0, "SCF capture has an unclosed stanza");
 
-    let schema = BigipRegistry::build();
-    let mut profiles = BTreeMap::new();
+    // A kind's root is its parentless stanza. BIG-IP 21.1 ships further parentless stanzas of some kinds (for example
+    // `ltm profile tcp s3-tcp`, `ltm profile fastl4 security-fastL4`, `ltm profile http http-transparent`); on the
+    // appliance these are not the kind's root, and the root is the stanza named after its kind (owner decision,
+    // 2026-12-07; evidence/bigip/shipped-profile-defaults-21.1.md). So when a kind has several parentless stanzas,
+    // the one whose name matches the kind is taken and the others are skipped.
+    let mut roots: BTreeMap<String, Vec<RootStanza>> = BTreeMap::new();
     for block in extract_blocks(source) {
         let header = tokenise_header(&block.header);
         let [module, object, tail @ ..] = header.as_slice() else {
@@ -66,7 +73,7 @@ fn read_profile_rows(source: &str) -> Result<BTreeMap<String, Profile>> {
         if module != "ltm" || object != "profile" {
             continue;
         }
-        let [profile_type, _name] = tail else {
+        let [profile_type, name] = tail else {
             bail!("expected a profile type and name in {}", block.header);
         };
         let fields = parse_properties(&block.body);
@@ -75,6 +82,16 @@ fn read_profile_rows(source: &str) -> Result<BTreeMap<String, Profile>> {
         }) {
             continue;
         }
+        roots
+            .entry(profile_type.clone())
+            .or_default()
+            .push((name.clone(), fields));
+    }
+
+    let schema = BigipRegistry::build();
+    let mut profiles = BTreeMap::new();
+    for (profile_type, candidates) in roots {
+        let fields = pick_root(&profile_type, candidates)?;
         let kind = format!("profile {profile_type}");
         let mut defaults = Vec::new();
         for (field, value) in fields {
@@ -121,6 +138,32 @@ fn read_profile_rows(source: &str) -> Result<BTreeMap<String, Profile>> {
         "SCF capture contains no root ltm profiles"
     );
     Ok(profiles)
+}
+
+/// The root stanza of one kind: the only parentless stanza, or else the one named after the kind.
+fn pick_root(profile_type: &str, mut candidates: Vec<RootStanza>) -> Result<Vec<(String, String)>> {
+    if candidates.len() == 1 {
+        return Ok(candidates.remove(0).1);
+    }
+    let wanted = normalised(profile_type);
+    let mut named: Vec<_> = candidates
+        .into_iter()
+        .filter(|(name, _)| normalised(name.rsplit('/').next().unwrap_or(name)) == wanted)
+        .collect();
+    ensure!(
+        named.len() == 1,
+        "more than one root profile for {profile_type} and {} named after the kind",
+        if named.is_empty() { "none" } else { "several" }
+    );
+    Ok(named.remove(0).1)
+}
+
+/// A profile kind or name compared without case or punctuation (`fastL4` ~ `fastl4`, `clientssl` ~ `client-ssl`).
+fn normalised(text: &str) -> String {
+    text.chars()
+        .filter(char::is_ascii_alphanumeric)
+        .map(|ch| ch.to_ascii_lowercase())
+        .collect()
 }
 
 fn count(bytes: &mut Vec<u8>, count: usize) -> Result<()> {
@@ -182,4 +225,39 @@ pub(crate) fn run(input: &Path, version: &str, output: &Path, check: bool) -> Re
         output.display()
     );
     Ok(ExitCode::SUCCESS)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::read_profile_rows;
+
+    #[test]
+    fn root_is_the_parentless_stanza_named_after_its_kind() {
+        let source = "ltm profile fastl4 /Common/fastL4 {\n    idle-timeout 300\n}\n\
+                      ltm profile fastl4 /Common/security-fastL4 {\n    idle-timeout 600\n}\n\
+                      ltm profile fastl4 /Common/derived {\n    defaults-from /Common/fastL4\n    idle-timeout 5\n}\n\
+                      ltm profile client-ssl /Common/clientssl {\n    alert-timeout indefinite\n}\n";
+        let rows = read_profile_rows(source).expect("import");
+        let fastl4 = rows.get("FASTL4").expect("fastl4 root");
+        assert_eq!(
+            fastl4.fields,
+            vec![("idle-timeout".to_owned(), "300".to_owned())]
+        );
+        assert!(rows.contains_key("CLIENTSSL"));
+        assert_eq!(rows.len(), 2);
+    }
+
+    #[test]
+    fn several_parentless_stanzas_without_a_kind_name_are_refused() {
+        let source = "ltm profile tcp /Common/a {\n    idle-timeout 1\n}\n\
+                      ltm profile tcp /Common/b {\n    idle-timeout 2\n}\n";
+        let error = read_profile_rows(source)
+            .err()
+            .expect("refused")
+            .to_string();
+        assert!(
+            error.contains("more than one root profile for tcp and none named after the kind"),
+            "{error}"
+        );
+    }
 }
