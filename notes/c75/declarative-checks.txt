@@ -1,0 +1,21 @@
+binary   /workspace/tcl-lsp/target/debug/tcl  mtime 2026-12-07T15:39:25Z  fresh (newest source rust/tcl-registry/src/arity.rs 2026-12-07T15:28:50Z)
+cases    /tmp/tcl-since-225/new-intake/c75/cases.toml
+
+PASS  puts-surplus-bare [tcl8.6]  diag codes [E003@1:10]
+PASS  puts-surplus-bare [tcl8.6]  oracle 'wrong # args'
+PASS  puts-surplus-bare [tcl9.0]  diag codes [E003@1:10]
+PASS  puts-surplus-bare [tcl9.0]  oracle 'wrong # args'
+PASS  puts-exact-leading-mode-surplus [tcl8.6]  diag codes [E003@1:29]
+PASS  puts-exact-leading-mode-surplus [tcl8.6]  oracle 'wrong # args'
+PASS  puts-exact-leading-mode-surplus [tcl9.0]  diag codes [E003@1:29]
+PASS  puts-exact-leading-mode-surplus [tcl9.0]  oracle 'wrong # args'
+PASS  puts-legacy-trailing-mode [tcl8.6]  diag absent [E002, E003, E005]
+PASS  puts-legacy-trailing-mode [tcl8.6]  oracle 'ok'
+PASS  puts-current-trailing-mode [tcl9.0]  diag codes [E003@1:18]
+PASS  puts-current-trailing-mode [tcl9.0]  oracle 'wrong # args'
+PASS  puts-variable-mode-and-expansion [tcl8.6]  diag absent [E002, E003, E005]
+PASS  puts-variable-mode-and-expansion [tcl8.6]  oracle 'ok'
+PASS  puts-variable-mode-and-expansion [tcl9.0]  diag absent [E002, E003, E005]
+PASS  puts-variable-mode-and-expansion [tcl9.0]  oracle 'ok'
+
+summary: 16 check(s) in 5 case(s): 16 passed, 0 failed
