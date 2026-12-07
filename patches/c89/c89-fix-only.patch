@@ -1,0 +1,207 @@
+--- a/runtime/rust/src/cmd_error.rs
++++ b/runtime/rust/src/cmd_error.rs
+@@ -274,8 +274,8 @@
+     is_trap: bool,
+     /// The `trap` errorcode prefix (a list); empty for `on`.
+     pattern: Vec<u8>,
+-    /// The `[resultVar ?optionsVar?]` bind list.
+-    vars: Vec<u8>,
++    /// The parsed `[resultVar ?optionsVar?]` binding names.
++    vars: Vec<Vec<u8>>,
+     /// The handler body, or `-` (see `is_dash`).
+     script: *mut TclObj,
+     /// Whether the body is the fall-through marker `-`.
+@@ -315,6 +315,15 @@
+ /// arity, as it is in C (`try {} x` → `bad handler type "x"`).
+ const HANDLER_TYPES: tcl_cmd_core::prefix::OptionTable<'static, &[u8]> =
+     tcl_cmd_core::prefix::OptionTable::abbreviating("handler type", &[b"finally", b"on", b"trap"]);
++
++/// Parse and validate a handler's binding list before the `try` body runs.
++fn parse_handler_variables(
++    interp: &mut Interp,
++    obj: *mut TclObj,
++) -> Result<Vec<Vec<u8>>, Code> {
++    let source = obj_bytes(obj);
++    crate::parse::split_list(&source).map_err(|error| interp.report_list_error(&source, error))
++}
+
+ /// `try body ?handler ...? ?finally script?` — structured exception handling
+ /// (TIP 329). Handlers are `on code varList script` and `trap pattern varList
+@@ -359,12 +368,16 @@
+                     Some(c) => c,
+                     None => return bad_completion_code(interp, &obj_bytes(argv[j + 1])),
+                 };
++                let vars = match parse_handler_variables(interp, argv[j + 2]) {
++                    Ok(vars) => vars,
++                    Err(code) => return code,
++                };
+                 let script = argv[j + 3];
+                 handlers.push(Handler {
+                     code,
+                     is_trap: false,
+                     pattern: Vec::new(),
+-                    vars: obj_bytes(argv[j + 2]),
++                    vars,
+                     script,
+                     is_dash: obj_bytes(script).as_slice() == b"-",
+                 });
+@@ -383,12 +396,16 @@
+                     m.extend_from_slice(b"': must be a list");
+                     return interp.set_error(&m);
+                 }
++                let vars = match parse_handler_variables(interp, argv[j + 2]) {
++                    Ok(vars) => vars,
++                    Err(code) => return code,
++                };
+                 let script = argv[j + 3];
+                 handlers.push(Handler {
+                     code: 1,
+                     is_trap: true,
+                     pattern,
+-                    vars: obj_bytes(argv[j + 2]),
++                    vars,
+                     script,
+                     is_dash: obj_bytes(script).as_slice() == b"-",
+                 });
+@@ -411,7 +428,7 @@
+         return interp.set_error(b"last non-finally clause must not have a body of \"-\"");
+     }
+
+-    if try_compiles_script_word(interp, argv) {
++    if try_compiles_script_word(interp, argv, &handlers) {
+         crate::list::read_as_other_type(body);
+     }
+     // Run the body, snapshotting its completion code, result, and -errorcode.
+@@ -508,7 +525,11 @@
+ /// variable list literal, at most two plain variable names, a `trap` selector
+ /// a non-empty list, every handler and `finally` script literal, and a
+ /// handler only in a procedure body, whose compile makes its locals.
+-fn try_compiles_script_word(interp: &Interp, argv: &[*mut TclObj]) -> bool {
++fn try_compiles_script_word(
++    interp: &Interp,
++    argv: &[*mut TclObj],
++    handlers: &[Handler],
++) -> bool {
+     let Some(literal) = interp.compiled_words(argv) else {
+         return false;
+     };
+@@ -516,6 +537,7 @@
+         return false;
+     }
+     let mut j = 2;
++    let mut handler_index = 0;
+     while j < argv.len() {
+         let Ok(kind) = HANDLER_TYPES.index_of(&obj_bytes(argv[j])) else {
+             return false;
+@@ -530,19 +552,20 @@
+         if !interp.compiles_locals() || !literal[j..].iter().take(4).all(|&word| word) {
+             return false;
+         }
+-        let (Some(&selector), Some(&vars)) = (argv.get(j + 1), argv.get(j + 2)) else {
++        let (Some(&selector), Some(handler)) =
++            (argv.get(j + 1), handlers.get(handler_index))
++        else {
+             return false;
+         };
+-        let names = crate::parse::split_list(&obj_bytes(vars));
+         let selector_ok = HANDLER_TYPES.names()[kind] != b"trap"
+             || crate::parse::split_list(&obj_bytes(selector)).is_ok_and(|codes| !codes.is_empty());
+         if !selector_ok
+-            || !names.is_ok_and(|names| {
+-                names.len() <= 2 && names.iter().all(|name| is_local_scalar_name(name))
+-            })
++            || handler.vars.len() > 2
++            || !handler.vars.iter().all(|name| is_local_scalar_name(name))
+         {
+             return false;
+         }
++        handler_index += 1;
+         j += 4;
+     }
+     true
+@@ -564,12 +587,11 @@
+ /// leaves the result variable assigned (error-19.11).
+ fn bind_handler_vars(
+     interp: &mut Interp,
+-    vars: &[u8],
++    vars: &[Vec<u8>],
+     body_result: &[u8],
+     body_opts: *mut TclObj,
+ ) -> Result<(), ()> {
+-    let names = crate::parse::split_list(vars).unwrap_or_default();
+-    if let Some(rv) = names.first() {
++    if let Some(rv) = vars.first() {
+         if !rv.is_empty() {
+             let o = new_string(body_result);
+             if let Err(e) = set_var_or_elem(interp, rv, o) {
+@@ -579,7 +601,7 @@
+             }
+         }
+     }
+-    if let Some(ov) = names.get(1) {
++    if let Some(ov) = vars.get(1) {
+         if let Err(e) = set_var_or_elem(interp, ov, body_opts) {
+             crate::builtins::var_error(interp, ov, e);
+             return Err(());
+--- a/rust/tcl-vm/src/cmd_try.rs
++++ b/rust/tcl-vm/src/cmd_try.rs
+@@ -39,7 +39,7 @@
+
+ use tcl_runtime_api::{Code, Completion, FatalTail};
+
+-use crate::command::{completion_options, opt_get, options_dict};
++use crate::command::{completion_from_tcl_error, completion_options, opt_get, options_dict};
+ use crate::interp::{Vm, err, ok};
+ use crate::value::Value;
+
+@@ -56,8 +56,8 @@
+     is_trap: bool,
+     /// The `trap` errorcode prefix (a list value); unused for `on`.
+     pattern: Value,
+-    /// The `[resultVar ?optionsVar?]` bind list.
+-    vars: Value,
++    /// The parsed `[resultVar ?optionsVar?]` binding names.
++    vars: Rc<Vec<Value>>,
+     /// The handler body, or `-` (see `is_dash`).
+     script: Value,
+     /// Whether the body is the fall-through marker `-`.
+@@ -183,11 +183,10 @@
+ /// the handler outcome (and skips the body), matching C's `handlerFailed`.
+ fn bind_handler_vars(
+     vm: &mut Vm,
+-    vars: &Value,
++    names: &[Value],
+     result: &Value,
+     opts: &Value,
+ ) -> Result<(), Completion<Value>> {
+-    let names = vars.as_list().unwrap_or_default();
+     // `var_set`, not `set_var`: a handler variable written as an array element
+     // (`on error {x(y)}`) must resolve `x(y)` to the element — and fail if the
+     // base `x` is a scalar (`can't set "x(y)": variable isn't array`), which C's
+@@ -262,13 +261,16 @@
+                         None => return Err(err(bad_completion_code(&rest[j + 1].to_str()))),
+                     }
+                 };
++                let vars = rest[j + 2]
++                    .as_list()
++                    .map_err(completion_from_tcl_error)?;
+                 let script = rest[j + 3].clone();
+                 let is_dash = &*script.to_str() == "-";
+                 handlers.push(Handler {
+                     code,
+                     is_trap,
+                     pattern: rest[j + 1].clone(),
+-                    vars: rest[j + 2].clone(),
++                    vars,
+                     script,
+                     is_dash,
+                 });
+@@ -403,7 +405,7 @@
+     let binding = if plan.compiled { m } else { b };
+     match bind_handler_vars(
+         vm,
+-        &plan.handlers[binding].vars,
++        plan.handlers[binding].vars.as_slice(),
+         &body_comp.result,
+         &body_opts,
+     ) {

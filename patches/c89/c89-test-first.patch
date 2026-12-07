@@ -63,9 +63,9 @@
              // on ok: the body succeeded; handler result becomes try's result.
 --- a/rust/tcl-vm/tests/cmd_control_e2e.rs
 +++ b/rust/tcl-vm/tests/cmd_control_e2e.rs
-@@ -2263,3 +2263,49 @@
-         "RAN"
-     );
+@@ -2377,3 +2377,49 @@
+         assert_eq!(result.result.to_str().as_ref(), expected);
+     }
  }
 +
 +#[test]
