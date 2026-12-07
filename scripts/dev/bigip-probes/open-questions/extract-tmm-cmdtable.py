@@ -22,15 +22,18 @@ def main(path, out, fde_out=None):
         data = _file_stream.read()
     shoff = struct.unpack_from("<Q", data, 0x28)[0]
     shentsize, shnum, shstrndx = struct.unpack_from("<HHH", data, 0x3A)
-    secs = []
+    raw_sections = []
     for i in range(shnum):
-        name, _t, _f, addr, off, size = struct.unpack_from(
+        name_offset, _t, _f, addr, off, size = struct.unpack_from(
             "<IIQQQQ", data, shoff + i * shentsize
         )
-        secs.append([name, addr, off, size])
-    stro = secs[shstrndx][2]
-    for s in secs:
-        s[0] = data[stro + s[0] : data.index(b"\0", stro + s[0])].decode()
+        raw_sections.append((name_offset, addr, off, size))
+    stro = raw_sections[shstrndx][2]
+    secs = []
+    for name_offset, addr, off, size in raw_sections:
+        start = stro + name_offset
+        name = data[start : data.index(b"\0", start)].decode()
+        secs.append((name, addr, off, size))
 
     def va2off(va):
         for n, a, o, sz in secs:

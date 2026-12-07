@@ -43,8 +43,8 @@ if [ "$(wasm-bindgen --version)" != "wasm-bindgen 0.2.130" ]; then
     exit 1
 fi
 case "$(wasm-opt --version)" in
-    'wasm-opt version 133'|'wasm-opt version 133 '*) ;;
-    *) echo "the checked-in query WASM uses Binaryen 133" >&2; exit 1 ;;
+    'wasm-opt version 134'|'wasm-opt version 134 '*) ;;
+    *) echo "the checked-in query WASM uses Binaryen 134.a" >&2; exit 1 ;;
 esac
 
 here="$(cd "$(dirname "$0")" && pwd)"

@@ -400,7 +400,6 @@ members = [
     "rust/xtask-backing",
 ]
 exclude = [
-    "vendor/russh-util",
     "editors/zed",
     # PyO3 bindings for the BIG-IP query engine (built with maturin, not cargo).
     # Excluded for the same reason as `editors/zed`: PyO3's generated glue trips
@@ -467,7 +466,7 @@ edition = "2024"
 # 2024 is the current Rust edition (editions ship ~every 3 years: 2015 / 2018 /
 # 2021 / 2024). MSRV tracks the toolchain the workspace is built and tested
 # against — the floating `stable` pinned by rust-toolchain.toml — so it bumps
-# whenever stable does. Current stable is 1.100.0, released 2026-11-09.
+# whenever stable does. Current stable is 1.100.1, released 2026-11-27.
 # (≥ 1.85 was already required for salsa 0.28 / tcl-db and the runtime/rust
 # port's is_none_or.)
 #
@@ -477,7 +476,7 @@ edition = "2024"
 # to `map(..).unwrap_or_default()` and Cargo began warning on unused
 # dependencies and missing `[lints]` inheritance. `rustup update` before
 # debugging a clippy failure you cannot reproduce locally.
-rust-version = "1.100.0"
+rust-version = "1.100.1"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/bitwisecook/tcl-lsp"
 authors = ["tcl-lsp contributors"]
@@ -555,7 +554,3 @@ opt-level = 2
 # The SpecTcl cache digests every pack source on each load.
 [profile.dev.package.xxhash-rust]
 opt-level = 3
-
-[patch.crates-io]
-# Upstream removed chrono after 0.52.0; drop this when a fixed release ships.
-russh-util = { path = "vendor/russh-util" }

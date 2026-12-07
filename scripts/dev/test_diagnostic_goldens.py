@@ -128,7 +128,9 @@ class DiffTests(unittest.TestCase):
             directory = self.dir / name
             directory.mkdir()
 
-            def run(argv: list[str], **_kwargs) -> subprocess.CompletedProcess[str]:
+            def run(
+                argv: list[str], *, input_count: int = input_count, **_kwargs
+            ) -> subprocess.CompletedProcess[str]:
                 if argv[1] == "validate":
                     payload = {"ok": True, "inputs": input_count, "errors": []}
                 else:

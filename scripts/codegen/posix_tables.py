@@ -169,7 +169,9 @@ def rust_str(s):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="compare without rewriting")
+    parser.add_argument(
+        "--check", action="store_true", help="compare without rewriting"
+    )
     parser.add_argument("source_dir", type=Path, default=ROOT / "tmp", nargs="?")
     args = parser.parse_args()
     out = HEADER + [
@@ -180,7 +182,9 @@ def main():
     ]
     latest_ids = []
     for table, tree, releases in GENERATIONS:
-        text = (args.source_dir / tree / "generic/tclPosixStr.c").read_text(encoding="latin-1")
+        text = (args.source_dir / tree / "generic/tclPosixStr.c").read_text(
+            encoding="latin-1"
+        )
         ids = [name for name, _ in cases(text, "\nTcl_ErrnoId(", "\nTcl_ErrnoMsg(")]
         msgs = cases(text, "\nTcl_ErrnoMsg(", "\nTcl_SignalId(")
         latest_ids = ids
@@ -215,7 +219,10 @@ def main():
     generated = ("\n".join(out) + "\n").encode()
     if args.check:
         if not OUT.is_file() or OUT.read_bytes() != generated:
-            parser.exit(1, f"{OUT} differs; rerun {Path(__file__).name} with the pinned Tcl sources\n")
+            parser.exit(
+                1,
+                f"{OUT} differs; rerun {Path(__file__).name} with the pinned Tcl sources\n",
+            )
         print("POSIX errno tables match pinned Tcl sources")
     else:
         OUT.write_bytes(generated)

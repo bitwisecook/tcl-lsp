@@ -521,7 +521,7 @@ jobs:
 
       - name: Install report WASM bindgen
         if: matrix.part == 'drift' && needs.channel.outputs.prerelease != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: wasm-bindgen-cli@0.2.130
 
@@ -537,10 +537,10 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 \
             --output wasi-sdk.tar.gz https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz
           curl --fail --silent --show-error --location --retry 3 \
-            --output binaryen.tar.gz https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz
+            --output binaryen.tar.gz https://github.com/WebAssembly/binaryen/releases/download/version_134.a/binaryen-version_134.a-x86_64-linux.tar.gz
           sha256sum --check <<'CHECKSUMS'
           b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4  wasi-sdk.tar.gz
-          2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489  binaryen.tar.gz
+          1d36402f83ccef82f7d53ed5cc4a1f55b73b4e9e141e469397cdcdc33d46f6dd  binaryen.tar.gz
           CHECKSUMS
           mkdir wasi-sdk binaryen
           tar -xzf wasi-sdk.tar.gz -C wasi-sdk --strip-components=1
@@ -2117,9 +2117,9 @@ jobs:
       # under test drift without a commit.
       - name: Install the wasmtime CLI
         if: needs.channel.outputs.docs_only != 'true'
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
-          tool: wasmtime@51.0.0
+          tool: wasmtime@51.0.1
 
       # wasi-sdk supplies the `clang` that compiles libtommath's C sources to
       # wasm objects.  The test finds it at the default /opt/wasi-sdk, so no
@@ -2232,7 +2232,7 @@ jobs:
 
       - name: Install wasm-bindgen CLI
         if: env.BUILD_LSP_WASM == 'true'
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: wasm-bindgen-cli@0.2.130
 
@@ -2327,9 +2327,9 @@ jobs:
       # (RELEASE_WASI without RUN_LSP_WASI) never downloads it.
       - name: Install the wasmtime CLI
         if: env.RUN_LSP_WASI == 'true'
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
-          tool: wasmtime@51.0.0
+          tool: wasmtime@51.0.1
 
       # binaryen supplies `wasm-opt`, which build-wasi.sh runs (safely — this
       # module has no wasm-bindgen externref table to mis-rebind).  The script
@@ -2833,9 +2833,9 @@ jobs:
           fetch-depth: 1
 
       - name: Install cargo-deny
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
-          tool: cargo-deny@0.20.2
+          tool: cargo-deny@0.22.3
 
       - name: cargo deny check (all locked workspaces)
         run: bash scripts/dev/cargo-deny-all.sh
@@ -2907,8 +2907,8 @@ jobs:
       - name: Install uv
         if: env.RUN_PY == 'true'
         env:
-          UV_VERSION: "0.13.12"
-          UV_INSTALLER_SHA256: "7652f135d4710dcc40f4b243598d94a72b4f13bad3115ce560d66240fb6681a5"
+          UV_VERSION: "0.13.13"
+          UV_INSTALLER_SHA256: "6a1d7a83617dc91eaf8a991bc49a9995582d729805fb49eccc4706e9066c0f4d"
         run: |
           set -euo pipefail
           curl -LsSf --max-time 120 -o /tmp/uv-installer.sh \
@@ -2922,7 +2922,7 @@ jobs:
         run: |
           actual="$(uv --version | awk '{print $2}')"
           echo "uv $actual"
-          [ "$actual" = "0.13.12" ] || { echo "::error::expected uv 0.13.12, got $actual"; exit 1; }
+          [ "$actual" = "0.13.13" ] || { echo "::error::expected uv 0.13.13, got $actual"; exit 1; }
 
       - name: ruff (format --check + check)
         if: env.RUN_PY == 'true'
@@ -3520,7 +3520,7 @@ jobs:
       # The VSIX embeds the spec studio, whose real LSP worker is built from
       # Rust to wasm32 and post-processed with the version matching its lockfile.
       - name: Install wasm-bindgen CLI
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: wasm-bindgen-cli@0.2.130
 
@@ -3719,7 +3719,7 @@ jobs:
       # The JetBrains plugin embeds the same spec studio as the VSIX. Keep the
       # CLI pinned to the wasm-bindgen crate version in the standalone lockfile.
       - name: Install wasm-bindgen CLI
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: wasm-bindgen-cli@0.2.130
 

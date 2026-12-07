@@ -42,8 +42,8 @@ REPO_ROOT="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
 tcl_reference_load_toolchains "$REPO_ROOT"
 
 # Pinned toolchain versions. Bump these when new stable releases land.
-WASMTIME_VERSION="51.0.0"
-BINARYEN_VERSION="133"
+WASMTIME_VERSION="51.0.1"
+BINARYEN_VERSION="134.a"
 WASI_SDK_VERSION="34.0"
 # Rust tracks the floating `stable` channel to match `rust-toolchain.toml`
 # (see docs/rust-rewrite.md). Installing the channel — rather than a pinned
@@ -169,9 +169,9 @@ install_wasmtime() {
     local expected_sha=""
     case "$wasm_arch" in
         x86_64-linux)
-            expected_sha="a18020674fac4107f329bc9ed720ea9c88e4b30a61e8a527787bcce051123d32" ;;
+            expected_sha="8c811009ab8a6eb455848db88de26b4f907fda6369327eb8f836e2c1c05f48f8" ;;
         aarch64-linux)
-            expected_sha="a263f34aefad1b24ba4d9ca635ddfea415f4acfe3f3f1bb6d4525c34fc6a7397" ;;
+            expected_sha="84646ecd42823fb3cbec4479d0c0c629f0e99bf441a73e3bbee0366658ca729a" ;;
     esac
     if [ -z "$expected_sha" ]; then
         echo "session-start: no pinned wasmtime sha256 for ${wasm_arch}" >&2
@@ -230,9 +230,9 @@ install_binaryen() {
     local expected_sha=""
     case "$bin_arch" in
         x86_64-linux)
-            expected_sha="2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489" ;;
+            expected_sha="1d36402f83ccef82f7d53ed5cc4a1f55b73b4e9e141e469397cdcdc33d46f6dd" ;;
         aarch64-linux)
-            expected_sha="89c07ea56faf38d0fbecf36ca8ec0721756716185f265b568e133d427f299bf8" ;;
+            expected_sha="9dee1c7735f4aaff2a18bd62b6087147f49dff66e709de436ffa7560a208c4df" ;;
     esac
     local actual_sha
     actual_sha="$(sha256sum "${tmpdir}/${tarball}" | awk '{print $1}')"
