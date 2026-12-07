@@ -1,0 +1,50 @@
+check	result	duration	url
+build-tcl-lsp-server	pass	2m9s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764254047
+cargo-deny	pass	19s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764251937
+channel	pass	21s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764251368
+graphs-current	pass	9s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854524903/job/146751789914
+lsp-e2e	pass	12s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764263026
+lsp-e2e archive	pass	1m49s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764254430
+lsp-e2e-partition (1/3)	pass	6m49s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764259015
+lsp-e2e-partition (2/3)	pass	4m30s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764260203
+lsp-e2e-partition (3/3)	pass	4m16s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764258911
+lsp-server-wasi	pass	7m16s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764253644
+lsp-server-wasm	pass	5m29s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764254093
+pr-gate	pass	4s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764259464
+python	pass	7s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764254395
+runtime-rust-tests	pass	8s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764254336
+rust-check	pass	15m15s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764253786
+rust-tests	pass	15s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146774741497
+rust-tests-doctest	pass	3m42s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764253797
+rust-tests-heavy	pass	2m55s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764254080
+rust-tests-shard (1/5)	pass	6m4s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764253185
+rust-tests-shard (2/5)	pass	14m31s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764254190
+rust-tests-shard (3/5)	pass	9m6s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764254191
+rust-tests-shard (4/5)	pass	12m57s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764254349
+rust-tests-shard (5/5)	pass	10m16s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764254233
+spectcl-compat	pass	1m49s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764254528
+test-ext	pass	11s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764263949
+test-ext-multi-folder	pass	52s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764259214
+macos-wasm-check	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764254348
+linux-release-portability	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146776343122
+cleanup-old-artifacts	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146776350114
+test-ext-partition (1, one)	pass	3m42s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764258327
+test-ext-partition (3, three)	pass	2m5s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764259021
+build-sublime	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146776347315
+benchmark	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854524903/job/146751792898
+test-ext-partition (2, two)	pass	1m50s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764258114
+web-frontends	pass	12s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764254519
+wasm-real-link	pass	9m5s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764254698
+build-vsix	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146776347003
+build-zed	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146776344182
+cleanup-untagged-artifacts	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146776350188
+build-claude-skills	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146776344078
+build-jetbrains	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146776346045
+create-release	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146776342031
+test-ext-web	pass	7m3s	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764252835
+native ${{ matrix.platform.id }} / ${{ matrix.program.id }}	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146764254135
+publish-checksums	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146776348913
+publish-jetbrains-marketplace	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146776350057
+publish-native-binaries	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146776346787
+publish-vsix-marketplace	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146776351071
+publish-vsix-openvsx	skipping	0	https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/job/146776349970

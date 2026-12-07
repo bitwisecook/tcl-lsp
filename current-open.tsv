@@ -121,7 +121,6 @@
 2288	Bind without braces
 2287	Issue with `namespace import` inside namespace evaluation block
 2286	W210 false triggering
-2277	tclvm test runner: forward focused test arguments to child interpreters through argv
 2276	tclvm: interp create treats a multi-component interpreter path as a literal child name
 2275	tclvm: child interpreter commands lack alias and aliases subcommands
 2273	tclvm: interp exists and issafe ignore nested interpreter paths
