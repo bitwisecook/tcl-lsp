@@ -8,6 +8,7 @@ unset TCL_LIBRARY TCLTEST_OPTIONS
 out=/tmp/tcl-since-225/2189/review
 if [[ $(df -Pm / | awk 'NR == 2 { print $4 }') -lt 8192 ]]; then rm -rf target/debug/incremental; fi
 focused=package_unknown_receives_the_release_specific_requirements
+malformed=tcl84_package_require_rejects_malformed_arity_before_callback
 run_logged() {
     local log=$1
     shift
@@ -38,6 +39,7 @@ case ${1:?phase} in
         run_exact fresh-before-c78
         rg -q $'Passed\t0\tSkipped\t401\tFailed\t2' "$out/fresh-before-c78-VM.stdout"
         git apply "$out/unknown-test-first.patch"
+        git apply "$out/c78-malformed-test-only.patch"
         if run_logged test-c78-VM-before.log cargo test -q -p tcl-vm --test package_diagnostics_e2e "$focused" -- --exact; then
             printf '%s\n' 'The native test unexpectedly passed before the fix.' >&2
             exit 1
@@ -48,12 +50,25 @@ case ${1:?phase} in
             exit 1
         fi
         rg -q 'assertion `left == right` failed' "$out/test-c78-runtime-before.log"
+        if run_logged test-c78-VM-malformed-before.log cargo test -q -p tcl-vm --test package_diagnostics_e2e "$malformed" -- --exact; then
+            printf '%s\n' 'The native malformed-arity test unexpectedly passed before the fix.' >&2
+            exit 1
+        fi
+        rg -q 'assertion `left == right` failed' "$out/test-c78-VM-malformed-before.log"
+        if run_logged test-c78-runtime-malformed-before.log cargo test -q -p tcl-runtime --lib "$malformed"; then
+            printf '%s\n' 'The standalone malformed-arity test unexpectedly passed before the fix.' >&2
+            exit 1
+        fi
+        rg -q 'assertion `left == right` failed' "$out/test-c78-runtime-malformed-before.log"
         ;;
     green)
         git apply "$out/unknown-fix-only.patch"
+        git apply "$out/c78-malformed-fix-delta.patch"
         cargo fmt --all
         run_logged test-c78-VM-after.log cargo test -q -p tcl-vm --test package_diagnostics_e2e "$focused" -- --exact
         run_logged test-c78-runtime-after.log cargo test -q -p tcl-runtime --lib "$focused"
+        run_logged test-c78-VM-malformed-after.log cargo test -q -p tcl-vm --test package_diagnostics_e2e "$malformed" -- --exact
+        run_logged test-c78-runtime-malformed-after.log cargo test -q -p tcl-runtime --lib "$malformed"
         run_logged build-c78-after.log cargo build -q -p tcl-vm --example run_test
         run_exact fresh-after-c78
         for suffix in stdout stderr status; do cmp "$out/fresh-after-c78-C.$suffix" "$out/fresh-after-c78-VM.$suffix"; done

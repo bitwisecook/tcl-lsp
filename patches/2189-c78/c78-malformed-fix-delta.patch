@@ -1,0 +1,91 @@
+--- a/rust/tcl-vm/src/cmd_package.rs
++++ b/rust/tcl-vm/src/cmd_package.rs
+@@ -29,7 +29,7 @@
+ use tcl_runtime_api::{Code, Completion, FatalTail};
+ 
+ use crate::command::err_with_code;
+-use crate::interp::{PackageLoadToken, PreparedScript, Vm, err, ok};
++use crate::interp::{PackageLoadToken, PreparedScript, Vm, err, err_wrong_args, ok};
+ use crate::value::Value;
+ 
+ pub(crate) fn register(vm: &mut Vm) {
+@@ -342,21 +342,20 @@
+     // second comparison rule.
+     let exact = rest.first().is_some_and(|v| &*v.to_str() == "-exact");
+     let rest = if exact { &rest[1..] } else { rest };
++    let release = vm.runtime_version();
++    let legacy_require = discover && !release.has_package_requirement_ranges();
++    let usage = if legacy_require {
++        "package require ?-exact? package ?version?"
++    } else {
++        "package require ?-exact? package ?requirement ...?"
++    };
+     let Some((name, reqs)) = rest.split_first() else {
+-        return err(
+-            "wrong # args: should be \"package require ?-exact? package ?requirement ...?\"",
+-        );
+-    };
+-    if exact && reqs.len() != 1 {
+-        return err(
+-            "wrong # args: should be \"package require ?-exact? package ?requirement ...?\"",
+-        );
++        return err_wrong_args(usage);
++    };
++    if (exact && reqs.len() != 1) || (legacy_require && reqs.len() > 1) {
++        return err_wrong_args(usage);
+     }
+     let name = name.to_str();
+-    let release = vm.runtime_version();
+-    if discover && !release.has_package_requirement_ranges() && reqs.len() > 1 {
+-        return err("wrong # args: should be \"package require ?-exact? package ?version?\"");
+-    }
+     let requested: Vec<String> = reqs.iter().map(|r| r.to_str().to_string()).collect();
+     if exact {
+         if !validate_version_for(&requested[0], release) {
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -240,29 +240,23 @@
+     if exact {
+         index += 1;
+     }
++    let release = interp.runtime_version();
++    let legacy_require = load && !release.has_package_requirement_ranges();
++    let usage: &[u8] = if legacy_require {
++        b"package require ?-exact? package ?version?"
++    } else if load {
++        b"package require ?-exact? package ?requirement ...?"
++    } else {
++        b"package present ?-exact? package ?requirement ...?"
++    };
+     let Some(&name_obj) = argv.get(index) else {
+-        return interp.wrong_args(if load {
+-            b"package require ?-exact? package ?requirement ...?"
+-        } else {
+-            b"package present ?-exact? package ?requirement ...?"
+-        });
++        return interp.wrong_args(usage);
+     };
+-    let requirements: Vec<Vec<u8>> = argv[index + 1..]
+-        .iter()
+-        .map(|&arg| obj_bytes(arg))
+-        .collect();
+-    if exact && requirements.len() != 1 {
+-        return interp.wrong_args(if load {
+-            b"package require ?-exact? package ?requirement ...?"
+-        } else {
+-            b"package present ?-exact? package ?requirement ...?"
+-        });
+-    }
+-    let release = interp.runtime_version();
+-    if load && !release.has_package_requirement_ranges() && requirements.len() > 1 {
+-        return interp
+-            .set_error(b"wrong # args: should be \"package require ?-exact? package ?version?\"");
+-    }
++    let requirement_args = &argv[index + 1..];
++    if (exact && requirement_args.len() != 1) || (legacy_require && requirement_args.len() > 1) {
++        return interp.wrong_args(usage);
++    }
++    let requirements: Vec<Vec<u8>> = requirement_args.iter().map(|&arg| obj_bytes(arg)).collect();
+     if exact {
+         if !valid_version(&requirements[0], release) {
+             return invalid_version(interp, &requirements[0]);

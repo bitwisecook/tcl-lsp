@@ -1,0 +1,71 @@
+--- a/rust/tcl-vm/tests/package_diagnostics_e2e.rs
++++ b/rust/tcl-vm/tests/package_diagnostics_e2e.rs
+@@ -360,3 +360,30 @@
+         );
+     }
+ }
++
++#[test]
++fn tcl84_package_require_rejects_malformed_arity_before_callback() {
++    let expected = tcl_syntax::list::join_list([
++        "1",
++        r#"wrong # args: should be "package require ?-exact? package ?version?""#,
++        "untouched",
++        "NONE",
++    ]);
++    for call in [
++        "package require",
++        "package require -exact",
++        "package require -exact p",
++        "package require -exact p 2.0 3.0",
++        "package require p 2.0 3.0",
++    ] {
++        let input = format!(
++            "proc remember args {{set ::seen $args; error stop}}; package unknown remember; \
++             set seen untouched; list [catch {{{call}}} msg] $msg $seen $::errorCode"
++        );
++        assert_eq!(
++            run_for_version(&input, TclVersion::V8_4),
++            expected,
++            "{call}"
++        );
++    }
++}
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -829,6 +829,35 @@
+     }
+ 
+     #[test]
++    fn tcl84_package_require_rejects_malformed_arity_before_callback() {
++        leak_free(|i| {
++            i.set_runtime_version(TclVersion::V8_4);
++            run(
++                i,
++                b"proc remember args {set ::seen $args; error stop}; package unknown remember",
++            );
++            let expected = tcl_syntax::list::join_list([
++                "1",
++                r#"wrong # args: should be "package require ?-exact? package ?version?""#,
++                "untouched",
++                "NONE",
++            ]);
++            for call in [
++                "package require",
++                "package require -exact",
++                "package require -exact p",
++                "package require -exact p 2.0 3.0",
++                "package require p 2.0 3.0",
++            ] {
++                let input = format!(
++                    "set seen untouched; list [catch {{{call}}} msg] $msg $seen $::errorCode"
++                );
++                assert_eq!(run(i, input.as_bytes()), expected.as_bytes(), "{call}");
++            }
++        });
++    }
++
++    #[test]
+     fn package_unknown_receives_the_release_specific_requirements() {
+         for version in TclVersion::ALL {
+             leak_free(|i| {
