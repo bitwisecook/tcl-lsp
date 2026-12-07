@@ -1,0 +1,31 @@
+{
+  "tool": "tcl-probe lsp completion",
+  "binary": {
+    "path": "/workspace/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-07T23:08:09Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-db/src/lib.rs",
+    "newest_source_mtime": "2026-12-07T23:02:40Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/tcl-since-225/2733/issue-secondary",
+  "file": "string.irule",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 1,
+    "col0": 20,
+    "word": "le"
+  },
+  "result": {
+    "count": 1,
+    "is_incomplete": false,
+    "items": [
+      {
+        "label": "length",
+        "kind": "Function",
+        "detail": "Return number of characters.",
+        "insert_text": "length"
+      }
+    ]
+  }
+}
