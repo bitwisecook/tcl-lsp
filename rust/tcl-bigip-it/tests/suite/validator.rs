@@ -224,6 +224,36 @@ fn bigip6013_recognises_registry_owned_factory_profiles_only() {
 }
 
 #[test]
+fn bigip6013_monitor_defaults_from_requires_a_compatible_parent() {
+    crate::install();
+    for module in ["gtm", "ltm"] {
+        let child =
+            format!("{module} monitor http /Tenant/child {{\n  defaults-from /Tenant/parent\n}}\n");
+        let findings = |source| {
+            validate_bigip_source(source, "Tenant")
+                .into_iter()
+                .filter(|diagnostic| {
+                    diagnostic.code == "BIGIP6013"
+                        && diagnostic.message.contains("property 'defaults-from'")
+                })
+                .collect::<Vec<_>>()
+        };
+
+        let matching = format!("{child}{module} monitor http /Tenant/parent {{ }}\n");
+        assert!(findings(&matching).is_empty(), "{module}: matching parent");
+
+        let wrong_kind = format!("{child}{module} monitor tcp /Tenant/parent {{ }}\n");
+        for (case, source) in [("wrong-kind", &wrong_kind), ("missing", &child)] {
+            let diagnostics = findings(source);
+            assert_eq!(diagnostics.len(), 1, "{module}: {case} parent");
+            let finding = &diagnostics[0];
+            assert_eq!(finding.subject, ConfigDiagnosticSubject::Object);
+            assert!(finding.message.contains("/Tenant/parent"));
+        }
+    }
+}
+
+#[test]
 fn bigip6014_reports_only_same_kind_and_path_duplicates() {
     crate::install();
     let source = "ltm pool /Tenant/p { }\nltm pool /Tenant/p { }\n\

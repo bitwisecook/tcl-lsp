@@ -184,9 +184,9 @@ sites and a working `gen-bigip-model --check`.
 
 ## Item 119
 
-`cargo xtask generated-provenance` registers 12 generated outputs and
+`cargo xtask generated-provenance` registers 13 generated outputs and
 tracks ten historical files. `--strict` still reports nine model files and
-the BIG-IP reference edges.
+the 597 remaining historical BIG-IP reference edges.
 A new unregistered generated header failed the default gate. SpecTcl
 `gen-equivalence-packs --check` is in the batch gate, and `make
 check-posix-tables` compares fresh output from pinned Tcl source.
@@ -199,12 +199,22 @@ owner has the 21.1 capture and manifest locally and will handle
 capture-dependent work in a separate session. The [provenance record](../../evidence/bigip-data-provenance.md)
 links the recovered historical Python implementations.
 
-Before replacing the historical reference edges, reconcile 420 historical
-and 382 projected rows without an exact match. The direct descriptor
-projection agreed on 248 complete rows. The event properties and profile
-relationships are authored facts. Preserve their provenance when auditing
-individual rows, and validate relationships through the public registry
-behavior. `cargo xtask gen-irule-event-categories --check` compares the
+The initial descriptor projection agreed on 248 complete rows and found
+420 historical and 382 projected rows without an exact match. The monitor
+`defaults-from` generator replaces the first audited cohort, 40 LTM and 31
+GTM rows. All 668 public rows match the previous table in order, including
+their target lists. An independent comparison of both compiled public tables
+matched byte for byte. The generator detected a temporary edit and restored
+the original bytes. All three schema object-query tests, the monitor parent
+validator test and the registry-reference query test passed. The validator
+accepted a parent of the declared monitor kind and reported missing and
+incompatible parents for both modules. Formatting, strict Clippy for the
+BIG-IP crates and xtask, and all 55 workspace gates passed. The report WASM
+rebuilt at 25,398,759 bytes, passed its byte check and queried a BIG-IP pool
+under a blob URL. The 597 historical rows remain under strict provenance.
+The event properties and profile relationships are authored facts. Preserve
+their provenance when auditing individual rows, and validate relationships
+through the public registry behavior. `cargo xtask gen-irule-event-categories --check` compares the
 compatibility table with the rendering of 158 ordered rows from the first
 public commit of #796. The appliance release remains unverified. Item 443
 owns versioned event categories. The fixture reproduced the table body byte

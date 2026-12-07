@@ -28,12 +28,15 @@
 //! data; see `data/mod.rs` for provenance and the
 //! `cargo xtask bigip-data-schema --check` consistency gate.
 
+use std::cmp::Ordering;
 use std::collections::HashMap;
 
 pub mod data;
+mod monitor_reference_edges;
 mod references;
 
-pub use references::REFERENCE_EDGES;
+use monitor_reference_edges::MONITOR_DEFAULTS_FROM_EDGES;
+use references::HISTORICAL_REFERENCE_EDGES;
 
 /// A config-level reference edge of the BIG-IP object graph: property
 /// [`property`](ReferenceEdge::property) of [`from_kind`](ReferenceEdge::from_kind)
@@ -50,6 +53,90 @@ pub struct ReferenceEdge {
     pub section: Option<&'static str>,
     /// Candidate target kinds the property may name.
     pub to_kinds: &'static [&'static str],
+}
+
+/// Config-level reference edges of the BIG-IP object graph, ordered by
+/// source kind, property and section.
+pub static REFERENCE_EDGES: &[ReferenceEdge] =
+    &merge_reference_edges::<
+        { HISTORICAL_REFERENCE_EDGES.len() + MONITOR_DEFAULTS_FROM_EDGES.len() },
+    >(HISTORICAL_REFERENCE_EDGES, MONITOR_DEFAULTS_FROM_EDGES);
+
+const fn compare_edge_text(left: &str, right: &str) -> Ordering {
+    let (left, right) = (left.as_bytes(), right.as_bytes());
+    let mut index = 0;
+    while index < left.len() && index < right.len() {
+        if left[index] < right[index] {
+            return Ordering::Less;
+        }
+        if left[index] > right[index] {
+            return Ordering::Greater;
+        }
+        index += 1;
+    }
+    if left.len() < right.len() {
+        Ordering::Less
+    } else if left.len() > right.len() {
+        Ordering::Greater
+    } else {
+        Ordering::Equal
+    }
+}
+
+const fn compare_edge_keys(left: &ReferenceEdge, right: &ReferenceEdge) -> Ordering {
+    match compare_edge_text(left.from_kind, right.from_kind) {
+        Ordering::Equal => {}
+        order => return order,
+    }
+    match compare_edge_text(left.property, right.property) {
+        Ordering::Equal => {}
+        order => return order,
+    }
+    match (left.section, right.section) {
+        (None, None) => Ordering::Equal,
+        (None, Some(_)) => Ordering::Less,
+        (Some(_), None) => Ordering::Greater,
+        (Some(left), Some(right)) => compare_edge_text(left, right),
+    }
+}
+
+const fn merge_reference_edges<const N: usize>(
+    historical: &[ReferenceEdge],
+    generated: &[ReferenceEdge],
+) -> [ReferenceEdge; N] {
+    debug_assert!(N == historical.len() + generated.len());
+    let mut output = [ReferenceEdge {
+        from_kind: "",
+        property: "",
+        section: None,
+        to_kinds: &[],
+    }; N];
+    let (mut historical_index, mut generated_index, mut index) = (0, 0, 0);
+    while index < N {
+        let edge = if generated_index == generated.len()
+            || (historical_index < historical.len()
+                && matches!(
+                    compare_edge_keys(&historical[historical_index], &generated[generated_index]),
+                    Ordering::Less
+                )) {
+            let next = historical[historical_index];
+            historical_index += 1;
+            next
+        } else {
+            let next = generated[generated_index];
+            generated_index += 1;
+            next
+        };
+        // Strict order rejects duplicates within or across either source,
+        // along with an unsorted input, in debug builds.
+        debug_assert!(
+            index == 0 || matches!(compare_edge_keys(&output[index - 1], &edge), Ordering::Less),
+            "reference-edge keys must be unique and in ascending order"
+        );
+        output[index] = edge;
+        index += 1;
+    }
+    output
 }
 
 /// Reference edges declared for `from_kind`, in table order.

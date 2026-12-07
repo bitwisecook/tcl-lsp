@@ -914,6 +914,7 @@ XTASK_GATES := \
 	'gen-bundled-environments --check' \
 	'gen-bundled-manifests --check' \
 	'gen-bigip-model --check' \
+	'gen-bigip-reference-edges --check' \
 	'gen-equivalence-packs --check' \
 	'gen-irule-event-categories --check' \
 	'generated-provenance' \
@@ -2092,6 +2093,8 @@ generate: editors/vscode/src/generated/iruleEvents.json editors/zed/languages/tc
 	cd $(ROOT) && cargo xtask gen-irule-event-categories
 	@echo "==> Generating the BIG-IP auth, GTM, net, PEM and sys models (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-bigip-model
+	@echo "==> Generating BIG-IP monitor inheritance edges (cargo xtask)"
+	cd $(ROOT) && cargo xtask gen-bigip-reference-edges
 	@echo "==> Generating editor dialect projections (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-editor-dialects
 	@echo "==> Generating editor language and extension lists (cargo xtask)"

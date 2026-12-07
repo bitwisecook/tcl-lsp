@@ -43,13 +43,19 @@ verification to BIG-IP 21.1. The owner will handle the private capture and
 its manifest in a separate session. The embedded 17.1 tables serve as the
 historical comparison fixture.
 
-Reference edges still use the historical table. A direct projection visits
+A direct reference-edge projection visits
 each object property and nested block, uses its declared sections or
 enclosing block, and groups target kinds by source kind, property and section.
 It yields 630 keyed rows against the 668 historical rows. The two tables
 agree on 248 complete rows, leaving 420 historical and 382 projected rows
 without an exact counterpart. Review those differences against typed schema
 annotations before changing reference validation.
+
+The LTM and GTM monitor `defaults-from` properties generate 71 rows under
+`cargo xtask gen-bigip-reference-edges --check`. The merge retains all 597
+other historical rows. All 668 public rows match the previous order and
+target lists, including first-match lookup for properties used in multiple
+sections. The remaining historical rows still require provenance review.
 
 ### Flat-list references
 
