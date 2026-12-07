@@ -52,7 +52,7 @@ if not, the [backend-constraint overlay](backend-constraints.md) skips it.
 
 ## How to read the file lists
 
-- Every file is `tmp/tcl9.0.4/tests/<name>.test`.
+- Every file is `tmp/tcl9.0.5/tests/<name>.test`.
 - A file (or a command group within it) that spans tiers is listed under
   **each** tier it touches, tagged with the group that puts it there. The three
   big "commands A–H / I–L / M–Z" files are the main offenders:

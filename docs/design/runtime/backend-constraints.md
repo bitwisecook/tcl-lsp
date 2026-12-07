@@ -88,12 +88,12 @@ Where each harness sources it:
 # tcl-vm bytecode VM, evaluated as the WASI backend
 TCL_BACKEND_CONSTRAINTS=tests/external/backend_constraints.tcl \
 TCL_WASI_SPEC=preview1 \
-  cargo run -p tcl-vm --release --example run_test -- tmp/tcl9.0.4/tests/socket.test
+  cargo run -p tcl-vm --release --example run_test -- tmp/tcl9.0.5/tests/socket.test
 
 # runtime/rust tree-walk runtime, evaluated as eBPF
 TCL_BACKEND_CONSTRAINTS=tests/external/backend_constraints.tcl \
 TCL_EBPF_SPEC=1.4 \
-  cargo run --release --example run_script -- --init tmp/tcl9.0.4/tests/clock.test
+  cargo run --release --example run_script -- --init tmp/tcl9.0.5/tests/clock.test
 ```
 
 A native run (no `TCL_*_SPEC`) has nothing to skip and runs the full suite.
