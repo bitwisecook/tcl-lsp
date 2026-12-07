@@ -27,17 +27,18 @@ cannot be read.
 
 ## The bundle
 
-Schema version 1. Keys are sorted at every level, so two bundles of the same
-report serialise byte for byte the same.
+Schema version 1. Keys are sorted at every level. The timestamp and index
+observations can vary with the session.
 
 | Key | Holds |
 |---|---|
 | `schema` | `1` |
-| `generatedAt` | RFC 3339 UTC time, or `null` in the browser worker. The only field that differs between two runs |
+| `generatedAt` | RFC 3339 UTC time, or `null` in the browser worker |
 | `tclLsp` | `version`, `commit`, `profile` (the Cargo profile the server was built with) |
 | `request` | `file` (workspace-relative), `position`, `minimize`, `includeLibraries` |
 | `environment` | `dialect` (below), `environment` (`id`, `displayName`, `kind`, `provenance`), `autoPath`, `tclInstallations`, `specPacks` |
 | `settings` | `effective` (the server's effective configuration for the document, less URIs and dialect fields the environment reports) and `files` (`{layer: "project", path, ini}`, `{layer: "user", ini}`) |
+| `index` | Session cache observations. Native reports include effective persistence and limits, scan elapsed time, restore and miss counts, save completion, library and SpecTcl counts, and a read-only summary of the active workspace database. A current diagnostic result and the selected document's saved records are reported when available. The browser worker marks persistence unsupported. |
 | `loadTree` | `nodes`, `edges`, `truncated` (below) |
 | `minimized` | the reducer's answer without its `source`, or `null` |
 | `outputs` | `diagnostics`, `codeLenses`, and with a position `references`, `definition`, `hover` |
@@ -104,7 +105,9 @@ verbatim ones (`text`, `written`):
    `[redacted]`, as does the value of such a key in a carried `.ini` file.
 4. A bundled or user spec pack lists its file names only.
 
-No environment variable is ever read into the bundle. `autoPath` excludes the
+The cache section records the effective disable switch as a boolean. The
+workspace database summary carries storage and producer metadata with paths,
+database payloads, and unrelated databases excluded. `autoPath` excludes the
 directories `TCLLIBPATH` contributes.
 
 ## Replay
@@ -113,8 +116,9 @@ directories `TCLLIBPATH` contributes.
 (or a bare JSON file), writes every `workspace` and `index` node's text, an
 empty file for each `binary`, the project `.tcl-lsp.ini`, and the user
 `config.ini` into a temporary directory, then runs `tcl report` there as a
-child whose `XDG_CONFIG_HOME` is that directory's own. It compares the two
-bundles without `generatedAt`, `minimized.originalLines`, and binary hashes,
+child whose configuration and index cache directories are inside the temporary
+directory. It compares the two bundles without `generatedAt`, the original
+session's `index` observations, `minimized.originalLines`, and binary hashes,
 and prints a unified diff (exit 1) or `no differences` (exit 0).
 
 ## Decision rules / contracts

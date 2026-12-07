@@ -312,6 +312,11 @@ impl crate::Backend {
         else {
             return;
         };
+        self.workspace_cache_refresh
+            .session
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .spec_tcl = Some((restored, queued));
         for job in jobs {
             self.workspace_cache_refresh
                 .writer
@@ -464,7 +469,8 @@ pub(super) struct ScanCache {
     pub(super) context: u128,
     context_description: String,
     analysis: crate::ScanAnalysisInputs,
-    pub(super) report: Arc<Mutex<serde_json::Value>>,
+    report: Arc<Mutex<serde_json::Value>>,
+    read_status: &'static str,
     pub(super) startup: Mutex<Option<ScanWrite>>,
     startup_generation: Option<persistence::DropGeneration>,
     rebuild: bool,
@@ -496,7 +502,20 @@ async fn open_workspace(
         }
         let path = IndexCache::workspace_path(roots.iter().map(String::as_str))?;
         let startup_generation = Some(persistence::DropGeneration::capture_for(&path).ok()?);
-        let reader = IndexReader::open_after_crash(&path, &permission).ok();
+        let opened = IndexReader::open_after_crash(&path, &permission);
+        let read_status = match &opened {
+            Ok(reader) if reader.path() == path => "opened",
+            Ok(_) => "recoveryFile",
+            Err(error)
+                if error
+                    .downcast_ref::<io::Error>()
+                    .is_some_and(|error| error.kind() == io::ErrorKind::NotFound) =>
+            {
+                "missing"
+            }
+            Err(_) => "unavailable",
+        };
+        let reader = opened.ok();
         let epoch = reader.as_ref().and_then(|db| db.epoch().ok());
         let item_trees = (!rebuild)
             .then(|| reader.as_ref()?.artifact(persistence::ITEM_TREES))
@@ -515,6 +534,7 @@ async fn open_workspace(
             context_description: inputs.to_string(),
             analysis,
             report: Arc::default(),
+            read_status,
             startup: Mutex::new(Some(ScanWrite::default())),
             startup_generation,
             rebuild,
@@ -537,6 +557,7 @@ pub(super) struct ScanWrite {
     pub(super) views_restored: usize,
     pub(super) views_analysed: usize,
     discovery: Option<discovery::Snapshot>,
+    discovery_restored: bool,
 }
 
 impl ScanWrite {
@@ -556,19 +577,30 @@ pub(super) struct ScanReport {
 }
 
 impl ScanReport {
-    fn finish(self) -> String {
-        let write = self.stats;
-        let saved = self.saved;
+    fn record_scan(&self, cache: &ScanCache, elapsed: std::time::Duration) {
+        let write = &self.stats;
         *self
             .destination
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = serde_json::json!({
             "restored": write.restored, "analysed": write.analysed,
             "viewsRestored": write.views_restored, "viewsAnalysed": write.views_analysed,
-            "saved": saved,
+            "saved": null,
+            "elapsedMs": elapsed_ms(elapsed),
+            "rebuild": cache.rebuild,
+            "readStatus": cache.read_status,
+            "packageDiscoveryRestored": write.discovery_restored,
             "misses": write.misses.iter().map(|(reason, count)| (format!("{reason:?}"), count))
                 .collect::<BTreeMap<_, _>>(),
         });
+    }
+
+    fn finish(self) -> String {
+        let write = self.stats;
+        let saved = self.saved;
+        self.destination
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)["saved"] = serde_json::json!(saved);
         format!(
             "index: workspace restored={}, analysed={} (views restored={}, analysed={}, saved={saved}, misses={:?})",
             write.restored,
@@ -580,10 +612,31 @@ impl ScanReport {
     }
 }
 
+impl ScanCache {
+    pub(super) fn database_path(&self) -> &Path {
+        self.target.path()
+    }
+
+    pub(super) fn scan_report(&self) -> serde_json::Value {
+        self.report
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+}
+
 #[derive(Default)]
 pub(super) struct WorkspaceCacheRefresh {
     writer: writer::Writer,
     pending: Mutex<BTreeSet<PathBuf>>,
+    session: Mutex<SessionIndexActivity>,
+}
+
+#[derive(Default)]
+struct SessionIndexActivity {
+    spec_tcl: Option<(usize, usize)>,
+    library_restored: usize,
+    library_analysed: usize,
 }
 
 impl WorkspaceCacheRefresh {
@@ -1001,6 +1054,14 @@ impl ScanCache {
             && let Some(bytes) = reader.and_then(|reader| reader.artifact(discovery::KEY))
             && let Some(result) = discovery::Snapshot::restore(&bytes, context, store)
         {
+            if let Some(startup) = self
+                .startup
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .as_mut()
+            {
+                startup.discovery_restored = true;
+            }
             return result;
         }
         let observed = probes::ProbeStore::new(store);
@@ -1158,6 +1219,21 @@ impl ScanCache {
 }
 
 impl crate::Backend {
+    pub(super) fn index_session_activity(&self) -> serde_json::Value {
+        let session = self
+            .workspace_cache_refresh
+            .session
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        serde_json::json!({
+            "librariesSinceStart": {
+                "restored": session.library_restored,
+                "analysed": session.library_analysed,
+            },
+            "lastSpecTclLoad": session.spec_tcl.map(|(restored, queued)| serde_json::json!({"restored": restored, "queued": queued})),
+        })
+    }
+
     pub(super) fn queue_source_views(
         &self,
         cache: &ScanCache,
@@ -1325,11 +1401,13 @@ impl crate::Backend {
             persistence::ITEM_TREES,
             writer::PendingArtifact::Deferred(Box::new(move || trees.encode())),
         );
-        job.report = Some(ScanReport {
+        let report = ScanReport {
             saved: 0,
             stats: write,
             destination: Arc::clone(&cache.report),
-        });
+        };
+        report.record_scan(cache, elapsed);
+        job.report = Some(report);
         self.workspace_cache_refresh
             .writer
             .enqueue(job, &self.client);
@@ -1494,6 +1572,7 @@ impl crate::Backend {
                         context_description: cache.context_description.clone(),
                         analysis: cache.analysis.clone(),
                         report: Arc::clone(&cache.report),
+                        read_status: cache.read_status,
                         startup: Mutex::new(None),
                         startup_generation: Some(generation),
                         rebuild: false,
@@ -1576,6 +1655,15 @@ impl crate::Backend {
         };
         let restored = report.restored;
         let analysed = report.files.len() - restored;
+        if permission.is_some() {
+            let mut session = self
+                .workspace_cache_refresh
+                .session
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            session.library_restored = session.library_restored.saturating_add(restored);
+            session.library_analysed = session.library_analysed.saturating_add(analysed);
+        }
         for cache in report.databases.into_values() {
             if !cache.job.rows.is_empty() || cache.job.used {
                 self.workspace_cache_refresh

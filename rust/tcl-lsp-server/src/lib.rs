@@ -2804,6 +2804,7 @@ struct PullDiagEntry {
     /// pull handler compares it against the live document so a cache entry from
     /// an older edit is recomputed rather than served as current.
     revision: u64,
+    restored_from_index: bool,
     diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
 }
 
@@ -3940,7 +3941,7 @@ impl DeliveryCtx<'_> {
             if !self.is_current(&docs).await {
                 return false;
             }
-            self.cache_and_enqueue(diags).await
+            self.cache_and_enqueue(diags, false).await
         };
         matches!(receipt.await, Ok(DiagnosticPublishOutcome::Delivered))
     }
@@ -3992,6 +3993,7 @@ impl DeliveryCtx<'_> {
     async fn cache_and_enqueue(
         &self,
         diags: Vec<tower_lsp_server::ls_types::Diagnostic>,
+        restored_from_index: bool,
     ) -> tokio::sync::oneshot::Receiver<DiagnosticPublishOutcome> {
         // Assemble once, before the cache entry is taken: a pulled report and
         // a pushed one are the same set, so a `.tclspec`'s pack-load notices
@@ -4005,6 +4007,7 @@ impl DeliveryCtx<'_> {
             PullDiagEntry {
                 result_id: next_pull_diag_result_id(),
                 revision: self.revision_for_cache(),
+                restored_from_index,
                 diagnostics: diags.clone(),
             },
         );
@@ -7453,6 +7456,8 @@ async fn publish_diagnostics_result(
     let diag_count = diags.len();
     #[cfg(not(target_family = "wasm"))]
     let restored = matches!(cache, Some(DiagnosticCachePublication::Replay { .. }));
+    #[cfg(target_family = "wasm")]
+    let restored = false;
     #[cfg(not(target_family = "wasm"))]
     if let Some(publication) = &cache {
         let (run, inputs) = publication.context();
@@ -7626,7 +7631,7 @@ async fn publish_diagnostics_result(
             }
             None => {}
         }
-        let receipt = delivery.cache_and_enqueue(diags).await;
+        let receipt = delivery.cache_and_enqueue(diags, restored).await;
         (peers, receipt)
     };
     // Client backpressure is isolated in the persistent publisher. Waiting for
@@ -24061,13 +24066,7 @@ impl Backend {
                 .await
                 .as_ref()
                 .filter(|cache| cache.is_enabled())
-                .map(|cache| {
-                    cache
-                        .report
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner)
-                        .clone()
-                });
+                .map(|cache| cache.scan_report());
             let mut report = crate::rt::spawn_blocking(core_workspace_index::persistence::status)
                 .await
                 .unwrap_or_default();
@@ -27293,6 +27292,7 @@ impl LanguageServer for Backend {
             PullDiagEntry {
                 result_id: result_id.clone(),
                 revision: doc.revision,
+                restored_from_index: false,
                 diagnostics: items.clone(),
             },
         );
@@ -38659,6 +38659,7 @@ mod tests {
             PullDiagEntry {
                 result_id: next_pull_diag_result_id(),
                 revision: 0,
+                restored_from_index: false,
                 diagnostics: Vec::new(),
             },
         );
@@ -38733,6 +38734,7 @@ mod tests {
                 PullDiagEntry {
                     result_id: next_pull_diag_result_id(),
                     revision: 0,
+                    restored_from_index: false,
                     diagnostics: Vec::new(),
                 },
             );
@@ -38836,6 +38838,7 @@ mod tests {
             PullDiagEntry {
                 result_id: next_pull_diag_result_id(),
                 revision: 0,
+                restored_from_index: false,
                 diagnostics: Vec::new(),
             },
         );
@@ -39077,6 +39080,7 @@ mod tests {
             PullDiagEntry {
                 result_id: next_pull_diag_result_id(),
                 revision: 0,
+                restored_from_index: false,
                 diagnostics: Vec::new(),
             },
         );
@@ -39119,6 +39123,7 @@ mod tests {
             PullDiagEntry {
                 result_id: sentinel.clone(),
                 revision: 7,
+                restored_from_index: false,
                 diagnostics: Vec::new(),
             },
         );
@@ -39380,6 +39385,7 @@ mod tests {
             PullDiagEntry {
                 result_id: next_pull_diag_result_id(),
                 revision: u64::MAX,
+                restored_from_index: false,
                 diagnostics: vec![tower_lsp_server::ls_types::Diagnostic {
                     range: tower_lsp_server::ls_types::Range::default(),
                     code: Some(tower_lsp_server::ls_types::NumberOrString::String(
@@ -39425,6 +39431,7 @@ mod tests {
             PullDiagEntry {
                 result_id: next_pull_diag_result_id(),
                 revision: u64::MAX,
+                restored_from_index: false,
                 diagnostics: Vec::new(),
             },
         );
@@ -39470,6 +39477,7 @@ mod tests {
             PullDiagEntry {
                 result_id: next_pull_diag_result_id(),
                 revision: u64::MAX,
+                restored_from_index: false,
                 diagnostics: vec![tower_lsp_server::ls_types::Diagnostic::default()],
             },
         );
@@ -55804,6 +55812,7 @@ proc p {} {
             PullDiagEntry {
                 result_id: next_pull_diag_result_id(),
                 revision: 0,
+                restored_from_index: false,
                 diagnostics: Vec::new(),
             },
         );

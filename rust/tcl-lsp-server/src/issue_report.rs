@@ -21,8 +21,8 @@
 //!
 //! [`Backend::generate_issue_report_command`] is the only place a bundle is
 //! built. `tcl report` hosts this server in-process ([`local`]) and calls the
-//! same command, so the editor and the terminal hand over the same bundle
-//! apart from its `generatedAt` stamp. The schema is in
+//! same command, so the editor and the terminal use the same bundle schema.
+//! The schema is in
 //! `docs/design/contracts/issue-report.md`.
 //!
 //! What goes in is deliberately narrow: the named file and the workspace
@@ -30,6 +30,7 @@
 //! by path, version and hash; paths made workspace-relative; no environment
 //! variables and no credentials.
 
+mod index;
 mod load_tree;
 mod markdown;
 mod redact;
@@ -133,6 +134,7 @@ impl Backend {
             return Ok(None);
         };
         self.wait_for_workspace_scan().await;
+        let index = self.report_index(&request.uri).await;
         let root = self.report_root(&request.uri).await;
         let settings = self.report_settings(&request.uri, &root).await;
         let (environment, load_tree, minimized, outputs) =
@@ -168,6 +170,7 @@ impl Backend {
             },
             "environment": environment,
             "settings": settings,
+            "index": index,
             "loadTree": load_tree,
             "minimized": minimized.map(|mut m| {
                 if let Some(m) = m.as_object_mut() {
@@ -529,12 +532,14 @@ impl Backend {
 /// `bundle` without the fields that differ between two runs of the same
 /// report: when it was made, how long the source was before a minimisation
 /// (a replay starts from the minimised source), and the hash of a binary the
-/// report lists but does not carry.
+/// report lists but does not carry. Index observations describe the original
+/// session's cache, which a fresh replay cannot reproduce.
 #[must_use]
 pub fn replay_view(bundle: &Value) -> Value {
     let mut view = bundle.clone();
     if let Some(map) = view.as_object_mut() {
         map.remove("generatedAt");
+        map.remove("index");
     }
     if let Some(nodes) = view
         .get_mut("loadTree")
@@ -618,9 +623,12 @@ mod tests {
     }
 
     #[test]
-    fn a_replay_ignores_when_it_was_made() {
-        let bundle =
-            json!({ "generatedAt": "x", "minimized": { "originalLines": 9, "reducedLines": 2 } });
+    fn a_replay_ignores_session_observations() {
+        let bundle = json!({
+            "generatedAt": "x",
+            "index": { "lastScan": { "restored": 4 } },
+            "minimized": { "originalLines": 9, "reducedLines": 2 },
+        });
         assert_eq!(
             replay_view(&bundle),
             json!({ "minimized": { "reducedLines": 2 } })

@@ -155,6 +155,30 @@ fn a_reopened_tab_restores_complete_diagnostics_and_live_index_facts() {
         0,
     );
     assert_eq!(lsp.await_diagnostics(&uri(&main)), expected);
+    let report = lsp.execute_command(
+        "tcl-lsp.generateIssueReport",
+        json!([{ "uri": uri(&main) }]),
+    );
+    let index = &report["bundle"]["index"];
+    assert_eq!(index["enabled"], true, "{index}");
+    assert_eq!(index["lastScan"]["readStatus"], "opened");
+    assert!(index["lastScan"]["restored"].as_u64().unwrap() > 0);
+    assert!(index["lastScan"]["elapsedMs"].as_u64().unwrap() > 0);
+    assert_eq!(index["diagnosticsOrigin"], "savedIndex");
+    assert_eq!(
+        index["savedWorkspace"]["document"]["diagnosticsArtifact"],
+        true
+    );
+    assert_eq!(
+        index["savedWorkspace"]["formatVersion"],
+        tcl_lsp_core::workspace_index::persistence::FORMAT_VERSION
+    );
+    assert!(index["savedWorkspace"].get("database").is_none());
+    assert!(
+        index["savedWorkspace"]["producer"]
+            .get("executable")
+            .is_none()
+    );
     let definitions = lsp.definition(&uri(&main), 3, 3);
     assert_eq!(definitions[0]["uri"], uri(&main));
     lsp.request("shutdown", serde_json::Value::Null);

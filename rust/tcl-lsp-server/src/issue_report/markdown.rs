@@ -50,6 +50,11 @@ pub(super) fn render(bundle: &Value) -> String {
         out.push_str(&fenced("ini", str_of(&file["ini"])));
     }
 
+    if let Some(index) = bundle.get("index") {
+        out.push_str("\n## Saved index\n\n");
+        out.push_str(&fenced("json", &pretty(index)));
+    }
+
     out.push_str("\n## Load tree\n\n");
     out.push_str(&fenced("text", &tree(&bundle["loadTree"])));
 

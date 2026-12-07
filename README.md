@@ -1718,7 +1718,7 @@ A single verb-based CLI that aggregates common local workflows:
 - `explore` — run compiler-explorer views (`ir`, `cfg`, `ssa`, `opt`, `asm`, `wasm`, ...)
 - `minify` / `unminify-error` — minify source, and map a minified error back to original names
 - `minimize` — reduce a diagnostic to a minimal reproducer for a bug report
-- `report` — write an issue report: build, dialect and how it was picked, settings, load tree, files, and server outputs; `--replay` checks a report against this build
+- `report` — write an issue report with build, dialect, settings, saved index activity, load tree, files, and server outputs. `--replay` checks the analysis against this build.
 - `registry-dump` — dump the command registry as JSON
 - `help` — search bundled KCS feature docs from the SQLite help index
 - `completion` — print a bash / fish / zsh completion script

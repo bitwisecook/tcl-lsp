@@ -168,7 +168,9 @@ fn replay(report: &Path, target: &OutputTarget) -> anyhow::Result<u8> {
         .arg(&workspace)
         .arg("-o")
         .arg(&replayed_path)
-        .env("XDG_CONFIG_HOME", &config);
+        .env("XDG_CONFIG_HOME", &config)
+        .env("XDG_CACHE_HOME", scratch.path.join("cache"))
+        .env("TCL_LSP_INDEX_CACHE_DIR", scratch.path.join("indexes"));
     if let Some(code) = &replay.request.minimize {
         command.arg("--minimize").arg(code);
     }
