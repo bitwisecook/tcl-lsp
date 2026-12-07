@@ -451,7 +451,15 @@ fn emit_foreach_body(
     if !fe.bodies.contains(bname) || fe.complex_body_blocks.contains(bname) {
         return false;
     }
+    let collects = fe.collect_bodies.contains(bname);
     for stmt in &blk.statements {
+        // An opaque caller-frame marker widens analysis after its call. Its
+        // command boundary would hide the call's result POP from the collector.
+        if collects
+            && stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::CallerFrameOpaque)
+        {
+            continue;
+        }
         ctx.emit_pending_proc_defs(&mut state.pending_proc_defs, stmt.span().start());
         ctx.emit_stmt_with_start_cmd(stmt, None, None);
     }
@@ -466,7 +474,7 @@ fn emit_foreach_body(
     // nothing — as C `lmap` does). A result-less body (empty, or ending in a
     // `NOP`-padded shape) has no trailing `POP`, so push the empty string it
     // returns. This mirrors `dict map`'s keep-last-result trick.
-    if fe.collect_bodies.contains(bname) {
+    if collects {
         if ctx.instructions.last().map(|i| i.op) == Some(Op::POP) {
             ctx.instructions.pop();
         } else {
