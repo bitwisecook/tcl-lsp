@@ -1,0 +1,211 @@
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -883,6 +883,11 @@
+     pub(crate) direct_script: Option<(String, Vec<Value>)>,
+ }
+
++struct PackageIfneeded {
++    script: String,
++    registration_ordinal: u64,
++}
++
+ /// One interpreter's complete state: command table, namespaces, call frames,
+ /// error state, traces, coroutines, channels, children. The engine ([`Vm`])
+ /// executes with exactly one of these current at a time and swaps between
+@@ -892,7 +897,9 @@
+     /// Provided packages → version (`package provide`/`require`).
+     packages: HashMap<String, String>,
+     /// Package name → version → loader script (`package ifneeded`).
+-    package_ifneeded: HashMap<String, HashMap<String, String>>,
++    package_ifneeded: HashMap<String, HashMap<String, PackageIfneeded>>,
++    /// Monotonic insertion ordinal used only for `package versions` display.
++    next_package_ifneeded_ordinal: u64,
+     /// Selected package loaders currently being evaluated. Tcl uses the
+     /// selected loader's required name/version as a circular-dependency guard;
+     /// the stack matters because loaders may require other packages. A loader
+@@ -8664,11 +8671,24 @@
+     }
+
+     pub(crate) fn set_package_ifneeded(&mut self, name: &str, version: &str, script: &str) {
+-        self.package_state
+-            .package_ifneeded
+-            .entry(name.to_owned())
+-            .or_default()
+-            .insert(version.to_owned(), script.to_owned());
++        let PackageState {
++            package_ifneeded,
++            next_package_ifneeded_ordinal,
++            ..
++        } = &mut self.package_state;
++        match package_ifneeded.entry(name.to_owned()).or_default().entry(version.to_owned()) {
++            std::collections::hash_map::Entry::Occupied(mut entry) => {
++                entry.get_mut().script = script.to_owned();
++            }
++            std::collections::hash_map::Entry::Vacant(entry) => {
++                let ordinal = *next_package_ifneeded_ordinal;
++                *next_package_ifneeded_ordinal += 1;
++                entry.insert(PackageIfneeded {
++                    script: script.to_owned(),
++                    registration_ordinal: ordinal,
++                });
++            }
++        }
+     }
+
+     pub(crate) fn package_ifneeded(&self, name: &str, version: &str) -> Option<&str> {
+@@ -8676,7 +8696,7 @@
+             .package_ifneeded
+             .get(name)
+             .and_then(|versions| versions.get(version))
+-            .map(String::as_str)
++            .map(|entry| entry.script.as_str())
+     }
+
+     pub(crate) fn package_ifneeded_versions(&self, name: &str) -> Vec<String> {
+@@ -8686,6 +8706,18 @@
+             .map_or_default(|versions| versions.keys().cloned().collect())
+     }
+
++    /// Registered ifneeded versions in Tcl registration order for display.
++    pub(crate) fn package_registered_versions(&self, name: &str) -> Vec<String> {
++        let Some(versions) = self.package_state.package_ifneeded.get(name) else {
++            return Vec::new();
++        };
++        let mut ordered: Vec<_> = versions.iter()
++            .map(|(version, entry)| (entry.registration_ordinal, version.as_str()))
++            .collect();
++        ordered.sort_unstable_by_key(|(ordinal, _)| *ordinal);
++        ordered.into_iter().map(|(_, version)| version.to_owned()).collect()
++    }
++
+     /// The selected loader version for a package currently being evaluated.
+     pub(crate) fn package_loading_version(&self, name: &str) -> Option<&str> {
+         self.package_state
+--- a/rust/tcl-vm/src/cmd_package.rs
++++ b/rust/tcl-vm/src/cmd_package.rs
+@@ -149,14 +149,7 @@
+         "versions" => match rest {
+             [name] => {
+                 let name = name.to_str();
+-                let mut versions = vm.package_ifneeded_versions(&name);
+-                if let Some(provided) = vm.package_version(&name)
+-                    && !versions.iter().any(|version| version == provided)
+-                {
+-                    versions.push(provided.to_owned());
+-                }
+-                let release = vm.runtime_version();
+-                versions.sort_by(|left, right| cmp_version(right, left, release));
++                let versions = vm.package_registered_versions(&name);
+                 ok(Value::list(
+                     versions.into_iter().map(Value::string).collect(),
+                 ))
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -44,12 +44,33 @@
+     /// `package provide` — package name → version.
+     provided: BTreeMap<Vec<u8>, Vec<u8>>,
+     /// `package ifneeded` — (name, version) → load script.
+-    ifneeded: BTreeMap<(Vec<u8>, Vec<u8>), Vec<u8>>,
++    ifneeded: BTreeMap<(Vec<u8>, Vec<u8>), IfneededEntry>,
++    /// Monotonic insertion ordinal used only for `package versions` display.
++    next_ifneeded_ordinal: u64,
+     /// `package unknown` — the handler command prefix.
+     unknown: Vec<u8>,
+ }
+
++struct IfneededEntry {
++    script: Vec<u8>,
++    registration_ordinal: u64,
++}
++
+ impl PackageState {
++    fn register_ifneeded(&mut self, name: &[u8], version: &[u8], script: Vec<u8>) {
++        use std::collections::btree_map::Entry;
++
++        let key = (name.to_vec(), version.to_vec());
++        match self.ifneeded.entry(key) {
++            Entry::Occupied(mut entry) => entry.get_mut().script = script,
++            Entry::Vacant(entry) => {
++                let ordinal = self.next_ifneeded_ordinal;
++                self.next_ifneeded_ordinal += 1;
++                entry.insert(IfneededEntry { script, registration_ordinal: ordinal });
++            }
++        }
++    }
++
+     /// A fresh database with `version`'s core packages pre-provided (what C
+     /// registers before `init.tcl` runs).
+     #[must_use]
+@@ -88,10 +109,7 @@
+             let (name, provided) = (core.name.as_bytes(), core.version.as_bytes());
+             self.provided.insert(name.to_vec(), provided.to_vec());
+             if core.ifneeded_stub {
+-                self.ifneeded.insert(
+-                    (name.to_vec(), provided.to_vec()),
+-                    b"# Already present, OK?".to_vec(),
+-                );
++                self.register_ifneeded(name, provided, b"# Already present, OK?".to_vec());
+             }
+         }
+     }
+@@ -294,7 +312,7 @@
+     }
+     for attempt in 0..2 {
+         if let Some(version) = best_ifneeded(interp, &name, exact, &requirements) {
+-            let script = interp.packages.borrow().ifneeded[&(name.clone(), version)].clone();
++            let script = interp.packages.borrow().ifneeded[&(name.clone(), version)].script.clone();
+             if interp.eval_uplevel(0, &script) == Code::Error {
+                 return Code::Error;
+             }
+@@ -448,20 +466,15 @@
+         return invalid_version(interp, &key.1);
+     }
+     if argv.len() == 5 {
+-        interp
+-            .packages
+-            .borrow_mut()
+-            .ifneeded
+-            .insert(key, obj_bytes(argv[4]));
++        interp.packages.borrow_mut().register_ifneeded(
++            &key.0,
++            &key.1,
++            obj_bytes(argv[4]),
++        );
+         interp.set_result_bytes(b"");
+     } else {
+-        let script = interp
+-            .packages
+-            .borrow()
+-            .ifneeded
+-            .get(&key)
+-            .cloned()
+-            .unwrap_or_default();
++        let script = interp.packages.borrow().ifneeded.get(&key)
++            .map(|entry| entry.script.clone()).unwrap_or_default();
+         interp.set_result_bytes(&script);
+     }
+     Code::Ok
+@@ -505,14 +518,16 @@
+         return interp.wrong_args(b"package versions package");
+     }
+     let name = obj_bytes(argv[2]);
+-    let vers: Vec<*mut TclObj> = interp
+-        .packages
+-        .borrow()
+-        .ifneeded
+-        .keys()
+-        .filter(|(n, _)| *n == name)
+-        .map(|(_, v)| crate::interp::new_string(v))
++    let packages = interp.packages.borrow();
++    let mut vers: Vec<_> = packages.ifneeded.iter()
++        .filter(|((n, _), _)| n.as_slice() == name.as_slice())
++        .map(|((_, version), entry)| (entry.registration_ordinal, version.as_slice()))
++        .collect();
++    vers.sort_unstable_by_key(|(ordinal, _)| *ordinal);
++    let vers: Vec<*mut TclObj> = vers.into_iter()
++        .map(|(_, version)| crate::interp::new_string(version))
+         .collect();
++    drop(packages);
+     interp.set_result(crate::list::new_list_obj(&vers));
+     Code::Ok
+ }

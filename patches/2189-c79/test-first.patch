@@ -1,0 +1,63 @@
+--- a/rust/tcl-vm/src/cmd_package.rs
++++ b/rust/tcl-vm/src/cmd_package.rs
+@@ -962,6 +962,32 @@
+     }
+
+     #[test]
++    fn package_versions_preserve_registration_inventory_and_loader_ranking() {
++        let mut vm = Vm::new();
++        for (version, script) in [("4.4", "old"), ("4.13", "middle"), ("4.45", "new")] {
++            assert_eq!(package(&mut vm, &["ifneeded", "p", version, script]).code, Code::Ok);
++        }
++        assert_eq!(&*package(&mut vm, &["versions", "p"]).result.to_str(), "4.4 4.13 4.45");
++        assert_eq!(package(&mut vm, &["ifneeded", "p", "4.4", "replacement"]).code, Code::Ok);
++        assert_eq!(&*package(&mut vm, &["versions", "p"]).result.to_str(), "4.4 4.13 4.45");
++        assert_eq!(package(&mut vm, &["provide", "provided_only", "2.3"]).code, Code::Ok);
++        assert_eq!(&*package(&mut vm, &["versions", "provided_only"]).result.to_str(), "");
++        assert_eq!(package(&mut vm, &["forget", "p"]).code, Code::Ok);
++        assert_eq!(&*package(&mut vm, &["versions", "p"]).result.to_str(), "");
++        for version in ["4.4", "4.13"] {
++            assert_eq!(package(&mut vm, &["ifneeded", "p", version, "again"]).code, Code::Ok);
++        }
++        assert_eq!(&*package(&mut vm, &["versions", "p"]).result.to_str(), "4.4 4.13");
++
++        let mut ranked = Vm::new();
++        for (version, script) in [("1.0", "low"), ("2.0", "high")] {
++            assert_eq!(package(&mut ranked, &["ifneeded", "rank", version, script]).code, Code::Ok);
++        }
++        let selected = super::selected_loader(&ranked, "rank", &[], false, ranked.runtime_version()).unwrap();
++        assert_eq!(selected.version, "2.0");
++    }
++
++    #[test]
+     fn package_commands_apply_the_pinned_plus_suffix_policy() {
+         let mut tcl8 = Vm::new();
+         tcl8.set_runtime_version(TclVersion::V8_6);
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -710,6 +710,25 @@
+     }
+
+     #[test]
++    fn package_versions_preserve_registration_inventory_and_loader_ranking() {
++        leak_free(|i| {
++            run(i, b"package ifneeded p 4.4 old; package ifneeded p 4.13 middle; package ifneeded p 4.45 new");
++            assert_eq!(run(i, b"package versions p"), b"4.4 4.13 4.45");
++            run(i, b"package ifneeded p 4.4 replacement");
++            assert_eq!(run(i, b"package versions p"), b"4.4 4.13 4.45");
++            run(i, b"package provide provided_only 2.3");
++            assert_eq!(run(i, b"package versions provided_only"), b"");
++            run(i, b"package forget p");
++            assert_eq!(run(i, b"package versions p"), b"");
++            run(i, b"package ifneeded p 4.4 again; package ifneeded p 4.13 again");
++            assert_eq!(run(i, b"package versions p"), b"4.4 4.13");
++            run(i, b"package ifneeded rank 1.0 {set ::picked 1.0; package provide rank 1.0}; package ifneeded rank 2.0 {set ::picked 2.0; package provide rank 2.0}");
++            assert_eq!(run(i, b"package require rank"), b"2.0");
++            assert_eq!(run(i, b"set ::picked"), b"2.0");
++        });
++    }
++
++    #[test]
+     fn package_versions_use_the_pinned_shared_release_policy() {
+         leak_free(|i| {
+             i.set_runtime_version(tcl_dialect::TclVersion::V8_6);

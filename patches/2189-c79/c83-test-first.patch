@@ -1,0 +1,40 @@
+--- a/rust/tcl-vm/src/cmd_package.rs
++++ b/rust/tcl-vm/src/cmd_package.rs
+@@ -981,6 +981,17 @@
+     }
+
+     #[test]
++    fn equivalent_ifneeded_versions_replace_script_and_keep_first_spelling() {
++        let mut vm = Vm::new();
++        assert_eq!(package(&mut vm, &["ifneeded", "tie", "1.0", "first"]).code, Code::Ok);
++        assert_eq!(package(&mut vm, &["ifneeded", "tie", "1.0.0", "second"]).code, Code::Ok);
++        assert_eq!(&*package(&mut vm, &["versions", "tie"]).result.to_str(), "1.0");
++        for version in ["1.0", "1.0.0"] {
++            assert_eq!(&*package(&mut vm, &["ifneeded", "tie", version]).result.to_str(), "second");
++        }
++    }
++
++    #[test]
+     fn package_commands_apply_the_pinned_plus_suffix_policy() {
+         let mut tcl8 = Vm::new();
+         tcl8.set_runtime_version(TclVersion::V8_6);
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -744,6 +744,17 @@
+     }
+
+     #[test]
++    fn equivalent_ifneeded_versions_replace_script_and_keep_first_spelling() {
++        leak_free(|i| {
++            run(i, b"package ifneeded tie 1.0 first");
++            run(i, b"package ifneeded tie 1.0.0 second");
++            assert_eq!(run(i, b"package versions tie"), b"1.0");
++            assert_eq!(run(i, b"package ifneeded tie 1.0"), b"second");
++            assert_eq!(run(i, b"package ifneeded tie 1.0.0"), b"second");
++        });
++    }
++
++    #[test]
+     fn package_versions_use_the_pinned_shared_release_policy() {
+         leak_free(|i| {
+             i.set_runtime_version(tcl_dialect::TclVersion::V8_6);

@@ -1,0 +1,851 @@
+--- a/rust/tcl-lexer/src/source_map.rs
++++ b/rust/tcl-lexer/src/source_map.rs
+@@ -150,6 +150,36 @@
+     #[must_use]
+     pub fn token_text(&self, tok: Token) -> &'src str {
+         token_text_in(self.source, tok)
++    }
++
++    /// Return the interior of an original, unmerged command token.
++    ///
++    /// The span is local to this map. The closing status describes the real
++    /// source bytes. Callers must establish that the token comes from the
++    /// matching ghost-free lexer stream before using this as provenance.
++    #[must_use]
++    pub fn command_substitution_bounds(&self, token: Token) -> Option<(Span, &'src str, bool)> {
++        Self::command_substitution_bounds_in(self.source, token)
++    }
++
++    /// The source-only version of [`Self::command_substitution_bounds`].
++    #[must_use]
++    pub fn command_substitution_bounds_in(
++        source: &'src str,
++        token: Token,
++    ) -> Option<(Span, &'src str, bool)> {
++        if token.kind != TokenType::Cmd || token.content_offset != 1 {
++            return None;
++        }
++        let raw = source.get(token.span.as_range())?;
++        if !raw.starts_with('[') {
++            return None;
++        }
++        let inner = token_text_in(source, token);
++        let start = token.span.start().checked_add(1)?;
++        let end = start.checked_add(u32::try_from(inner.len()).ok()?)?;
++        let terminated = source.as_bytes().get(end as usize) == Some(&b']');
++        Some((Span::new(start, end), inner, terminated))
+     }
+
+     /// Resolve a byte offset to a full `SourcePosition`. O(log n).
+@@ -262,6 +292,34 @@
+     use super::*;
+
+     #[test]
++    fn command_substitution_bounds_follow_original_token_geometry() {
++        for (source, expected, closed) in [
++            ("[clock s]", "clock s", true),
++            (r#"puts "[clock s]""#, "clock s", true),
++            ("é [clock s]", "clock s", true),
++            ("[]", "", true),
++            ("[list [clock s]]", "list [clock s]", true),
++            ("[list [clock s]", "list [clock s]", false),
++            ("[clock s", "clock s", false),
++            ("[", "", false),
++        ] {
++            let map = SourceMap::new(source);
++            let token = crate::Lexer::new(source)
++                .tokenise_all()
++                .unwrap()
++                .into_iter()
++                .find(|token| token.kind == TokenType::Cmd)
++                .unwrap();
++            let (span, inner, terminated) = map.command_substitution_bounds(token).unwrap();
++            assert_eq!(map.text(span), expected, "{source:?}");
++            assert_eq!(inner, expected, "{source:?}");
++            assert_eq!(terminated, closed, "{source:?}");
++            let synthetic = Token::with_content_offset(TokenType::Cmd, token.span, 0);
++            assert!(map.command_substitution_bounds(synthetic).is_none());
++        }
++    }
++
++    #[test]
+     fn text_slicing() {
+         let map = SourceMap::new("hello world");
+         assert_eq!(map.text(Span::new(0, 5)), "hello");
+--- a/rust/tcl-compiler/src/realm.rs
++++ b/rust/tcl-compiler/src/realm.rs
+@@ -552,6 +552,25 @@
+     config: tcl_lexer::LexerConfig,
+     registry: &CommandRegistry,
+ ) -> CommandBindingRealm {
++    document_realm_bindings_with_segment_budget(
++        source,
++        segments,
++        config,
++        registry,
++        &mut Some(usize::MAX),
++    )
++    .expect("an unbounded binding scan fits in usize")
++}
++
++/// Build the realm from the matching original root segments and charge the
++/// shared byte budget before segmenting each nested namespace body.
++pub fn document_realm_bindings_with_segment_budget(
++    source: &str,
++    segments: &[crate::segmenter::SegmentedCommand],
++    config: tcl_lexer::LexerConfig,
++    registry: &CommandRegistry,
++    budget: &mut Option<usize>,
++) -> Option<CommandBindingRealm> {
+     let mut map = CommandBindingRealm::default();
+     for (name, (key, offset)) in imported_command_aliases(segments, registry) {
+         map.record(&name, FactBinding::Spec(key), offset);
+@@ -566,8 +585,9 @@
+         },
+         config,
+         registry,
++        budget,
+     );
+-    map
++    budget.is_some().then_some(map)
+ }
+
+ /// How deep the scan follows `namespace eval` bodies into one another.
+@@ -603,6 +623,7 @@
+     walk: NamespaceWalk<'_>,
+     config: tcl_lexer::LexerConfig,
+     registry: &CommandRegistry,
++    budget: &mut Option<usize>,
+ ) {
+     for seg in segments {
+         let Some(head) = seg.texts.first() else {
+@@ -621,7 +642,7 @@
+                 record_binding_transition(map, transition, at, registry, declares_valid_procedure);
+             }
+         }
+-        descend_into_namespace_body(map, source, seg, walk, config, registry);
++        descend_into_namespace_body(map, source, seg, walk, config, registry, budget);
+     }
+ }
+
+@@ -650,6 +671,7 @@
+     walk: NamespaceWalk<'_>,
+     config: tcl_lexer::LexerConfig,
+     registry: &CommandRegistry,
++    budget: &mut Option<usize>,
+ ) {
+     if walk.depth >= MAX_NAMESPACE_DEPTH || seg.texts.len() != 4 || seg.argv.len() != 4 {
+         return;
+@@ -672,6 +694,10 @@
+     let start = body.span.start() + u32::from(body.content_offset);
+     let end = start + u32::try_from(seg.texts[3].len()).unwrap_or(0);
+     map.open_namespace(name.clone(), start, end);
++    *budget = budget.and_then(|remaining| remaining.checked_sub(seg.texts[3].len()));
++    if budget.is_none() {
++        return;
++    }
+     let inner = segment_commands_with_offset_and_config(&seg.texts[3], start, config);
+     record_segment_bindings(
+         map,
+@@ -683,6 +709,7 @@
+         },
+         config,
+         registry,
++        budget,
+     );
+ }
+
+--- a/rust/tcl-lsp-core/src/signature_help.rs
++++ b/rust/tcl-lsp-core/src/signature_help.rs
+@@ -249,7 +249,7 @@
+     profile: &'static tcl_dialect::DialectProfile,
+     registry: &CommandRegistry,
+ ) -> Option<(String, Vec<String>, u32)> {
+-    use tcl_lexer::{Lexer, LexerConfig, LineIndex, TokenType, Utf16Col};
++    use tcl_lexer::{LexerConfig, LineIndex, Utf16Col};
+
+     let cursor_offset = {
+         let line_index = LineIndex::new(source);
+@@ -284,13 +284,43 @@
+     // newlines/comments inside it reset that body's command context instead of
+     // leaving the outer command (notably `proc ... body`) active indefinitely.
+     let prefix = &source[region.start..cursor_offset as usize];
+-    let lexer = Lexer::with_config(prefix, config.at_depth(region.depth));
++    let (current_segment, at_new_word, _) =
++        words_before_cursor(prefix, config.at_depth(region.depth))?;
++    if current_segment.is_empty() {
++        return None;
++    }
++    let command = current_segment[0].clone();
++    let args: Vec<String> = current_segment.iter().skip(1).cloned().collect();
++    let arg_token_count = current_segment.len().saturating_sub(1);
++    let active_param = if at_new_word {
++        u32::try_from(arg_token_count).ok()?
++    } else {
++        u32::try_from(arg_token_count.saturating_sub(1)).ok()?
++    };
++    if arg_token_count == 0 && !at_new_word {
++        // Cursor still inside the command-name word itself (no argument typed
++        // yet) — no signature.  When an argument *is* present, a cursor on it
++        // is a real arg position even at index 0 (`greet World`).
++        return None;
++    }
++    Some((command, args, active_param))
++}
++
++/// Group the words in the current Tcl command at the end of a region prefix.
++pub(crate) fn words_before_cursor(
++    prefix: &str,
++    config: tcl_lexer::LexerConfig,
++) -> Option<(Vec<String>, bool, u32)> {
++    use tcl_lexer::{Lexer, TokenType};
++
++    let lexer = Lexer::with_config(prefix, config);
+     let Ok(tokens) = lexer.tokenise_all() else {
+         return None;
+     };
+
+     let mut current_segment: Vec<String> = Vec::new();
+     let mut at_new_word = true;
++    let mut head_start = 0;
+     for tok in tokens {
+         match tok.kind {
+             TokenType::Sep => {
+@@ -319,6 +349,9 @@
+                 // SEP).
+                 let raw = &prefix[tok.span.start() as usize..tok.span.end() as usize];
+                 if at_new_word || current_segment.is_empty() {
++                    if current_segment.is_empty() {
++                        head_start = tok.span.start();
++                    }
+                     current_segment.push(raw.to_owned());
+                 } else if let Some(last) = current_segment.last_mut() {
+                     last.push_str(raw);
+@@ -328,24 +361,7 @@
+         }
+     }
+
+-    if current_segment.is_empty() {
+-        return None;
+-    }
+-    let command = current_segment[0].clone();
+-    let args: Vec<String> = current_segment.iter().skip(1).cloned().collect();
+-    let arg_token_count = current_segment.len().saturating_sub(1);
+-    let active_param = if at_new_word {
+-        u32::try_from(arg_token_count).ok()?
+-    } else {
+-        u32::try_from(arg_token_count.saturating_sub(1)).ok()?
+-    };
+-    if arg_token_count == 0 && !at_new_word {
+-        // Cursor still inside the command-name word itself (no argument typed
+-        // yet) — no signature.  When an argument *is* present, a cursor on it
+-        // is a real arg position even at index 0 (`greet World`).
+-        return None;
+-    }
+-    Some((command, args, active_param))
++    Some((current_segment, at_new_word, head_start))
+ }
+
+ /// Render signature help for a `command subcommand` form.
+--- a/rust/tcl-lsp-core/src/executable_regions.rs
++++ b/rust/tcl-lsp-core/src/executable_regions.rs
+@@ -12,7 +12,7 @@
+ //! members, and live command substitutions.
+
+ use tcl_compiler::lambda_literal::split_lambda_literal;
+-use tcl_compiler::realm::CommandBindingRealm;
++use tcl_compiler::realm::{CommandBindingRealm, document_realm_bindings_with_segment_budget};
+ use tcl_compiler::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
+ use tcl_dialect::model::SurfaceQuery;
+ use tcl_lexer::{Lexer, LexerConfig, SourceMap, Token, TokenType, close_quote_offset};
+@@ -49,12 +49,15 @@
+ struct RegionProbe {
+     cursor: usize,
+     best: Option<ExecutableRegion>,
++    substitution_only: bool,
++    budget: Option<usize>,
+ }
+
+ impl RegionProbe {
+-    fn consider(&mut self, start: usize, end: usize, depth: u32) {
++    fn consider(&mut self, start: usize, end: usize, depth: u32, substitution: bool) {
+         if start <= self.cursor
+             && self.cursor <= end
++            && (!self.substitution_only || substitution)
+             && self.best.is_none_or(|best| depth > best.depth)
+         {
+             self.best = Some(ExecutableRegion { start, depth });
+@@ -86,6 +89,7 @@
+         identities,
+         visitor,
+         region_probe: None,
++        substitution: false,
+     };
+     let _ = walk.region(0, source.len(), 0, None, ExecutableContext::Direct);
+ }
+@@ -108,7 +112,12 @@
+     if cursor > source.len() {
+         return None;
+     }
+-    let mut probe = RegionProbe { cursor, best: None };
++    let mut probe = RegionProbe {
++        cursor,
++        best: None,
++        substitution_only: false,
++        budget: None,
++    };
+     let mut visitor =
+         |_command: &SegmentedCommand, _head: HeadWords<'_>, _context: ExecutableContext| false;
+     let mut walk = ExecutableWalker {
+@@ -119,9 +128,74 @@
+         identities,
+         visitor: &mut visitor,
+         region_probe: Some(&mut probe),
++        substitution: false,
+     };
+     let _ = walk.region(0, source.len(), 0, None, ExecutableContext::Direct);
+     probe.best
++}
++
++/// Context for a completion request inside a written command substitution.
++pub(crate) struct SubstitutionContext {
++    pub(crate) head: String,
++    pub(crate) subcommand: Option<String>,
++    pub(crate) word_index: usize,
++}
++
++/// Try the original syntax of small, cold inputs. A large document needs an
++/// already-published source projection before it can enter this traversal.
++pub(crate) fn substitution_context_at(
++    source: &str,
++    cursor: usize,
++    config: LexerConfig,
++    registry: &CommandRegistry,
++    availability: SurfaceQuery<'_>,
++) -> Option<SubstitutionContext> {
++    const MAX_SOURCE_BYTES: usize = 4096;
++    const MAX_REGION_BYTES: usize = 4 * MAX_SOURCE_BYTES;
++
++    if source.len() > MAX_SOURCE_BYTES || !source.get(..cursor)?.as_bytes().contains(&b'[') {
++        return None;
++    }
++    let commands = segment_commands_with_offset_and_config(source, 0, config);
++    let mut budget = Some(MAX_REGION_BYTES - source.len());
++    let identities =
++        document_realm_bindings_with_segment_budget(source, &commands, config, registry, &mut budget)?;
++    let mut probe = RegionProbe {
++        cursor,
++        best: None,
++        substitution_only: true,
++        budget,
++    };
++    let mut visitor =
++        |_command: &SegmentedCommand, _head: HeadWords<'_>, _context: ExecutableContext| false;
++    let mut walk = ExecutableWalker {
++        source,
++        config,
++        registry,
++        availability: Some(availability),
++        identities: &identities,
++        visitor: &mut visitor,
++        region_probe: Some(&mut probe),
++        substitution: false,
++    };
++    let _ = walk.commands(&commands, (0, source.len()), 0, None, ExecutableContext::Direct);
++    let budget = probe.budget?;
++    let region = probe.best?;
++    let prefix = source.get(region.start..cursor)?;
++    if prefix.len() > budget {
++        return None;
++    }
++    let (words, new_word, head_start) =
++        crate::signature_help::words_before_cursor(prefix, config.nested())?;
++    let head = words.first()?;
++    let word_index = if new_word { words.len() } else { words.len() - 1 };
++    let offset = u32::try_from(region.start).ok()?.checked_add(head_start)?;
++    let head = identities.head_words(head, offset).resolved.to_owned();
++    Some(SubstitutionContext {
++        head,
++        subcommand: words.get(1).cloned(),
++        word_index,
++    })
+ }
+
+ struct ExecutableWalker<'a, F> {
+@@ -132,6 +206,7 @@
+     identities: &'a CommandBindingRealm,
+     visitor: &'a mut F,
+     region_probe: Option<&'a mut RegionProbe>,
++    substitution: bool,
+ }
+
+ impl<F: FnMut(&SegmentedCommand, HeadWords<'_>, ExecutableContext) -> bool>
+@@ -142,7 +217,19 @@
+             return false;
+         }
+         if let Some(probe) = self.region_probe.as_deref_mut() {
+-            probe.consider(start, end, depth);
++            if let Some(budget) = probe.budget.as_mut() {
++                if !(start..=end).contains(&probe.cursor) {
++                    return false;
++                }
++                let Some(remaining) = budget.checked_sub(end - start) else {
++                    probe.budget = None;
++                    return false;
++                };
++                *budget = remaining;
++            } else if probe.substitution_only {
++                return false;
++            }
++            probe.consider(start, end, depth, self.substitution);
+         }
+         start < end
+     }
+@@ -163,7 +250,25 @@
+             u32::try_from(start).unwrap_or(0),
+             self.config.at_depth(depth),
+         );
+-        for command in &commands {
++        self.commands(&commands, (start, end), depth, grammar, context)
++    }
++
++    fn commands(
++        &mut self,
++        commands: &[SegmentedCommand],
++        bounds: (usize, usize),
++        depth: u32,
++        grammar: Option<&'static DefinitionBodyGrammar>,
++        context: ExecutableContext,
++    ) -> bool {
++        for command in commands {
++            if let Some(probe) = self.region_probe.as_ref()
++                && probe.substitution_only
++                && !(command.span.start() as usize..=command.span.end() as usize)
++                    .contains(&probe.cursor)
++            {
++                continue;
++            }
+             let Some(head_tok) = command.argv.first() else {
+                 continue;
+             };
+@@ -177,7 +282,7 @@
+             // A command substitution is live wherever it appears in a bare
+             // or quoted word, including a command's own head.  Braced words
+             // are intentionally excluded by `command_substitution_regions`.
+-            if self.live_substitutions(command, depth, grammar, context) {
++            if self.live_substitutions(command, bounds, depth, grammar, context) {
+                 return true;
+             }
+
+@@ -225,6 +330,15 @@
+                     .get(index)
+                     .copied()
+                     .unwrap_or(false);
++                if self.region_probe.as_ref().is_some_and(|probe| {
++                    probe.substitution_only
++                        && (!single_token
++                            || !(token.span.start() as usize..=token.span.end() as usize)
++                                .contains(&probe.cursor))
++                })
++                {
++                    continue;
++                }
+                 if let Some((body_start, body_end)) =
+                     literal_body_region(self.source, token, single_token)
+                     && self.region(
+@@ -271,10 +385,47 @@
+     fn live_substitutions(
+         &mut self,
+         command: &SegmentedCommand,
++        bounds: (usize, usize),
+         depth: u32,
+         grammar: Option<&'static DefinitionBodyGrammar>,
+         context: ExecutableContext,
+     ) -> bool {
++        if let Some(probe) = self.region_probe.as_ref()
++            && probe.substitution_only
++        {
++            let cursor = probe.cursor;
++            let (start, end) = bounds;
++            let Ok(base) = u32::try_from(start) else {
++                return false;
++            };
++            let region = &self.source[start..end];
++            for fragment in command.word_fragments.iter().flatten() {
++                let mut token = fragment.token;
++                if token.kind != TokenType::Cmd || token.span.start() < base {
++                    continue;
++                }
++                token.span = tcl_lexer::Span::new(token.span.start() - base, token.span.end() - base);
++                let Some((content, _, _)) =
++                    SourceMap::command_substitution_bounds_in(region, token)
++                else {
++                    continue;
++                };
++                let content = start + content.start() as usize..=start + content.end() as usize;
++                if content.contains(&cursor) {
++                    let previous = std::mem::replace(&mut self.substitution, true);
++                    let stopped = self.region(
++                        *content.start(),
++                        *content.end(),
++                        depth + 1,
++                        grammar,
++                        context,
++                    );
++                    self.substitution = previous;
++                    return stopped;
++                }
++            }
++            return false;
++        }
+         command.argv.iter().any(|token| {
+             command_substitution_regions(self.source, self.config, *token)
+                 .into_iter()
+@@ -473,6 +624,38 @@
+ mod tests {
+     use super::*;
+
++    #[test]
++    fn substitution_completion_uses_written_executable_fragments() {
++        let profile = crate::profile_for_dialect("tcl");
++        let registry = crate::registry_for_dialect_profile(profile);
++        let config = LexerConfig::for_file_grammar(profile.grammar);
++        for (marked, expected) in [
++            ("set x \"[clock s|]\"", Some(("clock", 1))),
++            ("set x \"[clock s|", Some(("clock", 1))),
++            ("set x [list [clock s|]", Some(("clock", 1))),
++            ("set x [puts a; clock s|]", Some(("clock", 1))),
++            ("set x {[clock s|]}", None),
++            (r"set x \[clock s|]", None),
++            ("# [clock s|]", None),
++            ("rename if original_if; if 1 {set x [clock s|]}", None),
++        ] {
++            let cursor = marked.find('|').unwrap();
++            let source = marked.replace('|', "");
++            let context = substitution_context_at(
++                &source,
++                cursor,
++                config,
++                registry,
++                profile.surface_query(),
++            );
++            assert_eq!(
++                context.as_ref().map(|ctx| (ctx.head.as_str(), ctx.word_index)),
++                expected,
++                "{marked:?}"
++            );
++        }
++    }
++
+     fn visited_format_heads(
+         source: &str,
+         dialect: &'static tcl_dialect::DialectProfile,
+--- a/rust/tcl-lsp-core/src/completion.rs
++++ b/rust/tcl-lsp-core/src/completion.rs
+@@ -413,15 +413,19 @@
+ }
+
+ fn context_aware_completions(
+-    source: &str,
+-    line: u32,
+-    character: u32,
++    position: (&str, u32, u32),
+     analysis: &AnalysisResult,
+     registry: &CommandRegistry,
+     partial: &str,
+     profile: &'static tcl_dialect::DialectProfile,
++    line_index: &tcl_lexer::LineIndex,
++    substitution: Option<&crate::executable_regions::SubstitutionContext>,
+ ) -> Option<Vec<CompletionItem>> {
+-    let (cmd, word_idx) = command_context_on_line(source, line, character)?;
++    let (source, line, character) = position;
++    let (cmd, word_idx) = match substitution {
++        Some(context) => (context.head.clone(), context.word_index),
++        None => command_context_on_line(source, line, character)?,
++    };
+
+     // `$obj <method>` / `.w <subcommand>` — when the command head is an
+     // instance variable *or* a bareword instance-command name (a Tk widget
+@@ -433,18 +437,14 @@
+     // name only resolves when it was actually bound by a create call
+     // (`created_instance_commands`), not merely because some unrelated
+     // variable of the same name happens to hold an object elsewhere.
+-    let line_index = tcl_lexer::LineIndex::new(source);
+     // `my ` / `[self] ` / `callback ` inside a method body: the head is the
+     // object's own dispatch, found from the cursor's immediate command, not
+     // the line's first word (the method body is usually nested in a `method`
+     // statement).
+-    if let Some(items) = self_dispatch_completions(
+-        (source, line, character),
+-        analysis,
+-        registry,
+-        partial,
+-        profile,
+-    ) {
++    if substitution.is_none()
++        && let Some(items) =
++            self_dispatch_completions((source, line, character), analysis, registry, partial, profile)
++    {
+         return Some(items);
+     }
+     if word_idx == 1
+@@ -453,7 +453,7 @@
+             analysis,
+             &recv,
+             is_dollar,
+-            crate::definition::byte_offset_at(&line_index, source, line, character),
++            crate::definition::byte_offset_at(line_index, source, line, character),
+         )
+     {
+         let bucket = crate::definition::receiver_method_bucket(analysis, &recv, is_dollar);
+@@ -480,7 +480,7 @@
+     // /…) complete at word index 1.  Checked before the registry lookup because
+     // a scoped head (`top`) is not a registered command.
+     if word_idx == 1
+-        && let Some(env) = scoped_env_at(analysis, source, line, character, &line_index)
++        && let Some(env) = scoped_env_at(analysis, source, line, character, line_index)
+         && let Some(scoped) = env.command(&cmd)
+         && !scoped.subcommands.is_empty()
+     {
+@@ -494,7 +494,8 @@
+     // line.  `word_partial_at_position` stops at the
+     // dash (it's not an identifier char), so detect
+     // the dash here and rebuild the switch partial.
+-    if let Some(switch_partial) = switch_partial_at_position(source, line, character, partial)
++    if substitution.is_none()
++        && let Some(switch_partial) = switch_partial_at_position(source, line, character, partial)
+         && let Some(items) = switch_completion_items(
+             &SwitchCompletionCtx {
+                 spec,
+@@ -537,7 +538,10 @@
+     // <op>`).  The first-level word is at index 1; offer its declared
+     // `sub_subcommands` at index 2.
+     if word_idx == 2
+-        && let Some(sub_name) = nth_word_on_line(source, line, 1)
++        && let Some(sub_name) = match substitution {
++            Some(context) => context.subcommand.clone(),
++            None => nth_word_on_line(source, line, 1),
++        }
+         && let Some(sub) = spec.resolve_subcommand(&sub_name)
+         && !sub.sub_subcommands.is_empty()
+     {
+@@ -547,6 +551,10 @@
+                 .available_sub_subcommands(spec, sub, floor),
+             partial,
+         ));
++    }
++    // The following lookups use physical-line word positions.
++    if substitution.is_some() {
++        return None;
+     }
+     // Subcommand argument-value completion — e.g.
+     // `string is <class>`.  When the cursor is at
+@@ -718,6 +726,23 @@
+     // Canonicalise once so every dialect-sensitive path below agrees on the
+     // interned profile identity, including legacy iRules aliases.
+     let profile = dialect;
++    let substitution = registry.and_then(|registry| {
++        if line as usize >= line_index.line_count() {
++            return None;
++        }
++        let cursor = line_index.offset_at_utf16(
++            line,
++            tcl_lexer::Utf16Col::new(character),
++            source,
++        ) as usize;
++        crate::executable_regions::substitution_context_at(
++            source,
++            cursor,
++            tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
++            registry,
++            profile.surface_query(),
++        )
++    });
+
+     // Context-aware completions — switch + subcommand + event-name.
+     // All three require the caller-provided registry to look up
+@@ -726,7 +751,13 @@
+     // so fall through to plain command + proc completion.
+     if let Some(registry) = registry
+         && let Some(items) = context_aware_completions(
+-            source, line, character, analysis, registry, &partial, profile,
++            (source, line, character),
++            analysis,
++            registry,
++            &partial,
++            profile,
++            &line_index,
++            substitution.as_ref(),
+         )
+     {
+         return items;
+@@ -850,13 +881,12 @@
+     // today's response byte-for-byte.
+     if items.is_empty() {
+         items = fuzzy_command_fallback(
+-            source,
+-            line,
+-            character,
++            (source, line, character),
+             analysis,
+             registry,
+             dialect,
+             &line_index,
++            substitution.as_ref(),
+         );
+     }
+     items
+@@ -2615,14 +2645,14 @@
+ /// instance, then user procs, built-ins, and scoped command heads —
+ /// and offers the closest names via [`filter_candidates`].
+ fn fuzzy_command_fallback(
+-    source: &str,
+-    line: u32,
+-    character: u32,
++    position: (&str, u32, u32),
+     analysis: &AnalysisResult,
+     registry: Option<&CommandRegistry>,
+     dialect: &'static tcl_dialect::DialectProfile,
+     line_index: &tcl_lexer::LineIndex,
++    substitution: Option<&crate::executable_regions::SubstitutionContext>,
+ ) -> Vec<CompletionItem> {
++    let (source, line, character) = position;
+     let partial = word_partial_at_position(source, line, character);
+     if partial.chars().count() < MIN_FUZZY_FRAGMENT_CHARS {
+         return Vec::new();
+@@ -2633,7 +2663,11 @@
+     // `context_aware_completions` declined to fuzzy-match (see
+     // `method_completions`) joins the ranking here, resolved with the same
+     // `$var`-vs-bareword gate that branch applies.
+-    if let Some((cmd, word_idx)) = command_context_on_line(source, line, character)
++    let context = match substitution {
++        Some(context) => Some((context.head.clone(), context.word_index)),
++        None => command_context_on_line(source, line, character),
++    };
++    if let Some((cmd, word_idx)) = context
+         && word_idx == 1
+         && let Some((recv, is_dollar)) = dispatch_receiver_of(&cmd)
+         && let Some(class_q) = crate::definition::receiver_instance_class_at(
+--- a/rust/tcl-compiler/src/parsing/syntax/descend.rs
++++ b/rust/tcl-compiler/src/parsing/syntax/descend.rs
+@@ -118,30 +118,32 @@
+ /// under.
+ #[must_use]
+ pub fn descend_token(sm: &SourceMap<'_>, token: Token, config: LexerConfig) -> Descended {
+-    let (start, _end) = sm.range_positions(token.span);
+-    let (b_off, b_line, b_col, term) = if matches!(token.kind, TokenType::Str | TokenType::Cmd) {
+-        (
+-            start.offset + u32::from(token.content_offset),
+-            start.line,
+-            start.character.get() + u32::from(token.content_offset),
+-            terminated(sm, token),
+-        )
+-    } else {
+-        (start.offset, start.line, start.character.get(), false)
+-    };
+-    let inner = sm.token_text(token);
++    let bounds = sm.command_substitution_bounds(token);
++    let (start, inner, terminated) = bounds.map_or_else(
++        || {
++            let start = if matches!(token.kind, TokenType::Str | TokenType::Cmd) {
++                token.span.start() + u32::from(token.content_offset)
++            } else {
++                token.span.start()
++            };
++            let inner = sm.token_text(token);
++            (start, inner, terminated(sm, token))
++        },
++        |(content, inner, terminated)| (content.start(), inner, terminated),
++    );
++    let start = sm.position_at(start);
+     let (document, _warnings) = build_document(inner, config);
+     let tree = SyntaxTree::with_parts(
+         document,
+-        b_off,
+-        b_line,
+-        b_col,
++        start.offset,
++        start.line,
++        start.character.get(),
+         inner.to_string(),
+         build_line_starts(inner),
+     );
+     Descended {
+         tree,
+-        terminated: term,
++        terminated,
+     }
+ }
+
+--- a/rust/tcl-lsp-server/tests/e2e/completion.rs
++++ b/rust/tcl-lsp-server/tests/e2e/completion.rs
+@@ -813,6 +813,69 @@
+     );
+ }
+
++/// #2733: the complete iRule from the reporter's screenshots.
++#[test]
++fn irule_nested_clock_subcommand_2733() {
++    let mut lsp = Lsp::tcl();
++    let same_line = "when CLIENT_ACCEPTED {
++    set maxquery 2
++    set holdtime 10
++}
++
++when CLIENT_DATA {
++    set srcip [IP::client_addr]
++    set c [clock s]
++}
++";
++    let multiline = "when CLIENT_ACCEPTED {
++    set maxquery 2
++    set holdtime 10
++}
++
++when CLIENT_DATA {
++    set srcip [IP::client_addr]
++    set c [
++        clock s
++        ]
++}
++";
++    for (source, line, column) in [(same_line, 7, 18), (multiline, 8, 15)] {
++        let uri = unique_uri("irule");
++        lsp.open_ready_lang(&uri, source, "tcl-irule");
++        let items = by_label(&mut lsp, &uri, line, column);
++        assert!(items.contains_key("seconds"), "{source:?}: {items:?}");
++        assert!(!items.contains_key("set"), "outer command leaked: {items:?}");
++        let scan = items.get("scan").expect("clock scan is offered");
++        assert_eq!(scan["detail"], "Parse a date/time string.", "{scan:?}");
++        lsp.close_document(&uri);
++    }
++}
++
++/// #2733: completion uses the innermost Tcl command, not the first word on
++/// the physical line, including while its closing bracket is still absent.
++#[test]
++fn nested_subcommand_completion_uses_innermost_command_2733() {
++    let mut lsp = Lsp::tcl();
++    for (source, line, column, expected) in [
++        ("when CLIENT_DATA {\n    set c [clock s]\n}\n", 1, 18, "seconds"),
++        ("when CLIENT_DATA {\n    set c [\n        clock s]\n}\n", 2, 15, "seconds"),
++        ("when CLIENT_DATA {\n    set c \"[clock s]\"\n}\n", 1, 19, "seconds"),
++        ("when CLIENT_DATA {\n    set c [string le]\n}\n", 1, 20, "length"),
++        ("when CLIENT_DATA {\n    set c [clock s", 1, 18, "seconds"),
++    ] {
++        let uri = unique_uri("irule");
++        lsp.open_ready_lang(&uri, source, "tcl-irule");
++        let items = by_label(&mut lsp, &uri, line, column);
++        assert!(items.contains_key(expected), "{source:?}: {items:?}");
++        assert!(!items.contains_key("set"), "outer command leaked: {source:?}: {items:?}");
++        if expected == "seconds" {
++            let scan = items.get("scan").expect("clock scan is offered");
++            assert_eq!(scan["detail"], "Parse a date/time string.", "{scan:?}");
++        }
++        lsp.close_document(&uri);
++    }
++}
++
+ #[test]
+ fn subcommand_completion_version_gates_end_to_end() {
+     let mut lsp = Lsp::tcl();

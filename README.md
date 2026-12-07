@@ -4,7 +4,7 @@ This checkpoint preserves the audit since v2.2.5. The first set of archived work
 
 - TODO.md records each issue and the findings from the audit.
 - worktrees.tsv records the base for each of the 54 worktree diffs.
-- patches/ preserves 158 additional candidate and test-first patches, including alternative drafts.
+- patches/ preserves candidate and test-first patches, including alternative drafts.
 - notes/ contains selected validation and ownership records.
 
 To reconstruct a worktree draft, check out the base SHA from worktrees.tsv in a new branch and use git apply --check on its named patch before applying. Drafts created against the same source can overlap. Use TODO.md to check the validation status before submitting a fix. Standalone performance changes are queued after correctness.
