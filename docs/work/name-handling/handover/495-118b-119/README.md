@@ -229,6 +229,13 @@ remain open.
 [Phase artifact](https://github.com/bitwisecook/tcl-lsp/actions/runs/47798149724/artifacts/16052577649)
 
 
+A paired `source` workload replay compares Now 1 `da72a72339` with
+`ebe60a83fa` on one release runner. It is still in progress. [GitHub Actions run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47824002512)
+
+The 7 December workspace checkpoint records the completed gates, interpreter
+comparisons and interim failset results from the same candidate revision.
+[Plan](../../plan.md)
+
 ## Item 118b
 
 The base identities, field defaults and profile defaults are immutable
