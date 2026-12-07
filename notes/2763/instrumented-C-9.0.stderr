@@ -1,0 +1,13 @@
+bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp $opt -- A a"
+    ("lmap" body line 2)
+    invoked from within
+"lmap opt {-n -no -noc -noca -nocas -nocase} {
+    regexp $opt -- A a
+}"
+    invoked from within
+"set statuses [lmap opt {-n -no -noc -noca -nocas -nocase} {
+    regexp $opt -- A a
+}]"
+    (file "/tmp/tcl-since-225/new-intake/2763/instrumented.tcl" line 1)

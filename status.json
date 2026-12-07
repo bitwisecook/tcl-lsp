@@ -1806,5 +1806,9 @@
   "2759": {
     "status": "other chat",
     "note": ""
+  },
+  "2763": {
+    "status": "investigating",
+    "note": "Original `regexp-30.1` exact witness depends on the Tcl 9.0.5 option-abbreviation change in PR #2761. Pinned Tcl 8.6.18 and 9.0.4 both reject `-n`; the release-independent exact-option variant prints `2 {1 1}` in both C Tcl and the archived VM. Validate a genuine generic tail through the ordinary compiler surface and keep break, continue, and error controls. Existing labels are bug, compiler, tclvm and tests. The Tcl 9.0.5 corpus row depends on the other chat’s version pin."
   }
 }
