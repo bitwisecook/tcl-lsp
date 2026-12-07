@@ -238,6 +238,11 @@ fails.
 The BIG-IP side of the toolchain: the appliance evidence, the registry it
 feeds, and the `f5` CLI.
 
+- [bigip-appliance-confirmation.md](f5/bigip-appliance-confirmation.md)
+  — BIG-IP 21.x experiments for regex commands, HTTP accessors, and event state.
+- [tcl-regex-and-irules-analysis.md](f5/tcl-regex-and-irules-analysis.md)
+  — proposed regex inspection API and guarded iRules state analysis.
+
 - [bigip-irule-parser-measurements.md](f5/bigip-irule-parser-measurements.md)
   — live-appliance measurements behind the F5 model: the three BIG-IP
   contexts as one parser, the `}{` separator and brace-continuation rules,
