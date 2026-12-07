@@ -1,0 +1,29 @@
+dialect-drift: 14 site(s) give a document a second grammar. A document's grammar is resolved once at the ingress (dialect-profile-model.md §2.5) and threaded; a re-read of document text takes it from the nearest context. If the text is genuinely not the document's Tcl (a DSL, a manifest, a fixed literal), mark the line `// dialect-drift-ok: <reason>`:
+  rust/tcl-compiler/src/codegen/control_flow.rs:429: || tcl_syntax::list::split_list(selector.text)
+      -> splits document text under a fixed list grammar; go through tcl_syntax::word_rules::WordValueRules
+  rust/tcl-compiler/src/codegen/control_flow.rs:437: && tcl_syntax::list::split_list(list.text).is_ok_and(|names| {
+      -> splits document text under a fixed list grammar; go through tcl_syntax::word_rules::WordValueRules
+  rust/tcl-compiler/src/codegen/control_flow.rs:461: .filter_map(|list| tcl_syntax::list::split_list(list).ok())
+      -> splits document text under a fixed list grammar; go through tcl_syntax::word_rules::WordValueRules
+  rust/tcl-compiler/src/codegen/control_flow.rs:533: let names = tcl_syntax::list::split_list(&args[variable_list_index].0).ok()?;
+      -> splits document text under a fixed list grammar; go through tcl_syntax::word_rules::WordValueRules
+  rust/tcl-compiler/src/command_binding.rs:2937: let Ok(elements) = tcl_syntax::list::split_list(lambda) else {
+      -> splits document text under a fixed list grammar; go through tcl_syntax::word_rules::WordValueRules
+  rust/tcl-compiler/src/compile_service.rs:178: config: LexerConfig::default(),
+      -> re-lexes under the default grammar; take the config from the context (State::lexer_config / LexerConfig::for_profile / from_grammar)
+  rust/tcl-compiler/src/const_subst.rs:152: tcl_syntax::list::split_list(value).is_ok_and(|words| {
+      -> splits document text under a fixed list grammar; go through tcl_syntax::word_rules::WordValueRules
+  rust/tcl-compiler/src/lowering_hooks.rs:786: extract_single_expr_arg_with_config(text, aliases, "::", registry, None, LexerConfig::default())
+      -> re-lexes under the default grammar; take the config from the context (State::lexer_config / LexerConfig::for_profile / from_grammar)
+  rust/tcl-compiler/src/sccp.rs:4873: .map(|word| tcl_syntax::expr::parse_expr(&word, None));
+      -> parses expression text under the ambient dialect (None); use the _for_profile / _with_grammar form with the document's profile or grammar
+  rust/tcl-compiler/src/var_refs.rs:202: Self::with_config(options, LexerConfig::default())
+      -> re-lexes under the default grammar; take the config from the context (State::lexer_config / LexerConfig::for_profile / from_grammar)
+  rust/tcl-compiler/src/var_refs.rs:225: Self::with_config_and_cache_size(options, LexerConfig::default(), cache_size)
+      -> re-lexes under the default grammar; take the config from the context (State::lexer_config / LexerConfig::for_profile / from_grammar)
+  rust/tcl-lsp-core/src/refactor/extract_proc.rs:616: let Ok(names) = tcl_syntax::list::split_list(word) else {
+      -> splits document text under a fixed list grammar; go through tcl_syntax::word_rules::WordValueRules
+  rust/tcl-lsp-core/src/refactor/inline_proc.rs:472: let Ok(names) = tcl_syntax::list::split_list(word) else {
+      -> splits document text under a fixed list grammar; go through tcl_syntax::word_rules::WordValueRules
+  rust/tcl-syntax/src/expr/syntax_84.rs:512: tcl_lexer::LexerConfig::for_dialect(tcl_dialect::TclVersion::V8_4.dialect_name())
+      -> re-resolves a grammar from a dialect name; a layer holding a profile reads profile.grammar (from_grammar / for_file_grammar), an ingress resolves once through resolve_environment

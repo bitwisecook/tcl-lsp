@@ -1,0 +1,74 @@
+--- a/rust/tcl-lsp-core/src/refactor/extract_proc.rs
++++ b/rust/tcl-lsp-core/src/refactor/extract_proc.rs
+@@ -535,6 +535,7 @@
+         read: BTreeMap::new(),
+         written: BTreeMap::new(),
+     };
++    let word_rules = tcl_syntax::word_rules::WordValueRules::from_config(&walk.config);
+     let mut nested = Vec::new();
+     let mut holes = Vec::new();
+     for command in selected {
+@@ -562,9 +563,9 @@
+                     .or_insert(at);
+             }
+         }
+-        classify_command(source, command, registry, &mut roles, walk.config)?;
++        classify_command(source, command, registry, &mut roles, word_rules)?;
+         for inner in &nested {
+-            classify_command(source, inner, registry, &mut roles, walk.config)?;
++            classify_command(source, inner, registry, &mut roles, word_rules)?;
+         }
+     }
+     Ok(roles)
+@@ -582,7 +583,7 @@
+     command: &SegmentedCommand,
+     registry: &CommandRegistry,
+     roles: &mut VariableRoles,
+-    config: LexerConfig,
++    word_rules: tcl_syntax::word_rules::WordValueRules,
+ ) -> Result<(), String> {
+     let head = command.name();
+     if head.contains('$') || head.contains('[') || head.contains('{') {
+@@ -614,9 +615,7 @@
+         let Some(word) = args.get(index) else {
+             continue;
+         };
+-        let Ok(names) =
+-            tcl_syntax::word_rules::WordValueRules::from_config(&config).split_list(word)
+-        else {
++        let Ok(names) = word_rules.split_list(word) else {
+             // An unparseable list is a syntax error in the document, not a
+             // binding this transform can name.
+             continue;
+--- a/rust/tcl-lsp-core/src/refactor/inline_proc.rs
++++ b/rust/tcl-lsp-core/src/refactor/inline_proc.rs
+@@ -206,7 +206,8 @@
+     let mut nested = Vec::new();
+     walk.nested_same_frame_commands(&body.text, &body.command, &mut nested);
+     reject_frame_sensitive_body(&body, &nested, registry)?;
+-    reject_body_variable_writes(&body, &nested, registry, config)?;
++    let word_rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
++    reject_body_variable_writes(&body, &nested, registry, word_rules)?;
+     reject_args_reference(&body, proc_def, style)?;
+     substitute_bindings(&body, &nested, &bindings, registry, numbers, style)
+ }
+@@ -444,7 +445,7 @@
+     body: &BodyCommand,
+     nested: &[tcl_compiler::segmenter::SegmentedCommand],
+     registry: &CommandRegistry,
+-    config: LexerConfig,
++    word_rules: tcl_syntax::word_rules::WordValueRules,
+ ) -> Result<(), String> {
+     for command in std::iter::once(&body.command).chain(nested) {
+         let head = command.name();
+@@ -470,9 +471,7 @@
+             let Some(word) = args.get(index) else {
+                 continue;
+             };
+-            let Ok(names) =
+-                tcl_syntax::word_rules::WordValueRules::from_config(&config).split_list(word)
+-            else {
++            let Ok(names) = word_rules.split_list(word) else {
+                 continue;
+             };
+             if !names.is_empty() {

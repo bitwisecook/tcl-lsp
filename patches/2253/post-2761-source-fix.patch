@@ -1,0 +1,189 @@
+--- a/rust/tcl-compiler/src/codegen/control_flow.rs
++++ b/rust/tcl-compiler/src/codegen/control_flow.rs
+@@ -426,7 +426,9 @@
+                 .is_some_and(|selector| {
+                     selector.known()
+                         && (clause.kind != TryClauseKind::Trap
+-                            || tcl_syntax::list::split_list(selector.text)
++                            || self
++                                .word_rules
++                                .split_list(selector.text)
+                                 .is_ok_and(|codes| !codes.is_empty()))
+                 });
+             let variables = clause
+@@ -434,7 +436,7 @@
+                 .and_then(word)
+                 .is_some_and(|list| {
+                     list.known()
+-                        && tcl_syntax::list::split_list(list.text).is_ok_and(|names| {
++                        && self.word_rules.split_list(list.text).is_ok_and(|names| {
+                             names.len() <= 2
+                                 && names.iter().all(|name| is_release_local_scalar_name(name))
+                         })
+@@ -458,7 +460,7 @@
+             .iter()
+             .filter_map(|clause| clause.variable_list_index)
+             .filter_map(|index| arg_refs.get(index))
+-            .filter_map(|list| tcl_syntax::list::split_list(list).ok())
++            .filter_map(|list| self.word_rules.split_list(list).ok())
+             .flatten()
+             .map(|name| name.to_string())
+             .collect();
+@@ -530,7 +532,10 @@
+             return None;
+         }
+ 
+-        let names = tcl_syntax::list::split_list(&args[variable_list_index].0).ok()?;
++        let names = self
++            .word_rules
++            .split_list(&args[variable_list_index].0)
++            .ok()?;
+         let result_var = names
+             .first()
+             .filter(|name| !name.is_empty())
+--- a/rust/tcl-compiler/src/command_binding.rs
++++ b/rust/tcl-compiler/src/command_binding.rs
+@@ -2934,7 +2934,10 @@
+             else {
+                 return false;
+             };
+-            let Ok(elements) = tcl_syntax::list::split_list(lambda) else {
++            let Ok(elements) =
++                tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile())
++                    .split_list(lambda)
++            else {
+                 // Tcl rejects a malformed lambda before entering its body.
+                 return true;
+             };
+--- a/rust/tcl-compiler/src/compile_service.rs
++++ b/rust/tcl-compiler/src/compile_service.rs
+@@ -175,6 +175,7 @@
+                 registry: Box::new(registry),
+                 profile_views: Mutex::new(FxHashMap::default()),
+             },
++            // dialect-drift-ok: profile-less ingress; document callers use for_profile.
+             config: LexerConfig::default(),
+             profile: None,
+             artifacts: None,
+--- a/rust/tcl-compiler/src/const_subst.rs
++++ b/rust/tcl-compiler/src/const_subst.rs
+@@ -149,6 +149,7 @@
+ /// is compiled, and a release that compiles a literal index apart (8.6's
+ /// `TclIndexEncode`) reads such a word of it otherwise.
+ pub(crate) fn folded_literal_reads_apart(value: &str, release: TclVersion) -> bool {
++    // dialect-drift-ok: a C Tcl release result is read under its strict list grammar.
+     tcl_syntax::list::split_list(value).is_ok_and(|words| {
+         words
+             .iter()
+--- a/rust/tcl-compiler/src/lowering_hooks.rs
++++ b/rust/tcl-compiler/src/lowering_hooks.rs
+@@ -783,6 +783,7 @@
+     aliases: &CommandAliasMap,
+     registry: &CommandRegistry,
+ ) -> Option<(String, String, String, Option<u32>)> {
++    // dialect-drift-ok: cfg(test) convenience; production uses the config-aware entry.
+     extract_single_expr_arg_with_config(text, aliases, "::", registry, None, LexerConfig::default())
+ }
+ 
+--- a/rust/tcl-compiler/src/sccp.rs
++++ b/rust/tcl-compiler/src/sccp.rs
+@@ -4870,7 +4870,7 @@
+     // expression, which agrees with C whenever its value is a number.
+     let written = condition
+         .substituted_word_source()
+-        .map(|word| tcl_syntax::expr::parse_expr(&word, None));
++        .map(|word| tcl_syntax::expr::parser::parse_expr_with_grammar(&word, &fold.grammar));
+     let condition = written.as_ref().unwrap_or(condition);
+     let mut uses: HashMap<Symbol, crate::ssa::Version> = ssa_block
+         .exit_versions
+--- a/rust/tcl-compiler/src/var_refs.rs
++++ b/rust/tcl-compiler/src/var_refs.rs
+@@ -199,6 +199,7 @@
+     /// Create a new scanner with the given options and default cache size.
+     #[must_use]
+     pub fn new(options: VarScanOptions) -> Self {
++        // dialect-drift-ok: standalone ingress; document callers use with_config or for_registry.
+         Self::with_config(options, LexerConfig::default())
+     }
+ 
+@@ -222,6 +223,7 @@
+     /// Create a new scanner with a custom cache size.
+     #[must_use]
+     pub fn with_cache_size(options: VarScanOptions, cache_size: usize) -> Self {
++        // dialect-drift-ok: standalone ingress, as new; document callers carry a config.
+         Self::with_config_and_cache_size(options, LexerConfig::default(), cache_size)
+     }
+ 
+--- a/rust/tcl-lsp-core/src/refactor/extract_proc.rs
++++ b/rust/tcl-lsp-core/src/refactor/extract_proc.rs
+@@ -562,9 +562,9 @@
+                     .or_insert(at);
+             }
+         }
+-        classify_command(source, command, registry, &mut roles)?;
++        classify_command(source, command, registry, &mut roles, walk.config)?;
+         for inner in &nested {
+-            classify_command(source, inner, registry, &mut roles)?;
++            classify_command(source, inner, registry, &mut roles, walk.config)?;
+         }
+     }
+     Ok(roles)
+@@ -582,6 +582,7 @@
+     command: &SegmentedCommand,
+     registry: &CommandRegistry,
+     roles: &mut VariableRoles,
++    config: LexerConfig,
+ ) -> Result<(), String> {
+     let head = command.name();
+     if head.contains('$') || head.contains('[') || head.contains('{') {
+@@ -613,7 +614,9 @@
+         let Some(word) = args.get(index) else {
+             continue;
+         };
+-        let Ok(names) = tcl_syntax::list::split_list(word) else {
++        let Ok(names) =
++            tcl_syntax::word_rules::WordValueRules::from_config(&config).split_list(word)
++        else {
+             // An unparseable list is a syntax error in the document, not a
+             // binding this transform can name.
+             continue;
+--- a/rust/tcl-lsp-core/src/refactor/inline_proc.rs
++++ b/rust/tcl-lsp-core/src/refactor/inline_proc.rs
+@@ -206,7 +206,7 @@
+     let mut nested = Vec::new();
+     walk.nested_same_frame_commands(&body.text, &body.command, &mut nested);
+     reject_frame_sensitive_body(&body, &nested, registry)?;
+-    reject_body_variable_writes(&body, &nested, registry)?;
++    reject_body_variable_writes(&body, &nested, registry, config)?;
+     reject_args_reference(&body, proc_def, style)?;
+     substitute_bindings(&body, &nested, &bindings, registry, numbers, style)
+ }
+@@ -444,6 +444,7 @@
+     body: &BodyCommand,
+     nested: &[tcl_compiler::segmenter::SegmentedCommand],
+     registry: &CommandRegistry,
++    config: LexerConfig,
+ ) -> Result<(), String> {
+     for command in std::iter::once(&body.command).chain(nested) {
+         let head = command.name();
+@@ -469,7 +470,9 @@
+             let Some(word) = args.get(index) else {
+                 continue;
+             };
+-            let Ok(names) = tcl_syntax::list::split_list(word) else {
++            let Ok(names) =
++                tcl_syntax::word_rules::WordValueRules::from_config(&config).split_list(word)
++            else {
+                 continue;
+             };
+             if !names.is_empty() {
+--- a/rust/tcl-syntax/src/expr/syntax_84.rs
++++ b/rust/tcl-syntax/src/expr/syntax_84.rs
+@@ -509,6 +509,7 @@
+ /// 8.4's word grammar, which the lexer's scans read `${…}`, array indices
+ /// and nested scripts by.
+ fn lexer_config() -> tcl_lexer::LexerConfig {
++    // dialect-drift-ok: this release-specific parser owns the fixed Tcl 8.4 grammar.
+     tcl_lexer::LexerConfig::for_dialect(tcl_dialect::TclVersion::V8_4.dialect_name())
+ }
+ 

@@ -814,5 +814,11 @@
     "status": "reproduced",
     "title": "Try handlers accept malformed variable lists and run the body before failing",
     "evidence": "Pinned Tcl 8.6.18 and 9.0.4 reject a dynamically supplied malformed handler variable list with `unmatched open brace in list` and leave the body sentinel untouched. Retained native TclVM and standalone builds both run the body and then complain that `message` is undefined. All four valid-list controls agree. Pinned controls also reject a malformed unselected handler and malformed trap before body and finally, and accept a valid spare variable name. The test-first draft exercises both runtime entry points and preserves the existing shared list error semantics. This is separate from the #2253 static grammar gate. The test-first and fix-only patches are staged under patches/c89. Both reuse the existing list parser. They retain parsed binding names through execution and the standalone compile guard. Patch checks passed. Red and green product runs are pending. Reproduced on rebuilt native and standalone binaries against pinned Tcl 8.6.18 and 9.0.5. Both runtimes run the body for the malformed on and trap cases. C Tcl exits the command before either body or finally."
+  },
+  {
+    "key": "P51",
+    "status": "investigating",
+    "title": "Compiled try repeats handler invocation and list parsing",
+    "evidence": "Source review for #2253 found that release eligibility and compiled-local interning independently call try_control_invocation and then split the same literal handler variable list. The successful path reaches two registry parses and two consumer splits. The inline binding path separately parses through the registry and splits again. The dialect-drift candidate adds no parse pass. Benchmark the existing path and consider reusing the validated clause plan and parsed names. No timing measurement yet."
   }
 ]

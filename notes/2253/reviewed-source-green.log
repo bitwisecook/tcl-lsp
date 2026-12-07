@@ -1,0 +1,1 @@
+dialect-drift: OK (no default-grammar re-lex, name-resolved grammar or bare document list split outside the owners; document text reads under the ingress-resolved grammar)

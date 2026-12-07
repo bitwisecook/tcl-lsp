@@ -1,0 +1,12 @@
+make: Entering directory '/tmp/tcl-since-225/2253/final-reviewed.RG4OOs'
+find: ‘/tmp/tcl-since-225/2253/final-reviewed.RG4OOs/rust/tcl-registry/src’: No such file or directory
+find: ‘/tmp/tcl-since-225/2253/final-reviewed.RG4OOs/rust/xtask/src’: No such file or directory
+find: ‘/tmp/tcl-since-225/2253/final-reviewed.RG4OOs/rust/tcl-dialect/src’: No such file or directory
+find: ‘/tmp/tcl-since-225/2253/final-reviewed.RG4OOs/rust/xtask/src’: No such file or directory
+find: ‘/tmp/tcl-since-225/2253/final-reviewed.RG4OOs/rust/tcl-registry/src’: No such file or directory
+find: ‘/tmp/tcl-since-225/2253/final-reviewed.RG4OOs/rust/tcl-dialect/src’: No such file or directory
+find: ‘/tmp/tcl-since-225/2253/final-reviewed.RG4OOs/rust/xtask/src’: No such file or directory
+find: ‘/tmp/tcl-since-225/2253/final-reviewed.RG4OOs/ai/claude/skills’: No such file or directory
+FAIL: xtask gates unreachable from xtask-check: xtask-dialect-drift
+make: *** [Makefile:1034: check-xtask-gates] Error 1
+make: Leaving directory '/tmp/tcl-since-225/2253/final-reviewed.RG4OOs'
