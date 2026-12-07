@@ -732,6 +732,12 @@
     "evidence": "`build_document_with_ghosts` constructs one `SourceMap` for the tree builder and another over the same source for the lexer. Both build a `LineIndex` from scratch. Measure the allocation and scan cost and test sharing the existing map across normal and ghost lexing. Found while reviewing #2733."
   },
   {
+    "key": "P49",
+    "status": "investigating",
+    "title": "Standalone package lookup scans every registered version to find one package",
+    "evidence": "The standalone runtime filters a flat map of package and version keys for both loader selection and version enumeration. Measure with many unrelated packages and assess using the existing ordered key range while preserving equivalent-version selection. Found while reviewing #2189."
+  },
+  {
     "key": "C78",
     "status": "reproduced",
     "title": "Unconstrained `package require` omits the default requirement from the unknown callback",
@@ -741,7 +747,7 @@
     "key": "C79",
     "status": "reproduced",
     "title": "`package versions` changes registration order and reports a provided-only version",
-    "evidence": "Original Tcl 9.0.4 package-4.4, 4.13, 4.45 and 4.46 fail after the exact autoload fix. Separate registered loader order from the loader-selection ranking and preserve order when a registration is replaced."
+    "evidence": "Original Tcl 9.0.4 package-4.4, 4.13, 4.45 and 4.46 fail after the exact autoload fix. All five pinned releases agree on registration order, replacement, forget, re-registration and loader-selection controls. Separate enumeration order from loader ranking. An ordinal on existing entries avoids another copy of each version and preserves lookup cost. Measure the enumeration sort before choosing that representation."
   },
   {
     "key": "C80",
