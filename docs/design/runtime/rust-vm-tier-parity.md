@@ -8,7 +8,7 @@ fix unlocks it). `gap` = ran but the counts differ. Columns: **C P/S/F** vs
 **VM P/S/F**. Grouped by the capability ladder
 ([`tcl-test-tiers.md`](tcl-test-tiers.md)).
 
-**Tally: 59 MATCH · 80 gap · 29 crash · 2 timeout · 0 incomplete** of 170 stems.
+**Tally: 60 MATCH · 79 gap · 29 crash · 2 timeout · 0 incomplete** of 170 stems.
 
 ## Tier 1 — Parsing
 
@@ -44,7 +44,7 @@ fix unlocks it). `gap` = ran but the counts differ. Columns: **C P/S/F** vs
 | var | 200/21/0 | 163/21/37 | gap |
 | set | 63/1/0 | 63/1/0 | MATCH |
 | set-old | 153/0/0 | 94/0/59 | gap |
-| append | 49/3/0 | 47/3/2 | gap |
+| append | 49/3/0 | 49/3/0 | MATCH |
 | incr | 69/0/0 | 64/0/5 | gap |
 | incr-old | 14/0/0 | 13/0/1 | gap |
 | upvar | 62/8/0 | 49/8/13 | gap |
@@ -227,7 +227,7 @@ fix unlocks it). `gap` = ran but the counts differ. Columns: **C P/S/F** vs
 | unixInit | 6/2/0 | ERROR | CRASH |
 | unixNotfy | 0/4/0 | 0/4/0 | MATCH |
 | unload | 26/1/0 | 0/20/7 | gap |
-| utf | 148/251/0 | 136/251/12 | gap |
+| utf | 148/251/0 | 138/251/10 | gap |
 | utfext | 0/842/0 | ERROR | CRASH |
 | util | 310/152/0 | 304/152/6 | gap |
 | winConsole | 0/47/0 | 0/47/0 | MATCH |
