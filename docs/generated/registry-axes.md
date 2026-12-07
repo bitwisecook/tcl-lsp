@@ -75,7 +75,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 
 ## The ratchet
 
-The files the gate holds clean, with every site waived or gone: `rust/tcl-cli/src/commands/pkg_discover.rs`, `rust/tcl-codegen/src/codegen/emitter/ordering.rs`, `rust/tcl-diagnostics/src/auto_path_eval.rs`, `rust/tcl-diagnostics/src/analyser/commands.rs`, `rust/tcl-diagnostics/src/analyser/param_traits.rs`, `rust/tcl-diagnostics/src/analyser/recovery.rs`, `rust/tcl-lowering/src/cfg_builder/cfg_lower.rs`, `rust/tcl-analysis/src/executable_ir.rs`, `rust/tcl-analysis/src/interval_bounds.rs`, `rust/tcl-binding/src/signature_scan/walker.rs`, `rust/tcl-unit/src/var_escape/slot_resolution.rs`, `rust/tcl-diagram/src/data.rs`, `rust/tcl-ide-nav/src/definition.rs`, `rust/tcl-ide-format/src/formatting/config.rs`, `rust/tcl-ide-format/src/formatting/docstring.rs`, `rust/tcl-ide-format/src/formatting/engine.rs`, `rust/tcl-ide-format/src/formatting/keywords.rs`, `rust/tcl-ide-format/src/minify.rs`, `rust/tcl-ide-edit/src/refactor/datagroup.rs`, `rust/tcl-ide-edit/src/refactor/if_to_switch.rs`, `rust/tcl-ide-tokens/src/semantic_tokens.rs`, `rust/tcl-ide-workspace/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
+The files the gate holds clean, with every site waived or gone: `rust/tcl-bigip/src/model/gen/dispatch.rs`, `rust/tcl-cli/src/commands/pkg_discover.rs`, `rust/tcl-codegen/src/codegen/emitter/ordering.rs`, `rust/tcl-diagnostics/src/auto_path_eval.rs`, `rust/tcl-diagnostics/src/analyser/commands.rs`, `rust/tcl-diagnostics/src/analyser/param_traits.rs`, `rust/tcl-diagnostics/src/analyser/recovery.rs`, `rust/tcl-lowering/src/cfg_builder/cfg_lower.rs`, `rust/tcl-analysis/src/executable_ir.rs`, `rust/tcl-analysis/src/interval_bounds.rs`, `rust/tcl-binding/src/signature_scan/walker.rs`, `rust/tcl-unit/src/var_escape/slot_resolution.rs`, `rust/tcl-diagram/src/data.rs`, `rust/tcl-ide-nav/src/definition.rs`, `rust/tcl-ide-format/src/formatting/config.rs`, `rust/tcl-ide-format/src/formatting/docstring.rs`, `rust/tcl-ide-format/src/formatting/engine.rs`, `rust/tcl-ide-format/src/formatting/keywords.rs`, `rust/tcl-ide-format/src/minify.rs`, `rust/tcl-ide-edit/src/refactor/datagroup.rs`, `rust/tcl-ide-edit/src/refactor/if_to_switch.rs`, `rust/tcl-ide-tokens/src/semantic_tokens.rs`, `rust/tcl-ide-workspace/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
 
 Every other scanned file with an unwaived site, and its count, which is the pin in `rust/xtask/src/registry_axes.rs`. The count may only fall: the change that removes or waives a file's sites lowers its pin.
 
@@ -90,7 +90,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-bigip/src/grep.rs` | 3 |
 | `rust/tcl-bigip/src/irule_context.rs` | 6 |
 | `rust/tcl-bigip/src/lint.rs` | 6 |
-| `rust/tcl-bigip/src/model/gen/dispatch.rs` | 16 |
 | `rust/tcl-bigip/src/parser/bespoke.rs` | 27 |
 | `rust/tcl-bigip/src/parser/driver.rs` | 13 |
 | `rust/tcl-bigip/src/pcap_enrich.rs` | 3 |

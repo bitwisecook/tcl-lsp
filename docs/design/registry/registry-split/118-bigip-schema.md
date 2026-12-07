@@ -52,11 +52,13 @@ without an exact counterpart. Review those differences against typed schema
 annotations before changing reference validation.
 
 `cargo xtask gen-bigip-reference-edges --check` renders 71 LTM and GTM
-monitor inheritance rows, 16 GTM Wide IP pool rows and nine LTM persistence
-inheritance rows. The merge retains 572 historical rows. All 668 public rows
-keep their previous order and target lists, including first-match lookup for
-properties used in multiple sections. The remaining historical rows still
-require provenance review.
+monitor inheritance rows, 16 GTM Wide IP pool rows, nine LTM persistence
+inheritance rows, 65 LTM profile inheritance rows and 37 analytics device-group
+rows. The merge retains 470 historical rows. All 668 public rows keep their
+previous order and target lists, including first-match lookup for properties
+used in multiple sections. Explicit compatibility exclusions retain the public
+behavior for `httprouter`, `mapt` and the analytics DoS L3 scheduled report.
+The remaining historical rows still require provenance review.
 
 ### Flat-list references
 
@@ -135,8 +137,10 @@ table used for `ModelObject`. Of these routes, 460 resolve their headers
 through schema kinds and 51 retain explicit historical headers. The
 module-neutral strict header lists use the multi-word routes and 162 other
 historical spellings. The four additions in `efe3dd9566` preserve their
-original sort order. The dispatch template carries the quote-aware header
-parser, minimal object constructor and fallback branches.
+original sort order. The schema owns the typed route selectors and the
+module-neutral width inventory. The model's existing entry points call these
+selectors and retain the quote-aware header parser, minimal object
+constructor and fallback order.
 
 ### Planned 118b: `tcl-bigip`'s model from the schema
 

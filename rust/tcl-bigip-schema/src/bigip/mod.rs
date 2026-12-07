@@ -31,14 +31,19 @@
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
+mod analytics_report_reference_edges;
 pub mod data;
+pub mod model_dispatch;
 mod monitor_reference_edges;
 mod persistence_reference_edges;
+mod profile_reference_edges;
 mod references;
 mod wideip_reference_edges;
 
+use analytics_report_reference_edges::ANALYTICS_REPORT_DEVICE_GROUP_EDGES;
 use monitor_reference_edges::MONITOR_DEFAULTS_FROM_EDGES;
 use persistence_reference_edges::PERSISTENCE_DEFAULTS_FROM_EDGES;
+use profile_reference_edges::PROFILE_DEFAULTS_FROM_EDGES;
 use references::HISTORICAL_REFERENCE_EDGES;
 use wideip_reference_edges::WIDEIP_POOL_EDGES;
 
@@ -62,9 +67,15 @@ pub struct ReferenceEdge {
 const INHERITANCE_REFERENCE_EDGES: [ReferenceEdge;
     MONITOR_DEFAULTS_FROM_EDGES.len() + PERSISTENCE_DEFAULTS_FROM_EDGES.len()] =
     merge_reference_edges(MONITOR_DEFAULTS_FROM_EDGES, PERSISTENCE_DEFAULTS_FROM_EDGES);
+const PROFILE_INHERITANCE_EDGES: [ReferenceEdge;
+    INHERITANCE_REFERENCE_EDGES.len() + PROFILE_DEFAULTS_FROM_EDGES.len()] =
+    merge_reference_edges(&INHERITANCE_REFERENCE_EDGES, PROFILE_DEFAULTS_FROM_EDGES);
+const REPORT_AND_WIDEIP_EDGES: [ReferenceEdge;
+    ANALYTICS_REPORT_DEVICE_GROUP_EDGES.len() + WIDEIP_POOL_EDGES.len()] =
+    merge_reference_edges(ANALYTICS_REPORT_DEVICE_GROUP_EDGES, WIDEIP_POOL_EDGES);
 const GENERATED_REFERENCE_EDGES: [ReferenceEdge;
-    INHERITANCE_REFERENCE_EDGES.len() + WIDEIP_POOL_EDGES.len()] =
-    merge_reference_edges(&INHERITANCE_REFERENCE_EDGES, WIDEIP_POOL_EDGES);
+    PROFILE_INHERITANCE_EDGES.len() + REPORT_AND_WIDEIP_EDGES.len()] =
+    merge_reference_edges(&PROFILE_INHERITANCE_EDGES, &REPORT_AND_WIDEIP_EDGES);
 
 /// Config-level reference edges of the BIG-IP object graph, ordered by
 /// source kind, property and section.

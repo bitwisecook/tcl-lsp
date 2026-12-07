@@ -36,11 +36,23 @@ const IRULE_EVENT_CATEGORIES: &str = "'gen-irule-event-categories --check'";
 
 const REGISTERED: &[(&str, &str)] = &[
     (
+        "rust/tcl-bigip-schema/src/bigip/analytics_report_reference_edges.rs",
+        BIGIP_REFERENCE_EDGES,
+    ),
+    (
+        "rust/tcl-bigip-schema/src/bigip/model_dispatch.rs",
+        BIGIP_MODEL,
+    ),
+    (
         "rust/tcl-bigip-schema/src/bigip/monitor_reference_edges.rs",
         BIGIP_REFERENCE_EDGES,
     ),
     (
         "rust/tcl-bigip-schema/src/bigip/persistence_reference_edges.rs",
+        BIGIP_REFERENCE_EDGES,
+    ),
+    (
+        "rust/tcl-bigip-schema/src/bigip/profile_reference_edges.rs",
         BIGIP_REFERENCE_EDGES,
     ),
     (

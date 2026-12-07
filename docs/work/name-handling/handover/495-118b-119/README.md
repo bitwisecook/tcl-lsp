@@ -203,19 +203,24 @@ five `graph.rs` sites and leaves 206 overall. The document-link test
 checks the resolved pool kind, the exact source span and last-pool selection.
 The automap, unknown-mode and missing-pool cases return no links.
 
-Move the remaining structured and driver vocabulary onto the schema and
-explicit model annotations. The largest pinned files are
-`graph.rs` (23),
-`parser/bespoke.rs` (27), `tmsh_emit.rs` (26), `value/policy.rs` (21) and
-`model/gen/dispatch.rs` (16). Move the comparisons onto typed schema facts
-and lower each pin after its behavior is preserved. The final gate needs zero
-sites and a working `gen-bigip-model --check`.
+Typed strict header widths and route selectors now belong to the schema.
+The model's existing dispatch APIs use generated typed matches. The
+parser driver retains its ordering and fallbacks. Standalone replay
+matched all 511 positive placements and 48,175 strict header inputs,
+including quoted paths and schema-only fallbacks. Removing the 16
+dispatch comparisons leaves 190 sites across `tcl-bigip`. All 27 model
+parser integration tests passed.
+
+The largest remaining pins are `parser/bespoke.rs` (27), `tmsh_emit.rs` (26),
+`graph.rs` (23) and `value/policy.rs` (21). Move these comparisons onto typed
+schema facts and lower each pin after preserving its behavior. The final
+gate needs zero sites and a working `gen-bigip-model --check`.
 
 ## Item 119
 
-`cargo xtask generated-provenance` registers 24 generated outputs.
+`cargo xtask generated-provenance` registers 27 generated outputs.
 `--strict` still reports the historical BIG-IP reference file, which holds
-572 rows.
+470 rows.
 A new unregistered generated header failed the default gate. SpecTcl
 `gen-equivalence-packs --check` is in the batch gate, and `make
 check-posix-tables` compares fresh output from pinned Tcl source.
@@ -251,7 +256,18 @@ along with all 34 schema tests. Formatting, strict Clippy and all 55
 workspace gates passed on the fast-forwarded code. The report WASM rebuilt
 at 25,390,278 bytes, passed the pinned byte check after the native-model
 update and queried a BIG-IP pool under a blob URL. The 572 historical rows
-remain under strict provenance.
+remained under strict provenance at that checkpoint.
+
+The profile and analytics cohorts add 65 inheritance and 37 device-group
+rows. Three schema-only edges retain their historical absence through
+explicit compatibility selectors. Five generated cohorts now cover 198
+rows, with 470 remaining in the historical table. The compiled public table
+matched all 668 original rows byte for byte. All 85 BIG-IP and 12 query
+integration tests and all 36 schema tests passed. Formatting, strict
+Clippy and all 55 workspace gates passed. The report WASM rebuilt at
+25,371,777 bytes, passed its byte check and queried a BIG-IP pool under
+a blob URL.
+
 The event properties and profile relationships are authored facts. Preserve
 their provenance when auditing individual rows, and validate relationships
 through the public registry behavior. `cargo xtask gen-irule-event-categories --check` compares the

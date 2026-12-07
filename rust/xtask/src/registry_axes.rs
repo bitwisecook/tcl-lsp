@@ -91,6 +91,7 @@ const AXES: &[&str] = &[
 /// The files the lint holds clean: every site waived or gone. A review that
 /// rewrites a file adds it here with its pin removed; a file never leaves.
 const CLEAN_FILES: &[&str] = &[
+    "rust/tcl-bigip/src/model/gen/dispatch.rs",
     "rust/tcl-cli/src/commands/pkg_discover.rs",
     "rust/tcl-codegen/src/codegen/emitter/ordering.rs",
     "rust/tcl-diagnostics/src/auto_path_eval.rs",
@@ -128,7 +129,6 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-bigip/src/grep.rs", 3),
     ("rust/tcl-bigip/src/irule_context.rs", 6),
     ("rust/tcl-bigip/src/lint.rs", 6),
-    ("rust/tcl-bigip/src/model/gen/dispatch.rs", 16),
     ("rust/tcl-bigip/src/parser/bespoke.rs", 27),
     ("rust/tcl-bigip/src/parser/driver.rs", 13),
     ("rust/tcl-bigip/src/pcap_enrich.rs", 3),

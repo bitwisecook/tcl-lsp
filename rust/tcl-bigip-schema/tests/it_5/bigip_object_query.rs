@@ -206,6 +206,55 @@ fn wideip_pool_edges_match_every_authored_record_type() {
 }
 
 #[test]
+fn profile_inheritance_preserves_the_public_compatibility_scope() {
+    let registry = default_registry();
+    for spec in registry.specs() {
+        let Some(&(module, object_type)) = spec
+            .header_types
+            .iter()
+            .find(|&&(module, object_type)| module == "ltm" && object_type.starts_with("profile "))
+        else {
+            continue;
+        };
+        let declared = registry
+            .property(module, object_type, &["defaults-from"])
+            .map_or(&[][..], |property| property.references);
+        let published = reference_targets(spec.kind(), "defaults-from");
+        if matches!(object_type, "profile httprouter" | "profile mapt") {
+            assert_eq!(declared, [spec.kind()]);
+            assert!(published.is_empty(), "{object_type}");
+        } else {
+            assert_eq!(published, declared, "{object_type}");
+        }
+    }
+}
+
+#[test]
+fn analytics_device_groups_preserve_the_public_compatibility_scope() {
+    let registry = default_registry();
+    for spec in registry.specs() {
+        let Some(&(module, object_type)) =
+            spec.header_types.iter().find(|&&(module, object_type)| {
+                module == "analytics" && object_type.ends_with(" scheduled-report")
+            })
+        else {
+            continue;
+        };
+        let declared = registry
+            .property(module, object_type, &["device-group"])
+            .expect("scheduled report with a device-group property")
+            .references;
+        assert_eq!(declared, ["cm_device_group"], "{object_type}");
+        let published = reference_targets(spec.kind(), "device-group");
+        if object_type == "dos-l3 scheduled-report" {
+            assert!(published.is_empty(), "{object_type}");
+        } else {
+            assert_eq!(published, declared, "{object_type}");
+        }
+    }
+}
+
+#[test]
 fn reference_targets_uses_the_first_matching_section() {
     assert_eq!(reference_targets("ltm_virtual", "pool"), ["ltm_pool"]);
     assert_eq!(
