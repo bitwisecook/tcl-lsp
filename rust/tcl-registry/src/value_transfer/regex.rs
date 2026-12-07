@@ -52,9 +52,9 @@ use super::publication::{
 };
 use super::route::{EvalRoute, NativeEvalId};
 
-/// This module's revision of the two routes; the engine's own revision is
-/// folded in beside it ([`route_revision`]).
-const ROUTE_REVISION: u64 = 1;
+/// The command-specific revisions are combined with the engine revision.
+const REGSUB_ROUTE_REVISION: u64 = 1;
+const REGEXP_ROUTE_REVISION: u64 = 2;
 
 /// The axes the two routes read: the ARE feature set and its limits, the
 /// character indices `-indices` and `-start` count in, the source decoding
@@ -68,8 +68,13 @@ const NEEDS: Needs = Needs::REGEXP_FEATURES
 /// The routes' revision: this module's in the high half and the engine's in
 /// the low, so a change to either invalidates an answer computed under the
 /// other.
-fn route_revision() -> u64 {
-    (ROUTE_REVISION << 32) | u64::from(<AreEngine as RegexEngine>::IDENTITY.revision)
+fn route_revision(id: NativeEvalId) -> u64 {
+    let revision = if id == NativeEvalId::RegexpMatch {
+        REGEXP_ROUTE_REVISION
+    } else {
+        REGSUB_ROUTE_REVISION
+    };
+    (revision << 32) | u64::from(<AreEngine as RegexEngine>::IDENTITY.revision)
 }
 
 /// Where `args`' option run ends and the `-start` values it holds, scanned
@@ -197,7 +202,7 @@ pub(super) fn failure_reason(ops: &ConstOps<'_>, failure: &RegexFailure) -> Decl
 fn failed(ops: &ConstOps<'_>, failure: &RegexFailure, id: NativeEvalId) -> EvalAnswer {
     let reason = failure_reason(ops, failure);
     if reason == DeclineReason::WrongRepresentation && ops.fault().is_none() {
-        return raised_outcome(id, route_revision(), ops.target(), Raised::unproven());
+        return raised_outcome(id, route_revision(id), ops.target(), Raised::unproven());
     }
     EvalAnswer::Declined(reason)
 }
@@ -310,7 +315,7 @@ impl RegexpSemantics {
             ops,
             Some(checked),
             NativeEvalId::RegexpMatch,
-            route_revision(),
+            route_revision(NativeEvalId::RegexpMatch),
         )
     }
 }
@@ -413,7 +418,7 @@ impl RegsubSemantics {
             ops,
             Some(checked),
             NativeEvalId::RegsubSubstitute,
-            route_revision(),
+            route_revision(NativeEvalId::RegsubSubstitute),
         )
     }
 }

@@ -1331,6 +1331,50 @@ fn string_search_resolves_bounds_under_the_runtime_release() {
 }
 
 #[test]
+fn regexp_matches_and_returns_indices_in_the_release_units() {
+    let script = r#"
+        encoding system utf-8
+        set s "a𝄞b"
+        puts [regexp -indices -inline b $s]
+        regexp -indices {(b)(z)?} $s match capture optional
+        puts [list $match $capture $optional]
+        puts [regexp -indices -inline {𝄞} $s]
+        puts [regexp -all -indices -inline {[𝄞]} $s]
+        puts [regexp -start 3 -indices -inline b $s]
+        puts [list [llength [regexp -all -indices -inline {} $s]] [llength [regexp -all -indices -inline . $s]]]
+        set piece [lindex [regexp -all -inline . $s] 1]
+        binary scan [encoding convertto utf-8 $piece] H* hex
+        puts [list [string length $piece] $hex]
+        puts [list [regexp -indices -inline b "aéb"] [regexp -indices -inline z $s]]
+    "#;
+    let bmp_or_bytes = "{5 5}\n{5 5} {5 5} {-1 -1}\n{1 4}\n{1 1} {2 2} {3 3} {4 4}\n{5 5}\n6 6\n1 c3b0\n{{2 2}} {}";
+    let utf16 = "{3 3}\n{3 3} {3 3} {-1 -1}\n{1 2}\n{1 1} {2 2}\n{3 3}\n4 4\n1 eda0b4\n{{2 2}} {}";
+    let scalars = "{2 2}\n{2 2} {2 2} {-1 -1}\n{1 1}\n{1 1}\n\n3 3\n1 f09d849e\n{{2 2}} {}";
+    for (release, expected) in [
+        (TclVersion::V8_4, bmp_or_bytes),
+        (TclVersion::V8_5, bmp_or_bytes),
+        (TclVersion::V8_6, utf16),
+        (TclVersion::V9_0, scalars),
+        (TclVersion::V9_1, scalars),
+    ] {
+        assert_vm_and_tclsh(script, release, expected);
+    }
+}
+
+#[test]
+fn regexp_preserves_isolated_surrogate_operands() {
+    let script = r#"
+        encoding system utf-8
+        set s "𝄞"
+        set hi [string index $s 0]
+        set lo [string index $s 1]
+        puts [list [regexp -indices -inline $hi $s] [regexp -indices -inline $lo $s]]
+        puts [list [regexp -indices -inline $lo $hi] [regexp -indices -inline $lo $lo]]
+    "#;
+    assert_vm_and_tclsh(script, TclVersion::V8_6, "{{0 0}} {{1 1}}\n{} {{0 0}}");
+}
+
+#[test]
 fn tcl86_indexed_surrogates_survive_string_and_list_round_trips() {
     let script = r#"
         set emoji 😀

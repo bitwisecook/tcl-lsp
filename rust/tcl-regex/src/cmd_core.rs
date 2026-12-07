@@ -36,6 +36,13 @@ impl RegexEngine for AreEngine {
     type Regex = Regex;
 
     fn compile(pattern: &[u8], flags: RegexFlags) -> Result<Regex, Vec<u8>> {
+        let text = core::str::from_utf8(pattern)
+            .map_err(|_| b"invalid UTF-8 in regular expression".to_vec())?;
+        let cps: Vec<u32> = text.chars().map(u32::from).collect();
+        Self::compile_units(&cps, flags)
+    }
+
+    fn compile_units(pattern: &[u32], flags: RegexFlags) -> Result<Regex, Vec<u8>> {
         let mut cflags = defs::REG_ADVANCED;
         if flags.nocase {
             cflags |= defs::REG_ICASE;
@@ -52,10 +59,7 @@ impl RegexEngine for AreEngine {
         if flags.z_anchor {
             cflags |= defs::REG_ZANCHOR;
         }
-        let text = core::str::from_utf8(pattern)
-            .map_err(|_| b"invalid UTF-8 in regular expression".to_vec())?;
-        let cps: Vec<u32> = text.chars().map(|c| c as u32).collect();
-        Regex::compile(&cps, cflags).map_err(|e| e.message().as_bytes().to_vec())
+        Regex::compile(pattern, cflags).map_err(|e| e.message().as_bytes().to_vec())
     }
 
     fn nsub(re: &Regex) -> usize {
