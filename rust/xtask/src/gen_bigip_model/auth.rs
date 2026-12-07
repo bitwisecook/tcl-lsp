@@ -28,11 +28,13 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("auth_apm_auth"),
         name: None,
+        embedded: false,
         fields: &[Model("profile", "String")],
     },
     Record {
         kind: Some("auth_cert_ldap"),
         name: None,
+        embedded: false,
         fields: &[
             Property(&["bind-dn"]),
             Property(&["bind-pw"]),
@@ -52,6 +54,7 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("auth_ldap"),
         name: None,
+        embedded: false,
         fields: &[
             Property(&["bind-dn"]),
             Property(&["bind-pw"]),
@@ -83,11 +86,13 @@ pub(super) const RECORDS: &[Record] = &[
         // Historical empty record has no schema kind.
         kind: None,
         name: Some("BigipAuthLoginFailures"),
+        embedded: false,
         fields: &[],
     },
     Record {
         kind: Some("auth_partition"),
         name: None,
+        embedded: false,
         fields: &[
             Property(&["description"]),
             Property(&["default-route-domain"]),
@@ -97,6 +102,7 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("auth_password"),
         name: None,
+        embedded: false,
         fields: &[
             Model("expiration_warning", "String"),
             Model("minimum_length", "String"),
@@ -106,6 +112,7 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("auth_password_policy"),
         name: None,
+        embedded: false,
         fields: &[
             Property(&["expiration-warning"]),
             Property(&["max-duration"]),
@@ -124,11 +131,13 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("auth_radius"),
         name: None,
+        embedded: false,
         fields: &[Property(&["service-type"]), Property(&["servers"])],
     },
     Record {
         kind: Some("auth_radius_server"),
         name: None,
+        embedded: false,
         fields: &[
             Property(&["server"]),
             Property(&["port"]),
@@ -139,11 +148,13 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("auth_remote_role"),
         name: None,
+        embedded: false,
         fields: &[Property(&["role-info"])],
     },
     Record {
         kind: Some("auth_remote_user"),
         name: None,
+        embedded: false,
         fields: &[
             Property(&["default-partition"]),
             Property(&["default-role"]),
@@ -153,11 +164,13 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("auth_source"),
         name: None,
+        embedded: false,
         fields: &[Property(&["fallback"]), Property(&["type"])],
     },
     Record {
         kind: Some("auth_tacacs"),
         name: None,
+        embedded: false,
         fields: &[
             Property(&["protocol"]),
             Property(&["secret"]),
@@ -172,6 +185,7 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("auth_user"),
         name: None,
+        embedded: false,
         fields: &[
             Property(&["description"]),
             Model("partition", "String"),

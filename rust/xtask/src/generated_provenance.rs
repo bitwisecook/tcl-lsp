@@ -35,8 +35,10 @@ const IRULE_EVENT_CATEGORIES: &str = "'gen-irule-event-categories --check'";
 
 const REGISTERED: &[(&str, &str)] = &[
     ("rust/tcl-bigip/src/model/gen/auth.rs", BIGIP_MODEL),
+    ("rust/tcl-bigip/src/model/gen/gtm.rs", BIGIP_MODEL),
     ("rust/tcl-bigip/src/model/gen/net.rs", BIGIP_MODEL),
     ("rust/tcl-bigip/src/model/gen/pem.rs", BIGIP_MODEL),
+    ("rust/tcl-bigip/src/model/gen/sys.rs", BIGIP_MODEL),
     (
         "rust/tcl-dialect/src/generated_release_facts.rs",
         RELEASE_FACTS,
@@ -72,13 +74,11 @@ const HISTORICAL: &[&str] = &[
     "rust/tcl-bigip/src/model/gen/canon.rs",
     "rust/tcl-bigip/src/model/gen/cm.rs",
     "rust/tcl-bigip/src/model/gen/dispatch.rs",
-    "rust/tcl-bigip/src/model/gen/gtm.rs",
     "rust/tcl-bigip/src/model/gen/ltm.rs",
     "rust/tcl-bigip/src/model/gen/mod.rs",
     "rust/tcl-bigip/src/model/gen/object.rs",
     "rust/tcl-bigip/src/model/gen/parsers.rs",
     "rust/tcl-bigip/src/model/gen/security.rs",
-    "rust/tcl-bigip/src/model/gen/sys.rs",
 ];
 
 fn header(text: &str) -> bool {

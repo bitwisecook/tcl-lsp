@@ -29,6 +29,7 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("net_dns_resolver"),
         name: None,
+        embedded: false,
         fields: &[
             Property(&["route-domain"]),
             Property(&["forward-zones"]),
@@ -50,6 +51,7 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("net_interface"),
         name: None,
+        embedded: false,
         fields: &[
             Property(&["media-fixed"]),
             Property(&["description"]),
@@ -85,11 +87,13 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("net_port_list"),
         name: None,
+        embedded: false,
         fields: &[Property(&["ports"]), Property(&["description"])],
     },
     Record {
         kind: Some("net_route"),
         name: None,
+        embedded: false,
         fields: &[
             PropertyAs(&["network"], "Option<crate::value::Network>"),
             Model("is_default_route", "bool"),
@@ -104,6 +108,7 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("net_route_domain"),
         name: None,
+        embedded: false,
         fields: &[
             PropertyAs(&["id"], "i64"),
             PropertyAs(&["vlans"], "Vec<String>"),
@@ -123,6 +128,7 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("net_self"),
         name: None,
+        embedded: false,
         fields: &[
             PropertyAs(&["address"], "Option<crate::value::Network>"),
             Property(&["vlan"]),
@@ -141,6 +147,7 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("net_stp"),
         name: None,
+        embedded: false,
         fields: &[
             Property(&["interfaces"]),
             Property(&["description"]),
@@ -154,6 +161,7 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("net_tunnels_tunnel"),
         name: Some("BigipNetTunnel"),
+        embedded: false,
         fields: &[
             Property(&["profile"]),
             Property(&["local-address"]),
@@ -174,6 +182,7 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("net_vlan"),
         name: None,
+        embedded: false,
         fields: &[
             PropertyAs(&["tag"], "i64"),
             PropertyAs(&["interfaces"], "Vec<String>"),

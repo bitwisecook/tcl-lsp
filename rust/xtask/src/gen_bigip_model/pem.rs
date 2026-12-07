@@ -29,6 +29,7 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("pem_forwarding_endpoint"),
         name: None,
+        embedded: false,
         fields: &[
             Property(&["description"]),
             Property(&["pool"]),
@@ -45,6 +46,7 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("pem_interception_endpoint"),
         name: None,
+        embedded: false,
         fields: &[
             Model("description", "String"),
             Property(&["pool"]),
@@ -54,6 +56,7 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("pem_listener"),
         name: None,
+        embedded: false,
         fields: &[
             Property(&["description"]),
             Property(&["profile-spm"]),
@@ -64,12 +67,14 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("pem_policy"),
         name: None,
+        embedded: false,
         fields: &[Property(&["description"]), Property(&["rules"])],
     },
     Record {
         // A representative profile with both of the model's shared properties.
         kind: Some("pem_profile_radius_aaa"),
         name: Some("BigipPemProfile"),
+        embedded: false,
         fields: &[
             Model("profile_type", "String"),
             Property(&["defaults-from"]),
@@ -79,6 +84,7 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("pem_quota_mgmt_rating_group"),
         name: Some("BigipPemRatingGroup"),
+        embedded: false,
         fields: &[
             Property(&["description"]),
             Property(&["rating-group-id"]),
@@ -98,11 +104,13 @@ pub(super) const RECORDS: &[Record] = &[
     Record {
         kind: Some("pem_irule"),
         name: Some("BigipPemRule"),
+        embedded: false,
         fields: &[Model("source", "String"), Model("description", "String")],
     },
     Record {
         kind: Some("pem_service_chain_endpoint"),
         name: None,
+        embedded: false,
         fields: &[
             Model("description", "String"),
             Property(&["service-endpoints"]),

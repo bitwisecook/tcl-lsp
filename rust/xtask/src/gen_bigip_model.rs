@@ -19,8 +19,10 @@
 //! Project the BIG-IP schema onto the historical typed Rust model.
 
 mod auth;
+mod gtm;
 mod net;
 mod pem;
+mod sys;
 
 use std::fmt::Write as _;
 use std::fs;
@@ -34,8 +36,10 @@ use crate::util::{repo_root, write_if_changed};
 const OUTPUT_DIR: &str = "rust/tcl-bigip/src/model/gen";
 const MODULES: &[(&str, &[Record])] = &[
     ("auth", auth::RECORDS),
+    ("gtm", gtm::RECORDS),
     ("net", net::RECORDS),
     ("pem", pem::RECORDS),
+    ("sys", sys::RECORDS),
 ];
 const HEADER: &str = "\n\
     // Generated BIG-IP config records are flat data structs of\n\
@@ -50,6 +54,7 @@ const HEADER: &str = "\n\
 struct Record {
     kind: Option<&'static str>,
     name: Option<&'static str>,
+    embedded: bool,
     fields: &'static [Field],
 }
 
@@ -57,6 +62,7 @@ struct Record {
 enum Field {
     Property(&'static [&'static str]),
     PropertyAs(&'static [&'static str], &'static str),
+    PropertyNamed(&'static [&'static str], &'static str),
     Model(&'static str, &'static str),
 }
 
@@ -110,15 +116,18 @@ fn render(registry: &BigipRegistry, module: &str, records: &[Record]) -> Result<
             "\n/// `{name}`.\n#[derive(Debug, Clone, PartialEq, Default)]\npub struct {name} {{"
         );
         write_field(&mut output, "name", "String");
-        write_field(&mut output, "full_path", "String");
+        if !record.embedded {
+            write_field(&mut output, "full_path", "String");
+        }
         for &field in record.fields {
-            let (path, ty) = match field {
+            let (path, name_override, ty) = match field {
                 Field::Model(field_name, ty) => {
                     write_field(&mut output, field_name, ty);
                     continue;
                 }
-                Field::Property(path) => (path, None),
-                Field::PropertyAs(path, ty) => (path, Some(ty)),
+                Field::Property(path) => (path, None, None),
+                Field::PropertyAs(path, ty) => (path, None, Some(ty)),
+                Field::PropertyNamed(path, name) => (path, Some(name), None),
             };
             let property = header
                 .and_then(|header| registry.property(module, header, path))
@@ -138,9 +147,11 @@ fn render(registry: &BigipRegistry, module: &str, records: &[Record]) -> Result<
                     "String"
                 }
             });
-            write_field(&mut output, &field_name, ty);
+            write_field(&mut output, name_override.unwrap_or(&field_name), ty);
         }
-        write_field(&mut output, "range", "Option<crate::range::Range>");
+        if !record.embedded {
+            write_field(&mut output, "range", "Option<crate::range::Range>");
+        }
         output.push_str("}\n");
         previous = name;
     }

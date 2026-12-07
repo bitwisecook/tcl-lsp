@@ -159,6 +159,11 @@ byte for byte. It detected a temporary edit to `net.rs`, and regeneration
 restored its original contents.
 Formatting, strict xtask Clippy and all 54 workspace gates passed.
 
+GTM and sys add 32 records. The compiled generator reproduced all five
+model files byte for byte. Its check caught a temporary edit to `sys.rs`,
+and regeneration restored the original bytes.
+Formatting, strict xtask Clippy and all 54 workspace gates passed.
+
 Port the remaining model modules, structured parsers and dispatch against
 the schema and explicit model annotations. The largest pinned files are
 `graph.rs` (28),
@@ -169,9 +174,9 @@ sites and a working `gen-bigip-model --check`.
 
 ## Item 119
 
-`cargo xtask generated-provenance` registers ten generated outputs and
-tracks 12 historical files. `--strict` still reports 11 model files and the
-BIG-IP reference edges.
+`cargo xtask generated-provenance` registers 12 generated outputs and
+tracks ten historical files. `--strict` still reports nine model files and
+the BIG-IP reference edges.
 A new unregistered generated header failed the default gate. SpecTcl
 `gen-equivalence-packs --check` is in the batch gate, and `make
 check-posix-tables` compares fresh output from pinned Tcl source.

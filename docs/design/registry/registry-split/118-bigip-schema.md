@@ -68,17 +68,21 @@ reader and retain the established family targets. The graph lookup selects
 the annotated top-level `persist` property even though `metadata` also
 uses that spelling for a boolean.
 
-### Auth, net and PEM model generation
+### Schema-backed model generation
 
-`cargo xtask gen-bigip-model --check` covers 31 records in `model/gen/auth.rs`,
-`model/gen/net.rs` and `model/gen/pem.rs`. It resolves actual schema kinds and
-property paths, derives names and list types, and uses ordered annotations
-for the historical model projection. The annotations describe model-only
-fields, typed parser outputs and the legacy names of records shared across
-headers. The empty auth login-failures struct has no schema descriptor and
-is carried explicitly as a model-only record. The original Python generator
-and dataclasses describe the projections. The Rust check runs offline from
-the current schema and the annotations in `rust/xtask/src/gen_bigip_model/`.
+`cargo xtask gen-bigip-model --check` covers 63 records in `model/gen/auth.rs`,
+`model/gen/gtm.rs`, `model/gen/net.rs`, `model/gen/pem.rs` and `model/gen/sys.rs`.
+It resolves schema kinds and property paths, derives names and list types, and
+uses ordered annotations for the historical model projection. The annotations
+preserve model-only fields, explicit parser types and record names shared by
+several headers. GTM pool and wide-IP projections use the A-record descriptors.
+The pool member uses the historical parser fields because the schema's member
+list describes its keys. NTP and SNMP entries take their declared fields from
+nested schema paths. Certificate and key fields absent from the schema remain
+model-only. The empty auth login-failures record also has no schema descriptor.
+The original Python generator and dataclasses describe the projections. The
+Rust check runs offline from the current schema and the annotations in
+`rust/xtask/src/gen_bigip_model/`.
 
 ### Planned 118b: `tcl-bigip`'s model from the schema
 
