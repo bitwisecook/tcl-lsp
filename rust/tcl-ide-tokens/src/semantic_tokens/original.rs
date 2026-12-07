@@ -24,7 +24,7 @@ mod embedded_language;
 
 pub(super) use embedded_language::{insert_format_overrides, insert_pattern_overrides};
 
-use super::{ArgOverride, ScriptCtx, TokenKind};
+use super::{ArgOverride, ScriptCtx, TokenKind, WalkState};
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{SourceImage, Span};
@@ -1648,18 +1648,17 @@ fn collect_written_parameter_fields(
 pub(super) fn collect_parameter_fields(
     ctx: ScriptCtx<'_>,
     tok: tcl_lexer::Token,
-    entries: &mut Vec<super::Entry>,
+    state: &mut WalkState<'_>,
 ) -> bool {
     use tcl_binding::signature_scan::formal_parameters::SignatureSourceFormalParameters;
     let Some(analysis) = ctx.analysis else {
-        return collect_written_parameter_fields(ctx, tok, entries);
+        return collect_written_parameter_fields(ctx, tok, state.entries);
     };
     // One pass over the declarations for the whole walk; the first declaration
     // whose parameter word starts at a token keeps that key.
-    let formal = ctx
-        .walk
+    let formal = state
         .procedure_formals
-        .get_or_init(|| {
+        .get_or_insert_with(|| {
             let mut index = FxHashMap::default();
             for declaration in analysis.original_procedure_declarations() {
                 let Some(formal) = analysis.original_procedure_formals(declaration, ctx.registry)
@@ -1701,7 +1700,7 @@ pub(super) fn collect_parameter_fields(
                     span,
                     TokenKind::Parameter,
                     super::MOD_DECLARATION,
-                    entries,
+                    state.entries,
                 );
             }
             if let Some(span) = formal
@@ -1716,7 +1715,7 @@ pub(super) fn collect_parameter_fields(
                 } else {
                     TokenKind::String
                 };
-                emitted |= push_original_extent(ctx, span, kind, 0, entries);
+                emitted |= push_original_extent(ctx, span, kind, 0, state.entries);
             }
         }
         return emitted;
@@ -1724,10 +1723,10 @@ pub(super) fn collect_parameter_fields(
     if let Some(fields) = source_operand_word(ctx, tok)
         .and_then(tcl_syntax::word_rules::original_static_word_list_elements)
     {
-        return collect_source_parameter_fields(ctx, &fields, entries);
+        return collect_source_parameter_fields(ctx, &fields, state.entries);
     }
     let Some(word) = ctx.operand.and_then(|operand| operand.word.as_ref()) else {
-        return collect_written_parameter_fields(ctx, tok, entries);
+        return collect_written_parameter_fields(ctx, tok, state.entries);
     };
     let mut emitted = false;
     for advice in analysis.original_vendor_variable_advice() {
@@ -1743,7 +1742,7 @@ pub(super) fn collect_parameter_fields(
                 advice.span(),
                 TokenKind::Parameter,
                 super::MOD_DECLARATION,
-                entries,
+                state.entries,
             );
         }
     }
@@ -1753,23 +1752,23 @@ pub(super) fn collect_parameter_fields(
 pub(super) fn collect_lambda(
     ctx: ScriptCtx<'_>,
     tok: tcl_lexer::Token,
-    entries: &mut Vec<super::Entry>,
+    state: &mut WalkState<'_>,
     depth: u32,
 ) {
     if super::MAX_TOKEN_RECURSION.exceeded(depth) {
         return;
     }
     let Some(word) = source_operand_word(ctx, tok) else {
-        super::classify_and_push_if(true, ctx, tok, entries);
+        super::classify_and_push_if(true, ctx, tok, state.entries);
         return;
     };
     let lexical_fields = if ctx.lexical {
         let Some(fields) = tcl_syntax::word_rules::original_static_word_list_elements(word) else {
-            super::classify_and_push_if(true, ctx, tok, entries);
+            super::classify_and_push_if(true, ctx, tok, state.entries);
             return;
         };
         if !(2..=3).contains(&fields.len()) {
-            super::classify_and_push_if(true, ctx, tok, entries);
+            super::classify_and_push_if(true, ctx, tok, state.entries);
             return;
         }
         Some(fields)
@@ -1777,7 +1776,7 @@ pub(super) fn collect_lambda(
         None
     };
     let Some(elements) = tcl_binding::lambda_literal::split_original_lambda_literal(word) else {
-        super::classify_and_push_if(true, ctx, tok, entries);
+        super::classify_and_push_if(true, ctx, tok, state.entries);
         return;
     };
     let formal = ctx.operand.and_then(|operand|operand.input.as_ref())
@@ -1795,25 +1794,27 @@ pub(super) fn collect_lambda(
                     span,
                     TokenKind::Parameter,
                     super::MOD_DECLARATION,
-                    entries,
+                    state.entries,
                 );
             }
             if let Some(span) = formal
                 .default_field(index)
                 .and_then(|field| field.source_span())
             {
-                let _ = push_original_extent(ctx, span, TokenKind::String, 0, entries);
+                let _ = push_original_extent(ctx, span, TokenKind::String, 0, state.entries);
             }
         }
     } else if ctx.lexical {
         let fields = lexical_fields
             .as_ref()
             .and_then(|fields| fields.first()?.elements());
-        if !fields.is_some_and(|fields| collect_source_parameter_fields(ctx, &fields, entries)) {
-            let _ = push_original_extent(ctx, elements.params, TokenKind::String, 0, entries);
+        if !fields
+            .is_some_and(|fields| collect_source_parameter_fields(ctx, &fields, state.entries))
+        {
+            let _ = push_original_extent(ctx, elements.params, TokenKind::String, 0, state.entries);
         }
     } else {
-        let _ = push_original_extent(ctx, elements.params, TokenKind::String, 0, entries);
+        let _ = push_original_extent(ctx, elements.params, TokenKind::String, 0, state.entries);
     }
     if let Some(span) = elements.braced_body()
         && let Some(body) = ctx.full_source.get(span.as_range())
@@ -1833,15 +1834,15 @@ pub(super) fn collect_lambda(
             },
             body,
             span.start(),
-            entries,
+            state,
             depth + 1,
             false,
         );
     } else if let Some(span) = elements.body {
-        let _ = push_original_extent(ctx, span, TokenKind::String, 0, entries);
+        let _ = push_original_extent(ctx, span, TokenKind::String, 0, state.entries);
     }
     if let Some(span) = elements.namespace {
-        let _ = push_original_extent(ctx, span, TokenKind::Namespace, 0, entries);
+        let _ = push_original_extent(ctx, span, TokenKind::Namespace, 0, state.entries);
     }
 }
 

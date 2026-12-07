@@ -27,7 +27,7 @@ use super::command_roles::{
 use super::emission::{Entry, push_token};
 use super::legend::{MOD_DEFAULT_LIBRARY, TokenKind};
 use super::original;
-use super::script_walk::{ScriptCtx, emit_static_command_head};
+use super::script_walk::{ScriptCtx, WalkState, emit_static_command_head};
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::{Span, Token, TokenType};
 
@@ -307,7 +307,7 @@ pub(super) fn collect_command_tokens(
     body_ctx: ScriptCtx<'_>,
     seg: &tcl_source::segment::SegmentedCommand,
     sources: &CommandTokenSources<'_>,
-    entries: &mut Vec<Entry>,
+    state: &mut WalkState<'_>,
     depth: u32,
 ) {
     let CommandTokenSources {
@@ -324,7 +324,7 @@ pub(super) fn collect_command_tokens(
         static_head_extent,
     } = *sources;
     for tok in &seg.all_tokens {
-        if original::emit_expanded_role_extents(ctx, *tok, expanded_roles, entries) {
+        if original::emit_expanded_role_extents(ctx, *tok, expanded_roles, state.entries) {
             continue;
         }
         // Skip every token that falls inside a *static* head word — not
@@ -400,7 +400,7 @@ pub(super) fn collect_command_tokens(
             *tok,
             overrides.get(&tok.span.start()),
             deferred_role_starts.contains(&tok.span.start()),
-            entries,
+            state,
             depth,
         );
     }

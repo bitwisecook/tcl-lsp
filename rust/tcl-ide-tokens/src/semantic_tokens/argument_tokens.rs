@@ -27,7 +27,7 @@ use super::format_subtokens::{
 use super::legend::{MOD_DECLARATION, MOD_DEFAULT_LIBRARY, MOD_DEFINITION, TokenKind};
 use super::regex_subtokens::{push_regex_subtokens, push_template_subtokens};
 use super::script_walk::{
-    ScriptCtx, collect_case_list, collect_lambda_literal, collect_loop_var_list,
+    ScriptCtx, WalkState, collect_case_list, collect_lambda_literal, collect_loop_var_list,
     collect_param_list, collect_script,
 };
 use tcl_dialect::NumberSyntax;
@@ -80,7 +80,7 @@ pub(super) fn emit_arg_token(
     tok: Token,
     override_kind: Option<&ArgOverride>,
     deferred_role: bool,
-    entries: &mut Vec<Entry>,
+    state: &mut WalkState<'_>,
     depth: u32,
 ) {
     let full_source = ctx.full_source;
@@ -96,40 +96,41 @@ pub(super) fn emit_arg_token(
     };
     // Overrides that emit their token verbatim collapse to one path.
     if let Some((kind, modifier)) = override_kind.and_then(verbatim_token_kind) {
-        push_token(line_index, full_source, *tok, kind, modifier, entries);
+        push_token(line_index, full_source, *tok, kind, modifier, state.entries);
         return;
     }
     match override_kind {
         Some(ArgOverride::RegexPattern) => {
+            let entries = &mut *state.entries;
             if !push_regex_subtokens(ctx, *tok, entries) {
                 push_token(line_index, full_source, *tok, TokenKind::Regexp, 0, entries);
             }
         }
         Some(ArgOverride::SprintfFormat) => {
             let emitted =
-                push_sprintf_subtokens(line_index, full_source, *tok, ctx.dialect, entries);
-            classify_and_push_if(!emitted, ctx, *tok, entries);
+                push_sprintf_subtokens(line_index, full_source, *tok, ctx.dialect, state.entries);
+            classify_and_push_if(!emitted, ctx, *tok, state.entries);
         }
         Some(ArgOverride::ClockFormat) => {
-            let emitted = push_clock_subtokens(line_index, full_source, *tok, entries);
-            classify_and_push_if(!emitted, ctx, *tok, entries);
+            let emitted = push_clock_subtokens(line_index, full_source, *tok, state.entries);
+            classify_and_push_if(!emitted, ctx, *tok, state.entries);
         }
         Some(ArgOverride::BinaryFormat) => {
             let emitted =
-                push_binary_subtokens(line_index, full_source, *tok, ctx.dialect, entries);
-            classify_and_push_if(!emitted, ctx, *tok, entries);
+                push_binary_subtokens(line_index, full_source, *tok, ctx.dialect, state.entries);
+            classify_and_push_if(!emitted, ctx, *tok, state.entries);
         }
         Some(ArgOverride::TemplateParts(literal, parts)) => {
-            emit_template_parts(ctx, *tok, *literal, parts, entries);
+            emit_template_parts(ctx, *tok, *literal, parts, state.entries);
         }
         Some(ArgOverride::LambdaLiteral) => {
-            collect_lambda_literal(ctx, *tok, entries, depth + 1);
+            collect_lambda_literal(ctx, *tok, state, depth + 1);
         }
         Some(ArgOverride::LoopVarList) => {
-            collect_loop_var_list(ctx, *tok, entries);
+            collect_loop_var_list(ctx, *tok, state.entries);
         }
         Some(ArgOverride::ParamList) => {
-            collect_param_list(ctx, *tok, entries);
+            collect_param_list(ctx, *tok, state);
         }
         Some(ArgOverride::MemberName) => {
             push_token(
@@ -138,7 +139,7 @@ pub(super) fn emit_arg_token(
                 *tok,
                 TokenKind::Method,
                 MOD_DEFINITION,
-                entries,
+                state.entries,
             );
         }
         Some(ArgOverride::BodyScript) => {
@@ -152,16 +153,16 @@ pub(super) fn emit_arg_token(
                     body_ctx,
                     inner,
                     u32::try_from(cstart).unwrap_or(0),
-                    entries,
+                    state,
                     depth + 1,
                     false,
                 );
             } else if let Some(kind) = classify_arg_token(*tok, full_source, ctx.numbers) {
-                push_token(line_index, full_source, *tok, kind, 0, entries);
+                push_token(line_index, full_source, *tok, kind, 0, state.entries);
             }
         }
         Some(ArgOverride::ExprScript) => {
-            collect_expr(plain_ctx, *tok, entries, depth + 1);
+            collect_expr(plain_ctx, *tok, state, depth + 1);
         }
         Some(ArgOverride::CaseList(spec, regexp)) => {
             // The written-word check reads this argument's own operand; the
@@ -172,10 +173,10 @@ pub(super) fn emit_arg_token(
             };
             // A command with no retained invocation reads its written list.
             let written = ctx.original_words.is_none() && ctx.declared_words.is_none();
-            collect_case_list(list_ctx, *tok, entries, depth + 1, spec, *regexp, written);
+            collect_case_list(list_ctx, *tok, state, depth + 1, spec, *regexp, written);
         }
         Some(ArgOverride::KeywordArg) => {
-            push_keyword_arg(ctx, *tok, entries);
+            push_keyword_arg(ctx, *tok, state.entries);
         }
         // Verbatim-token overrides are handled by the early return above.
         Some(
@@ -189,7 +190,7 @@ pub(super) fn emit_arg_token(
             | ArgOverride::ClassNameDef
             | ArgOverride::ClassNameRef,
         ) => {}
-        None => emit_default_arg_token(plain_ctx, *tok, entries, depth, deferred_role),
+        None => emit_default_arg_token(plain_ctx, *tok, state, depth, deferred_role),
     }
 }
 
@@ -203,7 +204,7 @@ pub(super) fn emit_arg_token(
 fn emit_default_arg_token(
     ctx: ScriptCtx<'_>,
     tok: Token,
-    entries: &mut Vec<Entry>,
+    state: &mut WalkState<'_>,
     depth: u32,
     deferred_role: bool,
 ) {
@@ -221,7 +222,7 @@ fn emit_default_arg_token(
                 ctx,
                 inner,
                 u32::try_from(cstart).unwrap_or(0),
-                entries,
+                state,
                 depth + 1,
                 deferred_role,
             );
@@ -230,11 +231,11 @@ fn emit_default_arg_token(
         // String / bareword args with backslash escapes split
         // into literal `String` runs + `Escape` sub-tokens.
         if kind == TokenKind::String
-            && push_escape_subtokens(line_index, full_source, tok, ctx.config, entries)
+            && push_escape_subtokens(line_index, full_source, tok, ctx.config, state.entries)
         {
             // emitted as sub-tokens
         } else {
-            push_token(line_index, full_source, tok, kind, 0, entries);
+            push_token(line_index, full_source, tok, kind, 0, state.entries);
         }
     }
 }
@@ -243,12 +244,12 @@ fn emit_default_arg_token(
 /// emitting variable / number / operator / function / string / boolean
 /// sub-tokens (math functions carry `defaultLibrary`) and recursing into
 /// nested `[cmd]` substitutions.
-fn collect_expr(ctx: ScriptCtx<'_>, tok: Token, entries: &mut Vec<Entry>, depth: u32) {
+fn collect_expr(ctx: ScriptCtx<'_>, tok: Token, state: &mut WalkState<'_>, depth: u32) {
     let full_source = ctx.full_source;
     let line_index = ctx.line_index;
     let Some((cstart, inner)) = subspec_content(full_source, tok) else {
         if let Some(kind) = classify_arg_token(tok, full_source, ctx.numbers) {
-            push_token(line_index, full_source, tok, kind, 0, entries);
+            push_token(line_index, full_source, tok, kind, 0, state.entries);
         }
         return;
     };
@@ -284,7 +285,7 @@ fn collect_expr(ctx: ScriptCtx<'_>, tok: Token, entries: &mut Vec<Entry>, depth:
                 else {
                     continue;
                 };
-                collect_script(ctx, body, offset, entries, depth + 1, false);
+                collect_script(ctx, body, offset, state, depth + 1, false);
             }
             E::Function if !et.text.is_empty() && !et.text.contains('\n') => {
                 let pos = line_index
@@ -310,7 +311,7 @@ fn collect_expr(ctx: ScriptCtx<'_>, tok: Token, entries: &mut Vec<Entry>, depth:
                         })
                         .unwrap_or(0)
                 };
-                entries.push((
+                state.entries.push((
                     pos.line,
                     pos.character.get(),
                     utf16_len(&et.text),
@@ -326,7 +327,7 @@ fn collect_expr(ctx: ScriptCtx<'_>, tok: Token, entries: &mut Vec<Entry>, depth:
                         abs_start,
                         &et.text,
                         token_kind,
-                        entries,
+                        state.entries,
                     );
                 }
             }

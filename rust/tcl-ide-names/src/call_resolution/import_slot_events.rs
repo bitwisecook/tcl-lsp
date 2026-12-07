@@ -136,8 +136,17 @@ pub(super) fn live_import_at(
     query: ImportQuery,
 ) -> Option<String> {
     use crate::namespace_import::{AliasEvent, AliasEventKind};
-    let order = DocumentOrderCell::new();
-    let events = slot_events(analysis, ctx, importing_ns, word, query, call_off, &order);
+    // Export checks and the alias fold share the document order on first use.
+    let mut order = None;
+    let events = slot_events(
+        analysis,
+        ctx,
+        importing_ns,
+        word,
+        query,
+        call_off,
+        &mut order,
+    );
     // Which imports actually install something: an unforced import onto a
     // slot the namespace already holds (a local declaration, or a live alias
     // from a *different* source) raises `already exists` and binds nothing.
@@ -238,7 +247,7 @@ pub(super) fn live_import_at(
         .into_iter();
     crate::namespace_import::alias_live_at(
         &mut log,
-        document_order(&order, analysis, ctx),
+        document_order(&mut order, analysis, ctx),
         Some(in_document_point(analysis, ctx, call_off)),
     )
     .then(|| source_ns.to_owned())
@@ -309,7 +318,7 @@ fn slot_events<'a>(
     word: &str,
     query: ImportQuery,
     call_off: u32,
-    order: &DocumentOrderCell,
+    order: &mut Option<RunOrder>,
 ) -> Vec<SlotEvent<'a>> {
     let mut events: Vec<SlotEvent<'a>> = Vec::new();
     #[cfg(debug_assertions)]
@@ -516,16 +525,12 @@ fn append_slot_lifecycle_events<'a>(
     events.dedup_by_key(|ev| (ev.at(), std::mem::discriminant(ev)));
 }
 
-/// One lazily captured in-document source order per resolution, shared by
-/// every import site's export snapshot and the alias lifecycle fold.
-pub(super) type DocumentOrderCell = std::cell::OnceCell<RunOrder>;
-
 fn document_order<'o>(
-    order: &'o DocumentOrderCell,
+    order: &'o mut Option<RunOrder>,
     analysis: &AnalysisResult,
     ctx: CallResolution<'_>,
 ) -> &'o RunOrder {
-    order.get_or_init(|| in_document_source_order(analysis, ctx))
+    order.get_or_insert_with(|| in_document_source_order(analysis, ctx))
 }
 
 /// Retain the actual analysis owner even without an attached workspace view.
@@ -548,7 +553,7 @@ pub(super) fn exported_original_slot_at_import_in(
     slot: &tcl_core_types::ByteCommandSlot,
     policy: tcl_syntax::naming::NamePolicyProtocol,
     import_at: u32,
-    order: &DocumentOrderCell,
+    order: &mut Option<RunOrder>,
 ) -> ExportVerdict {
     let site = in_document_point(analysis, ctx, import_at);
     let order = document_order(order, analysis, ctx);

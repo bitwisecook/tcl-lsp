@@ -35,6 +35,7 @@ use super::original;
 use super::regex_subtokens::{mark_regex_source_words, push_regex_subtokens};
 use super::variable_name_roles::VarNameArgRoles;
 use rustc_hash::{FxHashMap, FxHashSet};
+use tcl_binding::signature_scan::formal_parameters::SignatureSourceFormalParameters;
 use tcl_diagnostics::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_dialect::NumberSyntax;
 use tcl_lexer::{LineIndex, Span, Token, TokenType};
@@ -62,9 +63,8 @@ pub(super) const MAX_TOKEN_RECURSION: tcl_core_types::RecursionLimit =
 /// when `regexp` is set (`-regexp` mode), otherwise classified as ordinary
 /// literals.
 /// Immutable context threaded through the recursive script-tokenisation
-/// walk.  Bundling these read-only borrows keeps each recursive helper to a
-/// small, focused signature (the mutable `entries` sink and the `depth`
-/// guard stay explicit parameters).
+/// walk. Each recursive helper also receives the mutable walk state and its
+/// own recursion depth.
 /// Per-walk facts every [`ScriptCtx`] of one token walk shares.
 pub(super) struct WalkFacts<'a> {
     /// The source shell this walk reads. Nothing was interpreted, so the
@@ -78,17 +78,6 @@ pub(super) struct WalkFacts<'a> {
     /// procedure, an alias, either end of a `rename`). A head the analysis has
     /// no proof for keeps its descriptor's colours unless it is one of these.
     pub(super) rebound_tails: FxHashSet<Vec<u8>>,
-    /// The script regions this walk entered, with their nesting depth. Their
-    /// commands are coloured as script, so their comments are comments.
-    pub(super) entered_scripts: std::cell::RefCell<Vec<(Span, u32)>>,
-    /// The analysed formals of every procedure declaration, keyed by the
-    /// extent of the first token of its parameter word. Built on first use.
-    pub(super) procedure_formals: std::cell::OnceCell<
-        FxHashMap<
-            (u32, u32),
-            tcl_binding::signature_scan::formal_parameters::SignatureSourceFormalParameters,
-        >,
-    >,
 }
 
 impl<'a> WalkFacts<'a> {
@@ -113,8 +102,26 @@ impl<'a> WalkFacts<'a> {
             declaration_heads,
             token_contributors,
             rebound_tails,
-            entered_scripts: std::cell::RefCell::new(Vec::new()),
-            procedure_formals: std::cell::OnceCell::new(),
+        }
+    }
+}
+
+/// Mutable output and first-use facts for one complete token walk.
+pub(super) struct WalkState<'a> {
+    pub(super) entries: &'a mut Vec<Entry>,
+    /// Entered script regions are also the source of comment tokens.
+    pub(super) entered_scripts: Vec<(Span, u32)>,
+    /// Analysed formals keyed by the extent of the parameter word's first token.
+    /// Filled when the walk first reaches an analysed parameter list.
+    pub(super) procedure_formals: Option<FxHashMap<(u32, u32), SignatureSourceFormalParameters>>,
+}
+
+impl<'a> WalkState<'a> {
+    pub(super) fn new(entries: &'a mut Vec<Entry>) -> Self {
+        Self {
+            entries,
+            entered_scripts: Vec::new(),
+            procedure_formals: None,
         }
     }
 }
@@ -250,7 +257,7 @@ fn push_case_pattern(
 pub(super) fn collect_case_list(
     ctx: ScriptCtx<'_>,
     tok: Token,
-    entries: &mut Vec<Entry>,
+    state: &mut WalkState<'_>,
     depth: u32,
     spec: &tcl_registry::CaseListSpec,
     regexp: bool,
@@ -269,7 +276,7 @@ pub(super) fn collect_case_list(
                         .is_some_and(|first| first.span == tok.span)
             })
     {
-        classify_and_push_if(true, ctx, tok, entries);
+        classify_and_push_if(true, ctx, tok, state.entries);
         return;
     }
     if MAX_TOKEN_RECURSION.exceeded(depth) {
@@ -336,7 +343,7 @@ pub(super) fn collect_case_list(
                 classify_arg_token(ftok, full_source, ctx.numbers)
             };
             if let Some(kind) = kind {
-                push_token(line_index, full_source, ftok, kind, 0, entries);
+                push_token(line_index, full_source, ftok, kind, 0, state.entries);
             }
         }
 
@@ -344,7 +351,7 @@ pub(super) fn collect_case_list(
             let Some(text) = inner.get(p.content_range()) else {
                 continue;
             };
-            push_case_pattern(ctx, as_token(p), text, spec, clause_regexp, entries);
+            push_case_pattern(ctx, as_token(p), text, spec, clause_regexp, state.entries);
         }
 
         // Body element — recurse as a script.
@@ -355,12 +362,12 @@ pub(super) fn collect_case_list(
                     ctx,
                     body,
                     u32::try_from(bstart).unwrap_or(0),
-                    entries,
+                    state,
                     depth + 1,
                     false,
                 );
             } else if let Some(kind) = classify_arg_token(btok, full_source, ctx.numbers) {
-                push_token(line_index, full_source, btok, kind, 0, entries);
+                push_token(line_index, full_source, btok, kind, 0, state.entries);
             }
         }
     }
@@ -389,10 +396,10 @@ pub(super) fn collect_case_list(
 pub(super) fn collect_lambda_literal(
     ctx: ScriptCtx<'_>,
     tok: Token,
-    entries: &mut Vec<Entry>,
+    state: &mut WalkState<'_>,
     depth: u32,
 ) {
-    original::collect_lambda(ctx, tok, entries, depth);
+    original::collect_lambda(ctx, tok, state, depth);
 }
 
 /// Emit the name(s) of a `foreach` / `lmap` / `dict for` variable spec as
@@ -412,9 +419,9 @@ pub(super) fn collect_loop_var_list(ctx: ScriptCtx<'_>, tok: Token, entries: &mu
 /// ?default...?}` pair; the name is a `Variable` declaration and any default
 /// words are classified (number / string).  A non-name element is left to the
 /// default classifier.
-pub(super) fn collect_param_list(ctx: ScriptCtx<'_>, tok: Token, entries: &mut Vec<Entry>) {
-    if !original::collect_parameter_fields(ctx, tok, entries) {
-        classify_and_push_if(true, ctx, tok, entries);
+pub(super) fn collect_param_list(ctx: ScriptCtx<'_>, tok: Token, state: &mut WalkState<'_>) {
+    if !original::collect_parameter_fields(ctx, tok, state) {
+        classify_and_push_if(true, ctx, tok, state.entries);
     }
 }
 
@@ -473,7 +480,7 @@ pub(super) fn collect_script(
     ctx: ScriptCtx<'_>,
     text: &str,
     base_offset: u32,
-    entries: &mut Vec<Entry>,
+    state: &mut WalkState<'_>,
     depth: u32,
     deferred_role: bool,
 ) {
@@ -481,7 +488,7 @@ pub(super) fn collect_script(
         return;
     }
     if let Ok(length) = u32::try_from(text.len()) {
-        ctx.walk.entered_scripts.borrow_mut().push((
+        state.entered_scripts.push((
             Span::new(base_offset, base_offset.saturating_add(length)),
             depth,
         ));
@@ -527,7 +534,7 @@ pub(super) fn collect_script(
                 .is_none_or(|words| original::original_logical_head(ctx, words).is_none());
         let static_head_extent = member_head.map_or(head_tok.span, |(word, _)| word.word_span());
         if !computed_head {
-            emit_selected_command_head(ctx, &seg, original.as_ref(), member_head, entries);
+            emit_selected_command_head(ctx, &seg, original.as_ref(), member_head, state.entries);
         }
 
         // The command's argument words (head excluded), borrowed once as
@@ -599,7 +606,7 @@ pub(super) fn collect_script(
                 computed_head,
                 static_head_extent,
             },
-            entries,
+            state,
             depth,
         );
     }

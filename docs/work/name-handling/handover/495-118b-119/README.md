@@ -162,6 +162,21 @@ and matched the previous revision on both witnesses. Thirty deferred index
 trace rows and fourteen lookup count rows matched. The lookup interval and
 the baseline geometry interval also matched within the new run.
 
+Import-slot resolution shares one mutable document-order slot through
+export checks and the alias lifecycle fold. Token collection puts entered
+script ranges and its lazily constructed formal index on the mutable walk
+that already owns its output. The coarse walk skips the index. The two
+changes bring the current ledger to 218 rows covering 264 sites, with 155
+pending delete/input dispositions after the frame-clobber restoration.
+The selected public LSP tests matched the `ebe60a83fa` checkpoint by name
+and status. The `core_units` target had 251 passes and the same 18
+failures, and `it_2` passed all 83 selected tests. The native server
+returned the same 38 coarse and 39 enriched tokens as the earlier build,
+with byte-identical wire arrays for the nested script witness. Formatting,
+strict Clippy for the two touched crates and all 55 workspace gates passed.
+The pinned report WASM matched the shipped bytes and queried a BIG-IP pool
+under a blob URL. The tracked-size check passed.
+
 The public source timeline producers do not know which suffix queries will
 be requested. The module CFG builder knows when it needs a suffix. The
 shared `entry_after` method still uses the lazy cell so a timeline without a
@@ -388,6 +403,10 @@ names. The substitution witness printed `no` with every pinned Tcl release
 and Jim. Formatting, strict `tcl-analysis` Clippy and all 55 workspace gates
 passed. The report WASM rebuilt at 25,538,566 bytes, passed its pinned byte
 check and queried a BIG-IP pool under a blob URL.
+
+The release confirmation compares the exact restoration `9ecc737a43` with
+Now 1 `da72a72339` using the same pinned repeat fixture.
+[Restoration benchmark](https://github.com/bitwisecook/tcl-lsp/actions/runs/47899762540)
 
 ## Item 118b
 

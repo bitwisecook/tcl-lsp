@@ -20,10 +20,11 @@
 
 use super::command_heads::invocation_head_at;
 use super::import_slot_events::{
-    DocumentOrderCell, exported_original_slot_at_import_in, in_document_point, live_import_at,
+    exported_original_slot_at_import_in, in_document_point, live_import_at,
 };
 use super::{CallResolution, ProgramExports, namespace_context_at};
 use crate::namespace_import::ExportVerdict;
+use crate::source_graph::RunOrder;
 use tcl_diagnostics::analyser::{AnalysisResult, indirection};
 
 /// Resolve a bareword `word` (`namespace` context, honouring `namespace
@@ -255,7 +256,7 @@ pub(super) fn export_verdict(
     source_ns: &str,
     word: &str,
     import_at: u32,
-    order: &DocumentOrderCell,
+    order: &mut Option<RunOrder>,
 ) -> ExportVerdict {
     let Some(name) = original_export_command(analysis, source_ns, word) else {
         return ExportVerdict::Unknown;
@@ -269,7 +270,7 @@ pub(super) fn export_verdict_for_slot_in(
     slot: &tcl_core_types::ByteCommandSlot,
     policy: tcl_syntax::naming::NamePolicyProtocol,
     import_at: u32,
-    order: &DocumentOrderCell,
+    order: &mut Option<RunOrder>,
 ) -> ExportVerdict {
     let local = exported_original_slot_at_import_in(analysis, ctx, slot, policy, import_at, order);
     if local == ExportVerdict::Exported {

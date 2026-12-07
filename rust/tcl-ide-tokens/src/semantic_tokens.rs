@@ -127,7 +127,7 @@ use object_dispatch::{
 };
 use object_handles::{augment_loop_var_handles, augment_snit_handles};
 use regex_subtokens::mark_literal_fragments;
-use script_walk::{MAX_TOKEN_RECURSION, ScriptCtx, WalkFacts, collect_script};
+use script_walk::{MAX_TOKEN_RECURSION, ScriptCtx, WalkFacts, WalkState, collect_script};
 pub use variable_name_roles::VarNameArgRoles;
 
 /// Optional local or workspace facts used to classify names and object dispatch.
@@ -425,14 +425,18 @@ fn collect_context_entries(
     let source = ctx.full_source;
     let analysis = ctx.analysis;
     let line_index = ctx.line_index;
-    collect_script(ctx, source, 0, entries, 0, false);
+    let entered_scripts = {
+        let mut state = WalkState::new(entries);
+        collect_script(ctx, source, 0, &mut state, 0, false);
+        state.entered_scripts
+    };
 
     // The shared original source walker retains comment phase independently
     // of the semantic colours already emitted for other source roles.
     push_comment_tokens(source, line_index, analysis, entries);
     // A body the analysis did not enter is still coloured as script by the
     // walk above; its comments are read from the same regions.
-    push_entered_comment_tokens(ctx, &ctx.walk.entered_scripts.borrow(), entries);
+    push_entered_comment_tokens(ctx, &entered_scripts, entries);
 
     for span in ctx
         .walk

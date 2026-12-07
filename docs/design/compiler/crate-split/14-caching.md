@@ -57,6 +57,9 @@ The deferred-entry walk owns its namespace indexes through the fixpoint
 and the called-body and layout phases. It builds an index on first eligible
 use and retains the exact command-table owner for that walk. The lookup
 trace reports the reached-call interval from the baseline geometry timer.
+An import-slot request owns its document order and builds it on first use.
+The semantic-token walk owns its entered script ranges and builds the
+formal-parameter index when the analysed path first needs it.
 
 `cargo xtask memo-type` verifies the disposition and occurrence count for
 each inventoried site. Its `--enforce` mode rejects rows that still need
@@ -98,7 +101,7 @@ replacement that preserves the warm path and the Tcl behavior.
 
 The design inventory grouped 245 rows before the test-only removals. The
 [current memo ledger](../../../work/name-handling/ownership/memos.tsv)
-contains 220 rows covering 266 sites. The largest owners are shown below.
+contains 218 rows covering 264 sites. The largest owners are shown below.
 
 | Crate | Rows | Sites |
 |---|---:|---:|
@@ -106,7 +109,7 @@ contains 220 rows covering 266 sites. The largest owners are shown below.
 | `tcl-binding` | 59 | 68 |
 | `tcl-lsp-server` | 20 | 33 |
 | `tcl-lsp-session` | 15 | 19 |
-| Other crates | 55 | 58 |
+| Other crates | 53 | 56 |
 
 `tcl-db` is not in the ledger, as the database, but it holds
 `RetainedModules`: a `Mutex<RetainedModuleTable>` inside a salsa input,
