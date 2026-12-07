@@ -835,8 +835,8 @@
   },
   {
     "key": "C90",
-    "status": "reproduced",
+    "status": "fixing",
     "title": "Inlining a procedure with an invalid loop variable list changes Tcl error frames",
-    "evidence": "Found while validating #2253. A fresh Tcl 8.6 editor action moves the single foreach with an unmatched list quote out of its procedure. Pinned C Tcl 8.6.18 and 9.0.5 reject both versions with exit 1 and unmatched open quote in list, but the edit removes the loop procedure frame from stderr. The shared refactor temporarily treated a failed loop-varlist parse as absence of bindings. A narrow fail-closed guard and a valid action control are staged in notes/2253/strict-foreach."
+    "evidence": "Found while validating #2253. A fresh Tcl 8.6 editor action moves the single foreach with an unmatched list quote out of its procedure. Pinned C Tcl 8.6.18 and 9.0.5 reject both versions with exit 1 and unmatched open quote in list, but the edit removes the loop procedure frame from stderr. The shared refactor temporarily treated a failed loop-varlist parse as absence of bindings. A narrow fail-closed guard and a valid action control are staged in notes/2253/strict-foreach. The first regression on rust 197a9fb28 fails as expected: the product offers an enabled Inline Proc action. The fix is now in the session checkout and its green suites are running."
   }
 ]

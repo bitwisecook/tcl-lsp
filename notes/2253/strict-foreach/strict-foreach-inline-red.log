@@ -1,0 +1,41 @@
+
+running 1 test
+jim::tcl86_disables_inline_for_an_invalid_foreach_varlist --- FAILED
+
+failures:
+
+---- jim::tcl86_disables_inline_for_an_invalid_foreach_varlist stdout ----
+
+thread 'jim::tcl86_disables_inline_for_an_invalid_foreach_varlist' (2200786) panicked at rust/tcl-lsp-server/tests/e2e/jim.rs:217:28:
+expected a disabled inline action: Object {
+    "title": String("Inline proc 'loop'"),
+    "kind": String("refactor.inline"),
+    "edit": Object {
+        "changes": Object {
+            "file:///e2e/2200785_1.tcl": Array [
+                Object {
+                    "range": Object {
+                        "start": Object {
+                            "line": Number(1),
+                            "character": Number(0),
+                        },
+                        "end": Object {
+                            "line": Number(1),
+                            "character": Number(4),
+                        },
+                    },
+                    "newText": String("foreach {\"a b} {1 2} {}"),
+                },
+            ],
+        },
+    },
+}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    jim::tcl86_disables_inline_for_an_invalid_foreach_varlist
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1706 filtered out; finished in 0.31s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`
