@@ -12,6 +12,7 @@ Work through the core cases first. The extended cases depend on profiles, a seco
 | LOAD-2 | Expression math functions | Core |
 | RE-1 | Regex and string-operator equivalence | Core |
 | RE-2 | Regex address and hostname controls | Core |
+| RE-3 | Bare `matches` semantics and precedence | Core |
 | PERF-1 | TMM regex event timing | Core |
 | HTTP-1 | Whole-query versus named extraction | Core |
 | HTTP-2 | Path boundaries, normalization and snapshots | Core |
@@ -22,6 +23,8 @@ Work through the core cases first. The extended cases depend on profiles, a seco
 | STATE-4 | Retry, OneConnect and load-balancer reselection | Extended |
 | STATE-5 | Timers across request boundaries | Core |
 | STATE-6 | Table timeout, lifetime and access | Extended |
+| STATE-7 | Rule-load acceptance versus `RULE_INIT` execution | Extended |
+| STATE-8 | TCP collection, side and release | Extended |
 | GROUP-1 | Data-group direction, ordering and exact lookups | Core |
 | PERF-2 | Repeated value transformations and data-group lookup timing | Extended |
 | SCOPE-1 | Second build or GTM vocabulary | Extended |
@@ -68,6 +71,10 @@ Add controls `(?i)abc` on `ABC`, `(?n)^abc$` on a subject containing an `abc` li
 - FQDN separator control. Compare `^api.example.test$` and `^api\.example\.test$` on `api.example.test`, `apixexamplextest`, `API.example.test`, `api.example.test.`, and `api.example.test:8080`. Repeat with `regexp` and `matches_regex`. For the getter input controls use the actual values measured in HTTP-3.
 
 Return each boolean or caught error. These controls establish separator, bracket, case, and authority boundaries for W316. The recorded pattern should reflect the string the regex engine received after Tcl word processing.
+
+### RE-3 · Distinguish `matches`, `matches_glob`, and `matches_regex`
+
+In separate logged expressions, evaluate `{"abcd" matches "bc"}`, `{"abcd" matches "ab*"}`, and `{"abcd" matches "abcd"}`. Compare the same operands with `equals`, `contains`, `matches_glob`, and `matches_regex`. Then compare `{1 or 0 matches 0}`, `{(1 or 0) matches 0}`, and `{1 or (0 matches 0)}`. Record load and evaluation separately for every expression. This pins bare `matches` semantics and binding power independently of the regex rewrite cases. [Prior parser questions](https://github.com/bitwisecook/tcl-lsp/blob/be65b557ca892de2875053d66dad1b41513f85d2/docs/design/f5/bigip-irule-parser-measurements.md#what-the-model-now-needs-from-a-next-run)
 
 ### PERF-1 · Measure the cost of ordinary regex operations in TMM
 
@@ -140,6 +147,14 @@ Schedule a one-shot timer on marked request A. After A responds, start B on the 
 
 Use disposable keys in an otherwise empty lab table and, separately, a dedicated lab subtable. Set finite, distinct idle timeout and absolute lifetime values. For paired keys compare ordinary `table lookup` and `table lookup -notouch` before the idle window expires. Observe each key after the original idle window and after its absolute lifetime, using reads with `-notouch` for observation. Repeat across a second client connection and record whether it sees the entry. Record command completion, timestamps relative to insertion, observed values or misses, and any CPU/CMP scope the appliance exposes for those test connections. Remove the lab keys after the run. [F5 table](https://clouddocs.f5.com/api/irules/table.html)
 
+### STATE-7 · Measure `RULE_INIT` execution separately from rule loading
+
+Create a rule per command. In `RULE_INIT`, emit a unique marker before the call and log its caught completion and result afterward. Test the six compile-accepted cells from the earlier matrix with `HTTP::uri`, `HTTP::status`, `HTTP::respond 200 content {lab}`, `HTTP::collect 4`, `TCP::collect 4`, and `TCP::payload`. Use a simple `set` and read as the positive initialization control. Record exact load messages and execution markers, including how many times initialization ran. Put any companion traffic control in its own rule and use the measured valid event for the command. [Prior event-context matrix](https://github.com/bitwisecook/tcl-lsp/blob/be65b557ca892de2875053d66dad1b41513f85d2/docs/design/f5/bigip-irule-parser-measurements.md#event-context-validity-is-enforced-at-compile-time)
+
+### STATE-8 · Determine TCP payload availability and release by side
+
+Use a separate TCP-only echo virtual. On the client side collect four bytes, send `ab` and then `cd`, read the exact bytes in `CLIENT_DATA`, and release. Mark when the backend receives each byte group. Compare with a no-collection control and a bounded run that closes the client connection after one data event without explicitly releasing. Repeat the successful collection and release on the server side in the corresponding server events. For both sides record threshold, data-event order, and caught reads with and without an explicit side scope where the event permits it. This supplies TCP and side-specific transitions independently of STATE-2's HTTP transaction generations. [F5 TCP::collect](https://clouddocs.f5.com/api/irules/TCP__collect.html) · [F5 TCP::release](https://clouddocs.f5.com/api/irules/TCP__release.html)
+
 ## Data groups and repeated work
 
 ### GROUP-1 · Compare data-group precedence and results
@@ -153,6 +168,8 @@ Use PERF-1's measurement setup. Run one `URI::decode` on a fixed benign string, 
 ### SCOPE-1 · Check a second build or GTM vocabulary if available
 
 On a second BIG-IP 21.x build, start with LOAD-1's nearest accepted and rejected ASCII cases, LOAD-2's first group, one RE-1 equality case, and HTTP-1's absent and empty query pair. Record a separate platform row. If an isolated GTM listener exists, use a synthetic query and compare load and evaluation of simple arithmetic, the known and missing math-function controls, and a benign `regexp` literal in the appropriate GTM event. Include the exact listener profile and event used. The LTM HTTP experiments depend on LTM HTTP events and profiles.
+
+The earlier interpreter and event-context corpus has its own acceptance matrix for other releases, `tmsh`, iApps, and APL. Record any results from that separate matrix with its original case identifiers. [Parser evidence backlog](https://github.com/bitwisecook/tcl-lsp/blob/be65b557ca892de2875053d66dad1b41513f85d2/docs/design/f5/bigip-irule-parser-measurements.md#what-the-model-now-needs-from-a-next-run)
 
 ## Results to hand back
 
