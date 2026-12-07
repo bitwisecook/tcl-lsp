@@ -1,0 +1,8 @@
+1 {unmatched open brace in list} no
+2 boom yes
+malformed_on 1 {unmatched open brace in list} no 0 {TCL VALUE LIST BRACE}
+malformed_unselected 1 {unmatched open brace in list} no 0
+malformed_trap 1 {unmatched open brace in list} no 0 no
+trap_finally_control 0 {boom 0} yes 0 yes
+over_two_control 0 {boom 0} yes 0
+malformed_literal 1 {unmatched open brace in list} no 0
