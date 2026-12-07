@@ -48,15 +48,47 @@ make Jim's lenient list behavior reachable. `try_on_error_inline_bindings`
 has a separate two-split path: registry parses the variable list, then the
 inline helper splits it again.
 
-## Test-scope note
+## Test-scope correction and product witness
 
-The active Jim profile cannot exercise the staged foreach code-action witness:
-the shipped `foreach` row in `rust/tcl-registry/src/commands/tcl/foreach_.rs:64`
-is `ALL_TCL_AND_IRULES`, so the projected Jim registry omits it. The proposed
-try test also uses a synthetic default registry; `try_control_invocation`
-strictly parses selector/variable lists before the compiler's profile-specific
-`WordValueRules` check. A proper Jim product witness needs a separate registry
-surface/list-rules change. For this gate issue, the viable red/green regression
-is the Make reachability check in `current-test-first-red.log` and
-`current-test-first-green.log`; the lint's 14-site source red/green receipts
-are `current-lint-source-red.log` and `current-lint-source-green.log`.
+The earlier conclusion that Jim omits `foreach` conflated two registry paths.
+`CommandRegistry::project_for_profile` uses `DialectProfile::base_layers`; the
+dynamic Jim profile's base layers are empty. The language server does not use
+that path for this code action. Its `code_actions::extract_inline_actions`
+builds the generic registry and adds iRules, while `inline_proc_in_program`
+derives its `LexerConfig` from `analysis.dialect`. The production LSP action is
+therefore reachable with Jim's grammar and the foreach spec. The LSP's
+hover/analysis command store is another path: Jim's `default_context_registry`
+uses `store_profile("jim")`'s plain Tcl store, adds Jim's own core surface,
+then filters inherited Tcl rows through Jim's roster. `foreach` is available
+there as well (the fresh LSP hover receipt confirms it).
+
+The staged `inline_proc_jim_foreach_test.patch` remains a unit test with
+`test_registry()` (an unprojected default registry), but the product path does
+not need a new registry row. Use a server integration test through ordinary
+`textDocument/codeAction` instead. `jim.rs` already has both
+`a_tcl_jim_document_is_analysed_as_jim` and
+`project_configuration_selects_jim_for_a_plain_tcl_document`; the latter can
+be extended with the same code-action assertion for the explicit project
+`dialect = jim` route.
+
+Exact witness and stored receipts:
+
+- `/tmp/tcl-since-225/2253/jim-foreach-inline-side-effect.tcl` is the original
+  Jim program; the server's old inline edit and the resulting script are
+  captured in `jim-inline-side-effect-action.json` and
+  `jim-foreach-inline-side-effect-transformed.tcl`.
+- Original Jim 0.81/0.84 output is `0 0 0`, status 0; after the offered edit it
+  is `1 0 0`, status 0. See `foreach-jim{081,084}-{original,transformed}.*`.
+- Tcl 8.6/9.0 rejects both original and transformed source with `unmatched
+  open quote in list`, status 1; see `foreach-tclsh{8.6,9.0}-*.*`.
+- The fresh `tcl-probe` code-action receipts for explicit `tcl-jim` and
+  `tcl8.6` both offer the edit before the fix. After it, the Jim action should
+  be disabled with a reason naming the `foreach` bindings; the Tcl 8.6 action
+  remains enabled because the strict parser rejects the malformed var list.
+
+The synthetic try test is still invalid: `try_control_invocation` strictly
+parses selector/variable lists before the compiler's profile-specific
+`WordValueRules` check. That is a separate registry grammar contract. The
+Make reachability red/green in `current-test-first-{red,green}.log` remains the
+right regression for the gate wiring, and the lint's 14-site source receipts
+remain `current-lint-source-{red,green}.log`.

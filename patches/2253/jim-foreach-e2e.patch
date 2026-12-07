@@ -1,0 +1,85 @@
+--- a/rust/tcl-lsp-server/tests/e2e/jim.rs
++++ b/rust/tcl-lsp-server/tests/e2e/jim.rs
+@@ -154,6 +154,82 @@
+     std::fs::remove_dir_all(&root).expect("remove Jim project");
+ }
+ 
++/// A malformed list still binds `a b` in Jim. Moving this foreach out of
++/// `loop` leaks that variable into the caller, so the Jim-profile code action
++/// must refuse it. The project config exercises the ordinary `languageId: tcl`
++/// route rather than relying on a shebang or a Jim editor id.
++#[test]
++fn project_jim_disables_inline_for_a_lenient_foreach_varlist() {
++    const SOURCE: &str = concat!(
++        "proc loop {} {\n",
++        "    foreach {\"a b} {1 2} {}\n",
++        "}\n",
++        "loop\n",
++        "puts [list [info exists {a b}] [info exists a] [info exists b]]\n",
++    );
++    let root = std::env::temp_dir().join(format!("tcl-lsp-e2e-jim-inline-{}", std::process::id()));
++    std::fs::create_dir_all(&root).expect("create Jim project");
++    std::fs::write(root.join(".tcl-lsp.ini"), "[project]\ndialect = jim\n")
++        .expect("write project configuration");
++    let file = root.join("test.tcl");
++    std::fs::write(&file, SOURCE).expect("write Jim script");
++
++    let mut lsp = Lsp::at_workspace_root(&root);
++    let uri = format!("file://{}", file.display());
++    lsp.open_ready(&uri, SOURCE);
++    assert_eq!(environment_of(&mut lsp, &uri), jim_environment());
++    let actions = lsp.code_actions(
++        &uri,
++        json!({
++            "start": {"line": 3, "character": 0},
++            "end": {"line": 3, "character": 4},
++        }),
++        json!([]),
++    );
++    let inline = actions
++        .as_array()
++        .expect("code actions array")
++        .iter()
++        .find(|action| action["title"] == "Inline proc 'loop'")
++        .unwrap_or_else(|| panic!("inline action missing: {actions:#?}"));
++    let reason = inline["disabled"]["reason"]
++        .as_str()
++        .unwrap_or_else(|| panic!("expected a disabled inline action: {inline:#?}"));
++    assert!(reason.contains("foreach") && reason.contains("binds"), "{reason}");
++    drop(lsp);
++    std::fs::remove_dir_all(&root).expect("remove Jim project");
++}
++
++/// C Tcl rejects this malformed var list before binding. Its profile therefore
++/// keeps the existing inline action available.
++#[test]
++fn tcl86_keeps_inline_available_for_a_malformed_foreach_varlist() {
++    const SOURCE: &str = concat!(
++        "proc loop {} {\n",
++        "    foreach {\"a b} {1 2} {}\n",
++        "}\n",
++        "loop\n",
++    );
++    let mut lsp = Lsp::tcl();
++    let uri = unique_uri("tcl");
++    lsp.open_ready_lang(&uri, SOURCE, "tcl8.6");
++    let actions = lsp.code_actions(
++        &uri,
++        json!({
++            "start": {"line": 3, "character": 0},
++            "end": {"line": 3, "character": 4},
++        }),
++        json!([]),
++    );
++    let inline = actions
++        .as_array()
++        .expect("code actions array")
++        .iter()
++        .find(|action| action["title"] == "Inline proc 'loop'")
++        .unwrap_or_else(|| panic!("inline action missing: {actions:#?}"));
++    assert!(inline.get("disabled").is_none(), "{inline:#?}");
++}
++
+ /// A plain Tcl document with no shebang or directive is not taken for Jim.
+ #[test]
+ fn a_plain_tcl_document_is_not_analysed_as_jim() {
