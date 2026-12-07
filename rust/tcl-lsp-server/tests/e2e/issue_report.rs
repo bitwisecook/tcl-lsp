@@ -307,12 +307,15 @@ fn editor_index_status_gives_a_path_to_clients_without_show_document() {
     lsp.initialize_at(root.as_str());
 
     let answer = lsp.execute_command("tcl-lsp.indexStatus", json!([{"open": true}]));
-    let notices = lsp.notifications();
-    let path = notices
-        .iter()
-        .filter(|note| note["method"] == "window/showMessage")
-        .filter_map(|note| note["params"]["message"].as_str())
-        .find_map(|message| {
+    let notice =
+        lsp.await_matching_notification("window/showMessage", Duration::from_secs(5), |note| {
+            note["params"]["message"]
+                .as_str()
+                .is_some_and(|message| message.starts_with("Open "))
+        });
+    let path = notice["params"]["message"]
+        .as_str()
+        .and_then(|message| {
             message
                 .strip_prefix("Open ")?
                 .strip_suffix(" in your editor.")

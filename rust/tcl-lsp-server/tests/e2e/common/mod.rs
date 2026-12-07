@@ -1489,12 +1489,22 @@ impl Lsp {
 
     /// Block until a notification with `method` arrives; return it.
     pub fn await_notification(&self, method: &str, timeout: Duration) -> Value {
+        self.await_matching_notification(method, timeout, |_| true)
+    }
+
+    /// Block until a notification with `method` also satisfies `matches`.
+    pub fn await_matching_notification(
+        &self,
+        method: &str,
+        timeout: Duration,
+        matches: impl Fn(&Value) -> bool,
+    ) -> Value {
         let deadline = Instant::now() + scaled_timeout(timeout);
         let mut notes = self.shared.notifications.lock().unwrap();
         loop {
             if let Some(note) = notes
                 .iter()
-                .find(|n| n.get("method").and_then(Value::as_str) == Some(method))
+                .find(|n| n.get("method").and_then(Value::as_str) == Some(method) && matches(n))
             {
                 return note.clone();
             }
@@ -1504,7 +1514,7 @@ impl Lsp {
                 // the reader thread isn't blocked while we diagnose the timeout.
                 drop(notes);
                 panic!(
-                    "no {method:?} notification within {timeout:?}{}",
+                    "no matching {method:?} notification within {timeout:?}{}",
                     latency_barrier_timeout_note()
                 );
             }
