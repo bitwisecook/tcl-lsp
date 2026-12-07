@@ -1,0 +1,55 @@
+--- a/rust/tcl-cli/tests/report.rs
++++ b/rust/tcl-cli/tests/report.rs
+@@ -240,6 +240,52 @@
+ }
+ 
+ #[test]
++fn replay_keeps_the_identity_of_an_outside_autoload_target() {
++    let scratch = Scratch::new("outside-autoload");
++    let outside = scratch.dir.join("outside");
++    const INDEX: &str = "# Tcl autoload index file, version 2.0\n";
++    scratch.write(
++        "outside/tclIndex",
++        format!(
++            "{INDEX}set auto_index(external_probe) [list source [file join $dir external.tcl]]\n"
++        ),
++    );
++    scratch.write("outside/external.tcl", "proc external_probe {} {}\n");
++    scratch.write(
++        "ws/main.tcl",
++        format!(
++            "lappend auto_path {{{}}}\nexternal_probe\n",
++            outside.display()
++        ),
++    );
++    let (_, bundle) = scratch.report(&["main.tcl"]);
++    let external = edge(&bundle, "autoLoad", "external_probe");
++    assert_eq!(external["reason"], "outsideWorkspace");
++    scratch.assert_replays();
++    assert_eq!(external["target"], "external.tcl");
++    assert_eq!(external["targetBase"], "tclIndex");
++    assert_eq!(
++        bundle["loadTree"]["nodes"].as_array().expect("nodes").len(),
++        1
++    );
++
++    scratch.write(
++        "outside/alternate/external.tcl",
++        "proc external_probe {} {}\n",
++    );
++    scratch.write(
++        "outside/tclIndex",
++        format!("{INDEX}set auto_index(external_probe) [list source [file join $dir alternate external.tcl]]\n"),
++    );
++    let (code, diff) = scratch.replay(&scratch.dir.join("report.md"));
++    assert_eq!(code, 1, "{diff}");
++    assert!(
++        diff.contains("\"target\": \"alternate/external.tcl\""),
++        "{diff}"
++    );
++}
++
++#[test]
+ fn every_edge_of_the_load_tree_is_recorded_and_replays() {
+     let scratch = Scratch::new("edges");
+     every_edge(&scratch);

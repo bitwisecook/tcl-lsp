@@ -1,0 +1,148 @@
+--- a/rust/tcl-dialect/src/version.rs
++++ b/rust/tcl-dialect/src/version.rs
+@@ -1683,6 +1683,40 @@
+     format!("{version}-{version}")
+ }
+ 
++/// Emit the validated requirement words appended to Tcl's package unknown
++/// callback after its package name. Tcl 8.4 passes an empty version for an
++/// unconstrained request and spells exactness as a separate `-exact` word.
++/// TIP 268 supplies a default `0-` range and represents exactness as one range.
++pub fn package_unknown_requirements(
++    requirements: &[impl AsRef<[u8]>],
++    exact: bool,
++    release: TclVersion,
++    mut emit: impl FnMut(&[u8]),
++) {
++    match requirements {
++        [] => emit(if release.has_package_requirement_ranges() {
++            b"0-"
++        } else {
++            b""
++        }),
++        [version] if exact => {
++            let version = version.as_ref();
++            if release.has_package_requirement_ranges() {
++                let range = exact_requirement(&String::from_utf8_lossy(version));
++                emit(range.as_bytes());
++            } else {
++                emit(version);
++                emit(b"-exact");
++            }
++        }
++        requirements => {
++            for requirement in requirements {
++                emit(requirement.as_ref());
++            }
++        }
++    }
++}
++
+ /// Which of the two best candidates `package require` takes — C Tcl's
+ /// `package prefer` interpreter state.
+ #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+--- a/rust/tcl-dialect/src/lib.rs
++++ b/rust/tcl-dialect/src/lib.rs
+@@ -66,11 +66,11 @@
+ pub use version::{
+     ByteStringEncoding, CharacterUnits, CorePackage, PackageDiagnostic, PackagePrefer,
+     RequirementValidationError, StringCharacterModel, TclVersion, Ternary, UnitRun,
+-    compare_versions, compare_versions_for, exact_requirement, select_package_version,
+-    select_package_version_exact_for, select_package_version_for, validate_requirement,
+-    validate_requirement_for, validate_version, validate_version_for, version_in_any_window,
+-    version_is_stable, version_is_stable_for, version_matches_exact_for, version_satisfies,
+-    version_satisfies_for,
++    compare_versions, compare_versions_for, exact_requirement, package_unknown_requirements,
++    select_package_version, select_package_version_exact_for, select_package_version_for,
++    validate_requirement, validate_requirement_for, validate_version, validate_version_for,
++    version_in_any_window, version_is_stable, version_is_stable_for, version_matches_exact_for,
++    version_satisfies, version_satisfies_for,
+ };
+ 
+ /// Crate version string.
+--- a/rust/tcl-vm/src/cmd_package.rs
++++ b/rust/tcl-vm/src/cmd_package.rs
+@@ -354,6 +354,9 @@
+     }
+     let name = name.to_str();
+     let release = vm.runtime_version();
++    if discover && !release.has_package_requirement_ranges() && reqs.len() > 1 {
++        return err("wrong # args: should be \"package require ?-exact? package ?version?\"");
++    }
+     let requested: Vec<String> = reqs.iter().map(|r| r.to_str().to_string()).collect();
+     if exact {
+         if !validate_version_for(&requested[0], release) {
+@@ -458,17 +461,17 @@
+     fn unknown_callback(&self, mut callback: String) -> String {
+         callback.push(' ');
+         callback.push_str(&tcl_syntax::list::list_element(&self.name));
+-        let exact_requirement;
+-        let requirements = if self.exact {
+-            exact_requirement = [tcl_dialect::exact_requirement(&self.requested[0])];
+-            &exact_requirement[..]
+-        } else {
+-            &self.requested[..]
+-        };
+-        for requirement in requirements {
+-            callback.push(' ');
+-            callback.push_str(&tcl_syntax::list::list_element(requirement));
+-        }
++        tcl_dialect::package_unknown_requirements(
++            &self.requested,
++            self.exact,
++            self.release,
++            |requirement| {
++                let word = std::str::from_utf8(requirement)
++                    .expect("validated package requirements are UTF-8");
++                callback.push(' ');
++                callback.push_str(&tcl_syntax::list::list_element(word));
++            },
++        );
+         callback
+     }
+ }
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -30,7 +30,7 @@
+ use std::collections::BTreeMap;
+ 
+ use tcl_dialect::{
+-    compare_versions_for, exact_requirement, select_package_version_exact_for,
++    compare_versions_for, package_unknown_requirements, select_package_version_exact_for,
+     select_package_version_for, validate_requirement_for, validate_version_for,
+     version_matches_exact_for, version_satisfies_for, PackageDiagnostic, PackagePrefer, TclVersion,
+ };
+@@ -259,6 +259,10 @@
+         });
+     }
+     let release = interp.runtime_version();
++    if load && !release.has_package_requirement_ranges() && requirements.len() > 1 {
++        return interp
++            .set_error(b"wrong # args: should be \"package require ?-exact? package ?version?\"");
++    }
+     if exact {
+         if !valid_version(&requirements[0], release) {
+             return invalid_version(interp, &requirements[0]);
+@@ -311,19 +315,10 @@
+             let mut script = handler;
+             script.push(b' ');
+             tcl_syntax::list::append_list_element(&mut script, &name, false);
+-            for requirement in &requirements {
++            package_unknown_requirements(&requirements, exact, release, |requirement| {
+                 script.push(b' ');
+-                if exact {
+-                    let exact_requirement = exact_requirement(&version_text(requirement));
+-                    tcl_syntax::list::append_list_element(
+-                        &mut script,
+-                        exact_requirement.as_bytes(),
+-                        false,
+-                    );
+-                } else {
+-                    tcl_syntax::list::append_list_element(&mut script, requirement, false);
+-                }
+-            }
++                tcl_syntax::list::append_list_element(&mut script, requirement, false);
++            });
+             if interp.eval_uplevel(0, &script) == Code::Error {
+                 return Code::Error;
+             }

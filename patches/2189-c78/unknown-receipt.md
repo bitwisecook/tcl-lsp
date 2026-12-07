@@ -1,0 +1,9 @@
+# C78 package unknown callback arguments
+
+The two complete upstream Tcl 9.0.4 test declarations, package-3.15 and package-3.16, were copied unchanged into unknown-upstream.test with only a tcltest harness. Tcl 8.5.19 through 9.1.0 pass them. Tcl 8.4.20 fails their modern expected strings and reports the historical empty version word instead. The frozen native 9.0 runner fails both and shows the callback omission including the invocation recorded in errorInfo. Raw stdout and stderr are saved for each run.
+
+The pinned argument matrix in unknown-arguments.tcl covers no request, explicit version, exact, multiple requirements and range. Tcl 8.4 passes an empty version, sends exact as VERSION -exact, and rejects multiple versions before invoking the callback. Tcl 8.5+ uses 0- by default, sends exact as VERSION-VERSION, and preserves each requirement word. The frozen native VM omits the no-request word on all five releases. On 8.4 it sends VERSION-VERSION and also wrongly invokes the callback for multiple requirements.
+
+The candidate puts just the callback requirement policy in the existing tcl-dialect version owner, reusing exact_requirement. Both adapters retain their existing list-word serialisers and discovery paths. An 8.4 require-only early arity guard prevents the callback on multiple words. Standalone tests intentionally catch a callback that fails after capturing its argv, so the callback argument test is independent of the standalone direct-provide rediscovery gap. The native tests also check the successful direct-provide case and callback invocation text on error.
+
+unknown-test-first.patch and unknown-fix-only.patch compose in that order. unknown-candidate.patch applies standalone to current origin/rust 123923c00. Formatting and temporary-index diff/patch checks passed. Candidate build and runtime tests were not run.
