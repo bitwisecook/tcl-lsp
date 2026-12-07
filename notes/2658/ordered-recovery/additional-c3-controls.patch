@@ -1,0 +1,49 @@
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -758,6 +758,46 @@
+     }
+ }
+ 
++#[test]
++fn diag_keeps_mixed_and_nonlocal_alias_reads_visible() {
++    let controls = [
++        (
++            "proc p {} {\n    upvar 0 target alias\n    puts [list $target [set alias 7] $target]\n}\np\n",
++            3,
++        ),
++        (
++            "proc p {} {\n    upvar 0 target alias\n    puts [list [set alias [set target]] $target]\n}\np\n",
++            3,
++        ),
++        (
++            "proc p {} {\n    upvar 1 target alias\n    puts [list [set alias 7] $target]\n}\nproc caller {} {\n    set target 0\n    p\n}\ncaller\n",
++            3,
++        ),
++        (
++            "proc p {} {\n    upvar 0 target alias\n    rename ::set ::original_set\n    proc ::set {args} {return 7}\n    puts [list [set alias 7] $target]\n}\np\n",
++            5,
++        ),
++    ];
++    let references = tclshs_from("8.6");
++    for (source, line) in controls {
++        for (series, tclsh) in &references {
++            if matches!(*series, "8.6" | "9.0") {
++                assert_eq!(
++                    run_tclsh(tclsh, source),
++                    Some((false, String::new())),
++                    "tclsh{series}: {source}"
++                );
++            }
++        }
++        for dialect in ["tcl8.6", "tcl9.0"] {
++            let warns_on_read = diagnostics_at(source, dialect, &[])
++                .iter()
++                .any(|(at, _, code)| *at == line && code == "W210");
++            assert!(warns_on_read, "{dialect}: {source}");
++        }
++    }
++}
++
+ /// Program (4) yields I231 on the dead arm for every form of `switch`,
+ /// through the shipped binary: `tcl diag` reports the arm — `baz`'s pattern
+ /// at line 3, and `qux`'s at line 4 in the shared-body form — and `tcl opt

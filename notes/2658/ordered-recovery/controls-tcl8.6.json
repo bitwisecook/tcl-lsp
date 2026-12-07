@@ -1,0 +1,38 @@
+[
+  {
+    "file": "/tmp/tcl-since-225/2658/sol-local-review/mixed-read-order.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 16,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'target' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/tmp/tcl-since-225/2658/sol-local-review/getter-rhs.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 41,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'target' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/tmp/tcl-since-225/2658/sol-local-review/other-frame.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 30,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'target' is read before it is set"
+      }
+    ]
+  }
+]

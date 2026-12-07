@@ -1,0 +1,7 @@
+can't read "target": no such variable
+    while executing
+"set target"
+    (procedure "p" line 3)
+    invoked from within
+"p"
+    (file "/tmp/tcl-since-225/2658/sol-local-review/getter-rhs.tcl" line 5)

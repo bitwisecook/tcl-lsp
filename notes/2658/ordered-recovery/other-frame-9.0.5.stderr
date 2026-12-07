@@ -1,0 +1,10 @@
+can't read "target": no such variable
+    while executing
+"list [set alias 7] $target"
+    (procedure "p" line 3)
+    invoked from within
+"p"
+    (procedure "caller" line 3)
+    invoked from within
+"caller"
+    (file "/tmp/tcl-since-225/2658/sol-local-review/other-frame.tcl" line 9)
