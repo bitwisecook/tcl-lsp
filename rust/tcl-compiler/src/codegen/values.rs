@@ -448,7 +448,7 @@ impl CodegenCtx<'_> {
                     // see the finished-key arms below.
                     super::helpers::SubstPart::Lit(text) => self.push_lit_exact(text),
                     super::helpers::SubstPart::EscapedLit(text) => {
-                        self.push_escaped_word(text, true)
+                        self.push_escaped_word(text, true);
                     }
                     super::helpers::SubstPart::Cmd(cmd) => self.emit_inline_cmd_subst(cmd),
                     super::helpers::SubstPart::Var(name) => self.load_var(name),
