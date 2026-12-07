@@ -15,9 +15,12 @@ capture() {
     printf '%s\n' "$status" > "$audit_results/$name.status"
 }
 for audit_ver in 8.6 9.0; do
-    for audit_case in default boundaries; do
+    for audit_case in default boundaries additional; do
         audit_script=probe.tcl
-        if [[ "$audit_case" == default ]]; then audit_script="$audit_out/outer-default.tcl"; fi
+        case "$audit_case" in
+            default) audit_script="$audit_out/outer-default.tcl";;
+            additional) audit_script=additional-boundary.tcl;;
+        esac
         capture "c-$audit_ver-$audit_case" "$audit_refs/tclsh$audit_ver" "$audit_script"
         capture "vm-$audit_ver-$audit_case" "$audit_target/debug/tclvm" --tcl-version "$audit_ver" "$audit_script"
         capture "standalone-$audit_ver-$audit_case" "$audit_target/debug/examples/run_script" --quiet --tcl-version "$audit_ver" "$audit_script"

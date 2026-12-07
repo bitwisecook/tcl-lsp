@@ -1,0 +1,78 @@
+--- a/rust/tcl-cmd-core/src/channel.rs
++++ b/rust/tcl-cmd-core/src/channel.rs
+@@ -869,6 +869,75 @@
+     use super::*;
+ 
+     #[test]
++    fn source_uses_the_release_utf8_character_model() {
++        let source = "set value {𝄞}";
++        for version in [TclVersion::V8_4, TclVersion::V8_5] {
++            let text = decode_source_text(
++                source.as_bytes(),
++                "source.tcl",
++                version,
++                SystemEncoding::Utf8,
++                None,
++            )
++            .unwrap();
++            assert_eq!(
++                text.as_bytes(),
++                "set value {ð\u{9d}\u{84}\u{9e}}".as_bytes()
++            );
++        }
++        for version in [TclVersion::V8_6, TclVersion::V9_0] {
++            let text = decode_source_text(
++                source.as_bytes(),
++                "source.tcl",
++                version,
++                SystemEncoding::Utf8,
++                None,
++            )
++            .unwrap();
++            assert!(matches!(text, SourceText::Borrowed(value) if value == source));
++        }
++    }
++
++    #[test]
++    fn source_utf16_validates_only_units_before_the_eof_marker() {
++        let check = |bytes: &[u8], version| {
++            decode_source_text(
++                bytes,
++                "source.tcl",
++                version,
++                SystemEncoding::Utf8,
++                Some("unicode"),
++            )
++            .map(|text| text.as_bytes().to_vec())
++        };
++        for (invalid, permissive) in [
++            (
++                0xd800_u16.to_ne_bytes().to_vec(),
++                b"\xed\xa0\x80".as_slice(),
++            ),
++            (vec![0x08], "\u{fffd}".as_bytes()),
++        ] {
++            let prefix = u16::from(b'a').to_ne_bytes();
++            let before_eof = [prefix.as_slice(), &invalid].concat();
++            assert_eq!(
++                check(&before_eof, TclVersion::V8_6).unwrap(),
++                [b"a", permissive].concat()
++            );
++            assert_eq!(
++                check(&before_eof, TclVersion::V9_0)
++                    .unwrap_err()
++                    .error_code(),
++                Some(EILSEQ_ERROR_CODE)
++            );
++            let marker = 0x1a_u16.to_ne_bytes();
++            let after_eof = [prefix.as_slice(), &marker, &invalid].concat();
++            for version in [TclVersion::V8_6, TclVersion::V9_0] {
++                assert_eq!(check(&after_eof, version).unwrap(), b"a");
++            }
++        }
++    }
++
++    #[test]
+     fn a_files_bytes_decode_under_the_encoding_it_is_read_as() {
+         let latin1 = [b'a', 0xe9, b'z'];
+         assert_eq!(decode_text(&latin1, SystemEncoding::Iso88591), "a\u{e9}z");

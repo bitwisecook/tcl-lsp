@@ -1,0 +1,1616 @@
+diff --git a/rust/tcl-compiler/src/analyser/commands.rs b/rust/tcl-compiler/src/analyser/commands.rs
+index 2a5e3851e..bbc1619fb 100644
+--- a/rust/tcl-compiler/src/analyser/commands.rs
++++ b/rust/tcl-compiler/src/analyser/commands.rs
+@@ -309,6 +309,124 @@ fn body_depths(
+     }
+ }
+ 
++pub(super) fn is_irules_runtime_eval(registry: &tcl_registry::CommandRegistry, name: &str) -> bool {
++    registry.get(name).is_some_and(|spec| {
++        spec.traits
++            .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
++            && tcl_registry::irules_policy::irules_disabled_class(spec.name).is_none()
++    })
++}
++
++fn unfinished_event_binding_is_unknown(
++    registry: &tcl_registry::CommandRegistry,
++    command: &crate::segmenter::SegmentedCommand,
++    terminal: Option<Token>,
++) -> bool {
++    use tcl_registry::ArgRole;
++
++    let name = command.name();
++    let Some(spec) = registry.get(name) else {
++        return true;
++    };
++    if command.expand_word.is_some()
++        || !command.single_token_word.first().copied().unwrap_or(false)
++        || command
++            .argv
++            .first()
++            .is_none_or(|token| token.kind != TokenType::Esc)
++        || command
++            .all_tokens
++            .iter()
++            .any(|token| token.kind == TokenType::Cmd && Some(*token) != terminal)
++        || is_irules_runtime_eval(registry, name)
++        || spec.has_switch_body()
++    {
++        return true;
++    }
++    // The unfinished-body projection only descends into its final live
++    // substitution. A script elsewhere can change what the head resolves to.
++    ArgRole::ALL.iter().copied().any(|role| {
++        (role.carries_script() || role == ArgRole::CommandPrefix)
++            && registry.may_have_arg_role(name, role)
++    })
++}
++
++fn original_event_body(
++    source: &str,
++    command: &crate::segmenter::SegmentedCommand,
++    realm: &crate::realm::CommandBindingRealm,
++    registry: &tcl_registry::CommandRegistry,
++    events: &tcl_registry::events::EventRegistry,
++) -> Option<tcl_lexer::Span> {
++    use tcl_registry::events::{IrulesDeclarationArguments, IrulesTopLevelDeclaration};
++
++    let head = command.argv.first()?;
++    let name = realm.resolve(command.name(), head.span.start()).spec_name();
++    let spec = registry.get(name)?;
++    if !spec.traits.contains(tcl_registry::Traits::IS_EVENT_HANDLER)
++        || command.expand_word.is_some()
++        || !command.single_token_word.first().copied().unwrap_or(false)
++        || head.kind != TokenType::Esc
++        || source.get(head.span.as_range()) != Some(command.name())
++    {
++        return None;
++    }
++    let tokens = command.arg_tokens();
++    let single = command.single_token_word.get(1..)?;
++    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
++    let closed = tcl_registry::events::closed_braced_argument_words(source, tokens, single)?;
++    let arguments = IrulesDeclarationArguments::new(&args, tokens, single, &closed)?;
++    let IrulesTopLevelDeclaration::Event { body_index, .. } =
++        registry.irules_top_level_declaration(name, arguments, events)?
++    else {
++        return None;
++    };
++    let body = tokens.get(body_index)?;
++    // The nonempty original body has its closer immediately at the
++    // exclusive end of its content. An empty body cannot contain a Cmd.
++    (body.content_offset == 1 && source.as_bytes().get(body.span.end() as usize) == Some(&b'}'))
++        .then_some(body.span)
++}
++
++fn unfinished_event_body<'a>(
++    source: &'a str,
++    command: &crate::segmenter::SegmentedCommand,
++    realm: &crate::realm::CommandBindingRealm,
++    registry: &tcl_registry::CommandRegistry,
++) -> Option<(&'a str, u32)> {
++    let head = command.argv.first()?;
++    let (index, body) = command.arg_tokens().iter().enumerate().next_back()?;
++    let name = realm.resolve(command.name(), head.span.start()).spec_name();
++    let spec = registry.get(name)?;
++    if !spec.traits.contains(tcl_registry::Traits::IS_EVENT_HANDLER)
++        || command.expand_word.is_some()
++        || !command.single_token_word.first().copied().unwrap_or(false)
++        || head.kind != TokenType::Esc
++        || source.get(head.span.as_range()) != Some(command.name())
++        || command.single_token_word.last() != Some(&true)
++        || body.kind != TokenType::Str
++        || body.content_offset != 1
++        || body.span.end() as usize != source.len()
++        || source.as_bytes().get(body.span.start() as usize) != Some(&b'{')
++    {
++        return None;
++    }
++    let (inner, start) = super::scope::inner_of(source, *body)?;
++    // The original nonempty token ends at the source fence only when there
++    // is no outer closer. Reject the special empty closed token.
++    if inner.is_empty() || inner == "}" {
++        return None;
++    }
++    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
++    registry.irules_open_event_body(
++        name,
++        &args,
++        index,
++        super::irules_event_checks::event_registry(),
++    )?;
++    Some((inner, start))
++}
++
+ impl Analyser {
+     /// Re-segment a body script and dispatch each command at
+     /// `scope_path`.
+@@ -386,6 +504,13 @@ impl Analyser {
+         // `self.source`, but a runaway `"` / `{` only swallows to the body's
+         // own end.
+         let region_end = base_offset as usize + body_text.len();
++        let capture_substitutions = self.capture_event_substitutions
++            && self.body_depth == 1
++            && self
++                .original_event_bodies
++                .binary_search_by_key(&body_tok.span.start(), |span| span.start())
++                .is_ok_and(|idx| self.original_event_bodies[idx] == body_tok.span)
++            && self.source.get(base_offset as usize..region_end) == Some(body_text);
+         let body_commands = crate::segmenter::segment_commands_with_offset_and_config(
+             body_text,
+             base_offset,
+@@ -462,33 +587,50 @@ impl Analyser {
+             // forgotten.  The returned count is added to ``cmd_idx``
+             // so we skip past the consumed orphans.
+             let consumed = self.recover_missing_open_brace(&mut cmd, &body_commands, cmd_idx);
+-            // ``# noqa`` directives in the preceding-comment
+-            // attribute to this command's line range — same
+-            // shape as the top-level loop.
+-            if self.cached_line_index_source_len == self.source.len() {
+-                super::utils::apply_preceding_noqa(
+-                    &cmd,
+-                    &self.cached_line_index,
+-                    &mut self.result.suppressed_lines,
+-                );
+-            }
+-            self.process_command(
+-                &cmd.texts,
+-                &cmd.argv,
+-                &cmd.single_token_word,
+-                cmd.expand_word.as_deref().unwrap_or(&[]),
+-                scope_path,
+-            );
+-            self.emit_w216_brace_then_paren(&cmd);
+-            // Record every `$var` substitution in arg positions so
+-            // `VarDef.references` carries the read spans the LSP
+-            // providers consume.
+-            self.record_arg_var_reads(&cmd, scope_path);
++            let unchanged = capture_substitutions
++                && !self.original_event_bodies.is_empty()
++                && cmd_ref
++                    .all_tokens
++                    .iter()
++                    .any(|token| token.kind == TokenType::Cmd)
++                && &cmd == cmd_ref;
++            self.process_body_command(&cmd, scope_path, unchanged.then_some(region_end));
+             cmd_idx += 1 + consumed;
+         }
+         self.body_depth -= 1;
+     }
+ 
++    fn process_body_command(
++        &mut self,
++        cmd: &crate::segmenter::SegmentedCommand,
++        scope_path: &[usize],
++        event_region_end: Option<usize>,
++    ) {
++        // ``# noqa`` directives in the preceding-comment
++        // attribute to this command's line range — same
++        // shape as the top-level loop.
++        if self.cached_line_index_source_len == self.source.len() {
++            super::utils::apply_preceding_noqa(
++                cmd,
++                &self.cached_line_index,
++                &mut self.result.suppressed_lines,
++            );
++        }
++        self.process_command(
++            &cmd.texts,
++            &cmd.argv,
++            &cmd.single_token_word,
++            cmd.expand_word.as_deref().unwrap_or(&[]),
++            scope_path,
++        );
++        self.emit_w216_brace_then_paren(cmd);
++        // Record every `$var` substitution in arg positions so
++        // `VarDef.references` carries the read spans the LSP
++        // providers consume.
++        let event_region_end = event_region_end.filter(|_| !self.original_event_bodies.is_empty());
++        self.record_arg_var_reads_with_event_capture(cmd, scope_path, event_region_end);
++    }
++
+     /// Analyse one registry-declared control-flow body while recording that
+     /// facts inside it may execute zero or multiple times.
+     pub(super) fn analyse_control_flow_body(
+@@ -1897,7 +2039,7 @@ impl Analyser {
+                 )
+                 .filter(|scope| scope.kind == super::types::ScopeKind::Namespace)
+                 .and_then(|scope| scope.body_span)
+-                .map_or(at, tcl_lexer::Span::start)
++                .map_or(at, |span| span.start())
+         } else {
+             at
+         };
+@@ -2686,16 +2828,18 @@ impl Analyser {
+         if self.result.has_dynamic_providers || !self.profile.is_irules() {
+             return;
+         }
+-        let dynamic_eval = self.registry.as_deref().is_some_and(|registry| {
+-            registry.get(cmd_name).is_some_and(|spec| {
+-                spec.traits
+-                    .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
+-            })
+-        }) && tcl_registry::irules_policy::irules_disabled_class(cmd_name)
+-            .is_none();
+-        if !dynamic_eval {
++        if !self
++            .registry
++            .as_deref()
++            .is_some_and(|registry| is_irules_runtime_eval(registry, cmd_name))
++        {
+             return;
+         }
++        if self.capture_event_substitutions {
++            // A runtime-evaluated command can change the shared table across
++            // events, including commands the rule compiler refuses in source.
++            self.clear_event_substitution_commands();
++        }
+         // The script *head* is hidden exactly when the first script word is
+         // a substitution (`$s`, `[build]`) or interpolates one; a bare
+         // literal head (`uplevel 1 helper`) is still resolved at load time.
+@@ -2719,6 +2863,89 @@ impl Analyser {
+         }
+     }
+ 
++    pub(super) fn clear_event_substitution_commands(&mut self) {
++        self.original_event_bodies.clear();
++        self.result.event_substitution_commands.clear();
++    }
++
++    /// Completed event bodies from original root segments, before recovery.
++    pub(super) fn event_body_spans(
++        &self,
++        commands: &[crate::segmenter::SegmentedCommand],
++        realm: &crate::realm::CommandBindingRealm,
++    ) -> Vec<tcl_lexer::Span> {
++        let Some(registry) = self
++            .registry
++            .as_deref()
++            .filter(|_| self.capture_event_substitutions && self.profile.is_irules())
++        else {
++            return Vec::new();
++        };
++        let events = super::irules_event_checks::event_registry();
++        let mut spans: Vec<_> = commands
++            .iter()
++            .filter_map(|command| {
++                original_event_body(&self.source, command, realm, registry, events)
++            })
++            .collect();
++        spans.sort_unstable_by_key(|span| span.start());
++        spans
++    }
++
++    /// Project a terminal open event from the original stream, before recovery.
++    /// The normal event analyser still requires a complete declaration.
++    pub(super) fn capture_unfinished_event(
++        &mut self,
++        command: &crate::segmenter::SegmentedCommand,
++    ) {
++        if !self.capture_event_substitutions || !self.profile.is_irules() {
++            return;
++        }
++        let registry = self.registry.as_deref().expect("registry just stashed");
++        let Some((body, base)) =
++            unfinished_event_body(&self.source, command, &self.head_identities, registry)
++        else {
++            return;
++        };
++        let cfg = self.lexer_config().nested();
++        let commands = crate::segmenter::segment_commands_with_offset_and_config(body, base, cfg);
++        let Some(fragment) = commands.last().and_then(|command| {
++            command
++                .all_tokens
++                .iter()
++                .rev()
++                .find(|token| !matches!(token.kind, TokenType::Eol | TokenType::Eof))
++        }) else {
++            return;
++        };
++        if commands
++            .iter()
++            .any(|command| unfinished_event_binding_is_unknown(registry, command, Some(*fragment)))
++        {
++            self.clear_event_substitution_commands();
++            return;
++        }
++        if fragment.kind == TokenType::Cmd
++            && fragment.content_offset == 1
++            && matches!(
++                self.source.get(fragment.span.end() as usize..),
++                Some("" | "]")
++            )
++            && let Some((inner, start)) = super::scope::inner_of(&self.source, *fragment)
++        {
++            let mut sites = Vec::new();
++            let children = super::scope::segment_event_substitution(inner, start, cfg, &mut sites);
++            if children
++                .iter()
++                .any(|command| unfinished_event_binding_is_unknown(registry, command, None))
++            {
++                self.clear_event_substitution_commands();
++            } else {
++                self.result.event_substitution_commands.extend(sites);
++            }
++        }
++    }
++
+     fn enter_event_context(
+         &mut self,
+         enters_event_context: bool,
+@@ -7217,3 +7444,58 @@ mod tests {
+         );
+     }
+ }
++
++#[cfg(test)]
++mod event_substitution_capture_tests {
++    use super::Analyser;
++
++    const SOURCE: &str =
++        "when CLIENT_DATA {\n    set raw {[clock s]}\n    set c \"😀 [clock s]\"\n}\n";
++
++    #[test]
++    fn original_event_substitution_positions_are_opt_in() {
++        let plain = Analyser::new().analyse(SOURCE, "f5-irules");
++        assert!(plain.event_substitution_commands.is_empty());
++        let mut observed = Analyser::new()
++            .with_event_substitution_commands()
++            .analyse(SOURCE, "f5-irules");
++        let rows = std::mem::take(&mut observed.event_substitution_commands);
++        assert_eq!(observed, plain);
++        let [row] = rows.as_slice() else {
++            panic!("expected one executable substitution, got {rows:?}");
++        };
++        assert_eq!(&SOURCE[row.head.as_range()], "clock");
++        assert_eq!(&SOURCE[row.first_argument.unwrap().as_range()], "s");
++        assert_eq!(&SOURCE[row.insertion_end as usize..][..1], "]");
++    }
++
++    #[test]
++    fn unfinished_original_event_retains_document_end() {
++        let prefix = "when CLIENT_DATA {\n    set c [clock s";
++        for suffix in ["", "]", "\n}"] {
++            let source = format!("{prefix}{suffix}");
++            let analysis = Analyser::new()
++                .with_event_substitution_commands()
++                .analyse_per_item(&source, "f5-irules");
++            let [row] = analysis.event_substitution_commands.as_slice() else {
++                panic!("expected one substitution for {suffix:?}");
++            };
++            assert_eq!(&source[row.head.as_range()], "clock");
++            assert_eq!(row.insertion_end as usize, prefix.len());
++        }
++    }
++
++    #[test]
++    fn completed_event_shell_retains_the_same_positions() {
++        let plain = Analyser::new()
++            .with_event_substitution_commands()
++            .analyse(SOURCE, "f5-irules");
++        let incremental = Analyser::new()
++            .with_event_substitution_commands()
++            .analyse_per_item(SOURCE, "f5-irules");
++        assert_eq!(
++            incremental.event_substitution_commands,
++            plain.event_substitution_commands,
++        );
++    }
++}
+diff --git a/rust/tcl-compiler/src/analyser/irules_event_checks.rs b/rust/tcl-compiler/src/analyser/irules_event_checks.rs
+index 9b05e6c57..6182b793a 100644
+--- a/rust/tcl-compiler/src/analyser/irules_event_checks.rs
++++ b/rust/tcl-compiler/src/analyser/irules_event_checks.rs
+@@ -56,7 +56,7 @@ use super::types::{CodeFix, Severity};
+ /// Process-wide cached iRules event registry.  The data is static, so
+ /// building it once and sharing it avoids rebuilding the table on every
+ /// command (`EventRegistry::build` walks the whole event-props table).
+-fn event_registry() -> &'static EventRegistry {
++pub(super) fn event_registry() -> &'static EventRegistry {
+     static REGISTRY: OnceLock<EventRegistry> = OnceLock::new();
+     REGISTRY.get_or_init(EventRegistry::build)
+ }
+diff --git a/rust/tcl-compiler/src/analyser/mod.rs b/rust/tcl-compiler/src/analyser/mod.rs
+index bdccd34c0..96542cb25 100644
+--- a/rust/tcl-compiler/src/analyser/mod.rs
++++ b/rust/tcl-compiler/src/analyser/mod.rs
+@@ -86,6 +86,7 @@ pub use snapshot::AnalyserSnapshot;
+ pub use source_integrity::bidi_control_diagnostics;
+ pub use state::{Analyser, NonAsciiMode};
+ pub use tcl_syntax::mro::{self, MroError, build_mro_map, tcloo_linearise};
++pub use types::EventSubstitutionCommand;
+ pub use types::{
+     AnalysisResult, ClassDef, ClassFactory, ClassFactoryIndex, CodeFix, DefinedSymbol,
+     DefinitionAbortKind, Diagnostic, FactoryMember, FactoryWord, FixSafety, LoadTarget,
+diff --git a/rust/tcl-compiler/src/analyser/per_item.rs b/rust/tcl-compiler/src/analyser/per_item.rs
+index eefcd8c50..cdeef726c 100644
+--- a/rust/tcl-compiler/src/analyser/per_item.rs
++++ b/rust/tcl-compiler/src/analyser/per_item.rs
+@@ -557,11 +557,18 @@ impl Analyser {
+             &self.extra_commands,
+         );
+         let known: HashSet<&str> = self.recovery_known_commands.iter().collect();
+-        crate::segmenter::segment_commands_with_recovery_and_config(
+-            source,
+-            &known,
+-            self.lexer_config(),
+-        )
++        let config = self.lexer_config();
++        let commands = crate::segmenter::segment_commands_local(source, config);
++        if self.capture_event_substitutions && self.profile.is_irules() {
++            let realm = crate::realm::document_realm_bindings_from_segments(
++                source,
++                &commands,
++                config,
++                self.registry.as_deref().expect("registry just stashed"),
++            );
++            self.original_event_bodies = self.event_body_spans(&commands, &realm);
++        }
++        crate::segmenter::recover_segmented_commands(source, commands, &known, config)
+     }
+ 
+     /// Pass 2 of per-item analysis: analyse each deferred proc/method body in
+diff --git a/rust/tcl-compiler/src/analyser/scope.rs b/rust/tcl-compiler/src/analyser/scope.rs
+index ddb1a1916..d24d658b8 100644
+--- a/rust/tcl-compiler/src/analyser/scope.rs
++++ b/rust/tcl-compiler/src/analyser/scope.rs
+@@ -830,6 +830,15 @@ impl Analyser {
+         &mut self,
+         cmd: &crate::segmenter::SegmentedCommand,
+         scope_path: &[usize],
++    ) {
++        self.record_arg_var_reads_with_event_capture(cmd, scope_path, None);
++    }
++
++    pub(super) fn record_arg_var_reads_with_event_capture(
++        &mut self,
++        cmd: &crate::segmenter::SegmentedCommand,
++        scope_path: &[usize],
++        event_region_end: Option<usize>,
+     ) {
+         use tcl_lexer::TokenType;
+         // Collect (name, span) tuples in a first pass so the
+@@ -878,6 +887,10 @@ impl Analyser {
+         // safe.
+         if let Some(registry) = self.registry.as_deref() {
+             let mut extra: Vec<VarReadSite> = Vec::new();
++            let mut runtime_eval = (self.capture_event_substitutions
++                && (!self.original_event_bodies.is_empty()
++                    || !self.result.event_substitution_commands.is_empty()))
++            .then_some(false);
+             let lexer_config = self.lexer_config();
+             let cmd_name = cmd.texts.first().map_or("", String::as_str);
+             let post: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
+@@ -888,13 +901,30 @@ impl Analyser {
+             // Top-level command-substitution tokens.
+             for tok in &cmd.all_tokens {
+                 if tok.kind == tcl_lexer::TokenType::Cmd {
+-                    collect_cmd_subst_reads(&self.source, *tok, registry, lexer_config, &mut extra);
++                    let event_sites = event_region_end
++                        .map(|end| (end, &mut self.result.event_substitution_commands));
++                    collect_cmd_subst_reads(
++                        &self.source,
++                        *tok,
++                        registry,
++                        lexer_config,
++                        &mut extra,
++                        event_sites,
++                        &mut runtime_eval,
++                    );
+                 }
+             }
+             // Braced expr arguments.
+             for (i, arg) in cmd.argv.iter().enumerate().skip(1) {
+                 if arg.kind == tcl_lexer::TokenType::Str && expr_idx.contains(&(i - 1)) {
+-                    collect_expr_reads(&self.source, *arg, registry, lexer_config, &mut extra);
++                    collect_expr_reads(
++                        &self.source,
++                        *arg,
++                        registry,
++                        lexer_config,
++                        &mut extra,
++                        &mut runtime_eval,
++                    );
+                 }
+             }
+             // Registry `VarRead`-role name words of this command itself
+@@ -902,6 +932,9 @@ impl Analyser {
+             // `$m` is, and one the `$`-token walk above cannot see because
+             // there is no `$` to see.
+             collect_name_role_reads(cmd, registry, &mut extra);
++            if runtime_eval == Some(true) {
++                self.clear_event_substitution_commands();
++            }
+             for site in extra {
+                 self.record_var_read_braced(&site.name, site.span, scope_path, site.braced_literal);
+             }
+@@ -2247,14 +2280,87 @@ fn collect_cmd_subst_reads(
+     registry: &tcl_registry::CommandRegistry,
+     lexer_config: tcl_lexer::LexerConfig,
+     out: &mut Vec<VarReadSite>,
++    event_sites: Option<(usize, &mut Vec<super::types::EventSubstitutionCommand>)>,
++    runtime_eval: &mut Option<bool>,
+ ) {
+     let Some((inner, base)) = inner_of(source, cmd_tok) else {
+         return;
+     };
+-    for cmd in crate::segmenter::segment_commands_with_offset_and_config(inner, base, lexer_config)
++    let commands = if let Some((_, event_sites)) = event_sites.filter(|(region_end, _)| {
++        let end = cmd_tok.span.end() as usize;
++        cmd_tok.content_offset == 1
++            && source.as_bytes().get(cmd_tok.span.start() as usize) == Some(&b'[')
++            && (end == *region_end || source.as_bytes().get(end) == Some(&b']'))
++    }) {
++        segment_event_substitution(inner, base, lexer_config, event_sites)
++    } else {
++        crate::segmenter::segment_commands_with_offset_and_config(inner, base, lexer_config)
++    };
++    for cmd in commands {
++        collect_script_command_reads(source, &cmd, registry, lexer_config, out, runtime_eval);
++    }
++}
++
++pub(super) fn segment_event_substitution(
++    inner: &str,
++    base: u32,
++    lexer_config: tcl_lexer::LexerConfig,
++    event_sites: &mut Vec<super::types::EventSubstitutionCommand>,
++) -> Vec<crate::segmenter::SegmentedCommand> {
++    crate::segmenter::segment_commands_with_offset_observed(
++        inner,
++        base,
++        lexer_config,
++        |command, words, segment, base| {
++            if let Some(site) = event_substitution_command(command, words, segment, base) {
++                event_sites.push(site);
++            }
++        },
++    )
++}
++
++fn event_substitution_command(
++    command: &crate::parsing::syntax::red::SyntaxNode<'_>,
++    words: &[crate::parsing::syntax::red::SyntaxNode<'_>],
++    segment: &crate::segmenter::SegmentedCommand,
++    base: u32,
++) -> Option<super::types::EventSubstitutionCommand> {
++    use crate::parsing::syntax::red::SyntaxElement;
++
++    if segment.expand_word.is_some()
++        || segment
++            .all_tokens
++            .iter()
++            .any(|token| token.kind == tcl_lexer::TokenType::Cmd)
+     {
+-        collect_script_command_reads(source, &cmd, registry, lexer_config, out);
++        return None;
+     }
++    let literal_word = |word: &crate::parsing::syntax::red::SyntaxNode<'_>| {
++        let mut fragments = word.children();
++        let Some(SyntaxElement::Token(fragment)) = fragments.next() else {
++            return None;
++        };
++        if fragments.next().is_some()
++            || fragment.token_type() != tcl_lexer::TokenType::Esc
++            || fragment.in_quote()
++            || fragment.raw() != fragment.text()
++            || fragment.raw().contains(['"', '\\'])
++        {
++            return None;
++        }
++        let span = fragment.raw_span();
++        Some(Span::new(span.start() + base, span.end() + base))
++    };
++    let head = literal_word(words.first()?)?;
++    let first_argument = match words.get(1) {
++        Some(word) => Some(literal_word(word)?),
++        None => None,
++    };
++    Some(super::types::EventSubstitutionCommand {
++        head,
++        first_argument,
++        insertion_end: command.command_insertion_end()? + base,
++    })
+ }
+ 
+ /// Record reads for one command appearing inside a substitution:
+@@ -2266,7 +2372,12 @@ fn collect_script_command_reads(
+     registry: &tcl_registry::CommandRegistry,
+     lexer_config: tcl_lexer::LexerConfig,
+     out: &mut Vec<VarReadSite>,
++    runtime_eval: &mut Option<bool>,
+ ) {
++    if *runtime_eval == Some(false) && super::commands::is_irules_runtime_eval(registry, cmd.name())
++    {
++        *runtime_eval = Some(true);
++    }
+     let head_span = cmd.argv.first().map(|t| t.span);
+     for tok in &cmd.all_tokens {
+         if tok.kind == tcl_lexer::TokenType::Var && Some(tok.span) != head_span {
+@@ -2274,7 +2385,15 @@ fn collect_script_command_reads(
+                 out.push(VarReadSite::substituted(name, tok.span));
+             }
+         } else if tok.kind == tcl_lexer::TokenType::Cmd {
+-            collect_cmd_subst_reads(source, *tok, registry, lexer_config, out);
++            collect_cmd_subst_reads(
++                source,
++                *tok,
++                registry,
++                lexer_config,
++                out,
++                None,
++                runtime_eval,
++            );
+         }
+     }
+     // The substituted command's own `VarRead`-role name words — `puts [set
+@@ -2299,7 +2418,7 @@ fn collect_script_command_reads(
+         }
+         let pidx = i - 1;
+         if expr_idx.contains(&pidx) {
+-            collect_expr_reads(source, *arg, registry, lexer_config, out);
++            collect_expr_reads(source, *arg, registry, lexer_config, out, runtime_eval);
+         } else if body_idx.contains(&pidx) && !structural {
+             // Plain body inside a substitution — same scope, and the
+             // main walk never reached it.
+@@ -2309,7 +2428,14 @@ fn collect_script_command_reads(
+                     base,
+                     lexer_config,
+                 ) {
+-                    collect_script_command_reads(source, &sub, registry, lexer_config, out);
++                    collect_script_command_reads(
++                        source,
++                        &sub,
++                        registry,
++                        lexer_config,
++                        out,
++                        runtime_eval,
++                    );
+                 }
+             }
+         }
+@@ -2325,6 +2451,7 @@ fn collect_expr_reads(
+     registry: &tcl_registry::CommandRegistry,
+     lexer_config: tcl_lexer::LexerConfig,
+     out: &mut Vec<VarReadSite>,
++    runtime_eval: &mut Option<bool>,
+ ) {
+     let Some((inner, base)) = inner_of(source, expr_tok) else {
+         return;
+@@ -2343,10 +2470,12 @@ fn collect_expr_reads(
+             tcl_lexer::TokenType::Cmd => {
+                 collect_cmd_subst_reads(
+                     source,
+-                    Token::new(tcl_lexer::TokenType::Cmd, abs),
++                    Token { span: abs, ..tok },
+                     registry,
+                     lexer_config,
+                     out,
++                    None,
++                    runtime_eval,
+                 );
+             }
+             _ => {}
+@@ -2825,7 +2954,7 @@ mod tests {
+         );
+         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
+         let mut reads = Vec::new();
+-        collect_script_command_reads(source, &cmd, registry, config, &mut reads);
++        collect_script_command_reads(source, &cmd, registry, config, &mut reads, &mut None);
+         assert!(reads.iter().any(|r| r.name == "x"));
+         assert!(reads.iter().any(|r| r.name == "y"));
+ 
+diff --git a/rust/tcl-compiler/src/analyser/state.rs b/rust/tcl-compiler/src/analyser/state.rs
+index cae33f2e3..3775d5672 100644
+--- a/rust/tcl-compiler/src/analyser/state.rs
++++ b/rust/tcl-compiler/src/analyser/state.rs
+@@ -406,6 +406,8 @@ fn shift_span(span: Span, delta: u32) -> Span {
+ #[allow(clippy::struct_excessive_bools)]
+ #[derive(Debug)]
+ pub struct Analyser {
++    pub(super) capture_event_substitutions: bool,
++    pub(super) original_event_bodies: Vec<tcl_lexer::Span>,
+     /// Public accumulator returned by [`Analyser::analyse`].
+     pub result: AnalysisResult,
+     /// Path through ``result.global_scope`` to the currently-active
+@@ -1706,6 +1708,8 @@ impl Analyser {
+     pub fn with_disabled_diagnostics(disabled: HashSet<String>) -> Self {
+         Self {
+             result: AnalysisResult::default(),
++            capture_event_substitutions: false,
++            original_event_bodies: Vec::new(),
+             current_scope_path: Vec::new(),
+             source: String::new(),
+             profile: tcl_dialect::DialectProfile::plain_tcl(),
+@@ -2434,9 +2438,20 @@ impl Analyser {
+         } else {
+             crate::realm::document_realm_bindings_with_config(source, body_config, registry)
+         };
++        self.original_event_bodies = self.event_body_spans(&segments, &self.head_identities);
++        if let Some(command) = segments.last() {
++            self.capture_unfinished_event(command);
++        }
+         segments
+     }
+ 
++    /// Opt in to collecting written substitution geometry in iRules event bodies.
++    #[must_use]
++    pub fn with_event_substitution_commands(mut self) -> Self {
++        self.capture_event_substitutions = true;
++        self
++    }
++
+     /// Walk a top-level command stream through the dispatcher (the body of
+     /// `analyse`'s main loop, extracted so the per-item path can reuse it
+     /// verbatim).  `scope_path` is the global scope (`&[]`).  When
+@@ -2973,6 +2988,7 @@ impl Analyser {
+             .with_workspace_class_factories(self.workspace_class_factories.clone())
+             .with_workspace_subclass_methods(self.workspace_subclass_methods.clone())
+             .with_workspace_class_defs(self.workspace_class_defs.clone());
++        fresh.capture_event_substitutions = self.capture_event_substitutions;
+         fresh.analyse(new_text, dialect)
+     }
+ 
+@@ -3485,6 +3501,7 @@ impl Analyser {
+     }
+ 
+     pub(super) fn clear_run_state(&mut self) {
++        self.original_event_bodies.clear();
+         self.registry = None;
+         self.possible_interp_creates.clear();
+         self.context = None;
+diff --git a/rust/tcl-compiler/src/analyser/types.rs b/rust/tcl-compiler/src/analyser/types.rs
+index aaa000b67..5ce41a87d 100644
+--- a/rust/tcl-compiler/src/analyser/types.rs
++++ b/rust/tcl-compiler/src/analyser/types.rs
+@@ -2165,6 +2165,20 @@ pub struct LoadTarget {
+     pub prefix: Option<String>,
+ }
+ 
++/// A literal command head and first argument in an original event substitution.
++///
++/// The insertion end includes trailing whitespace up to the command terminator.
++/// The head span records spelling, independently of runtime command binding.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub struct EventSubstitutionCommand {
++    /// The explicitly written command head.
++    pub head: Span,
++    /// The first literal argument, when present.
++    pub first_argument: Option<Span>,
++    /// The final cursor position assigned to this command.
++    pub insertion_end: u32,
++}
++
+ /// Complete analysis result for a single document.
+ ///
+ /// Holds the full field set the analyser can produce. Fields that
+@@ -2172,6 +2186,8 @@ pub struct LoadTarget {
+ /// in the shape so a consumer can serialise the complete result.
+ #[derive(Debug, Clone, Default, PartialEq)]
+ pub struct AnalysisResult {
++    /// Source geometry collected by the opt-in editor analysis.
++    pub event_substitution_commands: Vec<EventSubstitutionCommand>,
+     /// Root scope tree (`::`).
+     pub global_scope: Scope,
+     /// Procs keyed by qualified name.
+diff --git a/rust/tcl-compiler/src/parsing/syntax/red.rs b/rust/tcl-compiler/src/parsing/syntax/red.rs
+index bd2434bd3..90316f239 100644
+--- a/rust/tcl-compiler/src/parsing/syntax/red.rs
++++ b/rust/tcl-compiler/src/parsing/syntax/red.rs
+@@ -217,6 +217,17 @@ impl<'t> SyntaxToken<'t> {
+         self.full_start + self.green.leading_width()
+     }
+ 
++    /// Absolute span of the written fragment, excluding attached trivia.
++    ///
++    /// The green token owns the source bytes, including any real closer. This
++    /// span also covers a written expansion marker whose lexer span is empty.
++    #[must_use]
++    pub fn raw_span(&self) -> Span {
++        let start = self.tree.base_offset + self.raw_start();
++        let width = u32::try_from(self.raw().len()).expect("fragment width fits in u32");
++        Span::new(start, start + width)
++    }
++
+     /// Absolute `Token.start`.
+     #[must_use]
+     pub fn start_position(&self) -> SourcePosition {
+@@ -279,6 +290,34 @@ impl<'t> SyntaxNode<'t> {
+         self.green
+     }
+ 
++    /// Last cursor insertion position in an original command, before its EOL.
++    ///
++    /// Inter-word and trailing separators stay in this extent. A written
++    /// semicolon or newline ends it, while a zero-width terminal EOL leaves
++    /// the region-end insertion position available.
++    #[must_use]
++    pub fn command_insertion_end(&self) -> Option<u32> {
++        use super::green::{SyntaxKind, TriviaKind};
++
++        if self.kind() != SyntaxKind::Command {
++            return None;
++        }
++        let last = match self.green.children.last()? {
++            GreenElement::Node(word) => word.children.last()?,
++            token @ GreenElement::Token(_) => token,
++        };
++        let GreenElement::Token(last) = last else {
++            return None;
++        };
++        let terminator_width = last
++            .trailing
++            .last()
++            .filter(|trivia| trivia.kind == TriviaKind::Eol)
++            .map_or(0, super::green::GreenTrivia::width);
++        let end = self.tree.base_offset + self.full_start + self.green.full_width();
++        Some(end - terminator_width)
++    }
++
+     /// Structural role of this node.
+     #[must_use]
+     pub fn kind(&self) -> super::green::SyntaxKind {
+diff --git a/rust/tcl-compiler/src/parsing/syntax/segment.rs b/rust/tcl-compiler/src/parsing/syntax/segment.rs
+index 8b1f41344..3a7eb3b6d 100644
+--- a/rust/tcl-compiler/src/parsing/syntax/segment.rs
++++ b/rust/tcl-compiler/src/parsing/syntax/segment.rs
+@@ -144,6 +144,22 @@ fn command_segment(
+ /// `word_piece` / `command_span`, which index source text).
+ #[must_use]
+ pub fn segments_from_tree(tree: &SyntaxTree, sm: &SourceMap<'_>) -> Vec<SegmentedCommand> {
++    segments_from_tree_observed(tree, sm, |_, _, _| {})
++}
++
++/// Segment the original anchored CST and expose each command during that walk.
++///
++/// The observer receives the original red command, its ordered word nodes,
++/// and the corresponding segment before lookahead merging or recovery.
++/// Callers may retain a projection of these borrowed views under the same
++/// source identity. The observer never receives a synthetic recovery tree
++/// unless the caller supplied one.
++#[must_use]
++pub fn segments_from_tree_observed<'tree>(
++    tree: &'tree SyntaxTree,
++    sm: &SourceMap<'_>,
++    mut observe: impl FnMut(&SyntaxNode<'tree>, &[SyntaxNode<'tree>], &SegmentedCommand),
++) -> Vec<SegmentedCommand> {
+     let mut out = Vec::new();
+     for child in tree.root().children() {
+         let SyntaxElement::Node(cmd) = child else {
+@@ -156,7 +172,9 @@ pub fn segments_from_tree(tree: &SyntaxTree, sm: &SourceMap<'_>) -> Vec<Segmente
+         // A command of only dangling `{*}` markers (no real word) is
+         // discarded by the segmenter — it produces no SegmentedCommand.
+         if !words.is_empty() {
+-            out.push(command_segment(&cmd, &words, sm));
++            let segment = command_segment(&cmd, &words, sm);
++            observe(&cmd, &words, &segment);
++            out.push(segment);
+         }
+     }
+     out
+@@ -176,6 +194,78 @@ mod tests {
+     use super::*;
+     use tcl_lexer::LexerConfig;
+ 
++    #[test]
++    fn observer_sees_original_written_fragment_extents() {
++        let source = r#"set x "[clock s]"  ; set y []; set z [clock s"#;
++        let map = SourceMap::new(source);
++        let (document, _) = build_document(source, LexerConfig::default());
++        let tree = SyntaxTree::new(document);
++        let mut substitutions = Vec::new();
++        let mut insertion_ends = Vec::new();
++        let segments = segments_from_tree_observed(&tree, &map, |cmd, words, _| {
++            insertion_ends.push(cmd.command_insertion_end().unwrap() as usize);
++            for word in words {
++                for token in word_fragments(word) {
++                    if token.token_type() == TokenType::Cmd {
++                        substitutions.push(&source[token.raw_span().as_range()]);
++                    }
++                }
++            }
++        });
++        assert_eq!(segments.len(), 3);
++        assert_eq!(substitutions, ["[clock s]", "[]", "[clock s"]);
++        assert_eq!(
++            insertion_ends,
++            [
++                source.find(';').unwrap(),
++                source.rfind(';').unwrap(),
++                source.len(),
++            ]
++        );
++    }
++
++    #[test]
++    fn offset_observer_projects_written_substitution_from_a_body() {
++        use crate::segmenter::segment_commands_with_offset_observed;
++
++        let source = "when CLIENT_DATA {\n    set c [clock s]\n}\n";
++        let map = SourceMap::new(source);
++        let config = LexerConfig::default();
++        let top = cst_segments(source);
++        let body = top[0].argv[2];
++        let body_start = body.span.start() + u32::from(body.content_offset);
++        let mut substitution = None;
++        let _ = segment_commands_with_offset_observed(
++            map.token_text(body),
++            body_start,
++            config.at_depth(1),
++            |_, words, _, base| {
++                for token in word_fragments(&words[2]) {
++                    if token.token_type() == TokenType::Cmd {
++                        let span = token.raw_span();
++                        substitution = Some(Span::new(span.start() + base, span.end() + base));
++                    }
++                }
++            },
++        );
++        let substitution = substitution.expect("written substitution");
++        assert_eq!(&source[substitution.as_range()], "[clock s]");
++        let child_start = substitution.start() + 1;
++        let child_end = substitution.end() - 1;
++        let commands = segment_commands_with_offset_observed(
++            &source[Span::new(child_start, child_end).as_range()],
++            child_start,
++            config.at_depth(2),
++            |cmd, words, _, base| {
++                assert_eq!(cmd.command_insertion_end().unwrap() + base, child_end);
++                let fragment = word_fragments(&words[1])[0].raw_span();
++                let partial = Span::new(fragment.start() + base, fragment.end() + base);
++                assert_eq!(&source[partial.as_range()], "s");
++            },
++        );
++        assert_eq!(commands[0].texts, ["clock", "s"]);
++    }
++
+     /// Derive segments from the CST for `src` at the origin.
+     fn cst_segments(src: &str) -> Vec<SegmentedCommand> {
+         let sm = SourceMap::new(src);
+diff --git a/rust/tcl-compiler/src/segmenter.rs b/rust/tcl-compiler/src/segmenter.rs
+index 097918c13..8099e879e 100644
+--- a/rust/tcl-compiler/src/segmenter.rs
++++ b/rust/tcl-compiler/src/segmenter.rs
+@@ -393,7 +393,30 @@ pub fn segment_commands_with_offset_and_config(
+     base_offset: u32,
+     config: LexerConfig,
+ ) -> Vec<SegmentedCommand> {
+-    let commands = segment_commands_local(source, config);
++    segment_commands_with_offset_observed(source, base_offset, config, |_, _, _, _| {})
++}
++
++/// Segment a source region and visit its original commands before compatibility
++/// merging. The views passed to the observer are relative to the region; its
++/// final argument is the absolute offset to apply to retained spans. The
++/// returned segments have the same relocation and merging as the ordinary
++/// offset entry point.
++#[must_use]
++pub fn segment_commands_with_offset_observed(
++    source: &str,
++    base_offset: u32,
++    config: LexerConfig,
++    mut observe: impl FnMut(
++        &crate::parsing::syntax::red::SyntaxNode<'_>,
++        &[crate::parsing::syntax::red::SyntaxNode<'_>],
++        &SegmentedCommand,
++        u32,
++    ),
++) -> Vec<SegmentedCommand> {
++    let source_map = SourceMap::new(source);
++    let commands = segment_with_source_map_observed(&source_map, config, |cmd, words, segment| {
++        observe(cmd, words, segment, base_offset);
++    });
+     if base_offset == 0 {
+         return commands;
+     }
+@@ -991,7 +1014,7 @@ pub fn segment_with_recovery(
+     (current, diagnostics)
+ }
+ 
+-fn segment_commands_local(source: &str, config: LexerConfig) -> Vec<SegmentedCommand> {
++pub(crate) fn segment_commands_local(source: &str, config: LexerConfig) -> Vec<SegmentedCommand> {
+     // `SegmentedCommand`s are derived from the canonical red-green CST
+     // (`parsing::syntax`), not from a token loop of this module's own:
+     // `build_document` reshapes the dialect-configured lexer stream into a
+@@ -1007,10 +1030,23 @@ fn segment_commands_local(source: &str, config: LexerConfig) -> Vec<SegmentedCom
+ pub(crate) fn segment_with_source_map(
+     sm: &SourceMap<'_>,
+     config: LexerConfig,
++) -> Vec<SegmentedCommand> {
++    segment_with_source_map_observed(sm, config, |_, _, _| {})
++}
++
++fn segment_with_source_map_observed(
++    sm: &SourceMap<'_>,
++    config: LexerConfig,
++    observe: impl FnMut(
++        &crate::parsing::syntax::red::SyntaxNode<'_>,
++        &[crate::parsing::syntax::red::SyntaxNode<'_>],
++        &SegmentedCommand,
++    ),
+ ) -> Vec<SegmentedCommand> {
+     let source = sm.source();
+     let (document, _warnings) = crate::parsing::syntax::build::build_document(source, config);
+-    let segments = crate::parsing::syntax::segment::segments_from_document(document, sm);
++    let tree = crate::parsing::syntax::red::SyntaxTree::new(document);
++    let segments = crate::parsing::syntax::segment::segments_from_tree_observed(&tree, sm, observe);
+     if config.brace_line_continuation.continues() {
+         return merge_f5_if_else_lookahead(source, segments);
+     }
+diff --git a/rust/tcl-lsp-core/src/completion.rs b/rust/tcl-lsp-core/src/completion.rs
+index 25b326846..22449f136 100644
+--- a/rust/tcl-lsp-core/src/completion.rs
++++ b/rust/tcl-lsp-core/src/completion.rs
+@@ -1975,6 +1975,58 @@ fn event_name_completions(partial: &str) -> Vec<CompletionItem> {
+     items
+ }
+ 
++/// Complete the first argument in an indexed, source-exact event substitution.
++#[must_use]
++pub fn event_substitution_completions(
++    source: &str,
++    offset: u32,
++    sites: &[tcl_compiler::analyser::EventSubstitutionCommand],
++    analysis: &AnalysisResult,
++    registry: &CommandRegistry,
++    profile: &'static tcl_dialect::DialectProfile,
++) -> Option<Vec<CompletionItem>> {
++    let index = sites
++        .partition_point(|site| site.head.start() < offset)
++        .checked_sub(1)?;
++    let site = &sites[index];
++    if offset <= site.head.end() || offset > site.insertion_end {
++        return None;
++    }
++    let partial = match site.first_argument {
++        Some(argument) if offset > argument.end() => return None,
++        Some(argument) => source.get(argument.start().min(offset) as usize..offset as usize)?,
++        None => "",
++    };
++    // This narrow path is for built-in ensembles in the ordinary event
++    // namespace. Keep the existing route when the document can rebind them.
++    if analysis.has_dynamic_providers
++        || !analysis.command_aliases.is_empty()
++        || !analysis.rename_offsets.is_empty()
++        || !analysis.namespace_imports.is_empty()
++        || !analysis.namespace_paths.is_empty()
++        || !analysis.namespace_path_computed.is_empty()
++        || !analysis.stub_commands.is_empty()
++        || !analysis.ensemble_subcommand_targets.is_empty()
++    {
++        return None;
++    }
++    let head = source.get(site.head.as_range())?;
++    let qualified_head = tcl_compiler::naming::qualify("::", head);
++    // Event execution can occur after later declarations have loaded or
++    // after other handlers have run. A source-order test against this
++    // deferred call would be too strong for excluding a takeover.
++    if analysis.all_procs.contains_key(&qualified_head)
++        || analysis.destroyed_commands.contains_key(&qualified_head)
++    {
++        return None;
++    }
++    let spec = registry.get(head)?;
++    if spec.subcommands.is_empty() {
++        return None;
++    }
++    Some(subcommand_completions(spec, analysis, profile, partial))
++}
++
+ fn subcommand_completions(
+     spec: &tcl_registry::CommandSpec,
+     analysis: &AnalysisResult,
+diff --git a/rust/tcl-lsp-db/src/lib.rs b/rust/tcl-lsp-db/src/lib.rs
+index 1a6f88f13..729d99404 100644
+--- a/rust/tcl-lsp-db/src/lib.rs
++++ b/rust/tcl-lsp-db/src/lib.rs
+@@ -3960,6 +3960,16 @@ pub fn file_analysis_incremental(
+         .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone())
+         .with_workspace_class_defs(file.workspace_class_defs(db).clone());
+ 
++    let overlay = config.spec_pack_key(db);
++    let event_registry = tcl_lsp_core::profile_for_dialect(&dialect)
++        .is_irules()
++        .then(|| unit_registry(db, &dialect, overlay).ok())
++        .flatten()
++        .filter(|registry| !registry.has_overlay_rows());
++    if event_registry.is_some() {
++        analyser = analyser.with_event_substitution_commands();
++    }
++
+     // Build the CFG/SSA tail's compilation unit with per-procedure lattices
+     // memoised by `function_lattice`, and feed it through the analyser's
+     // `cu_override` seam, via the shared [`compilation_unit`] query.  The
+@@ -3973,8 +3983,9 @@ pub fn file_analysis_incremental(
+     // Without the packs' generation there is no shared unit, and the analyser
+     // builds its own against the registry it reads (the plain one until the
+     // packs are installed): analysis advises and runs again once they are.
+-    if let Some(unit) = compilation_unit(db, file, cfg_key, config.spec_pack_key(db)) {
+-        analyser.set_cu_override(unit);
++    let unit = compilation_unit(db, file, cfg_key, overlay);
++    if let Some(unit) = &unit {
++        analyser.set_cu_override(Arc::clone(unit));
+     }
+ 
+     let mut body_fn = |body: &DeferredBody| -> BodyFragment {
+@@ -4007,7 +4018,47 @@ pub fn file_analysis_incremental(
+         // its fields into the shell, so the fragment cannot be shared.
+         (*item_body_analysis(db, key)).clone()
+     };
+-    Arc::new(analyser.analyse_per_item_with(&text, &dialect, &mut body_fn))
++    let mut result = analyser.analyse_per_item_with(&text, &dialect, &mut body_fn);
++    let sites = std::mem::take(&mut result.event_substitution_commands);
++    if let (Some(unit), Some(registry)) = (&unit, event_registry) {
++        accumulate_event_substitutions(db, &text, unit, registry.generation(), sites);
++    }
++    Arc::new(result)
++}
++
++fn accumulate_event_substitutions(
++    db: &dyn TclDb,
++    text: &str,
++    unit: &CompilationUnit,
++    registry_generation: u64,
++    mut sites: Vec<tcl_compiler::analyser::EventSubstitutionCommand>,
++) {
++    sites.retain(|site| {
++        text.get(site.head.as_range())
++            .is_some_and(|head| unit.command_mutations.observed_binding_is_the_builtin(head))
++    });
++    if !sites.is_empty() {
++        use salsa::Accumulator as _;
++        sites.sort_unstable_by_key(|site| site.head.start());
++        EventSubstitutionSites(registry_generation, sites.into()).accumulate(db);
++    }
++}
++
++#[salsa::accumulator]
++struct EventSubstitutionSites(u64, Arc<[tcl_compiler::analyser::EventSubstitutionCommand]>);
++
++/// Read the source projection produced by the existing file analysis query.
++#[must_use]
++pub fn file_event_substitutions(
++    db: &dyn TclDb,
++    file: SourceFile,
++    config: AnalyserConfig,
++    registry_generation: u64,
++) -> Arc<[tcl_compiler::analyser::EventSubstitutionCommand]> {
++    file_analysis_incremental::accumulated::<EventSubstitutionSites>(db, file, config)
++        .first()
++        .filter(|sites| sites.0 == registry_generation)
++        .map_or_else(Arc::default, |sites| Arc::clone(&sites.1))
+ }
+ 
+ #[salsa::accumulator]
+@@ -5010,6 +5061,49 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn event_substitution_rows_share_the_file_analysis_memo() {
++        use salsa::Setter as _;
++
++        let log = Arc::new(Mutex::new(Vec::new()));
++        let sink = Arc::clone(&log);
++        let mut db = TclDatabase::with_event_logger(move |event| sink.lock().unwrap().push(event));
++        let config = cfg(&db);
++        let generation = db.registry("f5-irules").generation();
++        let closed = "when CLIENT_DATA {\n    set c [clock s]\n}\n";
++        let unfinished = "when CLIENT_DATA {\n    set c [clock s";
++        let file = SourceFile::new(&db, closed.to_owned(), "f5-irules".to_owned(), None);
++
++        for source in [closed, unfinished] {
++            if source == unfinished {
++                file.set_text(&mut db).to(source.to_owned());
++            }
++            log.lock().unwrap().clear();
++            let analysis = file_analysis_incremental(&db, file, config);
++            let first = file_event_substitutions(&db, file, config, generation);
++            let [site] = first.as_ref() else {
++                panic!("expected one event substitution for {source:?}");
++            };
++            assert_eq!(&source[site.head.as_range()], "clock");
++            assert_eq!(&source[site.first_argument.unwrap().as_range()], "s");
++            let cold = std::mem::take(&mut *log.lock().unwrap());
++            assert_eq!(
++                cold.iter()
++                    .filter(|query| query.contains("file_analysis_incremental"))
++                    .count(),
++                1,
++                "{cold:?}"
++            );
++
++            let warm_analysis = file_analysis_incremental(&db, file, config);
++            let warm_sites = file_event_substitutions(&db, file, config, generation);
++            assert!(Arc::ptr_eq(&analysis, &warm_analysis));
++            assert!(Arc::ptr_eq(&first, &warm_sites));
++            let warm = std::mem::take(&mut *log.lock().unwrap());
++            assert!(warm.is_empty(), "{warm:?}");
++        }
++    }
++
+     /// End-to-end through the query graph: `lib.tcl` has no
+     /// `package provide`, its two in-file callers agree on `"prod"`, and
+     /// `main.tcl` — which the single-file compilation unit can never see —
+diff --git a/rust/tcl-lsp-server/src/lib.rs b/rust/tcl-lsp-server/src/lib.rs
+index ef7b630e1..08f132546 100644
+--- a/rust/tcl-lsp-server/src/lib.rs
++++ b/rust/tcl-lsp-server/src/lib.rs
+@@ -12126,6 +12126,62 @@ impl Backend {
+         self.fresh_analysis_for(uri, text, dialect).await
+     }
+ 
++    async fn completion_document_is_current(&self, uri: &Uri, document: &DocumentState) -> bool {
++        let docs = self.documents.lock("completion_document_is_current").await;
++        docs.get(uri).is_some_and(|current| {
++            current.publication.salsa_ready()
++                && current.revision == document.revision
++                && current.dialect == document.dialect
++                && Arc::ptr_eq(
++                    &current.text,
++                    document.raw_text.as_ref().unwrap_or(&document.text),
++                )
++        })
++    }
++
++    async fn settled_event_completion_analysis(
++        &self,
++        uri: &Uri,
++        document: &DocumentState,
++        registry: &CommandRegistry,
++    ) -> Option<(
++        Arc<AnalysisResult>,
++        Arc<[tcl_compiler::analyser::EventSubstitutionCommand]>,
++    )> {
++        if !self.completion_document_is_current(uri, document).await {
++            return None;
++        }
++        let file = self.db_files.lock().await.get(uri).copied()?;
++        let config = self.resolved_db_config(uri).await;
++        let generation = registry.generation();
++        let overlay = registry.overlay_generation().unwrap_or(0);
++        let snapshot = self.db.snapshot("event_substitution_completion").await;
++        let result = crate::rt::spawn_blocking(move || {
++            salsa::Cancelled::catch(|| {
++                let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
++                let sites = if config.spec_pack_key(&*snapshot) == overlay {
++                    tcl_lsp_db::file_event_substitutions(&*snapshot, file, config, generation)
++                } else {
++                    Arc::default()
++                };
++                (analysis, sites)
++            })
++            .ok()
++        })
++        .await
++        .ok()
++        .flatten();
++        let result = result?;
++        let current_file = self.db_files.lock().await.get(uri).copied();
++        if self.resolved_db_config(uri).await != config
++            || current_file != Some(file)
++            || !self.completion_document_is_current(uri, document).await
++        {
++            return None;
++        }
++        Some(result)
++    }
++
+     /// Analyse `text` without taking a Salsa snapshot.
+     ///
+     /// Most request paths should use [`Self::analysis_for`] so they share the
+@@ -26570,10 +26626,27 @@ impl LanguageServer for Backend {
+         // analyser surfaces.  Threads through as
+         // Completion here only knows user procs / vars, not the
+         // registry's command set.
++        let profile = tcl_lsp_core::profile_for_dialect(&doc.dialect);
+         let registry = self.registry_for_dialect(&doc.dialect).await;
+-        let analysis = self
+-            .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
+-            .await;
++        let event_analysis = if profile.is_irules()
++            && doc.version.is_some()
++            && !doc.outside_index()
++            && !registry.has_overlay_rows()
++        {
++            self.settled_event_completion_analysis(&uri, &doc, &registry)
++                .await
++        } else {
++            None
++        };
++        let (analysis, event_sites) = if let Some(result) = event_analysis {
++            result
++        } else {
++            (
++                self.analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
++                    .await,
++                Arc::default(),
++            )
++        };
+         // Share the cross-document index with the worker so it can
+         // enumerate procs from sibling files.  Move a refcounted
+         // handle in and take the read lock inside the blocking
+@@ -26582,6 +26655,23 @@ impl LanguageServer for Backend {
+         let workspace_index = Arc::clone(&self.workspace_index);
+         // Pure-CPU work; spawn_blocking off the LSP event loop.
+         let items = crate::rt::spawn_blocking(move || {
++            if !event_sites.is_empty() {
++                let offset = doc.line_index.offset_at_utf16(
++                    pos.line,
++                    tcl_lexer::Utf16Col::new(pos.character),
++                    &doc.text,
++                );
++                if let Some(items) = core_completion::event_substitution_completions(
++                    &doc.text,
++                    offset,
++                    &event_sites,
++                    &analysis,
++                    &registry,
++                    profile,
++                ) {
++                    return items;
++                }
++            }
+             let workspace = workspace_index.blocking_read();
+             core_completion::completions(
+                 &doc.text,
+diff --git a/rust/tcl-lsp-server/tests/e2e/completion.rs b/rust/tcl-lsp-server/tests/e2e/completion.rs
+index a4ce926bc..b9ed985d8 100644
+--- a/rust/tcl-lsp-server/tests/e2e/completion.rs
++++ b/rust/tcl-lsp-server/tests/e2e/completion.rs
+@@ -813,6 +813,167 @@ fn irules_completion_never_offers_banned_commands_end_to_end() {
+     );
+ }
+ 
++fn irule_completion_server_2733() -> Lsp {
++    let lsp = Lsp::tcl();
++    lsp.await_notification(
++        "tcl-lsp/specPacksReloaded",
++        std::time::Duration::from_secs(30),
++    );
++    lsp
++}
++
++fn assert_irule_clock_subcommands(source: &str, line: u32, column: u32) {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("irule");
++    lsp.open_ready_lang(&uri, source, "tcl-irule");
++    let items = by_label(&mut lsp, &uri, line, column);
++    assert_eq!(
++        by_label(&mut lsp, &uri, line, column),
++        items,
++        "{}",
++        lsp.stderr_text()
++    );
++    assert_eq!(
++        items.keys().map(String::as_str).collect::<Vec<_>>(),
++        ["scan", "seconds"],
++        "{items:?}\n{}",
++        lsp.stderr_text()
++    );
++    assert_eq!(items["scan"]["detail"], "Parse a date/time string.");
++    assert_eq!(
++        items["seconds"]["detail"],
++        "Return current time in seconds."
++    );
++}
++
++#[test]
++fn irule_clock_completes_inside_same_line_substitution_2733() {
++    let source = "when CLIENT_ACCEPTED {
++    set maxquery 2
++    set holdtime 10
++}
++
++when CLIENT_DATA {
++    set srcip [IP::client_addr]
++    set c [clock s]
++}
++";
++    assert_irule_clock_subcommands(source, 7, 18);
++}
++
++#[test]
++fn irule_clock_completes_inside_multiline_substitution_2733() {
++    let source = "when CLIENT_ACCEPTED {
++    set maxquery 2
++    set holdtime 10
++}
++
++when CLIENT_DATA {
++    set srcip [IP::client_addr]
++    set c [
++        clock s
++        ]
++}
++";
++    assert_irule_clock_subcommands(source, 8, 15);
++}
++
++#[test]
++fn irule_clock_substitution_preserves_utf16_caret_2733() {
++    let line = r#"    set c "😀 [clock s]""#;
++    let (before_close, _) = line.split_once(']').unwrap();
++    let column = u32::try_from(before_close.encode_utf16().count()).unwrap();
++    let source = format!("when CLIENT_DATA {{\n{line}\n}}\n");
++    assert_irule_clock_subcommands(&source, 1, column);
++}
++
++#[test]
++fn irule_clock_completes_before_missing_closers_2733() {
++    let source = "when CLIENT_DATA {
++    set c [clock s";
++    assert_irule_clock_subcommands(source, 1, 18);
++}
++
++#[test]
++fn irule_clock_completes_at_command_level_2733() {
++    assert_irule_clock_subcommands("clock s", 0, 7);
++}
++
++#[test]
++fn irule_clock_subcommands_are_absent_in_braced_data_2733() {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("irule");
++    let source = "when CLIENT_DATA {\n    set c {[clock s]}\n}\n";
++    lsp.open_ready_lang(&uri, source, "tcl-irule");
++    let items = by_label(&mut lsp, &uri, 1, 19);
++    assert!(!items.contains_key("seconds"), "{items:?}");
++    assert_ne!(
++        items.get("scan").and_then(|item| item["detail"].as_str()),
++        Some("Parse a date/time string."),
++        "{items:?}"
++    );
++}
++
++#[test]
++fn irule_deleted_clock_keeps_ordinary_completion_2733() {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("irule");
++    let source = "when CLIENT_DATA {\n    eval {rename clock {}}\n    set c [clock s]\n}\n";
++    lsp.open_ready_lang(&uri, source, "tcl-irule");
++    let items = by_label(&mut lsp, &uri, 2, 18);
++    assert!(!items.contains_key("seconds"), "{items:?}");
++    assert_eq!(items["scan"]["detail"], "built-in", "{items:?}");
++}
++
++#[test]
++fn irule_deleted_clock_in_unfinished_event_keeps_ordinary_completion_2733() {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("irule");
++    let source = "when CLIENT_DATA {\n    eval {rename clock {}}\n    set c [clock s";
++    lsp.open_ready_lang(&uri, source, "tcl-irule");
++    let items = by_label(&mut lsp, &uri, 2, 18);
++    assert!(!items.contains_key("seconds"), "{items:?}");
++    assert_eq!(
++        items.get("scan").and_then(|item| item["detail"].as_str()),
++        Some("built-in"),
++        "{items:?}"
++    );
++}
++
++#[test]
++fn irule_nested_eval_keeps_ordinary_completion_2733() {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("irule");
++    let source =
++        "when CLIENT_DATA {\n    set ignore [eval {rename clock {}}]\n    set c [clock s]\n}\n";
++    lsp.open_ready_lang(&uri, source, "tcl-irule");
++    let items = by_label(&mut lsp, &uri, 2, 18);
++    assert!(!items.contains_key("seconds"), "{items:?}");
++    assert_eq!(items["scan"]["detail"], "built-in", "{items:?}");
++}
++
++#[test]
++fn irule_control_flow_in_unfinished_event_keeps_ordinary_completion_2733() {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("irule");
++    let source = "when CLIENT_DATA {\n    if {1} {eval {rename clock {}}}\n    set c [clock s";
++    lsp.open_ready_lang(&uri, source, "tcl-irule");
++    let items = by_label(&mut lsp, &uri, 2, 18);
++    assert!(!items.contains_key("seconds"), "{items:?}");
++}
++
++#[test]
++fn irule_shadowed_clock_keeps_ordinary_completion_2733() {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("irule");
++    let source =
++        "proc clock {operation} {return shadowed}\nwhen CLIENT_DATA {\n    set c [clock s]\n}\n";
++    lsp.open_ready_lang(&uri, source, "tcl-irule");
++    let items = by_label(&mut lsp, &uri, 2, 18);
++    assert!(!items.contains_key("seconds"), "{items:?}");
++    assert_eq!(items["scan"]["detail"], "built-in", "{items:?}");
++}
++
+ #[test]
+ fn subcommand_completion_version_gates_end_to_end() {
+     let mut lsp = Lsp::tcl();
+diff --git a/rust/tcl-registry/src/registry.rs b/rust/tcl-registry/src/registry.rs
+index 84d5bb358..448508bbf 100644
+--- a/rust/tcl-registry/src/registry.rs
++++ b/rust/tcl-registry/src/registry.rs
+@@ -2893,6 +2893,14 @@ impl CommandRegistry {
+         self.overlay
+     }
+ 
++    /// Whether an authored overlay contributes rows to this dialect.
++    #[must_use]
++    pub fn has_overlay_rows(&self) -> bool {
++        !(self.overlay_specs.is_empty()
++            && self.ambient_packages.is_empty()
++            && self.special_vars.is_empty())
++    }
++
+     /// Return command names whose command-level descriptor selects `operation`
+     /// at some release.
+     ///
+@@ -4649,7 +4657,49 @@ impl CommandRegistry {
+     ) -> Option<crate::events::IrulesTopLevelDeclaration> {
+         use crate::events::IrulesTopLevelDeclaration as Declaration;
+         let args = arguments.values();
+-        let (body_index, priority) = match args {
++        let (body_index, priority) = Self::irules_event_argument_layout(args)?;
++        if !arguments.is_braced_literal(body_index) {
++            return None;
++        }
++        let event = args.first()?.to_uppercase();
++        Some(Declaration::Event {
++            event,
++            body_index,
++            priority,
++        })
++    }
++
++    /// Return the body slot for an editor's unfinished event declaration.
++    ///
++    /// The caller supplies the argument index of an original single braced
++    /// word which is open at EOF. This query validates its role and the
++    /// complete head and selector. It does not admit a runtime declaration.
++    #[must_use]
++    pub fn irules_open_event_body(
++        &self,
++        name: &str,
++        args: &[&str],
++        open_final_brace: usize,
++        events: &crate::events::EventRegistry,
++    ) -> Option<usize> {
++        let spec = self.get(name)?;
++        let count = u16::try_from(args.len()).ok()?;
++        let (body, _) = Self::irules_event_argument_layout(args)?;
++        if body != open_final_brace
++            || !spec.traits.contains(crate::Traits::IS_EVENT_HANDLER)
++            || !spec.arity.accepts(count)
++            || self.irules_command_placement(name, crate::events::IrulesExecutionContext::TopLevel)
++                != crate::events::IrulesCommandPlacement::Allowed
++            || self.arg_indices_for_role(name, args, crate::ArgRole::Body) != [body]
++            || !events.is_known(&args.first()?.to_uppercase())
++        {
++            return None;
++        }
++        Some(body)
++    }
++
++    fn irules_event_argument_layout(args: &[&str]) -> Option<(usize, Option<u16>)> {
++        Some(match args {
+             [_, _] => (1, None),
+             [_, "priority", value, _] => {
+                 let priority = value.parse::<u16>().ok().filter(|priority| {
+@@ -4668,15 +4718,6 @@ impl CommandRegistry {
+                     .then_some((5, Some(priority)))?
+             }
+             _ => return None,
+-        };
+-        if !arguments.is_braced_literal(body_index) {
+-            return None;
+-        }
+-        let event = args.first()?.to_uppercase();
+-        Some(Declaration::Event {
+-            event,
+-            body_index,
+-            priority,
+         })
+     }
+ 

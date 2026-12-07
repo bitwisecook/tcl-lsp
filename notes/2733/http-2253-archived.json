@@ -1,0 +1,33 @@
+{
+  "tool": "tcl-probe lsp completion",
+  "binary": {
+    "path": "/workspace/tcl-lsp/target/x86_64-unknown-linux-gnu/debug/tcl-lsp-server",
+    "mtime": "2026-12-07T21:43:10Z",
+    "stale": true,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-07T22:36:15Z"
+  },
+  "warnings": [
+    "WARNING: /workspace/tcl-lsp/target/x86_64-unknown-linux-gnu/debug/tcl-lsp-server (mtime 2026-12-07T21:43:10Z) is older than rust/tcl-lsp-server/src/lib.rs (2026-12-07T22:36:15Z) — rebuild before trusting its answers"
+  ],
+  "server_dir": "/tmp/tcl-since-225/2733/issue-secondary",
+  "file": "http.irule",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 1,
+    "col0": 18,
+    "word": "HTTP::he"
+  },
+  "result": {
+    "count": 1,
+    "is_incomplete": false,
+    "items": [
+      {
+        "label": "HTTP::header",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "HTTP::header"
+      }
+    ]
+  }
+}

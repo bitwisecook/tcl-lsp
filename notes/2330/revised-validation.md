@@ -11,3 +11,13 @@ Remaining boundaries observed in review:
 - The implemented codec vocabulary remains the shared built-in set. C Tcl can also load additional encoding tables.
 
 Patch application and edition-specific formatting checked without Cargo. Test both product runtimes and run the tcl-cmd-core and tcl-registry suites after the gate handover. Run the existing smoke and drift gates before pushing.
+
+## Additional source decoder controls
+
+Pinned C Tcl 8.6 preserves an isolated UTF-16 surrogate as bytes `ed a0 80`.
+C Tcl 9.0 raises `POSIX EILSEQ` before evaluating that script. Both releases
+ignore malformed UTF-16 after the channel’s control-Z marker. Both retain the
+supplementary character U+1D11E from valid UTF-8. Tcl 8.4 and 8.5 read those
+four UTF-8 bytes as four characters. The first is U+00F0. The direct shared
+owner tests and the expanded product replay are staged. The VM compiler’s
+handling of an isolated surrogate is tracked with #2177.
