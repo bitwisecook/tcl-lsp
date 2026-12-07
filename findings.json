@@ -783,6 +783,6 @@
     "key": "C85",
     "status": "reproduced",
     "title": "A compiler-cache outage aborts otherwise runnable CI shards",
-    "evidence": "At the #2277 review SHA, GitHub report jobs 146752079030 and 146752079226 failed while starting the sccache server for `rustc -vV`. The backend returned `ServerBusy` with `Egress is over the account limit`. The workflow accepted the wrapper after checking its version, before exercising storage. Check compiler-cache readiness at the existing CI setup owner and retain an uncached path that runs every selected test."
+    "evidence": "At the #2277 review SHA, GitHub report jobs 146752079030 and 146752079226 failed while starting the sccache server for `rustc -vV`. The backend returned `ServerBusy` with `Egress is over the account limit`. The workflow accepted the wrapper after checking its version, before exercising storage. The runner contract reproduced the cache outage before the fix and passed afterward with a bounded `rustc -vV` probe. The staged workflow retains uncached compilation and all selected tests. GitHub validation is pending."
   }
 ]

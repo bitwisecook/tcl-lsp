@@ -1,0 +1,65 @@
+--- a/scripts/dev/test-rust-tests-runner.sh
++++ b/scripts/dev/test-rust-tests-runner.sh
+@@ -344,6 +344,62 @@
+ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+ mkdir -p "$tmp"
+
++# A working client binary is insufficient: the compiler request must reach
++# the associated server before a subsequent Cargo step opts into the wrapper.
++cat >"$tmp/sccache" <<'EOF'
++#!/bin/sh
++set -eu
++case "$*" in
++    --version) echo "sccache 0.18.0" ;;
++    'rustc -vV')
++        if [ "$CACHE_SCENARIO" = egress ]; then
++            echo "sccache: ServerBusy: Egress is over the account limit" >&2
++            exit 2
++        fi
++        echo "rustc 1.96.1"
++        ;;
++    *) exit 99 ;;
++esac
++EOF
++# The production jobs are Linux. Keep this contract runnable on developer
++# machines without GNU coreutils and check the probe's bound.
++cat >"$tmp/timeout" <<'EOF'
++#!/bin/sh
++set -eu
++test "$1" = 30s
++shift
++exec "$@"
++EOF
++chmod +x "$tmp/sccache" "$tmp/timeout"
++
++for job in rust-tests-shard build-tcl-lsp-server spectcl-compat; do
++    awk -v job="$job" '
++        $0 == "  " job ":" { in_job = 1 }
++        in_job && /^  [A-Za-z0-9_-]+:/ && $0 != "  " job ":" { exit }
++        in_job && $0 == "      - name: Enable sccache when available" { in_step = 1 }
++        in_step && /^      - / && $0 != "      - name: Enable sccache when available" { exit }
++        in_step && /^        run: [|]/ { in_run = 1; next }
++        in_run && /^          / { print substr($0, 11) }
++    ' "$WORKFLOW" >"$tmp/enable"
++    test -s "$tmp/enable"
++    for scenario in healthy egress setup-failed; do
++        : >"$tmp/github-env"
++        outcome=success
++        if [ "$scenario" = setup-failed ]; then
++            outcome=failure
++        fi
++        PATH="$tmp:$PATH" CACHE_SCENARIO=$scenario SCCACHE_SETUP_OUTCOME=$outcome \
++            GITHUB_ENV="$tmp/github-env" bash -e "$tmp/enable" >"$tmp/enable-log"
++        if [ "$scenario" = healthy ]; then
++            grep -Fxq 'RUSTC_WRAPPER=sccache' "$tmp/github-env"
++        elif [ -s "$tmp/github-env" ] ||
++            ! grep -Fq 'continuing with uncached compilation' "$tmp/enable-log"; then
++            echo "$job: $scenario must continue without the compiler cache" >&2
++            exit 1
++        fi
++    done
++done
++
+ cat >"$tmp/gh" <<'EOF'
+ #!/bin/sh
+ set -eu
