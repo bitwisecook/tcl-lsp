@@ -174,8 +174,19 @@ model files byte for byte. Its check caught a temporary edit to `sys.rs`,
 and regeneration restored the original bytes.
 Formatting, strict xtask Clippy and all 54 workspace gates passed.
 
-Port the remaining model modules, structured parsers and dispatch against
-the schema and explicit model annotations. The largest pinned files are
+The offline model generator covers all 152 typed records in nine modules
+and their export index. It derives the 144 placed variants and their
+forwarding code from 530 historical placements. The same resolved fields
+drive canonical JSON and scalar parsing. Typed dispatch uses 511 routes
+and 532 strict header spellings, retaining the historical order and
+quote-aware fallback. The compiled generator reproduced all fourteen
+outputs byte for byte. The check caught temporary edits to canonical JSON
+and dispatch, and regeneration restored both files. All 83 BIG-IP
+integration tests, strict xtask Clippy, formatting and all 55 workspace
+gates passed.
+
+Move the remaining structured and driver vocabulary onto the schema and
+explicit model annotations. The largest pinned files are
 `graph.rs` (28),
 `parser/bespoke.rs` (27), `tmsh_emit.rs` (26), `value/policy.rs` (21) and
 `model/gen/dispatch.rs` (16). Move the comparisons onto typed schema facts
@@ -184,9 +195,9 @@ sites and a working `gen-bigip-model --check`.
 
 ## Item 119
 
-`cargo xtask generated-provenance` registers 13 generated outputs and
-tracks ten historical files. `--strict` still reports nine model files and
-the 597 remaining historical BIG-IP reference edges.
+`cargo xtask generated-provenance` registers 22 generated outputs.
+`--strict` still reports the historical BIG-IP reference file, which holds
+597 rows.
 A new unregistered generated header failed the default gate. SpecTcl
 `gen-equivalence-packs --check` is in the batch gate, and `make
 check-posix-tables` compares fresh output from pinned Tcl source.

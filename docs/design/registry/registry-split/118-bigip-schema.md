@@ -76,19 +76,58 @@ uses that spelling for a boolean.
 
 ### Schema-backed model generation
 
-`cargo xtask gen-bigip-model --check` covers 63 records in `model/gen/auth.rs`,
-`model/gen/gtm.rs`, `model/gen/net.rs`, `model/gen/pem.rs` and `model/gen/sys.rs`.
+`cargo xtask gen-bigip-model --check` covers all 152 typed records across
+nine struct modules and their export index under
+`rust/tcl-bigip/src/model/gen/`. The index uses the rendered names and
+workspace rustfmt.
 It resolves schema kinds and property paths, derives names and list types, and
 uses ordered annotations for the historical model projection. The annotations
 preserve model-only fields, explicit parser types and record names shared by
 several headers. GTM pool and wide-IP projections use the A-record descriptors.
 The pool member uses the historical parser fields because the schema's member
 list describes its keys. NTP and SNMP entries take their declared fields from
-nested schema paths. Certificate and key fields absent from the schema remain
-model-only. The empty auth login-failures record also has no schema descriptor.
-The original Python generator and dataclasses describe the projections. The
-Rust check runs offline from the current schema and the annotations in
-`rust/xtask/src/gen_bigip_model/`.
+nested schema paths. Certificate, key and CM device reporting fields absent
+from the schema remain model-only. The security rule-list model includes a
+typed parser projection of the rules field. Auth login failures, CM cert,
+firewall config entity ID and the two protocol-inspection compliance records
+have no schema kind. The APM OAuth database record uses its schema kind.
+Other APM records preserve the historical parser and header fields.
+LTM shared structures use representative descriptors and resolve profile
+fields against the descriptors that own them. Embedded records declare their
+field order. The pool, policy and policy condition preserve historical string
+defaults. Commit `efe3dd9566` supplies seven Rust-era LTM fields, including
+the parser-only MCP persistence field.
+The original Python generator and dataclasses describe this projection.
+The Rust check runs offline from the current schema and the annotations
+in `rust/xtask/src/gen_bigip_model/`.
+
+The same check renders the 144-variant `ModelObject` and its canonical
+forwarding match from the 530 table placements in `placements.tsv`.
+The table follows the declaration order of the public
+`_config.py::BigipConfig` at commit `553b71b6dd`. It keeps each table name
+for dispatch and normalises module-specific minimal objects to the shared
+Rust wrapper. First use of a payload determines variant order. The generator
+validates each payload against the resolved model names and the two authored
+wrappers.
+
+Canonical JSON uses the same resolved field names, types and declaration
+order as the structs. The generator selects the historical JSON encoding
+from the field type and fails if a new type lacks an encoding. The seven LTM
+fields added after the Python port use the usual string encoding.
+
+Scalar parsers use the same typed field order. The historical projection
+derives ordinary property keys from the model spelling, replacing
+underscores with hyphens after dropping a trailing escape underscore.
+For example, the generated GTM pool reader uses `qos-kbps` for
+`qos_kbps`. The bespoke readers still supply structured fields.
+
+Typed dispatch joins 511 historical route destinations to the same placement
+table used for `ModelObject`. Of these routes, 460 resolve their headers
+through schema kinds and 51 retain explicit historical headers. The
+module-neutral strict header lists use the multi-word routes and 162 other
+historical spellings. The four additions in `efe3dd9566` preserve their
+original sort order. The dispatch template carries the quote-aware header
+parser, minimal object constructor and fallback branches.
 
 ### Planned 118b: `tcl-bigip`'s model from the schema
 

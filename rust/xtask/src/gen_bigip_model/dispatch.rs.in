@@ -1,0 +1,166 @@
+@GENERATED_HEADER@
+//! Generated strict header parser + typed dispatch tables.
+
+// Generated file: the wide dispatch match (identical/long arms), schema-derived
+// doc text, and glob re-exports are inherent to codegen and not hand-fixable
+// without editing the generator.
+#![allow(clippy::match_same_arms, clippy::too_many_lines)]
+#![allow(clippy::doc_markdown, clippy::wildcard_imports)]
+
+use super::ModelObject;
+use super::parsers::*;
+use crate::model::BigipMinimalObject;
+use crate::parser::scalar::{description, name_leaf, props_map};
+use crate::range::Range;
+
+@WIDTHS@
+
+/// Strict header parse -> `(module, object_type, full_path)`.
+#[must_use]
+pub fn parse_header_strict(header: &str) -> Option<(String, String, String)> {
+    // Quote-aware tokenisation (like the generic path): a quoted identifier
+    // with spaces — `security bot-defense signature "/Common/Microsoft Access"`
+    // — is one token, not truncated at the inner space (issue 188).
+    let parts = crate::parser::helpers::tokenise_header(header);
+    if parts.len() < 3 {
+        return None;
+    }
+    let module = parts[0].clone();
+    if parts.len() >= 6 {
+        let four = parts[1..5].join(" ");
+        if FOUR_WORD_TYPES.contains(&four.as_str()) {
+            return Some((module, four, parts[5].clone()));
+        }
+    }
+    if parts.len() >= 5 {
+        let three = parts[1..4].join(" ");
+        if THREE_WORD_TYPES.contains(&three.as_str()) {
+            return Some((module, three, parts[4].clone()));
+        }
+    }
+    if parts.len() == 4 {
+        let three = parts[1..4].join(" ");
+        if THREE_WORD_TYPES.contains(&three.as_str()) {
+            return Some((module, three, String::new()));
+        }
+    }
+    if parts.len() == 3 {
+        let two = format!("{} {}", parts[1], parts[2]);
+        if TWO_WORD_TYPES.contains(&two.as_str()) {
+            return Some((module, two, String::new()));
+        }
+    }
+    if parts.len() >= 4 {
+        let two = format!("{} {}", parts[1], parts[2]);
+        if TWO_WORD_TYPES.contains(&two.as_str()) {
+            return Some((module, two, parts[3].clone()));
+        }
+    }
+    Some((module, parts[1].clone(), parts[2].clone()))
+}
+
+/// Build a minimal object with its TMSH kind label.
+#[must_use]
+pub fn make_minimal(full_path: &str, body: &str, kind: &str, range: Range) -> BigipMinimalObject {
+    let props = props_map(body);
+    BigipMinimalObject {
+        name: name_leaf(full_path),
+        full_path: full_path.to_owned(),
+        kind: kind.to_owned(),
+        description: description(&props),
+        range: Some(range),
+    }
+}
+
+/// Generated dispatch for dispatch_named.
+#[must_use]
+pub fn dispatch_named(
+    module: &str,
+    object_type: &str,
+    full_path: &str,
+    body: &str,
+    range: Range,
+) -> Option<(&'static str, ModelObject)> {
+    Some(match (module, object_type) {
+@NAMED@
+        _ => return None,
+    })
+}
+
+/// Generated dispatch for dispatch_singleton.
+#[must_use]
+pub fn dispatch_singleton(
+    module: &str,
+    object_type: &str,
+    full_path: &str,
+    body: &str,
+    range: Range,
+) -> Option<(&'static str, ModelObject)> {
+    Some(match (module, object_type) {
+@SINGLETON@
+        _ => return None,
+    })
+}
+
+/// Generated minimal-kind dispatch (module + obj_type -> attr).
+#[must_use]
+pub fn dispatch_minimal(
+    module: &str,
+    object_type: &str,
+    full_path: &str,
+    body: &str,
+    range: Range,
+) -> Option<(&'static str, ModelObject)> {
+    let attr = match (module, object_type) {
+@MINIMAL@
+        _ => return None,
+    };
+    let kind = format!("{module} {object_type}");
+    Some((
+        attr,
+        ModelObject::Minimal(make_minimal(full_path, body, &kind, range)),
+    ))
+}
+
+/// Generated rich ltm auth / message-routing dispatch.
+#[must_use]
+pub fn dispatch_ltm_tables(
+    module: &str,
+    object_type: &str,
+    full_path: &str,
+    body: &str,
+    range: Range,
+) -> Option<(&'static str, ModelObject)> {
+    Some(match (module, object_type) {
+@LTM@
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod header_quote_tests {
+    use super::parse_header_strict;
+
+    #[test]
+    fn quoted_identifier_with_space_is_not_truncated() {
+        // A quoted full-path containing a space must survive whole on the
+        // typed-object (strict) path, matching the quote-aware generic path —
+        // not truncate at the inner space (issue 188).
+        let (module, otype, full_path) =
+            parse_header_strict("security bot-defense signature \"/Common/Microsoft Access\"")
+                .expect("known typed object");
+        assert_eq!(module, "security");
+        assert_eq!(otype, "bot-defense signature");
+        assert_eq!(full_path, "/Common/Microsoft Access");
+    }
+
+    #[test]
+    fn unquoted_identifier_still_parses() {
+        let (module, otype, full_path) =
+            parse_header_strict("security bot-defense signature /Common/plain")
+                .expect("known typed object");
+        assert_eq!(module, "security");
+        assert_eq!(otype, "bot-defense signature");
+        assert_eq!(full_path, "/Common/plain");
+    }
+}

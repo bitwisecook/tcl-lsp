@@ -295,7 +295,7 @@ enum Command {
         check: bool,
     },
 
-    /// Render the auth, GTM, net, PEM and sys model structs from the BIG-IP schema.
+    /// Render the BIG-IP model, canonical JSON, scalar parsers and typed dispatch.
     GenBigipModel {
         /// Compare the generated modules without rewriting them.
         #[arg(long)]
