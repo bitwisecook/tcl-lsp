@@ -2774,8 +2774,16 @@ impl Vm {
     /// after [`Self::set_compiler`]. Returns the bootstrap's completion.
     pub fn init_auto_load(&mut self) -> Completion<Value> {
         match self.eval_source(&Self::autoload_source(self.runtime_version)) {
-            Ok(c) => c,
-            Err(e) => err(e.message),
+            Ok(completion) => {
+                if completion.is_ok() && self.runtime_version == tcl_dialect::TclVersion::V8_4 {
+                    // Tcl 8.4's init.tcl creates these empty startup globals.
+                    let empty = Value::empty();
+                    self.write_scalar_raw("::errorCode", empty.clone());
+                    self.write_scalar_raw("::errorInfo", empty);
+                }
+                completion
+            }
+            Err(error) => err(error.message),
         }
     }
 
