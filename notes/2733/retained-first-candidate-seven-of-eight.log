@@ -1,0 +1,20 @@
+
+running 8 tests
+..... 5/8
+completion::irule_deleted_clock_keeps_ordinary_completion_2733 --- FAILED
+..
+failures:
+
+---- completion::irule_deleted_clock_keeps_ordinary_completion_2733 stdout ----
+
+thread 'completion::irule_deleted_clock_keeps_ordinary_completion_2733' (2289409) panicked at rust/tcl-lsp-server/tests/e2e/completion.rs:909:5:
+{"scan": Object {"label": String("scan"), "kind": Number(3), "detail": String("Parse a date/time string."), "insertText": String("scan")}, "seconds": Object {"label": String("seconds"), "kind": Number(3), "detail": String("Return current time in seconds."), "insertText": String("seconds")}}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    completion::irule_deleted_clock_keeps_ordinary_completion_2733
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 1704 filtered out; finished in 0.78s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`
