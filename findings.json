@@ -699,7 +699,7 @@
     "key": "C75",
     "status": "reproduced",
     "title": "The `puts` arity diagnostic still accepts a third bare argument",
-    "evidence": "The tcl-probe suite expects `c` at column 10 for `puts a b c d`, while the fresh CLI treats three arguments as valid and reports `d` at column 12. The registry declares two positional arguments. Tcl 8.6 accepts a third word only for its literal legacy trailing `nonewline` form, and Tcl 9 rejects that form. Preserve the probe assertion and trace the generic arity selection in the owner before changing it."
+    "evidence": "The tcl-probe suite expects `c` at column 10 for `puts a b c d`, while the fresh CLI treats three arguments as valid and reports `d` at column 12. Tcl 8.6 accepts exact legacy trailing `nonewline` and exact leading `-nonewline`; Tcl 9 accepts only the leading form. A sole `-nonewline` prints literally on both. The existing channel-write arity resolver introduced for #2645 skips prefix validation on calls longer than three arguments. A focused registry change and CLI position test are staged. Preserve the Tcl probe assertion."
   },
   {
     "key": "C76",
@@ -718,5 +718,11 @@
     "status": "investigating",
     "title": "Nested command rebinding is missing from editor dispatch discovery",
     "evidence": "The document binding realm intentionally skips rebinding within proc bodies. Pinned Tcl 8.6 and 9.0 confirm that a locally rebound `if` can leave a bracketed condition inert. Establish the exact shared editor output for this case and ordinary script-body controls before revising contextual binding. Found while reviewing #2728."
+  },
+  {
+    "key": "P47",
+    "status": "investigating",
+    "title": "Completion rebuilds its line index despite one already attached to the server snapshot",
+    "evidence": "The core entry constructs another index and contextual completion repeats the construction. Verify allocations and latency, then pass the retained index into the shared completion path. Found while reviewing #2733."
   }
 ]
