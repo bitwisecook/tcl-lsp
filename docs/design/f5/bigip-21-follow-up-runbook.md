@@ -1,0 +1,175 @@
+# BIG-IP 21 and TMM follow-up tests
+
+Run these cases on an isolated BIG-IP 21.x test virtual and an echo backend. Record the exact TMOS version and build, appliance or VE model, LTM or GTM context, client and server protocols, profiles, and rule priorities and attachment order. The reference is BIG-IP VE **21.1.0.1 build 0.0.26** with LTM, TCP and HTTP profiles, and HTTP/1.1. Use the same build when available. Record different builds and profile stacks as separate runs. The earlier `be65b55` run already covers R1, H1, and S1–S6 in that configuration. [Prior appliance results](https://github.com/bitwisecook/tcl-lsp/blob/be65b557ca892de2875053d66dad1b41513f85d2/docs/design/f5/bigip-appliance-confirmation.md)
+
+Use temporary objects, synthetic values, marked requests, and small bodies. The echo backend should return the exact request target, headers needed by the case, body length and bytes, and a backend connection ID. A client marker should survive independent of the rule variable being tested. Run the correctness cases with tracing and the timing cases without per-request tracing. Remove the temporary objects after capturing the results.
+
+Work through the core cases first. The extended cases depend on profiles, a second pool member, a test data group, or GTM availability. Mark individual rows `measured`, `rejected at load`, `unavailable`, or `blocked`. Include the reason and whatever evidence was captured. A stable load rejection or command error is a result.
+
+| ID | Area | Priority |
+| --- | --- | --- |
+| LOAD-1 | Rule size and Unicode storage | Core |
+| LOAD-2 | Expression math functions | Core |
+| RE-1 | Regex and string-operator equivalence | Core |
+| RE-2 | Regex address and hostname controls | Core |
+| PERF-1 | TMM regex event timing | Core |
+| HTTP-1 | Whole-query versus named extraction | Core |
+| HTTP-2 | Path boundaries, normalization and snapshots | Core |
+| HTTP-3 | Host, duplicate headers and authority | Core |
+| STATE-1 | Response commitment and cached headers | Core |
+| STATE-2 | HTTP collection thresholds and generations | Core |
+| STATE-3 | Concurrent HTTP/2 streams | Extended |
+| STATE-4 | Retry, OneConnect and load-balancer reselection | Extended |
+| STATE-5 | Timers across request boundaries | Core |
+| STATE-6 | Table timeout, lifetime and access | Extended |
+| GROUP-1 | Data-group direction, ordering and exact lookups | Core |
+| PERF-2 | Repeated value transformations and data-group lookup timing | Extended |
+| SCOPE-1 | Second build or GTM vocabulary | Extended |
+
+## Rule loading
+
+### LOAD-1 · Measure the rule-source limit
+
+1. For each available submission surface (`tmsh`, REST, GUI), submit a small ASCII rule and read its body back through that surface. Then submit the same inert rule padded to **65,518, 65,519, 65,520 and 65,521 body characters**. Use a comment or inert braced value as padding. Keep the rule name, partition, and surrounding code fixed.
+2. Around the first transition between accepted and rejected, substitute one ASCII character with `é` and then with `🙂`. First confirm each character works in a short rule through that surface. Repeat the ASCII boundary case with one leading and one trailing blank line, changing one factor per row. Add a CRLF submission on the surfaces that preserve the line endings.
+3. Record the submitted body and wrapper sizes separately in UTF-8 bytes, Unicode scalar values, and UTF-16 units. Save the exact read-back body for accepted cases and the full error for rejected cases. Record any stripping, conversion, or newline folding. A syntax or transport rejection and a storage-limit rejection need separate rows.
+
+This determines the threshold and source unit that IRULE2201 can use for each measured surface. [F5 rule size](https://my.f5.com/manage/s/article/K9204) · [F5 Unicode handling](https://my.f5.com/manage/s/article/K000163014)
+
+### LOAD-2 · Separate math-function lookup from evaluation
+
+Load one small rule per expression. In `CLIENT_ACCEPTED`, run `set result [expr {EXPRESSION}]` and report the value or caught runtime error if the rule loads. Use `abs(-2)`, `double(2)`, `int(2.75)`, `rand()`, `round(2.75)`, `srand(1)`, `wide(2)`, and `sin(0.0)`. For `rand()` and `srand(1)` capture success and value type. Include `2 + 3`, `abs()`, `tcl_lsp_probe_missing(1)`, and `set(1)` as controls for ordinary arithmetic, wrong arity, an unknown function, and an ordinary command name used as a function. As a second group, check `ceil(2.25)`, `floor(2.75)`, `sqrt(4)`, `min(1, 2)`, and `max(1, 2)` if time allows.
+
+For the accepted first group, repeat in an `if` condition with a simple numeric comparison. Keep the function and arguments the same. For each row record the exact load result and the separate evaluation result. Use the same expressions on stock Tcl 8.4 as the comparison. Send the literal error text for arity and lookup independently. [Prior parser measurements](https://github.com/bitwisecook/tcl-lsp/blob/be65b557ca892de2875053d66dad1b41513f85d2/docs/design/f5/bigip-irule-parser-measurements.md)
+
+## Regex correctness and measured cost
+
+### RE-1 · Check each proposed string-operator replacement
+
+Use a braced constant pattern and a variable holding the short subject. Compare both booleans and both completion codes. Construct newline subjects inside Tcl with a double-quoted escape so the test reaches the operator independent of HTTP transport.
+
+| `matches_regex` pattern | String expression | Subjects |
+| --- | --- | --- |
+| `abc` | `contains {abc}` | `abc`, `xabc`, `abcx`, `ABC`, empty, leading and trailing newline |
+| `^abc` | `starts_with {abc}` | Same set |
+| `abc$` | `ends_with {abc}` | Same set |
+| `^abc$` | `equals {abc}` | Same set |
+| `^a\.b$` | `equals {a.b}` | `a.b`, `axb`, `A.B`, `a.b` plus trailing newline |
+| `^/api/health$\|^/api/` | `starts_with {/api/}` | `/api/health`, `/api/v2`, `/api`, `/other` |
+| `^(?:ab){2}c$` | `equals {ababc}` | `ababc`, `abc`, `abababc`, empty, `ababc` plus trailing newline |
+| `\Aabc\Z` | `equals {abc}` | `abc`, `xabc`, `abcx`, empty, leading and trailing newline |
+
+Add controls `(?i)abc` on `ABC`, `(?n)^abc$` on a subject containing an `abc` line surrounded by other lines, and `abc|def` on `def`. Record the original match and the corresponding plain `contains` or `equals` result to establish the boundaries of the rewrite. Keep the pattern text in the result so escaping can be checked.
+
+### RE-2 · Check network-shaped patterns on ordinary values
+
+- IPv4 separator control. Compare `^192.0.2.42$` and `^192\.0\.2\.42$` on `192.0.2.42`, `192x0x2x42`, and `192.0.2.43`.
+- IPv6 literal brackets. Compare `{^[2001:db8::1]$}` and `{^\[2001:db8::1\]$}` on `[2001:db8::1]`, `2001:db8::1`, `2`, and an empty string. Use a braced Tcl word for the bracketed subject. Repeat with one double-quoted representation that deliberately preserves the literal brackets and report the effective pattern.
+- FQDN separator control. Compare `^api.example.test$` and `^api\.example\.test$` on `api.example.test`, `apixexamplextest`, `API.example.test`, `api.example.test.`, and `api.example.test:8080`. Repeat with `regexp` and `matches_regex`. For the getter input controls use the actual values measured in HTTP-3.
+
+Return each boolean or caught error. These controls establish separator, bracket, case, and authority boundaries for W316. The recorded pattern should reflect the string the regex engine received after Tcl word processing.
+
+### PERF-1 · Measure the cost of ordinary regex operations in TMM
+
+Use the same paced, low-rate request sequence and isolated virtual for each rule. Use the fixed subject `/api/health`. Check each operation once with tracing, then time one operation per event with tracing disabled. Use an empty `HTTP_REQUEST` baseline, `starts_with {/api/}`, a boolean `matches_regex {^/api/}`, boolean `regexp {^/api/}`, and `regexp -inline {^(/api/)([a-z]+)$}`. Add a paired boolean run with the same capture pattern so the result mode is the only change. An optional ordinary miss uses `/other` with the same fixed patterns.
+
+Save the first invocation separately, then run several equal warm batches, such as three batches of 16 requests per variant. Alternate the baseline between variants, use the same connection policy and request schedule, and record the before and after timing counters and event counts with their units. Report the TMM build and the scope of the counters. Record any platform that exposes only cumulative counts. Event timing measures the whole handler. Keep it separate from local Tcl matcher-instrumentation results and from any estimate of request throughput. [F5 iRule timing](https://clouddocs.f5.com/api/irules/timing.html)
+
+## HTTP components
+
+### HTTP-1 · Compare whole queries and named selection
+
+Send exact request targets `/lab`, `/lab?`, `/lab?k=`, `/lab?k`, `/lab?k=one&k=two&blank=`, `/lab;v=1?k=a%20b&plus=a+b&encoded=a%2Bb`, and `/lab?k=a%2520b`. Keep the raw target in the client and backend trace. For every accepted request compare:
+
+```tcl
+HTTP::uri
+HTTP::uri -normalized
+HTTP::query
+HTTP::query -normalized
+URI::query [HTTP::uri]
+URI::query [HTTP::uri -normalized]
+URI::query [HTTP::uri] k
+URI::query [HTTP::uri -normalized] k
+```
+
+For the named forms also try `blank`, `plus`, `encoded`, and a missing key on the applicable rows. Log each value with length and delimiters so an empty string is visible. Capture a caught option or command error as its own result. Repeat on a fresh request after `HTTP::query {k=three&k=four}` and after `HTTP::query {}`. Save a pre-setter URI and query and read both saved values and the live getters afterward. This captures duplicate precedence, decoding, empty versus absent in the URI, and whether the whole-query replacement preserves each observed value. [F5 URI::query](https://clouddocs.f5.com/api/irules/URI__query.html) · [F5 HTTP::query](https://clouddocs.f5.com/api/irules/HTTP__query.html)
+
+### HTTP-2 · Determine when URI and path are interchangeable
+
+1. Send `/api/health`, `/api;v=1/health?x=1`, `/api%2fhealth?x=1`, `/api/./health?x=1`, and `/api//health?x=1`. Record `HTTP::uri`, `HTTP::path`, and `HTTP::query` raw and with `-normalized`, a separate `URI::decode` of each raw component, and the target the backend receives. Compare fixed prefix `/api/`, fixed suffix `/health`, and exact `/api/health` decisions on each input where relevant. Keep those three policy kinds separate.
+2. Resend the same route in absolute form as `http://api.example.test/api/health?x=1`. Run the same getter and prefix controls with `class match` against GROUP-1's literal prefix data group. Also record the getter outcomes for `OPTIONS *` if the profile accepts it. Capture any parser rejection before the rule runs.
+3. For `/api/health?x=1`, save the six getter values. On separate requests apply `HTTP::path {/api/v2}`, `HTTP::uri {/api/v2?x=2}`, or `HTTP::query {x=2}` once. Report the saved values, new raw and normalized reads, and backend target. This distinguishes saved value provenance, fresh reads, and a setter's mutation scope.
+
+[F5 HTTP::uri](https://clouddocs.f5.com/api/irules/HTTP__uri.html) · [F5 HTTP::path](https://clouddocs.f5.com/api/irules/HTTP__path.html)
+
+### HTTP-3 · Observe authority and duplicate-header behavior
+
+For HTTP/1.1 record `HTTP::host` and `HTTP::header value Host` for `api.example.test`, `API.example.test:8080`, `api.example.test.`, `192.0.2.42:8080`, and `[2001:db8::1]:8080`. Report raw strings and their default `string trim` and `string tolower` results. Compare the HTTP/2 `:authority` equivalent if STATE-3 is available. Record client-declared authority, displayed host, and backend-observed host separately. Use the observed host strings for RE-2's getter-based cases.
+
+On a separate HTTP/1.1 fixture use synthetic `X-Lab-Value` headers containing `first` and `last`, with different casing of the field name. Run once on the request and once on the response. Record explicit `HTTP::header value X-Lab-Value`, shorthand `HTTP::header X-Lab-Value`, plural `HTTP::header values X-Lab-Value`, and `HTTP::header count X-Lab-Value`. Include a missing-header control. Repeat with one lab value inserted through iRules to distinguish the observed message order from insertion behavior. [F5 HTTP::host](https://clouddocs.f5.com/api/irules/HTTP__host.html) · [F5 HTTP::header](https://clouddocs.f5.com/api/irules/HTTP__header.html)
+
+## BIG-IP state transitions
+
+### STATE-1 · Observe commitment and header cache across handlers
+
+Start with the measured S1 local-response and next-request case. Use two marked handlers on the same virtual. The first either forwards normally or calls `HTTP::respond` and returns. The second catches explicit and shorthand reads for one header and the values of `HTTP::has_responded`, `HTTP::path`, and `HTTP::uri`. Record its event and side. Compare distinct priorities, equal priorities with a fixed attachment order, and the reverse attachment order. In separate runs substitute a single lab redirect and the ordinary backend response. Send two serial marked requests to check that the second sees its own state. Record actual handler execution, command completion, response status, and whether the echo backend received each request.
+
+### STATE-2 · Observe collection thresholds and generations
+
+Use the S2/S3 four-byte echo fixture. Compare equal thresholds `4 → 4`, increasing `2 → 4`, measured decreasing `4 → 2`, and one nearby decreasing pair `4 → 3` with a caught error. Send `ab`, wait for the first trace or a fixed short interval, then send `cd` and record when handlers actually ran. Include the single `2` and single `4` controls. Run once on each side where supported. Keep priorities fixed within each pair. Log `HTTP::payload length`, the visible bytes, per-side data-event counts, and the backend and client result.
+
+Test a completed two-byte body against a four-byte collection and compare one early explicit release in the collecting handler with the ordinary implicit release. In a separate run collect two bytes of `abcd`, release the first data event, and try to re-arm for two bytes from that handler once. Record the exact call order, results and event generations, using a guard set before the re-arm. Add the no-rearm control. Save any finite client timeout as an outcome with its time and bytes received. [F5 HTTP::collect](https://clouddocs.f5.com/api/irules/HTTP__collect.html)
+
+### STATE-3 · Determine request state across concurrent HTTP/2 streams
+
+Send two marked streams on one client connection. Hold stream A's ordinary echo response until B enters `HTTP_REQUEST`. On A, set a scalar and an array entry. On B, log their existence and value before assigning its own marker. In each response handler record stream ID, the marker supplied by the backend, the current scalar and array entry, and a caught cached request-header read. Compare serial streams, a fresh HTTP/2 connection, and the serial HTTP/1.1 baseline. Record HTTP/2 on the client and server sides separately.
+
+When the overlapping baseline works, have A send a single local response while B forwards normally. Capture the flag and header availability for both streams. Record whether the observed interleaving was achieved before drawing conclusions about sharing or isolation. [F5 HTTP2::stream](https://clouddocs.f5.com/api/irules/HTTP2__stream.html)
+
+### STATE-4 · Follow selection, attachment, retry and reselection
+
+Repeat S4's two serial GETs and once-per-connection saved GET retry with and without OneConnect. Set the retry guard before `HTTP::retry`. Capture `HTTP_REQUEST`, `LB_SELECTED`, `SERVER_CONNECTED`, and `HTTP_RESPONSE` in actual order with the marker, connection-local count, `HTTP::has_responded` where callable, selected member, and backend connection ID. Save an otherwise identical no-retry control and the result on a fresh client connection.
+
+Use a separate two-member test pool to produce one controlled `LB_FAILED`. Attempt one `LB::reselect`, setting the guard before the command. Record the caught completion, changed or retained member, ordered events, backend connections, requests received, and client result. Run the corresponding no-action control. The traces should identify a new request attempt, a new load-balancer selection, and a new server connection independently. [F5 HTTP::retry](https://clouddocs.f5.com/api/irules/HTTP__retry.html) · [F5 LB::reselect](https://clouddocs.f5.com/api/irules/LB__reselect.html)
+
+### STATE-5 · Observe timer scope across transactions and closure
+
+Schedule a one-shot timer on marked request A. After A responds, start B on the same connection before A's timer fires. Capture A's marker in the scheduled script and store the current request marker in a connection variable that B updates. In the callback record the captured marker, current marker, event or side information available to the callback, caught cached-header read, and caught `HTTP::has_responded`. Compare a run with no B, a run where the client closes after A, and a run that explicitly cancels A's timer. Record the event order and the end of each observation window. Use the same short timer delay for paired rows. [F5 after](https://clouddocs.f5.com/api/irules/after.html)
+
+### STATE-6 · Measure table expiration and touch behavior
+
+Use disposable keys in an otherwise empty lab table and, separately, a dedicated lab subtable. Set finite, distinct idle timeout and absolute lifetime values. For paired keys compare ordinary `table lookup` and `table lookup -notouch` before the idle window expires. Observe each key after the original idle window and after its absolute lifetime, using reads with `-notouch` for observation. Repeat across a second client connection and record whether it sees the entry. Record command completion, timestamps relative to insertion, observed values or misses, and any CPU/CMP scope the appliance exposes for those test connections. Remove the lab keys after the run. [F5 table](https://clouddocs.f5.com/api/irules/table.html)
+
+## Data groups and repeated work
+
+### GROUP-1 · Compare data-group precedence and results
+
+Create two internal string groups with the same records in reverse insertion order. Use `/api/ → base`, `/api/v2/ → specific`, and `/other/ → other`, with distinct values. Report `class match` and `class search` in `equals` and `starts_with` modes with boolean, matched name, and `-value` where supported. Include `/api/`, `/api/v2/`, `/api/v2/health`, `/api/v`, `/API/v2/`, and a miss. Compare `class names` plus exact `lsearch` against `class match … equals` for exact-key hits and misses, including a record with an empty value. Log enumeration order and the return value or caught error, including empty versus missing. Repeat on an external string group if one is easy to provision. [F5 class](https://clouddocs.f5.com/api/irules/class.html)
+
+### PERF-2 · Compare ordinary repeated work with reuse
+
+Use PERF-1's measurement setup. Run one `URI::decode` on a fixed benign string, two identical decodes of that same input, and one decode with its result consumed twice. Verify the output before timing. Separately compare a known exact key through `class match … equals` and `class names` followed by exact `lsearch`, discarding the index and comparing the same boolean. Use the small GROUP-1 fixture first. A second fixed, modest internal group can check whether the cost difference persists. Keep the group contents and test key identical within each timing pair. Return raw timing and control rows alongside the correctness results.
+
+### SCOPE-1 · Check a second build or GTM vocabulary if available
+
+On a second BIG-IP 21.x build, start with LOAD-1's nearest accepted and rejected ASCII cases, LOAD-2's first group, one RE-1 equality case, and HTTP-1's absent and empty query pair. Record a separate platform row. If an isolated GTM listener exists, use a synthetic query and compare load and evaluation of simple arithmetic, the known and missing math-function controls, and a benign `regexp` literal in the appropriate GTM event. Include the exact listener profile and event used. The LTM HTTP experiments depend on LTM HTTP events and profiles.
+
+## Results to hand back
+
+Append a result section per case to this runbook or commit a sibling results file and provide its link. Include the minimal rule, the exact request or input, and a control on the same build for each result. A compact row should have the following fields.
+
+```text
+Case ID and variant
+TMOS version and build, platform, module, virtual and profile stack
+Client and server protocol, rule order, event and side
+Minimal rule and exact input, including escaping and raw request target
+Load result and exact load error, if any
+Ordered trace with connection, transaction, stream and backend markers as applicable
+Command return, caught completion code and exact error, if any
+Client and backend observations, including bodies or targets where relevant
+Matched control and repeat count
+For timing, invocation counts, raw counter deltas, units and run order
+Measurement status and reason for any skipped row
+```
+
+For a state trace, preserve the observed order and absent events. For source-size and regex rows, preserve the exact spellings and byte or character counts needed to replay them. The original R1/H1/S1–S6 measurements remain available as the comparison fixture. [Prior appliance results](https://github.com/bitwisecook/tcl-lsp/blob/be65b557ca892de2875053d66dad1b41513f85d2/docs/design/f5/bigip-appliance-confirmation.md)
