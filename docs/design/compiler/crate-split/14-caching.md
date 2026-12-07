@@ -42,7 +42,11 @@ each inventoried site. Its `--enforce` mode rejects rows that still need
 deletion or transport. The remaining registry generation state and
 analysis caches continue to require those changes. The retained-module
 exception remains inside `tcl-db` until item 274, as described below.
-No release-latency measurement qualifies a cache for a new query yet.
+The paired release checkpoint at `1ab4d6eae3` improved cold and repeat
+measurements against Now 1. The small workspace point query after a
+one-line edit rose from 134.67 ms to 152.78 ms at p95, above the proposed
+5% threshold. The comparison spans the split, so each cache's contribution
+still needs measurement. [Paired results](../../../work/name-handling/handover/495-118b-119/README.md#item-495)
 
 ## Problem
 

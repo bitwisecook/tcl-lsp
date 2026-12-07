@@ -1,19 +1,18 @@
 @GENERATED_HEADER@
 //! Generated strict header parser + typed dispatch tables.
 
-// Generated file: the wide dispatch match (identical/long arms), schema-derived
-// doc text, and glob re-exports are inherent to codegen and not hand-fixable
-// without editing the generator.
-#![allow(clippy::match_same_arms, clippy::too_many_lines)]
-#![allow(clippy::doc_markdown, clippy::wildcard_imports)]
+// The generated routing functions have one arm per typed schema route.
+#![allow(clippy::too_many_lines, clippy::wildcard_imports)]
 
 use super::ModelObject;
 use super::parsers::*;
 use crate::model::BigipMinimalObject;
 use crate::parser::scalar::{description, name_leaf, props_map};
 use crate::range::Range;
-
-@WIDTHS@
+use tcl_bigip_schema::model_dispatch::{
+    LtmRoute, NamedRoute, SingletonRoute, StrictHeaderWidth, ltm_route, minimal_placement,
+    named_route, singleton_route, strict_header_matches,
+};
 
 /// Strict header parse -> `(module, object_type, full_path)`.
 #[must_use]
@@ -28,31 +27,31 @@ pub fn parse_header_strict(header: &str) -> Option<(String, String, String)> {
     let module = parts[0].clone();
     if parts.len() >= 6 {
         let four = parts[1..5].join(" ");
-        if FOUR_WORD_TYPES.contains(&four.as_str()) {
+        if strict_header_matches(&four, StrictHeaderWidth::Four) {
             return Some((module, four, parts[5].clone()));
         }
     }
     if parts.len() >= 5 {
         let three = parts[1..4].join(" ");
-        if THREE_WORD_TYPES.contains(&three.as_str()) {
+        if strict_header_matches(&three, StrictHeaderWidth::Three) {
             return Some((module, three, parts[4].clone()));
         }
     }
     if parts.len() == 4 {
         let three = parts[1..4].join(" ");
-        if THREE_WORD_TYPES.contains(&three.as_str()) {
+        if strict_header_matches(&three, StrictHeaderWidth::Three) {
             return Some((module, three, String::new()));
         }
     }
     if parts.len() == 3 {
         let two = format!("{} {}", parts[1], parts[2]);
-        if TWO_WORD_TYPES.contains(&two.as_str()) {
+        if strict_header_matches(&two, StrictHeaderWidth::Two) {
             return Some((module, two, String::new()));
         }
     }
     if parts.len() >= 4 {
         let two = format!("{} {}", parts[1], parts[2]);
-        if TWO_WORD_TYPES.contains(&two.as_str()) {
+        if strict_header_matches(&two, StrictHeaderWidth::Two) {
             return Some((module, two, parts[3].clone()));
         }
     }
@@ -72,7 +71,7 @@ pub fn make_minimal(full_path: &str, body: &str, kind: &str, range: Range) -> Bi
     }
 }
 
-/// Generated dispatch for dispatch_named.
+/// Place a named object selected by its strict header.
 #[must_use]
 pub fn dispatch_named(
     module: &str,
@@ -81,13 +80,12 @@ pub fn dispatch_named(
     body: &str,
     range: Range,
 ) -> Option<(&'static str, ModelObject)> {
-    Some(match (module, object_type) {
+    Some(match named_route(module, object_type)? {
 @NAMED@
-        _ => return None,
     })
 }
 
-/// Generated dispatch for dispatch_singleton.
+/// Place a singleton selected by its strict header.
 #[must_use]
 pub fn dispatch_singleton(
     module: &str,
@@ -96,13 +94,12 @@ pub fn dispatch_singleton(
     body: &str,
     range: Range,
 ) -> Option<(&'static str, ModelObject)> {
-    Some(match (module, object_type) {
+    Some(match singleton_route(module, object_type)? {
 @SINGLETON@
-        _ => return None,
     })
 }
 
-/// Generated minimal-kind dispatch (module + obj_type -> attr).
+/// Place a minimal object selected by its strict header.
 #[must_use]
 pub fn dispatch_minimal(
     module: &str,
@@ -111,10 +108,7 @@ pub fn dispatch_minimal(
     body: &str,
     range: Range,
 ) -> Option<(&'static str, ModelObject)> {
-    let attr = match (module, object_type) {
-@MINIMAL@
-        _ => return None,
-    };
+    let attr = minimal_placement(module, object_type)?;
     let kind = format!("{module} {object_type}");
     Some((
         attr,
@@ -122,7 +116,7 @@ pub fn dispatch_minimal(
     ))
 }
 
-/// Generated rich ltm auth / message-routing dispatch.
+/// Generated rich LTM auth and message-routing dispatch.
 #[must_use]
 pub fn dispatch_ltm_tables(
     module: &str,
@@ -131,9 +125,8 @@ pub fn dispatch_ltm_tables(
     body: &str,
     range: Range,
 ) -> Option<(&'static str, ModelObject)> {
-    Some(match (module, object_type) {
+    Some(match ltm_route(module, object_type)? {
 @LTM@
-        _ => return None,
     })
 }
 

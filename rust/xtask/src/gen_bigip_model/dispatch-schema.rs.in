@@ -1,0 +1,60 @@
+@GENERATED_HEADER@
+//! Strict BIG-IP header compatibility and typed model routes.
+
+/// Width of a recognised multi-word object type in the strict header parser.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum StrictHeaderWidth {
+    /// A two-word object type.
+    Two,
+    /// A three-word object type.
+    Three,
+    /// A four-word object type.
+    Four,
+}
+
+/// Test the module-neutral compatibility vocabulary for this header width.
+#[must_use]
+pub fn strict_header_matches(object_type: &str, width: StrictHeaderWidth) -> bool {
+    let words = match width {
+        StrictHeaderWidth::Two => TWO_WORD_TYPES,
+        StrictHeaderWidth::Three => THREE_WORD_TYPES,
+        StrictHeaderWidth::Four => FOUR_WORD_TYPES,
+    };
+    words.contains(&object_type)
+}
+
+type RouteRow<T> = ((&'static str, &'static str), T);
+
+fn route<T: Copy>(rows: &[RouteRow<T>], module: &str, object_type: &str) -> Option<T> {
+    let header = (module, object_type);
+    let at = rows.binary_search_by(|(key, _)| key.cmp(&header)).ok()?;
+    Some(rows[at].1)
+}
+
+/// Resolve the parser and destination for a named object.
+#[must_use]
+pub fn named_route(module: &str, object_type: &str) -> Option<NamedRoute> {
+    route(NAMED_ROUTES, module, object_type)
+}
+
+/// Resolve the parser and destination for a singleton.
+#[must_use]
+pub fn singleton_route(module: &str, object_type: &str) -> Option<SingletonRoute> {
+    route(SINGLETON_ROUTES, module, object_type)
+}
+
+/// Resolve the destination of a minimal object.
+#[must_use]
+pub fn minimal_placement(module: &str, object_type: &str) -> Option<&'static str> {
+    route(MINIMAL_ROUTES, module, object_type)
+}
+
+/// Resolve the parser and destination for a rich LTM auth or message-routing object.
+#[must_use]
+pub fn ltm_route(module: &str, object_type: &str) -> Option<LtmRoute> {
+    route(LTM_ROUTES, module, object_type)
+}
+
+@WIDTHS@
+
+@ROUTES@

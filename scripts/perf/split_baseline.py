@@ -53,6 +53,7 @@ ARTEFACTS = (
     "server.wasi",
 )
 OBSERVATION_LIMIT = 6
+SMALL_AFTER_EDIT_ROW = "workspace.small.point_after_edit_ms"
 TEXT_LIMIT = 240
 WORKSPACE_METRICS = (
     "start_ms",
@@ -117,7 +118,10 @@ class ScanTimeout(TimeoutError):
 
 
 class Measurements:
-    def __init__(self) -> None:
+    def __init__(self, *, small_edit_phases: bool = False) -> None:
+        self.small_edit_samples: list[dict[str, int | float]] | None = (
+            [] if small_edit_phases else None
+        )
         self.rows: dict[str, dict[str, Any]] = {
             **{key: unavailable(reason) for key, reason in DEFERRED.items()},
             **{
@@ -138,6 +142,8 @@ class Measurements:
         operation: Callable[[], Any],
         valid: Callable[[Any], bool],
         repeats: int = 1,
+        *,
+        on_accept: Callable[[float, float], None] | None = None,
     ) -> None:
         samples: list[float] = []
         counts: list[int] = []
@@ -149,11 +155,9 @@ class Measurements:
             start = time.perf_counter()
             try:
                 value = operation()
-                elapsed = (time.perf_counter() - start) * 1000
+                finished = time.perf_counter()
                 if not valid(value) or provisional(value):
                     raise ValueError("provisional, missing or invalid response")
-                samples.append(elapsed)
-                counts.append(len(value) if isinstance(value, (list, dict)) else 1)
             except (
                 RuntimeError,
                 TimeoutError,
@@ -169,6 +173,11 @@ class Measurements:
                     observations.setdefault(str(error), error.observation)
                 if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)):
                     break
+            else:
+                samples.append((finished - start) * 1000)
+                counts.append(len(value) if isinstance(value, (list, dict)) else 1)
+                if on_accept is not None:
+                    on_accept(start, finished)
         row = (
             distribution(samples)
             if samples
@@ -289,8 +298,16 @@ class Session:
         self.ready(uri, version)
         return uri
 
-    def ready(self, uri: str, version: int) -> None:
+    def ready(
+        self,
+        uri: str,
+        version: int,
+        *,
+        after_tokens: Callable[[], None] | None = None,
+    ) -> None:
         semantic_tokens(self.client, uri, self.timeout)
+        if after_tokens is not None:
+            after_tokens()
         deadline = time.monotonic() + self.timeout
         while time.monotonic() < deadline:
             for notification in self.client.collect_notifications(
@@ -461,26 +478,57 @@ def run_workspace(
             args.samples,
         )
         version = 1
+        phase_samples: list[dict[str, int | float]] | None = (
+            [] if rows.small_edit_samples is not None and name == "small" else None
+        )
+        boundaries: list[float] = []
+
+        def mark_boundary() -> None:
+            boundaries.append(time.perf_counter())
 
         def edit_point() -> Any:
             nonlocal version
             version += 1
-            session.client.send_notification(
-                "textDocument/didChange",
-                {
-                    "textDocument": {"uri": uri, "version": version},
-                    "contentChanges": [{"text": text + f"# edit {version:08d}\n"}],
-                },
-            )
-            session.ready(uri, version)
+            change = {
+                "textDocument": {"uri": uri, "version": version},
+                "contentChanges": [{"text": text + f"# edit {version:08d}\n"}],
+            }
+            if phase_samples is not None:
+                boundaries.clear()
+                mark_boundary()
+            session.client.send_notification("textDocument/didChange", change)
+            if phase_samples is None:
+                session.ready(uri, version)
+            else:
+                mark_boundary()
+                session.ready(uri, version, after_tokens=mark_boundary)
+                # Time the existing polling barrier. Publication can arrive while tokens run.
+                mark_boundary()
             return session.request("textDocument/definition", params)
+
+        def accept_edit_sample(start: float, finished: float) -> None:
+            assert phase_samples is not None and len(boundaries) == 4
+            sending, sent, tokens, ready = boundaries
+            phase_samples.append(
+                {
+                    "version": version,
+                    "notification_send_ms": (sent - sending) * 1000,
+                    "semantic_tokens_ms": (tokens - sent) * 1000,
+                    "publication_wait_ms": (ready - tokens) * 1000,
+                    "definition_response_ms": (finished - ready) * 1000,
+                    "total_ms": (finished - start) * 1000,
+                }
+            )
 
         rows.observe(
             f"{prefix}.point_after_edit_ms",
             edit_point,
             valid_navigation,
             args.samples,
+            on_accept=accept_edit_sample if phase_samples is not None else None,
         )
+        if phase_samples is not None:
+            rows.small_edit_samples = phase_samples
         memory = session.memory()
         lines = sum(p.read_text().count("\n") for p in root.glob("*.tcl"))
         rows.rows[f"{prefix}.rss_per_10000_lines_kib"] = (
@@ -893,6 +941,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--dialect", default="tcl8.6")
     parser.add_argument("--samples", type=int, default=20)
+    parser.add_argument(
+        "--small-edit-phases",
+        action="store_true",
+        help="Write small-edit-phases.json for accepted small after-edit samples",
+    )
     parser.add_argument("--timeout", type=float, default=120)
     parser.add_argument("--scan-timeout", type=float, default=600)
     parser.add_argument("--tcllib-timeout", type=float, default=1800)
@@ -902,6 +955,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--iterations", type=int, default=5000)
     parser.add_argument("--artefact", action="append", default=[])
     args = parser.parse_args(argv)
+    if args.small_edit_phases and (
+        args.merge or args.compare or args.case not in ("small", "all")
+    ):
+        parser.error("--small-edit-phases requires measuring the small workspace")
     if (args.pair_id is not None or args.workload_id is not None) and (
         args.merge
         or args.compare
@@ -943,7 +1000,7 @@ def main(argv: list[str] | None = None) -> int:
     args.vm = args.vm.resolve(strict=True) if args.vm else None
     args.runtime = args.runtime.resolve(strict=True) if args.runtime else None
     args.out.mkdir(parents=True, exist_ok=True)
-    rows = Measurements()
+    rows = Measurements(small_edit_phases=args.small_edit_phases)
     artefacts(rows, args.server, args.artefact)
 
     def save() -> None:
@@ -975,6 +1032,24 @@ def main(argv: list[str] | None = None) -> int:
         if args.pair_id is not None:
             result.update({"pair_id": args.pair_id, "workload_id": args.workload_id})
         write_result(args.out, result)
+        if rows.small_edit_samples is not None:
+            row = rows.rows[SMALL_AFTER_EDIT_ROW]
+            phases = {
+                "revision": args.revision,
+                "dialect": args.dialect,
+                "row": SMALL_AFTER_EDIT_ROW,
+                "status": row["status"],
+                "requested": args.samples,
+                "attempts": row.get("attempts", 0),
+                "samples": rows.small_edit_samples,
+            }
+            if args.pair_id is not None:
+                phases.update(
+                    {"pair_id": args.pair_id, "workload_id": args.workload_id}
+                )
+            (args.out / "small-edit-phases.json").write_text(
+                json.dumps(phases, indent=2, allow_nan=False) + "\n"
+            )
 
     save()
     try:

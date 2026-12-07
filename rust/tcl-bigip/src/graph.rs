@@ -27,8 +27,7 @@
 //! value-spec dispatch, the legacy token-scan fallback, and — for `ltm`/`gtm`
 //! rule bodies — the iRule object-reference walker (`tcl-irules`).
 
-use tcl_bigip_schema::default_registry;
-use tcl_bigip_schema::{BigipRegistry, GraphReferenceList};
+use tcl_bigip_schema::{BigipRegistry, GraphReferenceBlock, GraphReferenceList, default_registry};
 use tcl_irules::extract_irules_object_references;
 use tcl_lexer::LineIndex;
 
@@ -38,6 +37,7 @@ use crate::parser::driver::{BigipConfig, Placed};
 use crate::parser::header::{ObjectTypeIndex, parse_generic_header};
 use crate::parser::helpers::block_spans;
 use crate::range::Range;
+use crate::value::SnatMode;
 
 /// One BIG-IP object stanza as a graph node (exposed publicly as
 /// `BigipObjectNode`).
@@ -669,10 +669,11 @@ pub(crate) fn pilot_references(
         return Some(refs);
     }
 
-    // `SnatModeSpec` — `source-address-translation`; references the SNAT pool
-    // when the mode is `snat`.
-    if (module, object_type, property) == ("ltm", "virtual", "source-address-translation") {
-        let refs = snat_pool_path(raw).map_or_default(|p| vec![("ltm snatpool".to_owned(), p)]);
+    if let Some(GraphReferenceBlock::SnatPool(kind)) =
+        registry.graph_reference_block(module, object_type, property)
+    {
+        let refs = SnatMode::pool_reference(raw)
+            .map_or_default(|path| vec![(kind.to_owned(), path.to_owned())]);
         return Some(refs);
     }
 
@@ -748,37 +749,6 @@ pub(crate) fn monitor_paths(text: &str) -> Vec<String> {
         }
     }
     monitors
-}
-
-/// The SNAT pool path of a `source-address-translation` body, or `None`
-/// unless `type snat pool …`.
-fn snat_pool_path(text: &str) -> Option<String> {
-    let mut body = text.trim();
-    body = body.strip_prefix('{').unwrap_or(body);
-    body = body.strip_suffix('}').unwrap_or(body);
-    let tokens: Vec<&str> = body.split_whitespace().collect();
-    let mut kind = "none";
-    let mut pool = "";
-    let mut idx = 0;
-    while idx < tokens.len() {
-        match tokens[idx] {
-            "type" if idx + 1 < tokens.len() => {
-                kind = match tokens[idx + 1] {
-                    "none" => "none",
-                    "automap" => "automap",
-                    "snat" => "snat",
-                    _ => return None,
-                };
-                idx += 2;
-            }
-            "pool" if idx + 1 < tokens.len() => {
-                pool = tokens[idx + 1];
-                idx += 2;
-            }
-            _ => idx += 1,
-        }
-    }
-    (kind == "snat" && !pool.is_empty()).then(|| pool.to_owned())
 }
 
 /// SSL `(kind, path)` refs of one `cert-key-chain` entry body: cert + key +

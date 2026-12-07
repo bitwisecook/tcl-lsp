@@ -143,6 +143,118 @@ fn monitor_defaults_from_edges_match_every_authored_monitor() {
 }
 
 #[test]
+fn persistence_defaults_from_targets_match_the_authored_profiles() {
+    let registry = default_registry();
+    for spec in registry.specs() {
+        let Some(&(module, object_type)) =
+            spec.header_types.iter().find(|&&(module, object_type)| {
+                module == "ltm" && object_type.starts_with("persistence ")
+            })
+        else {
+            continue;
+        };
+        let expected = registry
+            .property(module, object_type, &["defaults-from"])
+            .map_or(&[][..], |property| property.references);
+        assert_eq!(
+            reference_targets(spec.kind(), "defaults-from"),
+            expected,
+            "{object_type}"
+        );
+    }
+    assert_eq!(
+        reference_targets("ltm_persistence_cookie", "defaults-from"),
+        ["ltm_persistence_cookie"]
+    );
+}
+
+#[test]
+fn wideip_pool_edges_match_every_authored_record_type() {
+    let registry = default_registry();
+    let mut expected = Vec::new();
+    for spec in registry.specs() {
+        let Some(&(module, object_type)) = spec
+            .header_types
+            .iter()
+            .find(|&&(module, object_type)| module == "gtm" && object_type.starts_with("wideip "))
+        else {
+            continue;
+        };
+        for name in ["last-resort-pool", "pools"] {
+            let property = registry
+                .property(module, object_type, &[name])
+                .expect("Wide IP pool property");
+            expected.push(ReferenceEdge {
+                from_kind: spec.kind(),
+                property: name,
+                section: None,
+                to_kinds: property.references,
+            });
+        }
+    }
+    expected.sort_unstable_by_key(|edge| (edge.from_kind, edge.property));
+    assert_ne!(expected, [] as [ReferenceEdge; 0]);
+    let actual: Vec<_> = REFERENCE_EDGES
+        .iter()
+        .filter(|edge| {
+            edge.from_kind.starts_with("gtm_wideip_")
+                && matches!(edge.property, "last-resort-pool" | "pools")
+        })
+        .copied()
+        .collect();
+    assert_eq!(actual, expected);
+}
+
+#[test]
+fn profile_inheritance_preserves_the_public_compatibility_scope() {
+    let registry = default_registry();
+    for spec in registry.specs() {
+        let Some(&(module, object_type)) = spec
+            .header_types
+            .iter()
+            .find(|&&(module, object_type)| module == "ltm" && object_type.starts_with("profile "))
+        else {
+            continue;
+        };
+        let declared = registry
+            .property(module, object_type, &["defaults-from"])
+            .map_or(&[][..], |property| property.references);
+        let published = reference_targets(spec.kind(), "defaults-from");
+        if matches!(object_type, "profile httprouter" | "profile mapt") {
+            assert_eq!(declared, [spec.kind()]);
+            assert!(published.is_empty(), "{object_type}");
+        } else {
+            assert_eq!(published, declared, "{object_type}");
+        }
+    }
+}
+
+#[test]
+fn analytics_device_groups_preserve_the_public_compatibility_scope() {
+    let registry = default_registry();
+    for spec in registry.specs() {
+        let Some(&(module, object_type)) =
+            spec.header_types.iter().find(|&&(module, object_type)| {
+                module == "analytics" && object_type.ends_with(" scheduled-report")
+            })
+        else {
+            continue;
+        };
+        let declared = registry
+            .property(module, object_type, &["device-group"])
+            .expect("scheduled report with a device-group property")
+            .references;
+        assert_eq!(declared, ["cm_device_group"], "{object_type}");
+        let published = reference_targets(spec.kind(), "device-group");
+        if object_type == "dos-l3 scheduled-report" {
+            assert!(published.is_empty(), "{object_type}");
+        } else {
+            assert_eq!(published, declared, "{object_type}");
+        }
+    }
+}
+
+#[test]
 fn reference_targets_uses_the_first_matching_section() {
     assert_eq!(reference_targets("ltm_virtual", "pool"), ["ltm_pool"]);
     assert_eq!(

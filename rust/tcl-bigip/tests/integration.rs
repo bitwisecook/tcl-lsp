@@ -22,5 +22,7 @@
 
 #[path = "integration/conf_wrapped_irules.rs"]
 mod conf_wrapped_irules;
+#[path = "integration/model_dispatch.rs"]
+mod model_dispatch;
 #[path = "integration/resolve_kind.rs"]
 mod resolve_kind;

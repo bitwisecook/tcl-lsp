@@ -43,6 +43,7 @@ use crate::util::{format_rust, repo_root, write_if_changed};
 
 const OUTPUT_DIR: &str = "rust/tcl-bigip/src/model/gen";
 const PLACEMENTS: &str = "rust/xtask/src/gen_bigip_model/placements.tsv";
+const SCHEMA_DISPATCH_OUTPUT: &str = "rust/tcl-bigip-schema/src/bigip/model_dispatch.rs";
 const DISPATCH_WIDTHS: &str = "rust/xtask/src/gen_bigip_model/dispatch-widths.tsv";
 const DISPATCH_ROUTES: &str = "rust/xtask/src/gen_bigip_model/dispatch-routes.tsv";
 const MODULES: &[(&str, &[Record])] = &[
@@ -321,12 +322,14 @@ pub(crate) fn run(check: bool) -> Result<ExitCode> {
         .with_context(|| format!("reading {DISPATCH_WIDTHS}"))?;
     let route_rows = fs::read_to_string(root.join(DISPATCH_ROUTES))
         .with_context(|| format!("reading {DISPATCH_ROUTES}"))?;
-    rendered.push((
-        "dispatch.rs".to_owned(),
-        dispatch::render(registry, &width_rows, &route_rows, &placements)?,
-    ));
-    for (file, rendered) in rendered {
-        let output = format!("{OUTPUT_DIR}/{file}");
+    let (model_dispatch, schema_dispatch) =
+        dispatch::render(registry, &width_rows, &route_rows, &placements)?;
+    rendered.push(("dispatch.rs".to_owned(), model_dispatch));
+    let outputs = rendered
+        .into_iter()
+        .map(|(file, rendered)| (format!("{OUTPUT_DIR}/{file}"), rendered))
+        .chain([(SCHEMA_DISPATCH_OUTPUT.to_owned(), schema_dispatch)]);
+    for (output, rendered) in outputs {
         let path = root.join(&output);
         if check {
             let current = fs::read_to_string(&path).with_context(|| format!("reading {output}"))?;

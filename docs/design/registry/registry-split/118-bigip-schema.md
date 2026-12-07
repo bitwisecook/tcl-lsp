@@ -51,11 +51,14 @@ agree on 248 complete rows, leaving 420 historical and 382 projected rows
 without an exact counterpart. Review those differences against typed schema
 annotations before changing reference validation.
 
-The LTM and GTM monitor `defaults-from` properties generate 71 rows under
-`cargo xtask gen-bigip-reference-edges --check`. The merge retains all 597
-other historical rows. All 668 public rows match the previous order and
-target lists, including first-match lookup for properties used in multiple
-sections. The remaining historical rows still require provenance review.
+`cargo xtask gen-bigip-reference-edges --check` renders 71 LTM and GTM
+monitor inheritance rows, 16 GTM Wide IP pool rows, nine LTM persistence
+inheritance rows, 65 LTM profile inheritance rows and 37 analytics device-group
+rows. The merge retains 470 historical rows. All 668 public rows keep their
+previous order and target lists, including first-match lookup for properties
+used in multiple sections. Explicit compatibility exclusions retain the public
+behavior for `httprouter`, `mapt` and the analytics DoS L3 scheduled report.
+The remaining historical rows still require provenance review.
 
 ### Flat-list references
 
@@ -73,6 +76,14 @@ The Profile and Persistence attachment descriptors select the keyed-list
 reader and retain the established family targets. The graph lookup selects
 the annotated top-level `persist` property even though `metadata` also
 uses that spelling for a boolean.
+
+### SNAT translation links
+
+The LTM virtual source-address-translation descriptor selects the graph
+and link reader. The reader borrows the pool path from the same
+`SnatMode` parser used by the typed configuration model. It emits the last
+declared pool for SNAT mode, using the SNAT pool target. Automap, unknown
+mode and a missing pool produce no link.
 
 ### Schema-backed model generation
 
@@ -126,8 +137,10 @@ table used for `ModelObject`. Of these routes, 460 resolve their headers
 through schema kinds and 51 retain explicit historical headers. The
 module-neutral strict header lists use the multi-word routes and 162 other
 historical spellings. The four additions in `efe3dd9566` preserve their
-original sort order. The dispatch template carries the quote-aware header
-parser, minimal object constructor and fallback branches.
+original sort order. The schema owns the typed route selectors and the
+module-neutral width inventory. The model's existing entry points call these
+selectors and retain the quote-aware header parser, minimal object
+constructor and fallback order.
 
 ### Planned 118b: `tcl-bigip`'s model from the schema
 

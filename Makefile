@@ -2093,7 +2093,7 @@ generate: editors/vscode/src/generated/iruleEvents.json editors/zed/languages/tc
 	cd $(ROOT) && cargo xtask gen-irule-event-categories
 	@echo "==> Generating the BIG-IP model, canonical JSON, scalar parsers and typed dispatch (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-bigip-model
-	@echo "==> Generating BIG-IP monitor inheritance edges (cargo xtask)"
+	@echo "==> Generating schema-backed BIG-IP reference edges (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-bigip-reference-edges
 	@echo "==> Generating editor dialect projections (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-editor-dialects

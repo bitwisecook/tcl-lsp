@@ -19,7 +19,8 @@
 //! BIG-IP object specs for `ltm virtual`. Hand-maintained: edit them directly.
 
 use crate::bigip::{
-    BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, GraphListTarget, ValueKind,
+    BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, GraphListTarget, GraphReferenceBlock,
+    ValueKind,
 };
 
 pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
@@ -585,6 +586,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
         BigipPropertySpec {
             name: "source-address-translation",
             value_type: ValueKind::Unknown,
+            graph_reference_block: Some(GraphReferenceBlock::SnatPool("ltm snatpool")),
             shape_kind: Some(ValueKind::Object),
             block: &[
                 BigipPropertySpec {

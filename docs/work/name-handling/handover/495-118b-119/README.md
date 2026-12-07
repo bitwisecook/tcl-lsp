@@ -124,8 +124,46 @@ checks passed. The manual `split-baseline-paired` job builds and measures
 both revisions on one runner and retains the available comparison, logs
 and exit statuses. Actionlint and the workflow shell checks passed. The
 release remeasurement was dispatched with the Now 1 baseline `da72a72339`
-and the Now 5 checkpoint `7ec46ce3ca`. The paired job started on 7 December.
+and the Now 5 checkpoint `7ec46ce3ca`. On 7 December the hosted job finished
+its release build step and the measurement process exited 143. GitHub
+skipped the comparison and upload steps, so the run supplied no usable
+latency data or artifact.
 [Paired release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47771799825)
+
+The paired workflow accepts individual workloads. Its optional 687-line
+probe compares fresh calls to the public analyser within each process and
+uploads those receipts before Tcllib preparation and the other workloads.
+All 54 performance-script tests, Actionlint and the workflow shell smoke
+passed. The small-workspace and repeat pair completed on one runner with
+Rust 1.100.1, comparing Now 1 `da72a72339` with `1ab4d6eae3`. Both release
+builds and both measurements exited zero. Recomputing each comparison from
+the archived samples reproduced the published JSON byte for byte.
+
+| Release measure | Now 1 | Candidate | Change |
+| --- | ---: | ---: | ---: |
+| 687-line Tcl 9.0 analyser cold call, ms | 1,286.20 | 1,204.98 | −6.32% |
+| Same analyser, median of 20 fresh calls, ms | 748.78 | 705.54 | −5.77% |
+| Small Tcl 8.6 workspace cold scan, ms | 1,353.40 | 1,052.40 | −22.24% |
+| Small workspace warm point query, p95 ms | 11.37 | 8.94 | −21.35% |
+| Small workspace point query after a one-line edit, p95 ms | 134.67 | 152.78 | +13.45% |
+
+The analyser reported 21 diagnostics with matching signatures throughout.
+The after-edit median also increased, from 128.11 ms to 147.84 ms. The
+after-edit comparison exceeds the proposed 5% threshold. It spans the
+whole split and leaves cache attribution open. The successful run covered
+the small workspace and the repeated analyser; the large, source, Tcllib
+and engine cases still lack a complete same-runner replay.
+[Bounded release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47783931097) ·
+[Analyser artifact](https://github.com/bitwisecook/tcl-lsp/actions/runs/47783931097/artifacts/16048553151) ·
+[Small workspace artifact](https://github.com/bitwisecook/tcl-lsp/actions/runs/47783931097/artifacts/16049145664)
+The explicit small paired run also saves per-edit phase durations for both
+revisions. Phase rows come from the same accepted replies as the original
+timing row. The publication phase measures when the client observes the
+exact-version diagnostics at its existing polling barrier. Diagnostics
+can arrive during the preceding semantic-token request. The phase
+receipt leaves compiler attribution open. All 55 performance-script
+tests, Ruff, ty, Pyright, Actionlint and the workflow shell smoke passed.
+
 
 ## Item 118b
 
@@ -185,19 +223,31 @@ and dispatch, and regeneration restored both files. All 83 BIG-IP
 integration tests, strict xtask Clippy, formatting and all 55 workspace
 gates passed.
 
-Move the remaining structured and driver vocabulary onto the schema and
-explicit model annotations. The largest pinned files are
-`graph.rs` (28),
-`parser/bespoke.rs` (27), `tmsh_emit.rs` (26), `value/policy.rs` (21) and
-`model/gen/dispatch.rs` (16). Move the comparisons onto typed schema facts
-and lower each pin after its behavior is preserved. The final gate needs zero
-sites and a working `gen-bigip-model --check`.
+The LTM virtual source-address-translation descriptor selects the SNAT
+graph reader. Graph and document links borrow the target from the same
+`SnatMode` grammar used by the typed value. The vocabulary ratchet subtracts
+five `graph.rs` sites and leaves 206 overall. The document-link test
+checks the resolved pool kind, the exact source span and last-pool selection.
+The automap, unknown-mode and missing-pool cases return no links.
+
+Typed strict header widths and route selectors now belong to the schema.
+The model's existing dispatch APIs use generated typed matches. The
+parser driver retains its ordering and fallbacks. Standalone replay
+matched all 511 positive placements and 48,175 strict header inputs,
+including quoted paths and schema-only fallbacks. Removing the 16
+dispatch comparisons leaves 190 sites across `tcl-bigip`. All 27 model
+parser integration tests passed.
+
+The largest remaining pins are `parser/bespoke.rs` (27), `tmsh_emit.rs` (26),
+`graph.rs` (23) and `value/policy.rs` (21). Move these comparisons onto typed
+schema facts and lower each pin after preserving its behavior. The final
+gate needs zero sites and a working `gen-bigip-model --check`.
 
 ## Item 119
 
-`cargo xtask generated-provenance` registers 22 generated outputs.
+`cargo xtask generated-provenance` registers 27 generated outputs.
 `--strict` still reports the historical BIG-IP reference file, which holds
-597 rows.
+470 rows.
 A new unregistered generated header failed the default gate. SpecTcl
 `gen-equivalence-packs --check` is in the batch gate, and `make
 check-posix-tables` compares fresh output from pinned Tcl source.
@@ -222,7 +272,29 @@ accepted a parent of the declared monitor kind and reported missing and
 incompatible parents for both modules. Formatting, strict Clippy for the
 BIG-IP crates and xtask, and all 55 workspace gates passed. The report WASM
 rebuilt at 25,398,759 bytes, passed its byte check and queried a BIG-IP pool
-under a blob URL. The 597 historical rows remain under strict provenance.
+under a blob URL.
+
+The same gate covers all eight GTM Wide IP record types. It derives
+`last-resort-pool` and `pools` targets for each record type. It also derives
+`defaults-from` for nine LTM persistence profiles. The three generated
+cohorts cover 96 rows. The compiled public table matched all 668 original
+rows byte for byte. All 85 BIG-IP and 12 query integration tests passed,
+along with all 34 schema tests. Formatting, strict Clippy and all 55
+workspace gates passed on the fast-forwarded code. The report WASM rebuilt
+at 25,390,278 bytes, passed the pinned byte check after the native-model
+update and queried a BIG-IP pool under a blob URL. The 572 historical rows
+remained under strict provenance at that checkpoint.
+
+The profile and analytics cohorts add 65 inheritance and 37 device-group
+rows. Three schema-only edges retain their historical absence through
+explicit compatibility selectors. Five generated cohorts now cover 198
+rows, with 470 remaining in the historical table. The compiled public table
+matched all 668 original rows byte for byte. All 85 BIG-IP and 12 query
+integration tests and all 36 schema tests passed. Formatting, strict
+Clippy and all 55 workspace gates passed. The report WASM rebuilt at
+25,371,777 bytes, passed its byte check and queried a BIG-IP pool under
+a blob URL.
+
 The event properties and profile relationships are authored facts. Preserve
 their provenance when auditing individual rows, and validate relationships
 through the public registry behavior. `cargo xtask gen-irule-event-categories --check` compares the

@@ -29,11 +29,12 @@ use super::placements::variant_name;
 use crate::util::format_rust;
 
 const TEMPLATE: &str = include_str!("dispatch.rs.in");
-const TABLES: [(&str, &str); 4] = [
-    ("named", "@NAMED@"),
-    ("singleton", "@SINGLETON@"),
-    ("minimal", "@MINIMAL@"),
-    ("ltm", "@LTM@"),
+const SCHEMA_TEMPLATE: &str = include_str!("dispatch-schema.rs.in");
+const GENERATED_HEADER: &str = "// @generated — do not edit.";
+const TYPED_GROUPS: [(&str, &str, &str); 3] = [
+    ("named", "NamedRoute", "NAMED"),
+    ("singleton", "SingletonRoute", "SINGLETON"),
+    ("ltm", "LtmRoute", "LTM"),
 ];
 const WIDTHS: [(usize, &str); 3] = [(2, "TWO"), (3, "THREE"), (4, "FOUR")];
 
@@ -97,7 +98,7 @@ fn read_route<'a>(
         _ => bail!("expected a route group, placement table and header selector"),
     };
     ensure!(
-        TABLES.iter().any(|&(name, _)| group == name),
+        group == "minimal" || TYPED_GROUPS.iter().any(|&(name, _, _)| group == name),
         "unknown BIG-IP dispatch group {group:?}"
     );
     ensure!(
@@ -230,8 +231,32 @@ fn render_widths(registry: &BigipRegistry, input: &str, routes: &[Route<'_>]) ->
     Ok(output)
 }
 
-fn render_routes(group: &str, routes: &[Route<'_>]) -> Result<String> {
-    let mut output = String::new();
+fn route_name(table: &str) -> String {
+    let mut name = String::new();
+    for word in table.split('_') {
+        let mut chars = word.chars();
+        if let Some(first) = chars.next() {
+            name.push(first.to_ascii_uppercase());
+            name.push_str(chars.as_str());
+        }
+    }
+    name
+}
+
+fn write_typed_group(
+    schema: &mut String,
+    arms: &mut String,
+    routes: &[Route<'_>],
+    group: &str,
+    route_type: &str,
+    constant: &str,
+) -> Result<()> {
+    let _ = writeln!(
+        schema,
+        "\n/// Typed `{group}` dispatch routes.\n#[derive(Clone, Copy, Debug, Eq, PartialEq)]\npub enum {route_type} {{",
+    );
+    let mut rows = String::new();
+    let mut identifiers = BTreeSet::new();
     for route in routes.iter().filter(|route| route.group == group) {
         let Route {
             module,
@@ -240,25 +265,34 @@ fn render_routes(group: &str, routes: &[Route<'_>]) -> Result<String> {
             model,
             ..
         } = route;
-        if group == "minimal" {
-            let _ = writeln!(
-                output,
-                "        ({module:?}, {object_type:?}) => {table:?},"
-            );
-        } else {
-            let variant = variant_name(model);
-            let parser = function_name(model);
-            let _ = writeln!(
-                output,
-                "        ({module:?}, {object_type:?}) => ({table:?}, ModelObject::{variant}({parser}(full_path, body, range))),"
-            );
-        }
+        let id = route_name(table);
+        ensure!(
+            identifiers.insert(id.clone()),
+            "duplicate BIG-IP route identifier {id}"
+        );
+        let _ = writeln!(schema, "    /// Place in `{table}`.\n    {id},");
+        let _ = writeln!(
+            rows,
+            "    (({module:?}, {object_type:?}), {route_type}::{id}),",
+        );
+        let variant = variant_name(model);
+        let parser = function_name(model);
+        let _ = writeln!(
+            arms,
+            "        {route_type}::{id} => ({table:?}, ModelObject::{variant}({parser}(full_path, body, range))),",
+        );
     }
     ensure!(
-        !output.is_empty(),
+        !rows.is_empty(),
         "missing BIG-IP dispatch routes for {group}"
     );
-    Ok(output)
+    let _ = writeln!(
+        schema,
+        "}}\n\nconst {constant}_ROUTES: &[RouteRow<{route_type}>] = &["
+    );
+    schema.push_str(&rows);
+    schema.push_str("];\n");
+    Ok(())
 }
 
 pub(super) fn render(
@@ -266,15 +300,29 @@ pub(super) fn render(
     widths: &str,
     routes: &str,
     placements: &[(&str, &str)],
-) -> Result<String> {
+) -> Result<(String, String)> {
     let routes = read_routes(registry, routes, placements)?;
     let widths = render_widths(registry, widths, &routes)?;
-    let mut output = TEMPLATE
-        .replace("@GENERATED_HEADER@", "// @generated — do not edit.")
-        .replace("@WIDTHS@", widths.trim_end());
-    for (group, marker) in TABLES {
-        let arms = render_routes(group, &routes)?;
-        output = output.replace(marker, arms.trim_end());
+    let mut model = TEMPLATE.replace("@GENERATED_HEADER@", GENERATED_HEADER);
+    let mut schema = String::from("const MINIMAL_ROUTES: &[RouteRow<&str>] = &[\n");
+    for Route {
+        module,
+        object_type,
+        table,
+        ..
+    } in routes.iter().filter(|route| route.group == "minimal")
+    {
+        let _ = writeln!(schema, "    (({module:?}, {object_type:?}), {table:?}),");
     }
-    format_rust(&output)
+    schema.push_str("];\n");
+    for (group, route_type, constant) in TYPED_GROUPS {
+        let mut arms = String::new();
+        write_typed_group(&mut schema, &mut arms, &routes, group, route_type, constant)?;
+        model = model.replace(&format!("@{constant}@"), arms.trim_end());
+    }
+    let schema = SCHEMA_TEMPLATE
+        .replace("@GENERATED_HEADER@", GENERATED_HEADER)
+        .replace("@WIDTHS@", widths.trim_end())
+        .replace("@ROUTES@", schema.trim_end());
+    Ok((format_rust(&model)?, format_rust(&schema)?))
 }

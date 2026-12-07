@@ -103,6 +103,46 @@ fn property_value_emits_bounded_link_to_target() {
 }
 
 #[test]
+fn snat_translation_links_only_the_selected_snat_pool() {
+    crate::install();
+    let source = concat!(
+        "ltm pool /Common/shared { }\n",
+        "ltm snatpool /Common/shared { }\n",
+        "ltm snatpool /Common/unused { }\n",
+        "ltm virtual /Common/translated {\n",
+        "    source-address-translation {\n",
+        "        pool /Common/unused\n",
+        "        type snat\n",
+        "        pool /Common/shared\n",
+        "    }\n",
+        "}\n",
+        "ltm virtual /Common/automatic {\n",
+        "    source-address-translation { type automap pool /Common/shared }\n",
+        "}\n",
+        "ltm virtual /Common/invalid {\n",
+        "    source-address-translation { type bogus pool /Common/shared }\n",
+        "}\n",
+        "ltm virtual /Common/missing {\n",
+        "    source-address-translation { type snat }\n",
+        "}\n",
+    );
+    let links = document_links(source);
+    let locations: Vec<_> = links
+        .iter()
+        .map(|link| {
+            (
+                link.range.start.line,
+                link.range.start.character,
+                link.range.end.character,
+                link.target_line,
+                link.tooltip.as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(locations, [(7, 13, 26, Some(1), "Go to /Common/shared")]);
+}
+
+#[test]
 fn flat_rule_list_links_each_resolved_occurrence_in_order() {
     crate::install();
     let source = concat!(

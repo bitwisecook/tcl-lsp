@@ -302,7 +302,7 @@ enum Command {
         check: bool,
     },
 
-    /// Render monitor inheritance reference edges from the BIG-IP schema.
+    /// Render reference edges from the BIG-IP schema.
     GenBigipReferenceEdges {
         /// Compare the generated edges without rewriting them.
         #[arg(long)]
