@@ -102,3 +102,23 @@ On the `tcp` root, all 59 fields in the shipped file match the effective listing
 properties than the shipped stanza, among them `hardware-syn-cookie`, `ip-ttl-v4`, the `mptcp-*` fields,
 `defaults-from`, `partition` and `app-service`. A public lookup returns `None` both for these fields and for a field
 that does not exist.
+
+## SCF export
+
+One SCF was exported with `tmsh save sys config file bnc8_scf no-passphrase`. The command, the files it produced and
+their deletion are recorded under [SCF export](shipped-base-objects-21.1.md#scf-export).
+
+None of the 131 shipped `ltm profile` stanzas is in the SCF:
+
+- The 73 stanzas named after their kind (`tcp`, `fastL4`, `http`, `clientssl`, `serverssl`, ...).
+- The 4 extra roots (`http-transparent`, `http-explicit`, `access-logonpage-protection-connector` and
+  `access-logonpage-protection-service`).
+- The 9 children with an implicit parent, such as `s3-tcp` and `full-acceleration`.
+- The 45 profiles with an explicit `defaults-from`, such as `clientssl-legacy` and `f5-tcp-progressive`.
+
+No shipped profile field is written. The SCF's 10 `ltm profile` stanzas are user profiles: 8 `client-ssl` and
+2 `server-ssl`, each with `defaults-from /Common/clientssl` or `/Common/serverssl`. They do not write every inherited
+field. A minimal stanza writes `app-service none`, `cert-key-chain`, `defaults-from`, `inherit-ca-certkeychain` and
+`inherit-certkeychain`. Some write a field whose value equals the parent's shipped value: for example,
+`authenticate-depth 9` and `peer-cert-mode ignore` on `__tcl_lsp_evtflow_efd_clientssl_dynamic`. This export does not
+show whether such a field is written because a user set it, rather than because it differs from the parent.

@@ -12,8 +12,8 @@ Measured on 7 December 2026. Answers
   APM and ASM were provisioned at nominal level. No other module was provisioned.
 - **Access.** On the appliance, only file reads, `rpm -qf`, `rpm -V` and `tmsh list` were run. No object was created
   or modified, and the configuration was never saved.
-- **What was not reached.** No SCF was exported, because that needs a `save` command. Field omission from an SCF is
-  therefore inferred from the files that the loader reads before `bigip.conf`. No SCF write was observed.
+- **SCF export.** No SCF was exported in the first pass. On 7 December 2026 the owner approved one export, which is
+  recorded in [SCF export](#scf-export). That command wrote two files and changed no object.
 
 ## Shipped files and load order
 
@@ -111,3 +111,46 @@ On 21.1, an SCF virtual server that uses `profiles { s3-tcp { } }` names a shipp
 `tmsh list ltm profile tcp s3-tcp` lists it. The current table does not know it. Lookups match the name exactly as
 spelled in the base file, so the qualified and unqualified spellings of the same shipped object give different
 answers. The case where a qkview or UCS supplies the object was not tested.
+
+## SCF export
+
+The export ran once on the same unit, after the owner's approval:
+
+```sh
+tmsh save sys config file bnc8_scf no-passphrase
+```
+
+The command printed `Saving running configuration...`, named `/var/local/scf/bnc8_scf` and
+`/var/local/scf/bnc8_scf.tar`, and exited with status 0. The SCF was 867,469 bytes and began
+`#TMSH-VERSION: 21.1.0.1`. The tar was 188,149,760 bytes and held 66 entries: a `data` file and the disk files under
+`files_d/` that the configuration refers to, such as the EPSEC ISO and the APM customization files. The SCF was copied
+to private scratch. Both files were then deleted from the appliance, and `ls /var/local/scf/bnc8_scf*` reported
+`No such file or directory`. `/var/local/scf` already held two files from October, which were left in place. Plain
+`tmsh save sys config` was not run.
+
+The SCF has 3,343 top-level stanzas. They were projected with the same identity rule as the inventory and compared
+with the 9,493 shipped identities:
+
+| Result | Identities |
+|---|---|
+| Shipped identity absent from the SCF | 9,210 |
+| Shipped identity written to the SCF | 283: 197 `security protocol-inspection signature`, 39 `security device-id attribute`, 8 `sys provision`, 7 `security protocol-inspection compliance`, 4 `apm policy policy-item`, 3 each of `sys ecm cloud-provider` and `security firewall rule-list`, 2 each of `cm traffic-group`, `net tunnels tunnel`, `net port-list` and `apm policy customization-source`, and 14 single objects such as `sys folder Drafts` and `apm ephemeral-auth ssh-security-config` |
+
+None of the 131 shipped `ltm profile` stanzas is in the SCF. That includes every kind root, the extra roots and
+derived profiles such as `s3-tcp`. The same holds for `ltm rule`, `ltm persistence`, `ltm cipher`, `ltm monitor`,
+`ltm classification` and `sys url-db` objects. Of the 17.1 fixture's identities, 64 of the 1,780 field-bearing objects
+(128 field rows) and 219 of the 7,671 identities without fields appear in the SCF.
+
+For the 283 shipped objects that do appear:
+
+| Field result | Rows |
+|---|---|
+| Shipped field written with the same value | 125 |
+| Shipped field written with a different lexeme or value | 25. Examples: `protocol tcp-sctp` becomes `"tcp, sctp"`; `service "/Common/http"` becomes `/Common/http`; `net port-list` and `security firewall rule-list` contents; reordered `sys ecm cloud-provider aws-ec2 property-template` |
+| Shipped field not written | 62 |
+| Written field not in the shipped stanza | 9. Examples: `level nominal` on `sys provision ltm`, `apm` and `asm`, five folder properties on `sys folder Drafts`, and `subscription no` |
+
+The SCF writes the 197 IPS signatures in a different form from `ips_base.conf`. For example, it gives
+`last-updated 2021-06-16:00:00:00` without quotes, drops `log` and `performance-impact`, and adds `subscription yes`.
+No signature body matched its shipped body after token normalisation. Why these 197 objects are written, out of
+1,822 shipped signatures, was not determined.

@@ -38,6 +38,7 @@ coverage. Keep the capture, manifest and bulk extracted tables private.
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
 | 2026-12-07 | 21.1.0.1 build 0.0.26, VE, LTM/APM/ASM | Owner's ISO capture, with `rpm` and read-only `tmsh list` checks on the lab unit | The loader lists in `tmsh` name 27 shipped files (`f5base`, `cec`, `ips`, `sod`, `monitors`, `gtm`). These hold 9,512 stanzas with 9,493 distinct identities, 12 of them duplicated in `ips_base.conf`. 6,620 identities are listed on the unit, 2,865 cannot be listed without other modules, and 8 are absent. Compared with the 17.1 fixture's 9,451 identities: 9,376 in both, 117 added and 75 removed. Of 6,276 fixture field rows on retained objects, 6,250 are equal, 7 differ only in quoted whitespace, 13 changed and 6 are missing, 5 of those being fixture parse errors. `wam_base.conf` and the `bigip_base.conf` starting file are shipped but not loaded. | [Shipped base objects](../shipped-base-objects-21.1.md) |
+| 2026-12-07 | 21.1.0.1 build 0.0.26, VE, LTM/APM/ASM | One owner-approved SCF export of the running configuration: `tmsh save sys config file bnc8_scf no-passphrase`, which wrote `/var/local/scf/bnc8_scf` and `.tar`, both deleted afterwards | Of 9,493 shipped identities, 9,210 are absent from the SCF and 283 are written: 197 IPS signatures in a re-serialised form, 39 `device-id attribute`, 8 `sys provision` and others. No shipped `ltm` object is written: no profiles, rules, persistence profiles, ciphers, monitors or classification applications. Of the fixture's identities, 64 of 1,780 field-bearing and 219 of 7,671 without fields appear. On the 283 written objects, 125 shipped fields are written unchanged, 25 differ, 62 are not written, and 9 written fields are not in the shipped stanza. | [Shipped base objects: SCF export](../shipped-base-objects-21.1.md#scf-export) |
 
 ## What the answers mean
 
@@ -63,14 +64,24 @@ The lookup matches names exactly as they are spelled in the base file.
 SCF references to one spelling will miss shipped objects unless the identity
 table is normalised the same way.
 
+The SCF export shows that an SCF leaves out almost all of the shipped set,
+including every shipped `ltm` object. So the identity fallback is needed for
+everything an LTM reference can name. A small set of shipped objects is
+written: IPS signatures, device-ID attributes, provisioning and a few APM, AFM
+and network objects. Some of their fields are written in a different lexical
+form from the base file. A consumer that reads such an SCF should take the
+written object over the shipped one, as the module's precedence rule already
+says. It should not assume that the written lexemes match the base file.
+
 ## Still open
 
-- Whether a 21.1 SCF omits every inventoried object and field. That needs an
-  SCF export, which needs a `save` command and was not run.
 - The conditions that select the base, high and wide load lists, and the
   effective objects of modules not provisioned on the lab unit: AFM/IPS
   (`security protocol-inspection`), PEM, GTM and ILX. On this unit 2,865
   identities cannot be addressed.
 - Which of the 12 duplicated `compliance-object` identities takes effect.
+- Why the SCF writes 197 of the 1,822 shipped IPS signatures, and the other
+  written shipped objects. The reason may be update or subscription state, or
+  a runtime change.
 - The case where a qkview or UCS supplies a shipped object was not tested.
 - Hardware platforms, which use `config_base.conf.hardware`.
