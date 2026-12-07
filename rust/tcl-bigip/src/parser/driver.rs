@@ -32,7 +32,7 @@ use crate::model::{BigipGenericObject, ModelObject};
 use crate::range::Range;
 
 use super::header::{ObjectTypeIndex, parse_generic_header};
-use super::helpers::extract_blocks;
+use super::helpers::{Block, extract_blocks};
 
 /// One typed object placed in a `BigipConfig` collection. `table_name`
 /// is the `BigipConfig` attribute it belongs to.
@@ -81,6 +81,14 @@ const NO_PARTITION_PREFIX: &[(&str, &str)] = &[
 /// Parse a BIG-IP configuration file into a [`BigipConfig`].
 #[must_use]
 pub fn parse_bigip_conf(source: &str, default_partition: &str) -> BigipConfig {
+    parse_blocks(source, default_partition, extract_blocks(source))
+}
+
+pub(crate) fn parse_blocks(
+    source: &str,
+    default_partition: &str,
+    blocks: Vec<Block>,
+) -> BigipConfig {
     let part = if default_partition.is_empty() {
         "Common"
     } else {
@@ -97,7 +105,7 @@ pub fn parse_bigip_conf(source: &str, default_partition: &str) -> BigipConfig {
         ..BigipConfig::default()
     };
 
-    for block in extract_blocks(source) {
+    for block in blocks {
         // ``gtm topology`` carries a multi-token condition rather than a
         // full path; the driver builds the typed object here before
         // generic_objects and `continue`s, so it never lands a

@@ -5385,34 +5385,14 @@ impl Vm {
                 let last = pop(f);
                 let first = pop(f);
                 let value = pop(f);
-                let string = value.to_char_str().to_string();
-                let chars: Vec<char> = string.chars().collect();
-                let len = chars.len();
-                let from = match checked_index_value(self, &first, len) {
-                    Ok(i) => i,
-                    Err(c) => return Tick::Return(c),
-                };
-                let to = match checked_index_value(self, &last, len) {
-                    Ok(i) => i,
-                    Err(c) => return Tick::Return(c),
-                };
-                let slen = isize::try_from(len).unwrap_or(isize::MAX) - 1;
-                // As `INST_STR_REPLACE`: a range outside the string leaves it,
-                // the whole string is the replacement itself, and otherwise the
-                // replacement is read by character.
-                if to < 0 || from > slen || to < from {
-                    f.stack.push(value);
-                } else {
-                    let from = usize::try_from(from.max(0)).unwrap_or(0);
-                    let to = usize::try_from(to.min(slen)).unwrap_or(0);
-                    if from == 0 && usize::try_from(slen).unwrap_or(0) == to {
-                        f.stack.push(newstr);
-                    } else {
-                        let mut out: String = chars[..from].iter().collect();
-                        out.push_str(&newstr.to_char_str());
-                        out.extend(&chars[to + 1..]);
-                        f.stack.push(Value::string(out));
-                    }
+                let release = self.runtime_version();
+                match tcl_cmd_core::string::replace_compiled(
+                    self,
+                    &[value, first, last, newstr],
+                    release,
+                ) {
+                    Ok(value) => f.stack.push(value),
+                    Err(error) => return Tick::Return(self.cmd_error(error)),
                 }
             }
             // `lset var ?index? value` (single index, or a `{i j …}` index

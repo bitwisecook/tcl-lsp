@@ -2,7 +2,530 @@
 // Generated from rust/bigip-report-gen/frontend/src — DO NOT EDIT; edit the .ts source.
 "use strict";
 (() => {
+  // src/vex/model.ts
+  var STATES = {
+    in_triage: "In triage",
+    exploitable: "Exploitable",
+    not_affected: "Not affected",
+    resolved: "Resolved",
+    false_positive: "False positive"
+  };
+  var JUSTIFICATIONS = {
+    code_not_present: "Code not present",
+    code_not_reachable: "Code not reachable",
+    requires_configuration: "Requires configuration",
+    requires_dependency: "Requires dependency",
+    requires_environment: "Requires environment",
+    protected_by_compiler: "Protected by compiler",
+    protected_at_runtime: "Protected at runtime",
+    protected_at_perimeter: "Protected at perimeter",
+    protected_by_mitigating_control: "Protected by a mitigating control"
+  };
+  function record(value) {
+    return value !== null && typeof value === "object" ? value : {};
+  }
+  function string(value) {
+    return typeof value === "string" ? value.trim() : "";
+  }
+  function known(values, value) {
+    return Object.prototype.hasOwnProperty.call(values, value);
+  }
+  function advisoryUrl(value) {
+    const text = string(value);
+    if (!text) return void 0;
+    const url = new URL(text);
+    if (url.protocol !== "https:" || url.username || url.password || text.length > 2048) {
+      throw new Error("Enter an HTTPS advisory URL.");
+    }
+    return url.href;
+  }
+  function readStatement(value, origin) {
+    const raw = record(value);
+    const input = record(raw.analysis);
+    const id = string(raw.id).toUpperCase();
+    if (!/^CVE-\d{4}-\d{4,31}$/.test(id)) throw new Error("Enter a valid CVE ID.");
+    const state = string(input.state);
+    if (!known(STATES, state)) throw new Error(`${id} has an unsupported VEX state.`);
+    const detail = string(input.detail);
+    if (!detail || detail.length > 1e4)
+      throw new Error(`${id} needs evidence or rationale of up to 10,000 characters.`);
+    const justification = string(input.justification);
+    if ((justification || state === "not_affected") && !known(JUSTIFICATIONS, justification)) {
+      throw new Error(`${id} needs a CycloneDX justification for this assessment.`);
+    }
+    const timestamp = string(input.lastUpdated);
+    const lastUpdated = timestamp && Number.isFinite(Date.parse(timestamp)) ? new Date(timestamp).toISOString() : void 0;
+    return {
+      id,
+      origin,
+      advisory: advisoryUrl(raw.advisory),
+      analysis: {
+        state,
+        detail,
+        justification: known(JUSTIFICATIONS, justification) ? justification : void 0,
+        lastUpdated
+      }
+    };
+  }
+  function effectiveStatements(device) {
+    const combined = new Map([...device.generated, ...device.reviews]);
+    return [...combined.values()].sort((a, b) => a.id.localeCompare(b.id));
+  }
+  function readImport(document2) {
+    const doc = record(document2);
+    if (doc.bomFormat !== "CycloneDX" || !["1.4", "1.5", "1.6", "1.7"].includes(string(doc.specVersion)) || !Array.isArray(doc.components) || !Array.isArray(doc.vulnerabilities)) {
+      throw new Error("Choose a CycloneDX JSON document with components and VEX statements.");
+    }
+    const components = doc.components.map((value) => {
+      const entry = record(value);
+      const ref = string(entry["bom-ref"]);
+      const version = string(entry.version);
+      const properties = Array.isArray(entry.properties) ? entry.properties.map(record) : [];
+      const snapshot = properties.find((p) => p.name === "tcl-lsp:bigip:snapshot");
+      const name = string(snapshot?.value) || string(entry.name) || ref;
+      return { ref, version, label: [name, version, ref].filter(Boolean).join(" \xB7 ") };
+    }).filter((entry) => entry.ref);
+    if (!components.length || new Set(components.map((c) => c.ref)).size !== components.length) {
+      throw new Error("The file needs components with distinct CycloneDX references.");
+    }
+    return { components, vulnerabilities: doc.vulnerabilities };
+  }
+  function normalVersion(version) {
+    return version.replace(/^(\d+\.\d+\.\d+)\.0$/, "$1");
+  }
+  function statementsForComponent(document2, reference, device) {
+    const component = document2.components.find((c) => c.ref === reference);
+    if (!component) throw new Error("Select a source component.");
+    if (device.version && component.version && normalVersion(device.version) !== normalVersion(component.version)) {
+      throw new Error(
+        `Source TMOS ${component.version} differs from this device\u2019s TMOS ${device.version}.`
+      );
+    }
+    const statements = /* @__PURE__ */ new Map();
+    for (const entry of document2.vulnerabilities) {
+      const vulnerability = record(entry);
+      const targets = Array.isArray(vulnerability.affects) ? vulnerability.affects.map(record) : [];
+      const target = targets.find((affect) => affect.ref === reference);
+      if (!target) continue;
+      if (target.versions !== void 0 && (!Array.isArray(target.versions) || target.versions.length)) {
+        throw new Error(
+          "This component has version-scoped statements. Add the assessed statements manually."
+        );
+      }
+      const advisories = Array.isArray(vulnerability.advisories) ? vulnerability.advisories.map(record) : [];
+      const advisory = advisories.find((entry2) => string(entry2.url).startsWith("https://"))?.url;
+      const statement = readStatement({ ...vulnerability, advisory }, "imported");
+      if (statements.has(statement.id) || device.reviews.has(statement.id)) {
+        throw new Error(
+          `${statement.id} already has a statement. Edit or remove it before importing.`
+        );
+      }
+      statements.set(statement.id, statement);
+    }
+    if (!statements.size) throw new Error("The selected component has no VEX statements to import.");
+    return [...statements.values()];
+  }
+  function cyclonedxDocument(devices) {
+    const serial = globalThis.crypto?.randomUUID?.();
+    return {
+      $schema: "http://cyclonedx.org/schema/bom-1.6.schema.json",
+      bomFormat: "CycloneDX",
+      specVersion: "1.6",
+      version: 1,
+      ...serial ? { serialNumber: "urn:uuid:" + serial } : {},
+      components: devices.map((device, i) => ({
+        type: "firmware",
+        "bom-ref": `bigip-${i + 1}`,
+        group: "F5",
+        name: "BIG-IP",
+        version: device.version || void 0,
+        properties: [
+          { name: "tcl-lsp:bigip:snapshot", value: device.source || device.name },
+          { name: "tcl-lsp:bigip:device", value: device.name }
+        ]
+      })),
+      vulnerabilities: devices.flatMap(
+        (device, i) => effectiveStatements(device).map((statement) => {
+          const ref = `bigip-${i + 1}`;
+          const generated = device.generated.get(statement.id);
+          const properties = [
+            { name: "tcl-lsp:bigip:vex:origin", value: statement.origin }
+          ];
+          if (generated && statement !== generated) {
+            properties.push(
+              { name: "tcl-lsp:bigip:vex:generated-state", value: generated.analysis.state },
+              { name: "tcl-lsp:bigip:vex:generated-detail", value: generated.analysis.detail }
+            );
+          }
+          return {
+            "bom-ref": `${ref}-${statement.id}`,
+            id: statement.id,
+            advisories: statement.advisory ? [{ url: statement.advisory }] : void 0,
+            analysis: statement.analysis,
+            affects: [{ ref }],
+            properties
+          };
+        })
+      )
+    };
+  }
+
+  // src/vex/editor.ts
+  function element(root, selector) {
+    const node = root.querySelector(selector);
+    if (!node) throw new Error(`Missing report VEX control ${selector}`);
+    return node;
+  }
+  function optionList(select, labels) {
+    for (const [value, label] of Object.entries(labels)) {
+      select.add(new Option(label, value));
+    }
+  }
+  function download(file, parts, type) {
+    const url = URL.createObjectURL(new Blob(parts, { type }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1e3);
+  }
+  function readDevice(section) {
+    const device = {
+      name: section.dataset.vexName || "BIG-IP device",
+      version: section.dataset.vexVersion || "",
+      source: (section.dataset.vexSource || "").split(/[/\\]/).pop() || "",
+      generated: /* @__PURE__ */ new Map(),
+      reviews: /* @__PURE__ */ new Map()
+    };
+    for (const row of section.querySelectorAll("tr[data-vex-id]")) {
+      const statement = readStatement(
+        {
+          id: row.dataset.vexId,
+          advisory: row.querySelector("a")?.getAttribute("href"),
+          analysis: {
+            state: row.dataset.vexState,
+            justification: row.dataset.vexJustification,
+            detail: row.querySelector("[data-vex-detail]")?.textContent
+          }
+        },
+        "automated"
+      );
+      device.generated.set(statement.id, statement);
+    }
+    return device;
+  }
+  function readSaved(payload, devices) {
+    const records = JSON.parse(payload);
+    if (!Array.isArray(records)) throw new Error("Invalid embedded VEX statements.");
+    const reviewed = devices.map(() => /* @__PURE__ */ new Map());
+    for (const { device, statement } of records) {
+      if (!Number.isInteger(device) || !reviewed[device] || !statement || !["manual", "imported"].includes(statement.origin)) {
+        throw new Error("Invalid device or source in the embedded VEX statements.");
+      }
+      const parsed = readStatement(statement, statement.origin);
+      if (reviewed[device].has(parsed.id))
+        throw new Error(`Duplicate embedded statement ${parsed.id}.`);
+      reviewed[device].set(parsed.id, parsed);
+    }
+    devices.forEach((device, i) => {
+      device.reviews = reviewed[i];
+    });
+  }
+  function renderRows(rows, device, edit, remove) {
+    rows.replaceChildren();
+    for (const statement of effectiveStatements(device)) {
+      const { id, advisory, analysis, origin } = statement;
+      const row = rows.insertRow();
+      row.className = "searchable";
+      row.dataset.searchType = "vex";
+      row.dataset.search = `${id} ${STATES[analysis.state]} ${analysis.detail} ${origin}`;
+      const idCell = row.insertCell();
+      idCell.className = "mono small";
+      if (advisory) {
+        const link = document.createElement("a");
+        link.href = advisory;
+        link.rel = "noopener noreferrer";
+        link.target = "_blank";
+        link.textContent = id;
+        idCell.append(link);
+      } else {
+        idCell.textContent = id;
+      }
+      const badge = document.createElement("span");
+      const colour = analysis.state === "exploitable" ? "red" : ["not_affected", "resolved", "false_positive"].includes(analysis.state) ? "green" : "amber";
+      badge.className = `tag ${colour}`;
+      badge.textContent = STATES[analysis.state];
+      row.insertCell().append(badge);
+      const evidence = row.insertCell();
+      evidence.className = "small vex-evidence";
+      evidence.textContent = analysis.detail;
+      if (analysis.justification) {
+        const justification = document.createElement("div");
+        justification.className = "muted";
+        justification.textContent = JUSTIFICATIONS[analysis.justification];
+        evidence.append(justification);
+      }
+      const generated = device.generated.get(id);
+      if (origin !== "automated" && generated) {
+        const baseline = document.createElement("details");
+        const title = document.createElement("summary");
+        title.textContent = `Automated finding \xB7 ${STATES[generated.analysis.state]}`;
+        const note = document.createElement("div");
+        note.textContent = generated.analysis.detail;
+        baseline.append(title, note);
+        evidence.append(baseline);
+      }
+      const source = row.insertCell();
+      source.className = "small";
+      source.textContent = origin === "automated" ? "Automated" : origin === "manual" ? "Manual" : "Imported";
+      if (analysis.lastUpdated) {
+        const time = document.createElement("time");
+        time.dateTime = analysis.lastUpdated;
+        time.textContent = analysis.lastUpdated.slice(0, 10);
+        source.append(document.createElement("br"), time);
+      }
+      const actions = row.insertCell();
+      actions.className = "vex-row-actions";
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.textContent = origin === "automated" ? "Review" : "Edit";
+      editButton.setAttribute("aria-label", `${editButton.textContent} ${id}`);
+      editButton.addEventListener("click", () => edit(statement));
+      actions.append(editButton);
+      if (origin !== "automated") {
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.textContent = generated ? "Restore automated" : "Remove";
+        removeButton.setAttribute("aria-label", `${removeButton.textContent} ${id}`);
+        removeButton.addEventListener("click", () => remove(statement));
+        actions.append(removeButton);
+      }
+    }
+    if (!rows.rows.length) {
+      const cell = rows.insertRow().insertCell();
+      cell.colSpan = 5;
+      cell.className = "small muted";
+      cell.textContent = "No VEX statements for this device.";
+    }
+  }
+  function deviceEditor(section, device, changed) {
+    const rows = element(section, "[data-vex-rows]");
+    const add = element(section, "[data-vex-add]");
+    const form = element(section, "[data-vex-form]");
+    const status = element(section, "[data-vex-status]");
+    const cve = element(form, "[name=cve]");
+    const state = element(form, "[name=state]");
+    const justificationLabel = element(form, "[data-vex-justification]");
+    const justification = element(form, "[name=justification]");
+    const advisory = element(form, "[name=advisory]");
+    const detail = element(form, "[name=detail]");
+    const importForm = element(section, "[data-vex-import-form]");
+    const component = element(importForm, "[name=component]");
+    const importSummary = element(importForm, "[data-vex-import-summary]");
+    const file = element(section, "[data-vex-file]");
+    const importButton = element(section, "[data-vex-import]");
+    let editingId;
+    let candidate;
+    let opener = add;
+    optionList(state, STATES);
+    justification.add(new Option("Select a justification", ""));
+    optionList(justification, JUSTIFICATIONS);
+    function notify(message, error = false) {
+      status.textContent = message;
+      status.classList.toggle("vex-error", error);
+    }
+    function updateJustification() {
+      justificationLabel.hidden = state.value !== "not_affected";
+      justification.required = !justificationLabel.hidden;
+    }
+    function open(statement) {
+      opener = document.activeElement instanceof HTMLElement ? document.activeElement : add;
+      editingId = statement?.id;
+      form.reset();
+      importForm.hidden = true;
+      cve.value = statement?.id || "";
+      cve.readOnly = editingId !== void 0;
+      state.value = statement?.analysis.state || "in_triage";
+      justification.value = statement?.analysis.justification || "";
+      advisory.value = statement?.advisory || "";
+      detail.value = statement?.analysis.detail || "";
+      const verb = statement?.origin === "automated" ? "Review" : "Edit";
+      element(form, "[data-vex-form-title]").textContent = statement ? `${verb} ${statement.id}` : "Add statement";
+      updateJustification();
+      form.hidden = false;
+      (statement ? state : cve).focus();
+    }
+    function draw(refreshSearch = true) {
+      renderRows(rows, device, open, (statement) => {
+        if (editingId === statement.id) form.hidden = true;
+        device.reviews.delete(statement.id);
+        changed();
+        draw();
+        add.focus();
+        notify(
+          `${statement.id} ${device.generated.has(statement.id) ? "restored to the automated finding" : "removed"}. Download the updated report to keep this change.`
+        );
+      });
+      if (refreshSearch) document.dispatchEvent(new Event("f5-vex-changed"));
+    }
+    add.addEventListener("click", () => open());
+    state.addEventListener("change", updateJustification);
+    element(form, "[data-vex-cancel]").addEventListener("click", () => {
+      form.hidden = true;
+      opener.focus();
+    });
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      try {
+        const statement = readStatement(
+          {
+            id: cve.value,
+            advisory: advisory.value,
+            analysis: {
+              state: state.value,
+              justification: justification.required ? justification.value : void 0,
+              detail: detail.value,
+              lastUpdated: (/* @__PURE__ */ new Date()).toISOString()
+            }
+          },
+          "manual"
+        );
+        if (!editingId && (device.reviews.has(statement.id) || device.generated.has(statement.id))) {
+          throw new Error(`${statement.id} is already listed. Use its Review or Edit action.`);
+        }
+        device.reviews.set(statement.id, statement);
+        changed();
+        draw();
+        form.hidden = true;
+        add.focus();
+        notify(
+          `${statement.id} saved for ${device.name}. Download the updated report to keep this change.`
+        );
+      } catch (error) {
+        notify(error instanceof Error ? error.message : String(error), true);
+      }
+    });
+    importButton.addEventListener("click", () => file.click());
+    file.addEventListener("change", async () => {
+      const input = file.files?.[0];
+      if (!input) return;
+      file.value = "";
+      importButton.disabled = true;
+      try {
+        if (input.size > 8 * 1024 * 1024) throw new Error("Choose a VEX document smaller than 8 MB.");
+        candidate = readImport(JSON.parse(await input.text()));
+        component.replaceChildren(
+          ...candidate.components.map((source) => new Option(source.label, source.ref))
+        );
+        importSummary.textContent = `Statements will be assigned to ${device.name}${device.version ? ` \xB7 TMOS ${device.version}` : ""}.`;
+        notify(`Choose the source component from ${input.name}.`);
+        form.hidden = true;
+        importForm.hidden = false;
+        component.focus();
+      } catch (error) {
+        notify(error instanceof Error ? error.message : String(error), true);
+      } finally {
+        importButton.disabled = false;
+      }
+    });
+    element(importForm, "[data-vex-import-cancel]").addEventListener("click", () => {
+      candidate = void 0;
+      importForm.hidden = true;
+      importButton.focus();
+    });
+    importForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!candidate) return;
+      try {
+        const statements = statementsForComponent(candidate, component.value, device);
+        for (const statement of statements) device.reviews.set(statement.id, statement);
+        changed();
+        draw();
+        candidate = void 0;
+        importForm.hidden = true;
+        importButton.focus();
+        notify(
+          `Imported ${statements.length} ${statements.length === 1 ? "statement" : "statements"} for ${device.name}. Download the updated report to keep them.`
+        );
+      } catch (error) {
+        notify(error instanceof Error ? error.message : String(error), true);
+      }
+    });
+    draw(false);
+  }
+  function startVexEditor() {
+    const sections = [...document.querySelectorAll("[data-vex]")];
+    if (!sections.length) return;
+    const ending = "</body></html>";
+    const shell = document.documentElement.outerHTML;
+    const original = shell.endsWith(ending) ? shell.slice(0, -ending.length) : void 0;
+    document.addEventListener(
+      "DOMContentLoaded",
+      () => {
+        const assets = element(document, "#f5-report-assets");
+        const payload = element(assets, "#f5-vex-statements");
+        const devices = sections.map(readDevice);
+        let restoreError = "";
+        try {
+          readSaved(payload.textContent || "[]", devices);
+        } catch (error) {
+          restoreError = error instanceof Error ? error.message : String(error);
+        }
+        const saveButtons = sections.map(
+          (section) => element(section, "[data-vex-save]")
+        );
+        let dirty = false;
+        const change = () => {
+          dirty = true;
+          for (const button of saveButtons) button.disabled = original === void 0;
+        };
+        const warnUnsaved = (event) => {
+          if (dirty) event.preventDefault();
+        };
+        window.addEventListener("beforeunload", warnUnsaved);
+        sections.forEach((section, index) => {
+          deviceEditor(section, devices[index], change);
+          const status = element(section, "[data-vex-status]");
+          if (restoreError) {
+            status.textContent = `Could not load embedded VEX statements. ${restoreError}`;
+            status.classList.add("vex-error");
+          }
+          element(section, "[data-vex-export]").addEventListener("click", () => {
+            download(
+              "bigip-vex.cdx.json",
+              [JSON.stringify(cyclonedxDocument(devices), null, 2) + "\n"],
+              "application/json"
+            );
+          });
+          saveButtons[index].addEventListener("click", () => {
+            if (original === void 0) return;
+            const copy = assets.cloneNode(true);
+            const reviews = devices.flatMap(
+              (device, i) => [...device.reviews.values()].map((statement) => ({ device: i, statement }))
+            );
+            const safeJson = JSON.stringify(reviews).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
+            element(copy, "#f5-vex-statements").textContent = safeJson;
+            download(
+              "bigip-report-with-vex.html",
+              ["<!DOCTYPE html>\n", original, copy.outerHTML, ending],
+              "text/html"
+            );
+            dirty = false;
+            for (const button of saveButtons) button.disabled = true;
+            status.textContent = "Updated report downloaded with all current VEX statements.";
+            status.classList.remove("vex-error");
+          });
+        });
+        document.dispatchEvent(new Event("f5-vex-changed"));
+      },
+      { once: true }
+    );
+  }
+
   // src/pages/report.ts
+  startVexEditor();
   (function() {
     "use strict";
     (function iosTapBridge() {
@@ -186,7 +709,8 @@
     var search = document.getElementById("globalSearch");
     if (search) {
       document.addEventListener("keydown", function(e) {
-        if (e.key === "/" && document.activeElement !== search) {
+        const editing = e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]");
+        if (e.key === "/" && !editing && !e.defaultPrevented) {
           e.preventDefault();
           search.focus();
         }

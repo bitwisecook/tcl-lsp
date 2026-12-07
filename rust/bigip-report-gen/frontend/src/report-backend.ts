@@ -26,6 +26,10 @@ export interface GenerateOptions {
    * settings argument. Empty object = no settings.
    */
   settings?: ReportSettings;
+  /** A reviewed JSON advisory file can replace the bundled VEX rules. */
+  vexRules?: string;
+  /** The supplied snapshots cover all configuration required by the rules. */
+  vexComplete?: boolean;
 }
 
 /** Persisted/exported builder settings baked into the generated report. */
@@ -188,7 +192,7 @@ export class WasmBackend implements ReportBackend {
       opts.embedConsole,
       opts.manifest,
       opts.reportId,
-      JSON.stringify(opts.settings ?? {}),
+      JSON.stringify({ ...opts.settings, vexRules: opts.vexRules, vexComplete: opts.vexComplete }),
     );
     return { html, deviceCount: sources.length, locked: secretTotal > 0 && !opts.masterKey };
   }

@@ -18,6 +18,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // f5report — client-side interactivity. No dependencies, no network.
+import { startVexEditor } from "../vex/editor";
+
+startVexEditor();
+
 (function () {
   "use strict";
 
@@ -232,7 +236,8 @@
   var search = document.getElementById("globalSearch");
   if (search) {
     document.addEventListener("keydown", function (e) {
-      if (e.key === "/" && document.activeElement !== search) {
+      const editing = e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]");
+      if (e.key === "/" && !editing && !e.defaultPrevented) {
         e.preventDefault();
         search.focus();
       }

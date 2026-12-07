@@ -589,6 +589,48 @@
     {% else %}
     <p class="hint">No security findings were produced for this source.</p>
     {% endif %}
+    <section class="report-vex" data-vex data-vex-name="{{ d.name }}" data-vex-version="{{ d.vexVersion or '' }}" data-vex-source="{{ d.uri }}">
+      <h3>CVE applicability (VEX)</h3>
+      <div class="vex-actions">
+        <button type="button" data-vex-add>Add statement</button>
+        <button type="button" data-vex-import>Import CycloneDX VEX</button>
+        <input type="file" data-vex-file accept=".json,application/json" hidden>
+        <button type="button" data-vex-export>Export report VEX</button>
+        <button type="button" data-vex-save disabled>Download updated report</button>
+      </div>
+      <p class="small vex-status" data-vex-status role="status">Download an updated report to keep your edits in the HTML file.</p>
+      <form class="vex-form" data-vex-form hidden>
+        <h4 data-vex-form-title>Add statement</h4>
+        <div class="vex-fields">
+          <div><label for="vex-cve-{{ loop.index0 }}">CVE ID</label><input id="vex-cve-{{ loop.index0 }}" name="cve" placeholder="CVE-YYYY-NNNN" maxlength="40" required></div>
+          <div><label for="vex-state-{{ loop.index0 }}">State</label><select id="vex-state-{{ loop.index0 }}" name="state" required></select></div>
+          <div data-vex-justification><label for="vex-justification-{{ loop.index0 }}">Justification</label><select id="vex-justification-{{ loop.index0 }}" name="justification"></select></div>
+          <div><label for="vex-advisory-{{ loop.index0 }}">Advisory URL <span class="muted small">Optional</span></label><input id="vex-advisory-{{ loop.index0 }}" type="url" name="advisory" maxlength="2048" placeholder="https://"></div>
+        </div>
+        <label for="vex-detail-{{ loop.index0 }}">Evidence or rationale</label><textarea id="vex-detail-{{ loop.index0 }}" name="detail" rows="3" maxlength="10000" required></textarea>
+        <div class="vex-actions"><button type="submit" class="vex-primary">Save statement</button><button type="button" data-vex-cancel>Cancel</button></div>
+      </form>
+      <form class="vex-form" data-vex-import-form hidden>
+        <h4>Assign imported statements</h4>
+        <label for="vex-component-{{ loop.index0 }}">Source component</label><select id="vex-component-{{ loop.index0 }}" name="component" required></select>
+        <p class="small muted" data-vex-import-summary></p>
+        <div class="vex-actions"><button type="submit" class="vex-primary">Import to this device</button><button type="button" data-vex-import-cancel>Cancel</button></div>
+      </form>
+      <div class="tablewrap">
+      <table class="grid security-grid">
+        <thead><tr><th>Advisory</th><th>State</th><th>Evidence</th><th>Source</th><th class="vex-row-actions">Actions</th></tr></thead>
+        <tbody data-vex-rows>
+      {% for f in d.vex %}
+      <tr class="searchable" data-search="{{ f.id }} {{ f.analysis.state }} {{ f.analysis.detail }}" data-vex-id="{{ f.id }}" data-vex-state="{{ f.analysis.state }}" data-vex-justification="{{ f.analysis.justification or '' }}">
+        <td class="mono small"><a href="{{ f.advisory }}" target="_blank" rel="noopener noreferrer">{{ f.id }}</a></td>
+        <td><span class="tag {% if f.analysis.state == 'exploitable' %}red{% elif f.analysis.state == 'not_affected' %}green{% else %}amber{% endif %}">{{ f.analysis.state | replace('_', ' ') }}</span></td>
+        <td class="small" data-vex-detail>{{ f.analysis.detail }}</td><td class="small">Automated</td><td></td>
+      </tr>
+      {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </section>
     {% if d.tls.findings %}
     <h3>TLS assurance findings</h3>
     <p class="lm-field-note">Certificate, chain, protocol and cipher findings are also shown here so the Security tab remains a complete actionable view. Full scores and evidence are in TLS Assurance.</p>
@@ -1170,6 +1212,8 @@
 {{ report_js | safe }}
 </script>
 
+<div id="f5-report-assets" hidden>
+<script id="f5-vex-statements" type="application/json">[]</script>
 <!-- embedded report model (JSON) — powers the topology / flow / listener views -->
 <script id="f5-model" type="application/json">{{ model_json | safe }}</script>
 <!-- vendored elkjs (EPL-2.0) + the orthogonal renderer that draws every report
@@ -1217,5 +1261,6 @@
 <script>
 {{ print_js | safe }}
 </script>
+</div>
 </body>
 </html>

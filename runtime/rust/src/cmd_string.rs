@@ -32,7 +32,6 @@
 use tcl_cmd_core::index::IndexCompiler;
 use tcl_cmd_core::prefix::Resolution;
 use tcl_registry::hooks::InlineCodegenHookId;
-use tcl_syntax::value::ValueOps;
 
 use crate::interp::{new_string, obj_bytes, Code, Interp};
 use crate::obj::{self, TclObj};
@@ -213,7 +212,6 @@ fn string_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         b"match" => str_match(interp, argv),
         b"map" => str_map(interp, argv),
         b"is" => str_is(interp, argv),
-        b"replace" => str_replace(interp, argv),
         b"insert" => str_insert(interp, argv),
         // `wordstart`/`wordend` are handled by the shared core above.
         _ => unreachable!("index_lookup only yields a known subcommand"),
@@ -309,8 +307,8 @@ fn compiled_string(
 /// `string replace` as `TclCompileStringReplaceCmd` settles it on its
 /// literal indices (`tcl_cmd_core::index::settle_string_replace`): a no-op
 /// leaves the string unread, a whole replacement is the replacement itself,
-/// and `INST_STR_REPLACE` reads the replacement by character where it keeps
-/// part of the string; `None` where it reads as the command.
+/// and `INST_STR_REPLACE` applies the release's rules for reading a partial
+/// replacement; `None` where it reads as the command.
 fn compiled_string_replace(
     interp: &mut Interp,
     literal: &[bool],
@@ -331,32 +329,15 @@ fn compiled_string_replace(
         Settlement::Empty => interp.set_result_bytes(b""),
         Settlement::Ranges => return None,
         Settlement::Runtime => {
-            let chars = interp.as_chars(&argv[2]).chars().count();
-            let numbers = release.number_syntax();
-            let index = |word: *mut TclObj| {
-                tcl_cmd_core::index::resolve_with(
-                    &String::from_utf8_lossy(&obj_bytes(word)),
-                    chars,
-                    numbers,
-                )
-                .ok()
-            };
-            let (first, last) = (index(argv[3])?, index(argv[4])?);
-            let end = i64::try_from(chars).unwrap_or(i64::MAX) - 1;
-            if last < 0 || first > end || last < first {
-                return None;
-            }
-            if first <= 0 && last >= end {
-                match replacement {
-                    Some(replacement) => interp.set_result(replacement),
-                    None => interp.set_result_bytes(b""),
-                }
-                return Some(Code::Ok);
-            }
-            if let Some(replacement) = replacement {
-                crate::list::read_as_string(replacement);
-            }
-            return None;
+            return Some(
+                match tcl_cmd_core::string::replace_compiled(interp, &argv[2..], release) {
+                    Ok(value) => {
+                        interp.set_result(value);
+                        Code::Ok
+                    }
+                    Err(error) => interp.report_cmd_error(error),
+                },
+            );
         }
     }
     Some(Code::Ok)
@@ -449,42 +430,6 @@ fn str_range(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let b0 = char_to_byte(&s, first);
     let b1 = char_to_byte(&s, last + 1);
     interp.set_result_bytes(&s[b0..b1]);
-    Code::Ok
-}
-
-/// `string replace string first last ?newstring?` — replace the character range
-/// `[first,last]` with `newstring` (or delete it). Out-of-range / `first>last`
-/// returns the string unchanged (`StringRplcCmd`).
-fn str_replace(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() != 5 && argv.len() != 6 {
-        return interp.wrong_args(b"string replace string first last ?string?");
-    }
-    let chars: Vec<char> = String::from_utf8_lossy(&obj_bytes(argv[2]))
-        .chars()
-        .collect();
-    let n = chars.len();
-    let first = match index_spec(&obj_bytes(argv[3]), n) {
-        Some(i) => i,
-        None => return bad_index(interp, &obj_bytes(argv[3])),
-    };
-    let last = match index_spec(&obj_bytes(argv[4]), n) {
-        Some(i) => i,
-        None => return bad_index(interp, &obj_bytes(argv[4])),
-    };
-    let lo = first.max(0) as usize;
-    let hi = last.min(n as isize - 1);
-    if first > last || first >= n as isize || last < 0 || lo > n {
-        // No replacement — return the original string unchanged.
-        interp.set_result(argv[2]);
-        return Code::Ok;
-    }
-    let hi = hi as usize; // inclusive end, guaranteed >= lo here
-    let mut out: String = chars[..lo].iter().collect();
-    if argv.len() == 6 {
-        out.push_str(&String::from_utf8_lossy(&obj_bytes(argv[5])));
-    }
-    out.extend(&chars[hi + 1..]);
-    interp.set_result_bytes(out.as_bytes());
     Code::Ok
 }
 

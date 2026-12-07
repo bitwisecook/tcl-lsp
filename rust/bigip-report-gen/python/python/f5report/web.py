@@ -264,6 +264,8 @@ class _Handler(BaseHTTPRequestHandler):
                 master_key=fields.get("masterKey") or None,
                 report_id=fields.get("reportId") or str(_uuid.uuid4()),
                 manifest=fields.get("manifest") or None,
+                vex_rules=fields.get("vexRules", ""),
+                vex_complete=fields.get("vexComplete", "false").lower() == "true",
             )
         finally:
             _rmtree(tmp)

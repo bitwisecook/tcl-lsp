@@ -41,7 +41,7 @@ tcl-registry = { path = "../tcl-registry" }
 # into the per-profile cached registry (docs/design/registry/spec-packs.md).
 tcl-spectcl = { path = "../tcl-spectcl" }
 tcl-compiler = { path = "../tcl-compiler" }
-tcl-bigip = { path = "../tcl-bigip" }
+tcl-bigip = { path = "../tcl-bigip", features = ["vex-export"] }
 # Without `probes`: those builtins pull a socket and TLS stack the server has
 # no use for and the wasm hosts cannot link. The rename rewrite is offline.
 tcl-bigip-query = { path = "../tcl-bigip-query", default-features = false }

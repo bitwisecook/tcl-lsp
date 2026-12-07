@@ -680,3 +680,27 @@ body.dv-open{overflow:hidden}
   background:color-mix(in srgb,var(--card,var(--panel)) 78%,transparent)}
 
 @media print{.dv-expand,.dv-overlay{display:none!important}}
+
+.report-vex{margin:1.25rem 0}
+.vex-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.vex-actions button,.vex-row-actions button{font:inherit;color:var(--ink);background:var(--panel);
+  border:1px solid var(--line);border-radius:6px;padding:.35rem .65rem;cursor:pointer}
+.vex-actions button:hover:not(:disabled),.vex-row-actions button:hover{border-color:var(--accent);color:var(--accent)}
+.vex-actions button:disabled{opacity:.55;cursor:default}
+.vex-actions .vex-primary{font-weight:650;border-color:var(--accent);color:var(--accent)}
+.vex-status{min-height:1.3em;margin:.55rem 0;color:var(--muted)}
+.vex-status.vex-error{color:var(--red)}
+.vex-form{padding:.8rem 1rem;margin:.65rem 0 .9rem;border:1px solid var(--line);border-radius:8px}
+.vex-form h4{margin:0 0 .6rem}
+.vex-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr));gap:.65rem}
+.vex-form label{display:block;font-size:.82rem;font-weight:600}
+.vex-form input,.vex-form select,.vex-form textarea{display:block;width:100%;box-sizing:border-box;
+  margin:.25rem 0 .6rem;padding:.45rem .55rem;background:var(--bg);color:var(--ink);
+  border:1px solid var(--line);border-radius:6px;font:inherit}
+.vex-form textarea{resize:vertical}
+.vex-form [hidden],.vex-form[hidden]{display:none}
+.vex-row-actions button{margin:.1rem .25rem .1rem 0;white-space:nowrap}
+.vex-evidence{white-space:pre-wrap;overflow-wrap:anywhere}
+.vex-evidence details{margin-top:.35rem}
+.vex-evidence summary{cursor:pointer}
+@media print{.vex-actions,.vex-form,.vex-status,.vex-row-actions{display:none!important}}

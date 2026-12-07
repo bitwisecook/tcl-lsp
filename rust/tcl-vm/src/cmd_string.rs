@@ -149,44 +149,10 @@ fn cmd_string(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         },
         "cat" => ok(Value::concatenate(rest)),
         "is" => crate::cmd_string_is::string_is(vm, rest),
-        "replace" => string_replace(rest),
         "insert" => string_insert(rest),
         // Resolved to a valid-but-unimplemented subcommand.
         other => err(format!("string {other} is not yet implemented in this VM")),
     }
-}
-
-/// `string replace string first last ?newstring?` — remove chars first..last
-/// (inclusive), optionally inserting newstring.
-/// (tclCmdMZ.c): an empty/inverted range leaves the string unchanged, but an
-/// empty *original* string is replaceable (so `string replace {} -1 0 A` → A).
-fn string_replace(rest: &[Value]) -> Completion<Value> {
-    if rest.len() < 3 || rest.len() > 4 {
-        return err_wrong_args("string replace string first last ?string?");
-    }
-    let (s, first, last) = (&rest[0], &rest[1], &rest[2]);
-    let chars: Vec<char> = s.to_str().chars().collect();
-    let len = chars.len();
-    let end = isize::try_from(len).unwrap_or(isize::MAX) - 1;
-    let Some(first) = resolve_index(&first.to_str(), len) else {
-        return bad_index(&first.to_str());
-    };
-    let Some(last) = resolve_index(&last.to_str(), len) else {
-        return bad_index(&last.to_str());
-    };
-    if last < 0 || first > end || last < first {
-        return ok(Value::string(s.to_str().to_string()));
-    }
-    let first = first.max(0);
-    let last = last.min(end);
-    let lo = usize::try_from(first).unwrap_or(0);
-    let hi_excl = usize::try_from(last + 1).unwrap_or(0).min(len);
-    let mut out: String = chars[..lo].iter().collect();
-    if let [_, _, _, repl] = rest {
-        out.push_str(&repl.to_str());
-    }
-    out.extend(chars[hi_excl..].iter());
-    ok(Value::string(out))
 }
 
 /// `string insert string index insertString` — insert before char `index`.
