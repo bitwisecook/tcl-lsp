@@ -42,4 +42,5 @@ The plan's answer stands; this file only gives it a stable home.
 
 ## Still open
 
-Nothing for this directory.
+[21.1 base objects](21-1-shipped-base-objects.md)
+and [21.1 profile defaults](21-1-shipped-profile-defaults.md).

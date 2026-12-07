@@ -587,6 +587,10 @@ owner has the 21.1 capture and manifest locally and will handle
 capture-dependent work in a separate session. The [provenance record](../../evidence/bigip-data-provenance.md)
 links the recovered historical Python implementations.
 
+The [BIG-IP question register](../../../../../evidence/bigip/questions/README.md)
+provides the 21.1 handoff for the owner-supplied base-object capture and
+shipped manifest, the profile-default import, and ambiguous reference edges.
+
 The initial descriptor projection agreed on 248 complete rows and found
 420 historical and 382 projected rows without an exact match. The monitor
 `defaults-from` generator replaces the first audited cohort, 40 LTM and 31
