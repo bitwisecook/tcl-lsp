@@ -1,0 +1,95 @@
+--- a/rust/tcl-dialect/src/version.rs
++++ b/rust/tcl-dialect/src/version.rs
+@@ -1503,6 +1503,48 @@
+     compare_internal(&va, &vb).0
+ }
+
++/// Build an opaque key for package-version identity under a pinned Tcl release.
++///
++/// Valid versions that [`compare_versions_for`] considers equal produce equal keys.
++/// The result is a compact ASCII encoding of the parsed components, not a Tcl
++/// version spelling. Callers must retain the first registered spelling
++/// separately when they need to display it. Invalid versions return `None`.
++#[must_use]
++pub fn package_version_key_for(version: &str, release: TclVersion) -> Option<String> {
++    let parsed = ParsedVersion::parse_for(version, release.allows_package_version_suffix())?;
++    let segments = &parsed.segments;
++    let mut end = segments.len();
++    // CompareVersions pads a shorter rep with zero segments, so trailing
++    // `.0` components do not affect identity. Keep alpha/beta markers intact.
++    while end >= 3
++        && segments[end - 1] == Segment::Number("")
++        && segments[end - 2] == ZERO
++    {
++        end -= 2;
++    }
++    let prefix_len = if release.allows_package_version_suffix() {
++        version.find('+').unwrap_or(version.len())
++    } else {
++        version.len()
++    };
++    let mut key = String::with_capacity(prefix_len);
++    for (index, segment) in segments[..end].iter().enumerate() {
++        match segment {
++            Segment::Number(digits) if index % 2 == 0 => {
++                if digits.is_empty() {
++                    key.push('0');
++                } else {
++                    key.push_str(digits);
++                }
++            }
++            Segment::Number(_) => key.push('.'),
++            Segment::Alpha => key.push('a'),
++            Segment::Beta => key.push('b'),
++        }
++    }
++    Some(key)
++}
++
+ /// Whether `version` is a **stable** release — i.e. carries no `a`/`b`
+ /// (alpha/beta) separator. An unparseable version is not stable.
+ ///
+@@ -1940,6 +1982,31 @@
+     }
+
+     #[test]
++    fn package_version_keys_follow_pinned_compare_equivalence() {
++        use super::{package_version_key_for as key, TclVersion as V};
++
++        for (left, right, release) in [
++            ("0", "0.0", V::V8_4),
++            ("01.002", "1.2", V::V8_6),
++            ("1.2.0", "1.2", V::V8_6),
++            ("1.2a01", "1.2a1", V::V8_4),
++            ("1.2a01", "1.2a1", V::V8_6),
++            ("1.2b01", "1.2b1", V::V9_0),
++            ("1.2+platform", "1.2+another", V::V9_0),
++            ("1.2+platform", "1.2", V::V9_0),
++        ] {
++            assert_eq!(key(left, release), key(right, release), "{left} vs {right} under {release:?}");
++        }
++        for (left, right, release) in [
++            ("1.2a1", "1.2b1", V::V8_6),
++            ("9223372036854775808", "9223372036854775809", V::V9_0),
++        ] {
++            assert_ne!(key(left, release), key(right, release), "{left} vs {right} under {release:?}");
++        }
++        assert_eq!(key("1.2+platform", V::V8_6), None);
++    }
++
++    #[test]
+     fn package_provider_selection_uses_the_release_suffix_policy() {
+         use super::{PackagePrefer, select_package_version_for};
+
+--- a/rust/tcl-dialect/src/lib.rs
++++ b/rust/tcl-dialect/src/lib.rs
+@@ -66,7 +66,8 @@
+ pub use version::{
+     ByteStringEncoding, CharacterUnits, CorePackage, PackageDiagnostic, PackagePrefer,
+     RequirementValidationError, StringCharacterModel, TclVersion, Ternary, UnitRun,
+-    compare_versions, compare_versions_for, exact_requirement, select_package_version,
++    compare_versions, compare_versions_for, exact_requirement, package_version_key_for,
++    select_package_version,
+     select_package_version_exact_for, select_package_version_for, validate_requirement,
+     validate_requirement_for, validate_version, validate_version_for, version_in_any_window,
+     version_is_stable, version_is_stable_for, version_matches_exact_for, version_satisfies,
