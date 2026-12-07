@@ -249,7 +249,7 @@ pub(crate) fn fold_totitle(args: &[&str]) -> Option<String> {
     ))
 }
 
-use crate::const_fold::{clamp_range, parse_index};
+use crate::const_fold::parse_index;
 use tcl_dialect::model::SpecSurface;
 
 /// Fold `string match` for literal arguments.  The glob implementation is
@@ -314,8 +314,8 @@ pub(crate) fn fold_replace(args: &[&str]) -> Option<String> {
     }
     let first = parse_index(first_s, s.len())?;
     let last = parse_index(last_s, s.len())?;
-    match clamp_range(first, last, s.len()) {
-        Some((lo, hi)) => Some(format!("{}{}{}", &s[..lo], repl, &s[hi + 1..])),
+    match tcl_cmd_core::string::replacement_span(first, last, s.len()) {
+        Some(span) => Some(format!("{}{}{}", &s[..span.start], repl, &s[span.end..])),
         None => Some(s.to_owned()),
     }
 }
