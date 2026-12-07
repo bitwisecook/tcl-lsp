@@ -2,7 +2,7 @@
 +++ b/rust/tcl-lsp-server/tests/e2e/completion.rs
 @@ -814,6 +814,67 @@
  }
- 
+
  #[test]
 +fn quoted_substitution_tracks_incremental_completion_edits_2733() {
 +    fn caret(line: &str, prefix: &str) -> u32 {

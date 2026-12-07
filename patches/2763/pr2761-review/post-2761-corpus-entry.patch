@@ -8,9 +8,9 @@
  use tcl_registry::CommandRegistry;
 -use tcl_vm::Vm;
 +use tcl_vm::{CompileService, Vm};
- 
+
  const CORPUS: &str = include_str!("data/regexp_cmd_cases.tsv");
- 
+
 @@ -71,6 +72,26 @@
      vm.set_compiler(Box::new(BytecodeCompileService::default()));
      let c = vm.run_module(&asm);
@@ -36,7 +36,7 @@
 +        completion.result.to_str().to_string(),
 +    )
  }
- 
+
  fn cps_to_string(field: &str) -> String {
 @@ -151,7 +172,11 @@
              skipped += 1;
