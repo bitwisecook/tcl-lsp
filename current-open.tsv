@@ -1,6 +1,5 @@
 2733	Subcommand completion not offered for commands nested in […] when other words precede them on the same line
 2729	Validate report web requests and support graceful shutdown
-2728	Incorrect analysis when commands are nested inside llength
 2727	Add an optional iRules diagnostic for separate switch pattern and body words
 2726	Show positioned LTM and GTM iRule diagnostics in BIG-IP reports
 2725	Publish iRule source diagnostics in BIG-IP configuration buffers
