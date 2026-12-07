@@ -772,5 +772,11 @@
     "status": "reproduced",
     "title": "Package loader registration treats equivalent version spellings as different entries",
     "evidence": "All five pinned Tcl releases replace the first entry’s script when `1.0` and `1.0.0` are registered for the same package and retain its original spelling in `package versions`. The updated native runner lists both spellings and can select the earlier script. Pinned controls confirm the same replacement for leading/trailing zero components, prerelease components on 8.5 and later, and Tcl 9 build suffixes. Distinct prerelease and very large numeric revisions stay separate. Use the shared version equivalence policy at registration and lookup without a new whole-table scan. Found while reviewing #2189."
+  },
+  {
+    "key": "C84",
+    "status": "reproduced",
+    "title": "Tcl 8.4 accepts a prerelease package version through the VM profile",
+    "evidence": "Tcl 8.4.20 rejects `package ifneeded foo 1.2a1` as an invalid version and records no entry. Tcl 8.6.18 and 9.0.4 accept it. The retained native VM 8.4 binary accepts it as well. Check the release gate in the shared package grammar and prove a fresh product run before editing. Found while validating C83."
   }
 ]
