@@ -1,0 +1,139 @@
+{
+  "tool": "tcl-probe lsp completion",
+  "binary": {
+    "path": "/workspace/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-07T23:42:28Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/analyser/commands.rs",
+    "newest_source_mtime": "2026-12-07T23:09:52Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/tcl-since-225/2733/new-product-verification.M1QNo8",
+  "file": "nested-eval.tcl",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 2,
+    "col0": 18,
+    "word": "s"
+  },
+  "result": {
+    "count": 19,
+    "is_incomplete": false,
+    "items": [
+      {
+        "label": "scan",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "scan"
+      },
+      {
+        "label": "send",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "send"
+      },
+      {
+        "label": "server_addr",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "server_addr"
+      },
+      {
+        "label": "server_port",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "server_port"
+      },
+      {
+        "label": "serverside",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "serverside"
+      },
+      {
+        "label": "session",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "session"
+      },
+      {
+        "label": "set",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "set"
+      },
+      {
+        "label": "sha1",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "sha1"
+      },
+      {
+        "label": "sha256",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "sha256"
+      },
+      {
+        "label": "sha384",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "sha384"
+      },
+      {
+        "label": "sha512",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "sha512"
+      },
+      {
+        "label": "sharedvar",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "sharedvar"
+      },
+      {
+        "label": "snat",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "snat"
+      },
+      {
+        "label": "snatpool",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "snatpool"
+      },
+      {
+        "label": "split",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "split"
+      },
+      {
+        "label": "string",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "string"
+      },
+      {
+        "label": "subst",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "subst"
+      },
+      {
+        "label": "substr",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "substr"
+      },
+      {
+        "label": "switch",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "switch"
+      }
+    ]
+  }
+}

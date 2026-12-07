@@ -1,0 +1,31 @@
+{
+  "tool": "tcl-probe lsp completion",
+  "binary": {
+    "path": "/workspace/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-07T23:42:28Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/analyser/commands.rs",
+    "newest_source_mtime": "2026-12-07T23:09:52Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/tcl-since-225/2733/issue-secondary",
+  "file": "http.irule",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 1,
+    "col0": 18,
+    "word": "HTTP::he"
+  },
+  "result": {
+    "count": 1,
+    "is_incomplete": false,
+    "items": [
+      {
+        "label": "HTTP::header",
+        "kind": "Function",
+        "detail": "built-in",
+        "insert_text": "HTTP::header"
+      }
+    ]
+  }
+}
