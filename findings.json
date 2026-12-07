@@ -832,5 +832,11 @@
     "status": "performance test",
     "title": "Source decoder candidate repeats scans of unchanged input",
     "evidence": "The #2330 shared decoder draft checks EOF, validates UTF-8, and checks CR separately, with an additional Tcl 8.4 and 8.5 high-byte scan. The revised draft combines the metadata scan while preserving borrowing and uses the existing UTF-8 validator once in the decoder. Compare warmed source loads with valid and malformed inputs before taking the change. Converted Rc-backed text still requires owned bytes. No timing result yet. A later typed draft passes the validated UTF-8 borrow through the runtime boundary and retains converted TclText. An isolated 192 MiB scan comparison measured the 1 MiB ASCII workload at 249 ms scalar, 205 ms separate and 61 ms in cache-local chunks. For the UTF-8 workload it measured 403, 370 and 253 ms respectively. At 1 MiB the CRLF case took 636, 384 and 427 ms, so report source load impact separately. These are elapsed microbenchmarks, with no product timing claim. Captured in notes/2330/typed-decoder."
+  },
+  {
+    "key": "C90",
+    "status": "reproduced",
+    "title": "Inlining a procedure with an invalid loop variable list changes Tcl error frames",
+    "evidence": "Found while validating #2253. A fresh Tcl 8.6 editor action moves the single foreach with an unmatched list quote out of its procedure. Pinned C Tcl 8.6.18 and 9.0.5 reject both versions with exit 1 and unmatched open quote in list, but the edit removes the loop procedure frame from stderr. The shared refactor temporarily treated a failed loop-varlist parse as absence of bindings. A narrow fail-closed guard and a valid action control are staged in notes/2253/strict-foreach."
   }
 ]

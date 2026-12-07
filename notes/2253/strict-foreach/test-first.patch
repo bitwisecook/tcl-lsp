@@ -1,0 +1,80 @@
+--- a/rust/tcl-lsp-server/tests/e2e/jim.rs
++++ b/rust/tcl-lsp-server/tests/e2e/jim.rs
+@@ -203,34 +203,57 @@
+     std::fs::remove_dir_all(&root).expect("remove Jim project");
+ }
+ 
+-/// C Tcl rejects this malformed var list before binding. Its profile therefore
+-/// keeps the existing inline action available.
+-#[test]
+-fn tcl86_keeps_inline_available_for_a_malformed_foreach_varlist() {
+-    const SOURCE: &str = concat!(
+-        "proc loop {} {\n",
+-        "    foreach {\"a b} {1 2} {}\n",
+-        "}\n",
+-        "loop\n",
+-    );
+-    let mut lsp = Lsp::tcl();
+-    let uri = unique_uri("tcl");
+-    lsp.open_ready_lang(&uri, SOURCE, "tcl8.6");
++/// A failed list conversion carries the procedure frame in C Tcl's error
++/// stack. Inlining would remove that frame even though both programs error.
++#[test]
++fn tcl86_disables_inline_for_an_invalid_foreach_varlist() {
++    let source = "proc loop {} {foreach {\"a b} {1 2} {}}\nloop\n";
++    let mut lsp = Lsp::tcl();
++    let uri = unique_uri("tcl");
++    lsp.open_ready_lang(&uri, source, "tcl8.6");
++    let inline = inline_action_at_call(&mut lsp, &uri, "loop");
++    let reason = inline["disabled"]["reason"]
++        .as_str()
++        .unwrap_or_else(|| panic!("expected a disabled inline action: {inline:#?}"));
++    assert!(
++        reason.contains("foreach") && reason.contains("variable list is invalid"),
++        "{reason}"
++    );
++}
++
++/// A valid single-command procedure remains available and substitutes its
++/// parameter in the replacement. Both reference Tcl releases print hello Tcl.
++#[test]
++fn tcl86_keeps_inline_available_for_a_valid_single_command() {
++    let source = "proc greet {who} {puts \"hello $who\"}\ngreet Tcl\n";
++    let mut lsp = Lsp::tcl();
++    let uri = unique_uri("tcl");
++    lsp.open_ready_lang(&uri, source, "tcl8.6");
++    let inline = inline_action_at_call(&mut lsp, &uri, "greet");
++    assert!(inline.get("disabled").is_none(), "{inline:#?}");
++    let edit = inline["edit"]["changes"][&uri][0]["newText"]
++        .as_str()
++        .unwrap_or_else(|| panic!("expected a replacement edit: {inline:#?}"));
++    assert_eq!(edit, "puts \"hello Tcl\"");
++}
++
++fn inline_action_at_call(lsp: &mut Lsp, uri: &str, name: &str) -> serde_json::Value {
+     let actions = lsp.code_actions(
+-        &uri,
++        uri,
+         json!({
+-            "start": {"line": 3, "character": 0},
+-            "end": {"line": 3, "character": 4},
++            "start": {"line": 1, "character": 0},
++            "end": {"line": 1, "character": 4},
+         }),
+         json!([]),
+     );
+-    let inline = actions
++    let title = format!("Inline proc '{name}'");
++    actions
+         .as_array()
+         .expect("code actions array")
+         .iter()
+-        .find(|action| action["title"] == "Inline proc 'loop'")
+-        .unwrap_or_else(|| panic!("inline action missing: {actions:#?}"));
+-    assert!(inline.get("disabled").is_none(), "{inline:#?}");
++        .find(|action| action["title"] == title)
++        .unwrap_or_else(|| panic!("inline action missing: {actions:#?}"))
++        .clone()
+ }
+ 
+ /// A plain Tcl document with no shebang or directive is not taken for Jim.

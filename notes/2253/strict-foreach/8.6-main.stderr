@@ -1,0 +1,7 @@
+unmatched open quote in list
+    while executing
+"foreach {"a b} {1 2} {}"
+    (procedure "loop" line 1)
+    invoked from within
+"loop"
+    (file "/tmp/tcl-since-225/2253/malformed-foreach.tBXB7p/oracle.kJidUD/main.tcl" line 2)

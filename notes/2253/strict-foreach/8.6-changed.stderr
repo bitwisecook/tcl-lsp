@@ -1,0 +1,4 @@
+unmatched open quote in list
+    while executing
+"foreach {"a b} {1 2} {}"
+    (file "/tmp/tcl-since-225/2253/malformed-foreach.tBXB7p/oracle.kJidUD/changed.tcl" line 2)

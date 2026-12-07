@@ -1,0 +1,18 @@
+--- a/rust/tcl-lsp-core/src/refactor/inline_proc.rs
++++ b/rust/tcl-lsp-core/src/refactor/inline_proc.rs
+@@ -471,9 +471,12 @@
+             let Some(word) = args.get(index) else {
+                 continue;
+             };
+-            let Ok(names) = word_rules.split_list(word) else {
+-                continue;
+-            };
++            let names = word_rules.split_list(word).map_err(|error| {
++                format!(
++                    "the '{head}' variable list is invalid ({})",
++                    error.message()
++                )
++            })?;
+             if !names.is_empty() {
+                 return Err(format!(
+                     "the body binds '{}' on every iteration of its '{head}', which \
