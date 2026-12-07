@@ -78,7 +78,7 @@
         opts.embedConsole,
         opts.manifest,
         opts.reportId,
-        JSON.stringify(opts.settings ?? {})
+        JSON.stringify({ ...opts.settings, vexRules: opts.vexRules, vexComplete: opts.vexComplete })
       );
       return { html, deviceCount: sources.length, locked: secretTotal > 0 && !opts.masterKey };
     }
@@ -212,6 +212,8 @@
     const passNote = byId("passNote");
     const titleEl = byId("title");
     const consoleEl = byId("console");
+    const vexRulesEl = byId("vexRules");
+    const vexCompleteEl = byId("vexComplete");
     const resultEl = byId("result");
     const openTab = byId("openTab");
     const dlAgain = byId("dlAgain");
@@ -627,6 +629,12 @@
       }, 30);
     });
     async function run() {
+      const advisoryFile = vexRulesEl.files?.[0];
+      if (advisoryFile && advisoryFile.size > 1024 * 1024) {
+        throw new Error("Choose an advisory rules file smaller than 1 MB.");
+      }
+      const vexRules = await advisoryFile?.text();
+      if (advisoryFile && !vexRules?.trim()) throw new Error("The advisory rules file is empty.");
       const opts = {
         passphrase: passGroup.style.display === "none" ? "" : passEl.value,
         masterKey: mkuGroup.style.display === "none" ? "" : byId("mku").value.trim(),
@@ -635,7 +643,9 @@
         manifest: buildManifest(),
         generatedAt: utcStamp(),
         reportId: reportId(),
-        settings: currentSettings()
+        settings: currentSettings(),
+        vexRules,
+        vexComplete: vexCompleteEl.checked
       };
       const res = await backend.generate(files, opts);
       if (res.locked) revealMku(1);

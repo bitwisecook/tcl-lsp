@@ -512,6 +512,31 @@ fn config_diagnostics(text: &str) -> PyResult<String> {
         .map_err(|e| QueryError::new_err(e.to_string()))
 }
 
+/// Assess the chosen CVE rules against each device independently.
+#[pyfunction]
+fn vex_assessments(
+    sources: Vec<(String, String)>,
+    rules_json: &str,
+    complete: bool,
+) -> PyResult<String> {
+    use tcl_bigip::vex::{self, Coverage, Rules};
+    let rules: Option<Rules> = (!rules_json.is_empty())
+        .then(|| serde_json::from_str(rules_json))
+        .transpose()
+        .map_err(|err| QueryError::new_err(format!("Invalid VEX rules: {err}")))?;
+    let rules = rules.as_ref().unwrap_or_else(|| vex::bundled_rules());
+    let coverage = if complete {
+        Coverage::Complete
+    } else {
+        Coverage::Partial
+    };
+    let assessments = sources
+        .iter()
+        .map(|(name, text)| vex::assess(name, text, rules, coverage))
+        .collect::<Vec<_>>();
+    serde_json::to_string(&assessments).map_err(|e| QueryError::new_err(e.to_string()))
+}
+
 /// Run every report-relevant F5 diagnostic for one source, including the iApp
 /// presentation/implementation checks when the supplied source set contains a
 /// conventional pair in one directory.
@@ -688,6 +713,7 @@ fn _engine(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(decrypt_secrets, m)?)?;
     m.add_function(wrap_pyfunction!(list_secrets, m)?)?;
     m.add_function(wrap_pyfunction!(config_diagnostics, m)?)?;
+    m.add_function(wrap_pyfunction!(vex_assessments, m)?)?;
     m.add_function(wrap_pyfunction!(report_diagnostics, m)?)?;
     m.add_function(wrap_pyfunction!(iapp_diagnostic_evidence, m)?)?;
     m.add_function(wrap_pyfunction!(highlight_tcl, m)?)?;

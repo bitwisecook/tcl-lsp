@@ -34,9 +34,10 @@
 use wasm_bindgen::prelude::*;
 
 use bigip_report_gen_rust::{
-    RenderOptions, Source, build_report, count_encrypted_secrets,
+    RenderOptions, Source, VexOptions, build_report_with_vex, count_encrypted_secrets,
     decrypt_secrets as report_decrypt_secrets,
 };
+use tcl_bigip::vex::{Coverage, Rules, bundled_rules};
 use tcl_bigip_io::{
     PassphraseOptions, is_pgp_bytes, is_ucs_bytes, resolve_passphrase, ucs_archive_to_scf,
 };
@@ -312,7 +313,25 @@ pub fn generate_report(
         front_matter: setting("frontMatter"),
         logo: setting("logo"),
     };
-    build_report(&sources, &opts).map_err(|e| JsError::new(&e.to_string()))
+    let rules: Option<Rules> = settings
+        .get("vexRules")
+        .and_then(|value| value.as_str())
+        .map(serde_json::from_str)
+        .transpose()
+        .map_err(|err| JsError::new(&format!("Invalid VEX rules: {err}")))?;
+    let vex = VexOptions {
+        rules: rules.as_ref().unwrap_or_else(|| bundled_rules()),
+        coverage: if settings
+            .get("vexComplete")
+            .and_then(|value| value.as_bool())
+            == Some(true)
+        {
+            Coverage::Complete
+        } else {
+            Coverage::Partial
+        },
+    };
+    build_report_with_vex(&sources, &opts, vex).map_err(|e| JsError::new(&e.to_string()))
 }
 
 /// Re-run cross-device architecture / topology detection for the builder's GUI

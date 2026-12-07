@@ -753,6 +753,36 @@ fn security_tab_present_even_with_no_findings_to_confirm() {
 }
 
 #[test]
+fn vex_findings_reach_the_security_panel() {
+    let sources = [(
+        "device.scf".to_owned(),
+        "#TMSH-VERSION: 16.1.3\nsys provision afm { level none }\n".to_owned(),
+    )];
+    let model = collect_model(&sources, "BIG-IP VEX");
+    let finding = &model["devices"][0]["vex"][0];
+    assert_eq!(finding["id"], "CVE-2024-25560");
+    assert_eq!(finding["analysis"]["state"], "not_affected");
+    assert_eq!(
+        finding["analysis"]["justification"],
+        "requires_configuration"
+    );
+
+    let html = build_report(
+        &sources,
+        &RenderOptions {
+            embed_console: false,
+            ..RenderOptions::default()
+        },
+    )
+    .expect("VEX report renders");
+    assert!(html.contains("CVE applicability (VEX)"));
+    assert!(html.contains("is explicitly unprovisioned (level none)."));
+    assert!(html.contains("data-vex-version=\"16.1.3\""));
+    assert!(html.contains("id=\"f5-vex-statements\""));
+    assert!(html.contains("Download updated report"));
+}
+
+#[test]
 fn console_can_be_disabled() {
     let sources = vec![load("lab-device-01.ucs")];
     let opts = RenderOptions {

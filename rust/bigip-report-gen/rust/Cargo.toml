@@ -92,7 +92,7 @@ tcl-bigip-io = { path = "../../tcl-bigip-io", optional = true }
 # The native command-line generator (`bigip-report-gen`). Off by default so the
 # default `cargo build` (and the wasm / PyO3 consumers, which render in-process
 # and are time-free) stay lean; the CLI alone reads the system clock.
-cli = ["dep:tcl-bigip-io"]
+cli = ["dep:tcl-bigip-io", "tcl-bigip/vex-export"]
 
 [dev-dependencies]
 # Load the shared UCS fixtures the Python f5report tests use, so the port is

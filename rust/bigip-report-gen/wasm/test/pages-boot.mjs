@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { createServer } from "node:http";
+import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, extname, join, normalize, resolve } from "node:path";
@@ -62,8 +63,11 @@ try {
 
 const server = await serve();
 const { port } = server.address();
-const browser = await chromium.launch();
-const page = await browser.newPage({ acceptDownloads: true });
+const browser = await chromium.launch({
+  executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+});
+const context = await browser.newContext({ acceptDownloads: true });
+const page = await context.newPage();
 const problems = [];
 page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
 page.on("console", (message) => {
@@ -93,6 +97,16 @@ try {
     throw new Error("the report WASM engine did not expose its version");
 
   await page.setInputFiles("#picker", fixture);
+  await page.setInputFiles("#vexRules", {
+    name: "advisories.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify([{
+      id: "CVE-2099-0001",
+      advisory: "https://example.com/advisory",
+      affected: [{ min: "16.1.0", before: "16.1.4" }],
+      requires: [{ kind: "module_provisioned", module: "ltm" }],
+    }])),
+  });
   await page.waitForFunction(
     () =>
       !(document.querySelector("#go") instanceof HTMLButtonElement) ||
@@ -117,6 +131,42 @@ try {
   const report = await readFile(reportPath, "utf8");
   if (!report.includes("www_vs"))
     throw new Error("generated report does not contain the fixture's virtual server");
+
+  const edited = await context.newPage();
+  edited.on("pageerror", (error) => problems.push(`report page error: ${error.message}`));
+  await edited.setContent(report);
+  await edited.getByRole("button", { name: /^Security/ }).click();
+  await edited.getByRole("button", { name: "Review CVE-2099-0001" }).waitFor();
+  await edited.getByRole("button", { name: "Add statement" }).click();
+  await edited.getByLabel("CVE ID").fill("CVE-2099-0002");
+  await edited.getByLabel("State", { exact: true }).selectOption("not_affected");
+  await edited.getByLabel("Justification").selectOption("requires_configuration");
+  const rationale = "Fixture evidence with </script> and /Common/example.";
+  await edited.getByLabel("Evidence or rationale").fill(rationale);
+  await edited.getByRole("button", { name: "Save statement" }).click();
+  await edited.getByRole("button", { name: "Edit CVE-2099-0002" }).waitFor();
+
+  const vexPromise = edited.waitForEvent("download");
+  await edited.getByRole("button", { name: "Export report VEX" }).click();
+  const vexPath = await (await vexPromise).path();
+  const vex = JSON.parse(await readFile(vexPath, "utf8"));
+  const statement = vex.vulnerabilities.find((finding) => finding.id === "CVE-2099-0002");
+  assert.equal(vex.specVersion, "1.6");
+  assert.equal(statement.affects[0].ref, vex.components[0]["bom-ref"]);
+  assert.equal(statement.analysis.detail, rationale);
+
+  const revisedPromise = edited.waitForEvent("download");
+  await edited.getByRole("button", { name: "Download updated report" }).click();
+  const revisedPath = await (await revisedPromise).path();
+  const reopened = await context.newPage();
+  reopened.on("pageerror", (error) => problems.push(`reopened report error: ${error.message}`));
+  await reopened.setContent(await readFile(revisedPath, "utf8"));
+  await reopened.getByRole("button", { name: /^Security/ }).click();
+  await reopened.getByRole("button", { name: "Edit CVE-2099-0002" }).click();
+  assert.equal(await reopened.getByLabel("Evidence or rationale").inputValue(), rationale);
+  await reopened.close();
+  await edited.close();
+
   if (problems.length > 0) throw new Error(problems.join("\n"));
   console.log(
     `BIG-IP report generator generated ${download.suggestedFilename()} from a config fixture (${version})`,
@@ -125,7 +175,7 @@ try {
   if (problems.length > 0) console.error(problems.join("\n"));
   throw error;
 } finally {
-  await page.close();
+  await context.close();
   await browser.close();
   await new Promise((done) => server.close(done));
 }

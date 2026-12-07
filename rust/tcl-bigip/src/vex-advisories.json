@@ -1,0 +1,12 @@
+[
+  {
+    "id": "CVE-2024-25560",
+    "advisory": "https://my.f5.com/manage/s/article/K000139037",
+    "affected": [
+      { "min": "15.1.0", "before": "15.1.10.8" },
+      { "min": "16.1.0", "before": "16.1.4" },
+      { "min": "17.1.0", "before": "17.1.1" }
+    ],
+    "requires": [{ "kind": "module_provisioned", "module": "afm" }]
+  }
+]

@@ -64,12 +64,13 @@ pub use forensics::collect_forensics;
 pub use lifecycle::{K5903_URL, bigip_release_lifecycle};
 pub use markdown::render_markdown;
 pub use model::{
-    ENGINE_VERSION, GIT_DESCRIBE, GIT_HASH, collect_config_diagnostics,
+    ENGINE_VERSION, GIT_DESCRIBE, GIT_HASH, VexOptions, collect_config_diagnostics,
     collect_iapp_diagnostic_evidence, collect_model, collect_model_full,
-    collect_model_with_architecture, collect_model_with_certs, collect_report_diagnostics,
+    collect_model_with_architecture, collect_model_with_certs, collect_model_with_vex,
+    collect_report_diagnostics,
 };
 pub use query::{ReportError, Source};
-pub use render::{RenderOptions, build_report};
+pub use render::{RenderOptions, build_report, build_report_with_vex};
 pub use secrets::{collect_secrets, count_encrypted_secrets, decrypt_secrets};
 /// Architecture / topology detection, hoisted into the query engine so the
 /// report, the Python binding, and the console wasm all share it. Re-exported

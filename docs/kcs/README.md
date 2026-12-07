@@ -350,7 +350,8 @@ symptom with several possible causes worth telling apart. See rule 13 in
 
 ## Functionality (commands, features, and tools)
 
-87 per-feature KCS notes live under [`features/`](features/README.md).
+Per-feature KCS notes live under [`features/`](features/README.md), including
+[BIG-IP CVE applicability with VEX](features/kcs-feature-bigip-vex.md).
 The `help` subcommand, the MCP `help` tool, and the VS Code `/help`
 chat command all read these files at runtime to build their feature
 catalogues.

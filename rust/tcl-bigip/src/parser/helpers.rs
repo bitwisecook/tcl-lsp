@@ -51,10 +51,19 @@ pub struct Property {
 /// Handles nested braces and respects quoted strings.
 #[must_use]
 pub fn extract_blocks(source: &str) -> Vec<Block> {
+    scan_blocks(source, |_| {}).0
+}
+
+/// Scan stanzas and report whether any top-level text could not be parsed.
+pub(crate) fn scan_blocks<'a>(
+    source: &'a str,
+    mut comment: impl FnMut(&'a str),
+) -> (Vec<Block>, bool) {
     let bytes = source.as_bytes();
     let length = bytes.len();
     let mut blocks = Vec::new();
     let mut pos = 0;
+    let mut complete = true;
 
     while pos < length {
         while pos < length && matches!(bytes[pos], b' ' | b'\t' | b'\n' | b'\r') {
@@ -64,9 +73,11 @@ pub fn extract_blocks(source: &str) -> Vec<Block> {
             break;
         }
         if bytes[pos] == b'#' {
+            let start = pos;
             while pos < length && bytes[pos] != b'\n' {
                 pos += 1;
             }
+            comment(&source[start..pos]);
             continue;
         }
 
@@ -96,9 +107,11 @@ pub fn extract_blocks(source: &str) -> Vec<Block> {
             pos += 1;
         }
         if hit_newline {
+            complete = false;
             continue;
         }
         if pos >= length || bytes[pos] != b'{' {
+            complete = false;
             break;
         }
 
@@ -125,7 +138,13 @@ pub fn extract_blocks(source: &str) -> Vec<Block> {
             }
             pos += 1;
         }
-        let body = source[body_start..pos.saturating_sub(1)].to_owned();
+        let body_end = if depth == 0 {
+            pos - 1
+        } else {
+            complete = false;
+            length
+        };
+        let body = source[body_start..body_end].to_owned();
         blocks.push(Block {
             header,
             body,
@@ -134,7 +153,7 @@ pub fn extract_blocks(source: &str) -> Vec<Block> {
         });
     }
 
-    blocks
+    (blocks, complete)
 }
 
 /// Scan a property value starting at `pos` (guaranteed not to be a newline).

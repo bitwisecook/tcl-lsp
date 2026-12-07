@@ -30,6 +30,7 @@ use std::sync::OnceLock;
 
 use regex::Regex;
 use serde_json::{Map, Value as J};
+use tcl_bigip::vex::{self, Coverage, Rules};
 use tcl_registry::events::EventRegistry;
 use tcl_registry::profile_defaults::{BigipVersion, profile_field_defaults};
 
@@ -2212,20 +2213,63 @@ pub fn collect_model_full(
     files: &HashMap<String, Vec<J>>,
     manifest: Option<&str>,
 ) -> J {
+    collect_model_with_vex(
+        sources,
+        title,
+        cert_pems,
+        files,
+        manifest,
+        VexOptions::default(),
+    )
+}
+
+/// Advisory rules and evidence coverage for the report's device snapshots.
+#[derive(Clone, Copy)]
+pub struct VexOptions<'a> {
+    /// Rules to assess independently for each snapshot.
+    pub rules: &'a Rules,
+    /// Whether all relevant stanzas are known to be present in each snapshot.
+    pub coverage: Coverage,
+}
+
+impl Default for VexOptions<'_> {
+    fn default() -> Self {
+        Self {
+            rules: vex::bundled_rules(),
+            coverage: Coverage::Partial,
+        }
+    }
+}
+
+/// Collect the full report model using the supplied VEX advisory rules.
+#[must_use]
+#[allow(clippy::implicit_hasher)] // the caller (wasm/CLI) always uses std HashMap
+pub fn collect_model_with_vex(
+    sources: &[Source],
+    title: &str,
+    cert_pems: &HashMap<String, HashMap<String, String>>,
+    files: &HashMap<String, Vec<J>>,
+    manifest: Option<&str>,
+    vex_options: VexOptions<'_>,
+) -> J {
     let analysis_time = crate::clock::now_epoch_seconds();
     let empty_pems = HashMap::new();
     let empty_files: Vec<J> = Vec::new();
     let devices: Vec<J> = sources
         .iter()
         .map(|(uri, src)| {
-            collect_device(
+            let mut device = collect_device(
                 uri,
                 src,
                 sources,
                 cert_pems.get(uri).unwrap_or(&empty_pems),
                 files.get(uri).map_or(&empty_files, |v| v.as_slice()),
                 analysis_time,
-            )
+            );
+            let assessment = vex::assess(uri, src, vex_options.rules, vex_options.coverage);
+            device["vexVersion"] = serde_json::json!(assessment.version);
+            device["vex"] = serde_json::json!(assessment.findings);
+            device
         })
         .collect();
 

@@ -447,6 +447,22 @@ pub fn default_registry() -> &'static BigipRegistry {
     REGISTRY.get_or_init(BigipRegistry::build)
 }
 
+/// Whether an explicit `sys provision` level enables the module.
+///
+/// Returns `None` when the level is missing or outside the registered values.
+#[must_use]
+pub fn provisioning_enabled(level: &str) -> Option<bool> {
+    let spec = default_registry().get_by_header("sys", "provision")?;
+    let property = spec
+        .properties
+        .iter()
+        .find(|property| property.name == "level")?;
+    property
+        .enum_values
+        .contains(&level)
+        .then_some(level != "none")
+}
+
 /// Sparse explicit BIG-IP version knowledge for the config schema — the
 /// enrichment point for `(kind, property)` version ranges. The schema's
 /// ~13k spec literals are declared against the BIG-IP 15.0 axis baseline

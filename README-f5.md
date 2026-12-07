@@ -326,12 +326,16 @@ an [example report](https://bitwisecook.github.io/tcl-lsp/bigip-report-demo/).
 Per-tab notes:
 
 - [Security tab](docs/kcs/features/kcs-feature-bigip-report-security-tab.md) — offline, high-confidence findings
+- [CVE applicability (VEX)](docs/kcs/features/kcs-feature-bigip-vex.md) — configuration evidence, in-report statement editing, and CycloneDX import and export
 - [APM tab](docs/kcs/features/kcs-feature-bigip-report-apm-tab.md) — access policy objects
 - [Profile defaults](docs/kcs/features/kcs-feature-bigip-report-profile-defaults.md) — versioned `profile_base.conf` resolution
 - [BIG-IP registry](docs/kcs/features/kcs-feature-bigip-registry.md) — the object model behind all of it
 
 Build a self-contained `.pyz` with `make build-report-pyz`, or the in-browser
 build with `make report-wasm`.
+
+Export CycloneDX VEX with `bigip-report-gen device.ucs --vex -o device.vex.cdx.json`.
+The [Security panel screenshot](docs/screenshots/bigip-report-vex.png) shows how the report presents a finding.
 
 ## Secret handling
 

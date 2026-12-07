@@ -34,7 +34,6 @@ use base64::Engine as _;
 use minijinja::{AutoEscape, Environment, value::Serde};
 use serde_json::{Map, Value as J, json};
 
-use crate::model::collect_model_full;
 use crate::query::{ReportError, Source};
 
 // The single shared report template both generators render (`report.html.j2`).
@@ -271,12 +270,22 @@ pub fn render_report(model: J, opts: &RenderOptions) -> Result<String, ReportErr
 
 /// Collect the model from `sources` and render it to a standalone HTML document.
 pub fn build_report(sources: &[Source], opts: &RenderOptions) -> Result<String, ReportError> {
-    let model = collect_model_full(
+    build_report_with_vex(sources, opts, crate::VexOptions::default())
+}
+
+/// Build a standalone report with the supplied VEX advisory rules.
+pub fn build_report_with_vex(
+    sources: &[Source],
+    opts: &RenderOptions,
+    vex_options: crate::VexOptions<'_>,
+) -> Result<String, ReportError> {
+    let model = crate::collect_model_with_vex(
         sources,
         &opts.title,
         &opts.cert_pems,
         &opts.files,
         opts.architecture.as_deref(),
+        vex_options,
     );
     render_report(model, opts)
 }
