@@ -1,0 +1,610 @@
+--- a/runtime/rust/src/cmd_fs.rs
++++ b/runtime/rust/src/cmd_fs.rs
+@@ -34,10 +34,10 @@
+ 
+ use tcl_cmd_core::error::CmdError;
+ use tcl_cmd_core::path::{self, PathReading};
+-use tcl_dialect::model::{surface_admits, SurfaceQuery};
++use tcl_dialect::model::{SurfaceQuery, surface_admits};
+ use tcl_platform::{Filesystem, HostError};
+ 
+-use crate::interp::{new_string, obj_bytes, Code, Interp};
++use crate::interp::{Code, Interp, new_string, obj_bytes};
+ use crate::list;
+ use crate::obj::TclObj;
+ 
+@@ -56,29 +56,38 @@
+ 
+ // source
+ 
+-/// `source ?-encoding name? ?-nopkg? fileName` — read and evaluate a file.
+-/// We are UTF-8 internally so `-encoding` is accepted and ignored; `-nopkg`
+-/// (Tcl 9's "don't register for `package files`") is likewise a no-op here.
++/// Read and evaluate a file in the current frame. The Tcl 9 no-package
++/// form uses the same read path because this runtime does no package bookkeeping.
+ fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+-    const USAGE: &[u8] = b"source ?-encoding encoding? ?-nopkg? fileName";
+-    let mut i = 1;
+-    while i < argv.len() {
+-        match obj_bytes(argv[i]).as_slice() {
+-            b"-encoding" if i + 1 < argv.len() => i += 2,
+-            b"-nopkg" => i += 1,
+-            _ => break,
+-        }
+-    }
+-    if i != argv.len() - 1 {
+-        return interp.wrong_args(USAGE);
+-    }
+-    let path = obj_bytes(argv[i]);
++    let words = &argv[1..];
++    let version = interp.runtime_version();
++    let parsed = match tcl_registry::commands::tcl::parse_source_args(version, words.len(), || {
++        obj_bytes(words[0])
++    }) {
++        Ok(parsed) => parsed,
++        Err(error) => return interp.report_cmd_error(error),
++    };
++    let path = obj_bytes(words[parsed.file]);
++    let path_text = as_str(&path);
+     let read = interp
+         .host()
+         .filesystem()
+-        .map_or(Err(HostError::NotFound), |fs| fs.read(as_str(&path)));
++        .map_or(Err(HostError::NotFound), |fs| fs.read(path_text));
+     match read {
+-        Ok(bytes) => interp.eval_sourced(&bytes, &path),
++        Ok(bytes) => {
++            let name = parsed.encoding.map(|at| obj_bytes(words[at]));
++            let name = name.as_deref().map(String::from_utf8_lossy);
++            match tcl_cmd_core::channel::decode_source_text(
++                &bytes,
++                path_text,
++                version,
++                interp.system_encoding(),
++                name.as_deref(),
++            ) {
++                Ok(text) => interp.eval_sourced(text.as_bytes(), &path),
++                Err(error) => interp.report_cmd_error(error),
++            }
++        }
+         Err(e) => {
+             let mut m = b"couldn't read file \"".to_vec();
+             m.extend_from_slice(&path);
+@@ -1557,11 +1566,13 @@
+         );
+         let created = std::path::PathBuf::from(String::from_utf8(created).unwrap());
+         assert_eq!(created.parent(), Some(root.as_path()));
+-        assert!(created
+-            .file_name()
+-            .unwrap()
+-            .to_string_lossy()
+-            .starts_with("gorp_"));
++        assert!(
++            created
++                .file_name()
++                .unwrap()
++                .to_string_lossy()
++                .starts_with("gorp_")
++        );
+         std::fs::remove_dir(&created).unwrap();
+         std::fs::remove_dir(&root).unwrap();
+     }
+--- a/rust/tcl-cmd-core/src/channel.rs
++++ b/rust/tcl-cmd-core/src/channel.rs
+@@ -26,10 +26,11 @@
+ 
+ use tcl_dialect::TclVersion;
+ use tcl_platform::SystemEncoding;
++use tcl_syntax::text::TclText;
+ 
+ use crate::CmdError;
+ 
+-/// Tcl's structured POSIX identity for an output conversion failure.
++/// Tcl's structured POSIX identity for a channel conversion failure.
+ pub const EILSEQ_ERROR_CODE: &str =
+     "POSIX EILSEQ {invalid or incomplete multibyte or wide character}";
+ 
+@@ -99,7 +100,219 @@
+     }
+ }
+ 
+-/// The text a script file's bytes are under `encoding`, for `source`.
++fn resolve_channel_encoding(version: TclVersion, value: &str) -> Result<ChannelEncoding, CmdError> {
++    match value {
++        "" | "binary" if version < TclVersion::V9_0 => Ok(ChannelEncoding::Tcl8Binary),
++        "" | "binary" => Err(CmdError::new(format!(
++            "unknown encoding \"{value}\": No longer supported.\n\tplease use either \"-translation binary\" or \"-encoding iso8859-1\""
++        ))),
++        _ => resolve_system_encoding(value).map(ChannelEncoding::from_system),
++    }
++}
++
++/// Decoded input for Tcl's script evaluator. Ordinary UTF-8 borrows the
++/// original file buffer, while converted Tcl text can retain isolated surrogates.
++pub enum SourceText<'a> {
++    Borrowed(&'a str),
++    Converted(TclText),
++}
++
++impl SourceText<'_> {
++    #[must_use]
++    pub fn as_bytes(&self) -> &[u8] {
++        match self {
++            Self::Borrowed(text) => text.as_bytes(),
++            Self::Converted(text) => text.as_bytes(),
++        }
++    }
++}
++
++/// Decode a source channel, including its text-mode EOF marker, BOM and
++/// newline handling. Tcl 8 uses its permissive conversion profile and defaults
++/// to the system encoding. Tcl 9 uses strict conversion and defaults to UTF-8.
++///
++/// # Errors
++/// The encoding is unknown or strict conversion fails before the EOF marker.
++pub fn decode_source_text<'a>(
++    bytes: &'a [u8],
++    path: &str,
++    version: TclVersion,
++    system_encoding: SystemEncoding,
++    explicit: Option<&str>,
++) -> Result<SourceText<'a>, CmdError> {
++    let encoding = match explicit {
++        Some(name) => match resolve_channel_encoding(version, name)? {
++            ChannelEncoding::Utf8 => SystemEncoding::Utf8,
++            ChannelEncoding::Ascii => SystemEncoding::Ascii,
++            ChannelEncoding::Unicode => SystemEncoding::Unicode,
++            ChannelEncoding::Iso88591 | ChannelEncoding::Tcl8Binary => SystemEncoding::Iso88591,
++        },
++        None if version < TclVersion::V9_0 => system_encoding,
++        None => SystemEncoding::Utf8,
++    };
++    let strip_bom = matches!(encoding, SystemEncoding::Utf8 | SystemEncoding::Unicode);
++    let scan = scan_source(bytes, encoding, version);
++    if !scan.needs_conversion
++        && let Ok(text) = std::str::from_utf8(scan.bytes)
++    {
++        let text = if strip_bom {
++            text.strip_prefix('\u{feff}').unwrap_or(text)
++        } else {
++            text
++        };
++        return Ok(if scan.has_cr {
++            SourceText::Converted(TclText::utf8(normalise_utf8_newlines(text)))
++        } else {
++            SourceText::Borrowed(text)
++        });
++    }
++
++    let profile = if version < TclVersion::V9_0 {
++        EncodingProfile::Tcl8
++    } else {
++        EncodingProfile::Strict
++    };
++    let converted = crate::encoding::convert_text_from(scan.bytes, encoding, version, profile);
++    if converted.failure.is_some() {
++        return Err(CmdError::with_error_code(
++            format!("couldn't read file \"{path}\": {EILSEQ_REASON}"),
++            EILSEQ_ERROR_CODE,
++        ));
++    }
++    Ok(SourceText::Converted(normalise_converted_source(
++        converted.value,
++        strip_bom,
++    )))
++}
++
++struct SourceScan<'a> {
++    bytes: &'a [u8],
++    has_cr: bool,
++    needs_conversion: bool,
++}
++
++fn scan_source(bytes: &[u8], encoding: SystemEncoding, version: TclVersion) -> SourceScan<'_> {
++    if encoding == SystemEncoding::Unicode {
++        let end = bytes
++            .as_chunks::<2>()
++            .0
++            .iter()
++            .position(|&unit| u16::from_ne_bytes(unit) == 0x1a)
++            .map_or(bytes.len(), |index| index * 2);
++        return SourceScan {
++            bytes: &bytes[..end],
++            has_cr: false,
++            needs_conversion: true,
++        };
++    }
++
++    const CHUNK_BYTES: usize = 256;
++    let mut end = bytes.len();
++    let mut has_cr = false;
++    // Check nearby chunks so EOF and CR searches share the same cache lines.
++    // The byte membership checks can scan multiple bytes per instruction.
++    for (index, chunk) in bytes.chunks(CHUNK_BYTES).enumerate() {
++        if chunk.contains(&0x1a) {
++            let local_end = chunk
++                .iter()
++                .position(|&byte| byte == 0x1a)
++                .unwrap_or(chunk.len());
++            end = index * CHUNK_BYTES + local_end;
++            has_cr |= chunk[..local_end].contains(&b'\r');
++            break;
++        }
++        has_cr |= chunk.contains(&b'\r');
++    }
++    let bytes = &bytes[..end];
++    let needs_conversion = match encoding {
++        SystemEncoding::Utf8 => {
++            version < TclVersion::V8_6 && bytes.iter().any(|&byte| byte >= 0xf0)
++        }
++        SystemEncoding::Iso88591 | SystemEncoding::Ascii => !bytes.is_ascii(),
++        SystemEncoding::Unicode => true,
++    };
++    SourceScan {
++        bytes,
++        has_cr,
++        needs_conversion,
++    }
++}
++
++fn normalise_source_lines<T: ?Sized>(
++    mut rest: &T,
++    next: impl Fn(&T) -> Option<(&T, &T)>,
++    mut write: impl FnMut(&T, bool),
++) {
++    while let Some((line, tail)) = next(rest) {
++        write(line, true);
++        rest = tail;
++    }
++    write(rest, false);
++}
++
++fn normalise_utf8_newlines(text: &str) -> String {
++    let mut normalised = String::with_capacity(text.len());
++    normalise_source_lines(
++        text,
++        |text| {
++            let (line, tail) = text.split_once('\r')?;
++            Some((line, tail.strip_prefix('\n').unwrap_or(tail)))
++        },
++        |chunk, newline| {
++            normalised.push_str(chunk);
++            if newline {
++                normalised.push('\n');
++            }
++        },
++    );
++    normalised
++}
++
++fn normalise_converted_source(text: TclText, strip_bom: bool) -> TclText {
++    if let Some(original) = text.as_utf8() {
++        let script = if strip_bom {
++            original.strip_prefix('\u{feff}').unwrap_or(original)
++        } else {
++            original
++        };
++        if script.contains('\r') {
++            TclText::utf8(normalise_utf8_newlines(script))
++        } else if script.len() == original.len() {
++            text
++        } else {
++            TclText::utf8(script)
++        }
++    } else {
++        let original = text.as_bytes();
++        let script = if strip_bom {
++            original.strip_prefix(b"\xef\xbb\xbf").unwrap_or(original)
++        } else {
++            original
++        };
++        if script.len() == original.len() && !script.contains(&b'\r') {
++            return text;
++        }
++        let mut normalised = Vec::with_capacity(script.len());
++        normalise_source_lines(
++            script,
++            |bytes| {
++                let index = bytes.iter().position(|&byte| byte == b'\r')?;
++                let (line, tail) = bytes.split_at(index);
++                let tail = &tail[1..];
++                Some((line, tail.strip_prefix(b"\n").unwrap_or(tail)))
++            },
++            |chunk, newline| {
++                normalised.extend_from_slice(chunk);
++                if newline {
++                    normalised.push(b'\n');
++                }
++            },
++        );
++        TclText::from_bytes(normalised)
++    }
++}
++
++/// Decode bytes leniently under the specified system encoding.
+ ///
+ /// UTF-8 is read leniently, an invalid byte becoming U+FFFD; ISO-8859-1 maps
+ /// each byte to the scalar of the same value; ASCII keeps the low seven bits'
+@@ -370,24 +583,7 @@
+     /// # Errors
+     /// An unknown encoding, including Tcl 9's removed empty/`binary` spellings.
+     pub fn set_encoding(&mut self, version: TclVersion, value: &str) -> Result<(), CmdError> {
+-        self.encoding = match value {
+-            "utf-8" => ChannelEncoding::Utf8,
+-            "iso8859-1" => ChannelEncoding::Iso88591,
+-            "ascii" => ChannelEncoding::Ascii,
+-            "unicode" => ChannelEncoding::Unicode,
+-            "" | "binary" if version < TclVersion::V9_0 => ChannelEncoding::Tcl8Binary,
+-            "" | "binary" => {
+-                return Err(CmdError::new(format!(
+-                    "unknown encoding \"{value}\": No longer supported.\n\tplease use either \"-translation binary\" or \"-encoding iso8859-1\""
+-                )));
+-            }
+-            _ => {
+-                return Err(CmdError::with_error_code(
+-                    format!("unknown encoding \"{value}\""),
+-                    tcl_syntax::list::join_list(["TCL", "LOOKUP", "ENCODING", value]),
+-                ));
+-            }
+-        };
++        self.encoding = resolve_channel_encoding(version, value)?;
+         Ok(())
+     }
+ 
+--- a/rust/tcl-registry/src/commands/tcl/mod.rs
++++ b/rust/tcl-registry/src/commands/tcl/mod.rs
+@@ -165,6 +165,7 @@
+ mod set_;
+ mod socket_;
+ mod source_;
++pub use source_::{SourceArgs, parse_source_args};
+ mod split_;
+ mod string_;
+ pub use string_::string_is_member_type;
+--- a/rust/tcl-registry/src/commands/tcl/source_.rs
++++ b/rust/tcl-registry/src/commands/tcl/source_.rs
+@@ -60,7 +60,8 @@
+ //! own specs).
+ 
+ use crate::prelude::*;
+-use tcl_dialect::model::SpecSurface;
++use tcl_cmd_core::{CmdError, prefix::OptionTable};
++use tcl_dialect::model::{Family, SpecSurface, SurfaceQuery};
+ 
+ // Tcl 8.4's SYNOPSIS documents `source -rsrc resourceName ?fileName?` and
+ // `source -rsrcid resourceId ?fileName?` alongside the plain `source
+@@ -126,6 +127,81 @@
+         OptionTerm::Option("-nopkg"),
+     ])
+ }];
++
++const SURFACE: Option<SpecSurface> = Some(SpecSurface::ALL_TCL);
++const OPTIONS: &[OptionSpec] = &[
++    OptionSpec {
++        name: "-encoding",
++        value: OptionValue::value("encodingName"),
++        detail: "The character encoding of fileName's contents. Added in Tcl 8.5 — Tcl 8.4's source has no -encoding option. When omitted, Tcl 8.5 and 8.6 assume the platform's system encoding (see encoding system); Tcl 9.0 and 9.1 instead always assume utf-8.",
++        surface: Some(SpecSurface::TCL85_PLUS),
++        aliases: &[],
++        lifecycle: Lifecycle::UNSPECIFIED,
++        // Tcl's source parser requires the complete option
++        // spelling; even the otherwise unique `-enc` is an
++        // invalid option (tclsh 8.5/8.6/9.0).
++        min_abbrev: Some(9),
++        effect: None,
++    },
++    OptionSpec {
++        name: "-nopkg",
++        value: OptionValue::flag(),
++        detail: "Source the file without package initialisation. Added in Tcl 9.0; unavailable in Tcl 8.x.",
++        surface: Some(SpecSurface::TCL90_PLUS),
++        aliases: &[],
++        lifecycle: Lifecycle::UNSPECIFIED,
++        // Likewise, Tcl 9 rejects `-nop` and accepts only the
++        // complete `-nopkg` spelling.
++        min_abbrev: Some(6),
++        effect: None,
++    },
++];
++
++/// Word positions after the command name in a valid `source` invocation.
++pub struct SourceArgs {
++    pub file: usize,
++    pub encoding: Option<usize>,
++}
++
++/// Validate the release's source invocation. The option word is requested
++/// only for a valid option-bearing arity.
++///
++/// # Errors
++/// The arity is invalid for this release or the flag is not an exact match.
++pub fn parse_source_args(
++    version: TclVersion,
++    argc: usize,
++    flag: impl FnOnce() -> Vec<u8>,
++) -> Result<SourceArgs, CmdError> {
++    if argc == 1 {
++        return Ok(SourceArgs {
++            file: 0,
++            encoding: None,
++        });
++    }
++    let usage = match version {
++        TclVersion::V8_4 => "source fileName",
++        TclVersion::V8_5 | TclVersion::V8_6 => "source ?-encoding name? fileName",
++        TclVersion::V9_0 | TclVersion::V9_1 => "source ?-encoding encoding? fileName",
++    };
++    let encoding = match argc {
++        2 => None,
++        3 => Some(1),
++        _ => return Err(CmdError::wrong_args(usage)),
++    };
++    let dialect = Some(SurfaceQuery::core(Family::Tcl, version.version_string()));
++    // Tcl selects a single option table by the number of supplied words.
++    let Some(option) = OPTIONS.iter().find(|option| {
++        option.takes_value() == encoding.is_some() && option.supports_dialect(dialect, SURFACE)
++    }) else {
++        return Err(CmdError::wrong_args(usage));
++    };
++    OptionTable::exact_only("option", &[option.name]).index_of_in(&flag(), version)?;
++    Ok(SourceArgs {
++        file: argc - 1,
++        encoding,
++    })
++}
+ 
+ /// Command spec for `source`.
+ pub fn spec() -> CommandSpec {
+@@ -141,7 +217,7 @@
+         // iRules, the same `ALL_TCL` convention `open`/`cd` rely on. Adding an
+         // iRules row here would re-admit `source` under `f5-irules`, the exact
+         // trap this omission avoids; there is no separate disable list.
+-        surface: Some(SpecSurface::ALL_TCL),
++        surface: SURFACE,
+         traits: Traits::NOT_PROC_FACTORY
+             | Traits::BYTE_COMPILED
+             | Traits::LANGUAGE_KEYWORD
+@@ -188,11 +264,8 @@
+         // `-nopkg fileName` and `-encoding encodingName fileName` are
+         // separate forms; combining the options is rejected by the Tcl 9
+         // parser. Every accepted modern shape still has exactly
+-        // one fileName positional word; this project's bytecode-VM
+-        // `cmd_source` (`tcl-vm/src/command.rs`) implements that contract and
+-        // rejects a second file name, so
+-        // `source somefile.tcl otherfile.tcl` is just as invalid as
+-        // `source -encoding` alone. The registry's arity checker skips a
++        // one fileName positional word. Both runtimes validate the form
++        // with `parse_source_args`. The registry's arity checker skips a
+         // recognised *leading* options (`-encoding` and Tcl 9's `-nopkg`,
+         // declared below) together with any value word before
+         // counting positionals, so both accepted shapes reduce to this
+@@ -207,35 +280,7 @@
+         arity: Arity::exact(1),
+         return_type: Some(TclType::String),
+         side_effects: SIDE_EFFECTS,
+-        options: const {
+-            &[
+-                OptionSpec {
+-                    name: "-encoding",
+-                    value: OptionValue::value("encodingName"),
+-                    detail: "The character encoding of fileName's contents. Added in Tcl 8.5 — Tcl 8.4's source has no -encoding option. When omitted, Tcl 8.5 and 8.6 assume the platform's system encoding (see encoding system); Tcl 9.0 and 9.1 instead always assume utf-8.",
+-                    surface: Some(SpecSurface::TCL85_PLUS),
+-                    aliases: &[],
+-                    lifecycle: Lifecycle::UNSPECIFIED,
+-                    // Tcl's source parser requires the complete option
+-                    // spelling; even the otherwise unique `-enc` is an
+-                    // invalid option (tclsh 8.5/8.6/9.0).
+-                    min_abbrev: Some(9),
+-                    effect: None,
+-                },
+-                OptionSpec {
+-                    name: "-nopkg",
+-                    value: OptionValue::flag(),
+-                    detail: "Source the file without package initialisation. Added in Tcl 9.0; unavailable in Tcl 8.x.",
+-                    surface: Some(SpecSurface::TCL90_PLUS),
+-                    aliases: &[],
+-                    lifecycle: Lifecycle::UNSPECIFIED,
+-                    // Likewise, Tcl 9 rejects `-nop` and accepts only the
+-                    // complete `-nopkg` spelling.
+-                    min_abbrev: Some(6),
+-                    effect: None,
+-                },
+-            ]
+-        },
++        options: OPTIONS,
+         option_relations: OPTION_RELATIONS,
+         hover: Some(HoverSnippet {
+             summary: "Evaluate a file or resource as a Tcl script.",
+--- a/rust/tcl-vm/src/command.rs
++++ b/rust/tcl-vm/src/command.rs
+@@ -302,57 +302,51 @@
+     }
+ }
+ 
+-/// `source ?-encoding name? ?-nopkg? fileName` — read a file and evaluate it
++/// `source` — read a file and evaluate it
+ /// as a script in the current context.
+ ///
+-/// The file is read through the host's filesystem and decoded as the named
+-/// encoding, which is UTF-8 from Tcl 9 and the system encoding before it. The
+-/// names are the four `encoding system` accepts (`utf-8`, `iso8859-1`, `ascii`
+-/// and `unicode`), and any other is Tcl's `unknown encoding`. A
+-/// host with no filesystem reads nothing, as the other runtime's host does.
++/// Both runtimes use the shared source option parser and channel decoder.
+ /// Tcl 9's `-nopkg` suppresses package bookkeeping that this VM does not
+ /// otherwise perform, so it takes the same read path.
+ fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+-    const USAGE: &str = "wrong # args: should be \"source ?-encoding name? ?-nopkg? fileName\"";
+-    let mut encoding_name = None;
+-    let mut rest = args;
+-    loop {
+-        match rest {
+-            [flag, name, tail @ ..] if &*flag.to_str() == "-encoding" && !tail.is_empty() => {
+-                encoding_name = Some(name.to_str());
+-                rest = tail;
+-            }
+-            [flag, tail @ ..] if &*flag.to_str() == "-nopkg" && !tail.is_empty() => rest = tail,
+-            _ => break,
+-        }
+-    }
+-    let [file] = rest else {
+-        return err(USAGE);
+-    };
+-    let path = file.to_str();
+-    let encoding = match encoding_name {
+-        Some(name) => match tcl_cmd_core::channel::resolve_system_encoding(&name) {
+-            Ok(encoding) => encoding,
+-            Err(error) => return completion_from_cmd_error(error),
+-        },
+-        None if vm.runtime_version() >= tcl_dialect::TclVersion::V9_0 => {
+-            tcl_platform::SystemEncoding::Utf8
+-        }
+-        None => vm.system_encoding(),
+-    };
++    let version = vm.runtime_version();
++    let parsed = match tcl_registry::commands::tcl::parse_source_args(version, args.len(), || {
++        args[0].to_text().as_bytes().to_vec()
++    }) {
++        Ok(parsed) => parsed,
++        Err(error) => return completion_from_cmd_error(error),
++    };
++    let path = args[parsed.file].to_str();
+     let read = vm
+         .host()
+         .filesystem()
+         .map_or(Err(tcl_platform::HostError::NotFound), |fs| fs.read(&path));
+     let bytes = match read {
+         Ok(bytes) => bytes,
+-        Err(e) => return err(format!("couldn't read file \"{path}\": {}", e.reason())),
+-    };
+-    let contents = tcl_cmd_core::channel::decode_text(&bytes, encoding);
+-    // Track the path so `info script` (and callers like `[file dirname [info
+-    // script]]`) resolve relative to the file being sourced.
++        Err(error) => return err(format!("couldn't read file \"{path}\": {}", error.reason())),
++    };
++    let encoding = parsed.encoding.map(|at| args[at].to_str());
++    let contents = match tcl_cmd_core::channel::decode_source_text(
++        &bytes,
++        &path,
++        version,
++        vm.system_encoding(),
++        encoding.as_deref(),
++    ) {
++        Ok(text) => text,
++        Err(error) => return completion_from_cmd_error(error),
++    };
++    let projected;
++    let contents = match &contents {
++        tcl_cmd_core::channel::SourceText::Borrowed(text) => *text,
++        tcl_cmd_core::channel::SourceText::Converted(text) => {
++            projected = text.to_unicode();
++            &projected
++        }
++    };
++    // Track the path so `info script` resolves relative to this file.
+     vm.push_script(path.to_string());
+-    let result = vm.eval_sourced_file(&path, &contents, &bytes);
++    let result = vm.eval_sourced_file(&path, contents, &bytes);
+     vm.pop_script();
+     result
+ }
