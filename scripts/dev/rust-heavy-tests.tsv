@@ -113,9 +113,9 @@ tcl-compiler-it::it_2	intervals::dialect_numerals::decimal_prefix_and_digit_sepa
 tcl-compiler-it::it_2	intervals::dialect_numerals::leading_zero_guard_bound_is_octal_for_8_x_and_decimal_for_9_0
 tcl-compiler-it::it_2	intervals::dialect_numerals::octal_prefix_guard_bound_appears_in_8_5
 tcl-compiler-it::it_2	intervals::dynamic_lset_out_of_range::loop_index_past_append_slot_fires
-tcl-compiler-it::it_2	phi_undef_memo::nested_if_stages_analyse_in_linear_time
 tcl-compiler-it::it_2	phi_undef_memo::nested_if_stages_do_not_grow_exponentially
-tcl-compiler-it::it_2	phi_undef_memo::nested_if_stages_in_a_loop_analyse_in_linear_time
+tcl-compiler-it::it_2	phi_undef_memo::nested_if_stages_in_a_loop_keep_variable_defined
+tcl-compiler-it::it_2	phi_undef_memo::nested_if_stages_keep_variable_defined
 tcl-compiler-it::it_2	phi_undef_memo::switch_empty_arm_stages_analyse_in_linear_time
 tcl-compiler-it::it_2	unit_p01::dataflow::constant_conditions::i230_never_reports_a_condition_across_unseen_code_in_a_body_a_substitution_runs
 tcl-compiler-it::it_2	unit_p01::dataflow::constant_conditions::i230_never_reports_a_condition_over_a_name_a_switch_arm_may_write

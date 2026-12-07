@@ -26,6 +26,7 @@
 //! index.
 
 use tcl_bigip_schema::BigipRegistry;
+use tcl_bigip_schema::model_dispatch::{NamedRoute, named_route};
 use tcl_lexer::LineIndex;
 
 use crate::model::{BigipGenericObject, ModelObject};
@@ -524,47 +525,47 @@ fn bespoke_sys(object_type: &str, full_path: &str, body: &str, range: Range) -> 
 }
 
 fn bespoke_net(object_type: &str, full_path: &str, body: &str, range: Range) -> Option<Placed> {
-    match object_type {
-        "route" => Some(placed(
+    match named_route("net", object_type)? {
+        NamedRoute::NetRoutes => Some(placed(
             "net_routes",
             full_path,
             ModelObject::NetRoute(super::bespoke::parse_net_route(full_path, body, range)),
         )),
-        "self" => Some(placed(
+        NamedRoute::NetSelves => Some(placed(
             "net_selves",
             full_path,
             ModelObject::NetSelf(super::bespoke::parse_net_self(full_path, body, range)),
         )),
-        "dns-resolver" => Some(placed(
+        NamedRoute::NetDnsResolvers => Some(placed(
             "net_dns_resolvers",
             full_path,
             ModelObject::NetDnsResolver(super::bespoke::parse_net_dns_resolver(
                 full_path, body, range,
             )),
         )),
-        "interface" => Some(placed(
+        NamedRoute::NetInterfaces => Some(placed(
             "net_interfaces",
             full_path,
             ModelObject::NetInterface(super::bespoke::parse_net_interface(full_path, body, range)),
         )),
-        "port-list" => Some(placed(
+        NamedRoute::NetPortLists => Some(placed(
             "net_port_lists",
             full_path,
             ModelObject::NetPortList(super::bespoke::parse_net_port_list(full_path, body, range)),
         )),
-        "route-domain" => Some(placed(
+        NamedRoute::NetRouteDomains => Some(placed(
             "net_route_domains",
             full_path,
             ModelObject::NetRouteDomain(super::bespoke::parse_net_route_domain(
                 full_path, body, range,
             )),
         )),
-        "stp" => Some(placed(
+        NamedRoute::NetStps => Some(placed(
             "net_stps",
             full_path,
             ModelObject::NetStp(super::bespoke::parse_net_stp(full_path, body, range)),
         )),
-        "vlan" => Some(placed(
+        NamedRoute::NetVlans => Some(placed(
             "net_vlans",
             full_path,
             ModelObject::NetVlan(super::bespoke::parse_net_vlan(full_path, body, range)),
@@ -574,27 +575,27 @@ fn bespoke_net(object_type: &str, full_path: &str, body: &str, range: Range) -> 
 }
 
 fn bespoke_gtm(object_type: &str, full_path: &str, body: &str, range: Range) -> Option<Placed> {
-    match object_type {
-        "server" => Some(placed(
+    match named_route("gtm", object_type)? {
+        NamedRoute::GtmServers => Some(placed(
             "gtm_servers",
             full_path,
             ModelObject::GtmServer(super::bespoke::parse_gtm_server(full_path, body, range)),
         )),
-        "datacenter" => Some(placed(
+        NamedRoute::GtmDatacenters => Some(placed(
             "gtm_datacenters",
             full_path,
             ModelObject::GtmDatacenter(super::bespoke::parse_gtm_datacenter(
                 full_path, body, range,
             )),
         )),
-        "prober-pool" => Some(placed(
+        NamedRoute::GtmProberPools => Some(placed(
             "gtm_prober_pools",
             full_path,
             ModelObject::GtmProberPool(super::bespoke::parse_gtm_prober_pool(
                 full_path, body, range,
             )),
         )),
-        "rule" => Some(placed(
+        NamedRoute::GtmRules => Some(placed(
             "gtm_rules",
             full_path,
             ModelObject::GtmRule(super::bespoke::parse_gtm_rule(full_path, body, range)),

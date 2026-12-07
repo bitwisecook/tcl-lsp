@@ -18,7 +18,10 @@
 
 //! BIG-IP object specs for `security firewall management-ip-rules`. Hand-maintained: edit them directly.
 
-use crate::bigip::{BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, ValueKind};
+use crate::bigip::{
+    BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, FirewallEndpointField,
+    FirewallRuleField, ValueKind,
+};
 
 pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
     kind_spec: BigipObjectKindSpec {
@@ -55,7 +58,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             list_operators: &["add", "delete", "modify", "replace-all-with"],
             block: &[
                 BigipPropertySpec {
-                    name: "action",
+                    name: FirewallRuleField::Action.name(),
                     value_type: ValueKind::Enum,
                     in_sections: &["rules"],
                     enum_values: &["accept", "accept-decisively", "drop", "reject"],
@@ -68,7 +71,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
                     ..BigipPropertySpec::DEFAULT
                 },
                 BigipPropertySpec {
-                    name: "destination",
+                    name: FirewallRuleField::Destination.name(),
                     value_type: ValueKind::Unknown,
                     in_sections: &["rules"],
                     shape_kind: Some(ValueKind::Object),
@@ -83,13 +86,13 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
                     ..BigipPropertySpec::DEFAULT
                 },
                 BigipPropertySpec {
-                    name: "ip-protocol",
+                    name: FirewallRuleField::IpProtocol.name(),
                     value_type: ValueKind::Reference,
                     in_sections: &["rules"],
                     ..BigipPropertySpec::DEFAULT
                 },
                 BigipPropertySpec {
-                    name: "log",
+                    name: FirewallRuleField::Log.name(),
                     value_type: ValueKind::Enum,
                     in_sections: &["rules"],
                     enum_values: &["no", "yes"],
@@ -109,7 +112,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
                     ..BigipPropertySpec::DEFAULT
                 },
                 BigipPropertySpec {
-                    name: "rule-list",
+                    name: FirewallRuleField::RuleList.name(),
                     value_type: ValueKind::Reference,
                     in_sections: &["rules"],
                     references: &["security_firewall_rule_list"],
@@ -127,7 +130,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
                     ..BigipPropertySpec::DEFAULT
                 },
                 BigipPropertySpec {
-                    name: "source",
+                    name: FirewallRuleField::Source.name(),
                     value_type: ValueKind::Unknown,
                     in_sections: &["rules"],
                     shape_kind: Some(ValueKind::Object),
@@ -152,7 +155,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             ..BigipPropertySpec::DEFAULT
         },
         BigipPropertySpec {
-            name: "action",
+            name: FirewallRuleField::Action.name(),
             value_type: ValueKind::Enum,
             in_sections: &["rules"],
             enum_values: &["accept", "accept-decisively", "drop", "reject"],
@@ -165,13 +168,13 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             ..BigipPropertySpec::DEFAULT
         },
         BigipPropertySpec {
-            name: "destination",
+            name: FirewallRuleField::Destination.name(),
             value_type: ValueKind::Unknown,
             in_sections: &["rules"],
             shape_kind: Some(ValueKind::Object),
             block: &[
                 BigipPropertySpec {
-                    name: "address-lists",
+                    name: FirewallEndpointField::AddressLists.name(),
                     value_type: ValueKind::List,
                     in_sections: &["rules", "destination"],
                     allow_none: true,
@@ -179,7 +182,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
                     ..BigipPropertySpec::DEFAULT
                 },
                 BigipPropertySpec {
-                    name: "addresses",
+                    name: FirewallEndpointField::Addresses.name(),
                     value_type: ValueKind::List,
                     in_sections: &["rules", "destination"],
                     allow_none: true,
@@ -187,7 +190,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
                     ..BigipPropertySpec::DEFAULT
                 },
                 BigipPropertySpec {
-                    name: "port-lists",
+                    name: FirewallEndpointField::PortLists.name(),
                     value_type: ValueKind::List,
                     in_sections: &["rules", "destination"],
                     allow_none: true,
@@ -195,7 +198,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
                     ..BigipPropertySpec::DEFAULT
                 },
                 BigipPropertySpec {
-                    name: "ports",
+                    name: FirewallEndpointField::Ports.name(),
                     value_type: ValueKind::List,
                     in_sections: &["rules", "destination"],
                     allow_none: true,
@@ -206,7 +209,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             ..BigipPropertySpec::DEFAULT
         },
         BigipPropertySpec {
-            name: "address-lists",
+            name: FirewallEndpointField::AddressLists.name(),
             value_type: ValueKind::List,
             in_sections: &["rules", "destination"],
             allow_none: true,
@@ -214,7 +217,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             ..BigipPropertySpec::DEFAULT
         },
         BigipPropertySpec {
-            name: "addresses",
+            name: FirewallEndpointField::Addresses.name(),
             value_type: ValueKind::List,
             in_sections: &["rules", "destination"],
             allow_none: true,
@@ -222,7 +225,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             ..BigipPropertySpec::DEFAULT
         },
         BigipPropertySpec {
-            name: "port-lists",
+            name: FirewallEndpointField::PortLists.name(),
             value_type: ValueKind::List,
             in_sections: &["rules", "destination"],
             allow_none: true,
@@ -230,7 +233,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             ..BigipPropertySpec::DEFAULT
         },
         BigipPropertySpec {
-            name: "ports",
+            name: FirewallEndpointField::Ports.name(),
             value_type: ValueKind::List,
             in_sections: &["rules", "destination"],
             allow_none: true,
@@ -258,13 +261,13 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             ..BigipPropertySpec::DEFAULT
         },
         BigipPropertySpec {
-            name: "ip-protocol",
+            name: FirewallRuleField::IpProtocol.name(),
             value_type: ValueKind::Reference,
             in_sections: &["rules"],
             ..BigipPropertySpec::DEFAULT
         },
         BigipPropertySpec {
-            name: "log",
+            name: FirewallRuleField::Log.name(),
             value_type: ValueKind::Enum,
             in_sections: &["rules"],
             enum_values: &["no", "yes"],
@@ -284,7 +287,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             ..BigipPropertySpec::DEFAULT
         },
         BigipPropertySpec {
-            name: "rule-list",
+            name: FirewallRuleField::RuleList.name(),
             value_type: ValueKind::Reference,
             in_sections: &["rules"],
             references: &["security_firewall_rule_list"],
@@ -302,13 +305,13 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             ..BigipPropertySpec::DEFAULT
         },
         BigipPropertySpec {
-            name: "source",
+            name: FirewallRuleField::Source.name(),
             value_type: ValueKind::Unknown,
             in_sections: &["rules"],
             shape_kind: Some(ValueKind::Object),
             block: &[
                 BigipPropertySpec {
-                    name: "address-lists",
+                    name: FirewallEndpointField::AddressLists.name(),
                     value_type: ValueKind::List,
                     in_sections: &["rules", "source"],
                     allow_none: true,
@@ -316,7 +319,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
                     ..BigipPropertySpec::DEFAULT
                 },
                 BigipPropertySpec {
-                    name: "addresses",
+                    name: FirewallEndpointField::Addresses.name(),
                     value_type: ValueKind::List,
                     in_sections: &["rules", "source"],
                     allow_none: true,
@@ -324,7 +327,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
                     ..BigipPropertySpec::DEFAULT
                 },
                 BigipPropertySpec {
-                    name: "port-lists",
+                    name: FirewallEndpointField::PortLists.name(),
                     value_type: ValueKind::List,
                     in_sections: &["rules", "source"],
                     allow_none: true,
@@ -332,7 +335,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
                     ..BigipPropertySpec::DEFAULT
                 },
                 BigipPropertySpec {
-                    name: "ports",
+                    name: FirewallEndpointField::Ports.name(),
                     value_type: ValueKind::List,
                     in_sections: &["rules", "source"],
                     allow_none: true,
@@ -351,7 +354,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             ..BigipPropertySpec::DEFAULT
         },
         BigipPropertySpec {
-            name: "address-lists",
+            name: FirewallEndpointField::AddressLists.name(),
             value_type: ValueKind::List,
             in_sections: &["rules", "source"],
             allow_none: true,
@@ -359,7 +362,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             ..BigipPropertySpec::DEFAULT
         },
         BigipPropertySpec {
-            name: "addresses",
+            name: FirewallEndpointField::Addresses.name(),
             value_type: ValueKind::List,
             in_sections: &["rules", "source"],
             allow_none: true,
@@ -367,7 +370,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             ..BigipPropertySpec::DEFAULT
         },
         BigipPropertySpec {
-            name: "port-lists",
+            name: FirewallEndpointField::PortLists.name(),
             value_type: ValueKind::List,
             in_sections: &["rules", "source"],
             allow_none: true,
@@ -375,7 +378,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             ..BigipPropertySpec::DEFAULT
         },
         BigipPropertySpec {
-            name: "ports",
+            name: FirewallEndpointField::Ports.name(),
             value_type: ValueKind::List,
             in_sections: &["rules", "source"],
             allow_none: true,

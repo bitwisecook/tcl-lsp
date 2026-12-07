@@ -177,6 +177,18 @@ strict Clippy for the two touched crates and all 55 workspace gates passed.
 The pinned report WASM matched the shipped bytes and queried a BIG-IP pool
 under a blob URL. The tracked-size check passed.
 
+The W210 analysis removed its thread-local step counter. The staged
+conditional and loop tests check the public diagnostics at 30 and 60
+stages, and the 20/40 timing ratio and the switch timing test still run.
+The two renamed cases passed at `ebe60a83fa` and were absent from both the
+checkpoint failure list and the reconstructed item 283 list. The switch
+check keeps its historical name. Forty-eight invocations across Tcl
+8.4–9.1 and Jim agreed on the two outcomes of each witness. The focused
+compiler selection reproduced 14 passes and the same two checkpoint
+failures. The rebuilt CLI produced byte-identical diagnostic JSON on all
+four fixtures. The ledger has 217 rows covering 263 sites, with 154
+dispositions pending.
+
 The public source timeline producers do not know which suffix queries will
 be requested. The module CFG builder knows when it needs a suffix. The
 shared `entry_after` method still uses the lazy cell so a timeline without a
@@ -199,6 +211,12 @@ source-function phase trace spans public memo callbacks and synchronous
 Salsa misses. Moving it to the compilation input requires passing the
 same trace through the callback and the public function constructors,
 including nested attribution on unwind.
+
+The variable-cell work counter still measures the marginal growth of repeated
+procedure calls in `tcl-compiler-it`. A direct table test using a caller-owned
+`Clone` counter can measure copied payloads. The compiler workload also
+measures the extra table walks from call ownership and context reuse. The
+existing counter stays pending until a replacement protects that bound.
 
 Thread each input from its caller or delete the memo as listed in the
 [design](../../../../design/compiler/crate-split/14-caching.md).
@@ -406,7 +424,11 @@ check and queried a BIG-IP pool under a blob URL.
 
 The release confirmation compares the exact restoration `9ecc737a43` with
 Now 1 `da72a72339` using the same pinned repeat fixture.
-[Restoration benchmark](https://github.com/bitwisecook/tcl-lsp/actions/runs/47899762540)
+The original dispatch remained queued without any jobs through an Actions
+outage. Its replacement started with the same exact baseline and candidate.
+The replacement's `acea613545` harness has identical benchmark workflow,
+scripts and toolchain files.
+[Replacement run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47909377991) · [Original dispatch](https://github.com/bitwisecook/tcl-lsp/actions/runs/47899762540)
 
 ## Item 118b
 
@@ -524,8 +546,27 @@ values and spans across 640 cases. Eight focused parser tests and all 13
 selected BIG-IP links and references tests passed. The three pool member
 cases now read the typed members from the public configuration parser.
 
+The AFM rule and endpoint field names are shared between the authored
+schema and the typed value, graph and document-link readers. The public
+link case checks exact last-block selection and both kinds of referenced
+list. A standalone replay matched 13,824 inputs, including duplicate,
+unknown and malformed fields. All 84 affected descriptor entries retained
+their field names and order. The 16 selected BIG-IP graph and document-link
+tests passed on the combined changes.
+
+Twelve bespoke net and GTM named overrides use the authored schema route.
+The generated fallback keeps its position and continues to handle the
+other names. The standalone replay matched 3,456 route observations. The
+public before-and-after parser matched all 49 typed and 49 generic rows
+across three checked-in fixtures. All four model-dispatch tests and the
+four firewall value tests passed. The compiled BIG-IP schema reproduced
+all 668 historical reference rows byte for byte. Formatting, strict
+touched-crate Clippy and all 55 workspace gates passed. The report WASM
+rebuilt at 25,537,397 bytes, passed the pinned byte check and queried a
+BIG-IP pool under a blob URL. The tracked-size check passed.
+
 The largest remaining pins are `parser/bespoke.rs` (21), `value/policy.rs`
-(20) and `graph.rs` (18). The ratchet leaves 152 comparisons.
+(20) and `graph.rs` (15). The ratchet leaves 142 comparisons.
 The final gate needs zero sites and a working
 `gen-bigip-model --check`.
 

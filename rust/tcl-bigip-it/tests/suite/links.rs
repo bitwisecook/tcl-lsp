@@ -173,6 +173,53 @@ security firewall policy /Common/excluded {
 }
 
 #[test]
+fn firewall_endpoint_links_keep_last_blocks_and_reference_fields() {
+    crate::install();
+    let source = "security firewall port-list /Common/unused { }
+security firewall port-list /Common/p1 { }
+security firewall port-list /Common/p2 { }
+security firewall address-list /Common/src { }
+security firewall address-list /Common/dst { }
+security firewall rule-list /Common/shared { }
+security firewall rule-list /Common/example {
+    rules { entry {
+        source { port-lists { /Common/unused } }
+        source {
+            ports { /Common/unused }
+            port-lists { /Common/p1 }
+            port-lists { /Common/p2 }
+            address-lists { /Common/src }
+            Port-Lists { /Common/unused }
+        }
+        destination { address-lists { /Common/dst } }
+        rule-list /Common/shared
+    } }
+}
+";
+    let links = document_links(source);
+    let resolved: Vec<_> = links
+        .iter()
+        .map(|link| {
+            (
+                link.tooltip.as_str(),
+                link.range.start.line,
+                link.target_line,
+            )
+        })
+        .collect();
+    assert_eq!(
+        resolved,
+        [
+            ("Go to /Common/p1", 11, Some(1)),
+            ("Go to /Common/p2", 12, Some(2)),
+            ("Go to /Common/src", 13, Some(3)),
+            ("Go to /Common/dst", 16, Some(4)),
+            ("Go to /Common/shared", 17, Some(5)),
+        ]
+    );
+}
+
+#[test]
 fn certificate_links_keep_last_exact_field_and_file_kind() {
     crate::install();
     let source = "sys file ssl-cert /Common/leaf.crt { }

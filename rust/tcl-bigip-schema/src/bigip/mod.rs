@@ -427,6 +427,92 @@ impl GraphCertificateField {
     }
 }
 
+/// A field read from an AFM rule body.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FirewallRuleField {
+    /// The rule action.
+    Action,
+    /// The IP protocol selector.
+    IpProtocol,
+    /// Whether to log matches.
+    Log,
+    /// A nested rule-list reference.
+    RuleList,
+    /// The source endpoint block.
+    Source,
+    /// The destination endpoint block.
+    Destination,
+}
+
+impl FirewallRuleField {
+    /// The exact property spelling used in TMSH.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Action => "action",
+            Self::IpProtocol => "ip-protocol",
+            Self::Log => "log",
+            Self::RuleList => "rule-list",
+            Self::Source => "source",
+            Self::Destination => "destination",
+        }
+    }
+
+    /// Classify an exact rule property name.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        [
+            Self::Action,
+            Self::IpProtocol,
+            Self::Log,
+            Self::RuleList,
+            Self::Source,
+            Self::Destination,
+        ]
+        .into_iter()
+        .find(|field| field.name() == name)
+    }
+}
+
+/// A list field in the source or destination of an AFM rule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FirewallEndpointField {
+    /// References to port-list objects.
+    PortLists,
+    /// Inline ports and port ranges.
+    Ports,
+    /// References to address-list objects.
+    AddressLists,
+    /// Inline addresses.
+    Addresses,
+}
+
+impl FirewallEndpointField {
+    /// The exact property spelling used in TMSH.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::PortLists => "port-lists",
+            Self::Ports => "ports",
+            Self::AddressLists => "address-lists",
+            Self::Addresses => "addresses",
+        }
+    }
+
+    /// Classify an exact endpoint property name.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        [
+            Self::PortLists,
+            Self::Ports,
+            Self::AddressLists,
+            Self::Addresses,
+        ]
+        .into_iter()
+        .find(|field| field.name() == name)
+    }
+}
+
 /// Monitor family named by a top-level graph reference expression.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GraphMonitorFamily {

@@ -18,6 +18,8 @@
 
 //! Typed BIG-IP firewall + NAT rule values.
 
+use tcl_bigip_schema::{FirewallEndpointField, FirewallRuleField};
+
 /// One side (source or destination) of a firewall rule.
 ///
 /// Captures the lists of port-list refs, port literals + ranges, and
@@ -46,16 +48,14 @@ impl FirewallEndpoint {
         let tokens: Vec<&str> = body.split_whitespace().collect();
         let mut idx = 0;
         while idx < tokens.len() {
-            let tok = tokens[idx];
-            if matches!(tok, "port-lists" | "ports" | "address-lists" | "addresses")
-                && idx + 1 < tokens.len()
-                && tokens[idx + 1] == "{"
+            if let Some(field) = FirewallEndpointField::from_name(tokens[idx])
+                && tokens.get(idx + 1) == Some(&"{")
             {
-                let target = match tok {
-                    "port-lists" => &mut port_lists,
-                    "ports" => &mut ports,
-                    "address-lists" => &mut address_lists,
-                    _ => &mut addresses,
+                let target = match field {
+                    FirewallEndpointField::PortLists => &mut port_lists,
+                    FirewallEndpointField::Ports => &mut ports,
+                    FirewallEndpointField::AddressLists => &mut address_lists,
+                    FirewallEndpointField::Addresses => &mut addresses,
                 };
                 idx += 2;
                 while idx < tokens.len() && tokens[idx] != "}" {
@@ -131,33 +131,36 @@ impl FirewallRule {
         let (tokens, sub_bodies) = split_sub_blocks(body);
         let mut idx = 0;
         while idx < tokens.len() {
-            let tok = tokens[idx].as_str();
-            if tok == "action" && idx + 1 < tokens.len() {
-                tokens[idx + 1].clone_into(&mut action);
-                idx += 2;
-                continue;
-            }
-            if tok == "ip-protocol" && idx + 1 < tokens.len() {
-                tokens[idx + 1].clone_into(&mut ip_protocol);
-                idx += 2;
-                continue;
-            }
-            if tok == "log" {
-                log = true;
-                idx += 1;
-                continue;
-            }
-            if tok == "rule-list" && idx + 1 < tokens.len() {
-                tokens[idx + 1].clone_into(&mut rule_list);
-                idx += 2;
-                continue;
-            }
+            let field = match FirewallRuleField::from_name(&tokens[idx]) {
+                Some(FirewallRuleField::Action) => &mut action,
+                Some(FirewallRuleField::IpProtocol) => &mut ip_protocol,
+                Some(FirewallRuleField::RuleList) => &mut rule_list,
+                Some(FirewallRuleField::Log) => {
+                    log = true;
+                    idx += 1;
+                    continue;
+                }
+                _ => {
+                    idx += 1;
+                    continue;
+                }
+            };
             idx += 1;
+            if let Some(value) = tokens.get(idx) {
+                value.clone_into(field);
+                idx += 1;
+            }
         }
-        if let Some(b) = sub_bodies.iter().find(|(k, _)| k == "source") {
+        if let Some(b) = sub_bodies
+            .iter()
+            .find(|(k, _)| *k == FirewallRuleField::Source)
+        {
             source = FirewallEndpoint::from_raw(&b.1);
         }
-        if let Some(b) = sub_bodies.iter().find(|(k, _)| k == "destination") {
+        if let Some(b) = sub_bodies
+            .iter()
+            .find(|(k, _)| *k == FirewallRuleField::Destination)
+        {
             destination = FirewallEndpoint::from_raw(&b.1);
         }
         Self {
@@ -193,16 +196,16 @@ pub type NatRule = FirewallRule;
 /// Tokenise `body` into top-level tokens + an ordered `(name, sub-body)`
 /// list of `source` / `destination` sub-block contents, handling brace
 /// nesting.
-fn split_sub_blocks(body: &str) -> (Vec<String>, Vec<(String, String)>) {
-    let mut sub_bodies: Vec<(String, String)> = Vec::new();
+fn split_sub_blocks(body: &str) -> (Vec<String>, Vec<(FirewallRuleField, String)>) {
+    let mut sub_bodies: Vec<(FirewallRuleField, String)> = Vec::new();
     let mut tokens: Vec<String> = Vec::new();
     let raw_tokens: Vec<&str> = body.split_whitespace().collect();
     let mut idx = 0;
     while idx < raw_tokens.len() {
         let tok = raw_tokens[idx];
-        if matches!(tok, "source" | "destination")
-            && idx + 1 < raw_tokens.len()
-            && raw_tokens[idx + 1] == "{"
+        if let Some(field @ (FirewallRuleField::Source | FirewallRuleField::Destination)) =
+            FirewallRuleField::from_name(tok)
+            && raw_tokens.get(idx + 1) == Some(&"{")
         {
             let mut depth = 1i32;
             idx += 2;
@@ -225,10 +228,10 @@ fn split_sub_blocks(body: &str) -> (Vec<String>, Vec<(String, String)>) {
             }
             // Last assignment for a repeated key wins.
             let joined = sub_parts.join(" ");
-            if let Some(slot) = sub_bodies.iter_mut().find(|(k, _)| k == tok) {
+            if let Some(slot) = sub_bodies.iter_mut().find(|(k, _)| *k == field) {
                 slot.1 = joined;
             } else {
-                sub_bodies.push((tok.to_owned(), joined));
+                sub_bodies.push((field, joined));
             }
             continue;
         }

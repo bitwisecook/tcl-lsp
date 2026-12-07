@@ -18,8 +18,8 @@
 
 //! Public strict-header and model placement contracts.
 
-use tcl_bigip::model::ProfileType;
 use tcl_bigip::model::r#gen::dispatch::parse_header_strict;
+use tcl_bigip::model::{ModelObject, ProfileType};
 use tcl_bigip::parser::bespoke::parse_profile;
 use tcl_bigip::parser::parse_bigip_conf;
 use tcl_bigip::range::Range;
@@ -79,6 +79,48 @@ sys dns /Common/identifier { name-servers { 192.0.2.2 } }
             ("ltm_auth_ldap", "/Common/remote"),
         ]
     );
+}
+
+#[test]
+fn config_preserves_bespoke_network_and_gtm_fields_and_named_fallback() {
+    let configuration = parse_bigip_conf(
+        "net self /Common/inside {
+    address 192.0.2.12/24
+    allow-service { tcp:443 udp:53 }
+}
+net route /Common/default { network default gw 192.0.2.1 }
+gtm server /Common/backend {
+    devices { 0 { addresses { 192.0.2.21 192.0.2.22 } } }
+    virtual-servers { 0 { destination 192.0.2.21:443 } }
+}
+net tunnels tunnel /Common/tunnel { }
+gtm link /Common/link { }
+",
+        "Common",
+    );
+    let [inside, route, backend, tunnel, link] = configuration.objects.as_slice() else {
+        panic!("unexpected typed objects: {:?}", configuration.objects);
+    };
+    let ModelObject::NetSelf(inside) = &inside.object else {
+        panic!("expected a self IP");
+    };
+    assert!(inside.address.is_some());
+    assert_eq!(inside.allow_service, ["tcp:443", "udp:53"]);
+    let ModelObject::NetRoute(route) = &route.object else {
+        panic!("expected a route");
+    };
+    assert!(route.is_default_route);
+    assert_eq!(
+        route.gw.as_ref().map(ToString::to_string).as_deref(),
+        Some("192.0.2.1")
+    );
+    let ModelObject::GtmServer(backend) = &backend.object else {
+        panic!("expected a GTM server");
+    };
+    assert_eq!(backend.addresses, ["192.0.2.21", "192.0.2.22"]);
+    assert_eq!(backend.virtual_servers, ["192.0.2.21:443"]);
+    assert!(matches!(tunnel.object, ModelObject::NetTunnel(_)));
+    assert!(matches!(link.object, ModelObject::GtmLink(_)));
 }
 
 #[test]

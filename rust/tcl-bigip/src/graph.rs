@@ -28,8 +28,8 @@
 //! rule bodies — the iRule object-reference walker (`tcl-irules`).
 
 use tcl_bigip_schema::{
-    BigipRegistry, GraphCertificateField, GraphPropertyReference, GraphReferenceBlock,
-    GraphReferenceList, default_registry,
+    BigipRegistry, FirewallEndpointField, FirewallRuleField, GraphCertificateField,
+    GraphPropertyReference, GraphReferenceBlock, GraphReferenceList, default_registry,
 };
 use tcl_irules::extract_irules_object_references;
 use tcl_lexer::LineIndex;
@@ -768,7 +768,10 @@ fn firewall_rule_refs(body: &str) -> Vec<(String, String)> {
     let mut idx = 0;
     while idx < raw.len() {
         let tok = raw[idx];
-        if matches!(tok, "source" | "destination") && raw.get(idx + 1) == Some(&"{") {
+        if let Some(field @ (FirewallRuleField::Source | FirewallRuleField::Destination)) =
+            FirewallRuleField::from_name(tok)
+            && raw.get(idx + 1) == Some(&"{")
+        {
             let mut depth = 1;
             idx += 2;
             let start = idx;
@@ -786,7 +789,7 @@ fn firewall_rule_refs(body: &str) -> Vec<(String, String)> {
                 idx += 1;
             }
             let sub = raw[start..idx].join(" ");
-            if tok == "source" {
+            if field == FirewallRuleField::Source {
                 source = sub;
             } else {
                 destination = sub;
@@ -802,7 +805,7 @@ fn firewall_rule_refs(body: &str) -> Vec<(String, String)> {
     let mut rule_list = "";
     let mut i = 0;
     while i < top.len() {
-        if top[i] == "rule-list" && i + 1 < top.len() {
+        if top[i] == FirewallRuleField::RuleList.name() && i + 1 < top.len() {
             rule_list = top[i + 1];
             i += 2;
         } else {
@@ -829,8 +832,7 @@ fn endpoint_refs(sub_body: &str, out: &mut Vec<(String, String)>) {
     let mut address_lists: Vec<&str> = Vec::new();
     let mut idx = 0;
     while idx < tokens.len() {
-        let tok = tokens[idx];
-        if matches!(tok, "port-lists" | "ports" | "address-lists" | "addresses")
+        if let Some(field) = FirewallEndpointField::from_name(tokens[idx])
             && tokens.get(idx + 1) == Some(&"{")
         {
             idx += 2;
@@ -842,10 +844,10 @@ fn endpoint_refs(sub_body: &str, out: &mut Vec<(String, String)>) {
             if idx < tokens.len() {
                 idx += 1;
             }
-            match tok {
-                "port-lists" => port_lists.extend(items),
-                "address-lists" => address_lists.extend(items),
-                _ => {}
+            match field {
+                FirewallEndpointField::PortLists => port_lists.extend(items),
+                FirewallEndpointField::AddressLists => address_lists.extend(items),
+                FirewallEndpointField::Ports | FirewallEndpointField::Addresses => {}
             }
             continue;
         }

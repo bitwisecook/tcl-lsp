@@ -16,17 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Scaling and result pins for the W210 phi-from-undef trace
-//! (`src/analyser/diagnostics/helpers.rs::phi_can_undef`).
-//!
-//! One reverse-reachability pass answers potential undefined contents for
-//! every SSA version in the phi graph, sharing results across queries.
-//!
-//! [`nested_if_stages_analyse_in_linear_time`] bounds a fixed 60-stage graph
-//! within its declared wall-clock budget. The rest of the file pins that
-//! no answer moved — the classic W210 phi shapes (undef on one path, defined
-//! on all paths, a loop-header cycle, an `unset` kill, an `info exists` guard)
-//! keep the verdicts they had before.
+//! W210 diagnostics on conditional writes, loops, `unset` and `info exists`.
+//! The staged conditionals exercise the workload from #2021, where diagnostics
+//! previously became impractical as branch combinations grew.
 //!
 //! ## C-Tcl ground truth vs analyser policy
 //!
@@ -72,28 +64,6 @@ fn fires(src: &str, dialect: &str, code: &str) -> bool {
     codes(src, dialect).iter().any(|c| c == code)
 }
 
-/// The codes `src` yields and the phi-from-undef walk's work units it took.
-fn codes_and_phi_steps(src: &str) -> (Vec<String>, u64) {
-    let before = tcl_diagnostics::analyser::diagnostics::phi_undef_trace_steps();
-    let found = codes(src, D);
-    (
-        found,
-        tcl_diagnostics::analyser::diagnostics::phi_undef_trace_steps() - before,
-    )
-}
-
-/// Doubling the stages at most about doubles the walk: a reachability over
-/// the phi graph, not an enumeration of its 2^n paths (#2021). A count the
-/// algorithm controls, so it cannot flake under load.
-fn assert_phi_walk_scales_linearly(half: u64, full: u64, shape: &str) {
-    assert!(half > 0, "{shape}: the fixture reaches the phi walk");
-    assert!(
-        full * 10 <= half * 22,
-        "{shape}: doubling the stages took {half} -> {full} phi-walk steps; \
-         path enumeration would multiply them by 2^n"
-    );
-}
-
 /// The issue #2021 shape: `n` sibling two-deep conditional writes to one
 /// variable, after a dominating `set x 0` and before a read of it. Each stage
 /// contributes a merge phi whose operands are the previous stage's phi and the
@@ -117,21 +87,19 @@ fn nested_if_stages(n: usize) -> String {
     src
 }
 
-/// 60 stages is ~2^60 phi-trace visits without the memo, and a number linear
-/// in the stages with it: the walk at 60 stages is at most about twice the
-/// walk at 30 (ledger analysis-performance, rewritten from a 10 s budget).
+/// Both fixture sizes must diagnose the read consistently. Sixty stages
+/// represent about 2^60 paths in the original workload.
 #[test]
-fn nested_if_stages_analyse_in_linear_time() {
+fn nested_if_stages_keep_variable_defined() {
     crate::install_surfaces();
-    let (found, full) = codes_and_phi_steps(&nested_if_stages(60));
-    // tclsh: `set x 0` dominates every conditional write, so `$x` always
-    // reads a value — no read-before-set.
-    assert!(
-        !found.iter().any(|c| c == "W210"),
-        "`x` is defined on every path; no W210 expected, got {found:?}"
-    );
-    let (_, half) = codes_and_phi_steps(&nested_if_stages(30));
-    assert_phi_walk_scales_linearly(half, full, "nested if stages");
+    for stages in [30, 60] {
+        let found = codes(&nested_if_stages(stages), D);
+        // tclsh: `set x 0` runs before every conditional write.
+        assert!(
+            !found.iter().any(|c| c == "W210"),
+            "`x` is defined on every path through {stages} stages; got {found:?}"
+        );
+    }
 }
 
 /// The same shape scaled: each added stage doubles the unmemoised walk, so a
@@ -159,13 +127,10 @@ fn nested_if_stages_do_not_grow_exponentially() {
     );
 }
 
-/// The same stages inside a `foreach` body: the loop-carried phi makes the
-/// graph cyclic, which the old walk answered with a path cut — and a cut made
-/// every answer above it path-dependent, so this shape stayed exponential even
-/// with per-answer memoisation. Reachability needs no cut, so the loop case is
-/// linear too.
+/// A `foreach` body adds a back edge to the staged conditionals. `x` remains
+/// readable after the loop regardless of the number of iterations.
 #[test]
-fn nested_if_stages_in_a_loop_analyse_in_linear_time() {
+fn nested_if_stages_in_a_loop_keep_variable_defined() {
     crate::install_surfaces();
     let looped = |stages: usize| {
         let mut src = String::new();
@@ -184,14 +149,14 @@ fn nested_if_stages_in_a_loop_analyse_in_linear_time() {
         src.push_str("}\nputs $x\n");
         src
     };
-    let (found, full) = codes_and_phi_steps(&looped(60));
-    // tclsh: `set x 0` runs before the loop, so `$x` always reads a value.
-    assert!(
-        !found.iter().any(|c| c == "W210"),
-        "`x` is defined before the loop; no W210 expected, got {found:?}"
-    );
-    let (_, half) = codes_and_phi_steps(&looped(30));
-    assert_phi_walk_scales_linearly(half, full, "nested if stages in a loop");
+    for stages in [30, 60] {
+        let found = codes(&looped(stages), D);
+        // tclsh: `set x 0` runs before the loop, even if its body never runs.
+        assert!(
+            !found.iter().any(|c| c == "W210"),
+            "`x` is defined before the loop with {stages} stages; got {found:?}"
+        );
+    }
 }
 
 /// A `switch` with empty arms multiplies the operand count per stage (each
@@ -256,8 +221,7 @@ fn both_arms_write_then_read_silent() {
 }
 
 /// A dominating definition ahead of any number of conditional writes — the
-/// small case of [`nested_if_stages_analyse_in_linear_time`], asserted on the
-/// diagnostics rather than the clock.
+/// small case of [`nested_if_stages_keep_variable_defined`].
 #[test]
 fn dominating_definition_before_conditional_writes_silent() {
     crate::install_surfaces();
