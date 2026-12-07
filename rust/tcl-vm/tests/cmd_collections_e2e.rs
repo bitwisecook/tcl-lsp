@@ -34,7 +34,7 @@ use tcl_compiler::codegen::codegen_module;
 use tcl_compiler::compile_service::BytecodeCompileService;
 use tcl_compiler::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
-use tcl_vm::Vm;
+use tcl_vm::{Code, CompileService, Vm};
 
 /// A `Write` sink backed by a shared buffer the test can read afterwards.
 #[derive(Clone)]
@@ -1518,6 +1518,68 @@ fn lmap_collects_mapped_values() {
         run("lmap x {a b c} {set y hi; string cat $x $x}").1,
         "aa bb cc"
     );
+}
+
+#[test]
+fn compiled_lmap_preserves_generic_tail_completions_2763() {
+    for (source, code, expected) in [
+        (
+            "set opts {-nocase -nocase}; lmap opt $opts {regexp $opt -- A a}",
+            Code::Ok,
+            "1 1",
+        ),
+        (
+            "proc mapped {x} {string cat V $x}; lmap x {a b} {mapped $x}",
+            Code::Ok,
+            "Va Vb",
+        ),
+        (
+            "lmap invocation {{list one} continue {list two} break {error unreachable}} {{*}$invocation}",
+            Code::Ok,
+            "one two",
+        ),
+        (
+            "lmap opt {-nocase} {regexp $opt -- {[} a}",
+            Code::Error,
+            "cannot compile regular expression pattern: brackets [] not balanced",
+        ),
+    ] {
+        let compiler = BytecodeCompileService::default();
+        let module = compiler.compile(source).expect("compile collecting lmap");
+        assert!(
+            module
+                .top_level
+                .instructions
+                .iter()
+                .any(|insn| insn.op == tcl_bytecode::Op::LMAP_COLLECT),
+            "expected inline collecting codegen: {source}",
+        );
+        let mut vm = Vm::new();
+        vm.set_compiler(Box::new(compiler));
+        let completion = vm.run_module(&module);
+        assert_eq!(completion.code, code, "{source}");
+        assert_eq!(&*completion.result.to_str(), expected, "{source}");
+    }
+}
+
+#[test]
+fn eval_and_procedure_lmap_preserve_generic_tail_results_2763() {
+    for source in [
+        "eval {set opts {-nocase -nocase}; lmap opt $opts {regexp $opt -- A a}}",
+        "proc map_opts {} {set opts {-nocase -nocase}; lmap opt $opts {regexp $opt -- A a}}; map_opts",
+    ] {
+        let compiler = BytecodeCompileService::default();
+        let module = compiler.compile(source).expect("compile lmap caller");
+        let mut vm = Vm::new();
+        vm.set_compiler(Box::new(compiler));
+        let completion = vm.run_module(&module);
+        assert!(
+            completion.code.is_ok(),
+            "{source}: {}",
+            completion.result.to_str()
+        );
+        assert_eq!(&*completion.result.to_str(), "1 1", "{source}");
+    }
 }
 
 /// Empty and degenerate lists: an empty value list yields the empty string, and a

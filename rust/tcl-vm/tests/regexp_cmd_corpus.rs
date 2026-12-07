@@ -44,8 +44,9 @@ use tcl_compiler::cfg_builder::build_cfg_codegen;
 use tcl_compiler::codegen::codegen_module;
 use tcl_compiler::compile_service::BytecodeCompileService;
 use tcl_compiler::lowering::lower_to_ir;
+use tcl_dialect::TclVersion;
 use tcl_registry::CommandRegistry;
-use tcl_vm::Vm;
+use tcl_vm::{CompileService, Vm};
 
 const CORPUS: &str = include_str!("data/regexp_cmd_cases.tsv");
 
@@ -71,6 +72,26 @@ fn run(src: &str) -> (bool, String) {
     vm.set_compiler(Box::new(BytecodeCompileService::default()));
     let c = vm.run_module(&asm);
     (c.code.is_ok(), c.result.to_str().to_string())
+}
+
+fn run_abbreviated_nocase_case(src: &str) -> (bool, String) {
+    // The pinned Tcl 9.0.5 runtime accepts abbreviated regexp options.
+    // Compile the original lmap statement through the ordinary compiler.
+    let version = TclVersion::V9_0;
+    let profile = tcl_registry::model::ingress::resolve_environment(version.dialect_name())
+        .analyser_profile();
+    let service = BytecodeCompileService::for_profile(profile);
+    let asm = service
+        .compile_for_profile(src, profile)
+        .expect("compile the upstream lmap body");
+    let mut vm = Vm::new();
+    vm.set_runtime_version(version);
+    vm.set_compiler(Box::new(service));
+    let completion = vm.run_module(&asm);
+    (
+        completion.code.is_ok(),
+        completion.result.to_str().to_string(),
+    )
 }
 
 fn cps_to_string(field: &str) -> String {
@@ -151,7 +172,11 @@ fn regexp_cmd_corpus() {
             skipped += 1;
             continue;
         }
-        let (ok, result) = run(&c.body);
+        let (ok, result) = if c.name == "regexp-30.1" {
+            run_abbreviated_nocase_case(&c.body)
+        } else {
+            run(&c.body)
+        };
         let good = if c.rcodes == "error" {
             // An error case: the VM must report failure (the result then holds
             // the error message, which tclsh's -result also captures).
