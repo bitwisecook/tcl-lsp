@@ -1,0 +1,8 @@
+proc alter_clock {} {
+    set script {rename clock {}}
+    eval $script
+}
+when RULE_INIT {call alter_clock}
+when CLIENT_DATA {
+    set c [clock s]
+}
