@@ -25659,6 +25659,7 @@ impl LanguageServer for Backend {
     async fn shutdown(&self) -> jsonrpc::Result<()> {
         #[cfg(not(target_family = "wasm"))]
         {
+            self.editor_index_actions.cancel_confirmations();
             let _ = crate::rt::timeout(
                 std::time::Duration::from_secs(1),
                 self.flush_workspace_cache(),
@@ -29232,6 +29233,13 @@ fn lift_context_diagnostics(
         .collect()
 }
 
+fn code_action_kind_matches(kind: &str, requested: &str) -> bool {
+    kind == requested
+        || kind
+            .strip_prefix(requested)
+            .is_some_and(|suffix| suffix.starts_with('.'))
+}
+
 /// Filter the computed actions by the client's `only` kinds and lift each into
 /// an LSP [`CodeActionOrCommand`] for document `uri`.
 fn lift_code_actions(
@@ -29239,31 +29247,13 @@ fn lift_code_actions(
     uri: &Uri,
     only: Option<&Vec<tower_lsp_server::ls_types::CodeActionKind>>,
 ) -> Vec<CodeActionOrCommand> {
-    // Honour the client's `only` filter (e.g. `["refactor.extract"]`): an
-    // action is kept when its kind prefix-matches a requested kind in
-    // either direction (`refactor` matches `refactor.extract` and vice
-    // versa).
-    let only: Option<Vec<String>> = only.map(|kinds| {
-        kinds
-            .iter()
-            .map(|k| k.as_str().to_owned())
-            .collect::<Vec<_>>()
-    });
     actions
         .into_iter()
         .filter(|a| {
-            only.as_ref().is_none_or(|wanted| {
-                let k = a.kind.as_str();
-                // Keep an action when its kind exactly matches a requested
-                // kind, or is a *subtype* of one (`refactor.extract`
-                // satisfies a `refactor` request). A requested
-                // `refactor.extract` must NOT pull in a generic `refactor`
-                // action — the requested kind is not a parent of the
-                // action's kind in that direction (LSP CodeActionKind
-                // matching is prefix-on-the-action-side only).
+            only.is_none_or(|wanted| {
                 wanted
                     .iter()
-                    .any(|w| k == w || k.starts_with(&format!("{w}.")))
+                    .any(|kind| code_action_kind_matches(a.kind.as_str(), kind.as_str()))
             })
         })
         .map(|a| {

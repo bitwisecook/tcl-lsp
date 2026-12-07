@@ -21,7 +21,7 @@ use std::fs::{DirBuilder, OpenOptions};
 use std::io::{self, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, UNIX_EPOCH};
 
 use serde_json::{Value, json};
 use tower_lsp_server::jsonrpc;
@@ -30,16 +30,21 @@ use tower_lsp_server::ls_types::{
     Command, InitializeParams, MessageActionItem, MessageType, ShowDocumentParams,
 };
 
-use crate::{Backend, bounded_client_request, canonical_file_uri, client_supports_show_document};
+use crate::{
+    Backend, bounded_client_request, canonical_file_uri, client_supports_show_document,
+    code_action_kind_matches,
+};
 
 const KIND: &str = "source.tcl.index";
 const CLEAR: &str = "Clear Saved Indexes";
+const CONFIRMATION_TIMEOUT: Duration = Duration::from_mins(2);
 
 /// Presentation for clients that run LSP commands without rendering their response.
 #[derive(Default)]
 pub(super) struct EditorIndexActions {
     include_in_menu: AtomicBool,
     show_document: AtomicBool,
+    shutting_down: tokio::sync::watch::Sender<bool>,
     documents: tokio::sync::Mutex<Vec<EditorDocument>>,
 }
 
@@ -60,14 +65,17 @@ impl EditorIndexActions {
         if params.context.trigger_kind == Some(CodeActionTriggerKind::AUTOMATIC) {
             return Vec::new();
         }
-        let requested = params.context.only.as_ref().map_or_else(
-            || self.include_in_menu.load(Ordering::Relaxed),
-            |kinds| {
-                kinds
-                    .iter()
-                    .any(|kind| matches!(kind.as_str(), "source.tcl" | KIND))
-            },
-        );
+        let include_in_menu = self.include_in_menu.load(Ordering::Relaxed);
+        let requested = params
+            .context
+            .only
+            .as_ref()
+            .map_or(include_in_menu, |kinds| {
+                kinds.iter().any(|kind| {
+                    let kind = kind.as_str();
+                    code_action_kind_matches(KIND, kind) && (include_in_menu || kind != "source")
+                })
+            });
         if !requested {
             return Vec::new();
         }
@@ -108,6 +116,10 @@ impl EditorIndexActions {
         })
         .collect()
     }
+
+    pub(super) fn cancel_confirmations(&self) {
+        self.shutting_down.send_replace(true);
+    }
 }
 
 pub(super) fn enabled_argument(args: &[Value], name: &str) -> bool {
@@ -120,7 +132,7 @@ impl Backend {
         args: &[Value],
     ) -> jsonrpc::Result<Option<Value>> {
         let confirm = enabled_argument(args, "confirm");
-        if confirm && !self.confirm_index_drop().await {
+        if confirm && !self.confirm_index_drop().await? {
             return Ok(None);
         }
         let count = self
@@ -134,18 +146,29 @@ impl Backend {
         Ok(Some(json!(message)))
     }
 
-    async fn confirm_index_drop(&self) -> bool {
+    async fn confirm_index_drop(&self) -> jsonrpc::Result<bool> {
         let action = MessageActionItem {
             title: CLEAR.to_owned(),
             properties: HashMap::new(),
         };
-        bounded_client_request(self.client.show_message_request(
+        let mut shutdown = self.editor_index_actions.shutting_down.subscribe();
+        let confirmation = self.client.show_message_request(
             MessageType::WARNING,
             "Clear saved Tcl indexes, including caches shared by other projects?",
             Some(vec![action]),
-        ))
-        .await
-        .is_ok_and(|choice| choice.is_some_and(|choice| choice.title == CLEAR))
+        );
+        let answer = tokio::select! {
+            biased;
+            _ = shutdown.wait_for(|stopping| *stopping) => return Ok(false),
+            answer = crate::rt::timeout(CONFIRMATION_TIMEOUT, confirmation) => answer,
+        };
+        let Ok(choice) = answer else {
+            self.client
+                .show_message(MessageType::WARNING, "Index clear confirmation expired.")
+                .await;
+            return Ok(false);
+        };
+        Ok(choice?.is_some_and(|choice| choice.title == CLEAR))
     }
 
     pub(super) async fn show_index_document(

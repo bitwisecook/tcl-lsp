@@ -65,7 +65,7 @@ pub mod helpers;
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
@@ -469,6 +469,7 @@ struct Shared {
     /// `window/showMessageRequest`; `None` answers as a user who dismisses the
     /// message without choosing.
     message_action_reply: Mutex<Option<String>>,
+    hold_message_action_reply: AtomicBool,
     /// Captured stderr text.
     stderr: Mutex<String>,
 }
@@ -648,6 +649,7 @@ impl Lsp {
             folder_configs: Mutex::new(HashMap::new()),
             configuration_reply_delay: Mutex::new(Duration::ZERO),
             message_action_reply: Mutex::new(None),
+            hold_message_action_reply: AtomicBool::new(false),
             stderr: Mutex::new(String::new()),
         });
 
@@ -700,6 +702,14 @@ impl Lsp {
     /// `window/showMessageRequest`; `None` dismisses the message unanswered.
     pub fn choose_message_action(&self, title: Option<&str>) {
         *self.shared.message_action_reply.lock().unwrap() = title.map(str::to_owned);
+    }
+
+    /// Leave confirmation prompts pending so a test can shut down the session
+    /// while it is still waiting for the user.
+    pub fn hold_message_action_replies(&self) {
+        self.shared
+            .hold_message_action_reply
+            .store(true, Ordering::Relaxed);
     }
 
     /// Run the `initialize` handshake and send `initialized`.
@@ -2181,6 +2191,9 @@ fn auto_reply(msg: &Value, shared: &Arc<Shared>) {
                 .collect(),
         )
     } else if method == "window/showMessageRequest" {
+        if shared.hold_message_action_reply.load(Ordering::Relaxed) {
+            return;
+        }
         shared
             .message_action_reply
             .lock()

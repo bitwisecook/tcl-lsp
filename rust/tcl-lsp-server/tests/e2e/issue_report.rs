@@ -206,20 +206,33 @@ fn editor_source_actions_show_live_index_status_and_reports() {
         "end": {"line": 0, "character": 0},
     });
     let actions = lsp.code_actions(uri.as_str(), range.clone(), json!([]));
-    let find_command = |name: &str| {
+    assert!(actions.as_array().is_some_and(|actions| {
         actions
+            .iter()
+            .any(|action| action["kind"] == "source.tcl.index")
+    }));
+    let source_actions = lsp.request(
+        "textDocument/codeAction",
+        json!({
+            "textDocument": {"uri": uri},
+            "range": range,
+            "context": {"diagnostics": [], "only": ["source"], "triggerKind": 1}
+        }),
+    );
+    let find_command = |name: &str| {
+        source_actions
             .as_array()
-            .unwrap_or_else(|| panic!("no actions: {actions}"))
+            .unwrap_or_else(|| panic!("no source actions: {source_actions}"))
             .iter()
             .find(|action| action["command"]["command"] == name)
-            .unwrap_or_else(|| panic!("missing {name}: {actions}"))
+            .unwrap_or_else(|| panic!("missing {name}: {source_actions}"))
     };
     let automatic = lsp.request(
         "textDocument/codeAction",
         json!({
             "textDocument": {"uri": uri},
             "range": range,
-            "context": {"diagnostics": [], "triggerKind": 2}
+            "context": {"diagnostics": [], "only": ["source"], "triggerKind": 2}
         }),
     );
     assert!(!automatic.to_string().contains("source.tcl.index"));
@@ -259,6 +272,28 @@ fn editor_source_actions_show_live_index_status_and_reports() {
             );
         }
     }
+}
+
+#[test]
+fn shutdown_cancels_a_pending_index_clear_confirmation() {
+    let workspace = Workspace::new("pending-index-clear");
+    let cache = workspace.0.join("cache");
+    let mut lsp = Lsp::spawn_with_env(
+        json!({}),
+        &[("TCL_LSP_INDEX_CACHE_DIR", cache.to_str().unwrap())],
+    );
+    let root = tcl_lsp_server::canonical_file_uri(&workspace.0).unwrap();
+    lsp.initialize_at(root.as_str());
+    lsp.hold_message_action_replies();
+    let id = lsp.send_request_no_wait(
+        "workspace/executeCommand",
+        json!({"command": "tcl-lsp.dropIndexes", "arguments": [{"confirm": true}]}),
+    );
+    lsp.await_server_request("window/showMessageRequest", Duration::from_secs(5), 0);
+
+    lsp.request_timeout("shutdown", Value::Null, Duration::from_secs(3));
+    let response = lsp.await_response(id, "pending clear", Duration::from_secs(3));
+    assert_eq!(response.get("result"), Some(&Value::Null), "{response}");
 }
 
 #[test]
