@@ -1,3 +1,23 @@
+2759	Check Tcl/Tk 9.0.5 widget command contracts
+2758	Verify Tcl 9.1 macOS paths and Windows command discovery
+2757	Audit Tcl 9.1 public C API and bootstrap compatibility
+2756	Implement Tcl 9.1 multi-result math commands
+2755	Implement Tcl 9.1 unicode normalization and grapheme operations
+2754	Implement Tcl 9.1 monotonic timer commands in both runtimes
+2753	Implement Tcl 9.1 lfilter and correct its registry synopsis
+2752	Implement Tcl 9.1 interp set and child variable access
+2751	Implement Tcl 9.1 positive subst options in both runtimes
+2750	Audit Tcl 9.0.5 socket, channel and zipfs fixes against runtime capabilities
+2749	Verify Unicode 18 and tzdata 2026f against Rust data providers
+2748	Invalidate compiled imported commands when their targets change
+2747	Verify Tcl 9.0.5 interpreter state, alias errors and time-limit callbacks
+2746	Verify Tcl 9.0.5 leave and leavestep result preservation
+2745	Verify Tcl 9.0.5 abstract-list and lset failure parity
+2744	Bring free-form clock scan and timezone handling up to Tcl 9.0.5
+2743	Implement Tcl hexadecimal float formatting and 9.0.5 padding fixes
+2742	Model Tcl 9.0.5 bundled packages and tcltest 2.6 options
+2741	Match Tcl 9.0.5 regexp and regsub iteration semantics
+2740	Update Tcl/Tk 9.0 reference toolchains and embedded standard library to 9.0.5
 2733	Subcommand completion not offered for commands nested in […] when other words precede them on the same line
 2729	Validate report web requests and support graceful shutdown
 2727	Add an optional iRules diagnostic for separate switch pattern and body words
