@@ -1,0 +1,16 @@
+package require tcltest
+if {[file tail [info script]] ne "run_test_child_argv.test"} {
+    error "runner did not source the selected test file"
+}
+if {$::argv ne {-match package-1.*} || $::argc != 2} {
+    error "runner lost requested argv/argc: <$::argv> $::argc"
+}
+set child [interp create]
+::tcltest::loadIntoChildInterpreter $child {*}$::argv
+set parentMatch [::tcltest::configure -match]
+set childMatch [$child eval {::tcltest::configure -match}]
+interp delete $child
+if {$parentMatch ne "package-1.*" || $childMatch ne $parentMatch} {
+    error "requested filter differs: parent <$parentMatch> child <$childMatch>"
+}
+puts "run_test child argv OK"

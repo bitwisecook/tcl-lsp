@@ -741,3 +741,97 @@ fn upstream_namespace_active_deletion_definitions_pass_after_real_startup() {
         "missing parseable upstream namespace-7.1..7.6 summary: {output:?}"
     );
 }
+
+// Compile the real example entry into this existing product-test target.
+#[path = "../examples/run_test.rs"]
+mod test_runner;
+
+#[test]
+fn runner_filters_reach_real_child_library() {
+    const CHILD_CASE: &str = "TCL_RUN_TEST_REGRESSION_CASE";
+    if let Ok(case) = std::env::var(CHILD_CASE) {
+        let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+        let match_filter = "keep* {a b} {x;y} {$money}";
+        let skip_filter = "keep-skip {x;y}";
+        let (file, options, expected_status) = match case.as_str() {
+            "exact" => ("run_test_child_argv.test", vec!["-match", "package-1.*"], 0),
+            "none" => ("run_test_filters.test", vec![], 0),
+            "match" => ("run_test_filters.test", vec!["-match", match_filter], 0),
+            "both" => (
+                "run_test_filters.test",
+                vec!["-match", match_filter, "-skip", skip_filter],
+                0,
+            ),
+            "reverse" => (
+                "run_test_filters.test",
+                vec!["-skip", skip_filter, "-match", match_filter],
+                0,
+            ),
+            "long" => (
+                "run_test_filters.test",
+                vec!["--match", match_filter, "--skip", skip_filter],
+                0,
+            ),
+            "missing" => ("run_test_filters.test", vec!["--match"], 2),
+            "duplicate" => (
+                "run_test_filters.test",
+                vec!["--match", match_filter, "--match", match_filter],
+                2,
+            ),
+            other => panic!("unknown runner child case {other}"),
+        };
+        let fixture = fixtures.join(file);
+        assert!(
+            fixture.is_file(),
+            "missing runner fixture: {}",
+            fixture.display()
+        );
+        let mut arguments = vec![fixture.to_string_lossy().into_owned()];
+        arguments.extend(options.into_iter().map(str::to_owned));
+        assert_eq!(
+            test_runner::run_with_args(arguments),
+            expected_status,
+            "{case}"
+        );
+        return;
+    }
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let source_tree = locate_source_tree(&root, TclVersion::V9_0, None)
+        .expect("discover pinned Tcl source tree")
+        .expect("the runner product regression requires the pinned Tcl 9 source tree");
+    let executable = std::env::current_exe().expect("current product-test executable");
+    for case in [
+        "exact",
+        "none",
+        "match",
+        "both",
+        "reverse",
+        "long",
+        "missing",
+        "duplicate",
+    ] {
+        let output = std::process::Command::new(&executable)
+            .args([
+                "--exact",
+                "runner_filters_reach_real_child_library",
+                "--nocapture",
+            ])
+            .env(CHILD_CASE, case)
+            .env("TCL_LIBRARY", source_tree.library_dir())
+            .env_remove("TCL_BACKEND_CONSTRAINTS")
+            .env_remove("TCL_TEST_VERBOSE")
+            .env_remove("TCLTEST_OPTIONS")
+            .output()
+            .expect("run isolated runner regression");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{case}: {stdout}\n{stderr}");
+        match case {
+            "exact" => assert!(stdout.contains("run_test child argv OK"), "{stdout}"),
+            "missing" => assert!(stderr.contains("requires a value"), "{stderr}"),
+            "duplicate" => assert!(stderr.contains("may be supplied only once"), "{stderr}"),
+            _ => assert!(stdout.contains("run_test filters OK"), "{stdout}"),
+        }
+    }
+}
