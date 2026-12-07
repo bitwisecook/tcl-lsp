@@ -148,6 +148,7 @@ pub struct OriginalSourceClassInstanceWords {
     handle: Option<Arc<OriginalSourceClassHandleBinding>>,
     source_body: Option<Arc<OriginalSourceScriptBody>>,
     obligations: Vec<SourceCommandTransitionObligation>,
+    unrelated_mutation: bool,
 }
 impl OriginalSourceClassInstanceWords {
     /// Actual source occurrence, without an invented native invocation point.
@@ -179,6 +180,12 @@ impl OriginalSourceClassInstanceWords {
     #[must_use]
     pub fn obligations(&self) -> &[SourceCommandTransitionObligation] {
         &self.obligations
+    }
+    /// Whether a possible mutation came from outside the exact definer and
+    /// constructor, including operand callbacks at the receiver call itself.
+    #[must_use]
+    pub const fn has_unrelated_mutation(&self) -> bool {
+        self.unrelated_mutation
     }
     /// Shared original operand facets; unknown expansion length stays unknown.
     #[must_use]
@@ -541,16 +548,21 @@ impl AdviceInvocationContext<'_> {
                 SourceCommandTransitionObligation::FutureOriginalProcedureSourceApplicability,
             );
         }
-        if (!graph.uncertain_operations.is_empty()
-            || native.iter().any(|word| {
-                word.executable_parts()
-                    .all_parts()
-                    .any(|part| !matches!(part.part, ExecutablePart::Text(_)))
-            }))
+        let operand_callbacks = native.iter().any(|word| {
+            word.executable_parts()
+                .all_parts()
+                .any(|part| !matches!(part.part, ExecutablePart::Text(_)))
+        });
+        if (!graph.uncertain_operations.is_empty() || operand_callbacks)
             && !obligations.contains(&SourceCommandTransitionObligation::UnknownEarlierMutation)
         {
             obligations.push(SourceCommandTransitionObligation::UnknownEarlierMutation);
         }
+        let unrelated_mutation = operand_callbacks
+            || graph.uncertain_operations.iter().any(|operation| {
+                operation.as_ref() != instance.class_declaration().factory().original_words()
+                    && operation.as_ref() != instance.constructor().original_words()
+            });
         let receipt = OriginalSourceClassInstanceWords {
             site: tcl_names::command::CommandAllocationSite {
                 source: Arc::clone(self.origin),
@@ -562,6 +574,7 @@ impl AdviceInvocationContext<'_> {
             handle,
             source_body: graph.procedure_body.clone(),
             obligations,
+            unrelated_mutation,
         };
         super::source_class::merge_receipt(
             &mut tape.class_instance_calls,

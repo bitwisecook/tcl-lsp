@@ -806,6 +806,7 @@ fn symbol_names(node: &serde_json::Value, out: &mut Vec<(String, u64)>) {
 async fn member_effect_providers(
     name: &str,
     effect: &str,
+    intervening: &str,
 ) -> (Vec<(String, u64)>, serde_json::Value, serde_json::Value) {
     let pack_name = format!("member_effect_{name}");
     let root = std::env::temp_dir().join(format!(
@@ -823,9 +824,9 @@ async fn member_effect_providers(
     .unwrap();
     let doc = root.join("app.tcl");
     let source = format!(
-        "{pack_name}::klass Dog {{\n    mymethod greet {{name}} {{ return \"hi $name\" }}\n}}\nDog create rex\nrex greet you\n"
+        "{pack_name}::klass Dog {{\n    mymethod greet {{name}} {{ return \"hi $name\" }}\n}}\nDog create rex\n{intervening}rex greet you\n"
     );
-    std::fs::write(&doc, &source).unwrap();
+    let call_line = u32::try_from(source.lines().count() - 1).unwrap();
     let uri = tcl_lsp_server::canonical_file_uri(&doc)
         .expect("document test path must have a canonical file URI")
         .to_string();
@@ -836,23 +837,21 @@ async fn member_effect_providers(
         "the workspace pack was never reported as loaded",
     );
     did_open(&mut writer, &uri, &source).await;
-    assert!(
-        await_analysed(&mut reader, &mut writer, &[uri.as_str()]).await,
-        "server never published diagnostics for the opened document",
-    );
+    current_published_codes(&mut reader, &mut writer, &uri, 1, &source)
+        .await
+        .expect("pack document was never analysed at its open version");
+    let result = document_request(
+        &mut reader,
+        &mut writer,
+        20,
+        "textDocument/documentSymbol",
+        &uri,
+        None,
+    )
+    .await;
     let mut symbols = Vec::new();
-    symbol_names(
-        &document_request(
-            &mut reader,
-            &mut writer,
-            20,
-            "textDocument/documentSymbol",
-            &uri,
-            None,
-        )
-        .await,
-        &mut symbols,
-    );
+    symbol_names(&result, &mut symbols);
+    assert!(symbols.iter().any(|(name, _)| name == "Dog"), "{symbols:?}");
     // `greet` in `mymethod greet {name} …` (line 1).
     let hover = document_request(
         &mut reader,
@@ -863,14 +862,14 @@ async fn member_effect_providers(
         Some((1, 15)),
     )
     .await;
-    // `greet` in `rex greet you` (line 4).
+    // `greet` in `rex greet you`.
     let definition = document_request(
         &mut reader,
         &mut writer,
         22,
         "textDocument/definition",
         &uri,
-        Some((4, 6)),
+        Some((call_line, 6)),
     )
     .await;
     writer

@@ -44,7 +44,8 @@ use tcl_names::word::SignatureSourceNameKey;
 use tcl_registry::{
     arg_role::ArgRole,
     definer::{
-        DeclaredMemberVisibility, DefinitionBodyGrammar, MemberKind, MemberSpec, MemberVisibility,
+        DeclaredMemberVisibility, DefinitionBodyGrammar, MemberEffect, MemberKind, MemberSpec,
+        MemberVisibility,
     },
 };
 
@@ -1229,6 +1230,9 @@ impl Producer<'_> {
         }
         if self.grammar.source_special_member_kind(member).is_some() {
             return self.special_member(member, command, allocation_site, side, class);
+        }
+        if member.effect == MemberEffect::Configuration {
+            return Some(());
         }
         self.ordinary_member(
             member,

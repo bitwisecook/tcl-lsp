@@ -18,6 +18,28 @@
 
 use super::*;
 
+fn pack_provider_child(test: &str) -> bool {
+    const CHILD: &str = "TCL_LSP_PACK_PROVIDER_TEST_CHILD";
+    let test = format!("document_features::{test}");
+    if std::env::var(CHILD).is_ok_and(|child| child == test) {
+        return true;
+    }
+    // The active pack set is process-wide. Give each server its own
+    // publication slot, even when the rest of the harness runs concurrently.
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", &test, "--test-threads=1", "--nocapture"])
+        .env(CHILD, &test)
+        .output()
+        .expect("run the pack provider test in a separate process");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success() && stdout.contains("test result: ok. 1 passed;"),
+        "{test}: {stdout}\n{}",
+        String::from_utf8_lossy(&output.stderr),
+    );
+    false
+}
+
 /// TP: a member spelling no consumer names reaches every provider through its
 /// row. A workspace pack declares a private definer whose one member,
 /// `mymethod`, is a callable on the instances; the class outline lists the
@@ -26,9 +48,12 @@ use super::*;
 /// edit to the analyser or the providers.
 #[tokio::test]
 async fn a_pack_declared_member_spelling_reaches_every_provider() {
+    if !pack_provider_child("a_pack_declared_member_spelling_reaches_every_provider") {
+        return;
+    }
     crate::install();
     let (symbols, hover, definition) =
-        member_effect_providers("callable", "{callable -receiver instance -role method}").await;
+        member_effect_providers("callable", "{callable -receiver instance -role method}", "").await;
     // `SymbolKind::Method` is 6.
     assert!(
         symbols.contains(&("greet".to_owned(), 6)),
@@ -48,9 +73,12 @@ async fn a_pack_declared_member_spelling_reaches_every_provider() {
 /// no provider sees a method called `greet`.
 #[tokio::test]
 async fn a_pack_declared_configuration_member_declares_no_method() {
+    if !pack_provider_child("a_pack_declared_configuration_member_declares_no_method") {
+        return;
+    }
     crate::install();
     let (symbols, _hover, definition) =
-        member_effect_providers("configuration", "configuration").await;
+        member_effect_providers("configuration", "configuration", "").await;
     assert!(
         !symbols.iter().any(|(name, _)| name == "greet"),
         "a configuration member declares no method: {symbols:?}",
@@ -58,6 +86,25 @@ async fn a_pack_declared_configuration_member_declares_no_method() {
     assert!(
         !definition.to_string().contains(r#""line":1"#),
         "`rex greet` resolves to nothing: {definition}",
+    );
+}
+
+#[tokio::test]
+async fn an_opaque_call_blocks_pack_instance_method_navigation() {
+    if !pack_provider_child("an_opaque_call_blocks_pack_instance_method_navigation") {
+        return;
+    }
+    crate::install();
+    let (symbols, _, definition) = member_effect_providers(
+        "opaque_call",
+        "{callable -receiver instance -role method}",
+        "opaque_mutation\n",
+    )
+    .await;
+    assert!(symbols.contains(&("greet".to_owned(), 6)), "{symbols:?}");
+    assert!(
+        definition.is_null(),
+        "the receiver may have changed: {definition}"
     );
 }
 

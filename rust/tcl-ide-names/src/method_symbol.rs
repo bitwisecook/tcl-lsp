@@ -506,6 +506,9 @@ fn command_query(
     let Some(selector) = command.argv.get(1) else {
         return ControlFlow::Continue(());
     };
+    if let Some(query) = source_instance_query(source, analysis, command) {
+        return ControlFlow::Break(Some(query));
+    }
     // A variable receiver with a static selector needs its own object
     // receipt. Its reporting class name cannot fill missing dispatch proof.
     if let (Some(config), Some(realm)) = (
@@ -526,6 +529,57 @@ fn command_query(
         }
     }
     unresolved_class_lookup_query(source, analysis, command, selector.span)
+}
+
+fn source_instance_query(
+    source: &str,
+    analysis: &AnalysisResult,
+    command: &SegmentedCommand,
+) -> Option<OriginalMethodQuery> {
+    analysis.original_class_declarations().next()?;
+    let call = tcl_binding::registry_invocation::source_structure::source_class_instance_words_at(
+        source,
+        analysis,
+        command.argv.first()?.span.start(),
+    )?;
+    let instance = call.instance();
+    instance.source_slot()?;
+    if call.handle_binding().is_some()
+        || call.has_unrelated_mutation()
+        || call.argument_word(0)? != call.original_words().get(1)?
+    {
+        return None;
+    }
+    let declaration = instance.class_declaration();
+    let context = analysis
+        .resolved_input
+        .as_ref()?
+        .borrowed_context_registry();
+    let grammar = declaration.grammar(context)?;
+    // An installed source dispatcher can describe a possible declaration.
+    // Actual native definitions still require their selected receiver entry.
+    grammar.command_installation()?;
+    if grammar.dynamic_method_dispatch {
+        return None;
+    }
+    let class = declaration.source_class(analysis)?;
+    let selector = call.argument_input(0)?.native_input()?;
+    let span = selector.original_word_key()?.span();
+    let method = class
+        .metadata()
+        .original_members
+        .methods_before_source_call(MemberSide::Instance, call.site())?
+        .into_iter()
+        .find(|method| source_method_matches(method, selector, true))?;
+    Some(declaration_query(
+        class,
+        &method,
+        selector.clone(),
+        span,
+        false,
+        false,
+        consumer_currency(analysis)?,
+    ))
 }
 
 fn unresolved_class_lookup_query(
@@ -1308,12 +1362,7 @@ fn metadata_candidate(
         return None;
     };
     let selects = |method: &OriginalSourceMethodMetadata| {
-        (!external_call || method.exported())
-            && method.original_name_input().policy() == selector.policy()
-            && method.original_name_input().bytes() == selector.bytes()
-            && method
-                .name_purpose()
-                .admits(selector.policy().recipe(), selector.bytes())
+        source_method_matches(method, selector, external_call)
     };
     if side == MemberSide::ClassObject {
         return class_object_metadata_candidate(procedures, records, root, &selects);
@@ -1332,6 +1381,19 @@ fn metadata_candidate(
         }
     }
     None
+}
+
+fn source_method_matches(
+    method: &OriginalSourceMethodMetadata,
+    selector: &SignatureSourceNameInput,
+    external_call: bool,
+) -> bool {
+    (!external_call || method.exported())
+        && method.original_name_input().policy() == selector.policy()
+        && method.original_name_input().bytes() == selector.bytes()
+        && method
+            .name_purpose()
+            .admits(selector.policy().recipe(), selector.bytes())
 }
 
 /// Class-object lookup. A Registry-described `classmethod` (Tcl 9.0+) lives

@@ -30,6 +30,8 @@ This readonly editor integration is a Rust implementation invariant; no native p
 
 ## Consumer bindings
 
+For a named instance of a source-declared dispatcher, the read-only query can follow the retained constructor to the class's exported own method at the call's source position. The query keeps the definer and constructor as conditional operations and declines after an unrelated uncertain operation. The candidate is presented as a possible source declaration.
+
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `original_method_candidate_at`: Delegate all readonly member lookup to the authentic Core query and URI-owned Workspace candidate.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `original_method_locations_at`: Recheck complete target or consumer source/configuration independently before projecting definition/reference spans.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `original_method_hover_at`: Recheck canonical owner source before rendering a resolved call or possible declaration summary.
