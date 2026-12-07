@@ -33,7 +33,9 @@
 
 use std::collections::HashMap;
 
-use tcl_bigip_schema::{BigipRegistry, PolicyOperator};
+use tcl_bigip_schema::{
+    AddressGrammar, BigipRegistry, GraphMonitorFamily, PolicyOperator, ValueKind, default_registry,
+};
 use tcl_lexer::LineIndex;
 
 use crate::model::r#gen::parsers::{
@@ -500,7 +502,7 @@ fn parse_pool_member_body_with_spans(
 }
 
 /// Extract pool members from a `members { ... }` block.
-fn parse_pool_members(braced: &str, base_offset: usize) -> Vec<BigipPoolMember> {
+fn parse_pool_members(braced: &str, base_offset: usize, property: &str) -> Vec<BigipPoolMember> {
     let mut members = Vec::new();
     let mut inner = braced;
     let mut inner_start_in_braced = 0;
@@ -556,7 +558,7 @@ fn parse_pool_members(braced: &str, base_offset: usize) -> Vec<BigipPoolMember> 
             parse_pool_member_body_with_spans(body_text, body_abs_offset)
         };
         let addr = props.get("address").cloned().unwrap_or_default();
-        let port = match read_address_property("ltm", "pool", "members", &name) {
+        let port = match read_address_property("ltm", "pool", property, &name) {
             Some(ConfigurationAddress::Member(key)) => i64::from(key.port.port),
             _ => props
                 .get("port")
@@ -564,7 +566,7 @@ fn parse_pool_members(braced: &str, base_offset: usize) -> Vec<BigipPoolMember> 
                 .map_or(0, |port| i64::from(port.port)),
         };
         let addr_typed =
-            match crate::value::read_address_field("ltm", "pool", &["members", "address"], &addr) {
+            match crate::value::read_address_field("ltm", "pool", &[property, "address"], &addr) {
                 Some(ConfigurationAddress::Address(address)) => Some(address),
                 _ => None,
             };
@@ -590,16 +592,31 @@ fn parse_pool_members(braced: &str, base_offset: usize) -> Vec<BigipPoolMember> 
 pub fn parse_pool(full_path: &str, body: &str, range: Range, ctx: BespokeCtx) -> BigipPool {
     let mut obj = parse_bigip_pool(full_path, body, range);
     let props_with_spans = parse_pool_properties_with_spans(body);
-    if let Some((_, monitor)) = props_with_spans.iter().find(|(k, _)| k == "monitor") {
+    let mut fields = default_registry()
+        .get_by_header("ltm", "pool")
+        .into_iter()
+        .flat_map(|spec| spec.properties)
+        .filter(|field| field.in_sections.is_empty());
+    let monitor_field = fields
+        .clone()
+        .find(|field| field.graph_monitor_family == Some(GraphMonitorFamily::Ltm));
+    let members_field = fields.find(|field| {
+        field.address_grammar == Some(AddressGrammar::MemberKey)
+            && field.value_type == ValueKind::List
+    });
+    debug_assert!(monitor_field.is_some() && members_field.is_some());
+    let property = |field: &tcl_bigip_schema::BigipPropertySpec| {
+        props_with_spans.iter().find(|(key, _)| key == field.name)
+    };
+    if let Some((_, monitor)) = monitor_field.and_then(property) {
         obj.monitor.clone_from(&monitor.value);
     }
-    let members_prop = props_with_spans.iter().find(|(k, _)| k == "members");
     let mut members: Vec<BigipPoolMember> = Vec::new();
-    if let Some((_, prop)) = members_prop
+    if let Some((key, prop)) = members_field.and_then(property)
         && !prop.value.is_empty()
     {
         let members_abs = ctx.block_start + 1 + prop.value_start.unwrap_or(0);
-        members = parse_pool_members(&prop.value, members_abs);
+        members = parse_pool_members(&prop.value, members_abs, key);
         // `field_offsets` are absolute source offsets; the canonical form
         // stores them as code-point indices, so convert the
         // byte offsets to code points for non-ASCII fidelity.

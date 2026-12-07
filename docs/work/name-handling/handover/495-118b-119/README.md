@@ -146,6 +146,22 @@ strict Clippy for the touched crates passed, as did all 55 workspace gates.
 The two retirements leave 221 rows covering 267 sites and 158 pending
 delete/input dispositions.
 
+The deferred-entry walk owns a lazy namespace index for each reached command
+table. It reuses the index through the fixpoint, called bodies and retained
+layouts. A standalone comparison matched 24 cases, including republished
+outcomes and separate table owners with equal contents. Tcl 8.4–9.1 and Jim
+agreed on the republished procedure witness. The baseline lookup trace now
+uses the measured interval already recorded for baseline geometry. It keeps
+the existing phase labels and lookup counts. The three retirements leave
+218 rows covering 264 sites and 155 pending delete/input dispositions.
+The focused compiler slice reproduced 39 passes and the same 21 failure
+names. Formatting, strict Clippy for the touched crates and all 55 workspace
+gates passed.
+The public CLI produced identical diagnostic JSON with tracing on or off
+and matched the previous revision on both witnesses. Thirty deferred index
+trace rows and fourteen lookup count rows matched. The lookup interval and
+the baseline geometry interval also matched within the new run.
+
 The public source timeline producers do not know which suffix queries will
 be requested. The module CFG builder knows when it needs a suffix. The
 shared `entry_after` method still uses the lazy cell so a timeline without a
@@ -305,10 +321,41 @@ The 7 December workspace checkpoint records the completed gates, interpreter
 comparisons and the five failset comparisons from the same candidate revision.
 [Plan](../../plan.md)
 
-A paired small-workspace and repeat-analyser run for `9183017a2f` was still
-building both revisions at the next checkpoint. It compares with Now 1
-`da72a72339` on one runner.
-[Paired release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47868413531)
+The paired small-workspace and repeat-analyser run compared `9183017a2f`
+with Now 1 `da72a72339` on one release runner. All builds and measurements
+exited zero. Local recomputation matched both archived comparisons byte for
+byte. Both analyser revisions produced the same 21 diagnostic signatures.
+
+| Measurement | Now 1 | Candidate | Change |
+| --- | ---: | ---: | ---: |
+| 687-line analyser cold, ms | 1,280.09 | 1,201.78 | −6.12% |
+| 687-line analyser repeat median, ms | 683.65 | 1,121.84 | +64.10% |
+| Small workspace cold scan, ms | 1,202.23 | 1,001.81 | −16.67% |
+| Small workspace warm definition p95, ms | 8.59 | 9.26 | +7.78% |
+| Small workspace definition after edit p95, ms | 128.93 | 125.34 | −2.78% |
+| Small workspace formatting p95, ms | 1.295 | 1.424 | +9.95% |
+
+The first repeat took 1,116.44 ms on Now 1 and 1,110.19 ms on the candidate.
+Repeats 2–20 then took 680.96–697.44 ms on Now 1 and 1,113.52–1,132.13 ms
+on the candidate. A previous candidate, `1ab4d6eae3`, reached a similar
+lower range on its paired runner. The current repeat regression exceeds
+the proposed 5% threshold. Both small-workspace after-edit runs accepted
+20 responses. Their p95 definition-response phase changed from 52.39 ms
+to 48.52 ms, while the p95 client publication wait was 30.63 ms and
+30.65 ms. Reference collection median changed from 31.45 ms to 33.24 ms
+(+5.69%) and p95 from 32.90 ms to 34.20 ms (+3.95%). The comparisons
+leave individual memo attribution open.
+[Paired release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47868413531) · [Repeat measurements](https://github.com/bitwisecook/tcl-lsp/actions/runs/47868413531/artifacts/16088006668) · [Small workspace measurements](https://github.com/bitwisecook/tcl-lsp/actions/runs/47868413531/artifacts/16086492769)
+
+The earlier repeat-only pair, `1ab4d6eae3` to `ebe60a83fa`, reproduced the
+change. The repeat median rose from 548.48 ms to 921.58 ms (+68.02%).
+The later pair, `ebe60a83fa` to `9183017a2f`, moved from 881.23 ms to
+889.85 ms (+0.98%). Both sides in each pair produced the same 21 diagnostic
+signatures. Local recomputation matched both archived comparisons byte for
+byte. The regression was present before the dependency refresh. A tighter
+repeat-only pair compares `3a02661d8a` with `35e88ad735`, the commit that
+moved substitution clobber work into existence scans.
+[Earlier interval](https://github.com/bitwisecook/tcl-lsp/actions/runs/47881890893) · [Later interval](https://github.com/bitwisecook/tcl-lsp/actions/runs/47881898156) · [Frame-clobber interval](https://github.com/bitwisecook/tcl-lsp/actions/runs/47886198934)
 
 ## Item 118b
 
@@ -416,8 +463,18 @@ The standalone comparison matched command bytes and counts across 1,272
 observations. The emitter ratchet falls from 20 sites to two model placement
 checks. All 30 parser and emitter integration tests passed.
 
-The largest remaining pins are `parser/bespoke.rs` (22), `graph.rs` (21)
-and `value/policy.rs` (20). The ratchet leaves 156 comparisons.
+SSL certificate links use the same nested field names as the SSL schema.
+The last matching value still supplies each certificate, key and chain link.
+The standalone comparison matched graph exports and document links across
+64 cases. The pool parser selects its member and monitor fields from the
+pool schema. The tokenizer still chooses the last occurrence and carries
+the original source offsets. The standalone pool comparison matched
+values and spans across 640 cases. Eight focused parser tests and all 13
+selected BIG-IP links and references tests passed. The three pool member
+cases now read the typed members from the public configuration parser.
+
+The largest remaining pins are `parser/bespoke.rs` (21), `value/policy.rs`
+(20) and `graph.rs` (18). The ratchet leaves 152 comparisons.
 The final gate needs zero sites and a working
 `gen-bigip-model --check`.
 
@@ -425,7 +482,7 @@ The final gate needs zero sites and a working
 
 `cargo xtask generated-provenance` registers 33 generated outputs.
 `--strict` still reports the historical BIG-IP reference file, which holds
-425 rows.
+421 rows.
 A new unregistered generated header failed the default gate. SpecTcl
 `gen-equivalence-packs --check` is in the batch gate, and `make
 check-posix-tables` compares fresh output from pinned Tcl source.
@@ -513,6 +570,16 @@ contains 243 generated rows. All 87 BIG-IP integration tests, 12 query
 tests and 43 schema tests passed.
 The report WASM rebuilt at 25,535,697 bytes, passed its pinned byte check
 and queried a pool under a blob URL. The tracked-size check passed.
+
+The four top-level virtual server list edges now come from the authored
+graph annotations for `persist`, `policies`, `rules` and `vlans`. The
+metadata `persist` edge follows the top-level edge, and both keep the 11
+persistence targets in historical order. The standalone comparison
+reproduced all 668 original rows and their first-match lookups. The four
+rows bring the generated table to 247 edges. All 15 schema object query
+tests passed, and the compiled table matched all 668 original rows byte
+for byte. The report WASM rebuilt at 25,540,425 bytes, passed its pinned
+byte check and queried a BIG-IP pool under a blob URL.
 
 The event properties and profile relationships are authored facts. Preserve
 their provenance when auditing individual rows, and validate relationships

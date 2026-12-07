@@ -18,6 +18,7 @@
 
 //! Declared bodies interpreted after the document: entry states, walks and retained outcomes.
 
+use super::deferred_namespace_index::DeferredNamespaceIndexes;
 #[cfg(any(test, debug_assertions))]
 use super::root_owner_work;
 use super::shared_inventory::SharedSourceInventory;
@@ -28,7 +29,7 @@ use super::{
     SourceDeferredOutcome, SourceExecutionContext, SourceOutcomes,
 };
 use std::collections::BTreeSet;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
 impl DeferredSourceBody {
@@ -172,6 +173,7 @@ impl SourceCommandBindings {
         incoming: &ModuleCommandBindings,
         config: tcl_lexer::LexerConfig,
         registry: FactView<'_>,
+        namespaces: &mut DeferredNamespaceIndexes,
     ) {
         use tcl_model::analysis_control::{AnalysisCheckpoint, checkpoint};
         #[cfg(any(test, debug_assertions))]
@@ -195,8 +197,10 @@ impl SourceCommandBindings {
                     started.elapsed().as_millis()
                 );
             }
-            for (root_index, (root, entry)) in
-                self.deferred_entry_states(incoming).into_iter().enumerate()
+            for (root_index, (root, entry)) in self
+                .deferred_entry_states(incoming, namespaces)
+                .into_iter()
+                .enumerate()
             {
                 #[cfg(not(any(test, debug_assertions)))]
                 let _ = root_index;
@@ -234,13 +238,13 @@ impl SourceCommandBindings {
         }
         #[cfg(any(test, debug_assertions))]
         trace_source_deferred(started, "entries", self);
-        self.analyse_called_declaration_results(incoming, config, registry);
-        self.retain_called_receiver_source_catalogues(incoming, config, registry);
+        self.analyse_called_declaration_results(incoming, config, registry, namespaces);
+        self.retain_called_receiver_source_catalogues(incoming, config, registry, namespaces);
         #[cfg(any(test, debug_assertions))]
         trace_source_deferred(started, "called", self);
         self.retain_uninstalled_declaration_body_layouts(registry);
         self.analyse_logical_declared_body_entries(incoming, config, registry);
-        self.retain_called_static_declaration_layouts(incoming, config, registry);
+        self.retain_called_static_declaration_layouts(incoming, config, registry, namespaces);
         #[cfg(any(test, debug_assertions))]
         trace_source_deferred(started, "layouts", self);
     }
@@ -250,9 +254,10 @@ impl SourceCommandBindings {
         incoming: &ModuleCommandBindings,
         config: tcl_lexer::LexerConfig,
         registry: FactView<'_>,
+        namespaces: &mut DeferredNamespaceIndexes,
     ) {
         let entries = self
-            .deferred_entry_states(incoming)
+            .deferred_entry_states(incoming, namespaces)
             .into_iter()
             .filter(|(root, _)| {
                 self.called_implementations
@@ -300,10 +305,11 @@ impl SourceCommandBindings {
     pub(super) fn deferred_entry_states(
         &self,
         incoming: &ModuleCommandBindings,
+        namespaces: &mut DeferredNamespaceIndexes,
     ) -> Vec<(DeferredSourceBody, Arc<ModuleCommandBindings>)> {
         let entry = Arc::new(incoming.clone());
         let mut entries = self
-            .deferred_entry_bodies(incoming)
+            .deferred_entry_bodies(incoming, namespaces)
             .into_iter()
             .map(|root| (root, Arc::clone(&entry)))
             .collect::<Vec<_>>();
@@ -323,7 +329,7 @@ impl SourceCommandBindings {
             {
                 continue;
             }
-            for root in self.deferred_entry_bodies(&outcome.state) {
+            for root in self.deferred_entry_bodies(&outcome.state, namespaces) {
                 if !initial.contains(&root.implementation_id())
                     && !entries.iter().any(|(known, state)| {
                         known.implementation_id() == root.implementation_id()
@@ -338,22 +344,20 @@ impl SourceCommandBindings {
         entries
     }
 
-    pub(super) fn deferred_entry_bodies(
+    fn deferred_entry_bodies(
         &self,
         incoming: &ModuleCommandBindings,
+        namespaces: &mut DeferredNamespaceIndexes,
     ) -> Vec<DeferredSourceBody> {
-        let namespaces = OnceLock::new();
+        let mut index = None;
         self.deferred
             .values()
             .flat_map(|root| {
                 if root.event.is_some() || root.receiver_method || root.future_frame.is_some() {
                     return vec![root.clone()];
                 }
-                namespaces
-                    .get_or_init(|| {
-                        self.deferred_namespace_index
-                            .for_bindings(&incoming.bindings)
-                    })
+                index
+                    .get_or_insert_with(|| namespaces.for_bindings(&incoming.bindings))
                     .for_implementation(&root.implementation_id())
                     .into_iter()
                     .flatten()

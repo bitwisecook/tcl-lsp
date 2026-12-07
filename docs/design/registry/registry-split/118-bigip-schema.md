@@ -94,6 +94,19 @@ lookup selects the existing list, monitor or block reader in that order.
 The annotation covers top-level properties and preserves the existing
 selection for concrete GTM pool headers and nested member fields.
 
+### SSL graph fields
+
+The client-SSL certificate-chain descriptor and graph reader use the same
+typed nested field names. The historical server-SSL block follows the same
+reader. The graph selects the last value for each field and emits certificate,
+key and chain links in that order. Its chain points to the certificate-file
+kind, while the validation descriptor retains its existing candidates.
+
+The pool parser selects the top-level member list by its `MemberKey` address
+grammar and the monitor by its LTM monitor annotation. Its pool-specific
+tokenizer still selects the last occurrence and carries the original source
+offsets into the typed member parser.
+
 ### TMSH emission kinds
 
 The schema owns the named include selectors and their bare LTM delta block

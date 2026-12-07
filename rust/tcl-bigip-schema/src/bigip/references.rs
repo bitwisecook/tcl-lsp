@@ -2452,24 +2452,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
     ReferenceEdge {
         from_kind: "ltm_virtual",
         property: "persist",
-        section: None,
-        to_kinds: &[
-            "ltm_persistence_cookie",
-            "ltm_persistence_dest_addr",
-            "ltm_persistence_global_settings",
-            "ltm_persistence_hash",
-            "ltm_persistence_host",
-            "ltm_persistence_msrdp",
-            "ltm_persistence_persist_records",
-            "ltm_persistence_sip",
-            "ltm_persistence_source_addr",
-            "ltm_persistence_ssl",
-            "ltm_persistence_universal",
-        ],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_virtual",
-        property: "persist",
         section: Some("metadata"),
         to_kinds: &[
             "ltm_persistence_cookie",
@@ -2484,12 +2466,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
             "ltm_persistence_ssl",
             "ltm_persistence_universal",
         ],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_virtual",
-        property: "policies",
-        section: None,
-        to_kinds: &["ltm_policy"],
     },
     ReferenceEdge {
         from_kind: "ltm_virtual",
@@ -2591,12 +2567,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "ltm_virtual",
-        property: "rules",
-        section: None,
-        to_kinds: &["ltm_rule"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_virtual",
         property: "security-nat-policy",
         section: None,
         to_kinds: &["security_nat_policy"],
@@ -2616,12 +2586,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
     ReferenceEdge {
         from_kind: "ltm_virtual",
         property: "transparent-nexthop",
-        section: None,
-        to_kinds: &["net_vlan"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_virtual",
-        property: "vlans",
         section: None,
         to_kinds: &["net_vlan"],
     },

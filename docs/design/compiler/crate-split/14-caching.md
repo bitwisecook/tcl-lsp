@@ -54,6 +54,10 @@ Selected source and namespace views rebuild the index when they renumber
 points. Advice validates the exact origin, baseline and publication owner
 at the query. Rename tracing reads its runtime flag from the start-up
 snapshot and keeps the separate compile-time trace switch.
+The deferred-entry walk owns its namespace indexes through the fixpoint
+and the called-body and layout phases. It builds an index on first eligible
+use and retains the exact command-table owner for that walk. The lookup
+trace reports the reached-call interval from the baseline geometry timer.
 
 `cargo xtask memo-type` verifies the disposition and occurrence count for
 each inventoried site. Its `--enforce` mode rejects rows that still need
@@ -68,16 +72,24 @@ one-line edit rose from 134.67 ms to 152.78 ms at p95, above the proposed
 response both took longer in the tail. The comparison spans the split,
 so each cache's contribution still needs measurement. [Paired results](../../../work/name-handling/handover/495-118b-119/README.md#item-495)
 
+At `9183017a2f`, the 687-line repeat median increased from 683.65 ms to
+1,121.84 ms on the paired release runner. Both versions emitted the same
+diagnostic signatures. The baseline sped up after the first repeat, while
+the candidate stayed in its first-repeat timing range. The candidate's
+small-workspace after-edit p95 improved by 2.78%. The repeat regression
+exceeds the proposed threshold. The paired workload leaves attribution to
+individual caches open. [Measurements and repeat-only comparisons](../../../work/name-handling/handover/495-118b-119/README.md#item-495)
+
 ## Problem
 
 The design inventory grouped 245 rows before the test-only removals. The
 [current memo ledger](../../../work/name-handling/ownership/memos.tsv)
-contains 221 rows covering 267 sites. The largest owners are shown below.
+contains 218 rows covering 264 sites. The largest owners are shown below.
 
 | Crate | Rows | Sites |
 |---|---:|---:|
 | `tcl-registry` | 71 | 88 |
-| `tcl-binding` | 62 | 71 |
+| `tcl-binding` | 59 | 68 |
 | `tcl-lsp-server` | 20 | 33 |
 | `tcl-lsp-session` | 15 | 19 |
 | Other crates | 53 | 56 |

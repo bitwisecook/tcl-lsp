@@ -26,8 +26,6 @@ rust/tcl-binding/src/command_binding/declaration_preview.rs	analysis-memo	Origin
 rust/tcl-binding/src/command_binding/declaration_preview.rs	analysis-memo	OriginalDeclarationSourceOperandCache:OnceLock	-	1	delete
 rust/tcl-binding/src/command_binding/declaration_preview.rs	analysis-memo	OriginalProcedureStaticReadAlternatives:OnceLock	-	1	delete
 rust/tcl-binding/src/command_binding/deferred_body_index.rs	analysis-memo	DeferredBodyIndexCache:Mutex	-	1	delete
-rust/tcl-binding/src/command_binding/deferred_namespace_index.rs	analysis-memo	DeferredNamespaceIndexCache:Mutex	-	1	delete
-rust/tcl-binding/src/command_binding/deferred_namespace_index.rs	analysis-memo	TableIndexEntry:OnceLock	-	1	delete
 rust/tcl-binding/src/command_binding/fixpoint.rs	analysis-memo	fingerprint:thread_local	-	1	delete
 rust/tcl-binding/src/command_binding/incomplete_body_metadata.rs	analysis-memo	Memo:thread_local	-	1	delete
 rust/tcl-binding/src/command_binding/layout_projection_memo.rs	analysis-memo	LayoutProjectionMemo:Mutex	-	1	delete
@@ -35,7 +33,6 @@ rust/tcl-binding/src/command_binding/materialized_footprint.rs	analysis-memo	tar
 rust/tcl-binding/src/command_binding/module_bindings/source_order.rs	analysis-memo	SourceBindingTimeline:OnceLock	-	1	delete
 rust/tcl-binding/src/command_binding/namespace_context.rs	analysis-memo	DerivedRows:OnceLock	-	2	delete
 rust/tcl-binding/src/command_binding/namespace_context.rs	analysis-memo	SourceNamespaceSet:OnceLock	-	2	delete
-rust/tcl-binding/src/command_binding/original_command_table.rs	analysis-memo	<module>:thread_local	-	1	delete
 rust/tcl-binding/src/command_binding/original_command_table.rs	analysis-memo	MAX_PROJECTED:thread_local	-	1	delete
 rust/tcl-binding/src/command_binding/original_command_table.rs	analysis-memo	OriginalSourceQueryTotals:thread_local	-	1	delete
 rust/tcl-binding/src/command_binding/original_command_table/slot_presence.rs	analysis-memo	MISSING:LazyLock	-	1	constant

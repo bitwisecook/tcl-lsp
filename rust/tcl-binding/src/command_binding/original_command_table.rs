@@ -32,41 +32,6 @@ use tcl_registry::{
     TransitionSubject,
 };
 
-#[cfg(any(test, debug_assertions))]
-std::thread_local! {
-    static BASELINE_LOOKUP_TOTALS: std::cell::Cell<(u64, u128)> = const {
-        std::cell::Cell::new((0, 0))
-    };
-}
-
-#[cfg(any(test, debug_assertions))]
-pub(super) fn baseline_lookup_totals() -> (u64, u128) {
-    BASELINE_LOOKUP_TOTALS.with(std::cell::Cell::get)
-}
-
-#[cfg(any(test, debug_assertions))]
-struct BaselineLookupTiming(std::time::Instant);
-
-#[cfg(any(test, debug_assertions))]
-impl BaselineLookupTiming {
-    fn at_query() -> Option<Self> {
-        tcl_dialect::trace_env::source_phase_tracing().then(|| Self(std::time::Instant::now()))
-    }
-}
-
-#[cfg(any(test, debug_assertions))]
-impl Drop for BaselineLookupTiming {
-    fn drop(&mut self) {
-        BASELINE_LOOKUP_TOTALS.with(|totals| {
-            let (calls, nanos) = totals.get();
-            totals.set((
-                calls.saturating_add(1),
-                nanos.saturating_add(self.0.elapsed().as_nanos()),
-            ));
-        });
-    }
-}
-
 // Optional measurement state is thread-local and does not participate in a
 // source world, correspondence check, cache key, or semantic equality. Query
 // times include nested queries; clone time measures only the ledger clone.
@@ -132,6 +97,14 @@ mod target_resolution;
 
 pub(super) use catalogue_candidates::{CatalogueSourceCell, classify_catalogue_source_cell};
 pub(super) use target_resolution::OriginalCommandTargetSelection;
+
+#[cfg(any(test, debug_assertions))]
+pub(super) fn baseline_lookup_totals() -> (u64, u128) {
+    // The compatibility lookup line reports the same reached calls as the
+    // baseline geometry bucket. Keep a single interval for each call.
+    let total = ORIGINAL_GEOMETRY_TOTALS.with(|totals| totals.get()[BASELINE_GEOMETRY_QUERY]);
+    (total.calls, total.nanos)
+}
 
 #[cfg(any(test, debug_assertions))]
 pub(super) fn original_source_query_totals() -> OriginalSourceQueryTotals {
@@ -205,6 +178,9 @@ pub(super) const ORIGINAL_GEOMETRY_QUERIES: [&str; 7] = [
     "baseline",
     "slot-for-key",
 ];
+
+#[cfg(any(test, debug_assertions))]
+const BASELINE_GEOMETRY_QUERY: usize = 5;
 
 #[cfg(any(test, debug_assertions))]
 struct OriginalGeometryTiming {

@@ -18,6 +18,7 @@
 
 //! Recording declaration layouts during the walk: receiver catalogues, suffixes and operands.
 
+use super::super::deferred_namespace_index::DeferredNamespaceIndexes;
 use super::super::{
     ModuleCommandBindings, SourceCommandBindings, SourceExecutionContext, SourceLookupSnapshot,
 };
@@ -41,9 +42,10 @@ impl SourceCommandBindings {
         incoming: &ModuleCommandBindings,
         config: tcl_lexer::LexerConfig,
         registry: tcl_registry::facts::FactView<'_>,
+        namespaces: &mut DeferredNamespaceIndexes,
     ) {
         let mut entries = BTreeMap::new();
-        for (body, entry) in self.deferred_entry_states(incoming) {
+        for (body, entry) in self.deferred_entry_states(incoming, namespaces) {
             if !body.receiver_method
                 || body.event.is_some()
                 || body.future_frame.is_some()

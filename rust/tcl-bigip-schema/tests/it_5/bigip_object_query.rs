@@ -31,7 +31,10 @@
 
 use std::collections::BTreeSet;
 
-use tcl_bigip_schema::{REFERENCE_EDGES, ReferenceEdge, default_registry, reference_targets};
+use tcl_bigip_schema::{
+    GraphReferenceList, REFERENCE_EDGES, ReferenceEdge, default_registry, reference_edges_from,
+    reference_targets,
+};
 
 fn fixture(name: &str) -> String {
     let path = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
@@ -451,6 +454,37 @@ fn object_property_edges_follow_the_authored_target_kind() {
             .collect();
         assert_eq!(edges, [(None, property.references)]);
     }
+}
+
+#[test]
+fn virtual_server_lists_follow_graph_targets_without_reordering_metadata() {
+    let registry = default_registry();
+    for property in ["persist", "policies", "rules", "vlans"] {
+        let display = match registry
+            .graph_reference_list("ltm", "virtual", property)
+            .expect("virtual-server graph list")
+        {
+            GraphReferenceList::Words(display) | GraphReferenceList::Keys(display) => display,
+        };
+        let targets = registry.candidate_registry_kinds_for_display(display);
+        assert!(!targets.is_empty(), "{property}");
+        assert_eq!(
+            reference_targets("ltm_virtual", property),
+            targets.as_slice(),
+            "{property}"
+        );
+    }
+
+    assert_eq!(reference_targets("ltm_virtual", "policies"), ["ltm_policy"]);
+    assert_eq!(reference_targets("ltm_virtual", "rules"), ["ltm_rule"]);
+    assert_eq!(reference_targets("ltm_virtual", "vlans"), ["net_vlan"]);
+    let persist = reference_targets("ltm_virtual", "persist");
+    assert_eq!(persist.len(), 11);
+    let edges: Vec<_> = reference_edges_from("ltm_virtual")
+        .filter(|edge| edge.property == "persist")
+        .map(|edge| (edge.section, edge.to_kinds))
+        .collect();
+    assert_eq!(edges, [(None, persist), (Some("metadata"), persist)]);
 }
 
 #[test]

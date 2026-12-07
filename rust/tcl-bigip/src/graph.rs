@@ -28,8 +28,8 @@
 //! rule bodies — the iRule object-reference walker (`tcl-irules`).
 
 use tcl_bigip_schema::{
-    BigipRegistry, GraphPropertyReference, GraphReferenceBlock, GraphReferenceList,
-    default_registry,
+    BigipRegistry, GraphCertificateField, GraphPropertyReference, GraphReferenceBlock,
+    GraphReferenceList, default_registry,
 };
 use tcl_irules::extract_irules_object_references;
 use tcl_lexer::LineIndex;
@@ -738,24 +738,22 @@ fn cert_key_chain_refs(body: &str) -> Vec<(String, String)> {
         let Some(value) = tokens.get(i + 1) else {
             continue;
         };
-        match tokens[i] {
-            "cert" => cert = value,
-            "key" => key = value,
-            "chain" => chain = value,
-            _ => {}
+        match GraphCertificateField::from_name(tokens[i]) {
+            Some(GraphCertificateField::Certificate) => cert = value,
+            Some(GraphCertificateField::Key) => key = value,
+            Some(GraphCertificateField::Chain) => chain = value,
+            None => {}
         }
     }
-    let mut out = Vec::new();
-    if !cert.is_empty() {
-        out.push(("sys file ssl-cert".to_owned(), cert.to_owned()));
-    }
-    if !key.is_empty() {
-        out.push(("sys file ssl-key".to_owned(), key.to_owned()));
-    }
-    if !chain.is_empty() {
-        out.push(("sys file ssl-cert".to_owned(), chain.to_owned()));
-    }
-    out
+    [
+        (GraphCertificateField::Certificate, cert),
+        (GraphCertificateField::Key, key),
+        (GraphCertificateField::Chain, chain),
+    ]
+    .into_iter()
+    .filter(|(_, path)| !path.is_empty())
+    .map(|(field, path)| (field.display_kind().to_owned(), path.to_owned()))
+    .collect()
 }
 
 /// `(kind, path)` refs of one firewall rule body: source then destination

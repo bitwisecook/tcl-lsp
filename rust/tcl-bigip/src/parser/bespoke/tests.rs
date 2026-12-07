@@ -61,19 +61,29 @@ fn pool_members() {
     let keys: Vec<&str> = p.members.items.iter().map(|i| i.key.as_str()).collect();
     assert_eq!(keys, vec!["/Common/web1:80", "/Common/web2:80"]);
 
-    // Verify the typed member parse via parse_pool_members directly so
-    // address / port / field_offsets are exercised (the value layer has
-    // no pool-member list variant to carry them on the BigipList).
-    let body = "\n    /Common/web1:80 {\n        address 10.0.1.10\n    }\n";
-    let members = parse_pool_members(body, 100);
-    assert_eq!(members.len(), 1);
-    assert_eq!(members[0].name, "/Common/web1:80");
-    assert_eq!(
-        members[0].address.as_ref().unwrap().to_string(),
-        "10.0.1.10"
-    );
-    assert_eq!(members[0].port, 80);
-    assert!(members[0].field_offsets.contains_key("address"));
+    let ListItemValue::PoolMember(member) = &p.members.items[0].value else {
+        panic!("expected a typed pool member");
+    };
+    assert_eq!(member.name, "/Common/web1:80");
+    assert_eq!(member.address.as_ref().unwrap().to_string(), "10.0.1.10");
+    assert_eq!(member.port, 80);
+    assert!(member.field_offsets.contains_key("address"));
+}
+
+fn pool_members_from_config(body: &str) -> Vec<BigipPoolMember> {
+    let source = format!("ltm pool /Common/test_pool {{\n    members {body}\n}}\n");
+    let mut cfg = parse_bigip_conf(&source, "Common");
+    let ModelObject::Pool(pool) = cfg.objects.pop().expect("pool object").object else {
+        panic!("not a pool");
+    };
+    pool.members
+        .items
+        .into_iter()
+        .map(|item| match item.value {
+            ListItemValue::PoolMember(member) => member,
+            _ => panic!("expected a typed pool member"),
+        })
+        .collect()
 }
 
 #[test]
@@ -84,7 +94,7 @@ fn pool_member_port_reads_the_tmsh_service_from_each_key() {
         /Common/web:http { address 192.0.2.53 }
         /Common/numeric:0 { address 192.0.2.54 port 80 }
     }";
-    let members = parse_pool_members(body, 0);
+    let members = pool_members_from_config(body);
     let ports: Vec<_> = members.iter().map(|member| member.port).collect();
     assert_eq!(ports, [443, 8443, 80, 0]);
 }
@@ -102,7 +112,7 @@ fn empty_pool_has_no_members() {
 fn pool_member_port_from_name_without_address() {
     // No explicit address -> port parsed from the ``:80`` name tail.
     let body = "{ /Common/n1:8080 { } }";
-    let members = parse_pool_members(body, 0);
+    let members = pool_members_from_config(body);
     assert_eq!(members.len(), 1);
     assert_eq!(members[0].port, 8080);
     assert!(members[0].address.is_none());

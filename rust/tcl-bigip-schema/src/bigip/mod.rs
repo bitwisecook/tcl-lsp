@@ -384,6 +384,49 @@ pub enum GraphReferenceBlock {
     FirewallRules,
 }
 
+/// A graph reference field in an SSL profile's certificate chain entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GraphCertificateField {
+    /// The leaf certificate.
+    Certificate,
+    /// The private key.
+    Key,
+    /// The certificate chain.
+    Chain,
+}
+
+impl GraphCertificateField {
+    /// The exact spelling of the nested property.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Certificate => "cert",
+            Self::Key => "key",
+            Self::Chain => "chain",
+        }
+    }
+
+    /// The graph's historical target kind for this field.
+    ///
+    /// The chain uses the certificate file target even though its validation
+    /// descriptor lists different candidates.
+    #[must_use]
+    pub const fn display_kind(self) -> &'static str {
+        match self {
+            Self::Certificate | Self::Chain => "sys file ssl-cert",
+            Self::Key => "sys file ssl-key",
+        }
+    }
+
+    /// Classify an exact nested property name used by the graph.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Self::Certificate, Self::Key, Self::Chain]
+            .into_iter()
+            .find(|field| field.name() == name)
+    }
+}
+
 /// Monitor family named by a top-level graph reference expression.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GraphMonitorFamily {

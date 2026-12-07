@@ -20,7 +20,7 @@
 
 use super::super::{BTreeSet, MayBinding, ModuleCommandBindings};
 #[cfg(any(test, debug_assertions))]
-use super::{BaselineLookupTiming, OriginalGeometryTiming};
+use super::{BASELINE_GEOMETRY_QUERY, OriginalGeometryTiming};
 use super::{OriginalLookupSlot, RegistryMetadataSlotIndex, original_registry_metadata_slot};
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use tcl_names::command::SourceCommandKey;
@@ -286,9 +286,7 @@ impl ModuleCommandBindings {
         retained_authored_changes: bool,
     ) -> Option<BindingsView<'_>> {
         #[cfg(any(test, debug_assertions))]
-        let geometry_timing = OriginalGeometryTiming::at_query(5);
-        #[cfg(any(test, debug_assertions))]
-        let _timing = BaselineLookupTiming::at_query();
+        let geometry_timing = OriginalGeometryTiming::at_query(BASELINE_GEOMETRY_QUERY);
         let SourceCommandKey::Slot { namespace, simple } = key else {
             return None;
         };

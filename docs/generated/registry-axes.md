@@ -86,11 +86,11 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-bigip/src/apl/parser.rs` | 1 |
 | `rust/tcl-bigip/src/apl/tokens.rs` | 5 |
 | `rust/tcl-bigip/src/conf_tokens.rs` | 4 |
-| `rust/tcl-bigip/src/graph.rs` | 21 |
+| `rust/tcl-bigip/src/graph.rs` | 18 |
 | `rust/tcl-bigip/src/grep.rs` | 3 |
 | `rust/tcl-bigip/src/irule_context.rs` | 6 |
 | `rust/tcl-bigip/src/lint.rs` | 6 |
-| `rust/tcl-bigip/src/parser/bespoke.rs` | 22 |
+| `rust/tcl-bigip/src/parser/bespoke.rs` | 21 |
 | `rust/tcl-bigip/src/parser/driver.rs` | 13 |
 | `rust/tcl-bigip/src/pcap_enrich.rs` | 3 |
 | `rust/tcl-bigip/src/policy_eval.rs` | 7 |

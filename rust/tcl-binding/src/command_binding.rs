@@ -1091,7 +1091,6 @@ pub struct SourceCommandBindings {
     derived_indexes: shared_inventory::DerivedIndexes,
     module_projection_memo: retained_source::ModuleProjectionMemo,
     dispatch_join_memo: site_queries::DispatchJoinMemo,
-    deferred_namespace_index: deferred_namespace_index::DeferredNamespaceIndexCache,
     deferred_body_index: deferred_body_index::DeferredBodyIndexCache,
     root_origin: Option<Arc<SourceOriginId>>,
     original_argument_syntax_commands:

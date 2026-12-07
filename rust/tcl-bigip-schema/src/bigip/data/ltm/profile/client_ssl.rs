@@ -19,7 +19,8 @@
 //! BIG-IP object specs for `ltm profile client-ssl`. Hand-maintained: edit them directly.
 
 use crate::bigip::{
-    BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, GraphReferenceBlock, ValueKind,
+    BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, GraphCertificateField,
+    GraphReferenceBlock, ValueKind,
 };
 
 pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
@@ -210,7 +211,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             list_operators: &["add", "delete", "modify", "replace-all-with"],
             block: &[
                 BigipPropertySpec {
-                    name: "cert",
+                    name: GraphCertificateField::Certificate.name(),
                     value_type: ValueKind::Reference,
                     in_sections: &["cert-key-chain"],
                     allow_none: true,
@@ -235,7 +236,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
                     ..BigipPropertySpec::DEFAULT
                 },
                 BigipPropertySpec {
-                    name: "chain",
+                    name: GraphCertificateField::Chain.name(),
                     value_type: ValueKind::Reference,
                     in_sections: &["cert-key-chain"],
                     allow_none: true,
@@ -245,7 +246,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
                     ..BigipPropertySpec::DEFAULT
                 },
                 BigipPropertySpec {
-                    name: "key",
+                    name: GraphCertificateField::Key.name(),
                     value_type: ValueKind::Reference,
                     in_sections: &["cert-key-chain"],
                     references: &[

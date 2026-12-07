@@ -173,6 +173,30 @@ security firewall policy /Common/excluded {
 }
 
 #[test]
+fn certificate_links_keep_last_exact_field_and_file_kind() {
+    crate::install();
+    let source = "sys file ssl-cert /Common/leaf.crt { }
+sys file ssl-cert /Common/old.crt { }
+sys file ssl-key /Common/leaf.key { }
+sys file ssl-cert /Common/chain.crt { }
+ltm profile client-ssl /Common/profile {
+    cert-key-chain { entry {
+        cert /Common/old.crt
+        cert /Common/leaf.crt
+        key /Common/leaf.key
+        chain /Common/chain.crt
+        Chain /Common/old.crt
+    } }
+}
+";
+    let resolved: Vec<_> = document_links(source)
+        .into_iter()
+        .filter_map(|link| link.target_line)
+        .collect();
+    assert_eq!(resolved, [0, 2, 3]);
+}
+
+#[test]
 fn snat_translation_links_only_the_selected_snat_pool() {
     crate::install();
     let source = concat!(

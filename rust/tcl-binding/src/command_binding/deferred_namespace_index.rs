@@ -24,15 +24,15 @@
 //! change in place and each changed table gets its own index. Equal copied table
 //! contents do not authenticate another retained table's derived index.
 //!
-//! A collector clone starts with an empty cache; warmth affects neither semantic
-//! equality nor Debug output. Entries retain no collector and introduce no Arc
-//! cycle. Index construction runs outside the cache mutex through `OnceLock`.
+//! One deferred-entry walk owns these indexes while it revisits the exact
+//! tables of the incoming world and republished outcomes. Entries retain no
+//! collector, and the walk drops the indexes before publishing its bindings.
 //! Only namespace holders are indexed. Full metadata, frame, actual incoming and
 //! completion-outcome states remain with their existing owners and consumers.
 
 use super::{DeferredImplementationId, MayBinding, SourceCommandTable};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::Arc;
 use tcl_names::command::BindingKind;
 use tcl_names::namespace::SourceNamespaceKey;
 
@@ -79,89 +79,58 @@ impl DeferredNamespaceIndex {
 
 struct TableIndexEntry {
     // Retaining the exact table prevents allocator reuse and forces existing
-    // COW mutations to detach. Bucket lookup independently checks Arc identity.
+    // COW mutations to detach.
     bindings: Arc<BindingTable>,
-    index: OnceLock<Arc<DeferredNamespaceIndex>>,
+    index: Arc<DeferredNamespaceIndex>,
 }
 
 #[cfg_attr(not(any(test, debug_assertions)), derive(Default))]
-pub(super) struct DeferredNamespaceIndexCache {
-    entries: Mutex<HashMap<usize, Arc<TableIndexEntry>>>,
+pub(super) struct DeferredNamespaceIndexes {
+    entries: HashMap<usize, TableIndexEntry>,
     #[cfg(any(test, debug_assertions))]
     trace: bool,
     #[cfg(any(test, debug_assertions))]
-    requests: std::sync::atomic::AtomicUsize,
+    requests: usize,
     #[cfg(any(test, debug_assertions))]
-    builds: std::sync::atomic::AtomicUsize,
+    builds: usize,
     #[cfg(any(test, debug_assertions))]
-    rows: std::sync::atomic::AtomicUsize,
+    rows: usize,
     #[cfg(any(test, debug_assertions))]
-    alternatives: std::sync::atomic::AtomicUsize,
+    alternatives: usize,
 }
+
 #[cfg(any(test, debug_assertions))]
-impl Default for DeferredNamespaceIndexCache {
+impl Default for DeferredNamespaceIndexes {
     fn default() -> Self {
         Self {
-            entries: Mutex::default(),
+            entries: HashMap::new(),
             trace: tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_SOURCE_PHASES").is_some(),
-            requests: std::sync::atomic::AtomicUsize::default(),
-            builds: std::sync::atomic::AtomicUsize::default(),
-            rows: std::sync::atomic::AtomicUsize::default(),
-            alternatives: std::sync::atomic::AtomicUsize::default(),
+            requests: 0,
+            builds: 0,
+            rows: 0,
+            alternatives: 0,
         }
     }
 }
-// A forked collector starts with an empty derived cache. Warmth contributes
-// neither to retained semantic equality nor to diagnostic Debug output.
-impl Clone for DeferredNamespaceIndexCache {
-    fn clone(&self) -> Self {
-        Self::default()
-    }
-}
-impl std::fmt::Debug for DeferredNamespaceIndexCache {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("DeferredNamespaceIndexCache")
-    }
-}
-impl DeferredNamespaceIndexCache {
-    pub(super) fn for_bindings(&self, bindings: &Arc<BindingTable>) -> Arc<DeferredNamespaceIndex> {
+
+impl DeferredNamespaceIndexes {
+    pub(super) fn for_bindings(
+        &mut self,
+        bindings: &Arc<BindingTable>,
+    ) -> Arc<DeferredNamespaceIndex> {
         #[cfg(any(test, debug_assertions))]
         if self.trace {
-            self.requests
-                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            self.requests = self.requests.wrapping_add(1);
         }
-        // The address is an indexing bucket only. The actual strong table Arc
-        // below proves reuse, independently of hashes or displayed names.
         let address = Arc::as_ptr(bindings) as usize;
-        let entry = {
-            let mut entries = self
-                .entries
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if let Some(entry) = entries
-                .get(&address)
-                .filter(|entry| Arc::ptr_eq(&entry.bindings, bindings))
-            {
-                Arc::clone(entry)
-            } else {
-                let entry = Arc::new(TableIndexEntry {
-                    bindings: Arc::clone(bindings),
-                    index: OnceLock::new(),
-                });
-                entries.insert(address, Arc::clone(&entry));
-                entry
-            }
-        };
-        // No table traversal or future callback runs under the memo mutex.
-        Arc::clone(entry.index.get_or_init(|| {
+        let entry = self.entries.entry(address).or_insert_with(|| {
             #[cfg(any(test, debug_assertions))]
             if cfg!(test) || self.trace {
-                self.builds
-                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                self.builds = self.builds.wrapping_add(1);
             }
             #[cfg(any(test, debug_assertions))]
             let (mut rows, mut alternatives) = (0, 0);
-            let index = DeferredNamespaceIndex::from_bindings(&entry.bindings, |count| {
+            let index = DeferredNamespaceIndex::from_bindings(bindings, |count| {
                 #[cfg(any(test, debug_assertions))]
                 if self.trace {
                     rows += 1;
@@ -172,22 +141,20 @@ impl DeferredNamespaceIndexCache {
             });
             #[cfg(any(test, debug_assertions))]
             if self.trace {
-                self.rows
-                    .fetch_add(rows, std::sync::atomic::Ordering::Relaxed);
-                self.alternatives
-                    .fetch_add(alternatives, std::sync::atomic::Ordering::Relaxed);
+                self.rows = self.rows.wrapping_add(rows);
+                self.alternatives = self.alternatives.wrapping_add(alternatives);
             }
-            Arc::new(index)
-        }))
+            TableIndexEntry {
+                bindings: Arc::clone(bindings),
+                index: Arc::new(index),
+            }
+        });
+        debug_assert!(Arc::ptr_eq(&entry.bindings, bindings));
+        Arc::clone(&entry.index)
     }
+
     #[cfg(any(test, debug_assertions))]
-    pub(super) fn trace_counts(&self) -> (usize, usize, usize, usize) {
-        use std::sync::atomic::Ordering::Relaxed;
-        (
-            self.requests.load(Relaxed),
-            self.builds.load(Relaxed),
-            self.rows.load(Relaxed),
-            self.alternatives.load(Relaxed),
-        )
+    pub(super) const fn trace_counts(&self) -> (usize, usize, usize, usize) {
+        (self.requests, self.builds, self.rows, self.alternatives)
     }
 }

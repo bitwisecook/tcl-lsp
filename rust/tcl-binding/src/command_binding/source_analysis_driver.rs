@@ -18,6 +18,7 @@
 
 //! The entry points that interpret one source instance and the root state they start from.
 
+use super::deferred_namespace_index::DeferredNamespaceIndexes;
 use super::native_compiler_formals::OriginalNativeCompilerFormals;
 use super::source_analysis_entry::SourceAnalysisOptions;
 use super::source_point_entry::OriginalSourcePointEntry;
@@ -218,14 +219,14 @@ pub(super) fn root_source_execution_context<'a>(
 
 #[cfg(any(test, debug_assertions))]
 fn trace_source_analysis(
-    start: Option<std::time::Instant>,
+    trace: &SourceAnalysisTrace,
     stage: &str,
     source_len: usize,
     bindings: &SourceCommandBindings,
 ) {
     use super::source_origin::SourceOriginProjection;
 
-    if let Some(start) = start {
+    if let Some(start) = trace.phase {
         root_owner_work::report(stage);
         eprintln!(
             "SOURCE_PHASE bytes={} stage={} ms={} points={} layouts={}",
@@ -255,8 +256,7 @@ fn trace_source_analysis(
             owners.len(),
             requests.saturating_sub(captures),
         );
-        let (requests, builds, rows, alternatives) =
-            bindings.deferred_namespace_index.trace_counts();
+        let (requests, builds, rows, alternatives) = trace.deferred_index_counts;
         eprintln!(
             "SOURCE_DEFERRED_INDEX_PHASE bytes={source_len} stage={stage} requests={requests} builds={builds} reuses={} scanned_rows={rows} scanned_alternatives={alternatives}",
             requests.saturating_sub(builds),
@@ -269,6 +269,7 @@ struct SourceAnalysisTrace {
     pub(super) phase: Option<std::time::Instant>,
     pub(super) lookup: Option<(u64, u128)>,
     queries: Option<original_command_table::OriginalSourceQueryTotals>,
+    deferred_index_counts: (usize, usize, usize, usize),
 }
 
 #[cfg(any(test, debug_assertions))]
@@ -284,12 +285,17 @@ impl SourceAnalysisTrace {
             phase: phase_start,
             lookup: lookup_start,
             queries: query_start,
+            deferred_index_counts: (0, 0, 0, 0),
         }
     }
 
     pub(super) fn phase(&self, stage: &str, source_len: usize, bindings: &SourceCommandBindings) {
-        trace_source_analysis(self.phase, stage, source_len, bindings);
+        trace_source_analysis(self, stage, source_len, bindings);
         trace_source_original_queries(self.queries.as_ref(), stage, source_len);
+    }
+
+    fn record_deferred_index(&mut self, namespaces: &DeferredNamespaceIndexes) {
+        self.deferred_index_counts = namespaces.trace_counts();
     }
 
     fn phase_with_lookup(&self, stage: &str, source_len: usize, bindings: &SourceCommandBindings) {
@@ -661,7 +667,7 @@ impl SourceCommandBindings {
         } = entry;
         let native_formals = native_formals.filter(|_| options.source_point_entry.is_none());
         #[cfg(any(test, debug_assertions))]
-        let tracing = SourceAnalysisTrace::start();
+        let mut tracing = SourceAnalysisTrace::start();
         let config = options.native_lexer_config(config);
         let (frame, options) = source_entry_frame_and_options(frame, image, options, purpose);
         // The survey-scoped interpretation is never shared through the memo.
@@ -680,7 +686,7 @@ impl SourceCommandBindings {
                 .cloned()
                 .map(Arc::new);
             #[cfg(any(test, debug_assertions))]
-            trace_source_analysis(tracing.phase, "memo", source.len(), &bindings);
+            trace_source_analysis(&tracing, "memo", source.len(), &bindings);
             return bindings;
         }
         let namespace = source_frame_namespace(frame);
@@ -738,7 +744,10 @@ impl SourceCommandBindings {
             state = *normal;
         }
         if options.compilation_scope == tcl_runtime_api::SourceCompilationScope::WholeModule {
-            bindings.analyse_deferred_entries(&state, config, registry);
+            let mut namespaces = DeferredNamespaceIndexes::default();
+            bindings.analyse_deferred_entries(&state, config, registry, &mut namespaces);
+            #[cfg(any(test, debug_assertions))]
+            tracing.record_deferred_index(&namespaces);
         }
         if tcl_model::analysis_control::interrupted() {
             return Self::default();

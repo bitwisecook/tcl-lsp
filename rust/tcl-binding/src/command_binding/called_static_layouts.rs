@@ -18,6 +18,7 @@
 
 //! Original readonly layouts for genuinely installed called statics.
 
+use super::deferred_namespace_index::DeferredNamespaceIndexes;
 use super::{ModuleCommandBindings, SharedSourceInventory, SourceCommandBindings};
 use tcl_registry::facts::FactView;
 
@@ -27,6 +28,7 @@ impl SourceCommandBindings {
         incoming: &ModuleCommandBindings,
         config: tcl_lexer::LexerConfig,
         registry: FactView<'_>,
+        namespaces: &mut DeferredNamespaceIndexes,
     ) {
         if !self.deferred.values().any(|root| {
             root.statics.is_some()
@@ -37,7 +39,7 @@ impl SourceCommandBindings {
             return;
         }
         let entries = self
-            .deferred_entry_states(incoming)
+            .deferred_entry_states(incoming, namespaces)
             .into_iter()
             .filter(|(root, _)| {
                 self.called_implementations

@@ -18,13 +18,16 @@
 
 //! Render reference edges reconciled with the authored BIG-IP schema.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, ensure};
-use tcl_bigip_schema::{BigipObjectSpec, default_registry};
+use tcl_bigip_schema::{
+    BigipObjectSpec, BigipPropertySpec, BigipRegistry, GraphReferenceList, default_registry,
+};
 
 use crate::util::{repo_root, write_if_changed};
 
@@ -82,6 +85,31 @@ fn header_matches(spec: &BigipObjectSpec, admits_header: impl Fn(&str, &str) -> 
         .any(|&(module, object_type)| admits_header(module, object_type))
 }
 
+fn graph_list_targets(
+    registry: &BigipRegistry,
+    spec: &BigipObjectSpec,
+    property: &BigipPropertySpec,
+) -> Result<Vec<&'static str>> {
+    let kind = spec.kind();
+    let name = property.name;
+    ensure!(
+        property.graph_list_target.is_some(),
+        "{kind}: {name} must declare a graph list target"
+    );
+    let &[(module, object_type)] = spec.header_types else {
+        anyhow::bail!("{kind}: expected a single header for graph list {name}");
+    };
+    let list = registry
+        .graph_reference_list(module, object_type, name)
+        .with_context(|| format!("{kind}: missing graph list for {name}"))?;
+    let display_kind = match list {
+        GraphReferenceList::Words(display_kind) | GraphReferenceList::Keys(display_kind) => {
+            display_kind
+        }
+    };
+    Ok(registry.candidate_registry_kinds_for_display(display_kind))
+}
+
 fn render(cohort: &ReferenceCohort) -> Result<String> {
     let ReferenceCohort {
         table,
@@ -90,6 +118,7 @@ fn render(cohort: &ReferenceCohort) -> Result<String> {
         exclusions,
         sections,
         ignored_sections,
+        graph_lists,
         ..
     } = *cohort;
     let registry = default_registry();
@@ -100,8 +129,10 @@ fn render(cohort: &ReferenceCohort) -> Result<String> {
         }
         let kind = spec.kind();
         for &name in property_names(spec) {
+            let uses_graph_list = graph_lists.contains(&name);
             let mut properties = spec.properties.iter().filter(|property| {
                 property.name == name
+                    && (!uses_graph_list || property.in_sections.is_empty())
                     && !matches!(
                         property.in_sections,
                         [section] if ignored_sections.contains(section)
@@ -128,7 +159,11 @@ fn render(cohort: &ReferenceCohort) -> Result<String> {
                 }
                 _ => anyhow::bail!("{kind}: unexpected section for {name}"),
             };
-            let targets = property.references;
+            let targets = if uses_graph_list {
+                Cow::Owned(graph_list_targets(registry, spec, property)?)
+            } else {
+                Cow::Borrowed(property.references)
+            };
             ensure!(
                 !targets.is_empty(),
                 "{kind}: {name} must declare a target kind"
@@ -158,7 +193,7 @@ fn render(cohort: &ReferenceCohort) -> Result<String> {
             .remove(&(kind, property, None))
             .with_context(|| format!("{kind}: missing compatibility exclusion for {property}"))?;
         ensure!(
-            targets == descriptor_targets,
+            targets.as_ref() == descriptor_targets,
             "{kind}: descriptor targets changed for excluded {property}"
         );
     }
@@ -167,13 +202,35 @@ fn render(cohort: &ReferenceCohort) -> Result<String> {
     let mut output = String::from(HEADER);
     writeln!(output, "pub(super) const {table}: &[ReferenceEdge] = &[")?;
     for ((kind, property, section), targets) in cohort {
-        writeln!(
-            output,
-            "    ReferenceEdge {{\n        from_kind: {kind:?},\n        property: {property:?},\n        section: {section:?},\n        to_kinds: &{targets:?},\n    }},"
-        )?;
+        write_edge(&mut output, kind, property, section, &targets)?;
     }
     output.push_str("];\n");
     Ok(output)
+}
+
+fn write_edge(
+    output: &mut String,
+    kind: &str,
+    property: &str,
+    section: Option<&str>,
+    targets: &[&str],
+) -> std::fmt::Result {
+    writeln!(
+        output,
+        "    ReferenceEdge {{\n        from_kind: {kind:?},\n        property: {property:?},\n        section: {section:?},"
+    )?;
+    let inline = format!("{targets:?}");
+    // Match rustfmt's default array width.
+    if inline.len() <= 60 {
+        writeln!(output, "        to_kinds: &{inline},")?;
+    } else {
+        output.push_str("        to_kinds: &[\n");
+        for target in targets {
+            writeln!(output, "            {target:?},")?;
+        }
+        output.push_str("        ],\n");
+    }
+    writeln!(output, "    }},")
 }
 
 struct ReferenceCohort {
@@ -184,6 +241,7 @@ struct ReferenceCohort {
     exclusions: &'static [CompatibilityExclusion],
     sections: &'static [&'static str],
     ignored_sections: &'static [&'static str],
+    graph_lists: &'static [&'static str],
 }
 
 const REFERENCE_COHORTS: &[ReferenceCohort] = &[
@@ -199,6 +257,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
         exclusions: ANALYTICS_EXCLUSIONS,
         sections: &[],
         ignored_sections: &[],
+        graph_lists: &[],
     },
     ReferenceCohort {
         output: LISTENER_OUTPUT,
@@ -213,6 +272,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
         exclusions: &[],
         sections: &[],
         ignored_sections: &[],
+        graph_lists: &[],
     },
     ReferenceCohort {
         output: MONITOR_OUTPUT,
@@ -226,6 +286,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
         exclusions: &[],
         sections: &[],
         ignored_sections: &[],
+        graph_lists: &[],
     },
     ReferenceCohort {
         output: OBJECT_PROPERTY_OUTPUT,
@@ -241,6 +302,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
         exclusions: &[],
         sections: &[],
         ignored_sections: &[],
+        graph_lists: &[],
     },
     ReferenceCohort {
         output: PERSISTENCE_OUTPUT,
@@ -260,6 +322,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
         exclusions: &[],
         sections: &[],
         ignored_sections: &[],
+        graph_lists: &[],
     },
     ReferenceCohort {
         output: PROFILE_OUTPUT,
@@ -277,6 +340,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
         exclusions: PROFILE_EXCLUSIONS,
         sections: &[],
         ignored_sections: &[],
+        graph_lists: &[],
     },
     ReferenceCohort {
         output: ROUTE_DOMAIN_OUTPUT,
@@ -294,6 +358,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
         exclusions: &[],
         sections: &["explicit-proxy", "scrubber-rt-domain"],
         ignored_sections: &[],
+        graph_lists: &[],
     },
     ReferenceCohort {
         output: SNAT_OUTPUT,
@@ -307,6 +372,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
         exclusions: &[],
         sections: &[],
         ignored_sections: &[],
+        graph_lists: &[],
     },
     ReferenceCohort {
         output: TRAFFIC_GROUP_OUTPUT,
@@ -327,11 +393,22 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
         exclusions: &[],
         sections: &[],
         ignored_sections: &[],
+        graph_lists: &[],
     },
     ReferenceCohort {
         output: VIRTUAL_SERVER_OUTPUT,
         table: "VIRTUAL_SERVER_EDGES",
-        properties: |_| &["destination", "last-hop-pool", "pool"],
+        properties: |_| {
+            &[
+                "destination",
+                "last-hop-pool",
+                "persist",
+                "policies",
+                "pool",
+                "rules",
+                "vlans",
+            ]
+        },
         admits_spec: |spec| {
             header_matches(spec, |module, object_type| {
                 module == "ltm" && object_type == "virtual"
@@ -342,6 +419,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
         // The scoped pool has different historical targets and remains in
         // the historical table. Only the unsectioned pool is derived here.
         ignored_sections: &["source-address-translation"],
+        graph_lists: &["persist", "policies", "rules", "vlans"],
     },
     ReferenceCohort {
         output: WIDEIP_OUTPUT,
@@ -355,6 +433,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
         exclusions: &[],
         sections: &[],
         ignored_sections: &[],
+        graph_lists: &[],
     },
 ];
 
