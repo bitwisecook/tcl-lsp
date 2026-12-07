@@ -1,5 +1,5 @@
 diff --git a/rust/tcl-compiler/src/analyser/commands.rs b/rust/tcl-compiler/src/analyser/commands.rs
-index 2a5e3851e..bbc1619fb 100644
+index 2a5e3851e..60b0c1558 100644
 --- a/rust/tcl-compiler/src/analyser/commands.rs
 +++ b/rust/tcl-compiler/src/analyser/commands.rs
 @@ -309,6 +309,124 @@ fn body_depths(
@@ -223,7 +223,7 @@ index 2a5e3851e..bbc1619fb 100644
          } else {
              at
          };
-@@ -2686,16 +2828,18 @@ impl Analyser {
+@@ -2686,16 +2828,19 @@ impl Analyser {
          if self.result.has_dynamic_providers || !self.profile.is_irules() {
              return;
          }
@@ -242,6 +242,7 @@ index 2a5e3851e..bbc1619fb 100644
 +        {
              return;
          }
++        self.result.irules_runtime_eval_seen = true;
 +        if self.capture_event_substitutions {
 +            // A runtime-evaluated command can change the shared table across
 +            // events, including commands the rule compiler refuses in source.
@@ -250,7 +251,7 @@ index 2a5e3851e..bbc1619fb 100644
          // The script *head* is hidden exactly when the first script word is
          // a substitution (`$s`, `[build]`) or interpolates one; a bare
          // literal head (`uplevel 1 helper`) is still resolved at load time.
-@@ -2719,6 +2863,89 @@ impl Analyser {
+@@ -2719,6 +2864,89 @@ impl Analyser {
          }
      }
  
@@ -340,7 +341,7 @@ index 2a5e3851e..bbc1619fb 100644
      fn enter_event_context(
          &mut self,
          enters_event_context: bool,
-@@ -7217,3 +7444,58 @@ mod tests {
+@@ -7217,3 +7445,58 @@ mod tests {
          );
      }
  }
@@ -425,7 +426,7 @@ index bdccd34c0..96542cb25 100644
      AnalysisResult, ClassDef, ClassFactory, ClassFactoryIndex, CodeFix, DefinedSymbol,
      DefinitionAbortKind, Diagnostic, FactoryMember, FactoryWord, FixSafety, LoadTarget,
 diff --git a/rust/tcl-compiler/src/analyser/per_item.rs b/rust/tcl-compiler/src/analyser/per_item.rs
-index eefcd8c50..cdeef726c 100644
+index eefcd8c50..8bb756aa4 100644
 --- a/rust/tcl-compiler/src/analyser/per_item.rs
 +++ b/rust/tcl-compiler/src/analyser/per_item.rs
 @@ -557,11 +557,18 @@ impl Analyser {
@@ -452,8 +453,16 @@ index eefcd8c50..cdeef726c 100644
      }
  
      /// Pass 2 of per-item analysis: analyse each deferred proc/method body in
+@@ -1041,6 +1048,7 @@ impl Analyser {
+                 .extend(names);
+         }
+         self.result.has_dynamic_providers |= r.has_dynamic_providers;
++        self.result.irules_runtime_eval_seen |= r.irules_runtime_eval_seen;
+         if self.result.unknown_proc_info.is_none() {
+             self.result.unknown_proc_info = r.unknown_proc_info;
+         }
 diff --git a/rust/tcl-compiler/src/analyser/scope.rs b/rust/tcl-compiler/src/analyser/scope.rs
-index ddb1a1916..d24d658b8 100644
+index ddb1a1916..f3c02b5f9 100644
 --- a/rust/tcl-compiler/src/analyser/scope.rs
 +++ b/rust/tcl-compiler/src/analyser/scope.rs
 @@ -830,6 +830,15 @@ impl Analyser {
@@ -472,18 +481,17 @@ index ddb1a1916..d24d658b8 100644
      ) {
          use tcl_lexer::TokenType;
          // Collect (name, span) tuples in a first pass so the
-@@ -878,6 +887,10 @@ impl Analyser {
+@@ -878,6 +887,9 @@ impl Analyser {
          // safe.
          if let Some(registry) = self.registry.as_deref() {
              let mut extra: Vec<VarReadSite> = Vec::new();
-+            let mut runtime_eval = (self.capture_event_substitutions
-+                && (!self.original_event_bodies.is_empty()
-+                    || !self.result.event_substitution_commands.is_empty()))
-+            .then_some(false);
++            let mut runtime_eval = (self.profile.is_irules()
++                && !self.result.irules_runtime_eval_seen)
++                .then_some(false);
              let lexer_config = self.lexer_config();
              let cmd_name = cmd.texts.first().map_or("", String::as_str);
              let post: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
-@@ -888,13 +901,30 @@ impl Analyser {
+@@ -888,13 +900,30 @@ impl Analyser {
              // Top-level command-substitution tokens.
              for tok in &cmd.all_tokens {
                  if tok.kind == tcl_lexer::TokenType::Cmd {
@@ -516,11 +524,12 @@ index ddb1a1916..d24d658b8 100644
                  }
              }
              // Registry `VarRead`-role name words of this command itself
-@@ -902,6 +932,9 @@ impl Analyser {
+@@ -902,6 +931,10 @@ impl Analyser {
              // `$m` is, and one the `$`-token walk above cannot see because
              // there is no `$` to see.
              collect_name_role_reads(cmd, registry, &mut extra);
 +            if runtime_eval == Some(true) {
++                self.result.irules_runtime_eval_seen = true;
 +                self.clear_event_substitution_commands();
 +            }
              for site in extra {
@@ -762,7 +771,7 @@ index cae33f2e3..3775d5672 100644
          self.possible_interp_creates.clear();
          self.context = None;
 diff --git a/rust/tcl-compiler/src/analyser/types.rs b/rust/tcl-compiler/src/analyser/types.rs
-index aaa000b67..5ce41a87d 100644
+index aaa000b67..220eaf62d 100644
 --- a/rust/tcl-compiler/src/analyser/types.rs
 +++ b/rust/tcl-compiler/src/analyser/types.rs
 @@ -2165,6 +2165,20 @@ pub struct LoadTarget {
@@ -786,12 +795,14 @@ index aaa000b67..5ce41a87d 100644
  /// Complete analysis result for a single document.
  ///
  /// Holds the full field set the analyser can produce. Fields that
-@@ -2172,6 +2186,8 @@ pub struct LoadTarget {
+@@ -2172,6 +2186,10 @@ pub struct LoadTarget {
  /// in the shape so a consumer can serialise the complete result.
  #[derive(Debug, Clone, Default, PartialEq)]
  pub struct AnalysisResult {
 +    /// Source geometry collected by the opt-in editor analysis.
 +    pub event_substitution_commands: Vec<EventSubstitutionCommand>,
++    /// A runtime script in an iRule can change command bindings across handlers.
++    pub irules_runtime_eval_seen: bool,
      /// Root scope tree (`::`).
      pub global_scope: Scope,
      /// Procs keyed by qualified name.
@@ -1103,7 +1114,7 @@ index 25b326846..22449f136 100644
      spec: &tcl_registry::CommandSpec,
      analysis: &AnalysisResult,
 diff --git a/rust/tcl-lsp-db/src/lib.rs b/rust/tcl-lsp-db/src/lib.rs
-index 1a6f88f13..0c904c423 100644
+index 1a6f88f13..b862e1109 100644
 --- a/rust/tcl-lsp-db/src/lib.rs
 +++ b/rust/tcl-lsp-db/src/lib.rs
 @@ -3960,6 +3960,16 @@ pub fn file_analysis_incremental(
@@ -1135,17 +1146,15 @@ index 1a6f88f13..0c904c423 100644
      }
  
      let mut body_fn = |body: &DeferredBody| -> BodyFragment {
-@@ -4007,7 +4018,51 @@ pub fn file_analysis_incremental(
+@@ -4007,7 +4018,49 @@ pub fn file_analysis_incremental(
          // its fields into the shell, so the fragment cannot be shared.
          (*item_body_analysis(db, key)).clone()
      };
 -    Arc::new(analyser.analyse_per_item_with(&text, &dialect, &mut body_fn))
 +    let mut result = analyser.analyse_per_item_with(&text, &dialect, &mut body_fn);
 +    let sites = std::mem::take(&mut result.event_substitution_commands);
-+    // The event walk skips deferred procedure bodies. Their dynamic calls
-+    // can still change bindings used by another handler.
 +    if let (Some(unit), Some(registry)) = (&unit, event_registry)
-+        && (result.all_procs.is_empty() || !unit.command_mutations.has_dynamic_mutation())
++        && !result.irules_runtime_eval_seen
 +    {
 +        accumulate_event_substitutions(db, &text, unit, registry.generation(), sites);
 +    }
@@ -1188,7 +1197,7 @@ index 1a6f88f13..0c904c423 100644
  }
  
  #[salsa::accumulator]
-@@ -5010,6 +5065,49 @@ mod tests {
+@@ -5010,6 +5063,49 @@ mod tests {
          );
      }
  
