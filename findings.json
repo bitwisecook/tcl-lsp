@@ -853,14 +853,14 @@
   },
   {
     "key": "C91",
-    "status": "fixing",
+    "status": "testing",
     "title": "Retained iRules completion can trust a command removed through runtime eval",
-    "evidence": "Found while checking #2733. With eval {rename clock {}} before [clock s] in an event, the first candidate still offers clock scan and seconds. The iRules registry omits compiler-refused rename, but the runtime can reach it through eval. The existing compilation-unit mutation filter also misses it. The staged guard checks the existing DYNAMIC_EVAL_BODY trait and discards retained rows for that document, including EOF recovery. It uses already-segmented commands. The first guard passes the complete event. In the unfinished event, a fresh probe returns the expected global scan, while the settled harness returns no scan. The candidate now falls back to ordinary completion when the revision-bound projection is unavailable. The next product run also checks eval inside a substitution and inside unfinished control flow."
+    "evidence": "Found while checking #2733. With eval {rename clock {}} before [clock s] in an event, the first candidate still offers clock scan and seconds. The iRules registry omits compiler-refused rename, but the runtime can reach it through eval. The existing compilation-unit mutation filter also misses it. The staged guard checks the existing DYNAMIC_EVAL_BODY trait and discards retained rows for that document, including EOF recovery. It uses already-segmented commands. The first guard passes the complete event. In the unfinished event, a fresh probe returns the expected global scan, while the settled harness returns no scan. The candidate now falls back to ordinary completion when the revision-bound projection is unavailable. The next product run also checks eval inside a substitution and inside unfinished control flow. The settled editor suite and a fresh tcl-probe run now pass this control. Full crates and CI are pending."
   },
   {
     "key": "C92",
-    "status": "fixing",
+    "status": "testing",
     "title": "Bundled pack startup disables the retained iRules completion path",
-    "evidence": "Found while working on #2733. The then-current candidate returned ordinary global items in six fresh LSP replays for the simple unfinished event, and its settled Rust test returned global choices on the first request and registry subcommands on the second. The startup loader publishes a nonzero SpecTcl overlay key for every dialect, even when vendor rows are filtered from the iRules registry. The new regression waits for pack publication. The candidate gates on actual authored registry rows, labels the memo with the exact registry generation, and excludes speculative spans until their revision and pack key match."
+    "evidence": "Found while working on #2733. The then-current candidate returned ordinary global items in six fresh LSP replays for the simple unfinished event, and its settled Rust test returned global choices on the first request and registry subcommands on the second. The startup loader publishes a nonzero SpecTcl overlay key for every dialect, even when vendor rows are filtered from the iRules registry. The new regression waits for pack publication. The candidate gates on actual authored registry rows, labels the memo with the exact registry generation, and excludes speculative spans until their revision and pack key match. The settled editor suite and a fresh tcl-probe run now pass this control. Full crates and CI are pending."
   }
 ]
