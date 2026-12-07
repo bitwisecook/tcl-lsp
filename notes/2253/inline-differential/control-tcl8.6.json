@@ -1,0 +1,82 @@
+{
+  "tool": "tcl-probe lsp code-action",
+  "binary": {
+    "path": "/workspace/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-07T20:24:39Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-core/src/refactor/inline_proc.rs",
+    "newest_source_mtime": "2026-12-07T20:13:30Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/tcl-since-225/2253/observable-inline-differential.hXobH7",
+  "file": "control.tcl",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 1,
+    "col0": 1,
+    "word": "greet"
+  },
+  "result": {
+    "count": 1,
+    "actions": [
+      {
+        "title": "Inline proc 'greet'",
+        "kind": "refactor.inline",
+        "edit": {
+          "changes": {
+            "file:///tmp/tcl-since-225/2253/observable-inline-differential.hXobH7/control.tcl": [
+              {
+                "range": {
+                  "start": {
+                    "line": 1,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 1,
+                    "character": 9
+                  }
+                },
+                "newText": "puts \"hello Tcl\""
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "range0": {
+      "start": {
+        "line": 1,
+        "character": 1
+      },
+      "end": {
+        "line": 1,
+        "character": 1
+      }
+    },
+    "selected_action": {
+      "title": "Inline proc 'greet'",
+      "kind": "refactor.inline",
+      "edit": {
+        "changes": {
+          "file:///tmp/tcl-since-225/2253/observable-inline-differential.hXobH7/control.tcl": [
+            {
+              "range": {
+                "start": {
+                  "line": 1,
+                  "character": 0
+                },
+                "end": {
+                  "line": 1,
+                  "character": 9
+                }
+              },
+              "newText": "puts \"hello Tcl\""
+            }
+          ]
+        }
+      }
+    },
+    "status": "APPLIED",
+    "transformed_source": "proc greet {who} {puts \"hello $who\"}\nputs \"hello Tcl\"\n"
+  }
+}

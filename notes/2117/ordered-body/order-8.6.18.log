@@ -1,0 +1,38 @@
+
+
+==== same-command-before read before substitution in one command FAILED
+==== Contents of test case:
+
+    list $sameBefore [catch {error fail} sameBefore]
+
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "sameBefore": no such variable
+    while executing
+"list $sameBefore [catch {error fail} sameBefore]"
+    ("uplevel" body line 2)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: TCL LOOKUP VARNAME sameBefore
+==== same-command-before FAILED
+
+
+
+==== skipped-branch a skipped region does not bind on the read path FAILED
+==== Contents of test case:
+
+    if {0} {set rc [catch {error fail} skipped]}
+    list $skipped
+
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "skipped": no such variable
+    while executing
+"list $skipped"
+    ("uplevel" body line 3)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: TCL LOOKUP VARNAME skipped
+==== skipped-branch FAILED
+
+oracle.tcl:	Total	4	Passed	2	Skipped	0	Failed	2

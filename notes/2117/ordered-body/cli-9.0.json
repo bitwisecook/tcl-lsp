@@ -1,0 +1,57 @@
+[
+  {
+    "file": "/tmp/tcl-since-225/2117/imported.test",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'err' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/tmp/tcl-since-225/2117/qualified.test",
+    "diagnostics": []
+  },
+  {
+    "file": "/tmp/tcl-since-225/2117/missing.test",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'err' is read before it is set"
+      },
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'missing' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/tmp/tcl-since-225/2117/qualified-missing.test",
+    "diagnostics": []
+  },
+  {
+    "file": "/tmp/tcl-since-225/2117/imported-early.test",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'err' is read before it is set"
+      }
+    ]
+  },
+  {
+    "file": "/tmp/tcl-since-225/2117/qualified-early.test",
+    "diagnostics": []
+  }
+]

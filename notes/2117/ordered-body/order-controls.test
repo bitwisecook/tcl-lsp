@@ -1,0 +1,23 @@
+package require tcltest
+namespace import tcltest::test
+
+test same-command-before {read before substitution in one command} -body {
+    list $sameBefore [catch {error fail} sameBefore]
+} -result {fail 1}
+
+test same-command-after {read after substitution in one command} -body {
+    list [catch {error fail} sameAfter] $sameAfter
+} -result {1 fail}
+
+test skipped-branch {a skipped region does not bind on the read path} -body {
+    if {0} {set rc [catch {error fail} skipped]}
+    list $skipped
+} -result fail
+
+test setup-phase {setup and body share the caller frame even with reversed option order} -body {
+    list $fromSetup
+} -setup {
+    set rc [catch {error fail} fromSetup]
+} -cleanup {
+    unset fromSetup
+} -result fail
