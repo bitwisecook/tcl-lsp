@@ -1,0 +1,121 @@
+diff --git a/rust/tcl-vm/tests/capability.rs b/rust/tcl-vm/tests/capability.rs
+index 739a7f9a5..a2ae7d249 100644
+--- a/rust/tcl-vm/tests/capability.rs
++++ b/rust/tcl-vm/tests/capability.rs
+@@ -257,35 +257,44 @@ fn source_reads_through_the_hosts_filesystem() {
+     );
+ }
+ 
+-/// `source -encoding` decodes the file as the encoding it names: the same
+-/// bytes are `é` as ISO-8859-1 and a replacement character as UTF-8, a name
+-/// the VM does not know is Tcl's `unknown encoding`, and `-nopkg` may stand
+-/// beside it in either order.
++/// Pinned Tcl 9.0.5 reports EILSEQ for invalid UTF-8 and rejects combined
++/// source options. It reads the same byte literally with ISO-8859-1 (#2330).
+ #[test]
+ fn source_honours_its_encoding_option() {
+-    let bytes: &[u8] = b"set r [string length \"\xe9\"]\nscan [string index \"\xe9\" 0] %c";
+-    let mut vm = vm_on(seam::Seam::with_files(&[("/virtual/latin1.tcl", bytes)]));
+-    let as_latin1 = eval(&mut vm, "source -encoding iso8859-1 /virtual/latin1.tcl");
+-    assert_eq!(as_latin1.code, tcl_runtime_api::Code::Ok);
+-    assert_eq!(as_latin1.result.to_str().as_ref(), "233");
+-
+-    let as_utf8 = eval(&mut vm, "source -encoding utf-8 /virtual/latin1.tcl");
+-    assert_eq!(as_utf8.result.to_str().as_ref(), "65533");
+-    let default = eval(&mut vm, "source /virtual/latin1.tcl");
+-    assert_eq!(
+-        default.result.to_str().as_ref(),
+-        "65533",
+-        "Tcl 9 reads UTF-8"
+-    );
++    let path = "/virtual/latin1.tcl";
++    let bytes = b"set touched 1\nscan [string index \"\xe9\" 0] %c";
++    let mut vm = vm_on(seam::Seam::with_files(&[(path, bytes)]));
++    for form in [
++        "source -encoding utf-8 /virtual/latin1.tcl",
++        "source /virtual/latin1.tcl",
++    ] {
++        let result = eval(&mut vm, form);
++        assert_eq!(result.code, tcl_runtime_api::Code::Error);
++        assert_eq!(
++            result.result.to_str().as_ref(),
++            "couldn't read file \"/virtual/latin1.tcl\": invalid or incomplete multibyte or wide character"
++        );
++        assert_eq!(
++            eval(&mut vm, "info exists touched")
++                .result
++                .to_str()
++                .as_ref(),
++            "0"
++        );
++    }
++    let latin1 = eval(&mut vm, "source -encoding iso8859-1 /virtual/latin1.tcl");
++    assert_eq!(latin1.code, tcl_runtime_api::Code::Ok);
++    assert_eq!(latin1.result.to_str().as_ref(), "233");
+ 
+     for form in [
+         "source -nopkg -encoding iso8859-1 /virtual/latin1.tcl",
+         "source -encoding iso8859-1 -nopkg /virtual/latin1.tcl",
+     ] {
++        let result = eval(&mut vm, form);
++        assert_eq!(result.code, tcl_runtime_api::Code::Error);
+         assert_eq!(
+-            eval(&mut vm, form).result.to_str().as_ref(),
+-            "233",
+-            "{form}"
++            result.result.to_str().as_ref(),
++            "wrong # args: should be \"source ?-encoding encoding? fileName\""
+         );
+     }
+ 
+@@ -300,7 +309,7 @@ fn source_honours_its_encoding_option() {
+     assert_eq!(bare.code, tcl_runtime_api::Code::Error);
+     assert_eq!(
+         bare.result.to_str().as_ref(),
+-        "wrong # args: should be \"source ?-encoding name? ?-nopkg? fileName\""
++        "bad option \"-encoding\": must be -nopkg"
+     );
+ }
+ 
+@@ -308,13 +317,14 @@ fn source_honours_its_encoding_option() {
+ /// it the default is the system encoding, which the host states.
+ #[test]
+ fn source_defaults_to_the_system_encoding_before_tcl_nine() {
+-    let bytes: &[u8] = b"scan [string index \"\xe9\" 0] %c";
++    let bytes: &[u8] = b"scan [string index \"\xc3\xa9\" 0] %c";
+     let mut nine = vm_on(
+         seam::Seam::with_files(&[("/virtual/latin1.tcl", bytes)])
+             .system_encoding_is(tcl_platform::SystemEncoding::Iso88591),
+     );
+     let current = eval(&mut nine, "source /virtual/latin1.tcl");
+-    assert_eq!(current.result.to_str().as_ref(), "65533");
++    assert_eq!(current.code, tcl_runtime_api::Code::Ok);
++    assert_eq!(current.result.to_str().as_ref(), "233");
+ 
+     let mut vm = vm_on(
+         seam::Seam::with_files(&[("/virtual/latin1.tcl", bytes)])
+@@ -322,7 +332,23 @@ fn source_defaults_to_the_system_encoding_before_tcl_nine() {
+     );
+     vm.set_runtime_version(tcl_dialect::TclVersion::V8_6);
+     let legacy = eval(&mut vm, "source /virtual/latin1.tcl");
+-    assert_eq!(legacy.result.to_str().as_ref(), "233");
++    assert_eq!(legacy.code, tcl_runtime_api::Code::Ok);
++    assert_eq!(legacy.result.to_str().as_ref(), "195");
++}
++
++/// Source strips the UTF-8 BOM, translates CR/CRLF, and stops before the
++/// control-Z marker under both pinned Tcl 8.6.18 and 9.0.5 (#2330).
++#[test]
++fn source_normalises_before_parsing_and_ignores_bytes_after_eof() {
++    let path = "/virtual/source.tcl";
++    let bytes = b"\xef\xbb\xbfset title {a\rb\r\nc}\rset title\x1a\xff";
++    for release in [tcl_dialect::TclVersion::V8_6, tcl_dialect::TclVersion::V9_0] {
++        let mut vm = vm_on(seam::Seam::with_files(&[(path, bytes)]));
++        vm.set_runtime_version(release);
++        let result = eval(&mut vm, "source -encoding utf-8 /virtual/source.tcl");
++        assert_eq!(result.code, tcl_runtime_api::Code::Ok);
++        assert_eq!(result.result.to_str().as_ref(), "a\nb\nc");
++    }
+ }
+ 
+ /// `exec` decodes with the interpreter's current `encoding system`, which a
