@@ -78,12 +78,15 @@ fn header_matches(spec: &BigipObjectSpec, admits_header: impl Fn(&str, &str) -> 
         .any(|&(module, object_type)| admits_header(module, object_type))
 }
 
-fn render(
-    table: &str,
-    property_names: &[&str],
-    admits_spec: impl Fn(&BigipObjectSpec) -> bool,
-    exclusions: &[CompatibilityExclusion],
-) -> Result<String> {
+fn render(cohort: &ReferenceCohort) -> Result<String> {
+    let ReferenceCohort {
+        table,
+        properties: property_names,
+        admits_spec,
+        exclusions,
+        sections,
+        ..
+    } = *cohort;
     let registry = default_registry();
     let mut cohort = BTreeMap::new();
     for spec in registry.specs() {
@@ -98,11 +101,25 @@ fn render(
                 .filter(|property| property.name == name);
             let property = properties
                 .next()
-                .with_context(|| format!("{kind}: missing top-level {name} property"))?;
+                .with_context(|| format!("{kind}: missing {name} property"))?;
             ensure!(
-                properties.next().is_none() && property.in_sections.is_empty(),
-                "{kind}: expected a single top-level {name} property"
+                properties.next().is_none(),
+                "{kind}: expected a unique {name} descriptor"
             );
+            let section = match property.in_sections {
+                [] => None,
+                [section] if sections.contains(section) => {
+                    ensure!(
+                        spec.properties.iter().any(|parent| {
+                            parent.name == *section
+                                && parent.block.iter().any(|nested| nested.name == name)
+                        }),
+                        "{kind}: no {name} property in the declared {section} block"
+                    );
+                    Some(*section)
+                }
+                _ => anyhow::bail!("{kind}: unexpected section for {name}"),
+            };
             let targets = property.references;
             ensure!(
                 !targets.is_empty(),
@@ -115,7 +132,9 @@ fn render(
                 );
             }
             ensure!(
-                cohort.insert((kind, property.name), targets).is_none(),
+                cohort
+                    .insert((kind, property.name, section), targets)
+                    .is_none(),
                 "{kind}: duplicate {name} edge"
             );
         }
@@ -128,7 +147,7 @@ fn render(
     } in exclusions
     {
         let targets = cohort
-            .remove(&(kind, property))
+            .remove(&(kind, property, None))
             .with_context(|| format!("{kind}: missing compatibility exclusion for {property}"))?;
         ensure!(
             targets == descriptor_targets,
@@ -139,10 +158,10 @@ fn render(
     ensure!(!cohort.is_empty(), "{table}: no matching reference edges");
     let mut output = String::from(HEADER);
     writeln!(output, "pub(super) const {table}: &[ReferenceEdge] = &[")?;
-    for ((kind, property), targets) in cohort {
+    for ((kind, property, section), targets) in cohort {
         writeln!(
             output,
-            "    ReferenceEdge {{\n        from_kind: {kind:?},\n        property: {property:?},\n        section: None,\n        to_kinds: &{targets:?},\n    }},"
+            "    ReferenceEdge {{\n        from_kind: {kind:?},\n        property: {property:?},\n        section: {section:?},\n        to_kinds: &{targets:?},\n    }},"
         )?;
     }
     output.push_str("];\n");
@@ -155,6 +174,7 @@ struct ReferenceCohort {
     properties: &'static [&'static str],
     admits_spec: fn(&BigipObjectSpec) -> bool,
     exclusions: &'static [CompatibilityExclusion],
+    sections: &'static [&'static str],
 }
 
 const REFERENCE_COHORTS: &[ReferenceCohort] = &[
@@ -168,6 +188,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
             })
         },
         exclusions: ANALYTICS_EXCLUSIONS,
+        sections: &[],
     },
     ReferenceCohort {
         output: LISTENER_OUTPUT,
@@ -180,6 +201,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
             })
         },
         exclusions: &[],
+        sections: &[],
     },
     ReferenceCohort {
         output: MONITOR_OUTPUT,
@@ -191,6 +213,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
             })
         },
         exclusions: &[],
+        sections: &[],
     },
     ReferenceCohort {
         output: PERSISTENCE_OUTPUT,
@@ -208,6 +231,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
             })
         },
         exclusions: &[],
+        sections: &[],
     },
     ReferenceCohort {
         output: PROFILE_OUTPUT,
@@ -222,6 +246,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
                 .any(|property| property.name == "defaults-from")
         },
         exclusions: PROFILE_EXCLUSIONS,
+        sections: &[],
     },
     ReferenceCohort {
         output: ROUTE_DOMAIN_OUTPUT,
@@ -233,12 +258,11 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
             !header_matches(spec, |module, object_type| {
                 module == "net" && object_type.starts_with("routing ")
             }) && spec.properties.iter().any(|property| {
-                property.name == "route-domain"
-                    && property.in_sections.is_empty()
-                    && property.references == ["net_route_domain"]
+                property.name == "route-domain" && property.references == ["net_route_domain"]
             })
         },
         exclusions: &[],
+        sections: &["explicit-proxy", "scrubber-rt-domain"],
     },
     ReferenceCohort {
         output: SNAT_OUTPUT,
@@ -250,6 +274,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
             })
         },
         exclusions: &[],
+        sections: &[],
     },
     ReferenceCohort {
         output: TRAFFIC_GROUP_OUTPUT,
@@ -268,6 +293,7 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
             })
         },
         exclusions: &[],
+        sections: &[],
     },
     ReferenceCohort {
         output: WIDEIP_OUTPUT,
@@ -279,21 +305,14 @@ const REFERENCE_COHORTS: &[ReferenceCohort] = &[
             })
         },
         exclusions: &[],
+        sections: &[],
     },
 ];
 
 pub(crate) fn run(check: bool) -> Result<ExitCode> {
     let artifacts = REFERENCE_COHORTS
         .iter()
-        .map(|cohort| {
-            let rendered = render(
-                cohort.table,
-                cohort.properties,
-                cohort.admits_spec,
-                cohort.exclusions,
-            )?;
-            Ok((cohort.output, rendered))
-        })
+        .map(|cohort| Ok((cohort.output, render(cohort)?)))
         .collect::<Result<Vec<_>>>()?;
     let root = repo_root();
     for (output, rendered) in artifacts {

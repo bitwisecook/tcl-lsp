@@ -27,7 +27,10 @@
 //! value-spec dispatch, the legacy token-scan fallback, and — for `ltm`/`gtm`
 //! rule bodies — the iRule object-reference walker (`tcl-irules`).
 
-use tcl_bigip_schema::{BigipRegistry, GraphReferenceBlock, GraphReferenceList, default_registry};
+use tcl_bigip_schema::{
+    BigipRegistry, GraphPropertyReference, GraphReferenceBlock, GraphReferenceList,
+    default_registry,
+};
 use tcl_irules::extract_irules_object_references;
 use tcl_lexer::LineIndex;
 
@@ -637,44 +640,37 @@ pub(crate) fn pilot_references(
     property: &str,
     raw: &str,
 ) -> Option<Vec<(String, String)>> {
-    if let Some(list) = registry.graph_reference_list(module, object_type, property) {
-        let reference = |kind: &str, path: &str| {
-            let path = path.trim();
-            (!path.is_empty()).then(|| (kind.to_owned(), path.to_owned()))
-        };
-        let refs = match list {
-            GraphReferenceList::Words(kind) => parse_list_block(raw)
+    match registry.graph_property_reference(module, object_type, property) {
+        Some(GraphPropertyReference::List(list)) => {
+            let reference = |kind: &str, path: &str| {
+                let path = path.trim();
+                (!path.is_empty()).then(|| (kind.to_owned(), path.to_owned()))
+            };
+            let refs = match list {
+                GraphReferenceList::Words(kind) => parse_list_block(raw)
+                    .into_iter()
+                    .filter_map(|word| reference(kind, &word))
+                    .collect(),
+                GraphReferenceList::Keys(kind) => parse_keyed_block_entries(raw)
+                    .into_iter()
+                    .filter_map(|(key, _body)| reference(kind, &key))
+                    .collect(),
+            };
+            return Some(refs);
+        }
+        Some(GraphPropertyReference::Monitor(family)) => {
+            let refs = monitor_paths(raw)
                 .into_iter()
-                .filter_map(|word| reference(kind, &word))
-                .collect(),
-            GraphReferenceList::Keys(kind) => parse_keyed_block_entries(raw)
-                .into_iter()
-                .filter_map(|(key, _body)| reference(kind, &key))
-                .collect(),
-        };
-        return Some(refs);
-    }
-
-    // `MonitorExpressionSpec` — a pool/node/GTM `monitor` expression; each
-    // referenced monitor path targets the (family) monitor kind.
-    if let Some(monitor_kind) = match (module, object_type, property) {
-        ("ltm", "pool" | "node", "monitor") => Some("ltm monitor"),
-        ("gtm", "pool" | "server", "monitor") => Some("gtm monitor"),
-        _ => None,
-    } {
-        let refs = monitor_paths(raw)
-            .into_iter()
-            .map(|p| (monitor_kind.to_owned(), p))
-            .collect();
-        return Some(refs);
-    }
-
-    if let Some(GraphReferenceBlock::SnatPool(kind)) =
-        registry.graph_reference_block(module, object_type, property)
-    {
-        let refs = SnatMode::pool_reference(raw)
-            .map_or_default(|path| vec![(kind.to_owned(), path.to_owned())]);
-        return Some(refs);
+                .map(|path| (family.display_kind().to_owned(), path))
+                .collect();
+            return Some(refs);
+        }
+        Some(GraphPropertyReference::Block(GraphReferenceBlock::SnatPool(kind))) => {
+            let refs = SnatMode::pool_reference(raw)
+                .map_or_default(|path| vec![(kind.to_owned(), path.to_owned())]);
+            return Some(refs);
+        }
+        None => {}
     }
 
     // `ListSpec(CertKeyChainSpec)` — keyed-block; each entry references its

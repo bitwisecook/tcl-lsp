@@ -103,6 +103,45 @@ fn property_value_emits_bounded_link_to_target() {
 }
 
 #[test]
+fn monitor_links_keep_family_and_generic_gtm_pool_selection() {
+    crate::install();
+    let source = "gtm monitor http /Common/probe { }
+ltm monitor http /Common/probe { }
+gtm pool /Common/generic {
+    monitor probe
+}
+gtm pool a /Common/concrete {
+    monitor probe
+}
+gtm server /Common/server {
+    monitor probe
+}
+ltm node /Common/node {
+    monitor probe
+}
+ltm pool /Common/pool {
+    monitor probe
+}
+ltm pool /Common/nested {
+    members {
+        /Common/node:80 {
+            monitor probe
+        }
+    }
+}
+";
+    let resolved: Vec<_> = document_links(source)
+        .iter()
+        .filter(|link| link.tooltip == "Go to probe")
+        .map(|link| (link.range.start.line, link.target_line))
+        .collect();
+    assert_eq!(
+        resolved,
+        [(3, Some(0)), (9, Some(0)), (12, Some(1)), (15, Some(1))]
+    );
+}
+
+#[test]
 fn snat_translation_links_only_the_selected_snat_pool() {
     crate::install();
     let source = concat!(

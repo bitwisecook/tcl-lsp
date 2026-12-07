@@ -18,7 +18,9 @@
 
 //! BIG-IP object specs for `gtm server`. Hand-maintained: edit them directly.
 
-use crate::bigip::{BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, ValueKind};
+use crate::bigip::{
+    BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, GraphMonitorFamily, ValueKind,
+};
 
 pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
     kind_spec: BigipObjectKindSpec {
@@ -207,6 +209,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
         BigipPropertySpec {
             name: "monitor",
             value_type: ValueKind::Unknown,
+            graph_monitor_family: Some(GraphMonitorFamily::Gtm),
             repeated: true,
             references: &[
                 "gtm_monitor_bigip",

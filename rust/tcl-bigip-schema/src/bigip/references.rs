@@ -2354,12 +2354,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         to_kinds: &["auth_user"],
     },
     ReferenceEdge {
-        from_kind: "ltm_profile_http",
-        property: "route-domain",
-        section: Some("explicit-proxy"),
-        to_kinds: &["net_route_domain"],
-    },
-    ReferenceEdge {
         from_kind: "ltm_profile_mssql",
         property: "read-pool",
         section: None,
@@ -3518,12 +3512,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "partition",
         section: None,
         to_kinds: &["auth_partition"],
-    },
-    ReferenceEdge {
-        from_kind: "security_scrubber_profile",
-        property: "route-domain",
-        section: Some("scrubber-rt-domain"),
-        to_kinds: &["net_route_domain"],
     },
     ReferenceEdge {
         from_kind: "security_scrubber_profile",

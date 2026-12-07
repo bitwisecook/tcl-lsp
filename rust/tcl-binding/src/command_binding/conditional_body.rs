@@ -20,8 +20,12 @@
 
 use super::{Arc, SourceCommandBindings};
 use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::var_resolve::VariableFrameKind;
+use std::borrow::Cow;
 use tcl_names::command::CommandAllocation;
+use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::ExecutedScriptSource;
+use tcl_names::variable::VariableExecutionFrame;
 
 /// Command lookup of a member body whose current namespace is the runtime
 /// receiver's private namespace: that namespace, then `path`, then global.
@@ -365,11 +369,16 @@ impl SourceCommandBindings {
         frame: &tcl_names::variable::VariableExecutionFrame,
         namespace: Option<&tcl_names::namespace::SourceNamespaceKey>,
     ) -> bool {
-        let expected = expected_frame_ownership(frame, namespace);
-        context.activation == expected.activation
+        let mut expected = FrameOwnership::in_fresh_frame(frame);
+        if expected.namespace_known
+            && let Some(namespace) = namespace
+        {
+            expected.retain_namespace(namespace);
+        }
+        context.activation.as_deref() == expected.activation
             && context.frame_kind == expected.frame_kind
             && context.selected_frame == expected.selected_frame
-            && context.namespace_identity == expected.namespace_identity
+            && context.namespace_identity.as_ref() == expected.namespace_identity
             && context.namespace_known == expected.namespace_known
             && (!expected.namespace_known || context.namespace == expected.namespace)
     }
@@ -887,57 +896,99 @@ impl SourceCommandBindings {
     }
 }
 
-/// The ownership-relevant projection of a fresh context entered in a frame.
-/// Building the full [`crate::var_resolve::ResolveContext`] per comparison
-/// dominated declaration-layout selection, so the projection is memoised.
-struct FrameOwnership {
-    activation: Option<String>,
-    frame_kind: crate::var_resolve::VariableFrameKind,
+/// The ownership fields of `ResolveContext::default().in_frame(frame)`,
+/// borrowed from the current comparison's frame. An empty starting context
+/// has no caller or namespace inventory to inherit.
+struct FrameOwnership<'a> {
+    activation: Option<&'a str>,
+    frame_kind: VariableFrameKind,
     selected_frame: Option<tcl_registry::FrameLevel>,
-    namespace_identity: Option<tcl_names::namespace::SourceNamespaceKey>,
+    namespace_identity: Option<&'a SourceNamespaceKey>,
     namespace_known: bool,
-    namespace: String,
+    namespace: Cow<'a, str>,
 }
 
-type FrameOwnershipKey = (
-    tcl_names::variable::VariableExecutionFrame,
-    Option<tcl_names::namespace::SourceNamespaceKey>,
-);
-
-fn expected_frame_ownership(
-    frame: &tcl_names::variable::VariableExecutionFrame,
-    namespace: Option<&tcl_names::namespace::SourceNamespaceKey>,
-) -> std::rc::Rc<FrameOwnership> {
-    const LIMIT: usize = 4096;
-    thread_local! {
-        static MEMO: std::cell::RefCell<
-            rustc_hash::FxHashMap<FrameOwnershipKey, std::rc::Rc<FrameOwnership>>,
-        > = std::cell::RefCell::default();
-    }
-    let key = (frame.clone(), namespace.cloned());
-    if let Some(hit) = MEMO.with(|memo| memo.borrow().get(&key).cloned()) {
-        return hit;
-    }
-    let mut expected = crate::var_resolve::ResolveContext::default().in_frame(frame);
-    if expected.namespace_known
-        && let Some(namespace) = namespace
-    {
-        expected = expected.with_namespace_identity(namespace.clone());
-    }
-    let projection = std::rc::Rc::new(FrameOwnership {
-        activation: expected.activation,
-        frame_kind: expected.frame_kind,
-        selected_frame: expected.selected_frame,
-        namespace_identity: expected.namespace_identity,
-        namespace_known: expected.namespace_known,
-        namespace: expected.namespace,
-    });
-    MEMO.with(|memo| {
-        let mut memo = memo.borrow_mut();
-        if memo.len() >= LIMIT {
-            memo.clear();
+impl<'a> FrameOwnership<'a> {
+    fn in_fresh_frame(frame: &'a VariableExecutionFrame) -> Self {
+        let empty = Self {
+            activation: None,
+            frame_kind: VariableFrameKind::Local,
+            selected_frame: None,
+            namespace_identity: None,
+            namespace_known: true,
+            namespace: Cow::Borrowed("::"),
+        };
+        match frame {
+            VariableExecutionFrame::Global => Self {
+                frame_kind: VariableFrameKind::Global,
+                ..empty
+            },
+            VariableExecutionFrame::Namespace(namespace) => Self {
+                frame_kind: VariableFrameKind::Namespace,
+                namespace: Cow::Borrowed(namespace),
+                ..empty
+            },
+            VariableExecutionFrame::NamespaceActivation {
+                namespace,
+                identity,
+            } => Self {
+                activation: Some(identity),
+                frame_kind: VariableFrameKind::Namespace,
+                namespace: Cow::Borrowed(namespace),
+                ..empty
+            },
+            VariableExecutionFrame::Procedure {
+                namespace,
+                identity,
+            } => Self {
+                activation: Some(identity),
+                namespace: Cow::Borrowed(namespace),
+                ..empty
+            },
+            VariableExecutionFrame::ReceiverMethod { identity } => Self {
+                activation: Some(identity),
+                namespace_known: false,
+                ..empty
+            },
+            VariableExecutionFrame::Selected { selector, .. } if selector.is_current_frame() => {
+                empty
+            }
+            VariableExecutionFrame::Selected { selector, .. } if selector.is_global_frame() => {
+                Self {
+                    frame_kind: VariableFrameKind::Global,
+                    ..empty
+                }
+            }
+            VariableExecutionFrame::Selected {
+                selector,
+                namespace,
+            } => Self {
+                frame_kind: VariableFrameKind::Unknown,
+                selected_frame: Some(*selector),
+                namespace_known: namespace.is_some(),
+                namespace: Cow::Borrowed(namespace.as_deref().unwrap_or("::")),
+                ..empty
+            },
+            VariableExecutionFrame::NamespaceIdentity { namespace, frame } => {
+                let mut selected = Self::in_fresh_frame(frame);
+                selected.namespace_known = true;
+                selected.retain_namespace(namespace);
+                selected
+            }
+            VariableExecutionFrame::Unknown => Self {
+                frame_kind: VariableFrameKind::Unknown,
+                namespace_known: false,
+                ..empty
+            },
         }
-        memo.insert(key, std::rc::Rc::clone(&projection));
-    });
-    projection
+    }
+
+    fn retain_namespace(&mut self, namespace: &'a SourceNamespaceKey) {
+        self.namespace_identity = Some(namespace);
+        if let SourceNamespaceKey::Authored(text) = namespace {
+            self.namespace = Cow::Borrowed(text);
+        } else if let Some(display) = namespace.display() {
+            self.namespace = Cow::Owned(display);
+        }
+    }
 }

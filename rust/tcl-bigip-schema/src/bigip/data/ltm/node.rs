@@ -18,7 +18,9 @@
 
 //! BIG-IP object specs for `ltm node`. Hand-maintained: edit them directly.
 
-use crate::bigip::{BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, ValueKind};
+use crate::bigip::{
+    BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, GraphMonitorFamily, ValueKind,
+};
 
 pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
     kind_spec: BigipObjectKindSpec {
@@ -155,6 +157,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
         BigipPropertySpec {
             name: "monitor",
             value_type: ValueKind::Reference,
+            graph_monitor_family: Some(GraphMonitorFamily::Ltm),
             allow_none: true,
             references: &[
                 "ltm_monitor_diameter",

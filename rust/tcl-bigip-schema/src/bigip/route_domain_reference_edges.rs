@@ -28,6 +28,12 @@ pub(super) const ROUTE_DOMAIN_EDGES: &[ReferenceEdge] = &[
         to_kinds: &["net_route_domain"],
     },
     ReferenceEdge {
+        from_kind: "ltm_profile_http",
+        property: "route-domain",
+        section: Some("explicit-proxy"),
+        to_kinds: &["net_route_domain"],
+    },
+    ReferenceEdge {
         from_kind: "ltm_profile_socks",
         property: "route-domain",
         section: None,
@@ -49,6 +55,12 @@ pub(super) const ROUTE_DOMAIN_EDGES: &[ReferenceEdge] = &[
         from_kind: "security_flowspec_route_injector_profile",
         property: "route-domain",
         section: None,
+        to_kinds: &["net_route_domain"],
+    },
+    ReferenceEdge {
+        from_kind: "security_scrubber_profile",
+        property: "route-domain",
+        section: Some("scrubber-rt-domain"),
         to_kinds: &["net_route_domain"],
     },
     ReferenceEdge {

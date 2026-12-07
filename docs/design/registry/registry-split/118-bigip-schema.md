@@ -85,6 +85,15 @@ and link reader. The reader borrows the pool path from the same
 declared pool for SNAT mode, using the SNAT pool target. Automap, unknown
 mode and a missing pool produce no link.
 
+### Monitor references
+
+The schema marks the LTM node and pool monitor expressions and the GTM
+server monitor expression with their target families. The graph reader
+also retains the historical generic GTM pool header. A single property
+lookup selects the existing list, monitor or block reader in that order.
+The annotation covers top-level properties and preserves the existing
+selection for concrete GTM pool headers and nested member fields.
+
 ### Schema-backed model generation
 
 `cargo xtask gen-bigip-model --check` covers all 152 typed records across

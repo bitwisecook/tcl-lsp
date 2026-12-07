@@ -42,6 +42,9 @@ derives the names at compile time. Jim namespace subcommand caches carry
 the identity of their authored table. The full analyser walk owns its
 optional workspace trace. One existence-analysis scan owns the bounded
 frame-clobber table for substitutions and reuses results within that scan.
+The conditional declaration check borrows the current frame and namespace
+to compare ownership. The check keeps the existing rules for selected
+frames and nested namespace identities.
 
 `cargo xtask memo-type` verifies the disposition and occurrence count for
 each inventoried site. Its `--enforce` mode rejects rows that still need
@@ -60,7 +63,7 @@ so each cache's contribution still needs measurement. [Paired results](../../../
 
 The design inventory grouped 245 rows before the test-only removals. The
 [current memo ledger](../../../work/name-handling/ownership/memos.tsv)
-contains 227 rows covering 273 sites.
+contains 226 rows covering 272 sites.
 
 | Crate | Rows |
 |---|---|

@@ -17,7 +17,6 @@ rust/tcl-binding/src/command_binding.rs	analysis-memo	SourceBindingPoint:OnceLoc
 rust/tcl-binding/src/command_binding.rs	analysis-memo	SourceHeadProjectionCache:Mutex	-	1	delete
 rust/tcl-binding/src/command_binding.rs	analysis-memo	SourceLookupSnapshot:OnceLock	-	1	delete
 rust/tcl-binding/src/command_binding.rs	analysis-memo	SourceLookupSnapshot:thread_local	-	1	delete
-rust/tcl-binding/src/command_binding/conditional_body.rs	analysis-memo	LIMIT:thread_local	-	1	delete
 rust/tcl-binding/src/command_binding/conditional_source.rs	analysis-memo	MEMO:OnceLock	-	1	delete
 rust/tcl-binding/src/command_binding/conditional_source/region.rs	analysis-memo	MEMO:OnceLock	-	3	delete
 rust/tcl-binding/src/command_binding/conditional_source/region.rs	analysis-memo	OriginalSingleSourceCutSurvey:OnceLock	-	1	delete

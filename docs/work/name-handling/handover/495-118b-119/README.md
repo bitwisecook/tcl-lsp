@@ -113,6 +113,22 @@ reports 164 delete/input dispositions pending. The report WASM rebuilt at
 25,376,169 bytes, passed its pinned byte check and queried a BIG-IP pool
 under a blob URL.
 
+Conditional declaration ownership now borrows the input frame and namespace.
+The standalone comparison matched 6,552 checks across 234 frame shapes.
+The declaration-preview and incomplete-body integration replay reproduced
+seven passes and the same five failure names at `074ce99198`. The inventory
+has 226 rows across 272 sites, with 163 delete/input dispositions pending.
+
+The incomplete-header lookup needs the exact source extent from the
+declaration site to the end of its layout row. The same receipt must arrive
+from compiler preflight, lexical recovery and source-point entry. The
+nested-word lookup needs the original parser result to travel with its
+consumers. Its current `SourceSite` supplies span and provenance. The
+source-function phase trace spans public memo callbacks and synchronous
+Salsa misses. Moving it to the compilation input requires passing the
+same trace through the callback and the public function constructors,
+including nested attribution on unwind.
+
 Thread each input from its caller or delete the memo as listed in the
 [design](../../../../design/compiler/crate-split/14-caching.md).
 `RetainedModules` remains the explicitly documented `tcl-db` exception pending
@@ -296,15 +312,23 @@ left all 14 existing model outputs byte-identical while regenerating the
 schema classifier. These changes retire nine vocabulary comparisons,
 leaving 181 across `tcl-bigip`.
 
-The largest remaining pins are `parser/bespoke.rs` (24), `graph.rs` (23),
-`value/policy.rs` (21) and `tmsh_emit.rs` (20). The final gate needs zero
-sites and a working `gen-bigip-model --check`.
+Monitor graph and document-link discovery use the authored target family
+and retain the generic GTM pool compatibility case. The four historical
+monitor selections and list and block precedence matched across 12,387
+standalone selector comparisons. The public link test covers relative
+monitor paths, same-name LTM and GTM monitors, and the generic, concrete
+and nested pool cases. It passed with all 86 BIG-IP integration tests.
+
+The largest remaining pins are `parser/bespoke.rs` (24), `graph.rs` (21),
+`value/policy.rs` (21) and `tmsh_emit.rs` (20). The ratchet leaves 179
+comparisons. The final gate needs zero sites and a working
+`gen-bigip-model --check`.
 
 ## Item 119
 
 `cargo xtask generated-provenance` registers 31 generated outputs.
 `--strict` still reports the historical BIG-IP reference file, which holds
-437 rows.
+435 rows.
 A new unregistered generated header failed the default gate. SpecTcl
 `gen-equivalence-packs --check` is in the batch gate, and `make
 check-posix-tables` compares fresh output from pinned Tcl source.
@@ -360,6 +384,15 @@ has 231 generated rows. All 85 BIG-IP and 12 query integration tests
 passed, along with all 40 schema tests. Formatting, strict Clippy and
 all 55 workspace gates passed. The report WASM rebuilt at 25,376,216 bytes,
 passed its pinned byte check and queried a BIG-IP pool under a blob URL.
+
+Two route-domain rows now derive their sections from the authored
+`explicit-proxy` and `scrubber-rt-domain` property blocks. The generator
+checks section membership before emitting either row. The focused schema
+test and all 40 schema tests passed. The compiled table reproduced all
+668 original public rows byte for byte. It now has 233 generated rows.
+Formatting, strict Clippy and all 55 workspace gates passed. The report WASM
+rebuilt at 25,386,311 bytes, passed its pinned byte check and queried
+a BIG-IP pool under a blob URL.
 
 The event properties and profile relationships are authored facts. Preserve
 their provenance when auditing individual rows, and validate relationships

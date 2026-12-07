@@ -270,7 +270,7 @@ fn gtm_listener_rule_edges_follow_the_authored_rule_kind() {
 }
 
 #[test]
-fn route_domain_edges_keep_the_top_level_compatibility_scope() {
+fn route_domain_edges_keep_the_historical_compatibility_scope() {
     let registry = default_registry();
     for spec in registry.specs() {
         for &(module, object_type) in spec.header_types {
@@ -296,15 +296,29 @@ fn route_domain_edges_keep_the_top_level_compatibility_scope() {
     let nested: Vec<_> = REFERENCE_EDGES
         .iter()
         .filter(|edge| edge.property == "route-domain")
-        .filter_map(|edge| edge.section.map(|section| (edge.from_kind, section)))
+        .filter_map(|edge| {
+            edge.section
+                .map(|section| (edge.from_kind, section, edge.to_kinds))
+        })
         .collect();
     assert_eq!(
         nested,
         [
-            ("ltm_profile_http", "explicit-proxy"),
-            ("security_scrubber_profile", "scrubber-rt-domain")
+            (
+                "ltm_profile_http",
+                "explicit-proxy",
+                &["net_route_domain"][..]
+            ),
+            (
+                "security_scrubber_profile",
+                "scrubber-rt-domain",
+                &["net_route_domain"][..]
+            )
         ]
     );
+    for (kind, _, targets) in nested {
+        assert_eq!(reference_targets(kind, "route-domain"), targets);
+    }
 }
 
 #[test]

@@ -369,6 +369,37 @@ pub enum GraphReferenceBlock {
     SnatPool(&'static str),
 }
 
+/// Monitor family named by a top-level graph reference expression.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GraphMonitorFamily {
+    /// An LTM monitor.
+    Ltm,
+    /// A GTM monitor.
+    Gtm,
+}
+
+impl GraphMonitorFamily {
+    /// Exact graph target spelling for the monitor family.
+    #[must_use]
+    pub const fn display_kind(self) -> &'static str {
+        match self {
+            Self::Ltm => "ltm monitor",
+            Self::Gtm => "gtm monitor",
+        }
+    }
+}
+
+/// Parser selected by the graph and document-link readers for a property.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GraphPropertyReference {
+    /// Simple words or keyed list items.
+    List(GraphReferenceList),
+    /// A monitor expression.
+    Monitor(GraphMonitorFamily),
+    /// A structured block.
+    Block(GraphReferenceBlock),
+}
+
 /// Property metadata for schema/validation-aware tooling.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BigipPropertySpec {
@@ -398,6 +429,8 @@ pub struct BigipPropertySpec {
     pub graph_list_target: Option<GraphListTarget>,
     /// Reader for references named in a property block.
     pub graph_reference_block: Option<GraphReferenceBlock>,
+    /// Monitor family targeted by this property's graph reference expression.
+    pub graph_monitor_family: Option<GraphMonitorFamily>,
     /// Human-readable description.
     pub description: &'static str,
     /// Richer shape kind when `value_type` collapses the scalar.
@@ -465,6 +498,7 @@ impl BigipPropertySpec {
         references: &[],
         graph_list_target: None,
         graph_reference_block: None,
+        graph_monitor_family: None,
         description: "",
         shape_kind: None,
         address_grammar: None,
@@ -616,23 +650,37 @@ impl BigipRegistry {
         object_type: &str,
         property: &str,
     ) -> Option<GraphReferenceList> {
+        Self::historical_graph_list(module, object_type, property).or_else(|| {
+            self.get_by_header(module, object_type)?
+                .properties
+                .iter()
+                .filter(|field| field.name == property)
+                .find_map(Self::declared_graph_list)
+        })
+    }
+
+    fn historical_graph_list(
+        module: &str,
+        object_type: &str,
+        property: &str,
+    ) -> Option<GraphReferenceList> {
+        // These top-level spellings have no validation descriptor.
         let target = match (module, object_type, property) {
-            // These top-level spellings have no validation descriptor.
             ("security", "firewall policy", "rule-lists") => GraphListTarget::FirewallRuleList,
             ("security", "firewall address-list", "address-lists") => {
                 GraphListTarget::FirewallAddressList
             }
-            _ => self
-                .get_by_header(module, object_type)?
-                .properties
-                .iter()
-                .filter(|field| field.name == property && field.in_sections.is_empty())
-                .find_map(|field| {
-                    let target = field.graph_list_target?;
-                    debug_assert_eq!(field.value_type, ValueKind::List);
-                    Some(target)
-                })?,
+            _ => return None,
         };
+        Some(GraphReferenceList::Words(target.display_kind()))
+    }
+
+    fn declared_graph_list(field: &BigipPropertySpec) -> Option<GraphReferenceList> {
+        if !field.in_sections.is_empty() {
+            return None;
+        }
+        let target = field.graph_list_target?;
+        debug_assert_eq!(field.value_type, ValueKind::List);
         let kind = target.display_kind();
         Some(match target {
             GraphListTarget::LtmProfile | GraphListTarget::LtmPersistence => {
@@ -640,6 +688,49 @@ impl BigipRegistry {
             }
             _ => GraphReferenceList::Words(kind),
         })
+    }
+
+    /// Select a property's graph reader, in list, monitor, then block order.
+    #[must_use]
+    pub fn graph_property_reference(
+        &self,
+        module: &str,
+        object_type: &str,
+        property: &str,
+    ) -> Option<GraphPropertyReference> {
+        if let Some(list) = Self::historical_graph_list(module, object_type, property) {
+            return Some(GraphPropertyReference::List(list));
+        }
+
+        let mut fields = self
+            .get_by_header(module, object_type)
+            .into_iter()
+            .flat_map(|spec| spec.properties)
+            .filter(|field| field.name == property);
+        let first = fields.next();
+        let mut monitor = None;
+        for field in first.into_iter().chain(fields) {
+            if let Some(list) = Self::declared_graph_list(field) {
+                return Some(GraphPropertyReference::List(list));
+            }
+            if field.in_sections.is_empty() {
+                monitor = monitor.or(field.graph_monitor_family);
+            }
+        }
+
+        // The historical scanner knew the generic GTM pool header, while the
+        // schema describes the concrete record-type headers individually.
+        monitor
+            .or_else(|| {
+                matches!((module, object_type, property), ("gtm", "pool", "monitor"))
+                    .then_some(GraphMonitorFamily::Gtm)
+            })
+            .map(GraphPropertyReference::Monitor)
+            .or_else(|| {
+                first?
+                    .graph_reference_block
+                    .map(GraphPropertyReference::Block)
+            })
     }
 
     /// Select the graph reference reader for a top-level block.
