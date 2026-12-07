@@ -730,5 +730,35 @@
     "status": "investigating",
     "title": "CST construction builds the same source line index twice",
     "evidence": "`build_document_with_ghosts` constructs one `SourceMap` for the tree builder and another over the same source for the lexer. Both build a `LineIndex` from scratch. Measure the allocation and scan cost and test sharing the existing map across normal and ghost lexing. Found while reviewing #2733."
+  },
+  {
+    "key": "C78",
+    "status": "reproduced",
+    "title": "Unconstrained `package require` omits the default requirement from the unknown callback",
+    "evidence": "Original Tcl 9.0.4 package-3.15 and 3.16 require `0-`. The rebuilt TclVM omits it from both the callback argument list and the error frame. The shared requirement policy should supply the release-specific callback words."
+  },
+  {
+    "key": "C79",
+    "status": "reproduced",
+    "title": "`package versions` changes registration order and reports a provided-only version",
+    "evidence": "Original Tcl 9.0.4 package-4.4, 4.13, 4.45 and 4.46 fail after the exact autoload fix. Separate registered loader order from the loader-selection ranking and preserve order when a registration is replaced."
+  },
+  {
+    "key": "C80",
+    "status": "reproduced",
+    "title": "Package `names` accepts surplus arguments and two usage messages differ",
+    "evidence": "The exact Tcl 9.0.4 package-4.14, 4.47 and 14.0 controls disagree on rejection or the expected usage. Verify release-specific `vsatisfies` and `prefer` forms at their existing command owners."
+  },
+  {
+    "key": "C81",
+    "status": "reproduced",
+    "title": "Package `present` omits the requested version and uses `require` in its arity error",
+    "evidence": "Exact Tcl 9.0.4 package-8.9, 8.10, 8.11, 8.13, 8.17 and 8.18 fail on the rebuilt VM. Both runtime adapters use the shared release policy for the error code. Reuse it for message details where the pinned releases agree."
+  },
+  {
+    "key": "C82",
+    "status": "reproduced",
+    "title": "A new TclVM interpreter reads the process environment instead of the attached host for its package preference",
+    "evidence": "Original Tcl 9.0.4 package-13.1 returns `latest` after setting `::env(TCL_PKG_PREFER_LATEST)` before creating the child. TclVM returns `stable`. Check the child bootstrap against the same host environment adapter used by Tcl writes."
   }
 ]
