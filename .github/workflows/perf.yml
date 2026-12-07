@@ -65,6 +65,17 @@ on:
         description: Full candidate commit SHA for paired modes or split-baseline
         required: false
         type: string
+      split_paired_case:
+        description: Workload for split-baseline-paired mode
+        required: false
+        type: choice
+        default: all
+        options: [all, small, large, source, tcllib, engines, repeat-only]
+      repeat_analyser:
+        description: Include the 687-line analyser repeat in split-baseline-paired mode
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.mode || 'standard' }}-${{ inputs.candidate_sha || '' }}
@@ -298,11 +309,13 @@ jobs:
   split-baseline-paired:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'split-baseline-paired'
     runs-on: ubuntu-26.04
-    timeout-minutes: 265
+    timeout-minutes: ${{ inputs.split_paired_case == 'repeat-only' && 120 || inputs.repeat_analyser && 355 || 265 }}
     env:
       BASELINE_SHA: ${{ inputs.baseline_sha }}
       CANDIDATE_SHA: ${{ inputs.candidate_sha }}
       HARNESS_SHA: ${{ github.sha }}
+      PAIRED_CASE: ${{ inputs.split_paired_case || 'all' }}
+      REPEAT_ANALYSER: ${{ (inputs.repeat_analyser || inputs.split_paired_case == 'repeat-only') && 'true' || 'false' }}
       PAIR_ID: gha-${{ github.run_id }}-${{ github.run_attempt }}
     defaults:
       run:
@@ -325,6 +338,7 @@ jobs:
           fi
           printf 'pair_id=%s\nharness_sha=%s\nbaseline_sha=%s\ncandidate_sha=%s\n' \
             "$PAIR_ID" "$HARNESS_SHA" "${BASELINE_SHA,,}" "${CANDIDATE_SHA,,}" > "$OUT/run.txt"
+          printf 'paired_case=%s\nrepeat_analyser=%s\n' "$PAIRED_CASE" "$REPEAT_ANALYSER" >> "$OUT/run.txt"
 
       - name: Checkout baseline
         timeout-minutes: 3
@@ -360,7 +374,7 @@ jobs:
           toolchain: stable
           cache: false
 
-      - name: Verify checkouts and fetch the shared Tcllib 2.0 source
+      - name: Verify exact checkouts
         timeout-minutes: 10
         run: |
           [[ "$(git -C baseline rev-parse HEAD)" == "${BASELINE_SHA,,}" ]]
@@ -369,10 +383,14 @@ jobs:
           rustc -vV >> "$OUT/run.txt"
           cargo --version >> "$OUT/run.txt"
           python3 --version >> "$OUT/run.txt"
-          bash harness/scripts/dev/ensure-test-deps.sh --tcllib-only 2>&1 | tee "$OUT/tcllib.log"
+          case "$PAIRED_CASE" in
+            all|small|large|source|tcllib|engines|repeat-only) ;;
+            *) echo "::error::Unknown split paired case"; exit 2 ;;
+          esac
 
       - name: Build both release revisions
-        timeout-minutes: 95
+        id: split_build
+        timeout-minutes: ${{ inputs.split_paired_case == 'repeat-only' && 60 || inputs.repeat_analyser && 155 || 95 }}
         env:
           RUSTUP_TOOLCHAIN: stable
         run: |
@@ -380,35 +398,117 @@ jobs:
             mkdir -p "$OUT/$side" "$RUNNER_TEMP/split-binaries/$side"
             target="$RUNNER_TEMP/split-target-$side"
             bin="$RUNNER_TEMP/split-binaries/$side"
-            build_exit=0
-            (
-              cd "$side" &&
-              timeout --signal=TERM --kill-after=20s 45m \
-                cargo build --locked --release -p tcl-lsp-server -p tcl-vm-cli \
-                --target-dir "$target" \
-                && install "$target/release/tcl-lsp-server" "$target/release/tclvm" "$bin"
-            ) > "$OUT/$side/build.log" 2>&1 || build_exit=$?
-            printf '%s\n' "$build_exit" > "$OUT/$side/build-exit.txt"
-            rm -rf -- "$target"
-            if [[ "$build_exit" != 0 ]]; then
-              echo "::warning::$side release build exited $build_exit"
+            if [[ "$PAIRED_CASE" != repeat-only ]]; then
+              build_exit=0
+              (
+                cd "$side" &&
+                timeout --signal=TERM --kill-after=20s 45m \
+                  cargo build --locked --release -p tcl-lsp-server -p tcl-vm-cli \
+                  --target-dir "$target" \
+                  && install "$target/release/tcl-lsp-server" "$target/release/tclvm" "$bin"
+              ) > "$OUT/$side/build.log" 2>&1 || build_exit=$?
+              printf '%s\n' "$build_exit" > "$OUT/$side/build-exit.txt"
+              if [[ "$build_exit" != 0 ]]; then
+                echo "::warning::$side release build exited $build_exit"
+              fi
             fi
+            if [[ "$REPEAT_ANALYSER" == true ]]; then
+              stage_exit=0
+              package="$(timeout --kill-after=10s 100s \
+                python3 harness/scripts/perf/prepare_analyser_repeat.py \
+                  --checkout "$side" --revision "$(git -C "$side" rev-parse HEAD)" \
+                  --fixture "$RUNNER_TEMP/overrides-687.tcl" \
+                2> "$OUT/$side/repeat-stage.log")" || stage_exit=$?
+              printf '%s\n' "$stage_exit" > "$OUT/$side/repeat-stage-exit.txt"
+              if [[ "$stage_exit" == 0 ]]; then
+                printf '%s\n' "$package" > "$OUT/$side/repeat-package.txt"
+                repeat_build_exit=0
+                (
+                  cd "$side" &&
+                  timeout --kill-after=20s 25m cargo build --locked --release \
+                    -p "$package" --example analyser_repeat_probe --target-dir "$target" \
+                    && install "$target/release/examples/analyser_repeat_probe" "$bin"
+                ) > "$OUT/$side/repeat-build.log" 2>&1 || repeat_build_exit=$?
+                printf '%s\n' "$repeat_build_exit" > "$OUT/$side/repeat-build-exit.txt"
+              fi
+            fi
+            rm -rf -- "$target"
           done
 
-      - name: Measure both revisions on this runner
-        timeout-minutes: 135
+      - name: Measure both analyser probes on this runner
+        if: always() && env.REPEAT_ANALYSER == 'true' && steps.split_build.outcome == 'success'
+        timeout-minutes: 25
         run: |
+          for side in baseline candidate; do
+            status="$OUT/$side/repeat-build-exit.txt"
+            if [[ ! -f "$status" || "$(cat "$status")" != 0 ]]; then
+              continue
+            fi
+            bin="$RUNNER_TEMP/split-binaries/$side"
+            repeat_exit=0
+            timeout --kill-after=20s 10m \
+              "$bin/analyser_repeat_probe" "$RUNNER_TEMP/overrides-687.tcl" \
+              > "$OUT/$side/repeat-samples.tsv" \
+              2> "$OUT/$side/repeat-measurement.log" || repeat_exit=$?
+            printf '%s\n' "$repeat_exit" > "$OUT/$side/repeat-measurement-exit.txt"
+          done
+
+      - name: Compare available whole-file analyser receipts
+        if: always() && env.REPEAT_ANALYSER == 'true'
+        timeout-minutes: 2
+        run: |
+          python3 harness/scripts/perf/compare_analyser_repeat.py \
+            --run "$OUT" --fixture "$RUNNER_TEMP/overrides-687.tcl" \
+            --pair-id "$PAIR_ID" --harness-sha "$HARNESS_SHA" \
+            --baseline-sha "${BASELINE_SHA,,}" --candidate-sha "${CANDIDATE_SHA,,}" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Preserve analyser results before general measurements
+        if: always() && env.REPEAT_ANALYSER == 'true'
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: split-baseline-paired-repeat-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/run.txt
+            ${{ env.OUT }}/repeat-comparison.json
+            ${{ env.OUT }}/baseline/repeat-*
+            ${{ env.OUT }}/candidate/repeat-*
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Fetch and verify Tcllib 2.0 for the selected case
+        id: prepare_general
+        if: ${{ !cancelled() && env.PAIRED_CASE != 'repeat-only' && steps.split_build.outcome == 'success' }}
+        timeout-minutes: 10
+        run: |
+          if [[ "$PAIRED_CASE" == all || "$PAIRED_CASE" == tcllib ]]; then
+            bash harness/scripts/dev/ensure-test-deps.sh --tcllib-only 2>&1 | tee "$OUT/tcllib.log"
+          fi
+
+      - name: Measure both revisions on this runner
+        if: ${{ !cancelled() && steps.prepare_general.outcome == 'success' }}
+        timeout-minutes: ${{ (inputs.split_paired_case || 'all') == 'all' && 135 || 85 }}
+        run: |
+          duration=40m
+          tcllib=()
+          workload="106a:$HARNESS_SHA:case=$PAIRED_CASE"
+          if [[ "$PAIRED_CASE" == all ]]; then duration=65m; fi
+          if [[ "$PAIRED_CASE" == all || "$PAIRED_CASE" == tcllib ]]; then
+            tcllib=(--tcllib harness/tmp/tcllib-2.0)
+            workload="$workload:tcllib-2.0"
+          fi
           for side in baseline candidate; do
             if [[ "$(cat "$OUT/$side/build-exit.txt")" != 0 ]]; then
               continue
             fi
             bin="$RUNNER_TEMP/split-binaries/$side"
             measure_exit=0
-            timeout --signal=TERM --kill-after=20s 65m \
+            timeout --signal=TERM --kill-after=20s "$duration" \
               python3 harness/scripts/perf/split_baseline.py \
                 --server "$bin/tcl-lsp-server" --vm "$bin/tclvm" \
-                --tcllib harness/tmp/tcllib-2.0 --case all \
-                --pair-id "$PAIR_ID" --workload-id "106a:$HARNESS_SHA:tcllib-2.0" \
+                "${tcllib[@]}" --case "$PAIRED_CASE" \
+                --pair-id "$PAIR_ID" --workload-id "$workload" \
                 --revision "$(git -C "$side" rev-parse HEAD)" --out "$OUT/$side" \
                 > "$OUT/$side/measurement.log" 2>&1 || measure_exit=$?
             printf '%s\n' "$measure_exit" > "$OUT/$side/measurement-exit.txt"
@@ -418,7 +518,7 @@ jobs:
           done
 
       - name: Compare available paired measurements
-        if: always()
+        if: always() && env.PAIRED_CASE != 'repeat-only'
         timeout-minutes: 2
         run: |
           if [[ -s "$OUT/baseline/baseline.json" && -s "$OUT/candidate/baseline.json" ]]; then
@@ -431,11 +531,11 @@ jobs:
           fi
 
       - name: Preserve paired measurements and logs
-        if: always()
+        if: always() && env.PAIRED_CASE != 'repeat-only'
         timeout-minutes: 3
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: split-baseline-paired-${{ github.run_id }}-${{ github.run_attempt }}
+          name: split-baseline-paired-${{ github.run_id }}-${{ github.run_attempt }}${{ env.PAIRED_CASE != 'all' && format('-{0}', env.PAIRED_CASE) || '' }}
           path: ${{ env.OUT }}
           if-no-files-found: warn
           retention-days: 90
