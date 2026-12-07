@@ -1,0 +1,1 @@
+binary-aware five-way Rust test scheduling contract passed

@@ -1,0 +1,1 @@
+rust-tests-shard: egress must continue without the compiler cache
