@@ -1,0 +1,50 @@
+--- a/rust/tcl-dialect/src/version.rs
++++ b/rust/tcl-dialect/src/version.rs
+@@ -1940,6 +1940,47 @@
+     }
+ 
+     #[test]
++    fn package_version_keys_follow_pinned_compare_equivalence() {
++        use super::{package_version_key_for as key, TclVersion as V};
++
++        for (left, right, release) in [
++            ("0", "0.0", V::V8_4),
++            ("01.002", "1.2", V::V8_6),
++            ("1.2.0", "1.2", V::V8_6),
++            ("1.2a01", "1.2a1", V::V8_4),
++            ("1.2a01", "1.2a1", V::V8_6),
++            ("1.2b01", "1.2b1", V::V9_0),
++            ("1.2+platform", "1.2+another", V::V9_0),
++            ("1.2+platform", "1.2", V::V9_0),
++        ] {
++            assert_eq!(
++                key(left, release),
++                key(right, release),
++                "{left} vs {right} under {release:?}"
++            );
++        }
++        for (left, right, release) in [
++            ("1.2a1", "1.2b1", V::V8_6),
++            ("9223372036854775808", "9223372036854775809", V::V9_0),
++        ] {
++            assert_ne!(
++                key(left, release),
++                key(right, release),
++                "{left} vs {right} under {release:?}"
++            );
++        }
++        assert_eq!(key("1.2+platform", V::V8_6), None);
++    }
++
++    #[test]
++    fn package_version_key_handles_long_leading_zero_runs() {
++        use super::{package_version_key_for as key, TclVersion};
++
++        let padded = format!("1.{}7", "0".repeat(4096));
++        assert_eq!(key(&padded, TclVersion::V9_0), key("1.7", TclVersion::V9_0));
++    }
++
++    #[test]
+     fn package_provider_selection_uses_the_release_suffix_policy() {
+         use super::{PackagePrefer, select_package_version_for};
+ 

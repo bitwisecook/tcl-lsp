@@ -1,0 +1,128 @@
+--- a/rust/tcl-compiler/src/parsing/syntax/red.rs
++++ b/rust/tcl-compiler/src/parsing/syntax/red.rs
+@@ -217,6 +217,17 @@
+         self.full_start + self.green.leading_width()
+     }
+ 
++    /// Absolute span of the written fragment, excluding attached trivia.
++    ///
++    /// The green token owns the source bytes, including any real closer. This
++    /// span also covers a written expansion marker whose lexer span is empty.
++    #[must_use]
++    pub fn raw_span(&self) -> Span {
++        let start = self.tree.base_offset + self.raw_start();
++        let width = u32::try_from(self.raw().len()).expect("fragment width fits in u32");
++        Span::new(start, start + width)
++    }
++
+     /// Absolute `Token.start`.
+     #[must_use]
+     pub fn start_position(&self) -> SourcePosition {
+@@ -277,6 +288,34 @@
+     #[must_use]
+     pub fn green(&self) -> &'t GreenNode {
+         self.green
++    }
++
++    /// Last cursor insertion position in an original command, before its EOL.
++    ///
++    /// Inter-word and trailing separators stay in this extent. A written
++    /// semicolon or newline ends it, while a zero-width terminal EOL leaves
++    /// the region-end insertion position available.
++    #[must_use]
++    pub fn command_insertion_end(&self) -> Option<u32> {
++        use super::green::{SyntaxKind, TriviaKind};
++
++        if self.kind() != SyntaxKind::Command {
++            return None;
++        }
++        let last = match self.green.children.last()? {
++            GreenElement::Node(word) => word.children.last()?,
++            token @ GreenElement::Token(_) => token,
++        };
++        let GreenElement::Token(last) = last else {
++            return None;
++        };
++        let terminator_width = last
++            .trailing
++            .last()
++            .filter(|trivia| trivia.kind == TriviaKind::Eol)
++            .map_or(0, super::green::GreenTrivia::width);
++        let end = self.tree.base_offset + self.full_start + self.green.full_width();
++        Some(end - terminator_width)
+     }
+ 
+     /// Structural role of this node.
+--- a/rust/tcl-compiler/src/parsing/syntax/segment.rs
++++ b/rust/tcl-compiler/src/parsing/syntax/segment.rs
+@@ -144,6 +144,22 @@
+ /// `word_piece` / `command_span`, which index source text).
+ #[must_use]
+ pub fn segments_from_tree(tree: &SyntaxTree, sm: &SourceMap<'_>) -> Vec<SegmentedCommand> {
++    segments_from_tree_observed(tree, sm, |_, _, _| {})
++}
++
++/// Segment the original anchored CST and expose each command during that walk.
++///
++/// The observer receives the original red command, its ordered word nodes,
++/// and the corresponding segment before lookahead merging or recovery.
++/// Callers may retain a projection of these borrowed views under the same
++/// source identity. The observer never receives a synthetic recovery tree
++/// unless the caller supplied one.
++#[must_use]
++pub fn segments_from_tree_observed<'tree>(
++    tree: &'tree SyntaxTree,
++    sm: &SourceMap<'_>,
++    mut observe: impl FnMut(&SyntaxNode<'tree>, &[SyntaxNode<'tree>], &SegmentedCommand),
++) -> Vec<SegmentedCommand> {
+     let mut out = Vec::new();
+     for child in tree.root().children() {
+         let SyntaxElement::Node(cmd) = child else {
+@@ -156,7 +172,9 @@
+         // A command of only dangling `{*}` markers (no real word) is
+         // discarded by the segmenter — it produces no SegmentedCommand.
+         if !words.is_empty() {
+-            out.push(command_segment(&cmd, &words, sm));
++            let segment = command_segment(&cmd, &words, sm);
++            observe(&cmd, &words, &segment);
++            out.push(segment);
+         }
+     }
+     out
+@@ -175,6 +193,36 @@
+     use super::super::build::build_document;
+     use super::*;
+     use tcl_lexer::LexerConfig;
++
++    #[test]
++    fn observer_sees_original_written_fragment_extents() {
++        let source = r#"set x "[clock s]"  ; set y []; set z [clock s"#;
++        let map = SourceMap::new(source);
++        let (document, _) = build_document(source, LexerConfig::default());
++        let tree = SyntaxTree::new(document);
++        let mut substitutions = Vec::new();
++        let mut insertion_ends = Vec::new();
++        let segments = segments_from_tree_observed(&tree, &map, |cmd, words, _| {
++            insertion_ends.push(cmd.command_insertion_end().unwrap() as usize);
++            for word in words {
++                for token in word_fragments(word) {
++                    if token.token_type() == TokenType::Cmd {
++                        substitutions.push(&source[token.raw_span().as_range()]);
++                    }
++                }
++            }
++        });
++        assert_eq!(segments.len(), 3);
++        assert_eq!(substitutions, ["[clock s]", "[]", "[clock s"]);
++        assert_eq!(
++            insertion_ends,
++            [
++                source.find(';').unwrap(),
++                source.rfind(';').unwrap(),
++                source.len(),
++            ]
++        );
++    }
+ 
+     /// Derive segments from the CST for `src` at the origin.
+     fn cst_segments(src: &str) -> Vec<SegmentedCommand> {

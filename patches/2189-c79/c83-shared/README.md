@@ -1,0 +1,11 @@
+# Shared C83 package-version key draft
+
+Against locally visible `origin/rust` (`c24f57fe9`), apply `test-first.patch`, then `implementation.patch`. A copy of both `tcl-dialect` source files was taken from that ref; the sequence applied cleanly to that narrow off-tree copy using `patch -p1`. No Git mutation or Cargo command was run.
+
+The implementation adds one public function, `tcl_dialect::package_version_key_for(version, release) -> Option<String>`, and its crate re-export. It preserves current comparison/validation APIs and calls `ParsedVersion::parse_for` with the pinned release policy. C84 package-command prerelease rejection is separately tracked: the key primitive preserves the existing parser's acceptance of prerelease spellings under `V8_4`; it does not change validation or command policy.
+
+The opaque key is normalized version syntax. Numeric components use already-leading-zero-trimmed borrowed digits; empty numeric runs emit `0`; period, alpha, and beta separators retain `.`, `a`, and `b`. Trailing `.0` pairs are removed because comparison pads shorter reps with zero. Tcl 9 `+` metadata is omitted using the parser's existing suffix policy. This preserves arbitrary-width numbers and gives identical keys for compare-equivalent valid spellings without one owned string per segment.
+
+Allocation/performance: each call to the key function parses into the existing `Vec<Segment>` and builds one output `String` with capacity equal to the input prefix length (up to `+` for releases that allow suffixes). The output cannot exceed that prefix. Thus it performs one owned key allocation per map lookup/registration, in addition to the parser's segment-vector allocation; no per-segment string allocations/copies are made. Large Tcl 9 metadata suffixes do not inflate key capacity. Consumers keep the first original spelling in the map value and use the key as identity.
+
+The first test patch covers zero, leading/trailing zeros, alpha/beta numeric runs, alpha-vs-beta distinction, huge integer distinction, suffix equality, parser-level V8_4 behavior, and a 4096-zero leading run. It is derived from supplied `equivalence-C*.json` receipts. No Cargo command was run; staged for review only.

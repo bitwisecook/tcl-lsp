@@ -1,0 +1,96 @@
+--- a/editors/vscode/src/test/commands.test.ts
++++ b/editors/vscode/src/test/commands.test.ts
+@@ -17,6 +17,9 @@
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ import * as assert from "assert";
++import * as fs from "fs";
++import * as path from "path";
++import { execFileSync } from "child_process";
+ import * as vscode from "vscode";
+ import { activate, getDocUri, scaledTimeout } from "./helper";
+ 
+@@ -94,6 +97,45 @@
+     await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+   });
+ 
++  test("issue report matches the CLI bundle apart from its timestamp", async function () {
++    this.timeout(scaledTimeout(60_000));
++    const cli = process.env.TCL_REPORT_TEST_CLI;
++    assert.ok(cli && fs.existsSync(cli), "Set TCL_REPORT_TEST_CLI to the built tcl CLI binary");
++    const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
++    assert.ok(root, "the test workspace must be open");
++    const file = path.join(root, "issue-report-parity-synthetic.tcl");
++    fs.writeFileSync(file, "proc issue_report_parity {} { return 42 }\nissue_report_parity\n");
++    try {
++      const source = await vscode.workspace.openTextDocument(file);
++      const editor = await vscode.window.showTextDocument(source);
++      editor.selection = new vscode.Selection(1, 4, 1, 4);
++      const report = (await vscode.commands.executeCommand("tclLsp.generateIssueReport")) as
++        { markdown: string; bundle: Record<string, unknown>; notice: string } | undefined;
++      assert.ok(report, "the editor command must return a report");
++      assert.match(report.notice, /review it before posting/i);
++      assert.match(report.notice, /source/i);
++      assert.strictEqual(vscode.window.activeTextEditor?.document.getText(), report.markdown);
++      assert.strictEqual(vscode.window.activeTextEditor?.document.isUntitled, true);
++      const markdown = execFileSync(cli, ["report", `${file}:2:5`, "--root", root], {
++        cwd: root,
++        encoding: "utf8",
++      });
++      const match = markdown.match(/\n## Bundle\n\s*```json\n([\s\S]*?)\n```/);
++      assert.ok(match, "the CLI must emit a JSON bundle");
++      const cliBundle = JSON.parse(match[1]) as Record<string, unknown>;
++      const editorBundle = { ...report.bundle };
++      assert.ok("generatedAt" in cliBundle && "generatedAt" in editorBundle);
++      delete cliBundle.generatedAt;
++      delete editorBundle.generatedAt;
++      assert.deepStrictEqual(editorBundle, cliBundle, "every bundle field except generatedAt must match");
++    } finally {
++      if (vscode.window.activeTextEditor?.document.isUntitled) {
++        await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
++      }
++      fs.rmSync(file, { force: true });
++    }
++  });
++
+   test("toggleDiagnostics toggles the feature setting", async () => {
+     const before = vscode.workspace
+       .getConfiguration("tclLsp.features")
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -572,14 +572,16 @@
+       # Shipping binaries (build-server-matrix) keep the real release profile.
+       - name: Build tcl-lsp-server (ci profile)
+         if: env.RUN_EXT == 'true'
+-        run: cargo build -p tcl-lsp-server --profile ci
++        run: cargo build -p tcl-lsp-server -p tcl-cli --bin tcl-lsp-server --bin tcl --profile ci
+ 
+       - name: Upload tcl-lsp-server binary
+         if: env.RUN_EXT == 'true'
+         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+         with:
+           name: tcl-lsp-server-release
+-          path: target/ci/tcl-lsp-server
++          path: |
++            target/ci/tcl-lsp-server
++            target/ci/tcl
+           if-no-files-found: error
+           retention-days: 1
+ 
+@@ -763,7 +765,7 @@
+ 
+       - name: Make tcl-lsp-server binary executable
+         if: env.RUN_EXT == 'true'
+-        run: chmod +x target/release/tcl-lsp-server
++        run: chmod +x target/release/tcl-lsp-server target/release/tcl
+ 
+       - name: Run extension tests
+         if: env.RUN_EXT == 'true'
+@@ -771,6 +773,7 @@
+         # `make rust-server` build (see the Makefile recipe's comment).
+         env:
+           TCL_LSP_SERVER_BIN: ${{ github.workspace }}/target/release/tcl-lsp-server
++          TCL_REPORT_TEST_CLI: ${{ github.workspace }}/target/release/tcl
+         run: make test-ext-partition
+ 
+       - name: Upload single-root partition metadata
