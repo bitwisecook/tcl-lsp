@@ -12,3 +12,5 @@ The optional compiler cache was enabled after `sccache --version`. Two Rust shar
 - `cargo fmt --all`, strict workspace Clippy, and `CARGO_BUILD_TARGET=x86_64-unknown-linux-gnu make NPROC=1 prep-pr` passed. This change touches workflow and shell files.
 
 [Original CI run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47854525142/attempts/1)
+
+PR #2764 merged into `rust` as `8915f618ae894d329716ac43737bd78c2d749936`. Its parent is the reviewed `f0205543a631fda64ad527afec3c02fc04123a66`. All 33 executed PR checks passed. The review reported zero findings.
