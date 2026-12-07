@@ -1,0 +1,452 @@
+diff --git a/Makefile b/Makefile
+index 9127d95a3..0d6bc4bc7 100644
+--- a/Makefile
++++ b/Makefile
+@@ -214,7 +214,7 @@ TS_SRCS  := $(shell find $(EXT_DIR)/src -name '*.ts' 2>/dev/null)
+ .PHONY: rust-check check-all prep-pr _prep-pr-checks _prep-pr-tests _prep-pr-smoke _prep-pr-smoke-tier
+ # Tests
+ .PHONY: test test-ext test-ext-partition test-ext-multi-folder test-emacs test-jetbrains test-rust rust-server rust-tcl rust-f5 rust-mcp rust-clis ensure-server-cross-deps server-cross-build server-cross-build-all mcp-cross-build-all cli-cross-build-all server-cross-test server-cross-test-build print-server-targets-all print-server-targets-jetbrains
+-.PHONY: xtask-check xtask-editor-extensions xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-editor-configs xtask-gen-environment-docs xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-command-backing xtask-audit-option-dialects xtask-registry-oracle xtask-sslictcl-data xtask-runtime-stdlib tcltest-sweep tcltest-sweep-check xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-api-ownership check-c-extension-wasm
++.PHONY: check-xtask-gates xtask-check xtask-editor-extensions xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-editor-configs xtask-gen-environment-docs xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-command-backing xtask-audit-option-dialects xtask-registry-oracle xtask-sslictcl-data xtask-runtime-stdlib tcltest-sweep tcltest-sweep-check xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-api-ownership check-c-extension-wasm
+ .PHONY: xtask-workflow-sync xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-value-transfers xtask-registry-axes xtask-gen-tmlanguage-keywords xtask-option-registry-drift xtask-callback-inventory check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-vscode-test-partitions check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph xtask-dialect-drift xtask-segmentation-drift
+ # Lint / format / typecheck
+ .PHONY: lint format lint-ts format-ts typecheck-ts check-rust check-rust-pr _check-rust-pr rust-deny
+@@ -895,7 +895,7 @@ coverage-ext: compile $(NPM_STAMP) ensure-vscode-test-deps ## Run VS Code extens
+ # --- Native (cargo xtask) check gates.  These need the Rust toolchain, so CI
+ # runs them in the rust-tests-shard matrix and its stable rust-tests aggregate
+ # (ci.yml). `xtask-check` is the CI aggregate.
+-xtask-check: check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph check-vsix-web-assets-contract xtask-workflow-sync xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-tmlanguage-keywords xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-segmentation-drift xtask-value-transfers xtask-registry-axes xtask-command-backing xtask-callback-inventory xtask-option-registry-drift xtask-sslictcl-data xtask-runtime-stdlib xtask-editor-extensions xtask-gen-editor-configs xtask-gen-environment-docs xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-extension-wasm ## Rust-side check gates (docs index coverage + generated-table/catalog drift) xtask-dialect-drift
++xtask-check: check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph check-vsix-web-assets-contract xtask-workflow-sync xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-tmlanguage-keywords xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-segmentation-drift xtask-value-transfers xtask-registry-axes xtask-command-backing xtask-callback-inventory xtask-option-registry-drift xtask-sslictcl-data xtask-runtime-stdlib xtask-editor-extensions xtask-gen-editor-configs xtask-gen-environment-docs xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-extension-wasm xtask-dialect-drift check-xtask-gates ## Rust-side check gates (docs index coverage + generated-table/catalog drift)
+ 
+ check-lsp-wasi-lto: ## Verify functional WASI uses thin LTO and tags retain fat LTO
+ 	@bash scripts/dev/test-lsp-wasi-lto.sh
+@@ -1030,6 +1030,9 @@ xtask-number-drift: ## Check Tcl numeral parser and expression-boundary scanner
+ 	@echo "==> Checking for numeric-grammar drift (cargo xtask)"
+ 	cd $(ROOT) && cargo xtask number-drift
+ 
++check-xtask-gates: ## Verify every xtask gate is reachable from xtask-check
++	@TCL_GATE_MAKE="$(MAKE_COMMAND)" python3 scripts/dev/check-xtask-gates.py
++
+ xtask-dialect-drift: ## Check that document text is re-read under the ingress-resolved grammar only (dialect-grammar drift gate)
+ 	@echo "==> Checking for dialect-grammar drift (cargo xtask)"
+ 	cd $(ROOT) && cargo xtask dialect-drift
+diff --git a/rust/tcl-compiler/src/codegen/control_flow.rs b/rust/tcl-compiler/src/codegen/control_flow.rs
+index 97de1cba8..e10d57a15 100644
+--- a/rust/tcl-compiler/src/codegen/control_flow.rs
++++ b/rust/tcl-compiler/src/codegen/control_flow.rs
+@@ -426,7 +426,9 @@ impl CodegenCtx<'_> {
+                 .is_some_and(|selector| {
+                     selector.known()
+                         && (clause.kind != TryClauseKind::Trap
+-                            || tcl_syntax::list::split_list(selector.text)
++                            || self
++                                .word_rules
++                                .split_list(selector.text)
+                                 .is_ok_and(|codes| !codes.is_empty()))
+                 });
+             let variables = clause
+@@ -434,7 +436,7 @@ impl CodegenCtx<'_> {
+                 .and_then(word)
+                 .is_some_and(|list| {
+                     list.known()
+-                        && tcl_syntax::list::split_list(list.text).is_ok_and(|names| {
++                        && self.word_rules.split_list(list.text).is_ok_and(|names| {
+                             names.len() <= 2
+                                 && names.iter().all(|name| is_release_local_scalar_name(name))
+                         })
+@@ -458,7 +460,7 @@ impl CodegenCtx<'_> {
+             .iter()
+             .filter_map(|clause| clause.variable_list_index)
+             .filter_map(|index| arg_refs.get(index))
+-            .filter_map(|list| tcl_syntax::list::split_list(list).ok())
++            .filter_map(|list| self.word_rules.split_list(list).ok())
+             .flatten()
+             .map(|name| name.to_string())
+             .collect();
+@@ -530,7 +532,10 @@ impl CodegenCtx<'_> {
+             return None;
+         }
+ 
+-        let names = tcl_syntax::list::split_list(&args[variable_list_index].0).ok()?;
++        let names = self
++            .word_rules
++            .split_list(&args[variable_list_index].0)
++            .ok()?;
+         let result_var = names
+             .first()
+             .filter(|name| !name.is_empty())
+diff --git a/rust/tcl-compiler/src/command_binding.rs b/rust/tcl-compiler/src/command_binding.rs
+index 10e2e4776..d73902300 100644
+--- a/rust/tcl-compiler/src/command_binding.rs
++++ b/rust/tcl-compiler/src/command_binding.rs
+@@ -2934,7 +2934,10 @@ fn apply_readable_evaluated_body(
+             else {
+                 return false;
+             };
+-            let Ok(elements) = tcl_syntax::list::split_list(lambda) else {
++            let Ok(elements) =
++                tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile())
++                    .split_list(lambda)
++            else {
+                 // Tcl rejects a malformed lambda before entering its body.
+                 return true;
+             };
+diff --git a/rust/tcl-compiler/src/compile_service.rs b/rust/tcl-compiler/src/compile_service.rs
+index f15e3e5a5..4a85e621b 100644
+--- a/rust/tcl-compiler/src/compile_service.rs
++++ b/rust/tcl-compiler/src/compile_service.rs
+@@ -175,6 +175,7 @@ impl BytecodeCompileService {
+                 registry: Box::new(registry),
+                 profile_views: Mutex::new(FxHashMap::default()),
+             },
++            // dialect-drift-ok: profile-less ingress; document callers use for_profile.
+             config: LexerConfig::default(),
+             profile: None,
+             artifacts: None,
+diff --git a/rust/tcl-compiler/src/const_subst.rs b/rust/tcl-compiler/src/const_subst.rs
+index 112d90450..7b8e01166 100644
+--- a/rust/tcl-compiler/src/const_subst.rs
++++ b/rust/tcl-compiler/src/const_subst.rs
+@@ -149,6 +149,7 @@ pub struct FoldedInvocation {
+ /// is compiled, and a release that compiles a literal index apart (8.6's
+ /// `TclIndexEncode`) reads such a word of it otherwise.
+ pub(crate) fn folded_literal_reads_apart(value: &str, release: TclVersion) -> bool {
++    // dialect-drift-ok: a C Tcl release result is read under its strict list grammar.
+     tcl_syntax::list::split_list(value).is_ok_and(|words| {
+         words
+             .iter()
+diff --git a/rust/tcl-compiler/src/lowering_hooks.rs b/rust/tcl-compiler/src/lowering_hooks.rs
+index a55319208..badb92595 100644
+--- a/rust/tcl-compiler/src/lowering_hooks.rs
++++ b/rust/tcl-compiler/src/lowering_hooks.rs
+@@ -783,6 +783,7 @@ pub(crate) fn extract_single_expr_arg(
+     aliases: &CommandAliasMap,
+     registry: &CommandRegistry,
+ ) -> Option<(String, String, String, Option<u32>)> {
++    // dialect-drift-ok: cfg(test) convenience; production uses the config-aware entry.
+     extract_single_expr_arg_with_config(text, aliases, "::", registry, None, LexerConfig::default())
+ }
+ 
+diff --git a/rust/tcl-compiler/src/sccp.rs b/rust/tcl-compiler/src/sccp.rs
+index a810fb1c0..fb00efc64 100644
+--- a/rust/tcl-compiler/src/sccp.rs
++++ b/rust/tcl-compiler/src/sccp.rs
+@@ -4870,7 +4870,7 @@ pub(crate) fn evaluate_branch<S: std::hash::BuildHasher>(
+     // expression, which agrees with C whenever its value is a number.
+     let written = condition
+         .substituted_word_source()
+-        .map(|word| tcl_syntax::expr::parse_expr(&word, None));
++        .map(|word| tcl_syntax::expr::parser::parse_expr_with_grammar(&word, &fold.grammar));
+     let condition = written.as_ref().unwrap_or(condition);
+     let mut uses: HashMap<Symbol, crate::ssa::Version> = ssa_block
+         .exit_versions
+diff --git a/rust/tcl-compiler/src/var_refs.rs b/rust/tcl-compiler/src/var_refs.rs
+index 647356808..a54366c5c 100644
+--- a/rust/tcl-compiler/src/var_refs.rs
++++ b/rust/tcl-compiler/src/var_refs.rs
+@@ -199,6 +199,7 @@ impl VarReferenceScanner {
+     /// Create a new scanner with the given options and default cache size.
+     #[must_use]
+     pub fn new(options: VarScanOptions) -> Self {
++        // dialect-drift-ok: standalone ingress; document callers use with_config or for_registry.
+         Self::with_config(options, LexerConfig::default())
+     }
+ 
+@@ -222,6 +223,7 @@ impl VarReferenceScanner {
+     /// Create a new scanner with a custom cache size.
+     #[must_use]
+     pub fn with_cache_size(options: VarScanOptions, cache_size: usize) -> Self {
++        // dialect-drift-ok: standalone ingress, as new; document callers carry a config.
+         Self::with_config_and_cache_size(options, LexerConfig::default(), cache_size)
+     }
+ 
+diff --git a/rust/tcl-lsp-core/src/refactor/extract_proc.rs b/rust/tcl-lsp-core/src/refactor/extract_proc.rs
+index 9bf8dcc06..5e2b162aa 100644
+--- a/rust/tcl-lsp-core/src/refactor/extract_proc.rs
++++ b/rust/tcl-lsp-core/src/refactor/extract_proc.rs
+@@ -535,6 +535,7 @@ fn classify_variables(
+         read: BTreeMap::new(),
+         written: BTreeMap::new(),
+     };
++    let word_rules = tcl_syntax::word_rules::WordValueRules::from_config(&walk.config);
+     let mut nested = Vec::new();
+     let mut holes = Vec::new();
+     for command in selected {
+@@ -562,9 +563,9 @@ fn classify_variables(
+                     .or_insert(at);
+             }
+         }
+-        classify_command(source, command, registry, &mut roles)?;
++        classify_command(source, command, registry, &mut roles, word_rules)?;
+         for inner in &nested {
+-            classify_command(source, inner, registry, &mut roles)?;
++            classify_command(source, inner, registry, &mut roles, word_rules)?;
+         }
+     }
+     Ok(roles)
+@@ -582,6 +583,7 @@ fn classify_command(
+     command: &SegmentedCommand,
+     registry: &CommandRegistry,
+     roles: &mut VariableRoles,
++    word_rules: tcl_syntax::word_rules::WordValueRules,
+ ) -> Result<(), String> {
+     let head = command.name();
+     if head.contains('$') || head.contains('[') || head.contains('{') {
+@@ -613,7 +615,7 @@ fn classify_command(
+         let Some(word) = args.get(index) else {
+             continue;
+         };
+-        let Ok(names) = tcl_syntax::list::split_list(word) else {
++        let Ok(names) = word_rules.split_list(word) else {
+             // An unparseable list is a syntax error in the document, not a
+             // binding this transform can name.
+             continue;
+diff --git a/rust/tcl-lsp-core/src/refactor/inline_proc.rs b/rust/tcl-lsp-core/src/refactor/inline_proc.rs
+index 874eea93e..5ab071b75 100644
+--- a/rust/tcl-lsp-core/src/refactor/inline_proc.rs
++++ b/rust/tcl-lsp-core/src/refactor/inline_proc.rs
+@@ -206,7 +206,8 @@ fn plan_inline(
+     let mut nested = Vec::new();
+     walk.nested_same_frame_commands(&body.text, &body.command, &mut nested);
+     reject_frame_sensitive_body(&body, &nested, registry)?;
+-    reject_body_variable_writes(&body, &nested, registry)?;
++    let word_rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
++    reject_body_variable_writes(&body, &nested, registry, word_rules)?;
+     reject_args_reference(&body, proc_def, style)?;
+     substitute_bindings(&body, &nested, &bindings, registry, numbers, style)
+ }
+@@ -444,6 +445,7 @@ fn reject_body_variable_writes(
+     body: &BodyCommand,
+     nested: &[tcl_compiler::segmenter::SegmentedCommand],
+     registry: &CommandRegistry,
++    word_rules: tcl_syntax::word_rules::WordValueRules,
+ ) -> Result<(), String> {
+     for command in std::iter::once(&body.command).chain(nested) {
+         let head = command.name();
+@@ -469,9 +471,12 @@ fn reject_body_variable_writes(
+             let Some(word) = args.get(index) else {
+                 continue;
+             };
+-            let Ok(names) = tcl_syntax::list::split_list(word) else {
+-                continue;
+-            };
++            let names = word_rules.split_list(word).map_err(|error| {
++                format!(
++                    "the '{head}' variable list is invalid ({})",
++                    error.message()
++                )
++            })?;
+             if !names.is_empty() {
+                 return Err(format!(
+                     "the body binds '{}' on every iteration of its '{head}', which \
+diff --git a/rust/tcl-lsp-server/tests/e2e/jim.rs b/rust/tcl-lsp-server/tests/e2e/jim.rs
+index 02f107e91..9a76b7f89 100644
+--- a/rust/tcl-lsp-server/tests/e2e/jim.rs
++++ b/rust/tcl-lsp-server/tests/e2e/jim.rs
+@@ -154,6 +154,108 @@ fn project_configuration_selects_jim_for_a_plain_tcl_document() {
+     std::fs::remove_dir_all(&root).expect("remove Jim project");
+ }
+ 
++/// A malformed list still binds `a b` in Jim. Moving this foreach out of
++/// `loop` leaks that variable into the caller, so the Jim-profile code action
++/// must refuse it. The project config exercises the ordinary `languageId: tcl`
++/// route rather than relying on a shebang or a Jim editor id.
++#[test]
++fn project_jim_disables_inline_for_a_lenient_foreach_varlist() {
++    const SOURCE: &str = concat!(
++        "proc loop {} {\n",
++        "    foreach {\"a b} {1 2} {}\n",
++        "}\n",
++        "loop\n",
++        "puts [list [info exists {a b}] [info exists a] [info exists b]]\n",
++    );
++    let root = std::env::temp_dir().join(format!("tcl-lsp-e2e-jim-inline-{}", std::process::id()));
++    std::fs::create_dir_all(&root).expect("create Jim project");
++    std::fs::write(root.join(".tcl-lsp.ini"), "[project]\ndialect = jim\n")
++        .expect("write project configuration");
++    let file = root.join("test.tcl");
++    std::fs::write(&file, SOURCE).expect("write Jim script");
++
++    let mut lsp = Lsp::at_workspace_root(&root);
++    let uri = format!("file://{}", file.display());
++    lsp.open_ready(&uri, SOURCE);
++    assert_eq!(environment_of(&mut lsp, &uri), jim_environment());
++    let actions = lsp.code_actions(
++        &uri,
++        json!({
++            "start": {"line": 3, "character": 0},
++            "end": {"line": 3, "character": 4},
++        }),
++        json!([]),
++    );
++    let inline = actions
++        .as_array()
++        .expect("code actions array")
++        .iter()
++        .find(|action| action["title"] == "Inline proc 'loop'")
++        .unwrap_or_else(|| panic!("inline action missing: {actions:#?}"));
++    let reason = inline["disabled"]["reason"]
++        .as_str()
++        .unwrap_or_else(|| panic!("expected a disabled inline action: {inline:#?}"));
++    assert!(
++        reason.contains("foreach") && reason.contains("binds"),
++        "{reason}"
++    );
++    drop(lsp);
++    std::fs::remove_dir_all(&root).expect("remove Jim project");
++}
++
++/// A failed list conversion carries the procedure frame in C Tcl's error
++/// stack. Inlining would remove that frame even though both programs error.
++#[test]
++fn tcl86_disables_inline_for_an_invalid_foreach_varlist() {
++    let source = "proc loop {} {foreach {\"a b} {1 2} {}}\nloop\n";
++    let mut lsp = Lsp::tcl();
++    let uri = unique_uri("tcl");
++    lsp.open_ready_lang(&uri, source, "tcl8.6");
++    let inline = inline_action_at_call(&mut lsp, &uri, "loop");
++    let reason = inline["disabled"]["reason"]
++        .as_str()
++        .unwrap_or_else(|| panic!("expected a disabled inline action: {inline:#?}"));
++    assert!(
++        reason.contains("foreach") && reason.contains("variable list is invalid"),
++        "{reason}"
++    );
++}
++
++/// A valid single-command procedure remains available and substitutes its
++/// parameter in the replacement. Both reference Tcl releases print hello Tcl.
++#[test]
++fn tcl86_keeps_inline_available_for_a_valid_single_command() {
++    let source = "proc greet {who} {puts \"hello $who\"}\ngreet Tcl\n";
++    let mut lsp = Lsp::tcl();
++    let uri = unique_uri("tcl");
++    lsp.open_ready_lang(&uri, source, "tcl8.6");
++    let inline = inline_action_at_call(&mut lsp, &uri, "greet");
++    assert!(inline.get("disabled").is_none(), "{inline:#?}");
++    let edit = inline["edit"]["changes"][&uri][0]["newText"]
++        .as_str()
++        .unwrap_or_else(|| panic!("expected a replacement edit: {inline:#?}"));
++    assert_eq!(edit, "puts \"hello Tcl\"");
++}
++
++fn inline_action_at_call(lsp: &mut Lsp, uri: &str, name: &str) -> serde_json::Value {
++    let actions = lsp.code_actions(
++        uri,
++        json!({
++            "start": {"line": 1, "character": 0},
++            "end": {"line": 1, "character": 4},
++        }),
++        json!([]),
++    );
++    let title = format!("Inline proc '{name}'");
++    actions
++        .as_array()
++        .expect("code actions array")
++        .iter()
++        .find(|action| action["title"] == title)
++        .unwrap_or_else(|| panic!("inline action missing: {actions:#?}"))
++        .clone()
++}
++
+ /// A plain Tcl document with no shebang or directive is not taken for Jim.
+ #[test]
+ fn a_plain_tcl_document_is_not_analysed_as_jim() {
+diff --git a/rust/tcl-syntax/src/expr/syntax_84.rs b/rust/tcl-syntax/src/expr/syntax_84.rs
+index ee52c1bc8..e769d26d6 100644
+--- a/rust/tcl-syntax/src/expr/syntax_84.rs
++++ b/rust/tcl-syntax/src/expr/syntax_84.rs
+@@ -509,6 +509,7 @@ fn check_number(text: &str) -> Result<(), (String, Option<&'static str>)> {
+ /// 8.4's word grammar, which the lexer's scans read `${…}`, array indices
+ /// and nested scripts by.
+ fn lexer_config() -> tcl_lexer::LexerConfig {
++    // dialect-drift-ok: this release-specific parser owns the fixed Tcl 8.4 grammar.
+     tcl_lexer::LexerConfig::for_dialect(tcl_dialect::TclVersion::V8_4.dialect_name())
+ }
+ 
+diff --git a/scripts/dev/check-xtask-gates.py b/scripts/dev/check-xtask-gates.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/dev/check-xtask-gates.py
+@@ -0,0 +1,81 @@
++# tcl-lsp — a language server and toolchain for Tcl
++# Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++#
++# This program is free software: you can redistribute it and/or modify
++# it under the terms of the GNU Affero General Public License as published by
++# the Free Software Foundation, either version 3 of the License, or
++# (at your option) any later version.
++#
++# This program is distributed in the hope that it will be useful,
++# but WITHOUT ANY WARRANTY; without even the implied warranty of
++# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++# GNU Affero General Public License for more details.
++#
++# You should have received a copy of the GNU Affero General Public License
++# along with this program.  If not, see <https://www.gnu.org/licenses/>.
++#
++# SPDX-License-Identifier: AGPL-3.0-or-later
++
++"""Hold xtask gate reachability to make's parsed prerequisites."""
++
++import os
++import re
++import subprocess
++import sys
++from pathlib import Path
++
++
++def main():
++    root = Path(__file__).resolve().parents[2]
++    makefile = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "Makefile"
++    result = subprocess.run(
++        [
++            os.environ.get("TCL_GATE_MAKE", "make"),
++            "-pRrq",
++            "-f",
++            str(makefile),
++            "--eval=__xtask_gate_inventory:",
++            "__xtask_gate_inventory",
++        ],
++        cwd=root,
++        capture_output=True,
++        text=True,
++        check=False,
++    )
++    if result.returncode:
++        sys.exit("FAIL: could not read make prerequisites: " + result.stderr.strip())
++    targets = {}
++    for line in result.stdout.splitlines():
++        match = re.match(r"^([a-zA-Z0-9_-]+):(?:\s+(.*))?$", line)
++        if match:
++            targets.setdefault(match[1], set()).update((match[2] or "").split())
++    if "xtask-check" not in targets:
++        sys.exit("FAIL: make did not expose xtask-check prerequisites")
++    outside = {
++        "xtask-check",
++        # These refresh external evidence rather than check authored inputs.
++        "xtask-audit-option-dialects",
++        # The oracle requires a local BIG-IP extract.
++        "xtask-registry-oracle",
++    }
++    reachable = set()
++    pending = ["xtask-check"]
++    while pending:
++        target = pending.pop()
++        if target not in reachable:
++            reachable.add(target)
++            pending.extend(targets.get(target, ()))
++    missing = sorted(
++        name
++        for name in targets
++        if name.startswith("xtask-") and name not in outside | reachable
++    )
++    if missing:
++        sys.exit(
++            "FAIL: xtask gates unreachable from xtask-check: " + ", ".join(missing)
++        )
++    print("ok: every xtask gate is reachable from xtask-check")
++
++
++if __name__ == "__main__":
++    main()
