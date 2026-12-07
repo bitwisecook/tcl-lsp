@@ -705,8 +705,9 @@ impl CodegenCtx<'_> {
         // Interpolated string containing an array-element variable
         // (`"…$arr($idx)…"`): the runtime `subst_word` fallback can substitute a
         // normalised `${name}` but not an array element with a substituted
-        // index, so decompose the word at compile time. Plain `$scalar`
-        // interpolation keeps its existing (deferred-literal) lowering.
+        // index, so decompose the word at compile time. Also decompose when a
+        // literal fragment contains isolated surrogates, which cannot pass
+        // through the runtime word scanner's UTF-8 literal path.
         // Also decompose a `{…}`-wrapped value that still carries a live
         // substitution (e.g. `"{[list …]}"`, `"{$z}"`): the braces are literal
         // word content and the `[…]` / `${…}` must run, but pushing the value
@@ -729,13 +730,14 @@ impl CodegenCtx<'_> {
         if (value.contains('$') || value.contains('['))
             && let Some(parts) = parse_subst_template(value, self.escapes, self.braced_var)
             && parts.len() > 1
-            && (parts
-                .iter()
-                .any(|p| matches!(p, SubstPart::Var(n) if split_array_ref(n).is_some()))
-                || (tcl_syntax::word_rules::whole_braced_word(value).is_some()
-                    && parts
-                        .iter()
-                        .any(|p| matches!(p, SubstPart::Cmd(_) | SubstPart::Var(_)))))
+            && (parts.iter().any(|p| match p {
+                SubstPart::EscapedLit(_) => true,
+                SubstPart::Var(name) => split_array_ref(name).is_some(),
+                _ => false,
+            }) || (tcl_syntax::word_rules::whole_braced_word(value).is_some()
+                && parts
+                    .iter()
+                    .any(|p| matches!(p, SubstPart::Cmd(_) | SubstPart::Var(_)))))
         {
             for part in &parts {
                 match part {
