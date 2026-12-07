@@ -169,6 +169,22 @@ Pass settings via eglot workspace configuration:
 `xilinx-eda-tcl`.
 <!-- </generated> -->
 
+### Saved indexes
+
+Add `:workspaceScan (:persistIndex t :cacheLimits (:maxWorkspaceMib 512))`
+under `:tclLsp` in `eglot-workspace-configuration`. Both keys may be set in
+the user config or project `.dir-locals.el`. Add
+`:initializationOptions (:indexCodeActions t)` after the executable in your
+`eglot-server-programs` contact to enable the action menu.
+
+Run `M-x eglot-code-actions` in a Tcl buffer to show index status, clear or
+rebuild indexes, or generate an issue report for the running server.
+With `lsp-mode`, set the Tcl client’s `:initialization-options` callback to
+`(lambda () '(:indexCodeActions t))` and use `M-x lsp-execute-code-action`.
+Use `tclLsp.workspaceScan` for that client's persistence and cache options.
+
+[Workspace index settings](../../docs/kcs/kcs-howto-reuse-the-workspace-index.md)
+
 <!-- <generated: emacs-notes> -->
 `.exp`, `.expect`, `.scf`, `.iapp`, `.iappimpl`, `.impl`, `.apl`, `.irul`,
 `.irule`, `.irules`, `.tmsh`, `.tclspec`, `.sslictcl`, `.globals`, `.qsf`,

@@ -21,6 +21,7 @@
 //! same analysis from either surface, with observations from each session.
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use serde_json::{Value, json};
 use tcl_lsp_server::issue_report::{bundle_from_markdown, local, replay_view};
@@ -170,4 +171,123 @@ fn a_document_the_server_cannot_read_answers_null() {
     assert_eq!(answer, Value::Null);
     let malformed = lsp.execute_command("tcl-lsp.generateIssueReport", json!(["not an object"]));
     assert_eq!(malformed, Value::Null);
+}
+
+#[test]
+fn editor_source_actions_show_live_index_status_and_reports() {
+    let workspace = Workspace::new("editor-index-actions");
+    let text = "puts {live report}\n";
+    let main = workspace.write("main.tcl", text);
+    let root = tcl_lsp_server::canonical_file_uri(&workspace.0).unwrap();
+    let uri = tcl_lsp_server::canonical_file_uri(&main).unwrap();
+    let cache = workspace.0.join("cache");
+    let temp = workspace.0.join("temp");
+    std::fs::create_dir(&temp).unwrap();
+    let mut lsp = Lsp::spawn_with_env(
+        json!({}),
+        &[
+            ("TCL_LSP_INDEX_CACHE_DIR", cache.to_str().unwrap()),
+            ("TMPDIR", temp.to_str().unwrap()),
+        ],
+    );
+    lsp.request(
+        "initialize",
+        json!({
+            "rootUri": root,
+            "workspaceFolders": [{"uri": root, "name": "editor"}],
+            "initializationOptions": {"indexCodeActions": true},
+            "capabilities": {"window": {"showDocument": {"support": true}}},
+        }),
+    );
+    lsp.notify("initialized", json!({}));
+    lsp.open_ready(uri.as_str(), text);
+    let range = json!({
+        "start": {"line": 0, "character": 0},
+        "end": {"line": 0, "character": 0},
+    });
+    let actions = lsp.code_actions(uri.as_str(), range.clone(), json!([]));
+    let find_command = |name: &str| {
+        actions
+            .as_array()
+            .unwrap_or_else(|| panic!("no actions: {actions}"))
+            .iter()
+            .find(|action| action["command"]["command"] == name)
+            .unwrap_or_else(|| panic!("missing {name}: {actions}"))
+    };
+    let automatic = lsp.request(
+        "textDocument/codeAction",
+        json!({
+            "textDocument": {"uri": uri},
+            "range": range,
+            "context": {"diagnostics": [], "triggerKind": 2}
+        }),
+    );
+    assert!(!automatic.to_string().contains("source.tcl.index"));
+    find_command("tcl-lsp.rebuildWorkspaceIndex");
+    let clear = find_command("tcl-lsp.dropIndexes");
+    let since = lsp.server_requests().len();
+    assert_eq!(
+        lsp.execute_command("tcl-lsp.dropIndexes", clear["command"]["arguments"].clone()),
+        Value::Null
+    );
+    lsp.await_server_request("window/showMessageRequest", Duration::from_secs(5), since);
+
+    for name in ["tcl-lsp.indexStatus", "tcl-lsp.generateIssueReport"] {
+        let args = find_command(name)["command"]["arguments"].clone();
+        let since = lsp.server_requests().len();
+        let answer = lsp.execute_command(name, args);
+        let show = lsp.await_server_request("window/showDocument", Duration::from_secs(5), since);
+        let shown: tower_lsp_server::ls_types::Uri =
+            serde_json::from_value(show["params"]["uri"].clone()).unwrap();
+        let file = shown.to_file_path().unwrap();
+        let content = std::fs::read_to_string(&file).unwrap();
+        if name == "tcl-lsp.indexStatus" {
+            assert_eq!(serde_json::from_str::<Value>(&content).unwrap(), answer);
+        } else {
+            assert_eq!(
+                bundle_from_markdown(&content),
+                Some(answer["bundle"].clone())
+            );
+            assert!(answer["bundle"]["index"].is_object());
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                std::fs::metadata(file).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+        }
+    }
+}
+
+#[test]
+fn editor_index_status_gives_a_path_to_clients_without_show_document() {
+    let workspace = Workspace::new("editor-index-status-path");
+    let temp = workspace.0.join("temp");
+    std::fs::create_dir(&temp).unwrap();
+    let mut lsp = Lsp::spawn_with_env(json!({}), &[("TMPDIR", temp.to_str().unwrap())]);
+    lsp.set_client_capabilities(json!({}));
+    let root = tcl_lsp_server::canonical_file_uri(&workspace.0).unwrap();
+    lsp.initialize_at(root.as_str());
+
+    let answer = lsp.execute_command("tcl-lsp.indexStatus", json!([{"open": true}]));
+    let notices = lsp.notifications();
+    let path = notices
+        .iter()
+        .filter(|note| note["method"] == "window/showMessage")
+        .filter_map(|note| note["params"]["message"].as_str())
+        .find_map(|message| {
+            message
+                .strip_prefix("Open ")?
+                .strip_suffix(" in your editor.")
+        })
+        .expect("the report location");
+    let report = std::fs::read_to_string(path).unwrap();
+    assert_eq!(serde_json::from_str::<Value>(&report).unwrap(), answer);
+    assert!(
+        lsp.server_requests()
+            .iter()
+            .all(|request| request["method"] != "window/showDocument")
+    );
 }

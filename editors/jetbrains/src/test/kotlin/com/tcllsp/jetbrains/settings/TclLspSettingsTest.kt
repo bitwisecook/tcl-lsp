@@ -18,11 +18,37 @@
 
 package com.tcllsp.jetbrains.settings
 
+import com.intellij.util.xmlb.XmlSerializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 class TclLspSettingsTest {
+    @Test
+    fun indexSettingsSendOnlyExplicitOverrides() {
+        val settings = TclLspSettings()
+        assertEquals(mapOf("maxFiles" to 2000), settings.toServerSettings()["workspaceScan"])
+
+        settings.workspaceScanPersistIndex = false
+        settings.workspaceScanCacheLimits = mapOf("maxWorkspaceMib" to 40, "maxLibraryMib" to 0)
+        assertEquals(
+            mapOf("maxFiles" to 2000, "persistIndex" to false, "cacheLimits" to mapOf("maxWorkspaceMib" to 40)),
+            settings.toServerSettings()["workspaceScan"],
+        )
+    }
+
+    @Test
+    fun cacheLimitsRoundTripThroughPersistentState() {
+        val settings = TclLspSettings().apply {
+            workspaceScanPersistIndex = true
+            workspaceScanCacheLimits = mapOf("maxLibraryDatabases" to 6, "maxPendingRows" to 800)
+        }
+        val element = XmlSerializer.serialize(settings)
+        val restored = XmlSerializer.deserialize(element, TclLspSettings::class.java)
+        assertEquals(settings.workspaceScanCacheLimits, restored.workspaceScanCacheLimits)
+        assertEquals(settings.workspaceScanPersistIndex, restored.workspaceScanPersistIndex)
+    }
+
     @Test
     fun unconfiguredSignatureSuppressionInheritsIni() {
         val settings = TclLspSettings().toServerSettings()

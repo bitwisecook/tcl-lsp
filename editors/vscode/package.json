@@ -444,6 +444,11 @@
         "category": "Tcl"
       },
       {
+        "command": "tclLsp.showIndexStatus",
+        "title": "Show Index Status",
+        "category": "Tcl"
+      },
+      {
         "command": "tclLsp.selectDialect",
         "title": "Select Dialect",
         "category": "Tcl"
@@ -797,6 +802,10 @@
         },
         {
           "command": "tclLsp.rebuildWorkspaceIndex"
+        },
+        {
+          "command": "tclLsp.showIndexStatus",
+          "when": "!isWeb"
         },
         {
           "command": "tclLsp.selectDialect"

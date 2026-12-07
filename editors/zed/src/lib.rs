@@ -236,6 +236,23 @@ impl zed::Extension for TclExtension {
         let settings = zed::settings::LspSettings::for_worktree("tcl-lsp", worktree)?;
         Ok(settings.settings)
     }
+
+    fn language_server_initialization_options(
+        &mut self,
+        _language_server_id: &LanguageServerId,
+        worktree: &zed::Worktree,
+    ) -> Result<Option<serde_json::Value>> {
+        let settings = zed::settings::LspSettings::for_worktree("tcl-lsp", worktree)?;
+        let mut options = settings
+            .initialization_options
+            .unwrap_or_else(|| serde_json::json!({}));
+        if let Some(options) = options.as_object_mut() {
+            options
+                .entry("indexCodeActions")
+                .or_insert(serde_json::Value::Bool(true));
+        }
+        Ok(Some(options))
+    }
 }
 
 zed::register_extension!(TclExtension);

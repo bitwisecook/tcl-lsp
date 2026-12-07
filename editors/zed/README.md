@@ -63,10 +63,15 @@ force a dialect, add a Zed setting such as:
 ## Workspace index
 
 Set `lsp.tcl-lsp.settings.tclLsp.workspaceScan.persistIndex` to `true` in Zed's
-user or project settings to reuse the native server's workspace index.
-Run `tcl index --drop` in the integrated terminal to clear the saved indexes.
-For a fresh scan, clear the cache and run **editor: restart language server**
-from a Tcl buffer.
+user or project settings to reuse the native server's workspace index. Set
+budgets in `cacheLimits` under the same `workspaceScan` object.
+
+From a Tcl buffer, use **editor: toggle code actions** to **Show Tcl Index
+Status**, **Clear Saved Indexes**, **Rebuild Workspace Index**, or
+**Generate Tcl Issue Report**. The report includes observations from the
+running server. To hide these actions from the menu, set
+`lsp.tcl-lsp.initialization_options.indexCodeActions` to `false`.
+
 [Workspace index settings](../../docs/kcs/kcs-howto-reuse-the-workspace-index.md)
 
 ## Platforms

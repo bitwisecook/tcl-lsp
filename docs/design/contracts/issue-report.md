@@ -4,13 +4,13 @@
 records what the language server did with one document, and a JSON bundle
 inside it that `tcl report --replay` can rebuild a workspace from. The server
 is the only builder. `tcl report` hosts the server in-process and calls the
-same command, and the VS Code command calls it over the wire, so the report
+same command, and editor commands call it over the wire, so the report
 cannot mean one thing in the terminal and another in the editor. Read this
 before adding a field, a load-tree edge, or a redaction rule.
 
 ## The command
 
-Arguments are one object:
+The first argument is the request object.
 
 ```json
 { "uri": "file:///w/main.tcl", "position": { "line": 11, "character": 4 },
@@ -24,6 +24,13 @@ names a directory reports on the workspace: environment and settings, an
 empty load tree, no outputs. The answer is
 `{ "markdown": …, "bundle": …, "notice": … }`, or `null` when the document
 cannot be read.
+
+Native clients can request `"open": true` in the request or in a second
+options object. The server opens the generated Markdown through
+`window/showDocument` or shows its path and returns the same bundle. The temporary file
+belongs to the LSP session. Save a copy if you want to keep it after closing
+the editor. The index status command supports the same option for its
+JSON result.
 
 ## The bundle
 

@@ -33,6 +33,8 @@
 /// through `tcl-lsp-core`.
 pub use tcl_lsp_core::config_ini;
 mod dialect_choice;
+#[cfg(not(target_family = "wasm"))]
+mod editor_index_actions;
 mod environment_notice;
 /// The exit watchdog that backstops `Server::serve` returning promptly once
 /// the session is over. Native only: it wraps `tokio::io::Stdin` and hard
@@ -8381,6 +8383,8 @@ pub struct Backend {
     /// with the task that presents it, so no lock of the backend's is held
     /// while the client is awaited. See [`environment_notice`].
     environment_notice: Arc<environment_notice::EnvironmentNotice>,
+    #[cfg(not(target_family = "wasm"))]
+    editor_index_actions: editor_index_actions::EditorIndexActions,
     /// Per-URI cache of the last semantic-token stream we served — its
     /// `resultId` and the packed integer data.  Lets
     /// `textDocument/semanticTokens/full/delta` answer with a minimal
@@ -9901,6 +9905,8 @@ impl Backend {
             client_supports_pull_diagnostics: std::sync::atomic::AtomicBool::new(false),
             client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool::new(false),
             environment_notice,
+            #[cfg(not(target_family = "wasm"))]
+            editor_index_actions: editor_index_actions::EditorIndexActions::default(),
             last_semantic_tokens: Arc::new(Mutex::new(HashMap::new())),
             semantic_tokens_refresh_asked: Arc::new(Mutex::new(HashMap::new())),
             workspace_class_analyses: Arc::new(Mutex::new(HashMap::new())),
@@ -13907,6 +13913,8 @@ impl Backend {
             client_supports_pull_diagnostics: _,
             client_supports_relative_watch_patterns: _,
             environment_notice: _,
+            #[cfg(not(target_family = "wasm"))]
+                editor_index_actions: _,
             class_factory_generation: _,
             semantic_tokens_refresh_pending: _,
             warm_task: _,
@@ -24131,7 +24139,26 @@ impl Backend {
         files
     }
 
-    async fn index_status(&self) -> serde_json::Value {
+    async fn rebuild_workspace_index_command(
+        &self,
+        args: &[serde_json::Value],
+    ) -> jsonrpc::Result<Option<serde_json::Value>> {
+        let files = self.rebuild_workspace_index().await;
+        let noun = if files == 1 { "file" } else { "files" };
+        let message = format!("Rebuilt the workspace index. Scanned {files} closed {noun}.");
+        #[cfg(not(target_family = "wasm"))]
+        if editor_index_actions::enabled_argument(args, "notify") {
+            self.client.show_message(MessageType::INFO, &message).await;
+        }
+        #[cfg(target_family = "wasm")]
+        let _ = args;
+        Ok(Some(serde_json::json!(message)))
+    }
+
+    async fn index_status_command(
+        &self,
+        args: &[serde_json::Value],
+    ) -> jsonrpc::Result<Option<serde_json::Value>> {
         #[cfg(not(target_family = "wasm"))]
         {
             let enabled = self.workspace_scan_persist_index.lock().await.is_some();
@@ -24149,11 +24176,19 @@ impl Backend {
                 serde_json::Value::Bool(enabled && !core_workspace_index::persistence::disabled());
             report["lastScan"] = serde_json::json!(last_scan);
             report["limits"] = serde_json::json!(self.cache_limits());
-            report
+            if editor_index_actions::enabled_argument(args, "open") {
+                self.show_index_document(
+                    "tcl-index-status.json",
+                    serde_json::to_string_pretty(&report).expect("a serializable JSON value"),
+                )
+                .await?;
+            }
+            Ok(Some(report))
         }
         #[cfg(target_family = "wasm")]
         {
-            serde_json::json!({"enabled": false, "databases": []})
+            let _ = args;
+            Ok(Some(serde_json::json!({"enabled": false, "databases": []})))
         }
     }
 
@@ -25256,6 +25291,36 @@ struct CodeActionReportInputs {
     xc_for_irules: bool,
 }
 
+impl Backend {
+    async fn code_action_report_inputs(
+        &self,
+        uri: &Uri,
+        dialect: &str,
+        analysis: &AnalysisResult,
+        registry: &Arc<CommandRegistry>,
+    ) -> CodeActionReportInputs {
+        // Start from what the analyser actually publishes. A diagnostic
+        // suppressed by workspace refinement must not leave a quick fix.
+        let (disabled_codes, _) = self.resolved_analysis_settings(uri).await;
+        let layers = self.resolved_policy_layers(uri).await;
+        let profile = tcl_lsp_core::profile_for_dialect(dialect);
+        let published = self
+            .published_analyser_diagnostics(uri, analysis, profile, registry, &disabled_codes)
+            .await;
+        let generic_patterns = self.generic_variable_patterns.lock().await.clone();
+        let xc_for_irules = profile.is_irules() && self.xc_diagnostics_enabled(uri).await;
+        CodeActionReportInputs {
+            published,
+            registry: Arc::clone(registry),
+            generic_patterns,
+            evidence: self.cross_file_evidence_for(uri).await,
+            layers,
+            style_line_length: self.resolved_style_line_length(uri).await,
+            xc_for_irules,
+        }
+    }
+}
+
 /// The report the lightbulb reads (`docs/design/compiler/diagnostic-policy.md`
 /// § Adapters, code actions): `published_findings` over the uncached
 /// compiler checks and the document's own producers (the style pass, the
@@ -25501,6 +25566,8 @@ impl LanguageServer for Backend {
             client_supports_message_action_items(&params),
             client_supports_show_document(&params),
         );
+        #[cfg(not(target_family = "wasm"))]
+        self.editor_index_actions.initialize(&params);
         let position_encoding = negotiate_position_encoding(&params);
         if client_lacks_utf16_support(&params) {
             // The client advertised position encodings without UTF-16. The
@@ -28162,6 +28229,8 @@ impl LanguageServer for Backend {
         let Some(doc) = self.read_document(&uri).await else {
             return Ok(None);
         };
+        #[cfg(not(target_family = "wasm"))]
+        let index_actions = self.editor_index_actions.actions(&params);
         let range = CoreLspRange {
             start_line: params.range.start.line,
             start_character: params.range.start.character,
@@ -28176,27 +28245,6 @@ impl LanguageServer for Backend {
         // requested range, plus fuzzy `package require`
         // suggestions for the word at the cursor.  Run on a worker.
         let registry = self.registry_for_dialect(&doc.dialect).await;
-        // The analyser's production-time skip, as the diagnostics path
-        // resolves it for this document; what the lightbulb *shows* is the
-        // policy step's decision over `policy_layers`.
-        let (disabled_codes, _) = self.resolved_analysis_settings(&uri).await;
-        let policy_layers = self.resolved_policy_layers(&uri).await;
-        // The analyser diagnostics this document actually publishes.  Code
-        // actions lift their quick-fixes from this set, never from the
-        // analyser's raw one, so a W123 the workspace refinements decided to
-        // suppress can never leave a "did you mean…?" rewrite behind
-        // when the diagnostic itself is gone. What the document *shows* of
-        // it is the policy step's decision, taken below with the compiler
-        // checks and the optimiser's rewrites in the same report.
-        let published = self
-            .published_analyser_diagnostics(
-                &uri,
-                &analysis,
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
-                &registry,
-                &disabled_codes,
-            )
-            .await;
         // Lift the request-context diagnostics (the editor sends the ones it
         // currently shows) so context-driven quick-fixes — e.g. the iRules
         // taint encode-wrap fixes — can act on them even when the analyser
@@ -28204,24 +28252,9 @@ impl LanguageServer for Backend {
         let context_diags = lift_context_diagnostics(&params.context.diagnostics);
         let dialect = doc.dialect.clone();
         let uri_str = uri.as_str().to_string();
-        // IRULE4002 generic-name patterns for the iRules-only compiler-checks
-        // code-action lowering below (uncached, off the salsa path).
-        let generic_patterns = self.generic_variable_patterns.lock().await.clone();
-        // The report the lightbulb reads is built the pull path's way
-        // (`published_findings`, `published_report`): the style line length
-        // and the XC switch feed the same producers, so a fix is decided
-        // against the exact set the document publishes.
-        let xc_for_irules = tcl_lsp_core::profile_for_dialect(&dialect).is_irules()
-            && self.xc_diagnostics_enabled(&uri).await;
-        let report_inputs = CodeActionReportInputs {
-            published,
-            registry: Arc::clone(&registry),
-            generic_patterns,
-            evidence: self.cross_file_evidence_for(&uri).await,
-            layers: policy_layers,
-            style_line_length: self.resolved_style_line_length(&uri).await,
-            xc_for_irules,
-        };
+        let report_inputs = self
+            .code_action_report_inputs(&uri, &dialect, &analysis, &registry)
+            .await;
         // The action builders compose their inserted text with plain `\n`;
         // this is the line ending it is retargeted onto below, so a docstring
         // / `package require` / `# noqa` / extracted `set` inserted into a
@@ -28277,11 +28310,14 @@ impl LanguageServer for Backend {
             message: format!("code_action worker panicked: {err}").into(),
             data: None,
         })?;
-        if actions.is_empty() {
-            return Ok(None);
-        }
         core_code_actions::retarget_newlines(&mut actions, &line_ending);
         let lifted = lift_code_actions(actions, &uri, params.context.only.as_ref());
+        #[cfg(not(target_family = "wasm"))]
+        let lifted = {
+            let mut lifted = lifted;
+            lifted.extend(index_actions);
+            lifted
+        };
         if lifted.is_empty() {
             return Ok(None);
         }
@@ -28316,30 +28352,15 @@ impl LanguageServer for Backend {
             "tcl-lsp.minimizeDiagnostic" => {
                 self.minimize_diagnostic_command(&params.arguments).await
             }
-            issue_report::COMMAND => self.generate_issue_report_command(&params.arguments).await,
+            issue_report::COMMAND => self.issue_report_command(&params.arguments).await,
             "tcl-lsp.renamePartition" => self.rename_partition_command(&params.arguments).await,
             #[cfg(not(target_family = "wasm"))]
-            "tcl-lsp.dropIndexes" => {
-                let count = self
-                    .drop_saved_indexes()
-                    .await
-                    .map_err(|message| jsonrpc::Error {
-                        code: jsonrpc::ErrorCode::InternalError,
-                        message: message.into(),
-                        data: None,
-                    })?;
-                Ok(Some(serde_json::json!(format!(
-                    "Cleared {count} index databases."
-                ))))
-            }
+            "tcl-lsp.dropIndexes" => self.drop_indexes_command(&params.arguments).await,
             "tcl-lsp.rebuildWorkspaceIndex" => {
-                let files = self.rebuild_workspace_index().await;
-                let noun = if files == 1 { "file" } else { "files" };
-                Ok(Some(serde_json::json!(format!(
-                    "Rebuilt the workspace index. Scanned {files} closed {noun}."
-                ))))
+                self.rebuild_workspace_index_command(&params.arguments)
+                    .await
             }
-            "tcl-lsp.indexStatus" => Ok(Some(self.index_status().await)),
+            "tcl-lsp.indexStatus" => self.index_status_command(&params.arguments).await,
             "tcl-lsp.getEffectiveConfig" => {
                 self.get_effective_config_command(&params.arguments).await
             }
@@ -38399,6 +38420,8 @@ mod tests {
             client_supports_pull_diagnostics: std::sync::atomic::AtomicBool::new(false),
             client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool::new(false),
             environment_notice: Arc::new(environment_notice::EnvironmentNotice::in_memory()),
+            #[cfg(not(target_family = "wasm"))]
+            editor_index_actions: editor_index_actions::EditorIndexActions::default(),
             last_semantic_tokens: Arc::new(Mutex::new(HashMap::new())),
             semantic_tokens_refresh_asked: Arc::new(Mutex::new(HashMap::new())),
             workspace_class_analyses: Arc::new(Mutex::new(HashMap::new())),

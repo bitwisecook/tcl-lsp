@@ -123,6 +123,23 @@ impl ReportRequest {
 }
 
 impl Backend {
+    pub(super) async fn issue_report_command(
+        &self,
+        args: &[Value],
+    ) -> jsonrpc::Result<Option<Value>> {
+        let report = self.generate_issue_report_command(args).await?;
+        #[cfg(not(target_family = "wasm"))]
+        if crate::editor_index_actions::enabled_argument(args, "open") {
+            let markdown = report
+                .as_ref()
+                .and_then(|report| report["markdown"].as_str())
+                .ok_or_else(|| jsonrpc::Error::invalid_params("No reportable Tcl document."))?;
+            self.show_index_document("tcl-issue-report.md", markdown.to_owned())
+                .await?;
+        }
+        Ok(report)
+    }
+
     /// Handle `tcl-lsp.generateIssueReport`: `{markdown, bundle, notice}` for
     /// the named document or folder, or null when it cannot be read. `notice`
     /// is [`PRIVACY_NOTICE`], for an editor to show beside the report.

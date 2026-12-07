@@ -218,6 +218,14 @@
                     class="com.tcllsp.jetbrains.actions.RebuildWorkspaceIndexAction"
                     text="Rebuild Tcl Workspace Index"
                     description="Rescan the workspace and rebuild the Tcl index from source"/>
+            <action id="TclLsp.ShowIndexStatus"
+                    class="com.tcllsp.jetbrains.actions.ShowIndexStatusAction"
+                    text="Show Tcl Index Status"
+                    description="Inspect saved Tcl databases, cache limits, and the last workspace scan"/>
+            <action id="TclLsp.GenerateIssueReport"
+                    class="com.tcllsp.jetbrains.actions.GenerateIssueReportAction"
+                    text="Generate Tcl Issue Report"
+                    description="Open an issue report for the current Tcl file and session"/>
         </group>
     </actions>
 </idea-plugin>

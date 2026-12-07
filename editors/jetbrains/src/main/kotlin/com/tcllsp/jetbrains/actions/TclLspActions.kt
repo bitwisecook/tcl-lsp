@@ -19,11 +19,13 @@
 package com.tcllsp.jetbrains.actions
 
 import com.google.gson.Gson
+import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFileManager
@@ -706,6 +708,47 @@ class DropIndexesAction : IndexMaintenanceAction() {
 class RebuildWorkspaceIndexAction : IndexMaintenanceAction() {
     override val commandId = "tcl-lsp.rebuildWorkspaceIndex"
     override val requestTimeoutMs = 10 * 60 * 1000
+}
+
+class ShowIndexStatusAction : TclLspActionBase() {
+    override val commandId = "tcl-lsp.indexStatus"
+    override val needsEditor = false
+    override fun buildArguments(project: Project, documentUri: String?, documentText: String?, event: AnActionEvent): List<Any> =
+        emptyList()
+    override fun resultExtension(result: Any?): String = "json"
+    override fun stringifyResult(result: Any?): String? =
+        result?.let { GsonBuilder().setPrettyPrinting().create().toJson(it) }
+}
+
+class GenerateIssueReportAction : TclLspActionBase() {
+    override val commandId = "tcl-lsp.generateIssueReport"
+    override val requestTimeoutMs = 2 * 60 * 1000
+    override fun buildArguments(project: Project, documentUri: String?, documentText: String?, event: AnActionEvent): List<Any>? {
+        val uri = documentUri ?: return null
+        val editor = event.getData(CommonDataKeys.EDITOR)
+        return listOf(buildMap<String, Any> {
+            put("uri", uri)
+            if (editor != null) {
+                val offset = editor.caretModel.offset
+                val line = editor.document.getLineNumber(offset)
+                val character = offset - editor.document.getLineStartOffset(line)
+                put("position", mapOf("line" to line, "character" to character))
+            }
+        })
+    }
+    override fun resultExtension(result: Any?): String = "md"
+    override fun presentResult(project: Project, result: Any?) {
+        val markdown = when (result) {
+            is JsonObject -> result.get("markdown")?.takeIf { it.isJsonPrimitive }?.asString
+            is Map<*, *> -> result["markdown"] as? String
+            else -> null
+        }
+        if (markdown.isNullOrBlank()) {
+            notify(project, "The Tcl Language Server did not return an issue report.", NotificationType.WARNING)
+            return
+        }
+        super.presentResult(project, markdown)
+    }
 }
 
 class GetEffectiveConfigAction : TclLspActionBase() {

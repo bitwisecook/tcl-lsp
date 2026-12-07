@@ -404,8 +404,9 @@ install `tcl-lsp` from their Extensions panel instead of sideloading.
 For desktop editors, the native server can reuse its workspace index across
 restarts. Use **Workspace Scan: Persist Index** in VS Code or **Reuse index
 across restarts** in JetBrains. All editors can opt in through the user
-`config.ini` or project `.tcl-lsp.ini`.
-[Workspace index settings](docs/kcs/kcs-howto-reuse-the-workspace-index.md)
+`config.ini` or project `.tcl-lsp.ini`. Set the cache limits there or under
+`tclLsp.workspaceScan.cacheLimits` in editor settings.
+[Editor commands and cache settings](docs/kcs/kcs-howto-reuse-the-workspace-index.md)
 
 ## Other LSP-capable editors
 
@@ -413,6 +414,13 @@ These editors have a built-in or third-party generic LSP client.
 Install the `tcl-lsp-server` binary somewhere stable (the examples below
 use `~/bin/tcl-lsp-server` — see [The server binary](#the-server-binary))
 and paste the snippet into the editor's config.
+
+If your client supports code actions, set `indexCodeActions` to `true` in
+the language server's LSP initialization options. The Tcl buffer's code
+action menu then offers index status, clear, rebuild, and issue reports.
+Use the reported file path in clients that cannot open the status or
+report directly. The cache also has terminal commands.
+[Index commands](docs/kcs/kcs-howto-reuse-the-workspace-index.md#clear-or-rebuild-indexes)
 
 ### Vim (classic, non-Neovim)
 

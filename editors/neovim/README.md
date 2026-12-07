@@ -169,6 +169,19 @@ Settings are sent under the `tclLsp` namespace. Key options:
 
 See the top-level README for the full list of formatting, diagnostic, and optimiser settings.
 
+### Saved indexes
+
+Set `settings.tclLsp.workspaceScan.persistIndex` and optionally
+`settings.tclLsp.workspaceScan.cacheLimits` in your Neovim configuration.
+The bundled example contains an opt-in block for both.
+
+In a Tcl buffer with the bundled configuration attached, use
+`:TclIndexStatus`, `:TclDropIndexes`, `:TclRebuildWorkspaceIndex`, or
+`:TclIssueReport`. The status and report open in the editor and use the
+current server session.
+
+[Workspace index settings](../../docs/kcs/kcs-howto-reuse-the-workspace-index.md)
+
 ## Configuration File
 
 tcl-lsp reads a platform-native configuration file for editor-agnostic

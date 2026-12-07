@@ -49,6 +49,19 @@ LSP-Tcl deliberately ships no key bindings, context menu, custom syntax,
 completions, or snippets. Use the base LSP package's command palette commands
 and Sublime Text's built-in Tcl resources.
 
+## Saved indexes
+
+In **Preferences → LSP-Tcl Settings**, set
+`settings.tclLsp.workspaceScan.persistIndex` to `true` and optionally add
+`cacheLimits` inside `workspaceScan`. A project's LSP settings can use the
+same keys.
+
+In a Tcl buffer, use **Tcl: Show Index Status**, **Tcl: Clear Saved Indexes**,
+**Tcl: Rebuild Workspace Index**, or **Tcl: Generate Issue Report** in the
+Command Palette.
+
+[Workspace index settings](../../docs/kcs/kcs-howto-reuse-the-workspace-index.md)
+
 ## Development install
 
 Symlink this directory into Sublime Text's Packages directory as `LSP-Tcl`,
