@@ -703,9 +703,9 @@
   },
   {
     "key": "C76",
-    "status": "investigating",
+    "status": "fixing",
     "title": "Child creation must recheck live state after command registration",
-    "evidence": "A replacement callback can retire the child before creation enters it for standard library startup. Review the existing command and interpreter lifecycle owners and clean up only the naming command associated with the retired child. Found while reviewing #2188."
+    "evidence": "A replacement callback can retire the child before creation enters it for standard library startup. Review the existing command and interpreter lifecycle owners and clean up only the naming command associated with the retired child. Found while reviewing #2188. The review fix in `e07af7bec` uses one arena lookup after registration and cleans up only the retired child’s own command. The ordinary traced replacement control matches pinned Tcl 8.6 and 9.0. All 17 real-library tests, 1,715 full TclVM tests, strict Clippy and prep-pr passed. CI is running on the pushed revision. The liveness edge was checked by source review."
   },
   {
     "key": "P46",
