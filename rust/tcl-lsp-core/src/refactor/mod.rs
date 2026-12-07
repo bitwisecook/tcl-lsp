@@ -296,7 +296,6 @@ pub(crate) struct FrameWalk {
     nesting: &'static CommandRegistry,
     identities: tcl_compiler::realm::CommandBindingRealm,
     config: LexerConfig,
-    expr_surface: tcl_registry::expr_surface::RuntimeExprSurface,
 }
 
 impl FrameWalk {
@@ -308,7 +307,6 @@ impl FrameWalk {
             nesting,
             identities: tcl_compiler::realm::document_realm_bindings(source, dialect, nesting),
             config: LexerConfig::from_grammar(dialect.grammar),
-            expr_surface: tcl_registry::expr_surface::RuntimeExprSurface::for_profile(dialect),
         }
     }
 
@@ -370,27 +368,21 @@ impl FrameWalk {
 
     /// The regions of `command` that run in `command`'s own variable frame.
     ///
-    /// [`crate::references::nested_dispatch_regions`] owns the script ones. It
-    /// cannot see inside a *braced* expression argument, which the script
-    /// lexer treats as one opaque word and `expr` substitutes itself, so
-    /// `if {[set x 1]} …` would hide a write to the caller's `x`.  Those spans
-    /// come from [`tcl_syntax::expr::substitution::command_substitution_spans`],
-    /// the expression owner's own script bridge, gated on the dialect's
-    /// runtime expression surface: an expression the release would reject at
-    /// run time substitutes nothing.
+    /// Script and expression substitutions share the reference walk's
+    /// registry-aware same-frame regions. Substituting template commands add
+    /// their own regions below.
     pub(crate) fn same_frame_regions(
         &self,
         source: &str,
         command: &SegmentedCommand,
     ) -> Vec<(usize, usize)> {
-        let mut regions = crate::references::nested_dispatch_regions_with_identities(
+        let mut regions = crate::references::nested_dispatch_regions_for_refactor(
             source,
             self.dialect,
             self.nesting,
             &self.identities,
             command,
         );
-        self.push_expression_substitutions(source, command, &mut regions);
         self.push_substituted_commands(source, command, &mut regions);
         regions
     }
@@ -481,58 +473,6 @@ impl FrameWalk {
                 at = after.min(text.len());
                 if at >= text.len() {
                     break;
-                }
-            }
-        }
-    }
-
-    fn push_expression_substitutions(
-        &self,
-        source: &str,
-        command: &SegmentedCommand,
-        out: &mut Vec<(usize, usize)>,
-    ) {
-        let head = command.name();
-        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-        for index in self
-            .nesting
-            .arg_indices_for_role(head, &args, ArgRole::Expr)
-        {
-            let Some(token) = command.argv.get(index + 1) else {
-                continue;
-            };
-            // An unbraced or quoted expression word is substituted by the
-            // script lexer before `expr` ever parses it, so its `[…]` are
-            // already among the dispatch regions; only a braced one needs the
-            // expression parser to find them.
-            if source.as_bytes().get(token.span.start() as usize) != Some(&b'{')
-                || token.content_offset != 1
-            {
-                continue;
-            }
-            let start = token.span.start() as usize + token.content_offset as usize;
-            let end = token.span.end() as usize;
-            let Some(expression) = source.get(start..end) else {
-                continue;
-            };
-            for span in tcl_syntax::expr::substitution::command_substitution_spans(
-                expression,
-                self.dialect,
-                self.config,
-                |parsed| self.expr_surface.validate(parsed).is_ok(),
-            ) {
-                // The span carries the `[` and `]`; the script inside them is
-                // what runs.
-                let (Some(inner_start), Some(inner_end)) = (
-                    start.checked_add(span.start() as usize + 1),
-                    start
-                        .checked_add(span.end() as usize)
-                        .and_then(|end| end.checked_sub(1)),
-                ) else {
-                    continue;
-                };
-                if inner_start < inner_end {
-                    out.push((inner_start, inner_end));
                 }
             }
         }

@@ -4435,7 +4435,8 @@ pub(crate) const MAX_DISPATCH_SCAN_DEPTH: tcl_core_types::RecursionLimit =
 /// must also visit, so a dispatch written *inside* a nested construct is
 /// still found as a reference from the enclosing method: every `[…]`
 /// command-substitution fragment in any argument
-/// ([`cmd_substitution_regions`]), plus every argument the command registry
+/// ([`cmd_substitution_regions`]), braced expression substitutions, and every
+/// argument the command registry
 /// marks [`tcl_registry::ArgRole::Body`] with a `Plain`
 /// [`tcl_registry::BodyKind`] — a same-frame body (`if` / `while` /
 /// `foreach` / `switch` / `try` / `catch` / `eval`, …) that still executes in
@@ -4471,49 +4472,182 @@ pub(crate) fn nested_dispatch_regions_with_identities(
     identities: &tcl_compiler::realm::CommandBindingRealm,
     cmd: &tcl_compiler::segmenter::SegmentedCommand,
 ) -> Vec<(usize, usize)> {
-    let mut regions: Vec<(usize, usize)> = Vec::new();
-    for arg in &cmd.argv {
+    nested_dispatch_regions_impl(source, dialect, registry, identities, cmd, false)
+}
+
+/// The same regions plus the pre-existing conservative refactor fallback for
+/// expressions whose complete runtime text is not a single source word.
+pub(crate) fn nested_dispatch_regions_for_refactor(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    registry: &tcl_registry::CommandRegistry,
+    identities: &tcl_compiler::realm::CommandBindingRealm,
+    cmd: &tcl_compiler::segmenter::SegmentedCommand,
+) -> Vec<(usize, usize)> {
+    nested_dispatch_regions_impl(source, dialect, registry, identities, cmd, true)
+}
+
+fn nested_dispatch_regions_impl(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    registry: &tcl_registry::CommandRegistry,
+    identities: &tcl_compiler::realm::CommandBindingRealm,
+    cmd: &tcl_compiler::segmenter::SegmentedCommand,
+    conservative: bool,
+) -> Vec<(usize, usize)> {
+    let mut regions = Vec::new();
+    let mut has_braced_operand = false;
+    for (index, arg) in cmd.argv.iter().enumerate() {
         regions.extend(cmd_substitution_regions(source, dialect, *arg));
+        has_braced_operand |= index > 0
+            && arg.content_offset == 1
+            && source.as_bytes().get(arg.span.start() as usize) == Some(&b'{');
     }
     let (Some(head), Some(written_name)) = (cmd.argv.first(), cmd.texts.first()) else {
         return regions;
     };
-    // Command identity is a source-positioned binding fact: `pick` may be a
-    // live alias of `switch` at this exact call, or may have been deleted or
-    // rebound since an earlier alias declaration.  The registry grammar must
-    // follow only the proven resolved identity; an empty resolved spelling is
-    // the shared conservative answer for a rebound head.
-    let cmd_name = identities
+    let resolved = identities
         .head_words(written_name, head.span.start())
         .resolved;
     let args: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
-    // A `case_list` command (`switch`'s braced-list form, Expect's `expect {
-    // ... }`) marks its single trailing clause-list argument `ArgRole::Body`
-    // too, but that argument is not itself a script — it's alternating
-    // `pattern body …` words, so segmenting it directly would misparse each
-    // `pattern body` pair as one bogus command (`default { … }`) and never
-    // reach the pattern's own body.  When the call is in that single-braced
-    // shape, flatten it via the registry's own clause-list vocabulary
-    // ([`tcl_registry::CaseListSpec`], never a hardcoded "switch" check) and
-    // recurse into each clause's own body word instead.
-    if let Some(case_list) = registry.get(cmd_name).and_then(|s| s.case_list)
-        && let Some(clause_regions) =
-            case_list_clause_body_regions(source, registry, cmd_name, case_list, &args, cmd)
+
+    // Preserve the established script-region order: ordinary substitutions,
+    // then same-frame bodies (including case-list bodies), then expressions.
+    if let Some(case_list) = registry.get(resolved).and_then(|spec| spec.case_list)
+        && let Some(bodies) =
+            case_list_clause_body_regions(source, registry, resolved, case_list, &args, cmd)
     {
-        regions.extend(clause_regions);
-        return regions;
-    }
-    for idx in registry.plain_body_arg_indices(cmd_name, &args) {
-        // `idx` is 0-based into `args` (post-command-name); `argv` is
-        // 1-based (`argv[0]` is the command name itself).
-        if let Some(tok) = cmd.argv.get(idx + 1) {
-            let (start, end) = strip_outer_braces(source, tok.span);
-            if start < end {
-                regions.push((start, end));
+        regions.extend(bodies);
+    } else {
+        for index in registry.plain_body_arg_indices(resolved, &args) {
+            if let Some(token) = cmd.argv.get(index + 1) {
+                let (start, end) = strip_outer_braces(source, token.span);
+                if start < end {
+                    regions.push((start, end));
+                }
             }
         }
     }
+
+    if !has_braced_operand {
+        return regions;
+    }
+
+    push_nested_expression_regions(
+        &mut regions,
+        ExpressionRegions {
+            source,
+            dialect,
+            surface: None,
+        },
+        registry,
+        cmd,
+        resolved,
+        &args,
+        conservative,
+    );
     regions
+}
+
+fn push_nested_expression_regions(
+    regions: &mut Vec<(usize, usize)>,
+    mut expressions: ExpressionRegions<'_>,
+    registry: &tcl_registry::CommandRegistry,
+    cmd: &tcl_compiler::segmenter::SegmentedCommand,
+    resolved: &str,
+    args: &[&str],
+    conservative: bool,
+) {
+    use tcl_registry::{ArgRole, Traits};
+
+    let first_expansion = cmd
+        .expand_word
+        .as_ref()
+        .and_then(|flags| flags.iter().position(|&expanded| expanded));
+    let concatenates = registry
+        .get(resolved)
+        .is_some_and(|spec| spec.traits.contains(Traits::EXPR_CONCATENATES_ARGS));
+    let exact = !concatenates || (args.len() == 1 && first_expansion.is_none());
+    let exact_word = |index: usize, token: &tcl_lexer::Token| {
+        token.kind == tcl_lexer::TokenType::Str
+            && cmd.single_token_word.get(index) == Some(&true)
+            && first_expansion.is_none_or(|first| index < first)
+    };
+    // For the common case the old and new consumers ask the same role once.
+    // A multiword concatenation needs the old refactor-only guard, but is not
+    // a source-exact expression reference.
+    let same_head = cmd.name() == resolved;
+    let roles = if exact || (conservative && same_head) {
+        registry.arg_indices_for_role(resolved, args, ArgRole::Expr)
+    } else {
+        Vec::new()
+    };
+    for &index in &roles {
+        let Some(token) = cmd.argv.get(index + 1) else {
+            continue;
+        };
+        if (exact && exact_word(index + 1, token)) || (conservative && same_head) {
+            expressions.push(*token, regions);
+        }
+    }
+    if conservative && !same_head {
+        for index in registry.arg_indices_for_role(cmd.name(), args, ArgRole::Expr) {
+            let Some(token) = cmd.argv.get(index + 1) else {
+                continue;
+            };
+            // Avoid parsing an identical source word the exact path handled.
+            if exact && exact_word(index + 1, token) && roles.binary_search(&index).is_ok() {
+                continue;
+            }
+            expressions.push(*token, regions);
+        }
+    }
+}
+
+/// Source-exact, outermost command bodies directly evaluated in an expression.
+struct ExpressionRegions<'a> {
+    source: &'a str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    surface: Option<tcl_registry::expr_surface::RuntimeExprSurface>,
+}
+
+impl ExpressionRegions<'_> {
+    fn push(&mut self, token: tcl_lexer::Token, regions: &mut Vec<(usize, usize)>) {
+        if self.source.as_bytes().get(token.span.start() as usize) != Some(&b'{')
+            || token.content_offset != 1
+        {
+            return;
+        }
+        let start = token.span.start() as usize + usize::from(token.content_offset);
+        let end = token.span.end() as usize;
+        let Some(expression) = self.source.get(start..end) else {
+            return;
+        };
+        if !expression.as_bytes().contains(&b'[') {
+            return;
+        }
+        let surface = *self.surface.get_or_insert_with(|| {
+            tcl_registry::expr_surface::RuntimeExprSurface::for_profile(self.dialect)
+        });
+        for span in tcl_syntax::expr::command_substitution_spans(
+            expression,
+            self.dialect,
+            tcl_lexer::LexerConfig::from_grammar(self.dialect.grammar),
+            |parsed| surface.validate(parsed).is_ok(),
+        ) {
+            let (Some(inner_start), Some(inner_end)) = (
+                start.checked_add(span.start() as usize + 1),
+                start
+                    .checked_add(span.end() as usize)
+                    .and_then(|end| end.checked_sub(1)),
+            ) else {
+                continue;
+            };
+            if inner_start < inner_end {
+                regions.push((inner_start, inner_end));
+            }
+        }
+    }
 }
 
 /// Every nested script region reachable from one segmented command whose body
@@ -8184,6 +8318,100 @@ mod tests {
             lines.contains(&1),
             "the `greetD` word inside `[list greetD World]` must be reachable too: {refs:?}"
         );
+    }
+
+    #[test]
+    fn expression_regions_follow_same_frame_bodies_without_duplicates() {
+        let source = "if {[$o m]} {puts nested}";
+        let dialect =
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+        let registry = crate::registry_for_dialect_profile(dialect);
+        let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+        let command = tcl_compiler::segmenter::segment_commands(source)
+            .into_iter()
+            .next()
+            .expect("command");
+        let found =
+            nested_dispatch_regions_for_refactor(source, dialect, registry, &identities, &command);
+        let texts: Vec<_> = found
+            .iter()
+            .map(|&(start, end)| &source[start..end])
+            .collect();
+        assert_eq!(texts, ["puts nested", "$o m"]);
+    }
+
+    #[test]
+    fn expression_regions_require_source_exact_argument_positions() {
+        let dialect =
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+        for (source, expected) in [
+            ("if {[$o m]} {}", true),
+            ("if {*}{[$o m]} {}", false),
+            ("if {*}{0} {[$o m]}", false),
+        ] {
+            let command = tcl_compiler::segmenter::segment_commands(source)
+                .into_iter()
+                .next()
+                .expect("command");
+            let regions = nested_dispatch_regions(source, dialect, &command);
+            assert_eq!(
+                regions
+                    .iter()
+                    .any(|&(start, end)| &source[start..end] == "$o m"),
+                expected,
+                "{source}"
+            );
+        }
+    }
+
+    #[test]
+    fn expression_dispatch_regions_follow_roles_and_preserve_inert_data() {
+        let dialect =
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+        for (source, expected) in [
+            ("if {[llength [$o m]]} {}", Some("llength [$o m]")),
+            ("if {[$o m] ne {}} {}", Some("$o m")),
+            ("expr {[llength [$o m]] > 0}", Some("llength [$o m]")),
+            ("set data {[$o m]}", None),
+            ("if {{[$o m]} eq {}} {}", None),
+            // Concatenated words need the whole expression's source map.
+            ("expr {[$o m]} + 1", None),
+        ] {
+            let command = tcl_compiler::segmenter::segment_commands(source)
+                .into_iter()
+                .next()
+                .expect("command");
+            let regions = nested_dispatch_regions(source, dialect, &command);
+            let actual: Vec<_> = regions
+                .iter()
+                .map(|&(start, end)| &source[start..end])
+                .collect();
+            let wanted: Vec<_> = expected.into_iter().collect();
+            assert_eq!(actual, wanted, "{source:?}");
+        }
+    }
+
+    #[test]
+    fn expression_dispatch_uses_the_positioned_command_identity() {
+        let dialect =
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+        for (source, expected) in [
+            ("interp alias {} decide {} if\ndecide {[$o m]} {}", true),
+            ("proc decide args {}\ndecide {[$o m]} {}", false),
+        ] {
+            let command = tcl_compiler::segmenter::segment_commands(source)
+                .into_iter()
+                .last()
+                .expect("command");
+            let regions = nested_dispatch_regions(source, dialect, &command);
+            assert_eq!(
+                regions
+                    .iter()
+                    .any(|&(start, end)| &source[start..end] == "$o m"),
+                expected,
+                "{source:?}: {regions:?}"
+            );
+        }
     }
 
     #[test]

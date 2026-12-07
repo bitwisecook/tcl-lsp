@@ -723,6 +723,30 @@ mod tests {
         assert!(reason.contains("assigns a variable"), "{reason}");
     }
 
+    /// The pre-existing conservative guard must still see a write in the
+    /// first word when `expr` concatenates further literal or dynamic words.
+    #[test]
+    fn inline_proc_keeps_the_multiword_expression_write_guard() {
+        for (src, call) in [
+            (
+                "proc bump {} {expr {[incr total]} + 1}\nset total 10\nbump\n",
+                "bump\n",
+            ),
+            (
+                "proc bump {op} {expr {[incr total]} $op 1}\nset total 10\nbump +\n",
+                "bump +\n",
+            ),
+            // Even an invalid joined expression had this conservative guard.
+            (
+                "proc bump {} {expr {[incr total]} bad}\nset total 10\nbump\n",
+                "bump\n",
+            ),
+        ] {
+            let reason = outcome(src, call).unwrap_err();
+            assert!(reason.contains("assigns a variable"), "{src:?}: {reason}");
+        }
+    }
+
     /// A loop's own binding leaks exactly as an assignment does, and it is a
     /// `LoopVarList` word rather than a `VarWrite` one.
     ///
