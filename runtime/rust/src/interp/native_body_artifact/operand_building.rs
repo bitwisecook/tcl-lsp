@@ -18,15 +18,23 @@
 
 //! The builder's operands: compilation reports, literals and command literals, locals, word arenas and variable targets.
 
-use super::super::{obj, Code};
-use super::{unavailable, ArenaInstruction, Builder, SyntaxInstruction, Target};
+use super::super::evaluation::{compiling_body_frame, line_of};
+use super::super::native_operation_currency::{NativeOperationCurrency, NativeOperationScope};
+use super::super::{obj, Code, Interp, NsId};
+use super::{
+    unavailable, ArenaInstruction, Builder, CompilationCommand, RejectedCompilation,
+    SyntaxInstruction, Target,
+};
 use std::collections::HashMap;
-use tcl_lexer::{ExecutablePart, ExecutablePartArena};
+use tcl_dialect::TclVersion;
+use tcl_lexer::{ExecutablePart, ExecutablePartArena, Span};
 use tcl_native_model::native_compilation::NativeCompilationFrame;
 use tcl_native_model::native_compiler_words::NativeCompilerWords;
+use tcl_runtime_api::NativeExecutionError;
 use tcl_syntax::naming::{
     NativeCompiledVariableEnvironment as Environment, NativeCompiledVariableLookup as Lookup,
 };
+use tcl_syntax::native_tcl_utf::NativeTclUtf;
 use tcl_syntax::native_variable_words::NativeVariableWordOperand;
 use tcl_syntax::value::ValueError;
 
@@ -35,15 +43,57 @@ impl Builder<'_> {
         &mut self,
         failure: tcl_native_model::native_compilation::NativeCompilationFailure,
     ) -> ValueError {
-        self.compilation_failure = Some(failure);
+        self.compilation_failure = Some(RejectedCompilation {
+            failure,
+            commands: Vec::new(),
+        });
         unavailable("native registered compiler rejected original source")
     }
 
+    pub(super) fn record_compilation_command(&mut self, script: Span, source: Span) {
+        if self.stamp.physical != TclVersion::V8_4 {
+            return;
+        }
+        if let Some(rejected) = &mut self.compilation_failure {
+            debug_assert!(script.start() <= source.start() && source.end() <= script.end());
+            let line = line_of(
+                &self.image.bytes()[script.as_range()],
+                (source.start() - script.start()) as usize,
+            );
+            rejected.commands.push(CompilationCommand { source, line });
+        }
+    }
+
     pub(super) fn report_compilation_error(&mut self, error: tcl_cmd_core::CmdError) -> Code {
+        self.report_body_compilation_error(error, None)
+    }
+
+    pub(super) fn report_body_compilation_error(
+        &mut self,
+        error: tcl_cmd_core::CmdError,
+        name: Option<&[u8]>,
+    ) -> Code {
         if let Err(first) = self.interp.check_entered_native_operation() {
             return self.interp.refuse_native_execution(first);
         }
-        if let Some(failure) = self.compilation_failure.take() {
+        if let Some(RejectedCompilation { failure, commands }) = self.compilation_failure.take() {
+            if !commands.is_empty()
+                && failure.error_info.is_none()
+                && failure
+                    .error_code
+                    .as_deref()
+                    .is_none_or(|code| code == "NONE")
+            {
+                if let (Some(name), Some(message)) = (name, failure.message.as_deref()) {
+                    return self.interp.publish_body_compilation_failure(
+                        self.stamp.namespace,
+                        name,
+                        message.as_bytes(),
+                        self.image.bytes(),
+                        &commands,
+                    );
+                }
+            }
             return self
                 .interp
                 .report_cmd_error(tcl_cmd_core::CmdError::from_byte_details(
@@ -434,5 +484,74 @@ impl Builder<'_> {
             root_literal,
             index_literal,
         })
+    }
+}
+
+impl Interp {
+    fn publish_body_compilation_failure(
+        &mut self,
+        namespace: NsId,
+        name: &[u8],
+        message: &[u8],
+        source: &[u8],
+        commands: &[CompilationCommand],
+    ) -> Code {
+        let scope = match NativeOperationScope::enter(self) {
+            Ok(scope) => scope,
+            Err(first) => return self.refuse_native_execution(first),
+        };
+        let currency = scope.currency();
+        let caller = self.current_ns.replace(namespace);
+        self.enter_namespace_activation(namespace);
+        self.frames.borrow_mut().push_namespace(namespace);
+        let reached = (|| {
+            self.set_result_bytes(message);
+            currency.ensure_current_or_refuse()?;
+            self.set_error_state(b"NONE");
+            currency.ensure_current_or_refuse()?;
+            for command in commands {
+                let (text, ellipsis) = NativeTclUtf::for_version(TclVersion::V8_4)
+                    .command_log_excerpt(
+                        &source[command.source.start() as usize..],
+                        command.source.len() as usize,
+                    )
+                    .expect("compiler command extent within the source image");
+                let mut frame = b"\n    while compiling\n\"".to_vec();
+                frame.extend_from_slice(text);
+                if ellipsis {
+                    frame.extend_from_slice(b"...");
+                }
+                frame.push(b'"');
+                self.error_line.set(command.line);
+                self.append_compiler_error_frame(currency, &frame)?;
+            }
+            Ok(())
+        })();
+        let popped = self.pop_native_call_frame();
+        self.current_ns.set(caller);
+        self.leave_namespace_activation(popped);
+        let completed = reached.and_then(|()| {
+            let footer = compiling_body_frame(name, self.error_line.get());
+            self.append_compiler_error_frame(currency, &footer)
+        });
+        match completed {
+            Ok(()) => Code::Error,
+            Err(first) => self.refuse_native_execution(first),
+        }
+    }
+
+    fn append_compiler_error_frame(
+        &mut self,
+        currency: &NativeOperationCurrency,
+        frame: &[u8],
+    ) -> Result<(), NativeExecutionError> {
+        self.seed_error_info_checked(currency)?;
+        self.exc
+            .borrow_mut()
+            .info
+            .as_mut()
+            .expect("native error info seeded")
+            .extend_from_slice(frame);
+        self.update_native_error_info_checked(currency)
     }
 }

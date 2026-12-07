@@ -53,7 +53,13 @@ impl Builder<'_> {
         }
         let mut commands = Vec::with_capacity(plan.commands.len());
         for command in plan.commands {
-            let Some(mut operation) = self.operation(&command.words, depth)? else {
+            let source_extent = command
+                .source_extent
+                .ok_or_else(|| unavailable("native C original command source extent"))?;
+            let Some(mut operation) = self
+                .operation(&command.words, depth)
+                .inspect_err(|_| self.record_compilation_command(region, source_extent))?
+            else {
                 return Err((unavailable("native body registered instruction capability")).into());
             };
             let capture = NativeCompilerWords::capture(&command.words, self.stamp.source_protocol)
@@ -282,7 +288,8 @@ impl Builder<'_> {
                     None
                 };
                 let arena = if emitted && literal.is_none() {
-                    self.arena(original.executable_parts(), depth)?
+                    self.arena(original.executable_parts(), depth)
+                        .inspect_err(|_| self.record_compilation_command(region, source_extent))?
                 } else {
                     ArenaInstruction {
                         original: original.executable_parts().clone(),
@@ -299,7 +306,8 @@ impl Builder<'_> {
                 });
             }
             if let Operation::Switch(switch) = &mut operation {
-                self.prepare_body_switch(switch, depth)?;
+                self.prepare_body_switch(switch, depth)
+                    .inspect_err(|_| self.record_compilation_command(region, source_extent))?;
             }
             if let Operation::SelectedReturn(recipe, empty, options) = &mut operation {
                 if recipe.value_word.is_none() {
@@ -321,9 +329,7 @@ impl Builder<'_> {
                 }
             }
             commands.push(CommandInstruction {
-                source_extent: command
-                    .source_extent
-                    .ok_or_else(|| unavailable("native C original command source extent"))?,
+                source_extent,
                 words,
                 guard: (!matches!(
                     operation,

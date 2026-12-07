@@ -181,6 +181,16 @@ impl Interp {
         namespace: NsId,
         procedure: Option<&Rc<ProcDef>>,
     ) -> Result<Option<Rc<NativeBodyArtifact>>, Code> {
+        self.prepare_original_c_body_with_name(original, namespace, procedure, None)
+    }
+
+    pub(in super::super) fn prepare_original_c_body_with_name(
+        &mut self,
+        original: *mut TclObj,
+        namespace: NsId,
+        procedure: Option<&Rc<ProcDef>>,
+        compilation_name: Option<&[u8]>,
+    ) -> Result<Option<Rc<NativeBodyArtifact>>, Code> {
         let entered = native_list_conversion::BodyObjectOperation::capture(self)
             .map_err(|first| self.report_cmd_error(first))?;
         let reached = (|| -> Result<Option<Rc<NativeBodyArtifact>>, Code> {
@@ -297,7 +307,7 @@ impl Interp {
                 Ok(literals) => literals,
                 Err(error) => {
                     if builder.compilation_failure.is_some() || builder.parse_failure.is_some() {
-                        return Err(builder.report_compilation_error(error));
+                        return Err(builder.report_body_compilation_error(error, compilation_name));
                     }
                     if matches!(
                     error.native_access_refusal(),

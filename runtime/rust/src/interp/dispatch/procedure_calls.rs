@@ -255,16 +255,21 @@ impl Interp {
             ));
         }
         let issuer_dispatch = self.native_dispatch_depth.get();
-        let original_artifact =
-            if let Some(procedure) = meta.c_procedure.filter(|_| !original_import) {
-                let original = procedure
-                    .check_native_liveness()
-                    .and_then(|()| procedure.body.checked_ptr())
-                    .map_err(|error| self.report_cmd_error(error.into()))?;
-                self.prepare_original_c_body(original, ns, Some(procedure))?
-            } else {
-                None
+        let original_artifact = if let Some(procedure) =
+            meta.c_procedure.filter(|_| !original_import)
+        {
+            let original = procedure
+                .check_native_liveness()
+                .and_then(|()| procedure.body.checked_ptr())
+                .map_err(|error| self.report_cmd_error(error.into()))?;
+            let compilation_name = match meta.err {
+                ProcFrame::Proc(name) => Some(name),
+                _ => None,
             };
+            self.prepare_original_c_body_with_name(original, ns, Some(procedure), compilation_name)?
+        } else {
+            None
+        };
         if requires_source && original_artifact.is_some() {
             return Err(self.report_cmd_error(
                 tcl_syntax::value::ValueError::CommandProtocolUnavailable(

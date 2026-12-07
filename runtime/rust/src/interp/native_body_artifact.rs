@@ -367,9 +367,19 @@ struct Builder<'a> {
     literals: LiteralTable,
     scripts: HashMap<Span, Script>,
     parse_failure: Option<tcl_lexer::NativeScriptWordCut>,
-    compilation_failure: Option<tcl_native_model::native_compilation::NativeCompilationFailure>,
+    compilation_failure: Option<RejectedCompilation>,
     private_objects: HashMap<usize, obj::Owned>,
     procedure: Option<Weak<ProcDef>>,
+}
+
+struct RejectedCompilation {
+    failure: tcl_native_model::native_compilation::NativeCompilationFailure,
+    commands: Vec<CompilationCommand>,
+}
+
+struct CompilationCommand {
+    source: Span,
+    line: u32,
 }
 
 static NEXT_LAYOUT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);

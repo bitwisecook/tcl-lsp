@@ -1349,6 +1349,7 @@ impl Interp {
             {
                 let mut exc = self.exc.borrow_mut();
                 exc.native.info_len = append.accumulated_length();
+                exc.info = Some(bytes);
                 exc.native.legacy_copy = true;
                 exc.already_logged = logged;
             }

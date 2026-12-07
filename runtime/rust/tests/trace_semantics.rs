@@ -318,6 +318,47 @@ fn tcl84_read_trace_reports_the_failed_access_once() {
     );
 }
 
+#[test]
+fn tcl84_procedure_compile_failure_publishes_frames_in_order() {
+    use std::fmt::Write as _;
+
+    let got = transcript_at(
+        r#"set ::seen {}
+proc watch {name element op} {
+    set variable [namespace tail $name]
+    lappend ::seen [list [uplevel 1 {namespace current}] $variable [set ::$variable]]
+}
+namespace eval ::n {
+    proc p {} {
+        return [list [expr {2**64}]] ;# trailing blank belongs to the command
+    }
+}
+trace variable ::errorInfo w watch
+trace variable ::errorCode w watch
+catch {::n::p} msg
+trace vdelete ::errorInfo w watch
+trace vdelete ::errorCode w watch
+join $::seen \n"#,
+        Some(tcl_dialect::TclVersion::V8_4),
+    );
+    let mut info = r#"syntax error in expression "2**64": unexpected operator *"#.to_owned();
+    let mut expected = format!("::n errorInfo {{{info}}}\n::n errorCode NONE");
+    for (namespace, frame) in [
+        ("::n", "\n    while compiling\n\"expr {2**64}\""),
+        ("::n", "\n    while compiling\n\"list [expr {2**64}]\""),
+        (
+            "::n",
+            "\n    while compiling\n\"return [list [expr {2**64}]] \"",
+        ),
+        ("::", "\n    (compiling body of proc \"::n::p\", line 2)"),
+        ("::", "\n    invoked from within\n\"::n::p\""),
+    ] {
+        info.push_str(frame);
+        write!(expected, "\n{namespace} errorInfo {{{info}}}").unwrap();
+    }
+    assert_eq!(got, expected);
+}
+
 // Two array-element rows, which differ by release
 
 /// The recording sheet both element rows share: an array with a whole-array
