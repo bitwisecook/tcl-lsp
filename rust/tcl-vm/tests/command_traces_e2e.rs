@@ -1058,7 +1058,7 @@ fn vectors_match_real_tclsh() {
 #[test]
 fn leave_traces_see_the_command_result_even_after_self_removal() {
     let got = vm_output(
-        r#"
+        r"
         set log {}
         proc record {tag cmd code result op} {
             lappend ::log ${tag}:$result
@@ -1076,7 +1076,7 @@ fn leave_traces_see_the_command_result_even_after_self_removal() {
         trace add execution target leavestep {record following-step}
         set results [list [target] [target]]
         puts [list $results $log]
-        "#,
+        ",
     );
     assert_eq!(
         got,

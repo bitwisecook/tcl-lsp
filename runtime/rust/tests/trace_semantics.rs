@@ -1320,7 +1320,7 @@ fn an_execution_trace_does_not_re_fire_inside_its_own_callback() {
 #[test]
 fn leave_traces_see_the_command_result_even_after_self_removal() {
     let got = transcript(
-        r#"
+        r"
         set log {}
         proc record {tag cmd code result op} {
             lappend ::log ${tag}:$result
@@ -1338,7 +1338,7 @@ fn leave_traces_see_the_command_result_even_after_self_removal() {
         trace add execution target leavestep {record following-step}
         set results [list [target] [target]]
         list $results $log
-        "#,
+        ",
     );
     assert_eq!(
         got,

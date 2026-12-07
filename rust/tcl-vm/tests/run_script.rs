@@ -2513,7 +2513,7 @@ fn children_share_the_current_system_encoding() {
 
 #[test]
 fn child_environment_reads_drop_stale_elements() {
-    let script = r#"
+    let script = r"
         set ::env(TCL_VM_CHILD_ENV_TEST_PARENT) parent
         interp create child
         child eval {set ::env(TCL_VM_CHILD_ENV_TEST_CHILD) child}
@@ -2525,6 +2525,6 @@ fn child_environment_reads_drop_stale_elements() {
                 list [catch {set ::env(TCL_VM_CHILD_ENV_TEST_CHILD)}] \
                     [info exists ::env(TCL_VM_CHILD_ENV_TEST_CHILD)]
             }] [array names ::env TCL_VM_CHILD_ENV_TEST_*]
-    "#;
+    ";
     assert_eq!(run(script).1, "0 {1 0} {}");
 }

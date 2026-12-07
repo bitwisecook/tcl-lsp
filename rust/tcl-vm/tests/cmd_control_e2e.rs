@@ -2325,7 +2325,7 @@ fn timer_shares_the_after_queue_on_tcl_91() {
     );
 
     vm.set_runtime_version(TclVersion::V9_1);
-    let script = r#"
+    let script = r"
         set ordered {}
         set wall [timer at 1 us {lappend ordered wall}]
         set mono [timer in 0 micro {lappend ordered monotonic}]
@@ -2341,7 +2341,7 @@ fn timer_shares_the_after_queue_on_tcl_91() {
         proc pump {} {update}
         pump
         list $before $slept $ordered [timer info]
-    "#;
+    ";
     let result = vm.eval_source(script).unwrap();
     assert!(result.code.is_ok(), "{}", result.result.to_str());
     assert_eq!(

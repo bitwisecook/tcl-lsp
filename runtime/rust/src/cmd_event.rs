@@ -377,7 +377,7 @@ mod tests {
         assert_eq!(
             ok(
                 &mut i,
-                br#"
+                br"
                     set ordered {}
                     set wall [timer at 1 us {lappend ordered wall}]
                     set mono [timer in 0 micro {lappend ordered monotonic}]
@@ -393,7 +393,7 @@ mod tests {
                     proc pump {} {update}
                     pump
                     list $before $slept $ordered [timer info]
-                "#,
+                ",
             ),
             b"{idle timer {wallclock 1} 3} {} {monotonic wall idle} {}",
         );
