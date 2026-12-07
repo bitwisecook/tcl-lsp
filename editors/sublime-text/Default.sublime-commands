@@ -4,7 +4,8 @@
         "command": "lsp_execute",
         "args": {
             "session_name": "Tcl",
-            "command_name": "tcl-lsp.dropIndexes"
+            "command_name": "tcl-lsp.dropIndexes",
+            "command_args": [{"confirm": true}]
         }
     },
     {
@@ -12,7 +13,26 @@
         "command": "lsp_execute",
         "args": {
             "session_name": "Tcl",
-            "command_name": "tcl-lsp.rebuildWorkspaceIndex"
+            "command_name": "tcl-lsp.rebuildWorkspaceIndex",
+            "command_args": [{"notify": true}]
+        }
+    },
+    {
+        "caption": "Tcl: Show Index Status",
+        "command": "lsp_execute",
+        "args": {
+            "session_name": "Tcl",
+            "command_name": "tcl-lsp.indexStatus",
+            "command_args": [{"open": true}]
+        }
+    },
+    {
+        "caption": "Tcl: Generate Issue Report",
+        "command": "lsp_execute",
+        "args": {
+            "session_name": "Tcl",
+            "command_name": "tcl-lsp.generateIssueReport",
+            "command_args": ["$document_id", {"open": true}]
         }
     },
     {

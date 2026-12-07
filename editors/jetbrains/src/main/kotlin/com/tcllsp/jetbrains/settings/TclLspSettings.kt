@@ -30,6 +30,17 @@ internal fun signatureHelpDisabledCommandsOverride(
     editorValue: String,
 ): String? = if (inheritFromIni) null else editorValue
 
+internal enum class CacheLimit(val key: String, val label: String) {
+    PENDING_ROWS("maxPendingRows", "Pending cache rows"),
+    BUILDS("maxBuilds", "Cached server builds"),
+    WORKSPACE_DATABASES("maxWorkspaceDatabases", "Workspace databases"),
+    WORKSPACE_SIZE("maxWorkspaceMib", "Workspace cache size (MiB)"),
+    LIBRARY_DATABASES("maxLibraryDatabases", "Library databases"),
+    LIBRARY_SIZE("maxLibraryMib", "Library cache size (MiB)"),
+    ARTIFACT_DATABASES("maxArtifactDatabases", "Compiled artifact databases"),
+    ARTIFACT_SIZE("maxArtifactMib", "Compiled artifact cache size (MiB)"),
+}
+
 @Service
 @State(name = "TclLspSettings", storages = [Storage("TclLspSettings.xml")])
 class TclLspSettings : PersistentStateComponent<TclLspSettings> {
@@ -305,6 +316,7 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     // analysed regardless.
     var workspaceScanMaxFiles: Int = 2000
     var workspaceScanPersistIndex: Boolean? = null
+    var workspaceScanCacheLimits: Map<String, Int> = emptyMap()
 
     // @generated:optimiser-vars:begin
     var optimiserEnabled: Boolean = true
@@ -645,6 +657,8 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
             "workspaceScan" to buildMap<String, Any> {
                 put("maxFiles", workspaceScanMaxFiles)
                 workspaceScanPersistIndex?.let { put("persistIndex", it) }
+                val limits = workspaceScanCacheLimits.filterValues { it > 0 }
+                if (limits.isNotEmpty()) put("cacheLimits", limits)
             },
             "optimiser" to mapOf(
                 // @generated:optimiser-map:begin

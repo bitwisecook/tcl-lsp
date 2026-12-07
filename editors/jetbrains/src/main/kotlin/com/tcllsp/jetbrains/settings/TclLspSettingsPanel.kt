@@ -429,6 +429,13 @@ class TclLspSettingsPanel {
             else -> null
         }
     private val workspaceScanMaxFiles = JSpinner(SpinnerNumberModel(2000, 1, 1_000_000, 500))
+    private val workspaceScanCacheLimits = CacheLimit.entries.associateWith {
+        JSpinner(SpinnerNumberModel(0, 0, Int.MAX_VALUE, 1))
+    }
+    private val cacheLimitOverrides: Map<String, Int>
+        get() = workspaceScanCacheLimits.mapNotNull { (limit, spinner) ->
+            (spinner.value as Int).takeIf { it > 0 }?.let { limit.key to it }
+        }.toMap()
 
     // @generated:opt-checkboxes:begin
     private val optEnabled = JBCheckBox("Enable optimiser suggestions")
@@ -712,6 +719,11 @@ class TclLspSettingsPanel {
                 "project, lower it on a slow machine. Files you open are always " +
                 "analysed regardless.",
         )
+        builder.addComponent(TitledSeparator("Index Cache Limits"))
+        builder.addWrappedComment("Set a limit to 0 to use the configuration file or server default.")
+        workspaceScanCacheLimits.forEach { (limit, spinner) ->
+            builder.addLabeledComponent(JBLabel(limit.label), spinner)
+        }
 
         // @generated:opt-ui:begin
         builder.addComponent(TitledSeparator("Optimiser"))
@@ -1016,6 +1028,7 @@ class TclLspSettingsPanel {
             // Workspace scan
             (workspaceScanMaxFiles.value as Int) != s.workspaceScanMaxFiles ||
             persistIndexSelection != s.workspaceScanPersistIndex ||
+            cacheLimitOverrides != s.workspaceScanCacheLimits ||
             // @generated:opt-dirty:begin
             optEnabled.isSelected != s.optimiserEnabled ||
             optProfile.selectedItem != s.optimiserProfile ||
@@ -1323,6 +1336,7 @@ class TclLspSettingsPanel {
         s.styleLineLength = styleLineLength.value as Int
         s.workspaceScanMaxFiles = workspaceScanMaxFiles.value as Int
         s.workspaceScanPersistIndex = persistIndexSelection
+        s.workspaceScanCacheLimits = cacheLimitOverrides
 
         // @generated:opt-apply:begin
         s.optimiserEnabled = optEnabled.isSelected
@@ -1680,6 +1694,9 @@ class TclLspSettingsPanel {
             true -> 1
             false -> 2
             null -> 0
+        }
+        workspaceScanCacheLimits.forEach { (limit, spinner) ->
+            spinner.value = s.workspaceScanCacheLimits[limit.key]?.coerceAtLeast(0) ?: 0
         }
 
         // @generated:opt-reset:begin

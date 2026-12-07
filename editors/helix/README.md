@@ -290,6 +290,30 @@ indentSize = 4
 maxLineLength = 120
 ```
 
+### Saved indexes
+
+Add these settings to your user or project's `languages.toml` to enable the
+index actions and opt into persistence. Omit the persistence and budget keys
+to inherit from the config files.
+
+```toml
+[language-server.tcl-lsp.config]
+indexCodeActions = true
+
+[language-server.tcl-lsp.config.tclLsp.workspaceScan]
+persistIndex = true
+
+[language-server.tcl-lsp.config.tclLsp.workspaceScan.cacheLimits]
+maxWorkspaceMib = 512
+```
+
+Open **Code action** with `Space a` from a Tcl buffer to show index status,
+clear or rebuild indexes, or generate an issue report for the running server.
+You can also send `tcl-lsp.dropIndexes` and `tcl-lsp.rebuildWorkspaceIndex`
+directly with `:lsp-workspace-command` in versions that provide it.
+
+[Workspace index settings](../../docs/kcs/kcs-howto-reuse-the-workspace-index.md)
+
 ## Configuration File
 
 tcl-lsp reads a platform-native configuration file for editor-agnostic

@@ -17,6 +17,12 @@
             //          the full list this build accepts.
             "dialect": "tcl8.6",
 
+            // Opt into reuse of saved indexes in user or project settings.
+            // "workspaceScan": {
+            //     "persistIndex": true,
+            //     "cacheLimits": {"maxWorkspaceMib": 512}
+            // },
+
             // Formatting options (used by textDocument/formatting)
             "formatting": {
                 "indentSize": 4,

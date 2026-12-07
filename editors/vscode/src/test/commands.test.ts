@@ -26,6 +26,7 @@ suite("Command Registration", () => {
     "tclLsp.selectDialect",
     "tclLsp.exportConfig",
     "tclLsp.generateIssueReport",
+    "tclLsp.showIndexStatus",
     "tclLsp.optimiseDocument",
     "tclLsp.showOptimisations",
     "tclLsp.fixAllSafeIssues",

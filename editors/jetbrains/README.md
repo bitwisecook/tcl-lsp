@@ -139,6 +139,19 @@ make build-editor-jetbrains
 - **Diagnostics**: Toggle any individual diagnostic code
 - **Optimiser**: Toggle any individual optimisation suggestion
 
+### Saved indexes
+
+Use **Workspace Scan → Reuse index across restarts** to enable persistence.
+Set an **Index Cache Limits** value to override it in the IDE. A value of 0
+uses the user or project configuration or the server default.
+
+Use Find Action for **Show Tcl Index Status**, **Clear Saved Tcl Indexes**,
+or **Rebuild Tcl Workspace Index**. With a Tcl file open, **Generate Tcl
+Issue Report** opens a Markdown tab with the current session's diagnostics
+and saved-index observations.
+
+[Workspace index settings](../../docs/kcs/kcs-howto-reuse-the-workspace-index.md)
+
 ## Development
 
 The plugin source lives in `editors/jetbrains/`. It uses:

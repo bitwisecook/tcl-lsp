@@ -23,7 +23,15 @@ Put the cursor where the problem shows, then run **Tcl: Generate Issue Report** 
 
 ### Other editors
 
-Run the LSP command `tcl-lsp.generateIssueReport` with one argument, `{ "uri": …, "position": { "line": …, "character": … } }`. It answers `{ markdown, bundle, notice }`.
+In JetBrains, use Find Action to run **Generate Tcl Issue Report**. In
+Sublime Text, use **Tcl: Generate Issue Report**. Neovim's bundled
+configuration provides `:TclIssueReport`. Zed, Helix, and Emacs can use
+**Generate Tcl Issue Report** in the Tcl buffer's code-action menu.
+[Editor commands and setup](../kcs-howto-reuse-the-workspace-index.md#clear-or-rebuild-indexes)
+
+The LSP command `tcl-lsp.generateIssueReport` accepts the active file's URI
+and optional zero-based cursor position. Clients can display its returned
+Markdown or set `open: true` to open it through the native server.
 
 ### tcl-lsp CLI
 

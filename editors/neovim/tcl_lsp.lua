@@ -18,13 +18,25 @@ return {
     local commands = {
       TclDropIndexes = { 'tcl-lsp.dropIndexes', 'Clear saved Tcl workspace and library indexes' },
       TclRebuildWorkspaceIndex = { 'tcl-lsp.rebuildWorkspaceIndex', 'Rebuild the Tcl workspace index' },
+      TclIndexStatus = { 'tcl-lsp.indexStatus', 'Show Tcl index status', function()
+        return { { open = true } }
+      end },
+      TclIssueReport = { 'tcl-lsp.generateIssueReport', 'Generate a Tcl issue report', function()
+        local point = vim.lsp.util.make_position_params(0, client.offset_encoding)
+        return { { open = true, uri = point.textDocument.uri, position = point.position } }
+      end },
     }
     local provider = client.server_capabilities.executeCommandProvider
     for name, spec in pairs(commands) do
-      local command, description = unpack(spec)
+      local command, description, arguments = unpack(spec)
       if provider and vim.tbl_contains(provider.commands, command) then
         vim.api.nvim_buf_create_user_command(bufnr, name, function()
-          client:exec_cmd({ title = description, command = command }, { bufnr = bufnr }, function(err, result)
+          local action = {
+            title = description,
+            command = command,
+            arguments = arguments and arguments() or nil,
+          }
+          client:exec_cmd(action, { bufnr = bufnr }, function(err, result)
             if err then
               vim.notify(err.message, vim.log.levels.ERROR)
             elseif type(result) == 'string' then
@@ -47,6 +59,12 @@ return {
       dialect = 'tcl8.6',
       extraCommands = {},
       libraryPaths = {},
+
+      -- Opt in here or inherit the user/project configuration.
+      -- workspaceScan = {
+      --   persistIndex = true,
+      --   cacheLimits = { maxWorkspaceMib = 512 },
+      -- },
 
       formatting = {
         indentSize = 4,

@@ -26,14 +26,16 @@ for partition in 1 2 3; do
 done
 test "$(jq '[.partitions[][]] | length' "$manifest")" -eq 107
 test "$(jq '[.partitions[][]] | unique | length' "$manifest")" -eq 107
-test "$(jq '.expected_tests.single_root.identities' "$manifest")" -eq 978
-test "$(jq '.expected_tests.single_root.passed' "$manifest")" -eq 977
+test "$(jq '.expected_tests.single_root.identities' "$manifest")" -eq 979
+test "$(jq '.expected_tests.single_root.passed' "$manifest")" -eq 978
 test "$(jq '.expected_tests.single_root.pending' "$manifest")" -eq 1
 test "$(jq '.expected_tests.multi_folder.identities' "$manifest")" -eq 14
 test "$(jq '.expected_tests.multi_folder.passed' "$manifest")" -eq 14
 test "$(jq '.expected_tests.multi_folder.pending' "$manifest")" -eq 0
 test "$(jq -r '.multi_folder_files | join(",")' "$manifest")" = "multiFolderConfig.test.js"
-echo "VS Code test partitions: exact-once proof passed (107 files, 976 passed + 1 pending single-root identities, 14 multi-folder tests, 3 partitions)"
+jq -r '
+  "VS Code test partitions: exact-once proof passed (\([.partitions[][]] | length) files, \(.expected_tests.single_root.passed) passed + \(.expected_tests.single_root.pending) pending single-root identities, \(.expected_tests.multi_folder.identities) multi-folder tests, \(.partitions | length) partitions)"
+' "$manifest"
 
 workflow="${root}/.github/workflows/ci.yml"
 check_workflow() {

@@ -393,6 +393,16 @@ export async function activate(context: ExtensionContext) {
     commands.registerCommand("tclLsp.rebuildWorkspaceIndex", () =>
       runIndexCommand(client, "rebuildWorkspaceIndex"),
     ),
+    commands.registerCommand("tclLsp.showIndexStatus", async () => {
+      const status = await sendServerCommand("tcl-lsp.indexStatus", []);
+      if (status) {
+        const document = await workspace.openTextDocument({
+          content: JSON.stringify(status, null, 2),
+          language: "json",
+        });
+        await window.showTextDocument(document, { preview: false });
+      }
+    }),
     commands.registerCommand("tclLsp.selectDialect", selectDialect),
     commands.registerCommand("tclLsp.selectTclInstallation", selectTclInstallation),
     commands.registerCommand("tclLsp.exportConfig", exportConfig),

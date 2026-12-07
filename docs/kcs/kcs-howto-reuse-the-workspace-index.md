@@ -56,16 +56,22 @@ next startup analyses files whose saved facts are missing.
 
 | Editor | Where to run the commands |
 | --- | --- |
-| VS Code | Open the Command Palette and search for **Tcl: Clear Saved Indexes** or **Tcl: Rebuild Workspace Index**. VS Code for the Web offers rebuild for its synced workspace files. |
-| JetBrains | Use Find Action and search for **Clear Saved Tcl Indexes** or **Rebuild Tcl Workspace Index**. |
-| Sublime Text | With a Tcl file open, use **Tcl: Clear Saved Indexes** or **Tcl: Rebuild Workspace Index** in the Command Palette. |
-| Neovim | With the bundled Tcl LSP configuration, run `:TclDropIndexes` or `:TclRebuildWorkspaceIndex` in a Tcl buffer. |
-| Helix | In versions with `:lsp-workspace-command`, pass `tcl-lsp.dropIndexes` or `tcl-lsp.rebuildWorkspaceIndex` from a Tcl buffer. |
-| Zed | Run `tcl index --drop` in the integrated terminal to clear saved indexes. To force a fresh scan, clear the cache and use **editor: restart language server** in a Tcl buffer. |
+| VS Code | The **Tcl** commands in the Command Palette include **Show Index Status**, **Clear Saved Indexes**, **Rebuild Workspace Index**, and **Generate Issue Report**. VS Code for the Web offers rebuild for synced files and issue reports. |
+| JetBrains | Use Find Action for **Show Tcl Index Status**, **Clear Saved Tcl Indexes**, **Rebuild Tcl Workspace Index**, and **Generate Tcl Issue Report**. |
+| Sublime Text | Open the Command Palette in a Tcl buffer and search for **Tcl** to show index status, clear or rebuild indexes, or generate a report. |
+| Neovim | Use `:TclIndexStatus`, `:TclDropIndexes`, `:TclRebuildWorkspaceIndex`, or `:TclIssueReport` in a Tcl buffer with the bundled configuration. |
+| Helix | Enable `indexCodeActions` and open the Code action menu with `Space a`. [Helix setup](../../editors/helix/README.md#saved-indexes) |
+| Zed | Open **editor: toggle code actions** in a Tcl buffer. Choose index status, clear, rebuild, or issue report. |
+| Emacs | Enable `indexCodeActions` and run `M-x eglot-code-actions` or `M-x lsp-execute-code-action`. [Emacs setup](../../editors/emacs/README.md#saved-indexes) |
 
 Other LSP clients can invoke `tcl-lsp.dropIndexes` and
 `tcl-lsp.rebuildWorkspaceIndex` through `workspace/executeCommand` with an empty
-argument list. Run `tcl index` to see the cache directory, saved workspaces,
+argument list. For a live view, invoke `tcl-lsp.indexStatus` or
+`tcl-lsp.generateIssueReport`. The report takes the Tcl document's URI.
+Clients with `window/showDocument` can set `open` to open the returned
+JSON status or Markdown report in the editor.
+
+Run `tcl index` to see the cache directory, saved workspaces,
 libraries and package versions, artifact sources, record counts, and size on
 disk. Run `tcl index --drop` to clear the saved indexes from a terminal.
 
@@ -145,7 +151,9 @@ source name, followed by its stable identity hash.
 ## Set cache limits
 
 Set `tclLsp.workspaceScan.cacheLimits` in the editor, or use this section
-in the user `config.ini` or project `.tcl-lsp.ini`.
+in the user `config.ini` or project `.tcl-lsp.ini`. In JetBrains, the
+**Index Cache Limits** section is under **Settings → Tools → Tcl Language
+Server**. Set individual limits to 0 there to inherit from the config file.
 
 ```ini
 [workspaceScan.cacheLimits]
