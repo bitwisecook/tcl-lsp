@@ -33,18 +33,26 @@ use std::collections::HashMap;
 
 mod analytics_report_reference_edges;
 pub mod data;
+mod listener_reference_edges;
 pub mod model_dispatch;
 mod monitor_reference_edges;
 mod persistence_reference_edges;
 mod profile_reference_edges;
 mod references;
+mod route_domain_reference_edges;
+mod snat_reference_edges;
+mod traffic_group_reference_edges;
 mod wideip_reference_edges;
 
 use analytics_report_reference_edges::ANALYTICS_REPORT_DEVICE_GROUP_EDGES;
+use listener_reference_edges::LISTENER_RULE_EDGES;
 use monitor_reference_edges::MONITOR_DEFAULTS_FROM_EDGES;
 use persistence_reference_edges::PERSISTENCE_DEFAULTS_FROM_EDGES;
 use profile_reference_edges::PROFILE_DEFAULTS_FROM_EDGES;
 use references::HISTORICAL_REFERENCE_EDGES;
+use route_domain_reference_edges::ROUTE_DOMAIN_EDGES;
+use snat_reference_edges::SNAT_POOL_EDGES;
+use traffic_group_reference_edges::TRAFFIC_GROUP_EDGES;
 use wideip_reference_edges::WIDEIP_POOL_EDGES;
 
 /// A config-level reference edge of the BIG-IP object graph: property
@@ -70,21 +78,30 @@ const INHERITANCE_REFERENCE_EDGES: [ReferenceEdge;
 const PROFILE_INHERITANCE_EDGES: [ReferenceEdge;
     INHERITANCE_REFERENCE_EDGES.len() + PROFILE_DEFAULTS_FROM_EDGES.len()] =
     merge_reference_edges(&INHERITANCE_REFERENCE_EDGES, PROFILE_DEFAULTS_FROM_EDGES);
-const REPORT_AND_WIDEIP_EDGES: [ReferenceEdge;
-    ANALYTICS_REPORT_DEVICE_GROUP_EDGES.len() + WIDEIP_POOL_EDGES.len()] =
-    merge_reference_edges(ANALYTICS_REPORT_DEVICE_GROUP_EDGES, WIDEIP_POOL_EDGES);
+const GTM_REFERENCE_EDGES: [ReferenceEdge; LISTENER_RULE_EDGES.len() + WIDEIP_POOL_EDGES.len()] =
+    merge_reference_edges(LISTENER_RULE_EDGES, WIDEIP_POOL_EDGES);
+const REPORT_AND_GTM_EDGES: [ReferenceEdge;
+    ANALYTICS_REPORT_DEVICE_GROUP_EDGES.len() + GTM_REFERENCE_EDGES.len()] =
+    merge_reference_edges(ANALYTICS_REPORT_DEVICE_GROUP_EDGES, &GTM_REFERENCE_EDGES);
 const GENERATED_REFERENCE_EDGES: [ReferenceEdge;
-    PROFILE_INHERITANCE_EDGES.len() + REPORT_AND_WIDEIP_EDGES.len()] =
-    merge_reference_edges(&PROFILE_INHERITANCE_EDGES, &REPORT_AND_WIDEIP_EDGES);
+    PROFILE_INHERITANCE_EDGES.len() + REPORT_AND_GTM_EDGES.len()] =
+    merge_reference_edges(&PROFILE_INHERITANCE_EDGES, &REPORT_AND_GTM_EDGES);
+const SCHEMA_REFERENCE_EDGES: [ReferenceEdge;
+    GENERATED_REFERENCE_EDGES.len() + TRAFFIC_GROUP_EDGES.len()] =
+    merge_reference_edges(&GENERATED_REFERENCE_EDGES, TRAFFIC_GROUP_EDGES);
+
+const ROUTE_AND_SNAT_EDGES: [ReferenceEdge; ROUTE_DOMAIN_EDGES.len() + SNAT_POOL_EDGES.len()] =
+    merge_reference_edges(ROUTE_DOMAIN_EDGES, SNAT_POOL_EDGES);
+const ALL_GENERATED_REFERENCE_EDGES: [ReferenceEdge;
+    SCHEMA_REFERENCE_EDGES.len() + ROUTE_AND_SNAT_EDGES.len()] =
+    merge_reference_edges(&SCHEMA_REFERENCE_EDGES, &ROUTE_AND_SNAT_EDGES);
 
 /// Config-level reference edges of the BIG-IP object graph, ordered by
 /// source kind, property and section.
-pub static REFERENCE_EDGES: &[ReferenceEdge] = &merge_reference_edges::<
-    { HISTORICAL_REFERENCE_EDGES.len() + GENERATED_REFERENCE_EDGES.len() },
->(
-    HISTORICAL_REFERENCE_EDGES,
-    &GENERATED_REFERENCE_EDGES,
-);
+pub static REFERENCE_EDGES: &[ReferenceEdge] =
+    &merge_reference_edges::<
+        { HISTORICAL_REFERENCE_EDGES.len() + ALL_GENERATED_REFERENCE_EDGES.len() },
+    >(HISTORICAL_REFERENCE_EDGES, &ALL_GENERATED_REFERENCE_EDGES);
 
 const fn compare_edge_text(left: &str, right: &str) -> Ordering {
     let (left, right) = (left.as_bytes(), right.as_bytes());

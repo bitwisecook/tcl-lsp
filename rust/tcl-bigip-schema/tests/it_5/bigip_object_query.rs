@@ -209,10 +209,10 @@ fn wideip_pool_edges_match_every_authored_record_type() {
 fn profile_inheritance_preserves_the_public_compatibility_scope() {
     let registry = default_registry();
     for spec in registry.specs() {
-        let Some(&(module, object_type)) = spec
-            .header_types
-            .iter()
-            .find(|&&(module, object_type)| module == "ltm" && object_type.starts_with("profile "))
+        let Some(&(module, object_type)) =
+            spec.header_types.iter().find(|&&(module, object_type)| {
+                matches!(module, "ltm" | "pem" | "wom") && object_type.starts_with("profile ")
+            })
         else {
             continue;
         };
@@ -220,7 +220,7 @@ fn profile_inheritance_preserves_the_public_compatibility_scope() {
             .property(module, object_type, &["defaults-from"])
             .map_or(&[][..], |property| property.references);
         let published = reference_targets(spec.kind(), "defaults-from");
-        if matches!(object_type, "profile httprouter" | "profile mapt") {
+        if module == "ltm" && matches!(object_type, "profile httprouter" | "profile mapt") {
             assert_eq!(declared, [spec.kind()]);
             assert!(published.is_empty(), "{object_type}");
         } else {
@@ -252,6 +252,115 @@ fn analytics_device_groups_preserve_the_public_compatibility_scope() {
             assert_eq!(published, declared, "{object_type}");
         }
     }
+}
+
+#[test]
+fn gtm_listener_rule_edges_follow_the_authored_rule_kind() {
+    let registry = default_registry();
+    for object_type in ["listener", "listener-doh-proxy", "listener-doh-server"] {
+        let kind = registry
+            .kind_for_header("gtm", object_type)
+            .expect("GTM listener kind");
+        let property = registry
+            .property("gtm", object_type, &["rules"])
+            .expect("GTM listener rules property");
+        assert_eq!(property.references, ["gtm_rule"], "{object_type}");
+        assert_eq!(reference_targets(kind, "rules"), property.references);
+    }
+}
+
+#[test]
+fn route_domain_edges_keep_the_top_level_compatibility_scope() {
+    let registry = default_registry();
+    for spec in registry.specs() {
+        for &(module, object_type) in spec.header_types {
+            let Some(property) = registry.property(module, object_type, &["route-domain"]) else {
+                continue;
+            };
+            if !property.in_sections.is_empty() || property.references != ["net_route_domain"] {
+                continue;
+            }
+            let published = reference_targets(spec.kind(), "route-domain");
+            if module == "net" && object_type.starts_with("routing ") {
+                assert!(published.is_empty(), "{object_type}");
+            } else {
+                assert_eq!(published, property.references, "{object_type}");
+            }
+        }
+    }
+
+    assert_eq!(
+        reference_targets("security_ip_intelligence_info", "route-domain"),
+        ["net_route_domain"]
+    );
+    let nested: Vec<_> = REFERENCE_EDGES
+        .iter()
+        .filter(|edge| edge.property == "route-domain")
+        .filter_map(|edge| edge.section.map(|section| (edge.from_kind, section)))
+        .collect();
+    assert_eq!(
+        nested,
+        [
+            ("ltm_profile_http", "explicit-proxy"),
+            ("security_scrubber_profile", "scrubber-rt-domain")
+        ]
+    );
+}
+
+#[test]
+fn snat_pool_edges_keep_declared_and_historical_targets() {
+    let registry = default_registry();
+    for object_type in ["snat", "virtual"] {
+        let kind = registry
+            .kind_for_header("ltm", object_type)
+            .expect("LTM translation kind");
+        let property = registry
+            .property("ltm", object_type, &["snatpool"])
+            .expect("LTM snatpool property");
+        assert_eq!(property.references, ["ltm_snatpool"], "{object_type}");
+        assert_eq!(reference_targets(kind, "snatpool"), property.references);
+    }
+    for kind in ["apm_policy_agent_route_domain_selection", "ltm_policy"] {
+        assert_eq!(reference_targets(kind, "snatpool"), ["ltm_snatpool"]);
+    }
+}
+
+#[test]
+fn traffic_group_edges_keep_declared_and_historical_targets() {
+    let registry = default_registry();
+    let mut expected = BTreeSet::from(["security_blacklist_publisher_profile", "sys_failover"]);
+    expected.extend(
+        registry
+            .specs()
+            .iter()
+            .copied()
+            .filter(|spec| {
+                spec.properties.iter().any(|property| {
+                    property.name == "traffic-group"
+                        && property.in_sections.is_empty()
+                        && property.references == ["cm_traffic_group"]
+                })
+            })
+            .map(tcl_bigip_schema::BigipObjectSpec::kind),
+    );
+    let actual: Vec<_> = REFERENCE_EDGES
+        .iter()
+        .filter(|edge| edge.property == "traffic-group")
+        .map(|edge| (edge.from_kind, edge.section, edge.to_kinds))
+        .collect();
+    let expected: Vec<_> = expected
+        .into_iter()
+        .map(|kind| (kind, None, &["cm_traffic_group"][..]))
+        .collect();
+    assert_eq!(actual, expected);
+    assert_eq!(
+        reference_targets("security_blacklist_publisher_profile", "traffic-group"),
+        ["cm_traffic_group"]
+    );
+    assert_eq!(
+        reference_targets("sys_failover", "traffic-group"),
+        ["cm_traffic_group"]
+    );
 }
 
 #[test]

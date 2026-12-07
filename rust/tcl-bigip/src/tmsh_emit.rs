@@ -516,14 +516,11 @@ fn delta_modifies(
             continue;
         }
         // Pools: emit granular member add/delete/modify commands.
-        if kind_name == "pool"
-            && let (ObjRef::Pool(new_pool), Some(ObjRef::Pool(old_pool))) = (
-                obj,
-                old_objs
-                    .iter()
-                    .find(|(p, _)| p == full_path)
-                    .map(|(_, o)| o),
-            )
+        if let ObjRef::Pool(new_pool) = obj
+            && let Some(ObjRef::Pool(old_pool)) = old_objs
+                .iter()
+                .find(|(p, _)| p == full_path)
+                .map(|(_, o)| o)
             && let Some(member_lines) = emit_pool_member_delta(old_pool, new_pool)
         {
             for l in member_lines {
@@ -547,23 +544,12 @@ fn delta_deletes(
         .into_iter()
         .map(|(p, _)| p)
         .collect();
-    let spelt = match kind_name {
-        "node" => "ltm node",
-        "monitor" => "ltm monitor",
-        "data-group" => "ltm data-group",
-        "profile" => "ltm profile",
-        "snatpool" => "ltm snatpool",
-        "persistence" => "ltm persistence",
-        "pool" => "ltm pool",
-        "rule" => "ltm rule",
-        "virtual" => "ltm virtual",
-        _ => return,
-    };
+    let (module, object_type) = block_kind(kind_name);
     for (full_path, _obj) in collect_kind(old_cfg, kind_name) {
         if new_paths.contains(&full_path) {
             continue;
         }
-        lines.push(format!("tmsh delete {spelt} {full_path}"));
+        lines.push(format!("tmsh delete {module} {object_type} {full_path}"));
     }
 }
 

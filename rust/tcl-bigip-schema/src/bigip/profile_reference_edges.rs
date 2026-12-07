@@ -393,4 +393,46 @@ pub(super) const PROFILE_DEFAULTS_FROM_EDGES: &[ReferenceEdge] = &[
         section: None,
         to_kinds: &["ltm_profile_xml"],
     },
+    ReferenceEdge {
+        from_kind: "pem_profile_diameter_endpoint",
+        property: "defaults-from",
+        section: None,
+        to_kinds: &["pem_profile_diameter_endpoint"],
+    },
+    ReferenceEdge {
+        from_kind: "pem_profile_radius_aaa",
+        property: "defaults-from",
+        section: None,
+        to_kinds: &["pem_profile_radius_aaa"],
+    },
+    ReferenceEdge {
+        from_kind: "pem_profile_spm",
+        property: "defaults-from",
+        section: None,
+        to_kinds: &["pem_profile_spm"],
+    },
+    ReferenceEdge {
+        from_kind: "pem_profile_subscriber_mgmt",
+        property: "defaults-from",
+        section: None,
+        to_kinds: &["pem_profile_subscriber_mgmt"],
+    },
+    ReferenceEdge {
+        from_kind: "wom_profile_cifs",
+        property: "defaults-from",
+        section: None,
+        to_kinds: &["wom_profile_cifs"],
+    },
+    ReferenceEdge {
+        from_kind: "wom_profile_isession",
+        property: "defaults-from",
+        section: None,
+        to_kinds: &["wom_profile_isession"],
+    },
+    ReferenceEdge {
+        from_kind: "wom_profile_mapi",
+        property: "defaults-from",
+        section: None,
+        to_kinds: &["wom_profile_mapi"],
+    },
 ];

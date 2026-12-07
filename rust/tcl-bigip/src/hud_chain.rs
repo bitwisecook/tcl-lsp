@@ -27,7 +27,7 @@
 //! equal-priority handlers also carry `tied_with`.
 //!
 //! Profiles resolve to a config object, else a base-configuration profile,
-//! then to a registry type through `classify_profile`. Two of the stack
+//! then to a registry type through `ProfileType::from_tmsh_subtype`. Two stack
 //! assumptions are open lab questions: http2, http-compression and
 //! web-acceleration type as HTTP (Q18), and a non-UDP virtual without a
 //! transport profile gets TCP (Q19). Plan item 444 replaces the typing with
@@ -226,9 +226,7 @@ fn base_profile_type(reference: &str, default_partition: &str) -> Option<Profile
         .find(|(module, object_type, base)| {
             *module == "ltm" && object_type.starts_with("profile ") && *base == name
         })
-        .map(|(_, object_type, _)| {
-            crate::parser::bespoke::classify_profile(&object_type["profile ".len()..])
-        })
+        .map(|(_, object_type, _)| ProfileType::from_tmsh_subtype(&object_type["profile ".len()..]))
 }
 
 fn attachment_context(vs: &BigipVirtualServer, reference: &str) -> Option<String> {

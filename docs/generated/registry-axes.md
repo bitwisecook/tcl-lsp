@@ -90,14 +90,14 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-bigip/src/grep.rs` | 3 |
 | `rust/tcl-bigip/src/irule_context.rs` | 6 |
 | `rust/tcl-bigip/src/lint.rs` | 6 |
-| `rust/tcl-bigip/src/parser/bespoke.rs` | 27 |
+| `rust/tcl-bigip/src/parser/bespoke.rs` | 24 |
 | `rust/tcl-bigip/src/parser/driver.rs` | 13 |
 | `rust/tcl-bigip/src/pcap_enrich.rs` | 3 |
 | `rust/tcl-bigip/src/policy_eval.rs` | 9 |
 | `rust/tcl-bigip/src/redact.rs` | 3 |
 | `rust/tcl-bigip/src/secrets.rs` | 1 |
 | `rust/tcl-bigip/src/tls.rs` | 10 |
-| `rust/tcl-bigip/src/tmsh_emit.rs` | 26 |
+| `rust/tcl-bigip/src/tmsh_emit.rs` | 20 |
 | `rust/tcl-bigip/src/validator.rs` | 4 |
 | `rust/tcl-bigip/src/value/attachments.rs` | 2 |
 | `rust/tcl-bigip/src/value/cert_key_chain.rs` | 3 |

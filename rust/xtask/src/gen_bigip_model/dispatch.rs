@@ -24,6 +24,8 @@ use std::fmt::Write as _;
 use anyhow::{Context, Result, bail, ensure};
 use tcl_bigip_schema::BigipRegistry;
 
+mod profile_families;
+
 use super::parsers::function_name;
 use super::placements::variant_name;
 use crate::util::format_rust;
@@ -303,6 +305,7 @@ pub(super) fn render(
 ) -> Result<(String, String)> {
     let routes = read_routes(registry, routes, placements)?;
     let widths = render_widths(registry, widths, &routes)?;
+    let profiles = profile_families::render(registry)?;
     let mut model = TEMPLATE.replace("@GENERATED_HEADER@", GENERATED_HEADER);
     let mut schema = String::from("const MINIMAL_ROUTES: &[RouteRow<&str>] = &[\n");
     for Route {
@@ -323,6 +326,7 @@ pub(super) fn render(
     let schema = SCHEMA_TEMPLATE
         .replace("@GENERATED_HEADER@", GENERATED_HEADER)
         .replace("@WIDTHS@", widths.trim_end())
-        .replace("@ROUTES@", schema.trim_end());
+        .replace("@ROUTES@", schema.trim_end())
+        .replace("@PROFILE_TYPES@", profiles.trim_end());
     Ok((format_rust(&model)?, format_rust(&schema)?))
 }

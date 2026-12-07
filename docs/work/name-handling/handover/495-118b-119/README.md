@@ -286,16 +286,25 @@ including quoted paths and schema-only fallbacks. Removing the 16
 dispatch comparisons leaves 190 sites across `tcl-bigip`. All 27 model
 parser integration tests passed.
 
-The largest remaining pins are `parser/bespoke.rs` (27), `tmsh_emit.rs` (26),
-`graph.rs` (23) and `value/policy.rs` (21). Move these comparisons onto typed
-schema facts and lower each pin after preserving its behavior. The final
-gate needs zero sites and a working `gen-bigip-model --check`.
+The schema classifies broad profile families from 24 declared LTM
+descriptors and two historical spellings, preserving the public model enum.
+The TMSH delta emitter uses typed pool members and the shared block kind
+mapping. All 29 model parser and emitter integration tests passed,
+including legacy profile classification, granular pool-member deltas and
+reverse include ordering. Both focused F5 CLI cases passed. The generator
+left all 14 existing model outputs byte-identical while regenerating the
+schema classifier. These changes retire nine vocabulary comparisons,
+leaving 181 across `tcl-bigip`.
+
+The largest remaining pins are `parser/bespoke.rs` (24), `graph.rs` (23),
+`value/policy.rs` (21) and `tmsh_emit.rs` (20). The final gate needs zero
+sites and a working `gen-bigip-model --check`.
 
 ## Item 119
 
-`cargo xtask generated-provenance` registers 27 generated outputs.
+`cargo xtask generated-provenance` registers 31 generated outputs.
 `--strict` still reports the historical BIG-IP reference file, which holds
-470 rows.
+437 rows.
 A new unregistered generated header failed the default gate. SpecTcl
 `gen-equivalence-packs --check` is in the batch gate, and `make
 check-posix-tables` compares fresh output from pinned Tcl source.
@@ -342,6 +351,15 @@ integration tests and all 36 schema tests passed. Formatting, strict
 Clippy and all 55 workspace gates passed. The report WASM rebuilt at
 25,371,777 bytes, passed its byte check and queried a BIG-IP pool under
 a blob URL.
+
+The next cohorts derive 11 traffic-group, seven PEM and WOM inheritance,
+three GTM listener-rule, ten top-level route-domain and two LTM SNAT pool
+edges from their descriptors. The compiled public table matched all 668
+original rows byte for byte, including sections and target order. It now
+has 231 generated rows. All 85 BIG-IP and 12 query integration tests
+passed, along with all 40 schema tests. Formatting, strict Clippy and
+all 55 workspace gates passed. The report WASM rebuilt at 25,376,216 bytes,
+passed its pinned byte check and queried a BIG-IP pool under a blob URL.
 
 The event properties and profile relationships are authored facts. Preserve
 their provenance when auditing individual rows, and validate relationships

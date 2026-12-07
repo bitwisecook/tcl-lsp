@@ -18,8 +18,11 @@
 
 //! Public strict-header and model placement contracts.
 
+use tcl_bigip::model::ProfileType;
 use tcl_bigip::model::r#gen::dispatch::parse_header_strict;
+use tcl_bigip::parser::bespoke::parse_profile;
 use tcl_bigip::parser::parse_bigip_conf;
+use tcl_bigip::range::Range;
 
 #[test]
 fn strict_widths_preserve_historical_fallbacks() {
@@ -76,4 +79,29 @@ sys dns /Common/identifier { name-servers { 192.0.2.2 } }
             ("ltm_auth_ldap", "/Common/remote"),
         ]
     );
+}
+
+#[test]
+fn profile_parser_keeps_legacy_families_and_unknown_fallback() {
+    for (subtype, expected) in [
+        ("HTTP2", ProfileType::Http),
+        ("http-compression", ProfileType::Http),
+        ("http-proxy-connect", ProfileType::Http),
+        ("web-acceleration", ProfileType::Http),
+        ("AIMCP", ProfileType::Aimcp),
+        ("client-ssl", ProfileType::ClientSsl),
+        ("client_ssl", ProfileType::Other),
+        ("persistence", ProfileType::Other),
+        ("unsupported", ProfileType::Other),
+    ] {
+        let profile = parse_profile(
+            "/Common/example",
+            subtype,
+            "description example",
+            Range::zero(),
+        );
+        assert_eq!(profile.profile_type, expected, "{subtype}");
+        assert_eq!(profile.description, "example");
+        assert_eq!(profile.full_path, "/Common/example");
+    }
 }

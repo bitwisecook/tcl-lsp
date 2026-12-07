@@ -26,3 +26,5 @@ mod conf_wrapped_irules;
 mod model_dispatch;
 #[path = "integration/resolve_kind.rs"]
 mod resolve_kind;
+#[path = "integration/tmsh_emit.rs"]
+mod tmsh_emit;

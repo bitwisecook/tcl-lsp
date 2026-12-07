@@ -142,6 +142,13 @@ module-neutral width inventory. The model's existing entry points call these
 selectors and retain the quote-aware header parser, minimal object
 constructor and fallback order.
 
+The schema also classifies broad profile families from 24 declared LTM
+profile kinds and two historical spellings, `aimcp` and
+`http-proxy-connect`. The existing `tcl_bigip::model::ProfileType` path
+re-exports the enum. The parser and the HUD read the same classifier.
+TMSH delta emission uses the typed pool value for member operations
+and the existing block kind mapping for delete command spellings.
+
 ### Planned 118b: `tcl-bigip`'s model from the schema
 
 118b will generate `tcl-bigip`'s generic model from `tcl-bigip-schema` plus explicit

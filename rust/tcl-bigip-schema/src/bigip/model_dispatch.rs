@@ -1,6 +1,38 @@
 // @generated — do not edit.
 //! Strict BIG-IP header compatibility and typed model routes.
 
+use crate::ProfileType;
+
+pub(crate) fn profile_type(subtype: &str) -> ProfileType {
+    match subtype {
+        "aimcp" => ProfileType::Aimcp,
+        "client-ssl" => ProfileType::ClientSsl,
+        "diameter" => ProfileType::Diameter,
+        "dns" => ProfileType::Dns,
+        "fasthttp" => ProfileType::Fasthttp,
+        "fastl4" => ProfileType::Fastl4,
+        "fix" => ProfileType::Fix,
+        "ftp" => ProfileType::Ftp,
+        "html" => ProfileType::Html,
+        "http" | "http-compression" | "http-proxy-connect" | "http2" | "web-acceleration" => {
+            ProfileType::Http
+        }
+        "json" => ProfileType::Json,
+        "mqtt" => ProfileType::Mqtt,
+        "one-connect" => ProfileType::OneConnect,
+        "radius" => ProfileType::Radius,
+        "rewrite" => ProfileType::Rewrite,
+        "server-ssl" => ProfileType::ServerSsl,
+        "sip" => ProfileType::Sip,
+        "sse" => ProfileType::Sse,
+        "stream" => ProfileType::Stream,
+        "tcp" => ProfileType::Tcp,
+        "udp" => ProfileType::Udp,
+        "websocket" => ProfileType::Websocket,
+        _ => ProfileType::Other,
+    }
+}
+
 /// Width of a recognised multi-word object type in the strict header parser.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum StrictHeaderWidth {

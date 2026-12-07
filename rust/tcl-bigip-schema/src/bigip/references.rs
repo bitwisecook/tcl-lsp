@@ -497,12 +497,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "apm_policy_agent_route_domain_selection",
-        property: "route-domain",
-        section: None,
-        to_kinds: &["net_route_domain"],
-    },
-    ReferenceEdge {
-        from_kind: "apm_policy_agent_route_domain_selection",
         property: "snatpool",
         section: None,
         to_kinds: &["ltm_snatpool"],
@@ -782,12 +776,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "gtm_listener",
-        property: "rules",
-        section: None,
-        to_kinds: &["gtm_rule"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_listener",
         property: "vlans",
         section: None,
         to_kinds: &["net_vlan"],
@@ -812,12 +800,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "gtm_listener_doh_proxy",
-        property: "rules",
-        section: None,
-        to_kinds: &["gtm_rule"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_listener_doh_proxy",
         property: "vlans",
         section: None,
         to_kinds: &["net_vlan"],
@@ -839,12 +821,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "pool",
         section: Some("source-address-translation"),
         to_kinds: &["ltm_snatpool", "ltm_lsn_pool"],
-    },
-    ReferenceEdge {
-        from_kind: "gtm_listener_doh_server",
-        property: "rules",
-        section: None,
-        to_kinds: &["gtm_rule"],
     },
     ReferenceEdge {
         from_kind: "gtm_listener_doh_server",
@@ -1150,18 +1126,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         to_kinds: &["ltm_rule"],
     },
     ReferenceEdge {
-        from_kind: "ltm_dns_cache_resolver",
-        property: "route-domain",
-        section: None,
-        to_kinds: &["net_route_domain"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_dns_cache_validating_resolver",
-        property: "route-domain",
-        section: None,
-        to_kinds: &["net_route_domain"],
-    },
-    ReferenceEdge {
         from_kind: "ltm_dns_hpke_key",
         property: "profile",
         section: None,
@@ -1240,12 +1204,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
             "ltm_profile_web_security",
             "ltm_profile_xml",
         ],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_dns_nameserver",
-        property: "route-domain",
-        section: None,
-        to_kinds: &["net_route_domain"],
     },
     ReferenceEdge {
         from_kind: "ltm_lsn_pool",
@@ -1352,12 +1310,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         to_kinds: &["ltm_pool"],
     },
     ReferenceEdge {
-        from_kind: "ltm_message_routing_diameter_profile_router",
-        property: "traffic-group",
-        section: None,
-        to_kinds: &["cm_traffic_group"],
-    },
-    ReferenceEdge {
         from_kind: "ltm_message_routing_diameter_transport_config",
         property: "pool",
         section: Some("source-address-translation"),
@@ -1454,12 +1406,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "pool",
         section: None,
         to_kinds: &["ltm_pool"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_message_routing_generic_router",
-        property: "traffic-group",
-        section: None,
-        to_kinds: &["cm_traffic_group"],
     },
     ReferenceEdge {
         from_kind: "ltm_message_routing_generic_transport_config",
@@ -1560,12 +1506,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         to_kinds: &["ltm_pool"],
     },
     ReferenceEdge {
-        from_kind: "ltm_message_routing_mqtt_profile_router",
-        property: "traffic-group",
-        section: None,
-        to_kinds: &["cm_traffic_group"],
-    },
-    ReferenceEdge {
         from_kind: "ltm_message_routing_mqtt_transport_config",
         property: "pool",
         section: Some("source-address-translation"),
@@ -1662,12 +1602,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "pool",
         section: None,
         to_kinds: &["ltm_pool"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_message_routing_sip_profile_router",
-        property: "traffic-group",
-        section: None,
-        to_kinds: &["cm_traffic_group"],
     },
     ReferenceEdge {
         from_kind: "ltm_message_routing_sip_profile_session",
@@ -1910,12 +1844,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "username",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_nat",
-        property: "traffic-group",
-        section: None,
-        to_kinds: &["cm_traffic_group"],
     },
     ReferenceEdge {
         from_kind: "ltm_nat",
@@ -2474,12 +2402,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         to_kinds: &["ltm_pool"],
     },
     ReferenceEdge {
-        from_kind: "ltm_profile_socks",
-        property: "route-domain",
-        section: None,
-        to_kinds: &["net_route_domain"],
-    },
-    ReferenceEdge {
         from_kind: "ltm_rule",
         property: "edit",
         section: None,
@@ -2517,21 +2439,9 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "ltm_snat",
-        property: "snatpool",
-        section: None,
-        to_kinds: &["ltm_snatpool"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_snat",
         property: "vlans",
         section: None,
         to_kinds: &["net_vlan"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_snat_translation",
-        property: "traffic-group",
-        section: None,
-        to_kinds: &["cm_traffic_group"],
     },
     ReferenceEdge {
         from_kind: "ltm_tacdb_customdb",
@@ -2765,12 +2675,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "ltm_virtual",
-        property: "snatpool",
-        section: None,
-        to_kinds: &["ltm_snatpool"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_virtual",
         property: "transparent-nexthop",
         section: None,
         to_kinds: &["net_vlan"],
@@ -2800,12 +2704,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         ],
     },
     ReferenceEdge {
-        from_kind: "ltm_virtual_address",
-        property: "traffic-group",
-        section: None,
-        to_kinds: &["cm_traffic_group"],
-    },
-    ReferenceEdge {
         from_kind: "net_bwc_policy",
         property: "partition",
         section: Some("net"),
@@ -2828,12 +2726,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "net",
         section: None,
         to_kinds: &["cm_traffic_group"],
-    },
-    ReferenceEdge {
-        from_kind: "net_dns_resolver",
-        property: "route-domain",
-        section: None,
-        to_kinds: &["net_route_domain"],
     },
     ReferenceEdge {
         from_kind: "net_fdb_vlan",
@@ -2993,12 +2885,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "net_self",
-        property: "traffic-group",
-        section: None,
-        to_kinds: &["cm_traffic_group"],
-    },
-    ReferenceEdge {
-        from_kind: "net_self",
         property: "vlan",
         section: None,
         to_kinds: &["net_vlan"],
@@ -3008,12 +2894,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "vlans",
         section: None,
         to_kinds: &["net_vlan"],
-    },
-    ReferenceEdge {
-        from_kind: "net_tunnels_tunnel",
-        property: "traffic-group",
-        section: None,
-        to_kinds: &["cm_traffic_group"],
     },
     ReferenceEdge {
         from_kind: "net_vlan",
@@ -3074,30 +2954,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "l2-endpoint",
         section: Some("flow-info-filters"),
         to_kinds: &["net_vlan"],
-    },
-    ReferenceEdge {
-        from_kind: "pem_profile_diameter_endpoint",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["pem_profile_diameter_endpoint"],
-    },
-    ReferenceEdge {
-        from_kind: "pem_profile_radius_aaa",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["pem_profile_radius_aaa"],
-    },
-    ReferenceEdge {
-        from_kind: "pem_profile_spm",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["pem_profile_spm"],
-    },
-    ReferenceEdge {
-        from_kind: "pem_profile_subscriber_mgmt",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["pem_profile_subscriber_mgmt"],
     },
     ReferenceEdge {
         from_kind: "pem_protocol_radius_avp",
@@ -3236,12 +3092,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "pool",
         section: Some("server-side-missing-components"),
         to_kinds: &["ltm_pool"],
-    },
-    ReferenceEdge {
-        from_kind: "security_blacklist_publisher_profile",
-        property: "route-domain",
-        section: None,
-        to_kinds: &["net_route_domain"],
     },
     ReferenceEdge {
         from_kind: "security_blacklist_publisher_profile",
@@ -3458,12 +3308,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "run",
         section: None,
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "security_flowspec_route_injector_profile",
-        property: "route-domain",
-        section: None,
-        to_kinds: &["net_route_domain"],
     },
     ReferenceEdge {
         from_kind: "security_ip_intelligence_feed_list",
@@ -3706,12 +3550,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         to_kinds: &["cm_device_group"],
     },
     ReferenceEdge {
-        from_kind: "sys_application_service",
-        property: "traffic-group",
-        section: None,
-        to_kinds: &["cm_traffic_group"],
-    },
-    ReferenceEdge {
         from_kind: "sys_application_template",
         property: "pool",
         section: None,
@@ -3728,12 +3566,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "proxy-server-pool",
         section: None,
         to_kinds: &["ltm_pool"],
-    },
-    ReferenceEdge {
-        from_kind: "sys_crypto_cert_validator_ocsp",
-        property: "route-domain",
-        section: None,
-        to_kinds: &["net_route_domain"],
     },
     ReferenceEdge {
         from_kind: "sys_failover",
@@ -3754,12 +3586,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         to_kinds: &["cm_device_group"],
     },
     ReferenceEdge {
-        from_kind: "sys_folder",
-        property: "traffic-group",
-        section: None,
-        to_kinds: &["cm_traffic_group"],
-    },
-    ReferenceEdge {
         from_kind: "sys_ha_group",
         property: "pools",
         section: None,
@@ -3770,12 +3596,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "proxy-server-pool",
         section: None,
         to_kinds: &["ltm_pool"],
-    },
-    ReferenceEdge {
-        from_kind: "sys_internal_proxy",
-        property: "route-domain",
-        section: None,
-        to_kinds: &["net_route_domain"],
     },
     ReferenceEdge {
         from_kind: "sys_ipfix_irules",
@@ -3848,23 +3668,5 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "path-segment",
         section: Some("cache-content"),
         to_kinds: &["auth_user"],
-    },
-    ReferenceEdge {
-        from_kind: "wom_profile_cifs",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["wom_profile_cifs"],
-    },
-    ReferenceEdge {
-        from_kind: "wom_profile_isession",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["wom_profile_isession"],
-    },
-    ReferenceEdge {
-        from_kind: "wom_profile_mapi",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["wom_profile_mapi"],
     },
 ];

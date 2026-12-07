@@ -386,37 +386,6 @@ fn split_compact_props(body: &str, known: &[String]) -> HashMap<String, String> 
     out
 }
 
-/// Map a profile type string to a [`ProfileType`].
-pub(crate) fn classify_profile(type_str: &str) -> ProfileType {
-    match type_str.to_lowercase().as_str() {
-        "aimcp" => ProfileType::Aimcp,
-        "http" | "http2" | "http-compression" | "http-proxy-connect" | "web-acceleration" => {
-            ProfileType::Http
-        }
-        "tcp" => ProfileType::Tcp,
-        "udp" => ProfileType::Udp,
-        "client-ssl" => ProfileType::ClientSsl,
-        "server-ssl" => ProfileType::ServerSsl,
-        "ftp" => ProfileType::Ftp,
-        "dns" => ProfileType::Dns,
-        "sip" => ProfileType::Sip,
-        "diameter" => ProfileType::Diameter,
-        "fix" => ProfileType::Fix,
-        "radius" => ProfileType::Radius,
-        "mqtt" => ProfileType::Mqtt,
-        "websocket" => ProfileType::Websocket,
-        "stream" => ProfileType::Stream,
-        "sse" => ProfileType::Sse,
-        "html" => ProfileType::Html,
-        "json" => ProfileType::Json,
-        "rewrite" => ProfileType::Rewrite,
-        "fasthttp" => ProfileType::Fasthttp,
-        "fastl4" => ProfileType::Fastl4,
-        "one-connect" => ProfileType::OneConnect,
-        _ => ProfileType::Other,
-    }
-}
-
 /// Policy condition operand vocabulary.
 const POLICY_OPERANDS: &[&str] = &[
     "http-method",
@@ -965,7 +934,7 @@ pub fn parse_profile(
 ) -> BigipProfile {
     let mut obj = parse_bigip_profile(full_path, body, range);
     let props = props_map(body);
-    obj.profile_type = classify_profile(profile_type_str);
+    obj.profile_type = ProfileType::from_tmsh_subtype(profile_type_str);
     let uq = |k: &str| unquote(props.get(k).map_or("", String::as_str)).to_owned();
     obj.lws_separator = uq("lws-separator");
     obj.server_agent_name = uq("server-agent-name");

@@ -1,6 +1,15 @@
 @GENERATED_HEADER@
 //! Strict BIG-IP header compatibility and typed model routes.
 
+use crate::ProfileType;
+
+pub(crate) fn profile_type(subtype: &str) -> ProfileType {
+    match subtype {
+@PROFILE_TYPES@
+        _ => ProfileType::Other,
+    }
+}
+
 /// Width of a recognised multi-word object type in the strict header parser.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum StrictHeaderWidth {

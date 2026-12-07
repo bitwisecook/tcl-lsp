@@ -44,6 +44,10 @@ const REGISTERED: &[(&str, &str)] = &[
         BIGIP_MODEL,
     ),
     (
+        "rust/tcl-bigip-schema/src/bigip/listener_reference_edges.rs",
+        BIGIP_REFERENCE_EDGES,
+    ),
+    (
         "rust/tcl-bigip-schema/src/bigip/monitor_reference_edges.rs",
         BIGIP_REFERENCE_EDGES,
     ),
@@ -53,6 +57,18 @@ const REGISTERED: &[(&str, &str)] = &[
     ),
     (
         "rust/tcl-bigip-schema/src/bigip/profile_reference_edges.rs",
+        BIGIP_REFERENCE_EDGES,
+    ),
+    (
+        "rust/tcl-bigip-schema/src/bigip/route_domain_reference_edges.rs",
+        BIGIP_REFERENCE_EDGES,
+    ),
+    (
+        "rust/tcl-bigip-schema/src/bigip/snat_reference_edges.rs",
+        BIGIP_REFERENCE_EDGES,
+    ),
+    (
+        "rust/tcl-bigip-schema/src/bigip/traffic_group_reference_edges.rs",
         BIGIP_REFERENCE_EDGES,
     ),
     (

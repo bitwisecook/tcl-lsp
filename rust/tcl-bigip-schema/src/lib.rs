@@ -22,7 +22,9 @@ pub mod base_objects;
 mod bigip;
 mod embedded_snapshot;
 pub mod profile_defaults;
+mod profile_type;
 mod snapshot;
 
 pub use bigip::*;
+pub use profile_type::ProfileType;
 pub use snapshot::object_graph_snapshot;

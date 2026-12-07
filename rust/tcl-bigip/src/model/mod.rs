@@ -30,9 +30,10 @@ pub mod r#gen;
 pub mod minimal;
 pub mod port_names;
 
-pub use enums::{DataGroupType, ProfileType};
+pub use enums::DataGroupType;
 pub use r#gen::*;
 pub use minimal::{BigipGenericObject, BigipMinimalObject};
+pub use tcl_bigip_schema::ProfileType;
 
 #[cfg(test)]
 mod tests {
