@@ -1,0 +1,3 @@
+16 smoke suites, 30 passed
+==> VSIX web-asset stale-source contract: passed
+OK: the header's WASM leg declares 33 function(s), each exported by the runtime, and its native leg 36, each exported by the shim; wasm32 compiles passed
