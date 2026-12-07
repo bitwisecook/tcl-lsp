@@ -2124,7 +2124,7 @@ an INI file you can commit alongside the project.
 ## Building and contributing
 
 - A Rust toolchain via [rustup](https://rustup.rs/); the workspace tracks the
-  floating `stable` channel.
+  floating `stable` channel (currently 1.100.1).
 - Node.js 26+ with npm (pinned via `packageManager`; run `npm install -g corepack && corepack enable npm`)
 - VS Code 1.95+
 

@@ -14,4 +14,7 @@ build without a WebAssembly toolchain. The build script pins the Rust crate
 graph through `Cargo.lock`, patches the generated glue deterministically, and
 runs `wasm-opt -Os` before replacing these two files.
 
-The other files in this directory are reviewable JavaScript and SVG assets.
+The report uses the unmodified `lib/elk.bundled.js` from elkjs 0.12.2
+for offline diagram layout under EPL-2.0. [npm package](https://www.npmjs.com/package/elkjs/v/0.12.2)
+
+The other files in this directory are SVG assets.

@@ -2,6 +2,6 @@
   "name": "tcl-lsp-corepack-bootstrap",
   "private": true,
   "dependencies": {
-    "corepack": "0.36.0"
+    "corepack": "0.37.0"
   }
 }

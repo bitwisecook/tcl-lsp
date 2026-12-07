@@ -121,7 +121,7 @@ tcl_reference_load_toolchains "$REPO_ROOT"
 
 # Pinned toolchain versions. Bump these when new stable releases land.
 # Wasmtime's version and hashes live in scripts/dev/wasmtime-release.sh.
-BINARYEN_VERSION="133"
+BINARYEN_VERSION="134.a"
 WASI_SDK_VERSION="34.0"
 # Rust tracks the floating `stable` channel to match `rust-toolchain.toml`
 # (see docs/rust-rewrite.md). Installing the channel — rather than a pinned
@@ -307,9 +307,9 @@ install_binaryen() {
     local expected_sha=""
     case "$bin_arch" in
         x86_64-linux)
-            expected_sha="2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489" ;;
+            expected_sha="1d36402f83ccef82f7d53ed5cc4a1f55b73b4e9e141e469397cdcdc33d46f6dd" ;;
         aarch64-linux)
-            expected_sha="89c07ea56faf38d0fbecf36ca8ec0721756716185f265b568e133d427f299bf8" ;;
+            expected_sha="9dee1c7735f4aaff2a18bd62b6087147f49dff66e709de436ffa7560a208c4df" ;;
     esac
     local actual_sha
     actual_sha="$(sha256sum "${tmpdir}/${tarball}" | awk '{print $1}')"
