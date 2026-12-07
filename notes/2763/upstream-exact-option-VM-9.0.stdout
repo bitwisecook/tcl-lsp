@@ -1,0 +1,16 @@
+
+
+==== regexp-30.1 regexp: abbreviated -nocase, bug 3069454 FAILED
+==== Contents of test case:
+
+    lmap opt {-nocase -nocase -nocase -nocase -nocase -nocase} {
+	regexp $opt -- A a
+    }
+
+---- Result was:
+{} {} {} {} {} {}
+---- Result should have been (exact matching):
+1 1 1 1 1 1
+==== regexp-30.1 FAILED
+
+exact-option-upstream-row.test:	Total	1	Passed	0	Skipped	0	Failed	1

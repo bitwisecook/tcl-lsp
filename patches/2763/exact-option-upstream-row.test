@@ -1,0 +1,8 @@
+package require tcltest
+namespace import ::tcltest::test
+test regexp-30.1 {regexp: abbreviated -nocase, bug 3069454} -body {
+    lmap opt {-nocase -nocase -nocase -nocase -nocase -nocase} {
+	regexp $opt -- A a
+    }
+} -result {1 1 1 1 1 1}
+::tcltest::cleanupTests
