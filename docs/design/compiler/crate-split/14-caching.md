@@ -80,6 +80,12 @@ small-workspace after-edit p95 improved by 2.78%. The repeat regression
 exceeds the proposed threshold. The paired workload leaves attribution to
 individual caches open. [Measurements and repeat-only comparisons](../../../work/name-handling/handover/495-118b-119/README.md#item-495)
 
+The paired comparison at `35e88ad735` reproduced the change against its
+parent. Repeat median increased from 531.06 ms to 886.30 ms with matching
+diagnostic signatures. A local comparison holds the other changes in that
+commit fixed to measure the two substitution-clobber files together.
+[Frame-clobber interval](https://github.com/bitwisecook/tcl-lsp/actions/runs/47886198934)
+
 ## Problem
 
 The design inventory grouped 245 rows before the test-only removals. The

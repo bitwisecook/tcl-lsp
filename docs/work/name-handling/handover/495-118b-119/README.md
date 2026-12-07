@@ -352,10 +352,18 @@ change. The repeat median rose from 548.48 ms to 921.58 ms (+68.02%).
 The later pair, `ebe60a83fa` to `9183017a2f`, moved from 881.23 ms to
 889.85 ms (+0.98%). Both sides in each pair produced the same 21 diagnostic
 signatures. Local recomputation matched both archived comparisons byte for
-byte. The regression was present before the dependency refresh. A tighter
-repeat-only pair compares `3a02661d8a` with `35e88ad735`, the commit that
-moved substitution clobber work into existence scans.
-[Earlier interval](https://github.com/bitwisecook/tcl-lsp/actions/runs/47881890893) · [Later interval](https://github.com/bitwisecook/tcl-lsp/actions/runs/47881898156) · [Frame-clobber interval](https://github.com/bitwisecook/tcl-lsp/actions/runs/47886198934)
+byte. The regression was present before the dependency refresh.
+[Earlier interval](https://github.com/bitwisecook/tcl-lsp/actions/runs/47881890893) · [Later interval](https://github.com/bitwisecook/tcl-lsp/actions/runs/47881898156)
+
+A tighter pair compared `3a02661d8a` with `35e88ad735`, the commit that
+moved substitution clobber work into existence scans. The repeat median
+rose from 531.06 ms to 886.30 ms (+66.89%) and cold time rose from 905.14 ms
+to 935.41 ms (+3.34%). From repeat 2 onward the parent took 526.84–537.85 ms
+and the child took 877.96–896.15 ms. The 21 diagnostic signatures matched,
+and the comparison reproduced the archived bytes. This isolates the
+commit. A local release test holds its other changes fixed and varies only
+the two frame-clobber implementation files to measure their contribution.
+[Frame-clobber interval](https://github.com/bitwisecook/tcl-lsp/actions/runs/47886198934) · [Repeat measurements](https://github.com/bitwisecook/tcl-lsp/actions/runs/47886198934/artifacts/16091906589)
 
 ## Item 118b
 
