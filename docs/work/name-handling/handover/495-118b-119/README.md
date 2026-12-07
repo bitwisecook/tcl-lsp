@@ -229,8 +229,18 @@ remain open.
 [Phase artifact](https://github.com/bitwisecook/tcl-lsp/actions/runs/47798149724/artifacts/16052577649)
 
 
-A paired `source` workload replay compares Now 1 `da72a72339` with
-`ebe60a83fa` on one release runner. It is still in progress. [GitHub Actions run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47824002512)
+The paired `source` workload compared Now 1 `da72a72339` with `ebe60a83fa`
+on one release runner. Both builds and both measurements exited zero. Local
+recomputation matched the hosted comparison byte for byte. One cold scan
+per side measured 1,503.41 ms and 1,102.60 ms (−26.66%). A restart scan
+measured 1,171.45 ms and 1,122.42 ms (−4.19%). Formatting across 20 accepted
+requests changed from 1.738 ms to 1.673 ms at p95 (−3.78%).
+
+Each revision returned `null` for all 20 warm definitions, all 20 reference
+collections and all 20 definitions after an edit. Those rows have no accepted
+samples and no latency comparison. The `large` workload is running as a
+separate pair against the same product revisions.
+[Source run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47824002512) · [Source measurements](https://github.com/bitwisecook/tcl-lsp/actions/runs/47824002512/artifacts/16065855273) · [Large run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47832513795)
 
 The 7 December workspace checkpoint records the completed gates, interpreter
 comparisons and interim failset results from the same candidate revision.
