@@ -1,0 +1,6 @@
+8.6	reference	0	1 {unmatched open brace in list} no|2 boom yes|
+8.6	standalone	0	1 {can't read "message": no such variable} yes|2 boom yes|
+8.6	vm	0	1 {can't read "message": no such variable} yes|2 boom yes|
+9.0	reference	0	1 {unmatched open brace in list} no|2 boom yes|
+9.0	standalone	0	1 {can't read "message": no such variable} yes|2 boom yes|
+9.0	vm	0	1 {can't read "message": no such variable} yes|2 boom yes|

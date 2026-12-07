@@ -808,5 +808,11 @@
     "status": "reproduced",
     "title": "Package ifneeded loaders can supply a different version from the selected registration",
     "evidence": "With an ordinary loader registered as 3.0 that provides 2.0, pinned Tcl 8.4 accepts 2.0 and Tcl 8.5 through 9.1 report a mismatch and clear the provide. The fresh standalone runtime wrongly accepts on 8.5 and later. The fresh native runtime wrongly rejects on 8.4. The callback variant confirms the modern mismatch after successful rediscovery and keeps the distinct C87 loader-order behavior covered. Share the release policy while keeping loader state and cleanup with the runtime owners. All five references now confirm that an exact mismatch and a nonexact incompatible mismatch error and clear the provide. The test-first draft includes the Tcl 8.4 compatible-version exception."
+  },
+  {
+    "key": "C89",
+    "status": "reproduced",
+    "title": "Try handlers accept malformed variable lists and run the body before failing",
+    "evidence": "Pinned Tcl 8.6.18 and 9.0.4 reject a dynamically supplied malformed handler variable list with `unmatched open brace in list` and leave the body sentinel untouched. Retained native TclVM and standalone builds both run the body and then complain that `message` is undefined. All four valid-list controls agree. Investigate validation before body evaluation at the shared try control boundary. This is separate from the #2253 static grammar gate."
   }
 ]

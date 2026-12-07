@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**267 of 452 in-scope issues verified complete.** The audit has added 133 in-scope findings. 1 issue excluded by request.
+**267 of 452 in-scope issues verified complete.** The audit has added 134 in-scope findings. 1 issue excluded by request.
 
 0 issues have no individual review yet. 165 were open at the latest GitHub check.
 
@@ -166,6 +166,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [investigating] P50 Channel-write arity cooks every argument before checking two fixed mode slots. The existing generic raw-arity adapter builds a vector of cooked word values and another vector of invocation words, then scans for exact expansion length. For this descriptor it needs the count, expansion information, and at most two known mode words. Measure long-argument calls before changing how registry descriptors request word facts. Found during C75 review.
 - [reproduced] C87 Standalone package discovery misses a direct provide from the unknown callback. Pinned Tcl 8.6.18 and 9.0.4 both complete `package require direct 2.0` with `0 2.0 2.0` when the callback provides the version. The fresh standalone CLI on both profiles returns a missing-package error while its provided version is 2.0. An expanded five-release matrix confirms C Tcl 8.4 and 8.5 skip the newly registered loader when a callback has already provided. Tcl 8.6 and later execute it. The fresh standalone runtime misses direct provides on all five releases and also runs the legacy loader. The fresh native runtime skips the modern loader. The revised test-first and implementation patches use a shared release predicate. The eight product controls include the ordinary loader and callback error. Fresh red and green runs are pending. Tracked separately from C78 callback argv.
 - [reproduced] C88 Package ifneeded loaders can supply a different version from the selected registration. With an ordinary loader registered as 3.0 that provides 2.0, pinned Tcl 8.4 accepts 2.0 and Tcl 8.5 through 9.1 report a mismatch and clear the provide. The fresh standalone runtime wrongly accepts on 8.5 and later. The fresh native runtime wrongly rejects on 8.4. The callback variant confirms the modern mismatch after successful rediscovery and keeps the distinct C87 loader-order behavior covered. Share the release policy while keeping loader state and cleanup with the runtime owners. All five references now confirm that an exact mismatch and a nonexact incompatible mismatch error and clear the provide. The test-first draft includes the Tcl 8.4 compatible-version exception.
+- [reproduced] C89 Try handlers accept malformed variable lists and run the body before failing. Pinned Tcl 8.6.18 and 9.0.4 reject a dynamically supplied malformed handler variable list with `unmatched open brace in list` and leave the body sentinel untouched. Retained native TclVM and standalone builds both run the body and then complain that `message` is undefined. All four valid-list controls agree. Investigate validation before body evaluation at the shared try control boundary. This is separate from the #2253 static grammar gate.
 
 ## Added since the initial inventory (41)
 
