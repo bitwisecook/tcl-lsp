@@ -1,0 +1,7 @@
+# Session state in editor and CLI issue reports
+
+The existing fixture's `tclLsp.ai.enabled` value is an editor-side default. It does not exercise server configuration. An isolated project `.tcl-lsp.ini` with `[formatting]` and `max_line_length = 97` gives both surfaces the same non-default effective `line_length`. Add a separate editor-only control with another value and wait for `waitForEffectiveConfig` to observe it before generating the report. That control should check the value stays visible in the report.
+
+The report snapshots index state before computing its diagnostic output. A fresh CLI starts with empty editor settings and a new process. A desktop host can already have diagnostics and other open documents. Waiting for workspace scan does not guarantee that config and diagnostics have settled. Persistence-off removes saved scan data, but index activity and diagnostics origin still depend on session history.
+
+The timestamp-only comparison needs a fresh isolated desktop session, matched effective settings and readiness barriers on both entry points. Keep every field in the assertion. If history fields still differ under comparable startup conditions, the report contract requires a decision on how session observations and deterministic report content coexist. A real desktop host is required to establish that result. Local dependency setup failed on the read-only system package directory.

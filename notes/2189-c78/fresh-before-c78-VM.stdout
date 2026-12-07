@@ -1,0 +1,53 @@
+
+
+==== package-3.15 Tcl_PkgRequire procedure, "package unknown" support FAILED
+==== Contents of test case:
+
+    proc pkgUnknown args {
+	global x
+	set x $args
+	package provide [lindex $args 0] 2.0
+    }
+    package require {a b}
+    set x
+
+---- Result was:
+{a b}
+---- Result should have been (exact matching):
+{a b} 0-
+==== package-3.15 FAILED
+
+
+
+==== package-3.16 Tcl_PkgRequire procedure, "package unknown" error FAILED
+==== Contents of test case:
+
+    proc pkgUnknown args {
+	error "testing package unknown"
+    }
+    package unknown pkgUnknown
+    list [catch {package require t} msg] $msg $::errorInfo
+
+---- Result was:
+1 {testing package unknown} {testing package unknown
+    while executing
+"error "testing package unknown""
+    (procedure "pkgUnknown" line 2)
+    invoked from within
+"pkgUnknown t"
+    ("package unknown" script)
+    invoked from within
+"package require t"}
+---- Result should have been (exact matching):
+1 {testing package unknown} {testing package unknown
+    while executing
+"error "testing package unknown""
+    (procedure "pkgUnknown" line 2)
+    invoked from within
+"pkgUnknown t 0-"
+    ("package unknown" script)
+    invoked from within
+"package require t"}
+==== package-3.16 FAILED
+
+package.test:	Total	403	Passed	0	Skipped	401	Failed	2

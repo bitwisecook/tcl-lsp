@@ -1,0 +1,68 @@
+--- a/rust/tcl-vm/src/cmd_package.rs
++++ b/rust/tcl-vm/src/cmd_package.rs
+@@ -962,6 +962,41 @@
+     }
+ 
+     #[test]
++    fn package_versions_preserve_exact_registration_order() {
++        let mut vm = Vm::new();
++        for (version, script) in [("1.4", "first"), ("1.2", "second"), ("3.1", "third")] {
++            assert_eq!(
++                package(&mut vm, &["ifneeded", "order_fixture", version, script]).code,
++                Code::Ok
++            );
++        }
++        assert_eq!(
++            &*package(&mut vm, &["versions", "order_fixture"]).result.to_str(),
++            "1.4 1.2 3.1"
++        );
++        assert_eq!(
++            package(&mut vm, &["ifneeded", "order_fixture", "1.2", "replacement"]).code,
++            Code::Ok
++        );
++        assert_eq!(
++            &*package(&mut vm, &["versions", "order_fixture"]).result.to_str(),
++            "1.4 1.2 3.1"
++        );
++        assert_eq!(
++            &*package(&mut vm, &["ifneeded", "order_fixture", "1.2"]).result.to_str(),
++            "replacement"
++        );
++        assert_eq!(
++            package(&mut vm, &["provide", "provided_only", "2.3"]).code,
++            Code::Ok
++        );
++        assert_eq!(
++            &*package(&mut vm, &["versions", "provided_only"]).result.to_str(),
++            ""
++        );
++    }
++
++    #[test]
+     fn package_commands_apply_the_pinned_plus_suffix_policy() {
+         let mut tcl8 = Vm::new();
+         tcl8.set_runtime_version(TclVersion::V8_6);
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -710,6 +710,21 @@
+     }
+ 
+     #[test]
++    fn package_versions_preserve_exact_registration_order() {
++        leak_free(|i| {
++            run(i, b"package ifneeded order_fixture 1.4 first");
++            run(i, b"package ifneeded order_fixture 1.2 second");
++            run(i, b"package ifneeded order_fixture 3.1 third");
++            assert_eq!(run(i, b"package versions order_fixture"), b"1.4 1.2 3.1");
++            run(i, b"package ifneeded order_fixture 1.2 replacement");
++            assert_eq!(run(i, b"package versions order_fixture"), b"1.4 1.2 3.1");
++            assert_eq!(run(i, b"package ifneeded order_fixture 1.2"), b"replacement");
++            run(i, b"package provide provided_only 2.3");
++            assert_eq!(run(i, b"package versions provided_only"), b"");
++        });
++    }
++
++    #[test]
+     fn package_versions_use_the_pinned_shared_release_policy() {
+         leak_free(|i| {
+             i.set_runtime_version(tcl_dialect::TclVersion::V8_6);

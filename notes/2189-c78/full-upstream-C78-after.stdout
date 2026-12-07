@@ -1,0 +1,200 @@
+
+
+==== package-4.4 Tcl_PackageCmd procedure, "forget" option FAILED
+==== Contents of test case:
+
+    child eval {
+    package ifneeded t 1.1 {first script}
+    package ifneeded t 2.3 {second script}
+    package ifneeded x 1.4 {x's script}
+    lappend result [lsort [package names]] [package versions t]
+    package forget t
+    lappend result [lsort [package names]] [package versions t]
+    }
+
+---- Result was:
+{t x} {2.3 1.1} x {}
+---- Result should have been (exact matching):
+{t x} {1.1 2.3} x {}
+==== package-4.4 FAILED
+
+
+
+==== package-4.13 Tcl_PackageCmd procedure, "ifneeded" option FAILED
+==== Contents of test case:
+
+    package ifneeded t 1.4 "script for t 1.4"
+    package ifneeded t 1.2 "second script"
+    package ifneeded t 3.1 "last script"
+    list [package ifneeded t 1.2] [package versions t]
+
+---- Result was:
+{second script} {3.1 1.4 1.2}
+---- Result should have been (exact matching):
+{second script} {1.4 1.2 3.1}
+==== package-4.13 FAILED
+
+
+
+==== package-4.14 Tcl_PackageCmd procedure, "names" option FAILED
+==== Contents of test case:
+
+    package names a
+
+---- Test completed normally; Return code was: 0
+---- Return code should have been one of: 1
+==== package-4.14 FAILED
+
+
+
+==== package-4.45 Tcl_PackageCmd procedure, "versions" option FAILED
+==== Contents of test case:
+
+    package provide t 2.3
+    package versions t
+
+---- Result was:
+2.3
+---- Result should have been (exact matching):
+
+==== package-4.45 FAILED
+
+
+
+==== package-4.46 Tcl_PackageCmd procedure, "versions" option FAILED
+==== Contents of test case:
+
+    package ifneeded t 2.3 x
+    package ifneeded t 2.4 y
+    package versions t
+
+---- Result was:
+2.4 2.3
+---- Result should have been (exact matching):
+2.3 2.4
+==== package-4.46 FAILED
+
+
+
+==== package-4.47 Tcl_PackageCmd procedure, "vsatisfies" option FAILED
+==== Contents of test case:
+
+    package vsatisfies a
+
+---- Result was:
+wrong # args: should be "package vsatisfies version requirement ?requirement ...?"
+---- Result should have been (exact matching):
+wrong # args: should be "package vsatisfies version ?requirement ...?"
+==== package-4.47 FAILED
+
+
+
+==== package-8.9 Tcl_PkgPresent procedure, unknown package FAILED
+==== Contents of test case:
+
+    package forget t
+    package present t 2.4
+
+---- Result was:
+package t is not present
+---- Result should have been (exact matching):
+package t 2.4 is not present
+==== package-8.9 FAILED
+
+
+
+==== package-8.10 Tcl_PkgPresent procedure, unknown package FAILED
+==== Contents of test case:
+
+    package forget t
+    package present -exact t 2.4
+
+---- Result was:
+package t is not present
+---- Result should have been (exact matching):
+package t 2.4 is not present
+==== package-8.10 FAILED
+
+
+
+==== package-8.11 Tcl_PackageCmd procedure, "present" option FAILED
+==== Contents of test case:
+
+    package present
+
+---- Result was:
+wrong # args: should be "package require ?-exact? package ?requirement ...?"
+---- Result should have been (exact matching):
+wrong # args: should be "package present ?-exact? package ?requirement ...?"
+==== package-8.11 FAILED
+
+
+
+==== package-8.13 Tcl_PackageCmd procedure, "present" option FAILED
+==== Contents of test case:
+
+    package present -exact a b c
+
+---- Result was:
+wrong # args: should be "package require ?-exact? package ?requirement ...?"
+---- Result should have been (exact matching):
+wrong # args: should be "package present ?-exact? package ?requirement ...?"
+==== package-8.13 FAILED
+
+
+
+==== package-8.17 Tcl_PackageCmd procedure, "present" option FAILED
+==== Contents of test case:
+
+    package present -exact x
+
+---- Result was:
+wrong # args: should be "package require ?-exact? package ?requirement ...?"
+---- Result should have been (exact matching):
+wrong # args: should be "package present ?-exact? package ?requirement ...?"
+==== package-8.17 FAILED
+
+
+
+==== package-8.18 Tcl_PackageCmd procedure, "present" option FAILED
+==== Contents of test case:
+
+    package present -exact
+
+---- Result was:
+wrong # args: should be "package require ?-exact? package ?requirement ...?"
+---- Result should have been (exact matching):
+wrong # args: should be "package present ?-exact? package ?requirement ...?"
+==== package-8.18 FAILED
+
+
+
+==== package-13.1 package prefer defaults FAILED
+==== Contents of test case:
+
+    set ::env(TCL_PKG_PREFER_LATEST) stable	;# value not relevant!
+    prefer
+
+---- Result was:
+stable
+---- Result should have been (exact matching):
+latest
+==== package-13.1 FAILED
+
+
+
+==== package-14.0 wrong\#args FAILED
+==== Contents of test case:
+
+    package prefer foo bar
+
+---- Result was:
+wrong # args: should be "package prefer ?preference?"
+---- Result should have been (exact matching):
+wrong # args: should be "package prefer ?latest|stable?"
+==== package-14.0 FAILED
+
+package.test:	Total	403	Passed	381	Skipped	8	Failed	14
+Number of tests skipped for each constraint:
+	7	testpreferstable
+	1	win
