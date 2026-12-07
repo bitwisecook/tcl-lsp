@@ -349,12 +349,18 @@ formatting produces a real edit instead of an already-formatted null result.
 
 For a same-runner release comparison, dispatch `perf.yml` in
 `split-baseline-paired` mode with full `baseline_sha` and `candidate_sha`
-commit IDs. The job builds both revisions with the same Rust toolchain and
-measures all cases against its dispatch commit's harness and shared verified
-Tcllib 2.0 source. The `split-baseline-paired-<run id>-<attempt>` artifact
-retains each side's checkpoints, logs and exit statuses, plus
-`comparison.json` when both measurement artifacts exist. The process caps
-are 45 minutes per build and 65 minutes per measurement.
+commit IDs. Both revisions use the same Rust toolchain and the dispatch
+commit's harness. The `split_paired_case` input defaults to `all`. Select
+`small`, `large`, `source`, `tcllib` or `engines` to measure a single case
+on both revisions. The job fetches the shared verified Tcllib 2.0 source
+for `all` and `tcllib`.
+
+The `split-baseline-paired-<run id>-<attempt>` artifact retains both sides'
+checkpoints, logs and exit statuses, plus `comparison.json` when both
+measurement artifacts exist. A selected case other than `all` is appended
+to that artifact's name and recorded in its workload ID. The process caps
+are 45 minutes per build and 65 minutes per all-case measurement, or
+40 minutes per selected-case measurement.
 
 To compare two release builds, run both measurements in a single runner job
 from the same harness checkout and fixed corpus. Generate one fresh pair ID
@@ -382,3 +388,47 @@ value is zero. Timing rows require every requested sample and matching
 result counts. Missing, rejected and partial rows are unavailable. The
 comparison exercises no performance budget gate. Unpaired runs and
 merged artifacts remain usable for diagnosis.
+
+### In-process whole-file analyser repeat
+
+Set `repeat_analyser` to `true` in `split-baseline-paired` mode to include
+this probe, or set `split_paired_case` to `repeat-only` to run just the analyser
+probe. When both workloads are selected,
+each example build reuses its revision's release target. The example build
+has a 25-minute cap and its measurement has a 10-minute cap.
+
+The job compares and uploads the probe results as
+`split-baseline-paired-repeat-<run id>-<attempt>` before it starts preparing
+the general measurements. The artifact includes both raw TSVs, logs and
+exit statuses. Its `repeat-comparison.json` reports the pinned corpus
+identity and cold and repeat latency deltas. A diagnostic mismatch or
+incomplete run leaves the deltas unavailable.
+
+The 687-line repeat probe uses the pinned Overrides splice described in the
+[caching design](../../docs/work/name-handling/caching-design.md#per-procedure-w210-spike).
+Run it on the release benchmark runner with two clean disposable checkouts of
+the exact commits. Start from the fixed harness checkout. Stage the probe on
+both sides and build it with the same stable toolchain and release profile.
+
+```bash
+package=$(python3 scripts/perf/prepare_analyser_repeat.py \
+  --checkout "$checkout" --revision "$revision" --fixture "$fixture")
+timeout --kill-after=20s 45m cargo +stable build \
+  --manifest-path "$checkout/Cargo.toml" --locked --release \
+  -p "$package" --example analyser_repeat_probe --target-dir "$target"
+timeout --kill-after=20s 10m \
+  "$target/release/examples/analyser_repeat_probe" "$fixture" > "$samples"
+```
+
+Reuse the verified fixture on the same runner. Use separate checkout and target
+directories for baseline and candidate. The preparation command stages the
+example in the appropriate database integration package and leaves the locked
+dependency graph unchanged.
+
+Each binary runs one cold analysis followed by 20 fresh `Analyser` calls on the
+same text in one process. It reports durations in nanoseconds and verifies that
+every repeat returns the same nonempty public diagnostics as its cold call.
+The timing excludes fixture loading and diagnostic validation. Keep both TSVs
+and verify their diagnostic rows match before comparing cold and repeat times.
+A nonzero exit or missing sample makes the probe incomplete. The editor-action
+workflow measures its own LSP scenarios separately.
