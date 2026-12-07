@@ -1,0 +1,7 @@
+unmatched open quote in list
+    while executing
+"foreach {"a b} {1 2} {}"
+    (procedure "loop" line 2)
+    invoked from within
+"loop"
+    (file "/tmp/tcl-since-225/2253/jim-foreach-inline-side-effect.tcl" line 5)

@@ -1,0 +1,4 @@
+unmatched open quote in list
+    while executing
+"foreach {"a b} {1 2} {}"
+    (file "/tmp/tcl-since-225/2253/jim-foreach-inline-side-effect-transformed.tcl" line 5)

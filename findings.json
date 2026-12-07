@@ -820,5 +820,11 @@
     "status": "investigating",
     "title": "Compiled try repeats handler invocation and list parsing",
     "evidence": "Source review for #2253 found that release eligibility and compiled-local interning independently call try_control_invocation and then split the same literal handler variable list. The successful path reaches two registry parses and two consumer splits. The inline binding path separately parses through the registry and splits again. The dialect-drift candidate adds no parse pass. Benchmark the existing path and consider reusing the validated clause plan and parsed names. No timing measurement yet."
+  },
+  {
+    "key": "P52",
+    "status": "investigating",
+    "title": "Code actions rebuild the command registry on each request",
+    "evidence": "The shared extract and inline refactor adapter builds the default Tcl, stdlib, tcllib and Tk command registry, then loads the F5 surface for every request. The server already has the document registry. Review which refactors need additive iRules contracts, then measure using the existing request registry with pack and dialect guards. No timing measurement yet."
   }
 ]
