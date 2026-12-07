@@ -29,7 +29,7 @@ use tcl_dialect::{
 use tcl_runtime_api::{Code, Completion, FatalTail};
 
 use crate::command::err_with_code;
-use crate::interp::{PackageLoadToken, PreparedScript, Vm, err, ok};
+use crate::interp::{PackageLoadToken, PreparedScript, Vm, err, err_wrong_args, ok};
 use crate::value::Value;
 
 pub(crate) fn register(vm: &mut Vm) {
@@ -342,18 +342,20 @@ fn pkg_require(vm: &mut Vm, rest: &[Value], discover: bool) -> Completion<Value>
     // second comparison rule.
     let exact = rest.first().is_some_and(|v| &*v.to_str() == "-exact");
     let rest = if exact { &rest[1..] } else { rest };
-    let Some((name, reqs)) = rest.split_first() else {
-        return err(
-            "wrong # args: should be \"package require ?-exact? package ?requirement ...?\"",
-        );
+    let release = vm.runtime_version();
+    let legacy_require = discover && !release.has_package_requirement_ranges();
+    let usage = if legacy_require {
+        "package require ?-exact? package ?version?"
+    } else {
+        "package require ?-exact? package ?requirement ...?"
     };
-    if exact && reqs.len() != 1 {
-        return err(
-            "wrong # args: should be \"package require ?-exact? package ?requirement ...?\"",
-        );
+    let Some((name, reqs)) = rest.split_first() else {
+        return err_wrong_args(usage);
+    };
+    if (exact && reqs.len() != 1) || (legacy_require && reqs.len() > 1) {
+        return err_wrong_args(usage);
     }
     let name = name.to_str();
-    let release = vm.runtime_version();
     let requested: Vec<String> = reqs.iter().map(|r| r.to_str().to_string()).collect();
     if exact {
         if !validate_version_for(&requested[0], release) {
@@ -458,17 +460,17 @@ impl RequireState {
     fn unknown_callback(&self, mut callback: String) -> String {
         callback.push(' ');
         callback.push_str(&tcl_syntax::list::list_element(&self.name));
-        let exact_requirement;
-        let requirements = if self.exact {
-            exact_requirement = [tcl_dialect::exact_requirement(&self.requested[0])];
-            &exact_requirement[..]
-        } else {
-            &self.requested[..]
-        };
-        for requirement in requirements {
-            callback.push(' ');
-            callback.push_str(&tcl_syntax::list::list_element(requirement));
-        }
+        tcl_dialect::package_unknown_requirements(
+            &self.requested,
+            self.exact,
+            self.release,
+            |requirement| {
+                let word = std::str::from_utf8(requirement)
+                    .expect("native package requirements come from Rust strings");
+                callback.push(' ');
+                callback.push_str(&tcl_syntax::list::list_element(word));
+            },
+        );
         callback
     }
 }
