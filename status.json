@@ -9,7 +9,7 @@
   },
   "2265": {
     "status": "verified complete",
-    "note": "Fresh LSP ranges cover all of length and abcdef. Merged b4d68be61. GitHub labels bug,lsp."
+    "note": "Fresh LSP ranges cover all of length and abcdef. Merged b4d68be61. GitHub labels bug,lsp. Screenshot evidence is transcribed in [the issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2265#issuecomment-7481411448)."
   },
   "2408": {
     "status": "reproduced",
@@ -205,7 +205,7 @@
   },
   "2117": {
     "status": "partly fixed",
-    "note": "Recovered both screenshots and transcribed both exact files. Tcltest passes the imported and qualified forms on Tcl 8.6 and 9.0. Fresh CLI and LSP still report err at the imported test head, with key and rc now clean. The missing-variable control still fails under Tcl and warns. The shared script binding scan omits nested command substitutions. Reopened with bug and compiler. A read of err inserted before the catch fails in Tcl and must keep warning. The qualified form already misses that early read."
+    "note": "Recovered both screenshots and transcribed both exact files. Tcltest passes the imported and qualified forms on Tcl 8.6 and 9.0. Fresh CLI and LSP still report err at the imported test head, with key and rc now clean. The missing-variable control still fails under Tcl and warns. The shared script binding scan omits nested command substitutions. Reopened with bug and compiler. A read of err inserted before the catch fails in Tcl and must keep warning. The qualified form already misses that early read. Screenshot evidence is transcribed in [the issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2117#issuecomment-7481428049)."
   },
   "2118": {
     "status": "partly fixed",
@@ -545,7 +545,7 @@
   },
   "2573": {
     "status": "verified complete",
-    "note": "Fresh settled LSP shows one method lens at the reporter’s actual foreach-generated source span. The zero-call case has zero references in both lens and navigation, and executes in Tcl 8.6 and 9.0. A shared generated method and proc control has one grouped lens per location. Shared LSP-core deduplication d2face2b8 via #2591 merged 7806f2a88, closed completed, bug/lsp. Grouped count versus navigation mismatch is separately tracked."
+    "note": "Fresh settled LSP shows one method lens at the reporter’s actual foreach-generated source span. The zero-call case has zero references in both lens and navigation, and executes in Tcl 8.6 and 9.0. A shared generated method and proc control has one grouped lens per location. Shared LSP-core deduplication d2face2b8 via #2591 merged 7806f2a88, closed completed, bug/lsp. Grouped count versus navigation mismatch is separately tracked. Screenshot evidence is transcribed in [the issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2573#issuecomment-7481365834)."
   },
   "2574": {
     "status": "verified complete",
@@ -1513,7 +1513,7 @@
   },
   "2287": {
     "status": "reproduced",
-    "note": "Reporter test with the namespace import moved changes 22 -body and 22 -result decorators to string tokens in fresh LSP. Set function tokens fall from 8 to 2. Qualifying the test command restores counts. Shared realm binding excludes nested imports. Reopened."
+    "note": "Reporter test with the namespace import moved changes 22 -body and 22 -result decorators to string tokens in fresh LSP. Set function tokens fall from 8 to 2. Qualifying the test command restores counts. Shared realm binding excludes nested imports. Reopened. Screenshot evidence is transcribed in [the issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2287#issuecomment-7481414985)."
   },
   "2330": {
     "status": "fixing",
