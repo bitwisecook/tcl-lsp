@@ -289,15 +289,15 @@ fn element_reads_refresh_from_the_host() {
             ok(&mut vm, "proc r {} {global env; return $env(ADDED)}; r"),
             "added"
         );
-        // A read of an element the host lost fails, while `info exists`
-        // swallows that error and so still answers for the stale element.
+        // A read of an element the host lost removes the cached value and
+        // reports an error. `info exists` then reports the element absent.
         assert_eq!(
             ok(
                 &mut vm,
                 "list [catch {set env(DROPPED)} m o] $m [dict get $o -errorcode] \
                  [info exists env(DROPPED)] [info exists env(NEVER)]"
             ),
-            "1 {can't read \"env(DROPPED)\": no such variable} {TCL READ VARNAME} 1 0"
+            "1 {can't read \"env(DROPPED)\": no such variable} {TCL READ VARNAME} 0 0"
         );
         assert_eq!(
             ok(&mut vm, "catch {set env(DROPPED)}; set ::errorInfo"),
@@ -418,7 +418,7 @@ fn child_interps_share_the_host_and_safe_interps_have_none() {
             &mut vm,
             "c eval {list [info exists env(PARENT)] [catch {set env(PARENT)}]}"
         ),
-        "1 1"
+        "0 1"
     );
     assert_eq!(
         ok(
