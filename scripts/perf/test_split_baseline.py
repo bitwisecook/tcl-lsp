@@ -162,6 +162,133 @@ def workspace_rows(tmp_path, case, *args):
     return json.loads((out / "baseline.json").read_text())["rows"]
 
 
+def test_small_edit_phases_pair_with_accepted_navigation_samples(
+    tmp_path, monkeypatch
+) -> None:
+    from types import SimpleNamespace
+
+    clock = 0.0
+    traffic: list[tuple[str, int]] = []
+
+    def advance(seconds: float) -> None:
+        nonlocal clock
+        clock += seconds
+
+    class Client:
+        def __init__(self, server_dir, _launch_cmd, _dialect):
+            self.server_dir = server_dir
+            self.process = SimpleNamespace(pid=42)
+            self.version = 0
+            self.uri = ""
+            self.tokens_requests = 0
+            self.publication_polls = 0
+
+        def start(self):
+            pass
+
+        def shutdown(self):
+            pass
+
+        def wait_for_workspace_scan(self, timeout):
+            return "scan complete"
+
+        def send_notification(self, method, params):
+            document = params["textDocument"]
+            self.version = document["version"]
+            self.uri = document["uri"]
+            self.tokens_requests = 0
+            self.publication_polls = 0
+            traffic.append((method, self.version))
+            if method == "textDocument/didChange":
+                assert params["contentChanges"][0]["text"].endswith(
+                    f"# edit {self.version:08d}\n"
+                )
+                advance(self.version / 1000)
+
+        def send_request(self, method, params, timeout):
+            assert params["textDocument"]["uri"] == self.uri
+            traffic.append((method, self.version))
+            if method == "textDocument/semanticTokens/full":
+                self.tokens_requests += 1
+                advance((self.version + 1) / 1000)
+                if self.version == 2 and self.tokens_requests == 1:
+                    raise RuntimeError("-32801 ContentModified")
+                return {"data": []}
+            if method == "textDocument/definition":
+                assert params["position"]["line"] == 4
+                advance(2 * self.version / 1000)
+                if self.version == 3:
+                    return [{"uri": self.uri, "data": {"kind": "provisional"}}]
+            return [] if method == "textDocument/formatting" else [{"uri": self.uri}]
+
+        def collect_notifications(self, method, timeout):
+            assert timeout == 0
+            traffic.append((method, self.version))
+            self.publication_polls += 1
+            if self.version == 2 and self.publication_polls == 1:
+                return [
+                    {"params": {"uri": self.uri, "version": 1}},
+                    {"params": {"uri": "file:///other.tcl", "version": 2}},
+                    {"params": {"uri": self.uri, "version": 2, "provisional": True}},
+                ]
+            return [{"params": {"uri": self.uri, "version": self.version}}]
+
+    monkeypatch.setattr(tool, "DialectClient", Client)
+    monkeypatch.setattr(tool, "initialize", lambda *_: None)
+    monkeypatch.setattr(tool, "rss_kib", lambda *_: {"VmRSS": 100})
+    monkeypatch.setattr(tool.time, "perf_counter", lambda: clock)
+    monkeypatch.setattr(tool.time, "monotonic", lambda: clock)
+    monkeypatch.setattr(tool.time, "sleep", advance)
+
+    plain = tmp_path / "plain"
+    measured = tmp_path / "measured"
+    plain.mkdir()
+    measured.mkdir()
+    original_rows = workspace_rows(plain, "small", "--samples", "3")
+    original_traffic = traffic.copy()
+    assert not (plain / "results" / "small-edit-phases.json").exists()
+    traffic.clear()
+    clock = 0.0
+    observed_rows = workspace_rows(
+        measured, "small", "--samples", "3", "--small-edit-phases"
+    )
+    assert traffic == original_traffic
+    assert observed_rows == original_rows
+    assert [entry for entry in traffic if entry[1] == 2] == [
+        ("textDocument/didChange", 2),
+        ("textDocument/semanticTokens/full", 2),
+        ("textDocument/semanticTokens/full", 2),
+        ("textDocument/publishDiagnostics", 2),
+        ("textDocument/publishDiagnostics", 2),
+        ("textDocument/definition", 2),
+    ]
+
+    report = json.loads((measured / "results" / "small-edit-phases.json").read_text())
+    row = observed_rows[report["row"]]
+    assert report["revision"] == "fixture"
+    assert report["status"] == row["status"] == "partial"
+    assert report["requested"] == row["requested"] == 3
+    assert report["attempts"] == row["attempts"] == 3
+    assert len(report["samples"]) == row["accepted"] == 2
+    for sample, expected in zip(
+        report["samples"], [(2, 2, 6, 10, 4, 22), (4, 4, 5, 0, 8, 17)], strict=True
+    ):
+        version, send, tokens, wait, definition, total = expected
+        assert sample == pytest.approx(
+            {
+                "version": version,
+                "notification_send_ms": send,
+                "semantic_tokens_ms": tokens,
+                "publication_wait_ms": wait,
+                "definition_response_ms": definition,
+                "total_ms": total,
+            }
+        )
+    assert row["p95_ms"] == pytest.approx(
+        max(sample["total_ms"] for sample in report["samples"])
+    )
+
+
 def test_source_navigation_artifact_distinguishes_rejected_responses(
     tmp_path, monkeypatch
 ) -> None:

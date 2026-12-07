@@ -134,9 +134,36 @@ The paired workflow accepts individual workloads. Its optional 687-line
 probe compares fresh calls to the public analyser within each process and
 uploads those receipts before Tcllib preparation and the other workloads.
 All 54 performance-script tests, Actionlint and the workflow shell smoke
-passed. The small-workspace and repeat pair is running against the locked
-Now 1 baseline and candidate `1ab4d6eae3`.
-[Bounded release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47783931097)
+passed. The small-workspace and repeat pair completed on one runner with
+Rust 1.100.1, comparing Now 1 `da72a72339` with `1ab4d6eae3`. Both release
+builds and both measurements exited zero. Recomputing each comparison from
+the archived samples reproduced the published JSON byte for byte.
+
+| Release measure | Now 1 | Candidate | Change |
+| --- | ---: | ---: | ---: |
+| 687-line Tcl 9.0 analyser cold call, ms | 1,286.20 | 1,204.98 | −6.32% |
+| Same analyser, median of 20 fresh calls, ms | 748.78 | 705.54 | −5.77% |
+| Small Tcl 8.6 workspace cold scan, ms | 1,353.40 | 1,052.40 | −22.24% |
+| Small workspace warm point query, p95 ms | 11.37 | 8.94 | −21.35% |
+| Small workspace point query after a one-line edit, p95 ms | 134.67 | 152.78 | +13.45% |
+
+The analyser reported 21 diagnostics with matching signatures throughout.
+The after-edit median also increased, from 128.11 ms to 147.84 ms. The
+after-edit comparison exceeds the proposed 5% threshold. It spans the
+whole split and leaves cache attribution open. The successful run covered
+the small workspace and the repeated analyser; the large, source, Tcllib
+and engine cases still lack a complete same-runner replay.
+[Bounded release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47783931097) ·
+[Analyser artifact](https://github.com/bitwisecook/tcl-lsp/actions/runs/47783931097/artifacts/16048553151) ·
+[Small workspace artifact](https://github.com/bitwisecook/tcl-lsp/actions/runs/47783931097/artifacts/16049145664)
+The explicit small paired run also saves per-edit phase durations for both
+revisions. Phase rows come from the same accepted replies as the original
+timing row. The publication phase measures when the client observes the
+exact-version diagnostics at its existing polling barrier. Diagnostics
+can arrive during the preceding semantic-token request. The phase
+receipt leaves compiler attribution open. All 55 performance-script
+tests, Ruff, ty, Pyright, Actionlint and the workflow shell smoke passed.
+
 
 ## Item 118b
 

@@ -492,6 +492,8 @@ jobs:
         run: |
           duration=40m
           tcllib=()
+          edit_phases=()
+          if [[ "$PAIRED_CASE" == small ]]; then edit_phases=(--small-edit-phases); fi
           workload="106a:$HARNESS_SHA:case=$PAIRED_CASE"
           if [[ "$PAIRED_CASE" == all ]]; then duration=65m; fi
           if [[ "$PAIRED_CASE" == all || "$PAIRED_CASE" == tcllib ]]; then
@@ -507,7 +509,7 @@ jobs:
             timeout --signal=TERM --kill-after=20s "$duration" \
               python3 harness/scripts/perf/split_baseline.py \
                 --server "$bin/tcl-lsp-server" --vm "$bin/tclvm" \
-                "${tcllib[@]}" --case "$PAIRED_CASE" \
+                "${tcllib[@]}" "${edit_phases[@]}" --case "$PAIRED_CASE" \
                 --pair-id "$PAIR_ID" --workload-id "$workload" \
                 --revision "$(git -C "$side" rev-parse HEAD)" --out "$OUT/$side" \
                 > "$OUT/$side/measurement.log" 2>&1 || measure_exit=$?
