@@ -771,6 +771,6 @@
     "key": "C83",
     "status": "reproduced",
     "title": "Package loader registration treats equivalent version spellings as different entries",
-    "evidence": "All five pinned Tcl releases replace the first entry’s script when `1.0` and `1.0.0` are registered for the same package and retain its original spelling in `package versions`. The updated native runner lists both spellings and can select the earlier script. Use the shared version equivalence policy at registration and lookup without a new whole-table scan. Found while reviewing #2189."
+    "evidence": "All five pinned Tcl releases replace the first entry’s script when `1.0` and `1.0.0` are registered for the same package and retain its original spelling in `package versions`. The updated native runner lists both spellings and can select the earlier script. Pinned controls confirm the same replacement for leading/trailing zero components, prerelease components on 8.5 and later, and Tcl 9 build suffixes. Distinct prerelease and very large numeric revisions stay separate. Use the shared version equivalence policy at registration and lookup without a new whole-table scan. Found while reviewing #2189."
   }
 ]
