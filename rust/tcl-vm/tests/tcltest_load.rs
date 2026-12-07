@@ -138,6 +138,205 @@ fn init_library_sources_the_selected_init_and_require_discovers_its_package() {
     );
 }
 
+/// Each trusted child sources the exact selected library once. Bare and safe
+/// children do not adopt the full-library policy from variables or commands.
+#[test]
+fn explicit_library_initialisation_is_inherited_by_trusted_children_only() {
+    fn run(vm: &mut Vm, script: &str) -> String {
+        let completion = vm
+            .eval_source(script)
+            .expect("compile child startup fixture");
+        assert!(completion.code.is_ok(), "{}", completion.result.to_str());
+        completion.result.to_str().to_string()
+    }
+
+    let library = FixtureDir::new();
+    let init_path = library.0.join("init.tcl");
+    let startup = r"
+        incr ::startup_count
+        set ::startup_library [file dirname [info script]]
+        proc ::fixture_unknown args {}
+        package unknown ::fixture_unknown
+    ";
+    fs::write(&init_path, startup).expect("write selected init");
+    let mut vm = vm_for_library(&library.0);
+    let init = vm.init_library();
+    assert!(init.code.is_ok(), "{}", init.result.to_str());
+
+    assert_eq!(
+        run(
+            &mut vm,
+            r"
+            set selected $::tcl_library
+            set ::tcl_library /parent-only
+            set ::auto_path /parent-only
+            proc ::parent_only {} {}
+            package unknown ::parent_only
+            interp create trusted
+            interp eval trusted {interp create nested}
+            interp create -safe restricted
+            interp eval restricted {interp create nested}
+
+            set probe {
+                list $::startup_count $::startup_library $::tcl_library \
+                    [package unknown] [namespace which ::parent_only] \
+                    [expr {[lsearch -exact $::auto_path /parent-only] < 0}]
+            }
+            set expected [list 1 $selected $selected ::fixture_unknown {} 1]
+            set guard {
+                list [interp issafe] [namespace which ::source] \
+                    [info exists ::startup_count] [namespace which ::fixture_unknown]
+            }
+            list $::startup_count \
+                [expr {[interp eval trusted $probe] eq $expected}] \
+                [expr {[interp eval {trusted nested} $probe] eq $expected}] \
+                [interp eval restricted $guard] \
+                [interp eval {restricted nested} $guard] \
+                $::tcl_library $::auto_path [package unknown]
+        "
+        ),
+        "1 1 1 {1 {} 0 {}} {1 {} 0 {}} /parent-only /parent-only ::parent_only",
+    );
+
+    let mut bare = vm_for_library(&library.0);
+    assert_eq!(
+        run(
+            &mut bare,
+            "interp create child; interp eval child {info exists ::startup_count}"
+        ),
+        "0",
+    );
+
+    fs::write(
+        &init_path,
+        "set ::partially_initialised 1\nerror {child init failed} {} {BOOTSTRAP CHILD FAILED}\n",
+    )
+    .expect("write failing child init");
+    assert_eq!(
+        run(
+            &mut vm,
+            r"
+            set rc [catch {interp create retry} msg opts]
+            set code {}
+            if {$rc} {set code [dict get $opts -errorcode]}
+            list $rc $msg $code [interp exists retry] [namespace which ::retry] \
+                [info exists ::partially_initialised]
+        "
+        ),
+        "1 {child init failed} {BOOTSTRAP CHILD FAILED} 0 {} 0",
+    );
+
+    fs::write(&init_path, startup).expect("restore selected init");
+    assert_eq!(
+        run(
+            &mut vm,
+            r"
+            interp create retry
+            set child_count [interp eval retry {set ::startup_count}]
+            interp delete retry trusted restricted
+            list $::startup_count $child_count [interp exists retry] [namespace which ::retry]
+        "
+        ),
+        "1 1 0 {}",
+    );
+}
+
+#[test]
+fn initialised_child_replaces_a_traced_command_through_its_lifecycle() {
+    let library = FixtureDir::new();
+    fs::write(library.0.join("init.tcl"), "incr ::startup_count\n").expect("write selected init");
+    let mut vm = vm_for_library(&library.0);
+    assert!(vm.init_library().is_ok());
+
+    let completion = vm
+        .eval_source(
+            r"
+            set events {}
+            proc startup_target {} {return ordinary}
+            proc observe_replacement {old new operation} {
+                lappend ::events [list $old $new $operation]
+            }
+            trace add command startup_target delete observe_replacement
+            set name [interp create startup_target]
+            set state [list $events $name [interp exists startup_target] \
+                [startup_target eval {set ::startup_count}]]
+            interp delete startup_target
+            list $state [interp exists startup_target] [info commands startup_target]
+            ",
+        )
+        .expect("compile child replacement fixture");
+    assert!(completion.is_ok(), "{}", completion.result.to_str());
+    assert_eq!(
+        &*completion.result.to_str(),
+        "{{{::startup_target {} delete}} startup_target 1 1} 0 {}",
+    );
+}
+
+/// Preserve the real `package.test` child prelude and cleanup and run its first
+/// `pkg::create` witness in the child that the upstream file constructs.
+#[test]
+fn upstream_package_create_autoloads_in_the_child() {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let Some(source_tree) = locate_source_tree(&repo_root, TclVersion::V9_0, None)
+        .expect("Tcl 9 source tree discovery")
+    else {
+        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        return;
+    };
+    assert_eq!(source_tree.patchlevel, "9.0.4", "real-library oracle pin");
+
+    std::thread::Builder::new()
+        .name("tcltest-package-child".to_owned())
+        .stack_size(32 * 1024 * 1024)
+        .spawn(move || {
+            let upstream = fs::read_to_string(source_tree.tests_dir().join("package.test"))
+                .expect("read package.test");
+            let (prelude, _) = upstream
+                .split_once("test package-1.1 {")
+                .expect("child prelude");
+            let definition =
+                upstream_test_definition(&upstream, "test package-1.1 {", "test package-1.2 {")
+                    .expect("extract upstream package-1.1");
+            let cleanup = "\nset auto_path $oldPath\n";
+            let (_, cleanup_tail) = upstream.rsplit_once(cleanup).expect("child cleanup");
+            let fixture = FixtureDir::new();
+            let script = fixture.0.join("package-child.test");
+            fs::write(
+                &script,
+                format!("{prelude}{definition}{cleanup}{cleanup_tail}"),
+            )
+            .expect("write focused untouched upstream sections");
+
+            let bytes = Rc::new(RefCell::new(Vec::new()));
+            let mut vm = configure_vm(
+                Vm::with_output(Box::new(Capture(Rc::clone(&bytes)))),
+                &source_tree.library_dir(),
+            );
+            let init = vm.init_library();
+            assert!(init.code.is_ok(), "{}", init.result.to_str());
+            let script = format!(
+                "source {}",
+                tcl_syntax::list::list_element(&script.to_string_lossy())
+            );
+            let completion = vm
+                .eval_source(&script)
+                .expect("compile focused upstream child");
+            let output = String::from_utf8_lossy(&bytes.borrow()).into_owned();
+            assert!(
+                completion.code.is_ok(),
+                "{}\n{output}",
+                completion.result.to_str()
+            );
+            assert!(
+                output.contains("Total\t1\tPassed\t1\tSkipped\t0\tFailed\t0"),
+                "{output}"
+            );
+        })
+        .expect("spawn upstream package child")
+        .join()
+        .expect("upstream package child fixture");
+}
+
 /// The selected upstream Tcl 9.0.4 library is the production proof: init must
 /// install its package-unknown callback, and `tcltest` must be found by normal
 /// `package require`, never by a direct source in the driver.

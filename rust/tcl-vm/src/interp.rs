@@ -1291,6 +1291,8 @@ pub struct InterpState {
     // (stateless) compile service, so these are `Rc` rather than owned.
     out: Rc<RefCell<Box<dyn Write>>>,
     compiler: Option<Rc<dyn CompileService<Module = ModuleAsm>>>,
+    /// Library selected by a successful explicit `init_library` call.
+    initialised_library: Option<Rc<str>>,
     /// The spec-pack facts this VM runs under ([`Vm::set_pack_facts`]): a
     /// unit whose site claims a stamp not among them is not admitted.
     /// Empty — the default — admits exactly the units that claim nothing.
@@ -2398,6 +2400,7 @@ impl InterpState {
             ns_script_frames: Vec::new(),
             out,
             compiler: None,
+            initialised_library: None,
             pack_facts: Vec::new(),
             pin: tcl_registry::model::PinnedContext::for_profile(unpinned),
             debug: DebugSeams::default(),
@@ -2811,8 +2814,9 @@ impl Vm {
     /// The caller selects the exact library through `::tcl_library` (normally
     /// published from `TCL_LIBRARY` by [`Self::bootstrap_globals`]). This method
     /// deliberately sources the library's real `init.tcl` rather than
-    /// reproducing any of its startup procedures in Rust. A compiler must have
-    /// been installed with [`Self::set_compiler`].
+    /// reproducing any of its startup procedures in Rust. Trusted children
+    /// initialise the same selected library in their own state. A compiler
+    /// must have been installed with [`Self::set_compiler`].
     pub fn init_library(&mut self) -> Completion<Value> {
         let Some(library) = self.get_var("::tcl_library") else {
             return err("can't find Tcl library: tcl_library is not set");
@@ -2824,10 +2828,13 @@ impl Vm {
         let init_path = std::path::Path::new(&*library).join("init.tcl");
         let init_path = init_path.to_string_lossy();
         let script = format!("source {}", tcl_syntax::list::list_element(&init_path));
-        match self.eval_source(&script) {
-            Ok(completion) => completion,
-            Err(error) => err(error.message),
+        let completion = self
+            .eval_source(&script)
+            .unwrap_or_else(|error| err(error.message));
+        if completion.is_ok() {
+            self.initialised_library = Some(library);
         }
+        completion
     }
 
     /// Install a debug hook fired once per source command (the execution-control
@@ -4360,7 +4367,11 @@ impl Vm {
     /// A safe parent's children are safe whether or not `-safe` was asked for
     /// (C's `Tcl_CreateChild`), so safety is settled here before the child's
     /// command table is populated and scrubbed.
-    pub(crate) fn create_child(&mut self, name: Option<String>, safe: bool) -> String {
+    pub(crate) fn create_child(
+        &mut self,
+        name: Option<String>,
+        safe: bool,
+    ) -> Result<String, Completion<Value>> {
         let safe = safe || self.state.is_safe;
         let name = name.unwrap_or_else(|| {
             let n = format!("interp{}", self.interp_counter);
@@ -4386,8 +4397,38 @@ impl Vm {
         // in this interp is an ordinary command name, so its key qualifies.
         let cmd_key = self.qualify_name(&name);
         self.children.insert(name.clone(), id);
-        self.register_command(&cmd_key, Command::ChildInterp(id));
-        name
+        let registered_key = self.register_command(&cmd_key, Command::ChildInterp(id));
+        // Replacing a command can run Tcl callbacks that remove the child.
+        if !self.interp_alive(id) {
+            let key = CommandSidecarKey::visible(&registered_key);
+            if matches!(self.command_at_sidecar_key(&key), Some(Command::ChildInterp(owner)) if *owner == id)
+                && self.import_binding_at_sidecar_key(&key).is_none()
+            {
+                self.retire_command_lifecycle_key(&key);
+            }
+            if self.children.get(&name) == Some(&id) {
+                self.children.remove(&name);
+            }
+            return Err(err("interpreter no longer exists"));
+        }
+        if !safe && let Some(library) = self.initialised_library.clone() {
+            let completion = self.in_interp(id, |vm| {
+                vm.write_scalar_raw("::tcl_library", Value::string(library));
+                let mut completion = vm.init_library();
+                if completion.code == Code::Error {
+                    completion.options = vm.completion_options_snapshot(&completion);
+                }
+                completion
+            });
+            if !completion.is_ok() {
+                self.delete_interp(id);
+                if completion.code == Code::Error {
+                    self.restore_completion_error_state(&completion);
+                }
+                return Err(completion);
+            }
+        }
+        Ok(name)
     }
 
     /// The [`InterpId`] of a direct child by name, or `None`.
@@ -14565,7 +14606,9 @@ mod family_b_tests {
         let mut vm = Vm::new();
         vm.pin_context(&context).expect("installed, so it pins");
 
-        let name = vm.create_child(Some("child".to_owned()), false);
+        let name = vm
+            .create_child(Some("child".to_owned()), false)
+            .expect("create child");
         let id = vm.child_id(&name).expect("the child is in the arena");
         let (stated, held) = vm.in_interp(id, |child| {
             (
@@ -14580,7 +14623,9 @@ mod family_b_tests {
     #[test]
     fn invokehidden_rechecks_a_hidden_builtin_against_the_child_profile() {
         let mut vm = Vm::new();
-        let child_name = vm.create_child(Some("child".to_string()), false);
+        let child_name = vm
+            .create_child(Some("child".to_string()), false)
+            .expect("create child");
         let child = vm.child_id(&child_name).unwrap();
         vm.in_interp(child, |child_vm| {
             child_vm.set_dialect_profile(
@@ -14658,7 +14703,9 @@ mod family_b_tests {
             "re-pinning the root to the same profile reset live channel state"
         );
 
-        let child = vm.create_child(Some("child".to_owned()), false);
+        let child = vm
+            .create_child(Some("child".to_owned()), false)
+            .expect("create child");
         assert!(vm.set_child_dialect_profile(&child, v86));
         assert_eq!(
             eval_value(
@@ -14726,7 +14773,9 @@ mod family_b_tests {
                 if proc.body.profile_generation == vm.profile_generation
         ));
 
-        let child_name = vm.create_child(Some("child".to_owned()), false);
+        let child_name = vm
+            .create_child(Some("child".to_owned()), false)
+            .expect("create child");
         let child = vm.child_id(&child_name).unwrap();
         vm.in_interp(child, prepare_stale_hidden_proc);
 
@@ -14772,7 +14821,7 @@ mod family_b_tests {
         assert!(!vm.hidden_commands.contains_key("held"));
 
         for by_id in [false, true] {
-            let child_name = vm.create_child(None, false);
+            let child_name = vm.create_child(None, false).expect("create child");
             let child = vm.child_id(&child_name).unwrap();
             vm.in_interp(child, prepare_trace_deleted_hidden_proc);
             let result = if by_id {
@@ -14880,7 +14929,9 @@ mod family_b_tests {
     #[test]
     fn invokehidden_rechecks_a_hidden_native_identity_for_both_child_paths() {
         let mut vm = Vm::new();
-        let child_name = vm.create_child(Some("child".to_string()), false);
+        let child_name = vm
+            .create_child(Some("child".to_string()), false)
+            .expect("create child");
         let child = vm.child_id(&child_name).unwrap();
         vm.in_interp(child, |child_vm| {
             child_vm.set_dialect_profile(
