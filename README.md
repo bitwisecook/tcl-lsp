@@ -1,6 +1,6 @@
 # Tcl-LSP audit checkpoint
 
-This checkpoint preserves the audit since v2.2.5. The base is 4df95ee01adcd2c78ed958e38920a3589f406b01 on rust.
+This checkpoint preserves the audit since v2.2.5. The first set of archived worktree drafts used 4df95ee01adcd2c78ed958e38920a3589f406b01 on `rust`. The current checklist includes issues filed after that checkpoint and records each verified merge separately.
 
 - TODO.md records each issue and the findings from the audit.
 - worktrees.tsv records the base for each of the 54 worktree diffs.

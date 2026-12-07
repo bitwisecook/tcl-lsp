@@ -1,3 +1,22 @@
+2729	Validate report web requests and support graceful shutdown
+2728	Incorrect analysis when commands are nested inside llength
+2727	Add an optional iRules diagnostic for separate switch pattern and body words
+2726	Show positioned LTM and GTM iRule diagnostics in BIG-IP reports
+2725	Publish iRule source diagnostics in BIG-IP configuration buffers
+2724	Run shared source diagnostics in f5 irule lint
+2723	Publish versioned non-root CLI images and verify reproducible release builds
+2722	Expose Tcl analysis guidance as an MCP resource and Agent Skill
+2721	Publish structured results and output schemas for MCP analysis tools
+2720	Add authenticated Streamable HTTP transport to tcl-mcp
+2719	Compare lint findings against a saved baseline
+2718	Add CI controls for lint severity, suppressions, and directory inputs
+2717	Export source-positioned lint findings as SARIF 2.1.0
+2716	Lint LTM and GTM iRules with original BIG-IP config locations
+2715	Flag iRule commands covered by F5 security advisories
+2714	Improve iRules diagnostics and recovery for malformed code
+2713	Diagnose unavailable expr math functions in the iRules profile
+2712	Warn when an iRule exceeds the BIG-IP storage limit
+2711	Diagnose invalid literal Tcl regular expressions
 2667	Formatter and minifier make a literal dollar before a Unicode glyph invalid on C Tcl
 2658	W210 and W213 lose a same-frame upvar binding
 2635	Extract Variable emits an invalid set when the selection spans two words
@@ -10,7 +29,6 @@
 2584	Dynamic TclOO class name ($n) is registered as a literal class and its lens counts the foreach variable as a reference
 2577	False positive T100 diagnostic for numeric comparison in a for loop condition
 2576	False positive W210 diagnostic for variables initialized through a custom upvar procedure
-2559	Feature request: Persist the workspace index across server restarts (to reduce startup CPU usage)
 2555	False positive: W103 with result of [file normalize]
 2551	Analyse script arguments to procedures that run them (uplevel/eval wrappers)
 2547	tcl-spectcl tests leave a pack cache directory in the system temp directory for every test process
@@ -19,7 +37,6 @@
 2544	Bytecode: the Tcl 9.1 profile dispatches `try` handlers as 9.0 does; tclsh 9.1 uses a `jumpTableNum`
 2543	server: memory grows without bound while open documents are re-analysed after pack changes
 2542	Bytecode: the Tcl 9.1 profile emits 9.0 operand widths, so byte offsets differ from tclsh 9.1 in every compiled body
-2536	tclvm: a script starts with `::errorInfo` holding a caught init error ("no library has been specified for Tcl") and `::errorCode` NONE
 2524	A stub's `-frame own` / `-frame none` no longer keeps the caller's variables: the declared command is unresolved again in the flow graph
 2522	O100 seeds a procedure's parameter from its own recursive call when nothing else in the file calls it (miscompile for library files)
 2490	Bytecode: a braced [expr {…}] in a generic command's argument is invoked at run time instead of compiled inline
@@ -78,7 +95,7 @@
 2303	Packs shipped by installed dependencies are never discovered on Unix: `tcl pkg install` materialises symlinks and the manifest hunt does not follow them
 2301	The wasm hosts' own Cargo.lock files are stale: `cargo metadata --locked` fails in tcl-spec-studio-wasm and its three sibling host crates
 2299	Security floor does not reach subcommand and command-form hooks: a workspace override can swap `array for`'s lowering hook or drop `string length`'s intrinsic
-2291	tclvm: `return` pushes a backslash-escaped word as raw source text (`return \\101` yields `\\101`, not `A`)
+2291	tclvm: `return` pushes a backslash-escaped word as raw source text (`return \101` yields `\101`, not `A`)
 2290	Another W210 false positive
 2289	Child interpreter created in different procedure
 2288	Bind without braces
@@ -115,7 +132,7 @@
 2183	A parse failure inside `[…]` is reported at the bracket, so its `while executing` frame cannot be built
 2181	SpecTcl issue with having custom pack automatically apply to files in folders and/or workspaces
 2177	`StringCharacterModel` is threaded into `string length` but into no index: every position-addressing command answers in scalars
-2172	A deferred parse error's `-errorinfo` omits the `while executing \\"<malformed command>\\"` frame
+2172	A deferred parse error's `-errorinfo` omits the `while executing \"<malformed command>\"` frame
 2165	`! $x contains "y"`: the compiler and the iRule harness group a prefix operator before a custom comparison differently, and neither grouping is measured
 2160	`::scf::_extract_blocks` does not terminate on tcl-vm: >6m40s CPU where tclsh 8.5 finishes the same input in ~30ms
 2151	The F5 families' `character_model` is an inference, and #2128 makes it contradict its own stated provenance

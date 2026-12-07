@@ -126,56 +126,56 @@
     "evidence": "Tracked with #2559 and its PR #2698, outside this audit."
   },
   {
-    "status": "reproduced",
     "key": "C11",
+    "status": "reproduced",
     "title": "Method rename misses the call on a newly constructed object",
     "evidence": "For #2596 both rename entry points edit the override family and leave [Kid new] greet in place. Tcl 8.6 and 9.0 both change from printing b to raising unknown method. Review the shared receiver resolver so reference, lens, definition and rename can reuse the same result."
   },
   {
-    "status": "fixing",
     "key": "P12",
+    "status": "fixing",
     "title": "Method callback scans rebuild each possible concatenated script suffix",
     "evidence": "Fresh settled editor’s warmed reference request keeps the same one location. Median times at 100/400/1,600/3,200 unrelated list words are 49.8/251.7/2,080.1/6,886.8 ms versus 21.4/50.8/59.9/116.8 ms for the braced single-argument control. The scanner joins successive suffixes while probing non-callback shapes. Registry-deferral/arity prefilter in development with multiword after coverage. Logs /tmp/tcl-agent-diags/bench.jsonl."
   },
   {
-    "status": "fixing",
     "key": "P13",
+    "status": "fixing",
     "title": "Object method lens collection sorts and scans every declaration per lens",
     "evidence": "Fresh raw codeLens requests return N+1 lenses with median 200.4/911.7/2,516.3 ms for 10/25/50 distinct objects with methods. A 100-method request exceeds 30 s. The shared object-method resolver rebuilds sorted targets and scans source for each lens. Logs /tmp/tcl-agent-diags/bench.jsonl. Extended 100-method run returned all 101 lenses with 52.44 s first response and 5.46/36.72/4.49 s repeats under load. A scoped request-local candidate is in development."
   },
   {
-    "status": "reproduced",
     "key": "C12",
+    "status": "reproduced",
     "title": "Class receiver substitutions miss methods installed on the class object",
     "evidence": "The #2599 [self class] and [info object class $o] calls run methods created by oo::objdefine C on Tcl 8.6 and 9.0. Fresh LSP misses both reference and definition and renames only the declaration. Connect the existing registry-backed class receiver facts to the shared object resolver."
   },
   {
-    "status": "performance test",
     "key": "P14",
+    "status": "performance test",
     "title": "Proven-word diagnostics index words outside their candidate statements",
     "evidence": "The #2653 commit skips unrelated statement operands using existing sorted offsets. The 24-procedure variant and literal workloads have identical diagnostics across matched debug binaries. Under load the variable-index median was 3.15 s baseline versus 4.10 s candidate and literal 2.48 s versus 1.38 s. Overlapping ranges need an isolated repeat before claiming a performance change."
   },
   {
-    "status": "reproduced",
     "key": "C13",
+    "status": "reproduced",
     "title": "Tk additive binding syntax suppresses W105 for eval",
     "evidence": "The #2288 plus-prefix exemption runs for every script role. Tcl 8.6 and 9.0 treat eval +[build] as a normal script and attempt a second substitution; both raise an undefined-variable error. Fresh CLI emits W101 but no W105. Restrict the exemption using registry-declared script syntax."
   },
   {
-    "status": "reproduced",
     "key": "C14",
+    "status": "reproduced",
     "title": "Extract Variable overwrites an existing result cell",
     "evidence": "The editor action passes the fixed temporary name result to the shared refactoring. The new #2635 witness changes stdout from 3/old to 3/3 after the returned edit on five C Tcl and nine Jim releases. Reuse scoped symbol facts to choose a fresh name or decline if that cannot be established."
   },
   {
-    "status": "investigating",
     "key": "P15",
+    "status": "investigating",
     "title": "Code actions segment the same document repeatedly per request",
     "evidence": "Adjacent refactoring providers independently call find_command_at. The search segments the full source each time and may descend a preceding braced argument for a cursor before its start. Measure a code-action request on a large file and reuse command containment or parsed segments."
   },
   {
-    "status": "investigating",
     "key": "P16",
+    "status": "investigating",
     "title": "Aggressive minification rebuilds analysis and SSA to reserve generated names",
     "evidence": "After optimise, constant folding and name compaction, collect_live_names analyses the rewritten source and independently builds another compilation unit. Individual alias phases segment it again. Profile the stage costs and reuse compiled facts when the source revision matches. Rebase spans or regenerate facts when the text changed."
   },
@@ -235,9 +235,9 @@
   },
   {
     "key": "C20",
-    "status": "partly fixed",
-    "title": "Search and regexp still return scalar positions under Tcl 8",
-    "evidence": "The #2177 a𝄞b witness finds b at 5 in Tcl 8.4/8.5 and 3 in Tcl 8.6. Baseline TclVM reports 2 for string first, string last, and regexp -indices in all three modes. Search indices now pass on all five releases in both runtime products and are merged through #2707. The shared regexp candidate passes the exact and control scripts on the native VM and standalone runtime. Updated-base product and crate gates are running."
+    "status": "verified complete",
+    "title": "String search and regexp report scalar positions under Tcl 8",
+    "evidence": "The #2177 a𝄞b witness finds b at 5 in pinned Tcl 8.4/8.5 and 3 in Tcl 8.6. Baseline TclVM reports 2. Shared string search and regexp owners now use the release units; exact and controls pass all five releases in both runtime products and optimiser differential. Search and regexp landed through PRs #2707 and #2709. The original issue remains open for other commands."
   },
   {
     "key": "P21",
@@ -259,9 +259,9 @@
   },
   {
     "key": "C22",
-    "status": "reproduced",
-    "title": "Regex -start uses scalar offsets and a shared modern syntax under Tcl 8",
-    "evidence": "C Tcl 8.4 rejects end and end-1 with expected integer, but TclVM accepts both. At numeric start 1, Tcl 8.4 and 8.5 substitute four times on the supplementary witness and TclVM substitutes once. Tcl 8.6 needs its UTF-16 offsets. Keep these general matcher cases with #2177 and separate from the #2170 empty-pattern path."
+    "status": "fixing",
+    "title": "Regexp and regsub start bounds use the wrong release grammar",
+    "evidence": "Pinned Tcl 8.4 accepts a plain integer and Tcl 8.5 onward use release-specific index syntax with end equal to the subject length. C validates every -start during option parsing even if later replaced. All five ASCII baseline pairs disagree. Shared index-owner patches are staged in 2177/start-review. Regsub capture addressing and out-of-range empty regexp matches are tracked separately."
   },
   {
     "key": "C23",
@@ -457,116 +457,116 @@
   },
   {
     "key": "C44",
-    "title": "Tcl 8.4 package loader uses the later error-frame wording",
     "status": "fixing",
+    "title": "Tcl 8.4 package loader uses the later error-frame wording",
     "evidence": "Pinned Tcl 8.4.20 appends (\"package ifneeded\" script). TclVM inserts the package and version as Tcl 8.5–9.1 do. Reported foreach context in #2239 is correct. The package loader owns the release-specific formatting. Isolated shared renderer candidate and red checks cover both runtimes."
   },
   {
     "key": "C45",
-    "title": "Other interp subcommands reject valid descendant paths",
     "status": "fixing",
+    "title": "Other interp subcommands reject valid descendant paths",
     "evidence": "The #2273 sibling controls show slaves, recursionlimit and hidden reject a valid nested TclVM interpreter path on all five releases. children also fails on Tcl 8.6–9.1, where C Tcl accepts it and Tcl 8.4–8.5 correctly reject it as unavailable. Candidate will reuse the shared path resolver."
   },
   {
     "key": "C46",
-    "title": "Release-less float folding changes Tcl 8.4 output",
     "status": "reproduced",
+    "title": "Release-less float folding changes Tcl 8.4 output",
     "evidence": "The #2234 no-release control changes O103 output from 1e+16 to 10000000000000002.0 on Tcl 8.4. Explicit target profiles agree. This overlaps the wider #2431 release ambiguity contract."
   },
   {
     "key": "C47",
-    "title": "Dynamic array existence query emits W210 for its candidate cell",
     "status": "reproduced",
+    "title": "Dynamic array existence query emits W210 for its candidate cell",
     "evidence": "The #2237 positive dynamic info exists control retains I230 but still flags Params(k) in CLI and settled LSP. Tcl 9.0.4 evaluates the existence query without reading an undefined cell. Track the shared name-role and dataflow gap separately from scalar coverage."
   },
   {
     "key": "C48",
-    "title": "Computed array getter leaves a used element marked unused",
     "status": "reproduced",
+    "title": "Computed array getter leaves a used element marked unused",
     "evidence": "The #2264 computed-key control sets a(x), reads it through set a($i) with i=x, and prints 5 on pinned Tcl. Both diagnostics report W211 on a(x). The optimiser preserves execution. Static named-getter repair leaves the computed path conservative."
   },
   {
     "key": "C49",
-    "title": "Deleting a final read-modify-write changes implicit procedure result",
     "status": "reproduced",
+    "title": "Deleting a final read-modify-write changes implicit procedure result",
     "evidence": "In the #2307 false-loop witness, adding puts [p] exposes O109 deleting the final incr and changing 1 to an empty result under all pinned Tcl releases. The original loop arity now survives. Auditing how implicit result use overlaps the #2264 role defect. A final if with literal assignments also loses both branch results. The owner needs to represent script-result observations, including across nested control flow."
   },
   {
     "key": "P34",
-    "title": "Script timing repeats invocation resolution for multiple executable positions",
     "status": "investigating",
+    "title": "Script timing repeats invocation resolution for multiple executable positions",
     "evidence": "The #2422 no-script path is now bounded by one role collection. A command with K real script positions still asks script_timing separately, including invocation/role work across N words. Measure a representative variable-script command and reuse the owning resolution if material."
   },
   {
     "key": "P35",
-    "title": "Cargo smoke inventory reads and parses Rust sources repeatedly",
     "status": "fixing",
+    "title": "Cargo smoke inventory reads and parses Rust sources repeatedly",
     "evidence": "The fallback took about 110 s of its own CPU before starting selected test compilation on the documentation branch. scan_smoke_sources reads and parses all tracked Rust paths, then collect_source_smoke_tests_at reads and parses reachable paths again for each target with a fresh visited set. Cache parsing within the inventory request and preserve separate target traversal and relative-module contexts. Isolated cache design and per-request parse-count control in progress. Isolated draft caches compact context-free facts and immediately frees each AST. A six-file, two-target test expects exactly six parses; candidate build and benchmark pending."
   },
   {
     "key": "P36",
-    "title": "Cargo smoke fallback compiles the same tests under two host contexts",
     "status": "fixing",
+    "title": "Cargo smoke fallback compiles the same tests under two host contexts",
     "evidence": "The #2170 prep-pr fallback first built workspace smoke binaries and then rebuilt for x86_64-unknown-linux-gnu when build-script contexts overlapped. Both emitted native binaries with their own dependency tree. Investigate selecting the resolved target up front only where the existing context model can predict ambiguity without weakening smoke coverage. Review found configured Cargo targets can use their original selection once and preserve JSON path. Implicit host mode requires owner proof because adding an explicit host changes dependency rustflags and build contexts. Isolated test-first patch and candidate preserve configured target selection and avoid its useless retry while keeping the implicit fallback. No Cargo verification yet."
   },
   {
     "key": "C50",
-    "title": "An array index containing namespace separators misclassifies its local write",
     "status": "investigating",
+    "title": "An array index containing namespace separators misclassifies its local write",
     "evidence": "The #2332 shared summary review found the full variable spelling a(::seen) is used for namespace classification. The place owner needs to distinguish array base from index before deriving global/namespace effects. Product/interpreter overhead and effects still under review."
   },
   {
     "key": "C51",
-    "title": "Protected substitution loses an upvar write under a condition",
     "status": "reproduced",
+    "title": "Protected substitution loses an upvar write under a condition",
     "evidence": "The #2415 nested catch witness stays diagnostic-clean but changes err/foo to foo after optimisation on Tcl 8.5–9.1. The protected callee belongs to in_frame_commands, while condition effects consume the ordinary command aggregate. Track separately from the ordinary alias-observation patch."
   },
   {
     "key": "C52",
-    "title": "Same-named namespace write still widens an unrelated caller local",
     "status": "investigating",
+    "title": "Same-named namespace write still widens an unrelated caller local",
     "evidence": "The #2414 warning is fixed, but fresh Explorer still gives ns::inc an overdefined def of caller n version 2. Measure missed folds and use shared frame/place identity."
   },
   {
     "key": "C53",
-    "title": "Legacy split callback disagrees with routed empty-list value",
     "status": "investigating",
+    "title": "Legacy split callback disagrees with routed empty-list value",
     "evidence": "The #2418 optimiser and VM use typed SPLIT and pass. Legacy fold_split still returns one empty element and analyser static_command_value has a separate direct callback consumer. Confirm product reach before merging a shared owner cleanup."
   },
   {
     "key": "P37",
-    "title": "Differential backend incorrectly reports a timeout when a healthy child fills its output pipe",
     "status": "fixing",
+    "title": "Differential backend incorrectly reports a timeout when a healthy child fills its output pipe",
     "evidence": "The #2202 harness smoke runs a child that writes 262144 bytes immediately, but run_backend reports Timeout after two seconds because both pipes are drained only after try_wait observes exit. Capture must drain concurrently or use existing seekable output without repeated polling copies. Keep stdout, stderr, statuses and timeout semantics. Isolated Unix candidate drains both pipes in bounded reads. Two new baseline failures, all 15 direct harness tests green. Matched large output captured 524289 bytes in 22 ms vs baseline 2 s timeout. Short-run medians 7.91→4.45 and 7.39→4.61 ms. Full Cargo gates and portable non-Unix path remain pending. Windows needs cancellable I/O. The current standard-library and Tokio process pipe wrappers cannot cancel a blocking read on an inherited descendant handle. Portability and regression guards are recorded in p37/portable-review.md."
   },
   {
     "key": "P38",
-    "title": "SCF load spends most time compiling source before the parser runs",
     "status": "performance test",
+    "title": "SCF load spends most time compiling source before the parser runs",
     "evidence": "The #2160 staged Tcl 8.5 reproduction with source and await marker takes around five seconds before the marker under the frozen debug VM, then 0.25 s for the two block scans and lookup. Pinned C Tcl takes around 0.02/0.006 s with matching output. Measure matched release builds and repeated loads before isolating scanner versus compile owner."
   },
   {
     "key": "P39",
-    "title": "Template-word plan repeatedly decomposes each nested array index",
     "status": "performance deferred",
+    "title": "Template-word plan repeatedly decomposes each nested array index",
     "evidence": "Reviewing #2255 found shared decompose_spanned already walks each index, then record rescans the raw span and literal_key decomposes it again. The template consumer needs nested source extents for positioned reads and escapes. Reuse an owner-provided span representation or a cursor with one statement walk, and measure deep and flat cases before touching common lexer allocations. Current template recursion also restarts the lexer nesting counter on every nested index. Any reuse needs to enforce the owner limit and keep all index substitution flags enabled. Isolated design estimates cubic cumulative nested boundary extent for depth D before the cap and identifies a shallow lexer traversal to remove repeated tree builds. A local first step shares literal key materialisation within the traversal. The optimisation is deferred. The source-level nesting-budget issue is tracked separately in C59."
   },
   {
     "key": "C54",
-    "title": "Native VM drops break or continue inside a word substitution",
     "status": "reproduced",
+    "title": "Native VM drops break or continue inside a word substitution",
     "evidence": "The #2160 control found `list [break]` and `list [continue]` return success outside a loop while pinned Tcl errors. Inside a loop, exit/continue is also lost and VM prints 1 2 3 4 where C Tcl prints 1 3. No preceding-loop control reproduces, so stale loop context is not the root cause. Investigate command-substitution completion shared with other retained scripts."
   },
   {
     "key": "C55",
-    "title": "Compiled string repeat bypasses the shared value-size and count checks",
     "status": "investigating",
+    "title": "Compiled string repeat bypasses the shared value-size and count checks",
     "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner."
   },
   {
     "key": "P40",
-    "title": "Default issue-report root can make a tiny report take much longer",
     "status": "performance test",
+    "title": "Default issue-report root can make a tiny report take much longer",
     "evidence": "Paired relative and absolute tcl report targets both timed out under implicit root; explicit root completed on the identical file. Root discovery legitimately found /tmp/.git, so the implicit request scans a much larger worktree. Root selection explains the difference. Scope the performance finding to large workspace scanning during a focused report and measure repeated visits before changing the feature."
   },
   {
@@ -601,8 +601,98 @@
   },
   {
     "key": "C60",
-    "status": "reproduced",
+    "status": "fixing",
     "title": "Tcl 8.4 standalone shifts use the modern integer tower",
-    "evidence": "Pinned Tcl 8.4 reports 0 for expr {1 << 64}; the fresh standalone reports 18446744073709551616. Further shift controls agree for small counts and in Tcl 8.6 and 9.0. Reuse NumberSyntax classic wrapping policy and the shared numeric operation owner. Full receipts are in runtime-proof-review."
+    "evidence": "Pinned Tcl 8.4 reports 0 for expr {1 << 64}; the fresh standalone reports 18446744073709551616. Further shift controls agree for small counts and in Tcl 8.6 and 9.0. Reuse NumberSyntax classic wrapping policy and the shared numeric operation owner. Full receipts are in runtime-proof-review. The staged shared wide-shift helper reuses existing VM semantics and leaves modern numeric operations intact. It covers both directions, including negative legacy counts. Validation is pending. Other classic arithmetic and the result spelling are tracked separately."
+  },
+  {
+    "key": "C61",
+    "status": "reproduced",
+    "title": "Tcl 8.4 standalone arithmetic promotes classic wrapping integer results",
+    "evidence": "Pinned Tcl 8.4 and frozen products disagree on wrapping add, subtract, multiply, unary negation and incr at the wide limits. The existing VM classic numeric paths match the measured controls. Use the same release policy and shared arithmetic semantics in the standalone adapter. See runtime-proof-review/c60."
+  },
+  {
+    "key": "C62",
+    "status": "reproduced",
+    "title": "Tcl 8.4 standalone prints the minimum wide value with a modern spelling",
+    "evidence": "Pinned Tcl 8.4 prints -8 for a computed minimum wide integer while numeric equality still confirms -9223372036854775808 internally. The VM matches this display using TclVersion::garbles_wide_min. Verify that standalone presentation uses the same release policy after fixing its numeric results. See runtime-proof-review/c60."
+  },
+  {
+    "key": "C63",
+    "status": "reproduced",
+    "title": "Regsub start and captures use scalar subject offsets in Tcl 8",
+    "evidence": "Pinned Tcl 8.6 matches the low surrogate at start 2 on a𝄞b, while the VM skips to b. The same release-unit distinction affects Tcl 8.4 and 8.5. The shared regexp engine now has release-unit inputs; regsub still needs release-unit spans for replacement and captures. The ASCII option grammar is separate. See 2177/start-review/addressing.tcl."
+  },
+  {
+    "key": "C64",
+    "status": "reproduced",
+    "title": "Regexp past-end empty match reports different index boundaries",
+    "evidence": "The pinned Tcl grammar matrix shows a past-end regexp start can produce a zero-width result beyond the subject. The corresponding regsub does not substitute. Separate the shared numeric grammar from the match-loop boundary before changing either. See 2177/start-review."
+  },
+  {
+    "key": "C65",
+    "status": "fixing",
+    "title": "Optimising a replacement into an empty string erases its value",
+    "evidence": "Fresh oracles confirm string replace {} -1 0 X yields X on all five pinned Tcl releases, while the frozen optimiser rewrites to the empty result. The legacy registry fold uses a separate clamp helper whose empty-subject bounds differ. Route the fold through the same shared splice owner and keep the conservative bound-grammar guard. See 2177/replace."
+  },
+  {
+    "key": "C66",
+    "status": "reproduced",
+    "title": "Tcl 9 string replace does not preserve pure bytearray representation",
+    "evidence": "Pinned Tcl 9 keeps fresh pure bytearrays and produces a pure bytearray on stable direct and compiled replacement cases. Both runtime product adapters currently lack a shared pure-bytearray value capability for this command. Bytes agree in targeted controls. Track typed representation independently from release-unit splicing. See 2177/replace/subject-review."
+  },
+  {
+    "key": "C67",
+    "status": "reproduced",
+    "title": "Tcl 9 replacement converts a warmed one-character list on a no-op",
+    "evidence": "Pinned Tcl 9 preserves the list for direct/compiled no-op and compiled whole replacement when its string length is already known. Existing product character-length reads eagerly convert it. The shared splice candidate uses the same character read as the prior route. Reuse an existing length/representation receipt where possible. See 2177/replace/subject-review."
+  },
+  {
+    "key": "C68",
+    "status": "verified complete",
+    "title": "Pinned serde_json version fails the dependency advisory gate",
+    "evidence": "PR #2730 cargo-deny flags RUSTSEC-2026-0649 and RUSTSEC-2026-0650 for serde_json 1.0.154 already on rust. The package advises upgrading to at least 1.0.157. Reproduced both advisories locally with cargo-deny 0.20.2. Cargo regenerated the ten affected locks with the same dependency edges. All twelve tracked locks pass advisories, bans, licences and sources. Strict workspace Clippy passed. Prep-pr passed. Commit 6cdb1df2c merged via PR #2731 at f0d62d39f after 33 successful CI checks and completed review. Verified both commits on fetched rust."
+  },
+  {
+    "key": "C69",
+    "status": "reproduced",
+    "title": "A coroutine can start with a missing qualified holder",
+    "evidence": "Tcl 8.6–9.1 reject it before running the body and publish no namespace. The fresh VM runner returns `ok`, reports the holder present and cannot resolve the resume command. Keep coroutine creation outside #2188 namespace publication. A separate test-first draft validates the holder before lambda construction or body execution and checks existing dying and retained holders."
+  },
+  {
+    "key": "C70",
+    "status": "reproduced",
+    "title": "New alias and rename destinations under dying or retained namespace tokens need lifecycle-local publication",
+    "evidence": "Tcl 8.6–9.1 allow such children inside the affected callback or activation and remove them on exit. The fresh VM runner cannot resolve either binding inside the synchronous callback and leaves the retained child holder globally observable after exit."
+  },
+  {
+    "key": "C71",
+    "status": "reproduced",
+    "title": "The standalone runtime puts relative qualified aliases under the global namespace",
+    "evidence": "The actual matched WASM artifact creates `::rel::a` from `namespace eval ::here {interp alias {} rel::a {} list}`. Tcl 8.6 and 9.0 create `::here::rel::a`. The test-first draft shares standalone alias registration and preserves absolute, bare root, local collision and reentrant source-child behaviour. The VM keeps its independent namespace index."
+  },
+  {
+    "key": "C72",
+    "status": "reproduced",
+    "title": "A standalone rename with a missing source publishes a new destination namespace",
+    "evidence": "The actual WASM artifact reports that the destination holder exists after the failed rename. Tcl 8.6 and 9.0 leave it absent. The runtime resolves the destination through a mutating helper ahead of source validation. The test-first draft places the source guard before destination lookup and keeps successful rename callbacks and rollback controls."
+  },
+  {
+    "key": "P45",
+    "status": "investigating",
+    "title": "Fresh VM namespace publication revisits ancestor prefixes",
+    "evidence": "The existing declaration path clones prefixes and checks dying or retained owners at each recursion step. Preserve the existing-holder fast path in #2188, then measure deep fresh paths before changing the declaration owner's algorithm."
+  },
+  {
+    "key": "C73",
+    "status": "reproduced",
+    "title": "The tcl-probe settle wait times out for BIG-IP model diagnostics",
+    "evidence": "Fresh LSP publishes current-version findings and acknowledges idle, while the probe waits for a deep-diagnostics timing message that the model branch does not emit. Keep a versioned publication and idle-barrier regression for the probe."
+  },
+  {
+    "key": "C74",
+    "status": "reproduced",
+    "title": "Multiword `expr` can hide frame-sensitive command substitutions from refactoring",
+    "evidence": "Pinned Tcl executes a bracket split across literal arguments or appearing after the first argument. The existing shared refactor walker only attempts the first expression word. Keep the current inline refusal for an independently parseable first word and validate a source-mapped concatenation separately."
   }
 ]

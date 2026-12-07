@@ -129,7 +129,7 @@
   },
   "2658": {
     "status": "partly fixed",
-    "note": "Original alias program and controls passed and shared analyser handling is merged. A write through the link in an earlier substitution in the same command can still produce W210. See C3. Reopened on GitHub. The existing alias pass snapshots reads per statement, then stops at any nested command. Its inputs preserve command order without interleaving positioned variable-read events. A correct fix requires shared ordered read/write facts; a statement-level exemption would hide the reverse-order error. CLI test-first patch and pinned Tcl 8.6/9.0 replays now cover the safe order, reverse order, and a preceding by-name getter. A safe implementation must preserve each observed read independently. A pinned-Tcl rebinding control confirms that source position alone cannot prove the nested setter safe. The shared recovery owner currently discards the raw spans needed to order the events. A private exemption would risk hiding an actual undefined read."
+    "note": "Original alias program and controls passed and shared analyser handling is merged. A write through the link in an earlier substitution in the same command can still produce W210. See C3. Reopened on GitHub. The existing alias pass snapshots reads per statement, then stops at any nested command. Its inputs preserve command order without interleaving positioned variable-read events. A correct fix requires shared ordered read/write facts; a statement-level exemption would hide the reverse-order error. CLI test-first patch and pinned Tcl 8.6/9.0 replays now cover the safe order, reverse order, and a preceding by-name getter. A safe implementation must preserve each observed read independently. A pinned-Tcl rebinding control confirms that source position alone cannot prove the nested setter safe. The shared recovery owner currently discards the raw spans needed to order the events. A private exemption would risk hiding an actual undefined read. Fresh Tcl 8.6 and 9.0 CLI repros still give unsuppressed W210 at 3:30 on the successful program. Pinned Tcl prints 7 7. A consumer-only patch would miss positioned reads and command rebinding; the shared proof is still required."
   },
   "2660": {
     "status": "verified complete",
@@ -337,7 +337,7 @@
   },
   "2177": {
     "status": "partly fixed",
-    "note": "Index and range behaviour is fixed by merged #2672, and first/last by 51415458d in merged PR #2707. The fresh regexp baseline reports {2 2}, where pinned Tcl 8.4/8.5 report {5 5} and Tcl 8.6 reports {3 3}. Its new shared command core uses release units for pattern, subject, iteration, indices and captures. The rebuilt VM and standalone passed 11 paired replays each, including all five releases, and all five optimiser differential runs match. The exact report table confirms the regexp result in both products. Final local gates are running. String replace is still wrong on Tcl 8.4–8.6 (result length 3 versus 6/6/4). String comparison and regsub start cases remain tracked separately. The issue stays open."
+    "note": "Index and range behaviour is fixed by merged #2672, and first/last by 51415458d in merged PR #2707. The fresh regexp baseline reports {2 2}, where pinned Tcl 8.4/8.5 report {5 5} and Tcl 8.6 reports {3 3}. Its new shared command core uses release units for pattern, subject, iteration, indices and captures. The rebuilt VM and standalone passed 11 paired replays each, including all five releases, and all five optimiser differential runs match. The exact report table confirms the regexp result in both products. Full tests for all five affected crates, strict Clippy and prep-pr passed. Regexp commit f259586fa merged through PR #2709 at 694d6a0a1 after 32 successful CI checks. The string replace test and candidate have been refreshed for the current shared command surface. String replace is still wrong on Tcl 8.4–8.6 (result length 3 versus 6/6/4). String comparison and regsub start cases remain tracked separately. The issue stays open. Started the replacement branch from merged 694d6a0a1. The registry fold also erases an insertion into an empty subject (C65); the candidate shares its splice bounds with both runtime paths. The fresh base reproduced replacement in both runtimes and the empty insertion miscompile on all five oracles. Runtime and optimiser tests failed first. The shared runtime tests now pass, including Tcl 9 compiled replacement-list preservation. Final product and crate gates are running. The CLI regression passes and 32 freshly rebuilt VM, standalone and optimiser comparisons match across all five Tcl releases. All five affected crate suites and strict workspace and standalone Clippy are green. Prep-pr passed. Replacement commit 04465adc5 is in PR #2730, with CI pending. The dependency advisory fix C68 is verified merged through PR #2731. PR #2730 needs validation against the updated base before it can merge."
   },
   "2179": {
     "status": "investigating",
@@ -536,8 +536,8 @@
     "note": "The merged regular-pattern scan answers no match within the existing <20 steps/character control at 300 and 10,000 chars. Fresh CLI exact witness and simpler regexp controls remain around 3.5–5 seconds, and all Tcl runtimes return 0. Overlapping cold CLI timings hide the matcher cost, so compare controlled warm requests or release-profile runs before classifying product latency."
   },
   "2473": {
-    "status": "investigating",
-    "note": "Merged #2477 preserves compiled-vs-direct literal index distinction. Supplemental standalone product matches exact Tcl8.6 and later reference behavior, but matching WASM runtime revision remains unverified. Fresh native runtime matches the exact proc, normal/dynamic index, eval, uplevel and apply controls across the reported releases. The actual runtime WASM proof is still pending. See runtime-proof-review."
+    "status": "verified complete",
+    "note": "The exact proc and normal, dynamic, eval, uplevel and apply controls match pinned Tcl in 14 actual WebAssembly ABI comparisons across all five releases. Tcl 8.6 produces <abcdefghijkl> and <a b c X> while the dynamic overflow control retains Tcl’s distinct runtime behaviour. Fresh native file and stdin replays cover their entry paths. Merged ca698d87c routes compiled literals through shared index encoding. Closed completed and labelled bug/runtime. See runtime-proof-review/wasm."
   },
   "2474": {
     "status": "verified complete",
@@ -869,7 +869,7 @@
   },
   "2188": {
     "status": "fixing",
-    "note": "Real Tcl 9.0.4 passes all 16 package-1.* cases with the original library. Native VM run_test still fails all 16 with invalid command name ::pkg::create. The same 9.0.4 tclIndex declares the name. Reopened bug/runtime/tclvm. Inspect the ordinary initialisation and namespace-aware autoload path, shared with the missing auto_reset case. The root cause is the VM command-registration path interning an unpublished namespace, so the alias can be enumerated but cannot be resolved. The same defect blocks rename into a missing holder on all five releases. An isolated worktree contains the test-first patch and shared registration fix, pending Rust validation."
+    "note": "Real Tcl 9.0.4 passes all 16 package-1.* cases with the original library. Native VM run_test still fails all 16 with invalid command name ::pkg::create. The shipping VM with an explicit unmodified library bootstrap reproduces the same 16 failures with the original suite on Tcl emulation for both 8.6 and 9.0. The same 9.0.4 tclIndex declares the name. Reopened bug/runtime/tclvm. Inspect the ordinary initialisation and namespace-aware autoload path, shared with the missing auto_reset case. The root cause is the VM command-registration path interning an unpublished namespace, so the alias can be enumerated but cannot be resolved. The same defect blocks rename into a missing holder on all five releases. Standalone WASM already creates and resolves the exact absolute holder. A narrower VM candidate will publish only for alias and rename because coroutine holder creation is disallowed by Tcl. The scoped tests were red first, then all 126 namespace tests and the 16 upstream case bodies passed in the freshly rebuilt VM. The exact upstream suite still fails all 16 in child interpreters on 8.6 and 9.0. The independent child witness shows ::unknown missing, empty auto_path and unset package unknown after creation. A separate test-first draft covers trusted and safe children, startup isolation, failure cleanup, and the original upstream child path. The candidate records explicit library initialization at the VM owner and invokes it only for children of initialized trusted interpreters. #2193 exact and scoped controls already match. C69–C72 record neighbouring gaps."
   },
   "2296": {
     "status": "verified complete",
@@ -885,7 +885,7 @@
   },
   "2193": {
     "status": "fixing",
-    "note": "All five pinned releases resolve and invoke aliases created under fresh or nested namespace holders. Native TclVM enumerates the command but fails both lookup and invocation; existing namespace control passes. Same command registration path as #2188. Native regression tests and patch staged for serial validation, including rename and qualified proc controls. Reopened after exact product failure."
+    "note": "All five pinned releases resolve and invoke aliases created under fresh or nested namespace holders. Native TclVM enumerates the command but fails both lookup and invocation; existing namespace control passes. Same command registration path as #2188. The regression failed first and passed after the scoped VM publication fix, including alias source scope, rename and qualified proc controls. Fresh VM 8.6/9.0 and actual standalone WASM match the exact witness. All 1710 tcl-vm tests passed, including actual WASM integration. Strict workspace Clippy passed after correcting three unnecessary raw-string delimiters in the new tests. Prep-pr is running. Reopened after exact product failure."
   },
   "2183": {
     "status": "fixing",
@@ -1304,8 +1304,8 @@
     "note": "Exact file stderr and completion status agree on Tcl 8.4–9.1. Dynamic catch, nested list, compound expr and successful controls also match byte-for-byte. Shared compiler enclosing-command tags and VM unwind logging are merged fcb7927f0/9aa982ac2. Closed completed and labeled bug/tclvm/compiler."
   },
   "2536": {
-    "status": "partly fixed",
-    "note": "Frozen TclVM and C Tcl 8.5–9.1 exact startup results agree. Tcl 8.4 creates both empty globals but VM reports neither exists, even with the pinned library explicitly supplied. Pinned Tcl 8.4 init.tcl creates the pair after a successful library initialisation. A minimal VM shell startup patch and test-first suite are staged, with later real errors and an uncaught file error as controls. Fresh build and test are pending."
+    "status": "verified complete",
+    "note": "Fresh af93fb2ec TclVM omitted both Tcl 8.4 globals. Pinned Tcl 8.4 prints 1/1 and two empty lines. The test failed before and passed after the shared VM shell bootstrap fix. All 15 fresh product/oracle comparisons and seven explicit-library/cache comparisons pass, including later caught and uncaught errors. Both full crate suites, strict Clippy and prep-pr passed. cf7d0e3a0 merged via #2710 at f4606dbb6 after 32 successful CI checks. Closed completed and labelled bug/tclvm."
   },
   "2352": {
     "status": "verified complete",
@@ -1405,7 +1405,7 @@
   },
   "2398": {
     "status": "reproduced",
-    "note": "Original builtin-before-definition call changes foo/SHADOW to SHADOW/SHADOW after O103 on all five Tcl releases. Shadow-first control passes. O103 selects from the proc catalogue without proving the invocation binding. Reopened and labelled. The staged conservative O103 fix reuses shared lexical binding candidates and declines ambiguity. A shadow-first call may lose a fold while ordinary and noncolliding qualified procedures still fold. Exact and namespace fallback controls are ready for a fresh test."
+    "note": "Original builtin-before-definition call changes foo/SHADOW to SHADOW/SHADOW after O103 on all five Tcl releases. Shadow-first control passes. O103 selects from the proc catalogue without proving the invocation binding. Reopened and labelled. The staged conservative O103 fix reuses shared lexical binding candidates and declines ambiguity. A shadow-first call may lose a fold while ordinary and noncolliding qualified procedures still fold. Exact and namespace fallback controls are ready for a fresh test. Two additional exact pinned Tcl 8.6/9.0 controls expose wrong output from early calls to noncolliding procedures and a later namespace shadow reached transitively. A reviewed candidate checks the existing definition facts without a new source walk. Fresh crate validation remains pending."
   },
   "2413": {
     "status": "reproduced",
@@ -1509,7 +1509,7 @@
   },
   "2277": {
     "status": "fixing",
-    "note": "Exact package.test filter runs 16 reference tests and 395 under frozen runner because child argv is empty. Fresh regression fixture covers matched, skipped, reversed and unfiltered Tcl flags. Isolated fix builds argv/argc once and respects list quoting. Reopened. Cargo validation pending."
+    "note": "Exact package.test filter runs 16 reference tests and 395 under frozen runner because child argv is empty. Fresh regression fixture covers matched, skipped, reversed and unfiltered Tcl flags. Isolated fix builds argv/argc once and respects list quoting. Reopened. Cargo validation pending. A provenance-matched recent VM test runner still gives the child an empty argv and wildcard filter. The pinned Tcl 9.0.4 control forwards the parent arguments and filter. Exact test and candidate apply against current rust and are queued for fresh validation. An automated product regression is staged in the existing tcltest_load integration target and uses the real runner entry. It preserves current CI discovery and covers loss of child argv, no filter, aliases, combined ordering and rejection of missing or duplicate options. Reran the unmodified Tcl 9.0.4 package.test. C Tcl reports 16 passed, 387 skipped and 0 failed for package-1.*. The recent frozen VM runner reports 363 passed, 8 skipped and 32 failed because the child ran the unfiltered set. The automated product test failed before the patch because the real runner supplied empty child argv and argc 0, then passed all option and malformed-argument controls on the fresh build. The separate runner process matches Tcl 9.0.4 stdout, stderr and exit code for all five option vectors. The exact upstream Tcl 9.0.4 suite now selects the right 16 cases and skips 387. Pinned Tcl 8.6.18 also runs exactly 16 in its own package.test and skips 386. Those 16 still fail with `invalid command name ::pkg::create`, the separately reproduced #2188 library defect. Keep #2277 open pending the joint exact replay."
   },
   "2287": {
     "status": "reproduced",
@@ -1532,8 +1532,8 @@
     "note": "Current cshim expected-divergence fixture pins both original C-string truncation cases and the prebuilt extension test passes that divergence. Needs owner fix for object/string bytes and revision-matched differential."
   },
   "2345": {
-    "status": "investigating",
-    "note": "Merged #2463 repairs structured integer overflow codes. A supplemental product runtime matches pinned Tcl on actual string repeat overflow, and the original big shift succeeds. Revision-matched standalone execution pending. Fresh native runtime now matches the complete three-word overflow code for int(Inf) and wide(Inf) in all five releases. The literal shift succeeds under the reported Tcl 8.6 and 9.0. Actual runtime WASM replay remains pending. A legacy shift defect is tracked separately in C60."
+    "status": "verified complete",
+    "note": "The exact published shift succeeds in Tcl 8.6 and 9.0, so its trailing dict lookup raises the same missing-key error in pinned Tcl and the WASM runtime. Actual int(Inf), wide(Inf) and count overflow return the same three-element ARITH IOVERFLOW code in the WASM ABI and standalone runtime. Merged 1064f17bc uses the shared errorcode owner in typed arithmetic. All 28 WASM comparisons match. Closed completed and labelled bug/runtime/wasm-runtime. See runtime-proof-review/wasm; Tcl 8.4 shift is tracked separately in C60."
   },
   "2349": {
     "status": "reproduced",
@@ -1577,7 +1577,7 @@
   },
   "2356": {
     "status": "investigating",
-    "note": "Frozen public IR has no unknown calls for exact event and unknown-command control does. Internal handler body still appears recorded in caller namespace while root consumes ::when. Need discriminating proof of shared binding state. No TMOS interpreter. Fresh CLI flow and unknown-command controls pass. The reported internal binding-namespace mismatch is still visible in the source ownership and has not been ruled out by the product outputs. The issue concerns static analysis, so TMOS access is unnecessary for that proof."
+    "note": "Frozen public IR has no unknown calls for exact event and unknown-command control does. Internal handler body still appears recorded in caller namespace while root consumes ::when. Need discriminating proof of shared binding state. No TMOS interpreter. Fresh CLI flow and unknown-command controls pass. The reported internal binding-namespace mismatch is still visible in the source ownership and has not been ruled out by the product outputs. The issue concerns static analysis, so TMOS access is unnecessary for that proof. A focused owner test is staged for the mismatch and an ordinary procedure with the same spelling. A fix needs the execution namespace carried through the CFG and per-procedure cache; an analyser-only fallback would leave an internal disagreement."
   },
   "2383": {
     "status": "verified complete",
@@ -1646,5 +1646,81 @@
   "2442": {
     "status": "verified complete",
     "note": "Exact braced variable procedure and plain variable control preserve valid Tcl and result 3 under all five releases. Merged #2567 guards the shared return rewrite against braced variable replacement requiring the wider span. Closed completed and labels checked."
+  },
+  "2711": {
+    "status": "investigating",
+    "note": "Enhancement: diagnose literal regexp/regsub, lsearch -regexp, both switch clause forms and iRules matches_regex with dialect-compatible compile errors and positioned CLI/editor output; dynamic patterns abstain and validation is bounded. Owner: registry pattern-role metadata, shared Tcl regex compiler and generic compiler diagnostics. Verify all consumers and dynamic/valid controls through CLI and settled LSP. Related to #2456 only by regex owner; not its latency fix or a confirmed duplicate."
+  },
+  "2712": {
+    "status": "investigating",
+    "note": "Enhancement: verify supported-TMOS boundary before adding an over 65,519-character diagnostic, with exactly-at/one-over source including comments/whitespace and separate embedded bodies mapped to original rules. Owner: dialect-backed source constraints plus shared embedded-rule extraction/ranges. Verification needs real supported BIG-IP boundary evidence and CLI/LSP embedded/standalone controls; stock Tcl is not the appliance oracle. Distinct from existing line-length and character checks; no duplicate established."
+  },
+  "2713": {
+    "status": "investigating",
+    "note": "Reported defect, not independently confirmed: F5 inherits Tcl 8.4 function availability. Verify the supported TMOS function inventory, then keep expr/condition/nested diagnostics, completion and folding on the same dialect facts; retain stock 8.4 control. Owner: tcl-dialect expr grammar/function availability, generic compiler and completion/value consumers. Requires appliance evidence; related to #2151/#2165 only by unmeasured F5 facts, not a duplicate."
+  },
+  "2714": {
+    "status": "investigating",
+    "note": "Reported defect: detached expected braced body can become unknown command and incomplete literal expr substitution can miss syntax errors. Preserve valid braced command names and dialect operators, resume only at unambiguous commands, and never split an unclosed braced body's contents into independent commands. Owner: shared lexer/CST recovery and expression parser with F5 grammar, generic diagnostic consumers. Verify fixed parser/CLI/LSP cases and ordinary Tcl controls. Related to #2172/#2183 parser owner, but different diagnostic/recovery acceptance, not duplicate proof."
+  },
+  "2715": {
+    "status": "investigating",
+    "note": "Enhancement, security intake only: registry-owned vendor article/CVE metadata for affected command forms and reliable BIG-IP-version applicability, rendered as a stable filterable review advisory. Owner: registry advisory metadata and shared finding presentation/policy. Verify metadata provenance, version/form selection and normal diagnostic formatting without exercising advisory exposure. Feeds #2718/#2726; neither duplicate nor confirmed vulnerability finding here."
+  },
+  "2716": {
+    "status": "reproduced",
+    "note": "Reported defect: f5 irule lint uses local LTM-only collection and object-name reporting although a shared positioned extractor exists. Support file/stdin tmsh/config content, GTM-only/mixed inputs, unrelated-object exclusion, original file/rule/line/column and nested finding locations. Owner: tcl-bigip::rule_extract shared EmbeddedRule/range mapping consumed by F5 CLI input/reporting. Verify actual f5 irule lint file/stdin outputs. Shared foundation for #2724/#2725/#2726, but each has a different product surface and remains separate. The same-head F5 CLI reports LTM without source positions, invents a GTM-only rule path and drops GTM in mixed input. It can also lint unrelated configuration text as a synthetic rule. File and stdin receipts are in `new-intake/f5`."
+  },
+  "2717": {
+    "status": "investigating",
+    "note": "Enhancement: tcl diag/lint and f5 irule lint SARIF with stable IDs/severity/original ranges, relative paths/prefix/stdin names, repeated-finding grouping with individual locations/highest severity, explicit suppression metadata, stdout/output-file and schema checks. Owner: positioned diagnostic report model/policy plus shared SARIF serializer and CLI format adapters. Existing f5 validate object-path SARIF is not source-location compliance. Depends on shared positioned model/#2716 integration; no duplicate established."
+  },
+  "2718": {
+    "status": "investigating",
+    "note": "Enhancement: report-only source-suppression bypass with reasons and syntax visibility, independent failure threshold/error exit distinctions preserving defaults, stable code/group filtering, multi-file/directory/custom-extension deterministic discovery. Owner: existing diagnostic policy/input resolution shared by Tcl and F5 CLI adapters. Verify printed findings versus exits, suppression controls and deterministic input sets. Complementary to #2717/#2719; no duplicate. Advisory filtering is contract intake only."
+  },
+  "2719": {
+    "status": "investigating",
+    "note": "Enhancement: machine-report baseline with added/resolved/changed findings, stable code/normalised path/multiplicity, old/new locations, threshold on new findings and explicit invalid-baseline errors. Owner: shared report identity/comparison and CLI input policy. Verify fixed report pairs, repeated identical findings and path/error controls through CLI. Existing tcl diff compares sources and is not this feature; no duplicate established."
+  },
+  "2720": {
+    "status": "investigating",
+    "note": "Enhancement, security intake only: opt-in /mcp transport with startup configuration validation, protected-resource/authentication contract, token-file/environment option, configured Host/Origin allowlists/loopback defaults and graceful shutdown. Owner: MCP transport/auth configuration boundary reusing existing tool handlers. Verify protocol contract and authorised normal-client integration in an isolated test environment; no remote service probing or authentication-bypass reproduction. Distinct from #2721/#2722 payload/resource work and #2729 report server."
+  },
+  "2721": {
+    "status": "investigating",
+    "note": "Enhancement: start with diagnostic/review outputSchema plus matching structuredContent while preserving existing text, stable codes/severity/ranges and schema-validated protocol results. Owner: MCP tool result descriptors/adapters over shared diagnostics, not rendered-message parsing. Verify actual stdio tools/list and tools/call results/schema parity. Related to #2426 typed diagnostic payloads but adds protocol-facing output contracts; not a duplicate."
+  },
+  "2722": {
+    "status": "investigating",
+    "note": "Enhancement/documentation: versioned repo-owned guidance at stable skill URI, resource listing/read and negotiated Skills extension; keep findings responses focused. Owner: curated guidance source plus MCP resource/capability handlers. Verify actual negotiated protocol discovery/retrieval and non-negotiating client controls. Existing initialization text or bundled AI prompts are not complete resource support; no duplicate established."
+  },
+  "2723": {
+    "status": "investigating",
+    "note": "Enhancement: minimal x86-64/arm64 versioned non-root runtime image plus separate developer image, pinned compiler/Linux inputs/bases, clean cross-path Linux/macOS repeat-build comparisons and verification docs using existing provenance/signing. Owner: release/build contracts and image definitions, not compiler semantics. Verify local image user/architecture/tool smoke and repeat-build artefacts; publishing remains the existing protected release flow. Broader than existing provenance; no duplicate established."
+  },
+  "2724": {
+    "status": "reproduced",
+    "note": "Enhancement containing a reported coverage gap: F5 model-only lint can omit W108/source syntax findings available for standalone Tcl analysis. Integrate shared source analyser/policy for standalone and #2716 config rule inputs, preserve model checks and deduplicate. Owner: shared diagnostic_report plus F5 CLI orchestration, not copied analyser checks. Verify ordinary W108/syntax and suppression controls in actual CLI. Depends on #2716; distinct analysis routing from its extraction/positioning, not duplicate. The same-head F5 CLI reports empty findings and exit 0 for source that triggers W108 or E103 in the Tcl probe. ASCII and disabled-W108 controls agree with policy. Reuse shared source analysis once per extracted body."
+  },
+  "2725": {
+    "status": "reproduced",
+    "note": "Reported defect: missing embedded source analysis and body-relative model ranges (reported line 7 becomes 3). Analyse LTM/GTM, retain model checks, map original positions across rules/nested commands/non-ASCII, apply per-rule directives/version and move/clear after edits. Owner: shared extractor/range mapping and source-report policy, LSP config adapter. Verify settled open/change diagnostics on actual LSP; no CLI-only substitute. Shares #2716 foundation and #2724 analysis but independently covers editor updates/ranges. The source-matched LSP publishes a line 7 pool finding at line 5 in a reconstruction, preserves the wrong offset as lines are added, and clears on removal. LTM and GTM cases publish empty findings for source W108. All versioned publications were observed before idle. The stock probe settle timeout is C73."
+  },
+  "2726": {
+    "status": "investigating",
+    "note": "Enhancement: shared source findings in native/Python/browser reports, code/severity/rule path/original file-line with links, per-device/context identity, suppression and eventual advisory applicability. Owner: shared positioned report model and HTML/browser/Python adapters. Verify generated report JSON+rendered locations on GTM-only and repeated rule names across contexts. Depends on #2716/#2724 shared model and future #2715 advisory metadata; distinct output surfaces, not duplicate."
+  },
+  "2727": {
+    "status": "investigating",
+    "note": "Enhancement: opt-in separate-word style warning explaining pattern-substitution timing, while retaining W106 meaning/body analysis; rewrite only with proven evaluation/quoting preservation. Owner: registry switch clause shape and shared compiler diagnostic/action safety. Verify CLI/LSP opt-in/off, already-braced/literal/dynamic pattern forms; apply offered edits and compare ordinary interpreter behaviour. Different from W106 unbraced-body check, not a duplicate."
+  },
+  "2728": {
+    "status": "reproduced",
+    "note": "Reported v2.2.6 defect: TclOO globalOptions call inside if expr → llength → receiver substitution is missing from method reference count while direct dispatch is found; broader diagnostic symptoms are not individually specified. Owner: existing shared object-method receiver/reference traversal and compiler retained substitution facts. Verify exact settled VSCode/LSP references/lens/definition, direct/other-wrapper/undefined controls and real Tcl behaviour. Reporter links #2576, but that is custom-upvar binding/W210; treat as related, not duplicate. Also adjacent to #2589/#2596/#2599 receiver evidence, with distinct nested-call witness. The source-matched archived LSP reproduces the missing reference in both `if` and `expr` braced expressions. The same nested `llength` call outside an expression resolves. Tcl 8.6, 9.0 and 9.1 execute the call. A fresh f4606dbb6 build with only the dependency lockfile update reproduces the same exact lens and reference counts. The combined fixture reports one reference where four execute. A review proved that a single-argument-only move would remove an existing inline-proc safety guard for multiword expr. Preserve that guard when reusing the expression substitution owner. C74 tracks the existing split-word gap separately."
+  },
+  "2729": {
+    "status": "investigating",
+    "note": "Enhancement, security intake only: configured Host/Origin policy preserving same-origin built-in page/loopback, concise 400 parsing mapping without header logging, 404 for unknown routes, graceful SIGTERM and deployment-authentication docs. Owner: f5-report-web request/startup boundary and existing report generation. Verify contract/normal generation/shutdown in isolated tests only; no exploit payloads or deployed-server probing. Different server/transport from #2720, not duplicate."
   }
 }

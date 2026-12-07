@@ -2,7 +2,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-root = Path('/tmp/tcl-since-225')
+root = Path(__file__).resolve().parent
 issues = json.loads((root / 'audit-history.json').read_text())
 statuses = json.loads((root / 'status.json').read_text())
 findings = json.loads((root / 'findings.json').read_text())
@@ -31,9 +31,15 @@ lines = [
 ]
 for item in findings:
     lines.append(f"- [{item['status']}] {item['key']} {item['title']}. {item['evidence']}")
-for state in ('open', 'closed'):
-    rows = [i for i in issues if i['state'] == state]
-    lines += ['', f'## {state.title()} at the start of the audit ({len(rows)})', '']
+groups = (
+    ('Added since the initial inventory', [i for i in issues if i.get('added_after_initial_inventory')]),
+    ('Open at the start of the audit', [i for i in issues if i['state'] == 'open' and not i.get('added_after_initial_inventory')]),
+    ('Closed at the start of the audit', [i for i in issues if i['state'] == 'closed' and not i.get('added_after_initial_inventory')]),
+)
+for title, rows in groups:
+    if not rows:
+        continue
+    lines += ['', f'## {title} ({len(rows)})', '']
     for issue in rows:
         number = issue['number']
         entry = statuses.get(str(number), {})

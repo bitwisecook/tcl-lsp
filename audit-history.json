@@ -2470,5 +2470,801 @@
     "state": "closed",
     "title": "Default to tcl8.6 in MCP and Spec Studio; require product-surface regression tests (rust)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2685"
+  },
+  {
+    "id": 6841509439,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2711",
+    "title": "Diagnose invalid literal Tcl regular expressions",
+    "issue_number": 2711,
+    "body": "On `rust`, the analyser can warn about expensive expressions, but the iRules regex complexity check skips patterns that fail to compile. A literal such as the pattern in `regexp {(} abc` should produce a diagnostic at the pattern.\n\n## Acceptance criteria\n\n- Cover literal `regexp`, `regsub`, `lsearch -regexp`, `switch -regexp` in both clause forms, and the iRules `matches_regex` operator.\n- Use Tcl-compatible compilation for the selected dialect and include the compile error in the diagnostic, including unbalanced groups and an out-of-range repetition count.\n- Skip dynamic patterns and bound validation work for deeply nested patterns. Expose the same diagnostic through the editor and CLI.\n\n[Current implementation](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/tcl-compiler/src/irules_checks.rs#L1699)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request"
+      },
+      {
+        "name": "compiler",
+        "color": "ededed",
+        "description": null
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:23:55Z",
+    "updated_at": "2026-12-07T08:23:55Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2711",
+    "display_title": "Diagnose invalid literal Tcl regular expressions",
+    "number": 2711,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2711",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841512019,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2712",
+    "title": "Warn when an iRule exceeds the BIG-IP storage limit",
+    "issue_number": 2712,
+    "body": "The `f5-irules` profile checks line length and source characters. It needs a separate check for the total iRule source length, since individually valid lines can still form a rule that BIG-IP refuses to store.\n\n## Acceptance criteria\n\n- Verify the boundary against a supported BIG-IP release and add a dedicated diagnostic for rules over 65,519 characters.\n- Test exactly at the boundary and one character over, with comments and whitespace in the source.\n- Measure each embedded rule body independently and point to the affected rule in the original file.\n\n[Current implementation](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/tcl-core-types/src/diag_code.rs)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request"
+      },
+      {
+        "name": "compiler",
+        "color": "ededed",
+        "description": null
+      },
+      {
+        "name": "bigip",
+        "color": "005A9C",
+        "description": "BIG-IP configuration, iRules, profiles, and diagnostics"
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:24:04Z",
+    "updated_at": "2026-12-07T08:24:04Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2712",
+    "display_title": "Warn when an iRule exceeds the BIG-IP storage limit",
+    "number": 2712,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2712",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841512997,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2713",
+    "title": "Diagnose unavailable expr math functions in the iRules profile",
+    "issue_number": 2713,
+    "body": "The F5 grammar currently inherits the stock Tcl 8.4 math function table. The analyser’s version check therefore accepts calls such as `expr {sin(0)}` even though the iRules compiler validates math functions at load time.\n\n## Acceptance criteria\n\n- Verify the iRules function set on a supported BIG-IP release, starting with `abs`, `double`, `int`, `rand`, `round`, `srand`, and `wide`.\n- Use the iRules dialect facts to diagnose unsupported calls at the function name in `expr`, conditions, and nested substitutions, and to keep completion and constant folding aligned.\n- Add a stock Tcl 8.4 control showing the same supported math call still works there.\n\n[Current implementation](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/tcl-dialect/src/model/expr_grammar.rs#L794)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "bug",
+        "color": "d73a4a",
+        "description": "Something isn't working"
+      },
+      {
+        "name": "compiler",
+        "color": "ededed",
+        "description": null
+      },
+      {
+        "name": "bigip",
+        "color": "005A9C",
+        "description": "BIG-IP configuration, iRules, profiles, and diagnostics"
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:24:08Z",
+    "updated_at": "2026-12-07T08:24:08Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2713",
+    "display_title": "Diagnose unavailable expr math functions in the iRules profile",
+    "number": 2713,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2713",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841514358,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2714",
+    "title": "Improve iRules diagnostics and recovery for malformed code",
+    "issue_number": 2714,
+    "body": "The BIG-IP lexer already breaks commands at blank or comment lines. A detached braced body after an incomplete `if` can then be presented as an unknown command. The local diagnostic probe also produced no syntax error for the incomplete expression in `set x [expr {1 +}]`.\n\n## Acceptance criteria\n\n- Diagnose a detached braced script body when the surrounding iRules syntax establishes that a command body was expected. Continue to accept valid braced command names.\n- Report malformed literal expressions at the offending range, including incomplete expressions in substitutions. Keep existing dialect-operator diagnostics.\n- Add recovery coverage for truncated commands and missing delimiters. Continue with the next unambiguous command and avoid treating text within an unclosed braced body as independent commands.\n\n[Current implementation](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/docs/design/f5/bigip-irule-parser-measurements.md#L178)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "bug",
+        "color": "d73a4a",
+        "description": "Something isn't working"
+      },
+      {
+        "name": "compiler",
+        "color": "ededed",
+        "description": null
+      },
+      {
+        "name": "bigip",
+        "color": "005A9C",
+        "description": "BIG-IP configuration, iRules, profiles, and diagnostics"
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:24:13Z",
+    "updated_at": "2026-12-07T08:24:13Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2714",
+    "display_title": "Improve iRules diagnostics and recovery for malformed code",
+    "number": 2714,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2714",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841515418,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2715",
+    "title": "Flag iRule commands covered by F5 security advisories",
+    "issue_number": 2715,
+    "body": "Add an advisory diagnostic for iRule command uses associated with F5 security advisories so maintainers can review their BIG-IP version and configuration.\n\n## Acceptance criteria\n\n- Record F5 article and CVE metadata in the registry for the affected command forms, starting with `PSC::ip_address`, `MR::message route`, `GENERICMESSAGE::route`, `DNS::scrape`, and `PEM::subscriber`.\n- Match the affected command form and account for the configured BIG-IP version where reliable applicability data is available. Treat the finding as a prompt to check exposure.\n- Include the vendor article and CVE in the diagnostic, with a stable code users can filter.\n\n[Current implementation](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/tcl-core-types/src/diag_code.rs)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request"
+      },
+      {
+        "name": "security",
+        "color": "ededed",
+        "description": null
+      },
+      {
+        "name": "bigip",
+        "color": "005A9C",
+        "description": "BIG-IP configuration, iRules, profiles, and diagnostics"
+      },
+      {
+        "name": "registry",
+        "color": "ededed",
+        "description": null
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:24:16Z",
+    "updated_at": "2026-12-07T09:14:44Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2715",
+    "display_title": "Flag iRule commands covered by F5 security advisories",
+    "number": 2715,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2715",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841516446,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2716",
+    "title": "Lint LTM and GTM iRules with original BIG-IP config locations",
+    "issue_number": 2716,
+    "body": "`f5 irule lint` currently collects `ltm rule` objects through a local helper, and its reports identify objects by name. The shared embedded-rule extractor already recognizes both LTM and GTM and tracks their positions.\n\n## Acceptance criteria\n\n- Recognize `ltm rule` and `gtm rule` from config content, including `tmsh list` output supplied as a file or on stdin. Skip unrelated config objects.\n- Report the input file, rule path, and original line and column for positioned findings in both config and standalone inputs.\n- Cover a GTM-only file, a mixed file, and a nested finding whose line differs from that of its enclosing command.\n\n[Current implementation](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/f5-cli/src/commands/irule.rs#L244)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "bug",
+        "color": "d73a4a",
+        "description": "Something isn't working"
+      },
+      {
+        "name": "bigip",
+        "color": "005A9C",
+        "description": "BIG-IP configuration, iRules, profiles, and diagnostics"
+      },
+      {
+        "name": "cli",
+        "color": "ededed",
+        "description": null
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:24:20Z",
+    "updated_at": "2026-12-07T08:24:20Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2716",
+    "display_title": "Lint LTM and GTM iRules with original BIG-IP config locations",
+    "number": 2716,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2716",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841517558,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2717",
+    "title": "Export source-positioned lint findings as SARIF 2.1.0",
+    "issue_number": 2717,
+    "body": "`tcl diag` and `tcl lint` emit text or JSON. `f5 irule lint` also offers text or JSON. The SARIF implementation in `f5 validate` uses BIG-IP object paths as artifact URIs and carries no source regions.\n\n## Acceptance criteria\n\n- Offer SARIF 2.1.0 for source linting, with stable rule IDs, severity, and original source regions. Use repository-relative artifact paths, with an optional path prefix and a way to name stdin.\n- Reuse the positioned finding model. Coalesce repeated findings from the same rule, line, and command while retaining the highest severity and individual locations.\n- Omit suppressed findings by default. When explicitly requested, include real suppressed findings with SARIF suppression metadata.\n- Support stdout and the existing output-file option, and test the result against the SARIF schema.\n\n[Current implementation](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/f5-cli/src/commands/validate.rs#L232)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request"
+      },
+      {
+        "name": "cli",
+        "color": "ededed",
+        "description": null
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:24:24Z",
+    "updated_at": "2026-12-07T08:24:24Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2717",
+    "display_title": "Export source-positioned lint findings as SARIF 2.1.0",
+    "number": 2717,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2717",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841518738,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2718",
+    "title": "Add CI controls for lint severity, suppressions, and directory inputs",
+    "issue_number": 2718,
+    "body": "`tcl diag` and `tcl lint` already support inline `# noqa`, `--show-suppressed`, code filters, and sorted directory discovery. CI users also need a way to ignore source suppressions temporarily, choose the failure threshold, and include custom file extensions. `f5 irule lint` currently has a separate, narrower input and reporting path.\n\n## Acceptance criteria\n\n- Support a report-only bypass of source suppression directives and preserve the reason when showing suppressed findings. Keep syntax failures visible.\n- Allow a configurable exit threshold independently of what is printed. Distinguish a lint failure from unreadable input or invalid options and preserve existing defaults.\n- Allow per-run filtering of unresolved-command and security-advisory findings using stable codes or groups.\n- Accept multiple files and directories with an optional extension override and deterministic traversal order. Reuse existing diagnostic policy and input resolution where applicable.\n\n[Current implementation](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/tcl-cli/src/cli.rs#L1102)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request"
+      },
+      {
+        "name": "cli",
+        "color": "ededed",
+        "description": null
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:24:28Z",
+    "updated_at": "2026-12-07T08:24:28Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2718",
+    "display_title": "Add CI controls for lint severity, suppressions, and directory inputs",
+    "number": 2718,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2718",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841519763,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2719",
+    "title": "Compare lint findings against a saved baseline",
+    "issue_number": 2719,
+    "body": "Teams adopting lint in an existing Tcl or BIG-IP project need to record current findings and gate CI on changes. `tcl diff` compares two source inputs, and `tcl diag` emits findings for a single run.\n\n## Acceptance criteria\n\n- Accept a saved machine-readable report as a baseline and report added, resolved, and changed findings.\n- Compare using stable rule IDs and normalized paths, preserving the multiplicity of repeated findings. Show both old and new locations for changed findings.\n- Allow CI to apply its severity threshold to new findings. Report an invalid or unreadable baseline as an input error.\n\n[Current implementation](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/tcl-cli/src/commands/diag.rs#L541)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request"
+      },
+      {
+        "name": "cli",
+        "color": "ededed",
+        "description": null
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:24:31Z",
+    "updated_at": "2026-12-07T08:24:31Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2719",
+    "display_title": "Compare lint findings against a saved baseline",
+    "number": 2719,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2719",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841521363,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2720",
+    "title": "Add authenticated Streamable HTTP transport to tcl-mcp",
+    "issue_number": 2720,
+    "body": "`tcl-mcp` currently serves MCP over stdio. An opt-in Streamable HTTP endpoint would let remote MCP clients use the same Tcl tools.\n\n## Acceptance criteria\n\n- Expose the existing tools over `/mcp` and validate listen configuration at startup.\n- Support OAuth protected resource metadata, bearer challenges, and JWT validation with issuer, audience, scopes, and key rotation. Support an optional static token loaded from a file or environment variable.\n- Validate Host and Origin against configured allowlists, with loopback defaults. Add integration coverage for accepted and rejected requests and graceful shutdown.\n\n[Current implementation](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/tcl-mcp/src/main.rs#L157)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request"
+      },
+      {
+        "name": "security",
+        "color": "ededed",
+        "description": null
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:24:36Z",
+    "updated_at": "2026-12-07T09:14:21Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2720",
+    "display_title": "Add authenticated Streamable HTTP transport to tcl-mcp",
+    "number": 2720,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2720",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841523368,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2721",
+    "title": "Publish structured results and output schemas for MCP analysis tools",
+    "issue_number": 2721,
+    "body": "`tcl-mcp` lists input schemas and currently serializes tool results into JSON text blocks. MCP clients need a typed contract for reading findings programmatically.\n\n## Acceptance criteria\n\n- Start with existing diagnostics and review tools. Advertise output schemas and return matching results in `structuredContent`.\n- Preserve the text response for existing clients. Include stable diagnostic codes, severity, and source ranges in the structured result.\n- Add protocol tests that validate result payloads against the advertised schemas.\n\n[Current implementation](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/tcl-mcp/src/main.rs#L70)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request"
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:24:43Z",
+    "updated_at": "2026-12-07T08:24:43Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2721",
+    "display_title": "Publish structured results and output schemas for MCP analysis tools",
+    "number": 2721,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2721",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841524407,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2722",
+    "title": "Expose Tcl analysis guidance as an MCP resource and Agent Skill",
+    "issue_number": 2722,
+    "body": "`tcl-mcp` sends a short introductory message during initialization. Clients could fetch versioned guidance on analysing Tcl and BIG-IP iRules on demand.\n\n## Acceptance criteria\n\n- Expose curated repo-owned guidance through MCP resource listing and reading, with a stable `skill://` URI.\n- Advertise it through the MCP Skills extension for clients that negotiate it.\n- Keep diagnostic responses focused on findings. Add protocol tests for resource discovery and retrieval.\n\n[Current implementation](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/tcl-mcp/src/main.rs#L111)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "documentation",
+        "color": "0075ca",
+        "description": "Improvements or additions to documentation"
+      },
+      {
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request"
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:24:47Z",
+    "updated_at": "2026-12-07T08:24:47Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2722",
+    "display_title": "Expose Tcl analysis guidance as an MCP resource and Agent Skill",
+    "number": 2722,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2722",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841525470,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2723",
+    "title": "Publish versioned non-root CLI images and verify reproducible release builds",
+    "issue_number": 2723,
+    "body": "The current CLI release pipeline publishes platform binaries and verifies build provenance. A versioned container would give CI users a ready-to-run Tcl and BIG-IP lint environment. A repeat-build check would test whether the same inputs produce identical binaries.\n\n## Acceptance criteria\n\n- Publish a minimal non-root CLI image for Linux x86-64 and arm64 with version tags. Provide a separate developer image with a shell and Tcl tooling.\n- Pin the release compiler and relevant Linux build inputs and base images. Compare clean Linux and macOS builds from separate paths and document how to verify the resulting binaries.\n- Reuse the existing release provenance and signing workflow where applicable.\n\n[Current implementation](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/docs/design/contracts/release-and-publish.md)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request"
+      },
+      {
+        "name": "ci",
+        "color": "ededed",
+        "description": null
+      },
+      {
+        "name": "cli",
+        "color": "ededed",
+        "description": null
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:24:51Z",
+    "updated_at": "2026-12-07T09:14:12Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2723",
+    "display_title": "Publish versioned non-root CLI images and verify reproducible release builds",
+    "number": 2723,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2723",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841742269,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2724",
+    "title": "Run shared source diagnostics in f5 irule lint",
+    "issue_number": 2724,
+    "body": "`f5 irule lint` runs the BIG-IP model’s four iRule lint rules. The general Tcl CLI runs the source analyser but rejects `bigip.conf` as an unsupported input. A config containing a non-ASCII iRule comment can therefore pass through the F5 command without the W108 diagnostic that the standalone rule receives.\n\n## Acceptance criteria\n\n- Run the shared iRules source analyser and diagnostic policy from `f5 irule lint` for standalone rules and for config inputs resolved by #2716.\n- Keep the existing model-aware checks and avoid duplicate reports of the same finding.\n- Cover existing source checks such as W108 and syntax errors so later analyser diagnostics appear through the same path, with consistent codes and suppression policy.\n\n[F5 CLI lint handler](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/f5-cli/src/commands/irule.rs#L700) · [Shared source diagnostics](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/tcl-lsp-core/src/diagnostic_report.rs)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request"
+      },
+      {
+        "name": "bigip",
+        "color": "005A9C",
+        "description": "BIG-IP configuration, iRules, profiles, and diagnostics"
+      },
+      {
+        "name": "cli",
+        "color": "ededed",
+        "description": null
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:38:13Z",
+    "updated_at": "2026-12-07T08:38:13Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2724",
+    "display_title": "Run shared source diagnostics in f5 irule lint",
+    "number": 2724,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2724",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841743260,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2725",
+    "title": "Publish iRule source diagnostics in BIG-IP configuration buffers",
+    "issue_number": 2725,
+    "body": "The LSP runs the BIG-IP model validator for configuration buffers. It does not run the iRules source analyser there. It also publishes some existing model findings using body-relative offsets. In a local LSP probe, a `pool /Common/missing_pool` call on line 7 of a config produced BIGIP6002 on line 3.\n\n## Acceptance criteria\n\n- Analyse LTM and GTM rule bodies from the open config buffer while retaining the model checks.\n- Publish model and source diagnostic ranges on the original buffer. Cover multiple rules, a nested command, and non-ASCII text before a finding.\n- Apply each rule’s source directives to its own diagnostics and resolve the configured BIG-IP version. Verify findings move or clear after edits.\n- Share the extracted source and range mapping with #2716 where applicable.\n\n[LSP config diagnostics](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/tcl-lsp-server/src/lib.rs#L30529) · [Body-relative model diagnostic ranges](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/tcl-bigip/src/validator.rs#L151)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "bug",
+        "color": "d73a4a",
+        "description": "Something isn't working"
+      },
+      {
+        "name": "bigip",
+        "color": "005A9C",
+        "description": "BIG-IP configuration, iRules, profiles, and diagnostics"
+      },
+      {
+        "name": "lsp",
+        "color": "ededed",
+        "description": null
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:38:17Z",
+    "updated_at": "2026-12-07T08:38:17Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2725",
+    "display_title": "Publish iRule source diagnostics in BIG-IP configuration buffers",
+    "number": 2725,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2725",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841744570,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2726",
+    "title": "Show positioned LTM and GTM iRule diagnostics in BIG-IP reports",
+    "issue_number": 2726,
+    "body": "The report’s iRules tab displays BIG-IP model findings. It does not include the shared source-analysis diagnostics. The rule inventory is built from `.ltm.rule`, and the HTML summary does not display the location already present in the diagnostic JSON.\n\n## Acceptance criteria\n\n- Include source diagnostics for LTM and GTM rules in native, Python, and browser-generated reports using the shared analysis and policy.\n- Display the rule path, diagnostic code and severity, and the original config file and line. Link each finding to its rule in the report.\n- Keep per-device context and preserve source suppressions. Display the advisory findings from #2715 with their applicability context once available.\n- Cover the same rule name in distinct contexts and a GTM-only input.\n\n[Report model and diagnostic routing](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/bigip-report-gen/rust/src/model.rs#L149) · [HTML diagnostics](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/bigip-report-gen/templates/report.html.j2#L64)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request"
+      },
+      {
+        "name": "f5report",
+        "color": "D93F0B",
+        "description": "F5 report generation and report UI"
+      },
+      {
+        "name": "bigip",
+        "color": "005A9C",
+        "description": "BIG-IP configuration, iRules, profiles, and diagnostics"
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:38:22Z",
+    "updated_at": "2026-12-07T08:38:22Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2726",
+    "display_title": "Show positioned LTM and GTM iRule diagnostics in BIG-IP reports",
+    "number": 2726,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2726",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841745754,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2727",
+    "title": "Add an optional iRules diagnostic for separate switch pattern and body words",
+    "issue_number": 2727,
+    "body": "The analyser already walks the bodies in `switch -- $value a { … } b { … }`. W106 only reports unbraced bodies, so it stays quiet for separate pattern and body words when the bodies themselves are braced.\n\n## Acceptance criteria\n\n- Add an opt-in iRules diagnostic for the separate-word form that recommends the single braced clause list. Explain the difference in when pattern substitutions occur.\n- Keep W106 for the existing double-substitution check and keep analysing the individual bodies.\n- Cover already-braced clause lists, literal separate words, and pattern substitutions. Offer a rewrite only when evaluation and quoting are preserved.\n\n[Existing W106 logic](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/tcl-compiler/src/analyser/diagnostics/usage.rs#L844)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request"
+      },
+      {
+        "name": "compiler",
+        "color": "ededed",
+        "description": null
+      },
+      {
+        "name": "bigip",
+        "color": "005A9C",
+        "description": "BIG-IP configuration, iRules, profiles, and diagnostics"
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:38:26Z",
+    "updated_at": "2026-12-07T08:38:26Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2727",
+    "display_title": "Add an optional iRules diagnostic for separate switch pattern and body words",
+    "number": 2727,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2727",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841746617,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2728",
+    "title": "Incorrect analysis when commands are nested inside llength",
+    "issue_number": 2728,
+    "body": "## What happened\n\nI've noticed that llength seems to cause several issues in tcl-lsp.\n\nOne example concerns TclOO method reference detection: a method call is not counted as a reference when it is nested inside llength, although the same call is correctly detected when used directly.\n\nThis does not appear to be limited to reference detection. Using llength also seems to trigger other warnings and false positive diagnostics in different contexts like this : https://github.com/bitwisecook/tcl-lsp/issues/2576#issue-6776802937\n\n## Issue report\n```tcl\noo::class create myclass {\n    variable _globalOptions\n\n    constructor {args} {\n        set _globalOptions [list]\n    }\n\n    method globalOptions {} {\n        return $_globalOptions\n    }\n}\n\nset class [myclass new]\n\n# The method reference is not detected\nif {[llength [$class globalOptions]]} {\n    puts \"Global options\"\n}\n\n# The method reference is detected\n# $class globalOptions\n```\n\nThe reference counter for globalOptions is not incremented when the method call is nested inside llength.\nMore generally, the use of llength appears to cause incorrect analysis and various warnings in otherwise valid Tcl code.\n\n## Anything else\n\ntcl-lsp : v2.2.6\nEditor : VSCode\n",
+    "state": "open",
+    "user": {
+      "login": "nico-robert",
+      "name": "nico-robert",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/77193946?v=4",
+      "id": 77193946
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "bug",
+        "color": "d73a4a",
+        "description": "Something isn't working"
+      },
+      {
+        "name": "compiler",
+        "color": "ededed",
+        "description": null
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:38:29Z",
+    "updated_at": "2026-12-07T09:14:17Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2728",
+    "display_title": "Incorrect analysis when commands are nested inside llength",
+    "number": 2728,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2728",
+    "added_after_initial_inventory": true
+  },
+  {
+    "id": 6841746973,
+    "url": "https://github.com/bitwisecook/tcl-lsp/issues/2729",
+    "title": "Validate report web requests and support graceful shutdown",
+    "issue_number": 2729,
+    "body": "`f5-report-web` serves the self-contained report builder on loopback by default. It has no configurable Host or Origin checks, and request parsing is outside the handler’s bad-request mapping. Its documented shutdown path is Ctrl-C.\n\n## Acceptance criteria\n\n- Validate Host and Origin, preserving same-origin use of the built-in page and allowing explicitly configured hosts and origins.\n- Return a concise HTTP 400 for invalid request headers or malformed multipart input. Keep request headers out of logs and preserve HTTP 404 for unknown routes.\n- Handle SIGTERM as a graceful shutdown and add tests for request validation and normal report generation.\n- Keep loopback as the default. Document the authentication boundary when deploying a report server beyond loopback.\n\n[Report web request handling](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/bigip-report-gen/python/python/f5report/web.py#L220) · [Server startup](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/rust/bigip-report-gen/python/python/f5report/web.py#L302)",
+    "state": "open",
+    "user": {
+      "login": "bitwisecook",
+      "name": "bitwisecook",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/2267430?v=4",
+      "id": 2267430
+    },
+    "assignees": null,
+    "labels": [
+      {
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request"
+      },
+      {
+        "name": "security",
+        "color": "ededed",
+        "description": null
+      },
+      {
+        "name": "f5report",
+        "color": "D93F0B",
+        "description": "F5 report generation and report UI"
+      }
+    ],
+    "milestone": null,
+    "state_reason": null,
+    "comments": 0,
+    "created_at": "2026-12-07T08:38:31Z",
+    "updated_at": "2026-12-07T09:14:26Z",
+    "closed_at": null,
+    "display_url": "https://github.com/bitwisecook/tcl-lsp/issues/2729",
+    "display_title": "Validate report web requests and support graceful shutdown",
+    "number": 2729,
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2729",
+    "added_after_initial_inventory": true
   }
 ]
