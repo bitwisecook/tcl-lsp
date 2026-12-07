@@ -84,6 +84,68 @@ fn run_flipping(steps: &[(&str, &str)]) -> String {
     last
 }
 
+#[test]
+fn new_aliases_and_renames_publish_command_holders() {
+    // Tcl 8.6.18 and 9.0.4 publish the parent edges before binding commands
+    // in newly created namespaces (#2188, #2193).
+    let source = r"interp alias {} ::fresh::alias {} list
+set fresh [list [namespace exists ::fresh] [namespace which -command ::fresh::alias] [catch {::fresh::alias value} result] $result]
+interp alias {} ::fresh::nested::alias {} list nested
+namespace eval ::present {}
+interp alias {} ::present::alias {} list present
+proc p {} {namespace current}
+rename p ::new::nested::p
+set rename [list [namespace exists ::new] [namespace which ::new::nested::p] [::new::nested::p]]
+set fail [catch {rename ::absent ::source_miss::deeper::cmd}]
+set procFail [catch {proc ::missing::p {} {}}]
+catch {coroutine ::coro_parent::nested::run apply {{} {yield ok}}}
+list $fresh [::fresh::nested::alias] [::present::alias] $rename $fail [namespace exists ::source_miss] $procFail [namespace exists ::missing] [namespace which ::coro_parent::nested::run]";
+    for release in ["tcl8.6", "tcl9.0"] {
+        assert_eq!(
+            run_at(source, release),
+            "{1 ::fresh::alias 0 value} nested present {1 ::new::nested::p ::new::nested} 1 0 1 0 {}",
+            "{release}"
+        );
+    }
+}
+
+#[test]
+fn alias_registration_uses_the_source_interpreters_namespace() {
+    let source = r"proc bare {} {return global-prior}
+namespace eval ::here {
+    proc bare {} {return local-prior}
+    interp alias {} bare {} list globally-replaced
+    interp alias {} relative::cmd {} list scoped
+    proc foo {} {namespace current}
+    rename foo localfoo
+}
+interp create child
+namespace eval ::here {interp alias child relative::remote {} list child}
+list [::bare] [::here::bare] [::here::relative::cmd] [::here::localfoo] [interp eval child {::relative::remote}] [interp eval child {namespace exists ::here}]";
+    for release in ["tcl8.6", "tcl9.0"] {
+        assert_eq!(
+            run_at(source, release),
+            "globally-replaced local-prior scoped ::here child 0",
+            "{release}"
+        );
+    }
+}
+
+#[test]
+fn rejected_alias_and_rename_leave_new_namespace_holders() {
+    let source = r"set aliasFail [catch {interp alias {} ::new_alias_loop::deeper::a {} ::new_alias_loop::deeper::a}]
+interp alias {} renloop {} ::new_rename_loop::deeper::a
+set renameFail [catch {rename renloop ::new_rename_loop::deeper::a}]
+list $aliasFail [namespace exists ::new_alias_loop::deeper] [namespace which ::new_alias_loop::deeper::a] $renameFail [namespace exists ::new_rename_loop::deeper] [namespace which ::new_rename_loop::deeper::a] [namespace which ::renloop]";
+    for release in ["tcl8.6", "tcl9.0"] {
+        assert_eq!(
+            run_at(source, release),
+            "1 1 {} 1 1 {} ::renloop",
+            "{release}"
+        );
+    }
+}
+
 // `namespace which -variable` never answers with a call frame
 // (`NamespaceWhichCmd` → `Tcl_FindNamespaceVar`, tclNamesp.c:4657)
 
