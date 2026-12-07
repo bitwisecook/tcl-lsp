@@ -799,8 +799,8 @@
   },
   {
     "key": "C87",
-    "status": "investigating",
+    "status": "reproduced",
     "title": "Standalone package discovery misses a direct provide from the unknown callback",
-    "evidence": "Pinned Tcl 8.6.18 and 9.0.4 both complete `package require direct 2.0` with `0 2.0 2.0` when the callback provides the version. An archived standalone CLI returns a missing-package error while its provided version is 2.0. The current native VM rechecks provided state after the callback. Standalone source only does so after an ifneeded load. C Tcl executes a registered loader before returning when the callback also directly provides the version. The staged test includes that ordering guard. Confirm the direct failure on a fresh standalone build before applying the candidate. Tracked separately from C78 callback argv."
+    "evidence": "Pinned Tcl 8.6.18 and 9.0.4 both complete `package require direct 2.0` with `0 2.0 2.0` when the callback provides the version. The fresh standalone CLI on both profiles returns a missing-package error while its provided version is 2.0. The current native VM rechecks provided state after the callback. Standalone source only does so after an ifneeded load. C Tcl executes a registered loader before returning when the callback also directly provides the version. The staged test includes that ordering guard. Run the staged test on a fresh standalone build before applying the candidate. Tracked separately from C78 callback argv."
   }
 ]

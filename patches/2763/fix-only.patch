@@ -1,0 +1,35 @@
+--- a/rust/tcl-compiler/src/codegen/statements.rs
++++ b/rust/tcl-compiler/src/codegen/statements.rs
+@@ -98,6 +98,14 @@
+     key_is_literal: bool,
+ }
+ 
++/// Whether a statement owns an executable command boundary in bytecode.
++fn owns_command_boundary(stmt: &Statement) -> bool {
++    // The widening barrier beside a call does not execute. Its wrapper
++    // would hide the call's trailing POP from a value-consuming body.
++    stmt.is_executable_invocation()
++        && stmt.synthetic_marker() != Some(crate::ir::SyntheticMarker::CallerFrameOpaque)
++}
++
+ impl CodegenCtx<'_> {
+     /// Emit a statement, wrapping with `startCommand` if needed.
+     ///
+@@ -111,7 +119,7 @@
+         count_override: Option<u32>,
+         deferred_end_label: Option<&str>,
+     ) {
+-        if !stmt.is_executable_invocation() {
++        if !owns_command_boundary(stmt) {
+             return;
+         }
+         // An empty `for` clause is three `nop`s inside the `for` command, not
+@@ -194,7 +202,7 @@
+     /// command indexing and generic-invoke bookkeeping cannot diverge between
+     /// the two paths.
+     pub fn emit_stmt_under_start_cmd(&mut self, stmt: &Statement) {
+-        if !stmt.is_executable_invocation() {
++        if !owns_command_boundary(stmt) {
+             return;
+         }
+         self.set_command_source_span(stmt.span());
