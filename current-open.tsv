@@ -1,4 +1,3 @@
-2763	Preserve a generic tail command’s result in compiled lmap bodies
 2759	Check Tcl/Tk 9.0.5 widget command contracts
 2758	Verify Tcl 9.1 macOS paths and Windows command discovery
 2757	Audit Tcl 9.1 public C API and bootstrap compatibility
