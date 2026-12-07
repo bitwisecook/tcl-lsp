@@ -1,0 +1,60 @@
+{
+  "tool": "tcl-probe lsp code-action",
+  "binary": {
+    "path": "/workspace/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-07T20:57:30Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-core/src/refactor/inline_proc.rs",
+    "newest_source_mtime": "2026-12-07T20:54:31Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/tcl-since-225/2253/malformed-foreach.tBXB7p/fixed-products.SfZx55",
+  "file": "invalid.tcl",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 1,
+    "col0": 1,
+    "word": "loop"
+  },
+  "result": {
+    "count": 1,
+    "actions": [
+      {
+        "title": "Inline proc 'loop'",
+        "kind": "refactor.inline",
+        "edit": {
+          "changes": {
+            "file:///tmp/tcl-since-225/2253/malformed-foreach.tBXB7p/fixed-products.SfZx55/invalid.tcl": []
+          }
+        },
+        "disabled": {
+          "reason": "the 'foreach' variable list is invalid (unmatched open quote in list)"
+        }
+      }
+    ],
+    "range0": {
+      "start": {
+        "line": 1,
+        "character": 1
+      },
+      "end": {
+        "line": 1,
+        "character": 1
+      }
+    },
+    "selected_action": {
+      "title": "Inline proc 'loop'",
+      "kind": "refactor.inline",
+      "edit": {
+        "changes": {
+          "file:///tmp/tcl-since-225/2253/malformed-foreach.tBXB7p/fixed-products.SfZx55/invalid.tcl": []
+        }
+      },
+      "disabled": {
+        "reason": "the 'foreach' variable list is invalid (unmatched open quote in list)"
+      }
+    },
+    "status": "DISABLED",
+    "transformed_source": null
+  }
+}
