@@ -1,0 +1,10 @@
+--- a/rust/tcl-lsp-server/tests/e2e/completion.rs
++++ b/rust/tcl-lsp-server/tests/e2e/completion.rs
+@@ -818,6 +818,7 @@
+     let uri = unique_uri("irule");
+     lsp.open_ready_lang(&uri, source, "tcl-irule");
+     let items = by_label(&mut lsp, &uri, line, column);
++    assert_eq!(by_label(&mut lsp, &uri, line, column), items);
+     assert_eq!(
+         items.keys().map(String::as_str).collect::<Vec<_>>(),
+         ["scan", "seconds"],

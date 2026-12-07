@@ -1,0 +1,230 @@
+--- a/rust/tcl-compiler/src/analyser/commands.rs
++++ b/rust/tcl-compiler/src/analyser/commands.rs
+@@ -344,6 +344,45 @@
+     // exclusive end of its content. An empty body cannot contain a Cmd.
+     (body.content_offset == 1 && source.as_bytes().get(body.span.end() as usize) == Some(&b'}'))
+         .then_some(body.span)
++}
++
++fn unfinished_event_body<'a>(
++    source: &'a str,
++    command: &crate::segmenter::SegmentedCommand,
++    realm: &crate::realm::CommandBindingRealm,
++    registry: &tcl_registry::CommandRegistry,
++) -> Option<(&'a str, u32)> {
++    let head = command.argv.first()?;
++    let (index, body) = command.arg_tokens().iter().enumerate().next_back()?;
++    let name = realm.resolve(command.name(), head.span.start()).spec_name();
++    let spec = registry.get(name)?;
++    if !spec.traits.contains(tcl_registry::Traits::IS_EVENT_HANDLER)
++        || command.expand_word.is_some()
++        || !command.single_token_word.first().copied().unwrap_or(false)
++        || head.kind != TokenType::Esc
++        || source.get(head.span.as_range()) != Some(command.name())
++        || command.single_token_word.last() != Some(&true)
++        || body.kind != TokenType::Str
++        || body.content_offset != 1
++        || body.span.end() as usize != source.len()
++        || source.as_bytes().get(body.span.start() as usize) != Some(&b'{')
++    {
++        return None;
++    }
++    let (inner, start) = super::scope::inner_of(source, *body)?;
++    // The original nonempty token ends at the source fence only when there
++    // is no outer closer. Reject the special empty closed token.
++    if inner.is_empty() || inner == "}" {
++        return None;
++    }
++    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
++    registry.irules_open_event_body(
++        name,
++        &args,
++        index,
++        &tcl_registry::events::EventRegistry::build(),
++    )?;
++    Some((inner, start))
+ }
+ 
+ impl Analyser {
+@@ -530,7 +569,7 @@
+             self.record_arg_var_reads_with_event_capture(
+                 &cmd,
+                 scope_path,
+-                capture_substitutions && &cmd == cmd_ref,
++                (capture_substitutions && &cmd == cmd_ref).then_some(region_end),
+             );
+             cmd_idx += 1 + consumed;
+         }
+@@ -2789,6 +2828,51 @@
+             .collect();
+         spans.sort_unstable_by_key(|span| span.start());
+         spans
++    }
++
++    /// Project a terminal open event from the original stream, before recovery.
++    /// The normal event analyser still requires a complete declaration.
++    pub(super) fn capture_unfinished_event(
++        &mut self,
++        command: &crate::segmenter::SegmentedCommand,
++    ) {
++        if !self.capture_event_substitutions || !self.profile.is_irules() {
++            return;
++        }
++        let Some((body, base)) = unfinished_event_body(
++            &self.source,
++            command,
++            &self.head_identities,
++            self.registry.as_deref().expect("registry just stashed"),
++        ) else {
++            return;
++        };
++        let cfg = self.lexer_config().nested();
++        let commands = crate::segmenter::segment_commands_with_offset_and_config(body, base, cfg);
++        let Some(fragment) = commands.last().and_then(|command| {
++            command
++                .all_tokens
++                .iter()
++                .rev()
++                .find(|token| !matches!(token.kind, TokenType::Eol | TokenType::Eof))
++        }) else {
++            return;
++        };
++        if fragment.kind == TokenType::Cmd
++            && fragment.content_offset == 1
++            && matches!(
++                self.source.get(fragment.span.end() as usize..),
++                Some("" | "]")
++            )
++            && let Some((inner, start)) = super::scope::inner_of(&self.source, *fragment)
++        {
++            let _ = super::scope::segment_event_substitution(
++                inner,
++                start,
++                cfg,
++                &mut self.result.event_substitution_commands,
++            );
++        }
+     }
+ 
+     fn enter_event_context(
+@@ -7315,6 +7399,22 @@
+     }
+ 
+     #[test]
++    fn unfinished_original_event_retains_document_end() {
++        let prefix = "when CLIENT_DATA {\n    set c [clock s";
++        for suffix in ["", "]", "\n}"] {
++            let source = format!("{prefix}{suffix}");
++            let analysis = Analyser::new()
++                .with_event_substitution_commands()
++                .analyse_per_item(&source, "f5-irules");
++            let [row] = analysis.event_substitution_commands.as_slice() else {
++                panic!("expected one substitution for {suffix:?}");
++            };
++            assert_eq!(&source[row.head.as_range()], "clock");
++            assert_eq!(row.insertion_end as usize, prefix.len());
++        }
++    }
++
++    #[test]
+     fn completed_event_shell_retains_the_same_positions() {
+         let plain = Analyser::new()
+             .with_event_substitution_commands()
+--- a/rust/tcl-compiler/src/analyser/state.rs
++++ b/rust/tcl-compiler/src/analyser/state.rs
+@@ -2439,6 +2439,9 @@
+             crate::realm::document_realm_bindings_with_config(source, body_config, registry)
+         };
+         self.original_event_bodies = self.event_body_spans(&segments, &self.head_identities);
++        if let Some(command) = segments.last() {
++            self.capture_unfinished_event(command);
++        }
+         segments
+     }
+ 
+--- a/rust/tcl-compiler/src/analyser/scope.rs
++++ b/rust/tcl-compiler/src/analyser/scope.rs
+@@ -831,14 +831,14 @@
+         cmd: &crate::segmenter::SegmentedCommand,
+         scope_path: &[usize],
+     ) {
+-        self.record_arg_var_reads_with_event_capture(cmd, scope_path, false);
++        self.record_arg_var_reads_with_event_capture(cmd, scope_path, None);
+     }
+ 
+     pub(super) fn record_arg_var_reads_with_event_capture(
+         &mut self,
+         cmd: &crate::segmenter::SegmentedCommand,
+         scope_path: &[usize],
+-        capture_event: bool,
++        event_region_end: Option<usize>,
+     ) {
+         use tcl_lexer::TokenType;
+         // Collect (name, span) tuples in a first pass so the
+@@ -897,8 +897,8 @@
+             // Top-level command-substitution tokens.
+             for tok in &cmd.all_tokens {
+                 if tok.kind == tcl_lexer::TokenType::Cmd {
+-                    let event_sites =
+-                        capture_event.then_some(&mut self.result.event_substitution_commands);
++                    let event_sites = event_region_end
++                        .map(|end| (end, &mut self.result.event_substitution_commands));
+                     collect_cmd_subst_reads_with_event_capture(
+                         &self.source,
+                         *tok,
+@@ -2275,32 +2275,42 @@
+     registry: &tcl_registry::CommandRegistry,
+     lexer_config: tcl_lexer::LexerConfig,
+     out: &mut Vec<VarReadSite>,
+-    event_sites: Option<&mut Vec<super::types::EventSubstitutionCommand>>,
++    event_sites: Option<(usize, &mut Vec<super::types::EventSubstitutionCommand>)>,
+ ) {
+     let Some((inner, base)) = inner_of(source, cmd_tok) else {
+         return;
+     };
+-    let commands = if let Some(event_sites) = event_sites.filter(|_| {
++    let commands = if let Some((_, event_sites)) = event_sites.filter(|(region_end, _)| {
++        let end = cmd_tok.span.end() as usize;
+         cmd_tok.content_offset == 1
+             && source.as_bytes().get(cmd_tok.span.start() as usize) == Some(&b'[')
+-            && source.as_bytes().get(cmd_tok.span.end() as usize) == Some(&b']')
++            && (end == *region_end || source.as_bytes().get(end) == Some(&b']'))
+     }) {
+-        crate::segmenter::segment_commands_with_offset_observed(
+-            inner,
+-            base,
+-            lexer_config,
+-            |command, words, segment, base| {
+-                if let Some(site) = event_substitution_command(command, words, segment, base) {
+-                    event_sites.push(site);
+-                }
+-            },
+-        )
++        segment_event_substitution(inner, base, lexer_config, event_sites)
+     } else {
+         crate::segmenter::segment_commands_with_offset_and_config(inner, base, lexer_config)
+     };
+     for cmd in commands {
+         collect_script_command_reads(source, &cmd, registry, lexer_config, out);
+     }
++}
++
++pub(super) fn segment_event_substitution(
++    inner: &str,
++    base: u32,
++    lexer_config: tcl_lexer::LexerConfig,
++    event_sites: &mut Vec<super::types::EventSubstitutionCommand>,
++) -> Vec<crate::segmenter::SegmentedCommand> {
++    crate::segmenter::segment_commands_with_offset_observed(
++        inner,
++        base,
++        lexer_config,
++        |command, words, segment, base| {
++            if let Some(site) = event_substitution_command(command, words, segment, base) {
++                event_sites.push(site);
++            }
++        },
++    )
+ }
+ 
+ fn event_substitution_command(

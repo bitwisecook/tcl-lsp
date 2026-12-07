@@ -1,0 +1,216 @@
+--- a/rust/tcl-lsp-db/src/lib.rs
++++ b/rust/tcl-lsp-db/src/lib.rs
+@@ -3960,6 +3960,10 @@
+         .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone())
+         .with_workspace_class_defs(file.workspace_class_defs(db).clone());
+ 
++    if config.spec_pack_key(db) == 0 && tcl_lsp_core::profile_for_dialect(&dialect).is_irules() {
++        analyser = analyser.with_event_substitution_commands();
++    }
++
+     // Build the CFG/SSA tail's compilation unit with per-procedure lattices
+     // memoised by `function_lattice`, and feed it through the analyser's
+     // `cu_override` seam, via the shared [`compilation_unit`] query.  The
+@@ -4007,7 +4011,29 @@
+         // its fields into the shell, so the fragment cannot be shared.
+         (*item_body_analysis(db, key)).clone()
+     };
+-    Arc::new(analyser.analyse_per_item_with(&text, &dialect, &mut body_fn))
++    let mut result = analyser.analyse_per_item_with(&text, &dialect, &mut body_fn);
++    let mut sites = std::mem::take(&mut result.event_substitution_commands);
++    if !sites.is_empty() {
++        use salsa::Accumulator as _;
++        sites.sort_unstable_by_key(|site| site.head.start());
++        EventSubstitutionSites(sites.into()).accumulate(db);
++    }
++    Arc::new(result)
++}
++
++#[salsa::accumulator]
++struct EventSubstitutionSites(Arc<[tcl_compiler::analyser::EventSubstitutionCommand]>);
++
++/// Read the source projection produced by the existing file analysis query.
++#[must_use]
++pub fn file_event_substitutions(
++    db: &dyn TclDb,
++    file: SourceFile,
++    config: AnalyserConfig,
++) -> Arc<[tcl_compiler::analyser::EventSubstitutionCommand]> {
++    file_analysis_incremental::accumulated::<EventSubstitutionSites>(db, file, config)
++        .first()
++        .map_or_else(Arc::default, |sites| Arc::clone(&sites.0))
+ }
+ 
+ #[salsa::accumulator]
+--- a/rust/tcl-lsp-core/src/completion.rs
++++ b/rust/tcl-lsp-core/src/completion.rs
+@@ -1973,6 +1973,53 @@
+         decorate_fuzzy_items(&mut items, partial);
+     }
+     items
++}
++
++/// Complete the first argument in an indexed, source-exact event substitution.
++#[must_use]
++pub fn event_substitution_completions(
++    source: &str,
++    offset: u32,
++    sites: &[tcl_compiler::analyser::EventSubstitutionCommand],
++    analysis: &AnalysisResult,
++    registry: &CommandRegistry,
++    profile: &'static tcl_dialect::DialectProfile,
++) -> Option<Vec<CompletionItem>> {
++    let index = sites
++        .partition_point(|site| site.head.start() < offset)
++        .checked_sub(1)?;
++    let site = &sites[index];
++    if offset <= site.head.end() || offset > site.insertion_end {
++        return None;
++    }
++    let partial = match site.first_argument {
++        Some(argument) if offset > argument.end() => return None,
++        Some(argument) => source.get(argument.start().min(offset) as usize..offset as usize)?,
++        None => "",
++    };
++    // This narrow path is for built-in ensembles in the ordinary event
++    // namespace. Keep the existing route when the document can rebind them.
++    if analysis.has_dynamic_providers
++        || !analysis.command_aliases.is_empty()
++        || !analysis.rename_offsets.is_empty()
++        || !analysis.namespace_imports.is_empty()
++        || !analysis.ensemble_subcommand_targets.is_empty()
++    {
++        return None;
++    }
++    let head = source.get(site.head.as_range())?;
++    let qualified_head = tcl_compiler::naming::qualify("::", head);
++    if analysis
++        .proc_def_in_effect_at(&qualified_head, site.head.start())
++        .is_some()
++    {
++        return None;
++    }
++    let spec = registry.get(head)?;
++    if spec.subcommands.is_empty() {
++        return None;
++    }
++    Some(subcommand_completions(spec, analysis, profile, partial))
+ }
+ 
+ fn subcommand_completions(
+--- a/rust/tcl-lsp-server/src/lib.rs
++++ b/rust/tcl-lsp-server/src/lib.rs
+@@ -12126,6 +12126,20 @@
+         self.fresh_analysis_for(uri, text, dialect).await
+     }
+ 
++    #[cfg(not(target_family = "wasm"))]
++    async fn completion_document_is_current(&self, uri: &Uri, document: &DocumentState) -> bool {
++        let docs = self.documents.lock("completion_document_is_current").await;
++        docs.get(uri).is_some_and(|current| {
++            current.publication.salsa_ready()
++                && current.revision == document.revision
++                && current.dialect == document.dialect
++                && Arc::ptr_eq(
++                    &current.text,
++                    document.raw_text.as_ref().unwrap_or(&document.text),
++                )
++        })
++    }
++
+     /// Analyse `text` without taking a Salsa snapshot.
+     ///
+     /// Most request paths should use [`Self::analysis_for`] so they share the
+@@ -26570,10 +26584,65 @@
+         // analyser surfaces.  Threads through as
+         // Completion here only knows user procs / vars, not the
+         // registry's command set.
++        let profile = tcl_lsp_core::profile_for_dialect(&doc.dialect);
++        let uri_generation = self.live_publication_uri_generation(&uri);
++        let inputs_epoch = self.diag_inputs_epoch();
++        let overlay_epoch = tcl_registry::overlay_epoch();
+         let registry = self.registry_for_dialect(&doc.dialect).await;
+-        let analysis = self
+-            .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
+-            .await;
++        let file = if profile.is_irules()
++            && doc.version.is_some()
++            && !doc.outside_index()
++            && Arc::ptr_eq(
++                &registry,
++                tcl_lsp_core::environment_for_dialect(&doc.dialect)
++                    .default_context_registry()
++                    .commands(),
++            ) {
++            if !self.completion_document_is_current(&uri, &doc).await {
++                return Ok(None);
++            }
++            let Some(file) = self.db_files.lock().await.get(&uri).copied() else {
++                return Ok(None);
++            };
++            Some(file)
++        } else {
++            None
++        };
++        let (analysis, event_sites) = if let Some(file) = file {
++            let config = self.resolved_db_config(&uri).await;
++            let snapshot = self.db.snapshot("event_substitution_completion").await;
++            let result = crate::rt::spawn_blocking(move || {
++                salsa::Cancelled::catch(|| {
++                    let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
++                    let sites = tcl_lsp_db::file_event_substitutions(&*snapshot, file, config);
++                    (analysis, sites)
++                })
++                .ok()
++            })
++            .await
++            .ok()
++            .flatten();
++            let Some(result) = result else {
++                return Ok(None);
++            };
++            let current_file = self.db_files.lock().await.get(&uri).copied();
++            if self.resolved_db_config(&uri).await != config
++                || current_file != Some(file)
++                || !self.completion_document_is_current(&uri, &doc).await
++                || self.live_publication_uri_generation(&uri) != uri_generation
++                || self.diag_inputs_epoch() != inputs_epoch
++                || tcl_registry::overlay_epoch() != overlay_epoch
++            {
++                return Ok(None);
++            }
++            result
++        } else {
++            (
++                self.analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
++                    .await,
++                Arc::default(),
++            )
++        };
+         // Share the cross-document index with the worker so it can
+         // enumerate procs from sibling files.  Move a refcounted
+         // handle in and take the read lock inside the blocking
+@@ -26582,6 +26651,23 @@
+         let workspace_index = Arc::clone(&self.workspace_index);
+         // Pure-CPU work; spawn_blocking off the LSP event loop.
+         let items = crate::rt::spawn_blocking(move || {
++            if !event_sites.is_empty() {
++                let offset = doc.line_index.offset_at_utf16(
++                    pos.line,
++                    tcl_lexer::Utf16Col::new(pos.character),
++                    &doc.text,
++                );
++                if let Some(items) = core_completion::event_substitution_completions(
++                    &doc.text,
++                    offset,
++                    &event_sites,
++                    &analysis,
++                    &registry,
++                    profile,
++                ) {
++                    return items;
++                }
++            }
+             let workspace = workspace_index.blocking_read();
+             core_completion::completions(
+                 &doc.text,
