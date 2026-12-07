@@ -241,6 +241,37 @@ fn explicit_library_initialisation_is_inherited_by_trusted_children_only() {
     );
 }
 
+#[test]
+fn initialised_child_replaces_a_traced_command_through_its_lifecycle() {
+    let library = FixtureDir::new();
+    fs::write(library.0.join("init.tcl"), "incr ::startup_count\n").expect("write selected init");
+    let mut vm = vm_for_library(&library.0);
+    assert!(vm.init_library().is_ok());
+
+    let completion = vm
+        .eval_source(
+            r"
+            set events {}
+            proc startup_target {} {return ordinary}
+            proc observe_replacement {old new operation} {
+                lappend ::events [list $old $new $operation]
+            }
+            trace add command startup_target delete observe_replacement
+            set name [interp create startup_target]
+            set state [list $events $name [interp exists startup_target] \
+                [startup_target eval {set ::startup_count}]]
+            interp delete startup_target
+            list $state [interp exists startup_target] [info commands startup_target]
+            ",
+        )
+        .expect("compile child replacement fixture");
+    assert!(completion.is_ok(), "{}", completion.result.to_str());
+    assert_eq!(
+        &*completion.result.to_str(),
+        "{{{::startup_target {} delete}} startup_target 1 1} 0 {}",
+    );
+}
+
 /// Preserve the real `package.test` child prelude and cleanup and run its first
 /// `pkg::create` witness in the child that the upstream file constructs.
 #[test]

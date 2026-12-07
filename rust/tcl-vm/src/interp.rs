@@ -4397,7 +4397,20 @@ impl Vm {
         // in this interp is an ordinary command name, so its key qualifies.
         let cmd_key = self.qualify_name(&name);
         self.children.insert(name.clone(), id);
-        self.register_command(&cmd_key, Command::ChildInterp(id));
+        let registered_key = self.register_command(&cmd_key, Command::ChildInterp(id));
+        // Replacing a command can run Tcl callbacks that remove the child.
+        if !self.interp_alive(id) {
+            let key = CommandSidecarKey::visible(&registered_key);
+            if matches!(self.command_at_sidecar_key(&key), Some(Command::ChildInterp(owner)) if *owner == id)
+                && self.import_binding_at_sidecar_key(&key).is_none()
+            {
+                self.retire_command_lifecycle_key(&key);
+            }
+            if self.children.get(&name) == Some(&id) {
+                self.children.remove(&name);
+            }
+            return Err(err("interpreter no longer exists"));
+        }
         if !safe && let Some(library) = self.initialised_library.clone() {
             let completion = self.in_interp(id, |vm| {
                 vm.write_scalar_raw("::tcl_library", Value::string(library));
