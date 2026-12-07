@@ -1,0 +1,154 @@
+--- a/editors/vscode/src/test/commands.test.ts
++++ b/editors/vscode/src/test/commands.test.ts
+@@ -17,6 +17,8 @@
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ import * as assert from "assert";
++import * as fs from "fs";
++import { execFileSync } from "child_process";
+ import * as vscode from "vscode";
+ import { activate, getDocUri, scaledTimeout } from "./helper";
+ 
+@@ -79,19 +81,41 @@
+ 
+   test("generateIssueReport opens the report for the active document", async function () {
+     this.timeout(scaledTimeout(60_000));
++    const cli = process.env.TCL_REPORT_TEST_CLI;
++    assert.ok(cli && fs.existsSync(cli), "Set TCL_REPORT_TEST_CLI to the built tcl CLI binary");
++    const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
++    assert.ok(root, "the test workspace must be open");
+     const source = await vscode.workspace.openTextDocument(getDocUri("simple.tcl"));
+     const editor = await vscode.window.showTextDocument(source);
+     editor.selection = new vscode.Selection(2, 6, 2, 6);
+     const report = (await vscode.commands.executeCommand("tclLsp.generateIssueReport")) as
+-      { markdown: string; bundle: { request: { file: string; position: unknown } } } | undefined;
++      | { markdown: string; bundle: Record<string, unknown> & { request: { file: string; position: unknown } }; notice: string }
++      | undefined;
+     assert.ok(report, "the command returns the report it opened");
+-    assert.deepStrictEqual(report.bundle.request.position, { line: 2, character: 6 });
+-    const opened = vscode.window.activeTextEditor?.document;
+-    assert.ok(opened, "the report is open");
+-    assert.strictEqual(opened.isUntitled, true, "the report is not written anywhere");
+-    assert.strictEqual(opened.languageId, "markdown");
+-    assert.strictEqual(opened.getText(), report.markdown);
+-    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
++    try {
++      assert.deepStrictEqual(report.bundle.request.position, { line: 2, character: 6 });
++      const opened = vscode.window.activeTextEditor?.document;
++      assert.ok(opened, "the report is open");
++      assert.strictEqual(opened.isUntitled, true, "the report is not written anywhere");
++      assert.strictEqual(opened.languageId, "markdown");
++      assert.strictEqual(opened.getText(), report.markdown);
++      assert.match(report.notice, /review it before posting/i);
++      assert.match(report.notice, /source/i);
++      const markdown = execFileSync(cli, ["report", `${source.uri.fsPath}:3:7`, "--root", root], {
++        cwd: root,
++        encoding: "utf8",
++      });
++      const match = markdown.match(/\n## Bundle\n\s*```json\n([\s\S]*?)\n```/);
++      assert.ok(match, "the CLI must emit a JSON bundle");
++      const cliBundle = JSON.parse(match[1]) as Record<string, unknown>;
++      const editorBundle = { ...report.bundle };
++      assert.ok("generatedAt" in cliBundle && "generatedAt" in editorBundle);
++      delete cliBundle.generatedAt;
++      delete editorBundle.generatedAt;
++      assert.deepStrictEqual(editorBundle, cliBundle, "every bundle field except generatedAt must match");
++    } finally {
++      await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
++    }
+   });
+ 
+   test("toggleDiagnostics toggles the feature setting", async () => {
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -583,6 +583,21 @@
+           if-no-files-found: error
+           retention-days: 1
+ 
++      # Only the VS Code commands partition needs the real CLI for report parity.
++      # Reuse this job's shared Cargo dependencies and transfer one extra binary.
++      - name: Build report parity CLI (ci profile)
++        if: env.RUN_EXT == 'true'
++        run: cargo build -p tcl-cli --bin tcl --profile ci
++
++      - name: Upload report parity CLI
++        if: env.RUN_EXT == 'true'
++        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: tcl-report-parity-cli
++          path: target/ci/tcl
++          if-no-files-found: error
++          retention-days: 1
++
+       - name: Report sccache statistics
+         if: always() && env.RUN_EXT == 'true'
+         continue-on-error: true
+@@ -765,12 +780,24 @@
+         if: env.RUN_EXT == 'true'
+         run: chmod +x target/release/tcl-lsp-server
+ 
++      - name: Download report parity CLI
++        if: env.RUN_EXT == 'true' && matrix.partition.index == 3
++        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
++        with:
++          name: tcl-report-parity-cli
++          path: target/release
++
++      - name: Make report parity CLI executable
++        if: env.RUN_EXT == 'true' && matrix.partition.index == 3
++        run: chmod +x target/release/tcl
++
+       - name: Run extension tests
+         if: env.RUN_EXT == 'true'
+         # Pre-set so `make test-ext` honours it and skips its own
+         # `make rust-server` build (see the Makefile recipe's comment).
+         env:
+           TCL_LSP_SERVER_BIN: ${{ github.workspace }}/target/release/tcl-lsp-server
++          TCL_REPORT_TEST_CLI: ${{ github.workspace }}/target/release/tcl
+         run: make test-ext-partition
+ 
+       - name: Upload single-root partition metadata
+--- a/Makefile
++++ b/Makefile
+@@ -813,6 +813,10 @@
+ 		"$(MAKE)" rust-server; \
+ 		export TCL_LSP_SERVER_BIN="$(ROOT)target/$(PROFILE)/tcl-lsp-server"; \
+ 	fi; \
++	if [ -z "$${TCL_REPORT_TEST_CLI:-}" ]; then \
++		"$(MAKE)" rust-tcl; \
++		export TCL_REPORT_TEST_CLI="$(ROOT)target/$(PROFILE)/tcl"; \
++	fi; \
+ 	"$(MAKE)" compile ensure-vscode-test-deps; \
+ 	echo "==> Running VS Code extension tests (native server: $${TCL_LSP_SERVER_BIN})"; \
+ 	if [[ "$$(uname -s)" == "Linux" && -z "$${DISPLAY:-}" ]]; then \
+@@ -838,6 +842,10 @@
+ # remains unpartitioned for local use.
+ test-ext-partition:
+ 	@set -eu; test -n "$${TCL_LSP_TEST_PARTITION:-}" || { echo "TCL_LSP_TEST_PARTITION must be INDEX/COUNT" >&2; exit 2; }; \
++	if [ -z "$${TCL_REPORT_TEST_CLI:-}" ]; then \
++		$(MAKE) rust-tcl; \
++		export TCL_REPORT_TEST_CLI="$(ROOT)target/$(PROFILE)/tcl"; \
++	fi; \
+ 	$(MAKE) compile ensure-vscode-test-deps; \
+ 	cd "$(EXT_DIR)" && "$(NPM)" run copy-canonical && "$(NPM)" run bundle; \
+ 	if [[ "$$(uname -s)" == "Linux" && -z "$${DISPLAY:-}" ]]; then \
+--- a/scripts/dev/test-rust-tests-runner.sh
++++ b/scripts/dev/test-rust-tests-runner.sh
+@@ -333,6 +333,17 @@
+     need(server_build > server_enable && values[server_job ".steps." server_build ".run"] == "cargo build -p tcl-lsp-server --profile ci", "extension server build command and profile must remain unchanged")
+     server_upload = step(server_job, "name", "Upload tcl-lsp-server binary")
+     need(server_upload > server_build && values[server_job ".steps." server_upload ".with.path"] == "target/ci/tcl-lsp-server", "extension tests must receive the unchanged server artefact")
++    cli_build = step(server_job, "name", "Build report parity CLI (ci profile)")
++    need(cli_build > server_build && values[server_job ".steps." cli_build ".if"] == "env.RUN_EXT == '\''true'\''" && values[server_job ".steps." cli_build ".run"] == "cargo build -p tcl-cli --bin tcl --profile ci", "desktop report parity needs the real CLI")
++    cli_upload = step(server_job, "name", "Upload report parity CLI")
++    need(cli_upload > cli_build && values[server_job ".steps." cli_upload ".if"] == "env.RUN_EXT == '\''true'\''" && values[server_job ".steps." cli_upload ".with.name"] == "tcl-report-parity-cli" && values[server_job ".steps." cli_upload ".with.path"] == "target/ci/tcl" && values[server_job ".steps." cli_upload ".with.if-no-files-found"] == "error", "report parity CLI artifact must be required")
++    ext_job = "jobs.test-ext-partition"
++    cli_download = step(ext_job, "name", "Download report parity CLI")
++    need(cli_download >= 0 && values[ext_job ".steps." cli_download ".if"] == "env.RUN_EXT == '\''true'\'' && matrix.partition.index == 3" && values[ext_job ".steps." cli_download ".with.name"] == "tcl-report-parity-cli" && values[ext_job ".steps." cli_download ".with.path"] == "target/release", "the commands partition must download the report CLI")
++    cli_chmod = step(ext_job, "name", "Make report parity CLI executable")
++    need(cli_chmod > cli_download && values[ext_job ".steps." cli_chmod ".if"] == "env.RUN_EXT == '\''true'\'' && matrix.partition.index == 3" && values[ext_job ".steps." cli_chmod ".run"] == "chmod +x target/release/tcl", "the commands partition must make the CLI executable")
++    ext_run = step(ext_job, "name", "Run extension tests")
++    need(ext_run > cli_chmod && values[ext_job ".steps." ext_run ".env.TCL_REPORT_TEST_CLI"] == "${{ github.workspace }}/target/release/tcl", "extension tests must receive the report CLI path")
+     server_stats = step(server_job, "name", "Report sccache statistics")
+     need(server_stats > server_upload && values[server_job ".steps." server_stats ".if"] == "always() && env.RUN_EXT == '\''true'\''" && values[server_job ".steps." server_stats ".continue-on-error"] == "true", "extension server cache statistics must be resilient and run after the build")
+     contains(server_job ".steps." server_stats ".run", "sccache --show-stats", "extension server compiler-cache reuse must be observable")
