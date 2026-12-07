@@ -38,7 +38,7 @@ observations can vary with the session.
 | `request` | `file` (workspace-relative), `position`, `minimize`, `includeLibraries` |
 | `environment` | `dialect` (below), `environment` (`id`, `displayName`, `kind`, `provenance`), `autoPath`, `tclInstallations`, `specPacks` |
 | `settings` | `effective` (the server's effective configuration for the document, less URIs and dialect fields the environment reports) and `files` (`{layer: "project", path, ini}`, `{layer: "user", ini}`) |
-| `index` | Session cache observations. Native reports include effective persistence and limits, scan elapsed time, restore and miss counts, save completion, library and SpecTcl counts, and a read-only summary of the active workspace database. A current diagnostic result and the selected document's saved records are reported when available. The browser worker marks persistence unsupported. |
+| `index` | Session cache observations. Native reports include effective persistence and limits, scan elapsed time, restore and miss counts, save completion, library and SpecTcl counts, and a read-only summary of the active workspace database. `diagnosticsOrigin` describes the latest cached diagnostic result for the open revision. `restoredDiagnosticsForRevision` records whether that revision received a saved replay in this session, even after a live recalculation. The selected document's saved records are reported when available. The browser worker marks persistence unsupported. |
 | `loadTree` | `nodes`, `edges`, `truncated` (below) |
 | `minimized` | the reducer's answer without its `source`, or `null` |
 | `outputs` | `diagnostics`, `codeLenses`, and with a position `references`, `definition`, `hover` |

@@ -155,6 +155,7 @@ fn a_reopened_tab_restores_complete_diagnostics_and_live_index_facts() {
         0,
     );
     assert_eq!(lsp.await_diagnostics(&uri(&main)), expected);
+    await_workspace_scan(&lsp, 0);
     let report = lsp.execute_command(
         "tcl-lsp.generateIssueReport",
         json!([{ "uri": uri(&main) }]),
@@ -164,7 +165,8 @@ fn a_reopened_tab_restores_complete_diagnostics_and_live_index_facts() {
     assert_eq!(index["lastScan"]["readStatus"], "opened");
     assert!(index["lastScan"]["restored"].as_u64().unwrap() > 0);
     assert!(index["lastScan"]["elapsedMs"].as_u64().unwrap() > 0);
-    assert_eq!(index["diagnosticsOrigin"], "savedIndex");
+    // The current result can already have been refreshed by live analysis.
+    assert_eq!(index["restoredDiagnosticsForRevision"], true);
     assert_eq!(
         index["savedWorkspace"]["document"]["diagnosticsArtifact"],
         true
@@ -181,6 +183,18 @@ fn a_reopened_tab_restores_complete_diagnostics_and_live_index_facts() {
     );
     let definitions = lsp.definition(&uri(&main), 3, 3);
     assert_eq!(definitions[0]["uri"], uri(&main));
+    lsp.replace_document(&uri(&main), 2, "puts {edited}\n");
+    assert!(
+        lsp.await_diagnostics_version(&uri(&main), Some(2), Duration::from_secs(10))
+            .is_empty()
+    );
+    let edited_report = lsp.execute_command(
+        "tcl-lsp.generateIssueReport",
+        json!([{ "uri": uri(&main) }]),
+    );
+    let edited_index = &edited_report["bundle"]["index"];
+    assert_eq!(edited_index["restoredDiagnosticsForRevision"], false);
+    assert_eq!(edited_index["diagnosticsOrigin"], "liveSession");
     lsp.request("shutdown", serde_json::Value::Null);
     drop(lsp);
 

@@ -314,6 +314,9 @@ struct DocumentState {
     /// Facts before a cold-open index seed, retained until diagnostics
     /// can wake callers that ran while the provider's slot was missing.
     diagnostic_index_baseline: Option<Arc<IndexedDiagnosticFacts>>,
+    /// A persisted diagnostic replay committed for this open revision.
+    #[cfg(not(target_family = "wasm"))]
+    diagnostic_replay: DiagnosticReplay,
     /// Monotonic request to re-resolve `dialect` from the current language id,
     /// text hints, folder settings, and session default. A later edit carries
     /// an unresolved generation forward instead of losing the earlier change.
@@ -323,6 +326,13 @@ struct DocumentState {
     /// a generation prevents two racing configuration changes from clearing
     /// each other's work.
     resolved_dialect_generation: u64,
+}
+
+#[cfg(not(target_family = "wasm"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DiagnosticReplay {
+    None,
+    Committed,
 }
 
 impl DocumentState {
@@ -343,6 +353,8 @@ impl DocumentState {
             view_only: false,
             publication: DocumentPublication::Indexed,
             diagnostic_index_baseline: None,
+            #[cfg(not(target_family = "wasm"))]
+            diagnostic_replay: DiagnosticReplay::None,
             dialect_resolution_generation: 0,
             resolved_dialect_generation: 0,
         }
@@ -365,6 +377,8 @@ impl DocumentState {
             view_only: false,
             publication: DocumentPublication::Indexed,
             diagnostic_index_baseline: None,
+            #[cfg(not(target_family = "wasm"))]
+            diagnostic_replay: DiagnosticReplay::None,
             dialect_resolution_generation: 0,
             resolved_dialect_generation: 0,
         }
@@ -414,9 +428,8 @@ impl DocumentState {
     }
 
     fn bump_revision(&mut self, version: i32) {
-        self.revision = self.revision.saturating_add(1);
+        self.bump_analysis_generation();
         self.version = Some(version);
-        self.publication = DocumentPublication::Pending;
     }
 
     /// Invalidate derived state without changing the editor's text version.
@@ -426,6 +439,10 @@ impl DocumentState {
     fn bump_analysis_generation(&mut self) {
         self.revision = self.revision.saturating_add(1);
         self.publication = DocumentPublication::Pending;
+        #[cfg(not(target_family = "wasm"))]
+        {
+            self.diagnostic_replay = DiagnosticReplay::None;
+        }
     }
 
     fn matches_open_publication(&self, text: &str, dialect: &str, version: i32) -> bool {
@@ -7625,6 +7642,9 @@ async fn publish_diagnostics_result(
                 );
             }
             Some(DiagnosticCachePublication::Replay { run, inputs }) => {
+                if let Some(doc) = docs.get_mut(delivery.uri) {
+                    doc.diagnostic_replay = DiagnosticReplay::Committed;
+                }
                 if let Some(access) = &inputs.published_diagnostics {
                     run.record_use(access, delivery.client);
                 }

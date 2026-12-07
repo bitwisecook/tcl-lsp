@@ -23,11 +23,11 @@ use crate::Backend;
 
 impl Backend {
     pub(super) async fn report_index(&self, uri: &Uri) -> Value {
-        let diagnostics = {
+        let (diagnostics, restored_for_revision) = {
             let documents = self.documents.lock("report_index").await;
             if let Some(doc) = documents.get(uri) {
                 let cache = self.pull_diag_cache.lock().await;
-                cache
+                let diagnostics = cache
                     .get(uri)
                     .filter(|entry| entry.revision == doc.revision)
                     .map(|entry| {
@@ -36,23 +36,39 @@ impl Backend {
                         } else {
                             "liveSession"
                         }
-                    })
+                    });
+                #[cfg(not(target_family = "wasm"))]
+                let restored = Some(doc.diagnostic_replay == crate::DiagnosticReplay::Committed);
+                #[cfg(target_family = "wasm")]
+                let restored = None::<bool>;
+                (diagnostics, restored)
             } else {
-                None
+                (None, None)
             }
         };
         #[cfg(not(target_family = "wasm"))]
         {
-            self.report_native_index(uri, diagnostics).await
+            self.report_native_index(uri, diagnostics, restored_for_revision)
+                .await
         }
         #[cfg(target_family = "wasm")]
         {
-            json!({"supported": false, "enabled": false, "diagnosticsOrigin": diagnostics})
+            json!({
+                "supported": false,
+                "enabled": false,
+                "diagnosticsOrigin": diagnostics,
+                "restoredDiagnosticsForRevision": restored_for_revision,
+            })
         }
     }
 
     #[cfg(not(target_family = "wasm"))]
-    async fn report_native_index(&self, uri: &Uri, diagnostics: Option<&str>) -> Value {
+    async fn report_native_index(
+        &self,
+        uri: &Uri,
+        diagnostics: Option<&str>,
+        restored_for_revision: Option<bool>,
+    ) -> Value {
         use tcl_lsp_core::workspace_index::persistence;
 
         let configured = self.workspace_scan_persist_index.lock().await.is_some();
@@ -86,6 +102,7 @@ impl Backend {
             "lastScan": last_scan,
             "savedWorkspace": saved,
             "diagnosticsOrigin": diagnostics,
+            "restoredDiagnosticsForRevision": restored_for_revision,
         })
     }
 }

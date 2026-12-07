@@ -18,12 +18,12 @@
 
 //! `tcl-lsp.generateIssueReport` over the wire, against the in-process host
 //! `tcl report` runs: one owner, so the same workspace and settings give the
-//! same report from either surface, apart from when it was made.
+//! same analysis from either surface, with observations from each session.
 
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
-use tcl_lsp_server::issue_report::{local, replay_view};
+use tcl_lsp_server::issue_report::{bundle_from_markdown, local, replay_view};
 
 use crate::common::Lsp;
 
@@ -133,18 +133,31 @@ fn the_editor_command_and_the_cli_host_give_the_same_report() {
     let pretty =
         |bundle: &Value| serde_json::to_string_pretty(&replay_view(bundle)).expect("serialises");
     assert_eq!(pretty(editor_bundle), pretty(&cli.bundle));
-    let undated = |markdown: &str| {
-        markdown
+    let comparable_markdown = |markdown: &str, bundle: &Value| {
+        assert_eq!(bundle_from_markdown(markdown).as_ref(), Some(bundle));
+        let (body, _) = markdown
+            .rsplit_once("\n## Bundle\n")
+            .expect("bundle section");
+        let (before_index, after_heading) = body
+            .split_once("\n## Saved index\n")
+            .expect("saved index section");
+        let (index, after_index) = after_heading
+            .split_once("\n## Load tree\n")
+            .expect("load tree section");
+        assert!(index.contains(&serde_json::to_string_pretty(&bundle["index"]).unwrap()));
+        before_index
             .lines()
-            .filter(|line| {
-                !line.starts_with("- **Generated:**") && !line.contains("\"generatedAt\"")
-            })
+            .chain(after_index.lines())
+            .filter(|line| !line.starts_with("- **Generated:**"))
             .collect::<Vec<_>>()
             .join("\n")
     };
     assert_eq!(
-        undated(answer["markdown"].as_str().expect("markdown")),
-        undated(&cli.markdown)
+        comparable_markdown(
+            answer["markdown"].as_str().expect("markdown"),
+            editor_bundle
+        ),
+        comparable_markdown(&cli.markdown, &cli.bundle)
     );
 }
 
