@@ -13,3 +13,5 @@ The channel-write arity descriptor treated a call longer than three arguments as
 - `cargo fmt --all` and strict workspace Clippy passed.
 - A freshly built LSP server also reports E003 with zero-based position `(1, 9)` for the bare surplus call. The marked source span starts at `c`.
 - `CARGO_BUILD_TARGET=x86_64-unknown-linux-gnu make NPROC=1 prep-pr` passed.
+
+PR #2762 merged into `rust` as `6a03f4e57bbda5dd083116448b5ddb86ffe508d6` with exact tested commit `0577da5bf1e70d8b9802499e46ca73c64b407c06` as a parent. All 32 executed PR checks passed. The review on that commit reported zero findings.
