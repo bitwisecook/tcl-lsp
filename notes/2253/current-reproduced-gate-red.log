@@ -1,0 +1,2 @@
+FAIL: xtask gates unreachable from xtask-check: xtask-dialect-drift
+make: *** [Makefile:1034: check-xtask-gates] Error 1

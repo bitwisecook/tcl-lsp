@@ -1,0 +1,40 @@
+running 1 test
+jim::project_jim_disables_inline_for_a_lenient_foreach_varlist --- FAILED
+
+failures:
+
+---- jim::project_jim_disables_inline_for_a_lenient_foreach_varlist stdout ----
+
+thread 'jim::project_jim_disables_inline_for_a_lenient_foreach_varlist' (2158008) panicked at rust/tcl-lsp-server/tests/e2e/jim.rs:197:28:
+expected a disabled inline action: Object {
+    "title": String("Inline proc 'loop'"),
+    "kind": String("refactor.inline"),
+    "edit": Object {
+        "changes": Object {
+            "file:///tmp/tcl-lsp-e2e-jim-inline-2158007/test.tcl": Array [
+                Object {
+                    "range": Object {
+                        "start": Object {
+                            "line": Number(3),
+                            "character": Number(0),
+                        },
+                        "end": Object {
+                            "line": Number(3),
+                            "character": Number(4),
+                        },
+                    },
+                    "newText": String("foreach {\"a b} {1 2} {}"),
+                },
+            ],
+        },
+    },
+}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    jim::project_jim_disables_inline_for_a_lenient_foreach_varlist
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1705 filtered out; finished in 0.33s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`
