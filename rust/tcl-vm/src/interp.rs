@@ -77,6 +77,13 @@ use crate::vars::{VarArena, VarState as Local, VarState, VarTable};
 type CommandSlot = tcl_runtime_api::CommandSlot<String>;
 type NamespacePath = tcl_runtime_api::command_identity::StaticNamespacePath;
 
+#[derive(Clone, Copy)]
+enum WrittenCommandBinding {
+    InternHolder,
+    Alias,
+    Rename,
+}
+
 /// The proc-call recursion bound (C Tcl's default `interp recursionlimit`).
 /// A deeper nesting is a catchable error, not a native stack overflow.
 pub(crate) const RECURSION_LIMIT: usize = 1000;
@@ -3377,16 +3384,33 @@ impl Vm {
     /// Resolve a Tcl-written command name to the exact namespace-table slot
     /// where a new binding belongs. Display names are projected from the slot
     /// only after resolution, so `b::y` inside `::a` publishes `::a::b::y`.
-    fn command_slot_for_written_name(&mut self, written: &str) -> CommandSlot {
+    fn command_slot_for_written_name(
+        &mut self,
+        written: &str,
+        binding: WrittenCommandBinding,
+    ) -> CommandSlot {
         let qualified = tcl_syntax::naming::is_qualified(written.as_bytes());
         let simple =
             String::from_utf8_lossy(tcl_syntax::naming::written_command_tail(written.as_bytes()))
                 .into_owned();
         let namespace = if qualified {
             let path = self.command_namespace_path_from_written(written);
-            self.definition_namespace_token_at_path(&path, written.starts_with("::"))
+            let absolute = written.starts_with("::");
+            // Alias creation and rename may create a holder. Make it reachable
+            // through its parent before installing the command (#2188).
+            if matches!(
+                binding,
+                WrittenCommandBinding::Alias | WrittenCommandBinding::Rename
+            ) && !path.is_empty()
+                && !self.namespaces.contains(&path)
+            {
+                self.declare_namespace_path_with_origin(path.clone(), absolute);
+            }
+            self.definition_namespace_token_at_path(&path, absolute)
+        } else if matches!(binding, WrittenCommandBinding::Alias) {
+            ROOT_NS
         } else {
-            self.ns_id_stack.last().copied().unwrap_or(ROOT_NS)
+            self.current_ns_id()
         };
         CommandSlot { namespace, simple }
     }
@@ -3395,7 +3419,7 @@ impl Vm {
     /// before alias-loop validation just like C's `Tcl_CreateHashEntry`, but
     /// returns the private injective key rather than the ambiguous display.
     pub(crate) fn note_rename_destination(&mut self, written: &str) -> String {
-        let slot = self.command_slot_for_written_name(written);
+        let slot = self.command_slot_for_written_name(written, WrittenCommandBinding::Rename);
         let display = self.command_slot_display(&slot);
         let key = self.storage_key_for_command_slot(slot, &display);
         self.note_command_bound(&key, false);
@@ -3608,7 +3632,7 @@ impl Vm {
     /// this seam distinct from already-constructed engine keys prevents a
     /// rendered colon-edge FQN from being inverted into the wrong table.
     pub(crate) fn register_written_command(&mut self, written: &str, cmd: Command) -> String {
-        let slot = self.command_slot_for_written_name(written);
+        let slot = self.command_slot_for_written_name(written, WrittenCommandBinding::InternHolder);
         self.register_command_in_slot(slot, cmd)
     }
 
@@ -4161,11 +4185,11 @@ impl Vm {
                 words: Rc::clone(&words),
             }
         };
-        // The written source name qualifies in the SOURCE interp to the
-        // canonical unrooted key (`interp alias {} ::a::f {} g` creates
-        // `a::f`; a raw registration would corrupt colon names).
+        // Tcl_CreateObjCommand binds bare alias names globally and resolves
+        // qualified names from the source interpreter's active namespace.
         let src_key = self.in_interp(src, |vm| {
-            let src_key = vm.register_written_command(src_cmd, cmd);
+            let slot = vm.command_slot_for_written_name(src_cmd, WrittenCommandBinding::Alias);
+            let src_key = vm.register_command_in_slot(slot, cmd);
             if src != target {
                 vm.note_alias_backref(&src_key, target);
             }

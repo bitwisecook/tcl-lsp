@@ -174,6 +174,26 @@ fn real_tcl_9_0_4_init_discovers_tcltest_via_package_require() {
     );
 }
 
+/// All sixteen original `package-1.*` definitions use the autoloaded
+/// qualified alias provided by the real Tcl 9.0.4 library (#2188).
+#[test]
+fn upstream_package_create_autoloads_after_real_startup() {
+    let Some((ok, error, output)) = run_upstream_definitions(
+        "package.test",
+        "test package-1.1 {",
+        "test package-2.1 {",
+        "tcltest-package-create",
+    ) else {
+        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        return;
+    };
+    assert!(ok, "upstream package creation failed: {error}\n{output}");
+    assert!(
+        output.contains("Total\t16\tPassed\t16\tSkipped\t0\tFailed\t0"),
+        "{output}"
+    );
+}
+
 /// Run the Tcl 9.0.4 package loader completion cases verbatim, including
 /// break, continue, return, and custom return codes in both discovery hooks.
 #[test]
