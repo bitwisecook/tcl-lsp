@@ -1,0 +1,3 @@
+list 1 {unmatched open brace in list}
+foreach 1 {unmatched open brace in list}
+apply 1 can't\ interpret\ \"\{\}\ \{rename\ set\ saved_set\"\ as\ a\ lambda\ expression

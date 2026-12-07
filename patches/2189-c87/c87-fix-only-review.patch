@@ -1,0 +1,122 @@
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -291,6 +291,12 @@
+         None => {}
+     }
+     for attempt in 0..2 {
++        let legacy_order = release.unknown_provide_preempts_ifneeded();
++        if attempt == 1 && legacy_order {
++            if let Some(code) = finish_direct_provide(interp, &name, exact, &requirements) {
++                return code;
++            }
++        }
+         if let Some(version) = best_ifneeded(interp, &name, exact, &requirements) {
+             let script = interp.packages.borrow().ifneeded[&(name.clone(), version)].clone();
+             if interp.eval_uplevel(0, &script) == Code::Error {
+@@ -299,6 +305,10 @@
+             if let Some(Ok(version)) = check_provided(interp, &name, exact, &requirements) {
+                 interp.set_result_bytes(&version);
+                 return Code::Ok;
++            }
++        } else if attempt == 1 && !legacy_order {
++            if let Some(code) = finish_direct_provide(interp, &name, exact, &requirements) {
++                return code;
+             }
+         }
+         if attempt == 0 {
+@@ -386,6 +396,21 @@
+         select_package_version_for(&versions, &requirements, PackagePrefer::Stable, release)
+     }?;
+     Some(candidates[selected].clone())
++}
++
++fn finish_direct_provide(
++    interp: &mut Interp,
++    name: &[u8],
++    exact: bool,
++    requirements: &[Vec<u8>],
++) -> Option<Code> {
++    Some(match check_provided(interp, name, exact, requirements)? {
++        Ok(version) => {
++            interp.set_result_bytes(&version);
++            Code::Ok
++        }
++        Err(code) => code,
++    })
+ }
+
+ /// If `name` is provided and satisfies the requirements, `Some(Ok(version))`; if
+--- a/rust/tcl-dialect/src/version.rs
++++ b/rust/tcl-dialect/src/version.rs
+@@ -874,6 +874,14 @@
+         !matches!(self, Self::V8_4)
+     }
+
++    /// Whether a package unknown callback's direct provide wins over a
++    /// newly registered ifneeded script. Tcl 8.4 and 8.5 stop discovery as
++    /// soon as the callback provides; Tcl 8.6 and later still select a loader.
++    #[must_use]
++    pub const fn unknown_provide_preempts_ifneeded(self) -> bool {
++        matches!(self, Self::V8_4 | Self::V8_5)
++    }
++
+     /// The `errorCode` words a `package` diagnostic sets on this release, or
+     /// `None` where C leaves `errorCode` at `NONE`. Measured on tclsh 8.4.20
+     /// through 9.1.0: the `TCL PACKAGE` and `TCL VALUE VERSION…` families
+--- a/rust/tcl-vm/src/cmd_package.rs
++++ b/rust/tcl-vm/src/cmd_package.rs
+@@ -532,8 +532,20 @@
+         }
+         _ => return RequireStep::Done(bad_return_code(vm, &completion, None)),
+     }
+-    // The callback may provide the package directly or register a suitable
+-    // ifneeded script. Re-check both forms, in that order, before failing.
++    let legacy_order = state.release.unknown_provide_preempts_ifneeded();
++    if legacy_order && let Some(completion) = provided_after_unknown(vm, &state) {
++        return RequireStep::Done(completion);
++    }
++    if let Some(loader) = state.selected_loader(vm) {
++        return start_loader(vm, state, loader);
++    }
++    if !legacy_order && let Some(completion) = provided_after_unknown(vm, &state) {
++        return RequireStep::Done(completion);
++    }
++    RequireStep::Done(cannot_find(vm, &state))
++}
++
++fn provided_after_unknown(vm: &mut Vm, state: &RequireState) -> Option<Completion<Value>> {
+     match provided_status(
+         vm,
+         &state.name,
+@@ -541,22 +553,14 @@
+         state.exact,
+         state.release,
+     ) {
+-        ProvidedStatus::Satisfies(version) => {
+-            return RequireStep::Done(ok(Value::string(version)));
+-        }
+-        ProvidedStatus::Conflicts(version) => {
+-            return RequireStep::Done(version_conflict(
+-                vm,
+-                &state.name,
+-                &version,
+-                &state.requested,
+-                state.exact,
+-            ));
+-        }
+-        ProvidedStatus::Absent => {}
+-    }
+-    match state.selected_loader(vm) {
+-        Some(loader) => start_loader(vm, state, loader),
+-        None => RequireStep::Done(cannot_find(vm, &state)),
++        ProvidedStatus::Satisfies(version) => Some(ok(Value::string(version))),
++        ProvidedStatus::Conflicts(version) => Some(version_conflict(
++            vm,
++            &state.name,
++            &version,
++            &state.requested,
++            state.exact,
++        )),
++        ProvidedStatus::Absent => None,
+     }
+ }

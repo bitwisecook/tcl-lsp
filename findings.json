@@ -801,7 +801,7 @@
     "key": "C87",
     "status": "reproduced",
     "title": "Standalone package discovery misses a direct provide from the unknown callback",
-    "evidence": "Pinned Tcl 8.6.18 and 9.0.4 both complete `package require direct 2.0` with `0 2.0 2.0` when the callback provides the version. The fresh standalone CLI on both profiles returns a missing-package error while its provided version is 2.0. An expanded five-release matrix confirms C Tcl 8.4 and 8.5 skip the newly registered loader when a callback has already provided. Tcl 8.6 and later execute it. The fresh standalone runtime misses direct provides on all five releases and also runs the legacy loader. The fresh native runtime skips the modern loader. The draft is being updated to encode the release split in the shared dialect layer. Tracked separately from C78 callback argv."
+    "evidence": "Pinned Tcl 8.6.18 and 9.0.4 both complete `package require direct 2.0` with `0 2.0 2.0` when the callback provides the version. The fresh standalone CLI on both profiles returns a missing-package error while its provided version is 2.0. An expanded five-release matrix confirms C Tcl 8.4 and 8.5 skip the newly registered loader when a callback has already provided. Tcl 8.6 and later execute it. The fresh standalone runtime misses direct provides on all five releases and also runs the legacy loader. The fresh native runtime skips the modern loader. The revised test-first and implementation patches use a shared release predicate. The eight product controls include the ordinary loader and callback error. Fresh red and green runs are pending. Tracked separately from C78 callback argv."
   },
   {
     "key": "C88",

@@ -1,0 +1,65 @@
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -896,6 +896,32 @@
+     }
+
+     #[test]
++    fn package_unknown_provide_and_loader_order_matches_release() {
++        const DIRECT: &[u8] = b"proc discovery {name args} {package provide $name 2.0}; package unknown discovery; set rc [catch {package require exact 2.0} result]; list $rc $result [package provide exact]";
++        const WRONG: &[u8] = b"proc discovery {name args} {package provide $name 1.0}; package unknown discovery; set rc [catch {package require wrong 2.0} result]; list $rc $result [package provide wrong]";
++        const LOADER: &[u8] = b"proc discovery {name args} {package ifneeded $name 2.0 {package provide loader 2.0}}; package unknown discovery; set rc [catch {package require loader 2.0} result]; list $rc $result [package provide loader]";
++        const DIRECT_AND_LOAD: &[u8] = b"proc discovery {name args} {package provide $name 2.0; package ifneeded $name 2.0 {set ::loaded yes}}; package unknown discovery; set loaded no; set rc [catch {package require direct_and_load 2.0} result]; list $rc $result [package provide direct_and_load] $loaded";
++        const MISSING: &[u8] = b"proc discovery {name args} {}; package unknown discovery; set rc [catch {package require missing 2.0} result]; list $rc $result [package provide missing]";
++        const FAIL: &[u8] = b"proc discovery {name args} {package provide $name 2.0; error callback-error}; package unknown discovery; set rc [catch {package require fail 2.0} result]; list $rc $result [package provide fail]";
++        for release in TclVersion::ALL {
++            leak_free(|i| {
++                i.set_runtime_version(release);
++                assert_eq!(run(i, DIRECT), b"0 2.0 2.0", "direct {release:?}");
++                assert!(run(i, WRONG).starts_with(b"1 {version conflict for package "), "callback conflict {release:?}");
++                assert_eq!(run(i, LOADER), b"0 2.0 2.0", "callback loader {release:?}");
++                let expected = if matches!(release, TclVersion::V8_4 | TclVersion::V8_5) { b"0 2.0 2.0 no".as_slice() } else { b"0 2.0 2.0 yes".as_slice() };
++                assert_eq!(run(i, DIRECT_AND_LOAD), expected, "direct + loader {release:?}");
++                assert_eq!(run(i, MISSING), br#"1 {can't find package missing 2.0} {}"#, "missing {release:?}");
++                assert_eq!(run(i, FAIL), b"1 callback-error 2.0", "callback error {release:?}");
++                run(i, b"package provide conflict 1.0");
++                assert!(run(i, b"catch {package require conflict 2.0} result; set result").starts_with(b"version conflict for package "), "pre-existing conflict {release:?}");
++                run(i, b"package ifneeded ordinary 2.0 {package provide ordinary 2.0; set ::loaded yes}; set loaded no");
++                assert_eq!(run(i, b"set rc [catch {package require ordinary 2.0} result]; list $rc $result $loaded"), b"0 2.0 yes", "ordinary loader {release:?}");
++            });
++        }
++    }
++
++    #[test]
+     fn ifneeded_and_unknown() {
+         leak_free(|i| {
+             run(i, b"package ifneeded foo 1.0 {set loaded yes}");
+--- a/rust/tcl-vm/tests/package_diagnostics_e2e.rs
++++ b/rust/tcl-vm/tests/package_diagnostics_e2e.rs
+@@ -387,3 +387,27 @@
+         );
+     }
+ }
++
++#[test]
++fn package_unknown_provide_and_loader_order_matches_release() {
++    const CASES: &[(&str, &str, &str)] = &[
++        ("proc discovery {name args} {package provide $name 2.0}; package unknown discovery; set rc [catch {package require exact 2.0} result]; list $rc $result [package provide exact]", "0 2.0 2.0", "direct provide"),
++        ("proc discovery {name args} {package provide $name 1.0}; package unknown discovery; set rc [catch {package require wrong 2.0} result]; list $rc $result [package provide wrong]", "1 {version conflict for package \"wrong\": have 1.0, need 2.0} 1.0", "callback conflict"),
++        ("proc discovery {name args} {package ifneeded $name 2.0 {package provide loader 2.0}}; package unknown discovery; set rc [catch {package require loader 2.0} result]; list $rc $result [package provide loader]", "0 2.0 2.0", "loader from callback"),
++        ("proc discovery {name args} {package provide $name 2.0; package ifneeded $name 2.0 {set ::loaded yes}}; package unknown discovery; set loaded no; set rc [catch {package require direct_and_load 2.0} result]; list $rc $result [package provide direct_and_load] $loaded", "", "direct provide plus loader"),
++        ("proc discovery {name args} {}; package unknown discovery; set rc [catch {package require missing 2.0} result]; list $rc $result [package provide missing]", "1 {can't find package missing 2.0} {}", "missing"),
++        ("proc discovery {name args} {package provide $name 2.0; error callback-error}; package unknown discovery; set rc [catch {package require fail 2.0} result]; list $rc $result [package provide fail]", "1 callback-error 2.0", "callback error"),
++        ("package provide conflict 1.0; set rc [catch {package require conflict 2.0} result]; list $rc $result", "1 {version conflict for package \"conflict\": have 1.0, need 2.0}", "pre-existing conflict"),
++        ("package ifneeded ordinary 2.0 {package provide ordinary 2.0; set ::loaded yes}; set loaded no; set rc [catch {package require ordinary 2.0} result]; list $rc $result $loaded", "0 2.0 yes", "ordinary loader"),
++    ];
++    for release in TclVersion::ALL {
++        for (src, expected, label) in CASES {
++            let expected = if *label == "direct provide plus loader" {
++                if matches!(release, TclVersion::V8_4 | TclVersion::V8_5) { "0 2.0 2.0 no" } else { "0 2.0 2.0 yes" }
++            } else {
++                *expected
++            };
++            assert_eq!(run_for_version(src, release), expected, "{release:?}: {label}");
++        }
++    }
++}

@@ -1,0 +1,94 @@
+--- a/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
++++ b/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
+@@ -1330,6 +1330,91 @@
+     let uri = unique_uri("tcl");
+     let src = "proc p {x} {\n    if {$x} {\n        set y 1\n    } else {\n        set y 2\n    }\n    return $y\n}\n";
+     assert!(!has_code(&lsp.open_ready(&uri, src), "W210"));
++}
++
++#[test]
++fn w210_distinguishes_caller_writes_from_aliases_2576() {
++    let mut lsp = Lsp::tcl();
++    let original = r#"proc ldset {varList to default} {
++    foreach var $varList {
++        upvar $var variable
++        set variable $default
++    }
++}
++
++proc infoErrorProc {} {
++    ldset {opts msg} -to {}
++
++    append msg "some text"
++
++    return $msg
++}
++"#;
++    let followup = r#"proc ldset {varList to default} {
++    foreach var $varList {
++        upvar $var variable
++        set variable $default
++    }
++}
++
++proc infoErrorProc {body} {
++    ldset {opts msg} -to {}
++
++    foreach line [split $body "\n"] {
++        lappend opts [string trim $line]
++    }
++
++    if {[llength $opts]} {
++        append msg "some text"
++    }
++
++    return $msg
++}
++"#;
++    let short_list = r#"proc ldset {varList to default} {
++    foreach var $varList {
++        upvar $var variable
++        set variable $default
++    }
++}
++proc infoErrorProc {} {
++    ldset {opts} -to {}
++    return $msg
++}
++infoErrorProc
++"#;
++    let alias_only = r#"proc ldset {varList to default} {
++    foreach var $varList {
++        upvar $var variable
++    }
++}
++proc infoErrorProc {} {
++    ldset {opts msg} -to {}
++    return $msg
++}
++infoErrorProc
++"#;
++    for (source, expected_line) in [
++        (original, None),
++        (followup, None),
++        (short_list, Some(8)),
++        (alias_only, Some(8)),
++    ] {
++        let uri = unique_uri("tcl");
++        let diags = lsp.open_ready(&uri, source);
++        let reads: Vec<_> = with_code(&diags, "W210")
++            .into_iter()
++            .filter(|d| message(d).contains("Variable 'msg'"))
++            .collect();
++        if let Some(line) = expected_line {
++            assert_eq!(reads.len(), 1, "{source}\n{diags:?}");
++            assert_eq!(reads[0]["range"]["start"]["line"], line, "{reads:?}");
++            assert_eq!(reads[0]["range"]["start"]["character"], 11, "{reads:?}");
++        } else {
++            assert!(reads.is_empty(), "{source}\n{diags:?}");
++        }
++        lsp.close_document(&uri);
++    }
+ }
+
+ // A helper proc's `upvar` write, reached only through a `while`/`if` loop

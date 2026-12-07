@@ -81,7 +81,7 @@
   },
   "2576": {
     "status": "partly fixed",
-    "note": "The original report is clean. The reporter’s follow-up from comment 7460713597 reproduces a false W210 at `return $msg` across all five CLI dialects and settled Tcl 8.6/9.0 LSP on the source-matched archived server. Pinned Tcl runs all input cases cleanly. Replacing `llength` with `string length` preserves the false warning, while direct local initialisation clears it. The compiler loses helper-established definedness across the branch. A separate missing-msg control still omits W210 despite a runtime error, tracked as C10."
+    "note": "The original report is clean. The reporter’s follow-up from comment 7460713597 reproduces a false W210 at `return $msg` across all five CLI dialects and settled Tcl 8.6/9.0 LSP on the source-matched archived server. Pinned Tcl runs all input cases cleanly. Replacing `llength` with `string length` preserves the false warning, while direct local initialisation clears it. The compiler loses helper-established definedness across the branch. A separate missing-msg control still omits W210 despite a runtime error, tracked as C10. The shared analyser review locates the lost fact at the unresolvable caller-frame effect of foreach-bound upvar. The staged LSP test covers the exact two positive cases and both missing-definition controls. Preserving the existing SSA rerun invariant requires a bounded, existence-only call outcome for a literal list. No production change applied."
   },
   "2577": {
     "status": "investigating",
@@ -1001,7 +1001,7 @@
   },
   "2253": {
     "status": "fixing",
-    "note": "make dry-run omits xtask-dialect-drift because the prerequisite sits after the Makefile help comment. The reported work fix f129ebaf3d/4bdfc499a5 was not merged to rust. Repairing the gate in the Makefile. Dry-run baseline skips the lint and direct lint flags 14 sites. Candidate wires lint in and uses existing dialect facts at the affected call sites; direct lint and reachability self-test pass. Full build pending. The latest direct gate reports 14 sites while the dry-run prerequisite graph still omits it. The updated draft classifies eight document reads and six fixed contexts. The reachability test fails before and passes after, and the extracted lint reports zero violations in the patched file copies. Full product and workspace gate checks are pending."
+    "note": "make dry-run omits xtask-dialect-drift because the prerequisite sits after the Makefile help comment. The reported work fix f129ebaf3d/4bdfc499a5 was not merged to rust. Repairing the gate in the Makefile. Dry-run baseline skips the lint and direct lint flags 14 sites. Candidate wires lint in and uses existing dialect facts at the affected call sites; direct lint and reachability self-test pass. Full build pending. The latest direct gate reports 14 sites while the dry-run prerequisite graph still omits it. The updated draft classifies eight document reads and six fixed contexts. The reachability test fails before and passes after, and the extracted lint reports zero violations in the patched file copies. The staged compiler caller test distinguishes strict and lenient handler-variable lists. Pinned Tcl 8.6 and 9.0 both reject the malformed list and accept the valid control. Full product and workspace gate checks are pending."
   },
   "2254": {
     "status": "fixing",

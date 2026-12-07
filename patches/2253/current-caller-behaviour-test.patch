@@ -1,0 +1,35 @@
+--- a/rust/tcl-compiler/src/codegen/control_flow.rs
++++ b/rust/tcl-compiler/src/codegen/control_flow.rs
+@@ -2429,6 +2429,32 @@
+     }
+
+     #[test]
++    fn try_binding_list_uses_the_compiled_dialect() {
++        let registry = CommandRegistry::build_default();
++        // This is the variable list value after argument substitution.
++        // C Tcl rejects the unmatched brace and Jim includes the tail.
++        let args = [
++            ("error boom".to_owned(), true),
++            ("on".to_owned(), false),
++            ("error".to_owned(), false),
++            ("message {options".to_owned(), true),
++            ("return $message".to_owned(), true),
++        ];
++
++        let mut tcl = CodegenCtx::new(true, &[], &registry);
++        tcl.word_rules = tcl_syntax::word_rules::WordValueRules::TCL;
++        assert!(tcl.try_on_error_inline_bindings("try", &args).is_none());
++
++        let mut jim = CodegenCtx::new(true, &[], &registry);
++        jim.word_rules = tcl_syntax::word_rules::WordValueRules::JIM;
++        let bindings = jim
++            .try_on_error_inline_bindings("try", &args)
++            .expect("Jim's list parser accepts the malformed options tail");
++        assert_eq!(bindings.result_var.as_deref(), Some("message"));
++        assert_eq!(bindings.options_var.as_deref(), Some("options"));
++    }
++
++    #[test]
+     fn nested_try_binds_both_typed_handler_variables() {
+         let registry = CommandRegistry::build_default();
+         let mut ctx = CodegenCtx::new(true, &[], &registry);
