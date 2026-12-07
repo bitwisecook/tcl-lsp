@@ -61,6 +61,13 @@ whose properties are absent from the validation schema. Header and property
 spelling, list-token order, target resolution and fallback behavior follow
 that reader. The standard reference edges are independent of these annotations.
 
+### Keyed attachments
+
+The Profile and Persistence attachment descriptors select the keyed-list
+reader and retain the established family targets. The graph lookup selects
+the annotated top-level `persist` property even though `metadata` also
+uses that spelling for a boolean.
+
 ### Auth, net and PEM model generation
 
 `cargo xtask gen-bigip-model --check` covers 31 records in `model/gen/auth.rs`,

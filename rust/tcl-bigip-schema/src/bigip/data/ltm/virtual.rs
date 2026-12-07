@@ -284,6 +284,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
         BigipPropertySpec {
             name: "persist",
             value_type: ValueKind::List,
+            graph_list_target: Some(GraphListTarget::LtmPersistence),
             allow_none: true,
             default: Some("none"),
             list_operators: &["replace-all-with"],
@@ -312,6 +313,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
         BigipPropertySpec {
             name: "profiles",
             value_type: ValueKind::List,
+            graph_list_target: Some(GraphListTarget::LtmProfile),
             allow_none: true,
             references: &[
                 "ltm_profile_analytics",

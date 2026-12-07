@@ -113,7 +113,9 @@ matching results. Thirty-one targeted tests and the pinned lint and type
 checks passed. The manual `split-baseline-paired` job builds and measures
 both revisions on one runner and retains the available comparison, logs
 and exit statuses. Actionlint and the workflow shell checks passed. The
-release remeasurement remains open.
+release remeasurement was dispatched with the Now 1 baseline `da72a72339`
+and the Now 5 checkpoint `7ec46ce3ca`. The paired job started on 7 December.
+[Paired release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47771799825)
 
 ## Item 118b
 
@@ -134,6 +136,15 @@ to 30 and left 213 vocabulary sites in `tcl-bigip`.
 The ratchet check, strict Clippy for the touched BIG-IP crates and
 formatting passed.
 
+Two attachment lists now select the keyed reader from their Profile and
+Persistence descriptors. The `persist` annotation selects the top-level
+list, alongside the metadata boolean of the same spelling. All 82 BIG-IP
+integration tests passed before and after the change, and all 172 query
+tests passed. The schema check retained 798 kinds and 79 reference gaps.
+The recount lowers `graph.rs` from 30 to 28 and leaves 211 vocabulary sites.
+Formatting, strict Clippy and the vocabulary ratchet passed. The report
+WASM passed its byte check and queried a BIG-IP pool under a blob URL.
+
 `gen-bigip-model --check` verified `model/gen/pem.rs` and rejected an injected
 change without rewriting it. Regeneration restored the original bytes.
 Formatting, strict xtask Clippy and all 54 workspace gates passed at that
@@ -150,7 +161,7 @@ Formatting, strict xtask Clippy and all 54 workspace gates passed.
 
 Port the remaining model modules, structured parsers and dispatch against
 the schema and explicit model annotations. The largest pinned files are
-`graph.rs` (30),
+`graph.rs` (28),
 `parser/bespoke.rs` (27), `tmsh_emit.rs` (26), `value/policy.rs` (21) and
 `model/gen/dispatch.rs` (16). Move the comparisons onto typed schema facts
 and lower each pin after its behavior is preserved. The final gate needs zero

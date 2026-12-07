@@ -27,8 +27,8 @@
 //! value-spec dispatch, the legacy token-scan fallback, and — for `ltm`/`gtm`
 //! rule bodies — the iRule object-reference walker (`tcl-irules`).
 
-use tcl_bigip_schema::BigipRegistry;
 use tcl_bigip_schema::default_registry;
+use tcl_bigip_schema::{BigipRegistry, GraphReferenceList};
 use tcl_irules::extract_irules_object_references;
 use tcl_lexer::LineIndex;
 
@@ -637,33 +637,21 @@ pub(crate) fn pilot_references(
     property: &str,
     raw: &str,
 ) -> Option<Vec<(String, String)>> {
-    // `ListSpec(ObjectRefSpec(kind = K))` — a braced-space-separated list of
-    // refs; each non-empty token yields one reference to the first kind.
-    if let Some(list_ref_kind) = registry.graph_list_target(module, object_type, property) {
-        let refs = parse_list_block(raw)
-            .into_iter()
-            .filter_map(|tok| {
-                let t = tok.trim();
-                (!t.is_empty()).then(|| (list_ref_kind.to_owned(), t.to_owned()))
-            })
-            .collect();
-        return Some(refs);
-    }
-
-    // `ListSpec(ProfileAttachmentSpec | PersistenceAttachmentSpec)` — a
-    // keyed-block list where each item's key IS the referenced path.
-    if let Some(attach_kind) = match (module, object_type, property) {
-        ("ltm", "virtual", "profiles") => Some("ltm profile"),
-        ("ltm", "virtual", "persist") => Some("ltm persistence"),
-        _ => None,
-    } {
-        let refs = parse_keyed_block_entries(raw)
-            .into_iter()
-            .filter_map(|(key, _body)| {
-                let k = key.trim();
-                (!k.is_empty()).then(|| (attach_kind.to_owned(), k.to_owned()))
-            })
-            .collect();
+    if let Some(list) = registry.graph_reference_list(module, object_type, property) {
+        let reference = |kind: &str, path: &str| {
+            let path = path.trim();
+            (!path.is_empty()).then(|| (kind.to_owned(), path.to_owned()))
+        };
+        let refs = match list {
+            GraphReferenceList::Words(kind) => parse_list_block(raw)
+                .into_iter()
+                .filter_map(|word| reference(kind, &word))
+                .collect(),
+            GraphReferenceList::Keys(kind) => parse_keyed_block_entries(raw)
+                .into_iter()
+                .filter_map(|(key, _body)| reference(kind, &key))
+                .collect(),
+        };
         return Some(refs);
     }
 

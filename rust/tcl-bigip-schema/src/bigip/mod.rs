@@ -191,7 +191,7 @@ pub struct BigipObjectKindSpec {
     pub object_types: &'static [&'static str],
 }
 
-/// Target of a flat reference list in the historical graph and link readers.
+/// Target of a reference list in the historical graph and link readers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GraphListTarget {
     /// A traffic-management iRule.
@@ -200,6 +200,10 @@ pub enum GraphListTarget {
     LtmPolicy,
     /// A network VLAN.
     NetVlan,
+    /// A traffic-management profile family.
+    LtmProfile,
+    /// A traffic-management persistence profile family.
+    LtmPersistence,
     /// An AFM rule list.
     FirewallRuleList,
     /// An AFM address list.
@@ -213,10 +217,21 @@ impl GraphListTarget {
             Self::LtmRule => "ltm rule",
             Self::LtmPolicy => "ltm policy",
             Self::NetVlan => "net vlan",
+            Self::LtmProfile => "ltm profile",
+            Self::LtmPersistence => "ltm persistence",
             Self::FirewallRuleList => "security firewall rule-list",
             Self::FirewallAddressList => "security firewall address-list",
         }
     }
+}
+
+/// List form and display target selected by the graph and link readers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GraphReferenceList {
+    /// Each word names a target of the supplied display kind.
+    Words(&'static str),
+    /// Each keyed block's key names a target of the supplied display kind.
+    Keys(&'static str),
 }
 
 /// Property metadata for schema/validation-aware tooling.
@@ -244,7 +259,7 @@ pub struct BigipPropertySpec {
     pub pattern: &'static str,
     /// Object kinds this property may name — outbound graph edges.
     pub references: &'static [&'static str],
-    /// Target of this property's historical flat-list graph reader.
+    /// Target of this property's historical graph list reader.
     pub graph_list_target: Option<GraphListTarget>,
     /// Human-readable description.
     pub description: &'static str,
@@ -442,7 +457,6 @@ impl BigipRegistry {
     }
 
     /// Target of a flat list admitted by the historical graph and link readers.
-    /// Keeps the exact header spelling and the reader's target selection.
     #[must_use]
     pub fn graph_list_target(
         &self,
@@ -450,21 +464,44 @@ impl BigipRegistry {
         object_type: &str,
         property: &str,
     ) -> Option<&'static str> {
+        match self.graph_reference_list(module, object_type, property)? {
+            GraphReferenceList::Words(kind) => Some(kind),
+            GraphReferenceList::Keys(_) => None,
+        }
+    }
+
+    /// Select the historical graph list reader for a top-level property.
+    #[must_use]
+    pub fn graph_reference_list(
+        &self,
+        module: &str,
+        object_type: &str,
+        property: &str,
+    ) -> Option<GraphReferenceList> {
         let target = match (module, object_type, property) {
-            // The old reader admitted these top-level spellings without a
-            // property descriptor. Keep them out of the validation schema.
+            // These top-level spellings have no validation descriptor.
             ("security", "firewall policy", "rule-lists") => GraphListTarget::FirewallRuleList,
             ("security", "firewall address-list", "address-lists") => {
                 GraphListTarget::FirewallAddressList
             }
-            _ => {
-                let field = self.property(module, object_type, &[property])?;
-                let target = field.graph_list_target?;
-                debug_assert_eq!(field.value_type, ValueKind::List);
-                target
-            }
+            _ => self
+                .get_by_header(module, object_type)?
+                .properties
+                .iter()
+                .filter(|field| field.name == property && field.in_sections.is_empty())
+                .find_map(|field| {
+                    let target = field.graph_list_target?;
+                    debug_assert_eq!(field.value_type, ValueKind::List);
+                    Some(target)
+                })?,
         };
-        Some(target.display_kind())
+        let kind = target.display_kind();
+        Some(match target {
+            GraphListTarget::LtmProfile | GraphListTarget::LtmPersistence => {
+                GraphReferenceList::Keys(kind)
+            }
+            _ => GraphReferenceList::Words(kind),
+        })
     }
 
     /// Return the explicitly chosen grammar for a top-level TMSH property.
