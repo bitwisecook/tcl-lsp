@@ -1886,3 +1886,76 @@ fn compiled_composite_array_key_matches_real_tclsh() {
         );
     }
 }
+
+// Issue #2177: replacement and deletion count the units addressed by each release.
+#[test]
+fn string_replace_splices_release_units() {
+    let source = r"
+proc signature {text} {
+    binary scan [encoding convertto utf-8 $text] H* hex
+    return [list [string length $text] $hex]
+}
+proc replacements {text index value} {
+    puts [signature [string replace $text 1 1 Z]]
+    set op replace
+    puts [signature [string $op $text $index $index Z]]
+    puts [signature [string replace abc 1 1 $value]]
+    puts [signature [string replace $text 1 1]]
+    puts [string length [string replace $text 3 2 Z]]
+    puts [signature [string replace {} -1 0 A]]
+    puts [signature [string replace abc 1 1 Z]]
+}
+replacements {a𝄞b} 1 {𝄞}
+set sub replace
+puts [list [string $sub {} 0 0 X] [string $sub {} -5 end X] [string $sub abc 4 9 X] [string $sub abc -2 -1 X]]
+set status [catch {string $sub abc 0xffffffffffffffff+1 1 X} result]
+puts [list $status $result]
+set status [catch {string $sub abc { bad } 1 X} result]
+puts [list $status $result]
+set b [binary format H* 00ff80]
+set x [binary format H* a1a2]
+binary scan [string $sub $b 1 1 $x] H* bytes
+puts $bytes
+";
+    for (release, expected) in [
+        (
+            TclVersion::V8_4,
+            "6 615ac29dc284c29e62\n6 615ac29dc284c29e62\n6 61c3b0c29dc284c29e63\n5 61c29dc284c29e62\n6\n1 41\n3 615a63\n{} {} abc abc\n1 {bad index \"0xffffffffffffffff+1\": must be integer or end?-integer?}\n1 {bad index \" bad \": must be integer or end?-integer?}\n00a1a280",
+        ),
+        (
+            TclVersion::V8_5,
+            "6 615ac29dc284c29e62\n6 615ac29dc284c29e62\n6 61c3b0c29dc284c29e63\n5 61c29dc284c29e62\n6\n1 41\n3 615a63\n{} {} abc abc\n0 Xc\n1 {bad index \" bad \": must be integer?[+-]integer? or end?[+-]integer?}\n00a1a280",
+        ),
+        (
+            TclVersion::V8_6,
+            "4 615aedb49e62\n4 615aedb49e62\n4 61f09d849e63\n3 61edb49e62\n4\n1 41\n3 615a63\n{} {} abc abc\n1 {bad index \"0xffffffffffffffff+1\": must be integer?[+-]integer? or end?[+-]integer?}\n1 {bad index \" bad \": must be integer?[+-]integer? or end?[+-]integer?}\n00a1a280",
+        ),
+        (
+            TclVersion::V9_0,
+            "3 615a62\n3 615a62\n3 61f09d849e63\n2 6162\n3\n1 41\n3 615a63\n{} {} abc abc\n0 abc\n1 {bad index \" bad \": must be integer?[+-]integer? or end?[+-]integer?}\n00a1a280",
+        ),
+        (
+            TclVersion::V9_1,
+            "3 615a62\n3 615a62\n3 61f09d849e63\n2 6162\n3\n1 41\n3 615a63\n{} {} abc abc\n0 abc\n1 {bad index \" bad \": must be integer?[+-]integer? or end?[+-]integer?}\n00a1a280",
+        ),
+    ] {
+        assert_vm_and_tclsh(source, release, expected);
+    }
+}
+
+/// Tcl 9 appends a partial replacement without converting its list object.
+#[test]
+fn tcl9_compiled_string_replace_preserves_replacement_list() {
+    let source = r"
+proc replace_middle {replacement} {
+    set bound 1
+    return [string replace abc $bound $bound $replacement]
+}
+set replacement [list X Y]
+set result [replace_middle $replacement]
+puts [list [lindex [::tcl::unsupported::representation $replacement] 3] $result]
+";
+    for release in [TclVersion::V9_0, TclVersion::V9_1] {
+        assert_vm_and_tclsh(source, release, "list {aX Yc}");
+    }
+}

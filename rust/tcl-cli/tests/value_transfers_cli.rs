@@ -1813,6 +1813,28 @@ fn rewrite_behaves_alike(source: &str, series: &str, tclsh: &str) -> String {
     optimised
 }
 
+#[test]
+fn opt_preserves_string_replace_bounds_and_release_sensitive_indices() {
+    let source = concat!(
+        "proc wide_replacement {} {return [string replace abc 0xffffffffffffffff+1 1 X]}\n",
+        "puts [list [catch {wide_replacement} result] $result]\n",
+        "puts [list [string replace {} -1 0 X] [string replace {} 0 0 X] ",
+        "[string replace abc 2 0 X] [string replace abc 1 end ZZ]]\n",
+        "set rep [string replace abc 1 1 𝄞]\n",
+        "binary scan [encoding convertto utf-8 $rep] H* rephex\n",
+        "puts [list [string length $rep] $rephex]\n",
+    );
+    let optimised84 = statements_of(&opt_under(source, "8.4"));
+    assert!(optimised84.contains("puts {X {} abc aZZ}"), "{optimised84}");
+    for (series, tclsh) in tclshs_from("8.4") {
+        let optimised = rewrite_behaves_alike(source, series, &tclsh);
+        assert!(
+            optimised.contains("string replace abc 0xffffffffffffffff+1"),
+            "{optimised}"
+        );
+    }
+}
+
 /// An operator or math function the target release lacks folds nothing:
 /// tclsh 8.4.20 rejects `2**3` (`unexpected operator *`), `in`/`ni`
 /// (`invalid bareword`) and `max`/`entier`/`isqrt`/`bool` (`unknown math

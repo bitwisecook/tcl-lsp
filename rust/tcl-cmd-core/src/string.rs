@@ -609,30 +609,115 @@ pub fn replace<O: ValueOps>(
     args: &[O::Value],
     numbers: NumberSyntax,
 ) -> Result<O::Value, CmdError> {
-    if args.len() < 3 || args.len() > 4 {
+    replace_value(ops, args, false, |word, len| {
+        index::resolve_with(word, len, numbers)
+    })
+}
+
+/// The bytecode form returns the replacement itself for a whole-value write
+/// and reads a partial replacement by character in Tcl 8.
+pub fn replace_compiled<O: ValueOps>(
+    ops: &mut O,
+    args: &[O::Value],
+    release: TclVersion,
+) -> Result<O::Value, CmdError> {
+    replace_in(ops, args, release, true)
+}
+
+fn replace_in<O: ValueOps>(
+    ops: &mut O,
+    args: &[O::Value],
+    release: TclVersion,
+    compiled: bool,
+) -> Result<O::Value, CmdError> {
+    replace_value(ops, args, compiled, |word, len| {
+        index::read_under(word, len, release)
+            .on_this_host()
+            .ok_or_else(|| index::bad_index_under(word, release))
+    })
+}
+
+/// Select the half-open character span a replacement changes.
+/// A negative first index can insert into an empty subject.
+#[must_use]
+pub fn replacement_span(first: i64, last: i64, len: usize) -> Option<core::ops::Range<usize>> {
+    let end = i64::try_from(len).unwrap_or(i64::MAX) - 1;
+    if last < 0 || first > end || last < first {
+        return None;
+    }
+    let start = usize::try_from(first.max(0)).ok()?;
+    let stop = usize::try_from(last.min(end) + 1).ok()?;
+    Some(start..stop)
+}
+
+fn replace_value<O: ValueOps>(
+    ops: &mut O,
+    args: &[O::Value],
+    compiled: bool,
+    resolve: impl Fn(&str, usize) -> Result<i64, CmdError>,
+) -> Result<O::Value, CmdError> {
+    let ([subject, first, last] | [subject, first, last, _]) = args else {
         return Err(CmdError::wrong_args(
             "string replace string first last ?string?",
         ));
+    };
+    let model = ops.string_character_model();
+    let text = ops.as_character_text(subject);
+    let ascii = text.as_utf8().filter(|text| text.is_ascii());
+    let units = ascii.is_none().then(|| text.index_units(model));
+    let len = units
+        .as_ref()
+        .map_or_else(|| ascii.unwrap_or_default().len(), Vec::len);
+    let first = resolve(&ops.as_str(first), len)?;
+    let last = resolve(&ops.as_str(last), len)?;
+    let Some(span) = replacement_span(first, last, len) else {
+        return Ok(subject.clone());
+    };
+    let replacement = args.get(3);
+    if compiled && span.start == 0 && span.end == len {
+        return Ok(replacement.map_or_else(|| ops.empty(), Clone::clone));
     }
-    let chars: Vec<char> = ops.as_chars(&args[0]).chars().collect();
-    let len = chars.len();
-    let end = i64::try_from(len).unwrap_or(i64::MAX) - 1;
-    let first = index::resolve_with(&ops.as_str(&args[1]), len, numbers)?;
-    let last = index::resolve_with(&ops.as_str(&args[2]), len, numbers)?;
-    // A range outside the string leaves the value itself (`StringRplcCmd`).
-    if last < 0 || first > end || last < first {
-        return Ok(args[0].clone());
-    }
-    let first = first.max(0);
-    let last = last.min(end);
-    let lo = usize::try_from(first).unwrap_or(0);
-    let hi_excl = usize::try_from(last + 1).unwrap_or(0).min(len);
-    let mut out: String = chars[..lo].iter().collect();
-    if args.len() == 4 {
-        out.push_str(&ops.as_str(&args[3]));
-    }
-    out.extend(chars[hi_excl..].iter());
-    Ok(ops.new_string(out))
+    let replacement = replacement.map_or_else(
+        || TclText::from(""),
+        |value| {
+            if compiled && model != StringCharacterModel::UnicodeScalars {
+                ops.as_character_text(value)
+            } else {
+                ops.as_text(value)
+            }
+        },
+    );
+    let (lo, hi) = (span.start, span.end);
+    let result = if let Some(ascii) = ascii {
+        if let Some(replacement) = replacement.as_utf8().filter(|text| text.is_ascii()) {
+            return Ok(ops.new_string(format!("{}{replacement}{}", &ascii[..lo], &ascii[hi..])));
+        }
+        let bytes = ascii.as_bytes();
+        splice_units(
+            bytes[..lo].iter().copied().map(u32::from),
+            &replacement,
+            bytes[hi..].iter().copied().map(u32::from),
+            model,
+        )
+    } else {
+        let units = units.as_deref().unwrap_or_default();
+        splice_units(
+            units[..lo].iter().copied(),
+            &replacement,
+            units[hi..].iter().copied(),
+            model,
+        )
+    };
+    Ok(ops.new_text(result))
+}
+
+fn splice_units(
+    prefix: impl Iterator<Item = u32>,
+    replacement: &TclText,
+    suffix: impl Iterator<Item = u32>,
+    model: StringCharacterModel,
+) -> TclText {
+    TclText::from_codepoints(prefix.chain(replacement.indexed_units(model)).chain(suffix))
 }
 
 /// `string insert string index insertString` — insert `insertString` before the
@@ -1232,6 +1317,9 @@ pub fn dispatch_canon_in<O: ValueOps>(
     rest: &[O::Value],
     release: TclVersion,
 ) -> Option<Result<O::Value, CmdError>> {
+    if sub == "replace" {
+        return Some(replace_in(ops, rest, release, false));
+    }
     if let ("index", [s, idx]) = (sub, rest) {
         return Some(index_with_model(
             ops,
