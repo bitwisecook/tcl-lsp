@@ -305,7 +305,7 @@
   },
   "2163": {
     "status": "partly fixed",
-    "note": "Named LP64 width cases match pinned Tcl. 8.5 extra %d just above INT64_MAX behaves differently from frozen native VM. ILP32/WASM reference verification pending. Merged #2463 covers platform-width policy."
+    "note": "Named LP64 width cases match pinned Tcl. 8.5 extra %d just above INT64_MAX behaves differently from frozen native VM. ILP32/WASM reference verification pending. Merged #2463 covers platform-width policy. Terra reconfirmed that 1064f17bc (#2463) deliberately models LP64 on all hosts. Fresh pinned C 8.6.18 and 9.0.5 agree with the LP64 cases, while the code leaves ILP32 pointer width and ILP32/LLP64 C long width unmodelled. Native narrow-ABI oracles and WASM execution remain pending."
   },
   "2164": {
     "status": "verified complete",
@@ -389,7 +389,7 @@
   },
   "2213": {
     "status": "partly fixed",
-    "note": "Reopened bug/tclvm. Exact version grammar and malformed controls match all five Tcl releases, and shared dialect owner 7d117b076 serves both runtimes. Both adapters still omit the default 0- requirement in package unknown callbacks. Covered by the exact #2189 callback discrepancy, retained as its own portability control. Both runtime adapters now have an isolated shared argument-planner candidate and tests for 8.4 and 8.5–9.1 callback contracts. Direct compiled owner check passes; product Cargo pending. The C78 default unknown-callback requirement is verified in both runtimes and merged on rust via #2765 (ed7f9de14, merge 197a9fb28). The issue remains open for its other cases."
+    "note": "Reopened bug/tclvm. Exact version grammar and malformed controls match all five Tcl releases, and shared dialect owner 7d117b076 serves both runtimes. Both adapters still omit the default 0- requirement in package unknown callbacks. Covered by the exact #2189 callback discrepancy, retained as its own portability control. Both runtime adapters now have an isolated shared argument-planner candidate and tests for 8.4 and 8.5–9.1 callback contracts. Direct compiled owner check passes; product Cargo pending. The C78 default unknown-callback requirement is verified in both runtimes and merged on rust via #2765 (ed7f9de14, merge 197a9fb28). The issue remains open for its other cases. Fresh pinned C Tcl 8.6.18 and 9.0.5 oracle and archived native/standalone binaries agree on all 16 original-scope grammar, malformed-version and equivalent provided-version cases per runtime/release. Both shared comparison routes are present on rust 197a9fb28. The archived binaries predate the merge, so the same fixture must pass a fresh exact-head run before changing the issue status. Ifneeded equivalent-key replacement is C83 under #2189."
   },
   "2214": {
     "status": "verified complete",

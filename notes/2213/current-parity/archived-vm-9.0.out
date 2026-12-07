@@ -1,0 +1,16 @@
+vcompare_suffix 0 0 SENTINEL
+provide_suffix 0 {} SENTINEL
+provide_suffix_query 0 1.2+x SENTINEL
+ifneeded_suffix 0 {} SENTINEL
+provide_malformed 1 {expected version number but got "1.x"} {TCL VALUE VERSION}
+ifneeded_malformed 1 {expected version number but got "1.x"} {TCL VALUE VERSION}
+require_malformed 1 {expected version number but got "x.y"} {TCL VALUE VERSION}
+requirement_range_malformed 1 {expected versionMin-versionMax but got "1-2-3"} {TCL VALUE VERSIONRANGE}
+require_suffix 1 {can't find package absent_suffix 1.2+x} {TCL PACKAGE UNFOUND}
+provide_first_numeric 0 {} SENTINEL
+exact_equal_spelling 0 1.2 SENTINEL
+provide_equal_spelling 0 {} SENTINEL
+provide_numeric_query 0 1.2 SENTINEL
+provide_first_suffix 0 {} SENTINEL
+exact_equal_suffix 0 1.2+x SENTINEL
+provide_suffix_query_again 0 1.2+x SENTINEL
