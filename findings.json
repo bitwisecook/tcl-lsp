@@ -784,5 +784,17 @@
     "status": "reproduced",
     "title": "A compiler-cache outage aborts otherwise runnable CI shards",
     "evidence": "At the #2277 review SHA, GitHub report jobs 146752079030 and 146752079226 failed while starting the sccache server for `rustc -vV`. The backend returned `ServerBusy` with `Egress is over the account limit`. The workflow accepted the wrapper after checking its version, before exercising storage. The runner contract reproduced the cache outage before the fix and passed afterward with a bounded `rustc -vV` probe. The staged workflow retains uncached compilation and all selected tests. GitHub validation is pending."
+  },
+  {
+    "key": "C86",
+    "status": "reproduced",
+    "title": "External autoload index paths can bypass issue-report path redaction",
+    "evidence": "A fresh CLI report emits the complete absolute `loadTree.edges[].tclIndex` when it falls outside the workspace and home. The report contract requires outside path metadata to be relative or redacted. Keep the written source separate from normalisation of metadata. Add a privacy guard alongside the #2593 external-target replay check without collapsing distinct targets."
+  },
+  {
+    "key": "P50",
+    "status": "investigating",
+    "title": "Channel-write arity cooks every argument before checking two fixed mode slots",
+    "evidence": "The existing generic raw-arity adapter builds a vector of cooked word values and another vector of invocation words, then scans for exact expansion length. For this descriptor it needs the count, expansion information, and at most two known mode words. Measure long-argument calls before changing how registry descriptors request word facts. Found during C75 review."
   }
 ]
