@@ -807,6 +807,6 @@
     "key": "C88",
     "status": "reproduced",
     "title": "Package ifneeded loaders can supply a different version from the selected registration",
-    "evidence": "With an ordinary loader registered as 3.0 that provides 2.0, pinned Tcl 8.4 accepts 2.0 and Tcl 8.5 through 9.1 report a mismatch and clear the provide. The fresh standalone runtime wrongly accepts on 8.5 and later. The fresh native runtime wrongly rejects on 8.4. The callback variant confirms the modern mismatch after successful rediscovery and keeps the distinct C87 loader-order behavior covered. Share the release policy while keeping loader state and cleanup with the runtime owners."
+    "evidence": "With an ordinary loader registered as 3.0 that provides 2.0, pinned Tcl 8.4 accepts 2.0 and Tcl 8.5 through 9.1 report a mismatch and clear the provide. The fresh standalone runtime wrongly accepts on 8.5 and later. The fresh native runtime wrongly rejects on 8.4. The callback variant confirms the modern mismatch after successful rediscovery and keeps the distinct C87 loader-order behavior covered. Share the release policy while keeping loader state and cleanup with the runtime owners. All five references now confirm that an exact mismatch and a nonexact incompatible mismatch error and clear the provide. The test-first draft includes the Tcl 8.4 compatible-version exception."
   }
 ]

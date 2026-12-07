@@ -1,0 +1,52 @@
+--- a/rust/tcl-compiler/src/parsing/syntax/segment.rs
++++ b/rust/tcl-compiler/src/parsing/syntax/segment.rs
+@@ -176,6 +176,49 @@
+     use super::*;
+     use tcl_lexer::LexerConfig;
+
++    #[test]
++    fn original_cst_exposes_reported_command_only_in_child_regions() {
++        let source = "when CLIENT_ACCEPTED {
++    set maxquery 2
++    set holdtime 10
++}
++
++when CLIENT_DATA {
++    set srcip [IP::client_addr]
++    set c [clock s]
++}
++";
++        let map = SourceMap::new(source);
++        let config = LexerConfig::default();
++        let tree = SyntaxTree::new(build_document(source, config).0);
++        let segments = segments_from_tree(&tree, &map);
++        assert_eq!(segments.len(), 2);
++        assert!(segments.iter().all(|segment| {
++            segment
++                .all_tokens
++                .iter()
++                .all(|token| token.kind != TokenType::Cmd)
++        }));
++        assert_eq!(segments[1].argv[2].kind, TokenType::Str);
++
++        let body =
++            super::super::descend::descend_token(&map, segments[1].argv[2], config.at_depth(1));
++        let body_segments = segments_from_tree(body.tree(), &map);
++        let substitution = &body_segments[1].word_fragments[2][0];
++        assert_eq!(substitution.token.kind, TokenType::Cmd);
++        assert_eq!(substitution.text, "[clock s]");
++
++        let caret = u32::try_from(source.find("clock s]").unwrap() + "clock s".len()).unwrap();
++        let bracket =
++            super::super::descend::descend_token(&map, substitution.token, config.at_depth(2));
++        let bracket_segments = segments_from_tree(bracket.tree(), &map);
++        assert_eq!(bracket_segments[0].texts, ["clock", "s"]);
++        assert_eq!(
++            bracket_segments[0].argv[1].span,
++            Span::new(caret - 1, caret)
++        );
++    }
++
+     /// Derive segments from the CST for `src` at the origin.
+     fn cst_segments(src: &str) -> Vec<SegmentedCommand> {
+         let sm = SourceMap::new(src);
