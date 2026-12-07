@@ -30,7 +30,7 @@
 use std::collections::BTreeMap;
 
 use tcl_dialect::{
-    compare_versions_for, exact_requirement, select_package_version_exact_for,
+    compare_versions_for, package_unknown_requirements, select_package_version_exact_for,
     select_package_version_for, validate_requirement_for, validate_version_for,
     version_matches_exact_for, version_satisfies_for, PackageDiagnostic, PackagePrefer, TclVersion,
 };
@@ -240,25 +240,23 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
     if exact {
         index += 1;
     }
-    let Some(&name_obj) = argv.get(index) else {
-        return interp.wrong_args(if load {
-            b"package require ?-exact? package ?requirement ...?"
-        } else {
-            b"package present ?-exact? package ?requirement ...?"
-        });
-    };
-    let requirements: Vec<Vec<u8>> = argv[index + 1..]
-        .iter()
-        .map(|&arg| obj_bytes(arg))
-        .collect();
-    if exact && requirements.len() != 1 {
-        return interp.wrong_args(if load {
-            b"package require ?-exact? package ?requirement ...?"
-        } else {
-            b"package present ?-exact? package ?requirement ...?"
-        });
-    }
     let release = interp.runtime_version();
+    let legacy_require = load && !release.has_package_requirement_ranges();
+    let usage: &[u8] = if legacy_require {
+        b"package require ?-exact? package ?version?"
+    } else if load {
+        b"package require ?-exact? package ?requirement ...?"
+    } else {
+        b"package present ?-exact? package ?requirement ...?"
+    };
+    let Some(&name_obj) = argv.get(index) else {
+        return interp.wrong_args(usage);
+    };
+    let requirement_args = &argv[index + 1..];
+    if (exact && requirement_args.len() != 1) || (legacy_require && requirement_args.len() > 1) {
+        return interp.wrong_args(usage);
+    }
+    let requirements: Vec<Vec<u8>> = requirement_args.iter().map(|&arg| obj_bytes(arg)).collect();
     if exact {
         if !valid_version(&requirements[0], release) {
             return invalid_version(interp, &requirements[0]);
@@ -311,19 +309,10 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
             let mut script = handler;
             script.push(b' ');
             tcl_syntax::list::append_list_element(&mut script, &name, false);
-            for requirement in &requirements {
+            package_unknown_requirements(&requirements, exact, release, |requirement| {
                 script.push(b' ');
-                if exact {
-                    let exact_requirement = exact_requirement(&version_text(requirement));
-                    tcl_syntax::list::append_list_element(
-                        &mut script,
-                        exact_requirement.as_bytes(),
-                        false,
-                    );
-                } else {
-                    tcl_syntax::list::append_list_element(&mut script, requirement, false);
-                }
-            }
+                tcl_syntax::list::append_list_element(&mut script, requirement, false);
+            });
             if interp.eval_uplevel(0, &script) == Code::Error {
                 return Code::Error;
             }
@@ -829,6 +818,79 @@ mod tests {
                     format!("1 {{package nope is not present}} {lookup}"),
                     "{version:?}"
                 );
+            });
+        }
+    }
+
+    #[test]
+    fn tcl84_package_require_rejects_malformed_arity_before_callback() {
+        leak_free(|i| {
+            i.set_runtime_version(TclVersion::V8_4);
+            run(
+                i,
+                b"proc remember args {set ::seen $args; error stop}; package unknown remember",
+            );
+            let expected = tcl_syntax::list::join_list([
+                "1",
+                r#"wrong # args: should be "package require ?-exact? package ?version?""#,
+                "untouched",
+                "NONE",
+            ]);
+            for call in [
+                "package require",
+                "package require -exact",
+                "package require -exact p",
+                "package require -exact p 2.0 3.0",
+                "package require p 2.0 3.0",
+            ] {
+                let input = format!(
+                    "set seen untouched; list [catch {{{call}}} msg] $msg $seen $::errorCode"
+                );
+                assert_eq!(run(i, input.as_bytes()), expected.as_bytes(), "{call}");
+            }
+        });
+    }
+
+    #[test]
+    fn package_unknown_receives_the_release_specific_requirements() {
+        for version in TclVersion::ALL {
+            leak_free(|i| {
+                i.set_runtime_version(version);
+                run(
+                    i,
+                    b"proc pkgUnknown args {set ::seen $args; error captured}",
+                );
+                run(i, b"package unknown pkgUnknown");
+                let legacy = version == TclVersion::V8_4;
+                for (command, expected) in [
+                    (
+                        "package require {a b}",
+                        if legacy { "{a b} {}" } else { "{a b} 0-" },
+                    ),
+                    ("package require explicit 2.0", "explicit 2.0"),
+                    (
+                        "package require -exact precise 2.0",
+                        if legacy {
+                            "precise 2.0 -exact"
+                        } else {
+                            "precise 2.0-2.0"
+                        },
+                    ),
+                ] {
+                    let script = format!("set seen skipped; catch {{{command}}}; set seen");
+                    assert_eq!(
+                        run(i, script.as_bytes()),
+                        expected.as_bytes(),
+                        "{version:?}: {command}"
+                    );
+                }
+                let multiple = b"set seen skipped; set rc [catch {package require multi 2.0 3.0} msg]; list $rc $seen";
+                let expected = if legacy {
+                    "1 skipped"
+                } else {
+                    "1 {multi 2.0 3.0}"
+                };
+                assert_eq!(run(i, multiple), expected.as_bytes(), "{version:?}");
             });
         }
     }

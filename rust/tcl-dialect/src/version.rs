@@ -1686,17 +1686,49 @@ pub fn version_in_any_window(version: &str, windows: &[(&str, Option<&str>)]) ->
         .any(|&(from, until)| satisfies_range(&have.segments, from, until))
 }
 
-/// The requirement string `package require -exact NAME VERSION` builds:
-/// `VERSION-VERSION` (`tclPkg.c`'s `PKG_REQUIRE` arm, which appends `"-"` and
-/// the version to itself before handing the result to the ordinary
-/// requirement machinery).
+/// The `VERSION-VERSION` word Tcl 8.5 and later pass to a package discovery
+/// callback for `package require -exact NAME VERSION`.
 ///
-/// Modelling `-exact` as a requirement rather than a separate code path is why
-/// there is exactly one satisfaction rule: the degenerate `min == max` range
-/// *is* exactness.
+/// Use the explicit exact-match helpers for selection. A Tcl 9 version suffix
+/// can contain a dash, so interpreting the callback word as a new requirement
+/// may lose the original exact request.
 #[must_use]
 pub fn exact_requirement(version: &str) -> String {
     format!("{version}-{version}")
+}
+
+/// Emit the validated requirement words appended to Tcl's package unknown
+/// callback after its package name. Tcl 8.4 passes an empty version for an
+/// unconstrained request and spells exactness as a separate `-exact` word.
+/// TIP 268 supplies a default `0-` range and represents exactness as one range.
+pub fn package_unknown_requirements(
+    requirements: &[impl AsRef<[u8]>],
+    exact: bool,
+    release: TclVersion,
+    mut emit: impl FnMut(&[u8]),
+) {
+    match requirements {
+        [] => emit(if release.has_package_requirement_ranges() {
+            b"0-"
+        } else {
+            b""
+        }),
+        [version] if exact => {
+            let version = version.as_ref();
+            if release.has_package_requirement_ranges() {
+                let range = exact_requirement(&String::from_utf8_lossy(version));
+                emit(range.as_bytes());
+            } else {
+                emit(version);
+                emit(b"-exact");
+            }
+        }
+        requirements => {
+            for requirement in requirements {
+                emit(requirement.as_ref());
+            }
+        }
+    }
 }
 
 /// Which of the two best candidates `package require` takes — C Tcl's

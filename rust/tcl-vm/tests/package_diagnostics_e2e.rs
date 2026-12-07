@@ -293,3 +293,97 @@ fn exact_requirement_spelling_per_release() {
         );
     }
 }
+
+/// Tcl package.test 3.15/3.16, and the explicit callback requirements.
+#[test]
+fn package_unknown_receives_the_release_specific_requirements() {
+    let capture = r"
+proc pkgUnknown args {
+    global seen
+    set seen $args
+    package provide [lindex $args 0] 2.0
+}
+package unknown pkgUnknown
+";
+    for version in TclVersion::ALL {
+        let legacy = version == TclVersion::V8_4;
+        for (command, expected) in [
+            (
+                "package require {a b}",
+                if legacy { "{a b} {}" } else { "{a b} 0-" },
+            ),
+            ("package require t 2.0", "t 2.0"),
+            (
+                "package require -exact t 2.0",
+                if legacy { "t 2.0 -exact" } else { "t 2.0-2.0" },
+            ),
+        ] {
+            let input = format!("{capture}\n{command}\nset seen");
+            assert_eq!(
+                run_for_version(&input, version),
+                expected,
+                "{version:?}: {command}"
+            );
+        }
+        let multiple = format!(
+            "{capture}\nset seen skipped\nset rc [catch {{package require t 2.0 3.0}} msg]\nlist $rc $seen"
+        );
+        assert_eq!(
+            run_for_version(&multiple, version),
+            if legacy { "1 skipped" } else { "0 {t 2.0 3.0}" },
+            "{version:?}"
+        );
+        let error = run_for_version(
+            r#"
+proc pkgUnknown args {
+    error "testing package unknown"
+}
+package unknown pkgUnknown
+list [catch {package require t} msg] $msg $::errorInfo
+"#,
+            version,
+        );
+        let callback = if legacy {
+            "pkgUnknown t {}"
+        } else {
+            "pkgUnknown t 0-"
+        };
+        assert!(
+            error.starts_with("1 {testing package unknown} "),
+            "{version:?}: {error}"
+        );
+        assert!(
+            error.contains(&format!(
+                "\n\"{callback}\"\n    (\"package unknown\" script)"
+            )),
+            "{version:?}: {error}"
+        );
+    }
+}
+
+#[test]
+fn tcl84_package_require_rejects_malformed_arity_before_callback() {
+    let expected = tcl_syntax::list::join_list([
+        "1",
+        r#"wrong # args: should be "package require ?-exact? package ?version?""#,
+        "untouched",
+        "NONE",
+    ]);
+    for call in [
+        "package require",
+        "package require -exact",
+        "package require -exact p",
+        "package require -exact p 2.0 3.0",
+        "package require p 2.0 3.0",
+    ] {
+        let input = format!(
+            "proc remember args {{set ::seen $args; error stop}}; package unknown remember; \
+             set seen untouched; list [catch {{{call}}} msg] $msg $seen $::errorCode"
+        );
+        assert_eq!(
+            run_for_version(&input, TclVersion::V8_4),
+            expected,
+            "{call}"
+        );
+    }
+}
