@@ -2990,20 +2990,12 @@ impl Vm {
         };
         if done {
             let st = f.each_loop.take().expect("each_loop frame carries state");
-            let options = if st.mode != EachLoopMode::Plain {
-                f.last_options.clone()
+            let (result, options) = if st.mode == EachLoopMode::Plain {
+                (Value::empty(), Value::empty())
             } else {
-                Value::empty()
+                (Value::list(st.collected), f.last_options.clone())
             };
-            return Tick::Return(Completion::new(
-                Code::Ok,
-                if st.mode != EachLoopMode::Plain {
-                    Value::list(st.collected)
-                } else {
-                    Value::empty()
-                },
-                options,
-            ));
+            return Tick::Return(Completion::new(Code::Ok, result, options));
         }
         let body = {
             let st = f.each_loop.as_mut().expect("each_loop frame carries state");

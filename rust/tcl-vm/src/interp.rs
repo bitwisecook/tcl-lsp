@@ -5680,7 +5680,9 @@ impl Vm {
                 let options = completion.options.as_list().unwrap_or_default();
                 completion.options = Value::list(
                     options
-                        .chunks_exact(2)
+                        .as_chunks::<2>()
+                        .0
+                        .iter()
                         .filter(|pair| {
                             !matches!(
                                 pair[0].to_str().as_ref(),
