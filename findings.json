@@ -189,7 +189,7 @@
     "key": "C15",
     "status": "reproduced",
     "title": "Imported tcltest still warns about catch output set in a substitution",
-    "evidence": "The #2117 screenshot puts catch inside the right-hand side of set. The shared script binding scan handles top-level and plain nested bodies, but misses that substitution. Both original spellings pass under Tcl 8.6 and 9.0. Only the imported form emits W210 for err in fresh CLI and LSP."
+    "evidence": "The #2117 screenshot puts catch inside the right-hand side of set. The shared script binding scan handles top-level and plain nested bodies, but misses that substitution. Both original spellings pass under Tcl 8.6 and 9.0. Only the imported form emits W210 for err in fresh CLI and LSP. The settled LSP regression is staged with both reported spellings and early-read controls. The existing nested walker has spanful reads but no ordered matching write evidence. An existence-only recursive suppression hides a real early read. The compiler ownership analysis is in notes/2117/nested-catch-owner.md."
   },
   {
     "key": "P18",
@@ -201,7 +201,7 @@
     "key": "C16",
     "status": "reproduced",
     "title": "Qualified tcltest drops reads before a local catch output is defined",
-    "evidence": "The #2117 audit inserted a read of err before the catch. Both real interpreters fail the qualified test. Fresh CLI reports the early read for the imported form, but not for the qualified form. Preserve the guard when fixing C15 and investigate test-body dataflow in the shared compiler."
+    "evidence": "The #2117 audit inserted a read of err before the catch. Both real interpreters fail the qualified test. Fresh CLI reports the early read for the imported form, but not for the qualified form. Preserve the guard when fixing C15 and investigate test-body dataflow in the shared compiler. The settled LSP regression is staged with both reported spellings and early-read controls. The existing nested walker has spanful reads but no ordered matching write evidence. An existence-only recursive suppression hides a real early read. The compiler ownership analysis is in notes/2117/nested-catch-owner.md."
   },
   {
     "key": "C17",

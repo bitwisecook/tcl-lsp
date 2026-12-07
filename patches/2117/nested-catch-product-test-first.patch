@@ -1,0 +1,69 @@
+--- a/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
++++ b/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
+@@ -1300,6 +1300,66 @@
+ // One canary per analysis family, locked to the server's published output.
+ 
+ // W210: read of a possibly-unset variable.
++
++const TCLTEST_NESTED_CATCH_2117: &str = r#"package require tcltest
++namespace import tcltest::test
++
++test test1 {
++    activate and expire store nothing outside of a trafficsign
++} -body {
++    foreach {key funcThatErrors} {key1 val1 key2 val2} {
++        set rc [catch {someProc} err]
++        assert {$rc == 0} "$key failed with <$err>"
++    }
++    return "Success"
++} -result {Success}
++"#;
++
++fn tcltest_read_before_set_2117(source: &str) -> Vec<String> {
++    let mut lsp = Lsp::tcl();
++    let uri = unique_uri("test");
++    lsp.open_ready(&uri, source)
++        .into_iter()
++        .filter(|diagnostic| code_str(diagnostic).as_deref() == Some("W210"))
++        .map(|diagnostic| diagnostic["message"].as_str().unwrap().to_owned())
++        .collect()
++}
++
++#[test]
++fn tcltest_substitution_result_variable_is_bound_2117() {
++    for command in ["test", "tcltest::test"] {
++        let source = TCLTEST_NESTED_CATCH_2117.replace("test test1", &format!("{command} test1"));
++        assert!(
++            tcltest_read_before_set_2117(&source).is_empty(),
++            "{command}"
++        );
++    }
++}
++
++#[test]
++fn tcltest_missing_variable_still_warns_2117() {
++    let source = TCLTEST_NESTED_CATCH_2117.replace("<$err>", "<$err>: $missing");
++    assert_eq!(
++        tcltest_read_before_set_2117(&source),
++        ["Variable 'missing' is read before it is set"]
++    );
++}
++
++#[test]
++fn tcltest_read_before_substitution_output_still_warns_2117() {
++    let early = TCLTEST_NESTED_CATCH_2117.replace(
++        "        set rc",
++        "        set premature $err\n        set rc",
++    );
++    for command in ["test", "tcltest::test"] {
++        let source = early.replace("test test1", &format!("{command} test1"));
++        assert_eq!(
++            tcltest_read_before_set_2117(&source),
++            ["Variable 'err' is read before it is set"],
++            "{command}"
++        );
++    }
++}
+ 
+ #[test]
+ fn w210_read_before_set_on_path_merge() {
