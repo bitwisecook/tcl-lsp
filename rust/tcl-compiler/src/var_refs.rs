@@ -199,6 +199,7 @@ impl VarReferenceScanner {
     /// Create a new scanner with the given options and default cache size.
     #[must_use]
     pub fn new(options: VarScanOptions) -> Self {
+        // dialect-drift-ok: standalone ingress; document callers use with_config or for_registry.
         Self::with_config(options, LexerConfig::default())
     }
 
@@ -222,6 +223,7 @@ impl VarReferenceScanner {
     /// Create a new scanner with a custom cache size.
     #[must_use]
     pub fn with_cache_size(options: VarScanOptions, cache_size: usize) -> Self {
+        // dialect-drift-ok: standalone ingress, as new; document callers carry a config.
         Self::with_config_and_cache_size(options, LexerConfig::default(), cache_size)
     }
 

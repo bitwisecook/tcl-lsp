@@ -149,6 +149,7 @@ pub struct FoldedInvocation {
 /// is compiled, and a release that compiles a literal index apart (8.6's
 /// `TclIndexEncode`) reads such a word of it otherwise.
 pub(crate) fn folded_literal_reads_apart(value: &str, release: TclVersion) -> bool {
+    // dialect-drift-ok: a C Tcl release result is read under its strict list grammar.
     tcl_syntax::list::split_list(value).is_ok_and(|words| {
         words
             .iter()

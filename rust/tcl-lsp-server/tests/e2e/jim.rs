@@ -154,6 +154,108 @@ fn project_configuration_selects_jim_for_a_plain_tcl_document() {
     std::fs::remove_dir_all(&root).expect("remove Jim project");
 }
 
+/// A malformed list still binds `a b` in Jim. Moving this foreach out of
+/// `loop` leaks that variable into the caller, so the Jim-profile code action
+/// must refuse it. The project config exercises the ordinary `languageId: tcl`
+/// route rather than relying on a shebang or a Jim editor id.
+#[test]
+fn project_jim_disables_inline_for_a_lenient_foreach_varlist() {
+    const SOURCE: &str = concat!(
+        "proc loop {} {\n",
+        "    foreach {\"a b} {1 2} {}\n",
+        "}\n",
+        "loop\n",
+        "puts [list [info exists {a b}] [info exists a] [info exists b]]\n",
+    );
+    let root = std::env::temp_dir().join(format!("tcl-lsp-e2e-jim-inline-{}", std::process::id()));
+    std::fs::create_dir_all(&root).expect("create Jim project");
+    std::fs::write(root.join(".tcl-lsp.ini"), "[project]\ndialect = jim\n")
+        .expect("write project configuration");
+    let file = root.join("test.tcl");
+    std::fs::write(&file, SOURCE).expect("write Jim script");
+
+    let mut lsp = Lsp::at_workspace_root(&root);
+    let uri = format!("file://{}", file.display());
+    lsp.open_ready(&uri, SOURCE);
+    assert_eq!(environment_of(&mut lsp, &uri), jim_environment());
+    let actions = lsp.code_actions(
+        &uri,
+        json!({
+            "start": {"line": 3, "character": 0},
+            "end": {"line": 3, "character": 4},
+        }),
+        json!([]),
+    );
+    let inline = actions
+        .as_array()
+        .expect("code actions array")
+        .iter()
+        .find(|action| action["title"] == "Inline proc 'loop'")
+        .unwrap_or_else(|| panic!("inline action missing: {actions:#?}"));
+    let reason = inline["disabled"]["reason"]
+        .as_str()
+        .unwrap_or_else(|| panic!("expected a disabled inline action: {inline:#?}"));
+    assert!(
+        reason.contains("foreach") && reason.contains("binds"),
+        "{reason}"
+    );
+    drop(lsp);
+    std::fs::remove_dir_all(&root).expect("remove Jim project");
+}
+
+/// A failed list conversion carries the procedure frame in C Tcl's error
+/// stack. Inlining would remove that frame even though both programs error.
+#[test]
+fn tcl86_disables_inline_for_an_invalid_foreach_varlist() {
+    let source = "proc loop {} {foreach {\"a b} {1 2} {}}\nloop\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready_lang(&uri, source, "tcl8.6");
+    let inline = inline_action_at_call(&mut lsp, &uri, "loop");
+    let reason = inline["disabled"]["reason"]
+        .as_str()
+        .unwrap_or_else(|| panic!("expected a disabled inline action: {inline:#?}"));
+    assert!(
+        reason.contains("foreach") && reason.contains("variable list is invalid"),
+        "{reason}"
+    );
+}
+
+/// A valid single-command procedure remains available and substitutes its
+/// parameter in the replacement. Both reference Tcl releases print hello Tcl.
+#[test]
+fn tcl86_keeps_inline_available_for_a_valid_single_command() {
+    let source = "proc greet {who} {puts \"hello $who\"}\ngreet Tcl\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready_lang(&uri, source, "tcl8.6");
+    let inline = inline_action_at_call(&mut lsp, &uri, "greet");
+    assert!(inline.get("disabled").is_none(), "{inline:#?}");
+    let edit = inline["edit"]["changes"][&uri][0]["newText"]
+        .as_str()
+        .unwrap_or_else(|| panic!("expected a replacement edit: {inline:#?}"));
+    assert_eq!(edit, "puts \"hello Tcl\"");
+}
+
+fn inline_action_at_call(lsp: &mut Lsp, uri: &str, name: &str) -> serde_json::Value {
+    let actions = lsp.code_actions(
+        uri,
+        json!({
+            "start": {"line": 1, "character": 0},
+            "end": {"line": 1, "character": 4},
+        }),
+        json!([]),
+    );
+    let title = format!("Inline proc '{name}'");
+    actions
+        .as_array()
+        .expect("code actions array")
+        .iter()
+        .find(|action| action["title"] == title)
+        .unwrap_or_else(|| panic!("inline action missing: {actions:#?}"))
+        .clone()
+}
+
 /// A plain Tcl document with no shebang or directive is not taken for Jim.
 #[test]
 fn a_plain_tcl_document_is_not_analysed_as_jim() {

@@ -783,6 +783,7 @@ pub(crate) fn extract_single_expr_arg(
     aliases: &CommandAliasMap,
     registry: &CommandRegistry,
 ) -> Option<(String, String, String, Option<u32>)> {
+    // dialect-drift-ok: cfg(test) convenience; production uses the config-aware entry.
     extract_single_expr_arg_with_config(text, aliases, "::", registry, None, LexerConfig::default())
 }
 

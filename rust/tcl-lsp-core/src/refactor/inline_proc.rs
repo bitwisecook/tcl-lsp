@@ -206,7 +206,8 @@ fn plan_inline(
     let mut nested = Vec::new();
     walk.nested_same_frame_commands(&body.text, &body.command, &mut nested);
     reject_frame_sensitive_body(&body, &nested, registry)?;
-    reject_body_variable_writes(&body, &nested, registry)?;
+    let word_rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
+    reject_body_variable_writes(&body, &nested, registry, word_rules)?;
     reject_args_reference(&body, proc_def, style)?;
     substitute_bindings(&body, &nested, &bindings, registry, numbers, style)
 }
@@ -444,6 +445,7 @@ fn reject_body_variable_writes(
     body: &BodyCommand,
     nested: &[tcl_compiler::segmenter::SegmentedCommand],
     registry: &CommandRegistry,
+    word_rules: tcl_syntax::word_rules::WordValueRules,
 ) -> Result<(), String> {
     for command in std::iter::once(&body.command).chain(nested) {
         let head = command.name();
@@ -469,9 +471,12 @@ fn reject_body_variable_writes(
             let Some(word) = args.get(index) else {
                 continue;
             };
-            let Ok(names) = tcl_syntax::list::split_list(word) else {
-                continue;
-            };
+            let names = word_rules.split_list(word).map_err(|error| {
+                format!(
+                    "the '{head}' variable list is invalid ({})",
+                    error.message()
+                )
+            })?;
             if !names.is_empty() {
                 return Err(format!(
                     "the body binds '{}' on every iteration of its '{head}', which \
