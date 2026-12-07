@@ -88,7 +88,7 @@ fix unlocks it). `gap` = ran but the counts differ. Columns: **C P/S/F** vs
 | lset | 7/92/0 | 7/92/0 | MATCH |
 | range | ERROR | ERROR | CRASH |
 | reg | 39/1134/0 | 35/1134/4 | gap |
-| regexp | 275/1/0 | 266/2/8 | gap |
+| regexp | 275/1/0 | 268/2/6 | gap |
 | scan | 184/1/0 | 169/1/15 | gap |
 | split | 18/0/0 | 18/0/0 | MATCH |
 | stack | 4/0/0 | 0/1/3 | gap |
