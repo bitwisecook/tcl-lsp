@@ -1,0 +1,5 @@
+bad-utf8 utf-8 1 {couldn't read file "bad-utf8.tcl": invalid or incomplete multibyte or wide character} {POSIX EILSEQ {invalid or incomplete multibyte or wide character}}
+bad-utf8 ascii 1 {couldn't read file "bad-utf8.tcl": invalid or incomplete multibyte or wide character} {POSIX EILSEQ {invalid or incomplete multibyte or wide character}}
+mode-exact utf-8 0 610a620a630a64
+supplementary utf-8 0 61f09d849e7a
+utf8-eof-invalid utf-8 0 6f6b

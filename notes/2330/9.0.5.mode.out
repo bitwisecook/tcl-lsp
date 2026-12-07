@@ -1,0 +1,20 @@
+bad-utf8 utf-8 1 {couldn't read file "bad-utf8.tcl": invalid or incomplete multibyte or wide character} {POSIX EILSEQ {invalid or incomplete multibyte or wide character}}
+truncated-utf8 utf-8 1 {couldn't read file "truncated-utf8.tcl": invalid or incomplete multibyte or wide character} {POSIX EILSEQ {invalid or incomplete multibyte or wide character}}
+bad-ascii ascii 1 {couldn't read file "bad-ascii.tcl": invalid or incomplete multibyte or wide character} {POSIX EILSEQ {invalid or incomplete multibyte or wide character}}
+supplementary utf-8 0 61f09d849e7a
+utf8-eof-invalid utf-8 0 6f6b
+utf16-eof unicode 0 6f6b
+utf16-eof-invalid unicode 0 6f6b
+utf16-eof-low-byte unicode 0 61c49bc49a7a
+unicode-bom unicode 0 6f6b
+bom utf-8 0 6f6b
+eof utf-8 0 6f6b
+newline utf-8 0 610a620a630a64
+newline binary 1 {unknown encoding "binary": No longer supported.
+	please use either "-translation binary" or "-encoding iso8859-1"} NONE
+bom binary 1 {unknown encoding "binary": No longer supported.
+	please use either "-translation binary" or "-encoding iso8859-1"} NONE
+bad-utf8 binary 1 {unknown encoding "binary": No longer supported.
+	please use either "-translation binary" or "-encoding iso8859-1"} NONE
+bad-utf8 {} 1 {unknown encoding "": No longer supported.
+	please use either "-translation binary" or "-encoding iso8859-1"} NONE
