@@ -1,0 +1,6 @@
+exact 0 2.0 2.0 no
+wrong 1 {version conflict for package "wrong": have 1.0, need 2.0} 1.0 no
+loader 0 2.0 2.0 no
+direct_and_load 0 2.0 2.0 yes
+missing 1 {can't find package missing 2.0} {} yes
+fail 1 callback-error 2.0 yes
