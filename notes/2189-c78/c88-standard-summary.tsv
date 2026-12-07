@@ -1,0 +1,15 @@
+8.4	C	0	0 2.0 2.0
+8.4	VM	0	0 2.0 2.0
+8.4	native	0	1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {}
+8.5	C	0	1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {}
+8.5	VM	0	0 2.0 2.0
+8.5	native	0	1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {}
+8.6	C	0	1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {}
+8.6	VM	0	0 2.0 2.0
+8.6	native	0	1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {}
+9.0	C	0	1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {}
+9.0	VM	0	0 2.0 2.0
+9.0	native	0	1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {}
+9.1	C	0	1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {}
+9.1	VM	0	0 2.0 2.0
+9.1	native	0	1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {}
