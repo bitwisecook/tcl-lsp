@@ -18,7 +18,9 @@
 
 //! BIG-IP object specs for `security firewall rule-list`. Hand-maintained: edit them directly.
 
-use crate::bigip::{BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, ValueKind};
+use crate::bigip::{
+    BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, GraphReferenceBlock, ValueKind,
+};
 
 pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
     kind_spec: BigipObjectKindSpec {
@@ -38,6 +40,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
         BigipPropertySpec {
             name: "rules",
             value_type: ValueKind::List,
+            graph_reference_block: Some(GraphReferenceBlock::FirewallRules),
             allow_none: true,
             references: &[
                 "gtm_rule",

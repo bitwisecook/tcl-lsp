@@ -142,6 +142,37 @@ ltm pool /Common/nested {
 }
 
 #[test]
+fn compound_links_keep_historical_ssl_and_firewall_selectors() {
+    crate::install();
+    let source = "sys file ssl-cert /Common/leaf.crt { }
+security firewall rule-list /Common/target_list { }
+ltm profile server-ssl /Common/server {
+    cert-key-chain { entry { cert /Common/leaf.crt } }
+}
+ltm profile http /Common/http {
+    cert-key-chain { entry { cert /Common/leaf.crt } }
+}
+security firewall rule-list /Common/included {
+    rules { entry { rule-list /Common/target_list } }
+}
+security firewall policy /Common/excluded {
+    rules { entry { rule-list /Common/target_list } }
+}
+";
+    let resolved: Vec<_> = document_links(source)
+        .into_iter()
+        .filter(|link| {
+            matches!(
+                link.tooltip.as_str(),
+                "Go to /Common/leaf.crt" | "Go to /Common/target_list"
+            )
+        })
+        .map(|link| (link.range.start.line, link.target_line))
+        .collect();
+    assert_eq!(resolved, [(3, Some(0)), (9, Some(1))]);
+}
+
+#[test]
 fn snat_translation_links_only_the_selected_snat_pool() {
     crate::install();
     let source = concat!(

@@ -22,6 +22,7 @@ use super::body_effects::{
     OriginalOperandEffect, boxed_body_advice, boxed_body_resolution, boxed_region_words,
     original_operand_effects,
 };
+use super::source_parameter_template::ParameterSourcePrefixes;
 use super::{
     AdviceGraph, AdviceInvocation, AdviceInvocationContext, AdviceNamingPolicy,
     AdvicePublicationPurpose, OriginalSourceCommandTransitionAdvice,
@@ -50,11 +51,11 @@ pub struct OriginalLogicalProcedureBody {
     formal_topology: Option<Arc<crate::command_binding::formal_topology::OriginalFormalTopology>>,
     earlier_unknown_mutations: bool,
     module_entry: Option<crate::command_binding::SourceAnalysisEntry>,
-    parameter_source_prefixes: Arc<super::source_parameter_template::ParameterSourcePrefixCache>,
+    parameter_source_prefixes: ParameterSourcePrefixes,
 }
 impl OriginalLogicalProcedureBody {
     /// Conditional readonly source recipe at an authentic own-body command.
-    /// Cache contents are excluded from this body's semantic equality.
+    /// The completed walk's prefixes are excluded from the declaration's equality.
     pub(crate) fn parameter_source_prefix(
         &self,
         original: &[NativeWord],
@@ -451,22 +452,21 @@ impl LogicalBodyWalk<'_, '_> {
             &prepared.scope,
             depth.checked_add(1)?,
         )?;
-        // Only this successful actual walk can populate the derived source
-        // prefix sidecar. Missing/partial walks cannot mint positive receipts.
-        if let Some(card) = tape
+        // The successful walk attaches its prefixes before the card leaves the tape.
+        let offset = invocation.native.first()?.span().start();
+        let prefixes = tape
             .logical_procedure_bodies
-            .get(&invocation.native.first()?.span().start())
+            .get(&offset)
             .and_then(Option::as_ref)
-            .cloned()
+            .and_then(|card| {
+                super::source_parameter_template::capture_prefixes(tape, card, self.context.context)
+            });
+        if let Some(prefixes) = prefixes
+            && let Some(Some(card)) = tape.logical_procedure_bodies.get_mut(&offset)
         {
-            let prefixes = super::source_parameter_template::capture_prefixes(
-                tape,
-                &card,
-                self.context.context,
-            );
-            if let Some(prefixes) = prefixes {
-                card.parameter_source_prefixes.retain(prefixes);
-            }
+            Arc::make_mut(card)
+                .parameter_source_prefixes
+                .retain(prefixes);
         }
         Some(())
     }
@@ -558,7 +558,7 @@ impl LogicalBodyWalk<'_, '_> {
             formal_topology,
             earlier_unknown_mutations: !graph.uncertain_operations.is_empty(),
             module_entry: None,
-            parameter_source_prefixes: Arc::default(),
+            parameter_source_prefixes: ParameterSourcePrefixes::default(),
         });
         super::source_class::merge_receipt(
             &mut tape.logical_procedure_bodies,

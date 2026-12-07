@@ -26,7 +26,7 @@ use crate::traits::Traits;
 use rustc_hash::FxHashMap;
 use std::collections::BTreeSet;
 use std::hash::{Hash, Hasher};
-use std::sync::{Arc, OnceLock, PoisonError};
+use std::sync::{Arc, PoisonError};
 use tcl_dialect::model::SurfaceQuery;
 
 /// Descriptor facts from the effective command spec selected by a registry.
@@ -40,16 +40,163 @@ pub struct EffectiveCommandSemantics {
     pub(super) lowering_hook: Option<LoweringHookId>,
 }
 
-const JIM_COMMANDS: &str = "* + - / after alarm alias append apply array binary binary::nextarg break catch cd class clock close collect concat continue curry defer dict ensemble env eof error errorInfo eval exec exists exit expr fconfigure file fileevent finalize flush for foreach format function getref gets glob glob.explode glob.glob glob.globdir global history if incr info interp join json::decode json::encode json::subencode kill lambda lambda.finalizer lappend lassign lindex linsert list llength lmap load load_ssl_certs local loop lrange lrepeat lreplace lreverse lsearch lset lsort lsubst namespace open os.fork os.gethostname os.getids os.umask os.uptime pack package parray pid pipe popen proc puts pwd rand range read readdir ref regexp regsub rename return scan seek set setref signal sleep socket source split stackdump stacktrace stderr stdin stdout string subst super switch syslog tailcall taint tcl::autocomplete tcl::prefix tcl::stdhint tell throw time timerate tree try unpack unset untaint upcall update uplevel upvar variable vwait wait while xtrace zlib";
+// Canonical Jim 0.84 stock descriptor labels in exact, unrooted sort order.
+// This measured roster is independent of the modelled command catalogue.
+const JIM_COMMANDS: &[&str] = &[
+    "*",
+    "+",
+    "-",
+    "/",
+    "after",
+    "alarm",
+    "alias",
+    "append",
+    "apply",
+    "array",
+    "binary",
+    "binary::nextarg",
+    "break",
+    "catch",
+    "cd",
+    "class",
+    "clock",
+    "close",
+    "collect",
+    "concat",
+    "continue",
+    "curry",
+    "defer",
+    "dict",
+    "ensemble",
+    "env",
+    "eof",
+    "error",
+    "errorInfo",
+    "eval",
+    "exec",
+    "exists",
+    "exit",
+    "expr",
+    "fconfigure",
+    "file",
+    "fileevent",
+    "finalize",
+    "flush",
+    "for",
+    "foreach",
+    "format",
+    "function",
+    "getref",
+    "gets",
+    "glob",
+    "glob.explode",
+    "glob.glob",
+    "glob.globdir",
+    "global",
+    "history",
+    "if",
+    "incr",
+    "info",
+    "interp",
+    "join",
+    "json::decode",
+    "json::encode",
+    "json::subencode",
+    "kill",
+    "lambda",
+    "lambda.finalizer",
+    "lappend",
+    "lassign",
+    "lindex",
+    "linsert",
+    "list",
+    "llength",
+    "lmap",
+    "load",
+    "load_ssl_certs",
+    "local",
+    "loop",
+    "lrange",
+    "lrepeat",
+    "lreplace",
+    "lreverse",
+    "lsearch",
+    "lset",
+    "lsort",
+    "lsubst",
+    "namespace",
+    "open",
+    "os.fork",
+    "os.gethostname",
+    "os.getids",
+    "os.umask",
+    "os.uptime",
+    "pack",
+    "package",
+    "parray",
+    "pid",
+    "pipe",
+    "popen",
+    "proc",
+    "puts",
+    "pwd",
+    "rand",
+    "range",
+    "read",
+    "readdir",
+    "ref",
+    "regexp",
+    "regsub",
+    "rename",
+    "return",
+    "scan",
+    "seek",
+    "set",
+    "setref",
+    "signal",
+    "sleep",
+    "socket",
+    "source",
+    "split",
+    "stackdump",
+    "stacktrace",
+    "stderr",
+    "stdin",
+    "stdout",
+    "string",
+    "subst",
+    "super",
+    "switch",
+    "syslog",
+    "tailcall",
+    "taint",
+    "tcl::autocomplete",
+    "tcl::prefix",
+    "tcl::stdhint",
+    "tell",
+    "throw",
+    "time",
+    "timerate",
+    "tree",
+    "try",
+    "unpack",
+    "unset",
+    "untaint",
+    "upcall",
+    "update",
+    "uplevel",
+    "upvar",
+    "variable",
+    "vwait",
+    "wait",
+    "while",
+    "xtrace",
+    "zlib",
+];
 
-pub(super) fn jim_fresh_command_names() -> &'static BTreeSet<String> {
-    static NAMES: OnceLock<BTreeSet<String>> = OnceLock::new();
-    NAMES.get_or_init(|| {
-        JIM_COMMANDS
-            .split_whitespace()
-            .map(crate::rooted_command_descriptor_label)
-            .collect()
-    })
+pub(super) fn jim_fresh_command_contains(label: &str) -> bool {
+    let label = tcl_syntax::naming::unroot_rooted_key(label).unwrap_or(label);
+    JIM_COMMANDS.binary_search(&label).is_ok()
 }
 
 impl EffectiveCommandSemantics {
@@ -342,9 +489,11 @@ impl CommandRegistry {
                 tcl_dialect::model::Release::JIM_0_84,
             ));
 
-        let jim_names = jim_fresh_command_names();
         let mut binding_names = if jim && audited_jim {
-            jim_names.clone()
+            JIM_COMMANDS
+                .iter()
+                .map(|name| crate::rooted_command_descriptor_label(name))
+                .collect()
         } else {
             BTreeSet::new()
         };
@@ -357,12 +506,11 @@ impl CommandRegistry {
             let Some(spec) = self.selected_entry_descriptor(specs, dialect, query) else {
                 continue;
             };
+            if jim && (!audited_jim || !jim_fresh_command_contains(name)) {
+                continue;
+            }
             let binding_name = crate::rooted_command_descriptor_label(name);
-            if jim {
-                if !audited_jim || !jim_names.contains(&binding_name) {
-                    continue;
-                }
-            } else {
+            if !jim {
                 // Unversioned C admits only commands present across the whole
                 // supported ladder. A catalogue union supplies assistance only.
                 if dialect.family() == Some(tcl_dialect::model::Family::Tcl)

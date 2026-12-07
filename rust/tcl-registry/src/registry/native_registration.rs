@@ -18,7 +18,7 @@
 
 //! Native command registrations: compiler hooks, implementation slots, registration lookup and admission.
 
-use super::effective_semantics::jim_fresh_command_names;
+use super::effective_semantics::jim_fresh_command_contains;
 use super::invocation_resolution::{
     pick_form, resolve_semantic_subcommand, successful_handler_contracts,
 };
@@ -909,7 +909,7 @@ impl CommandRegistry {
             == Some(tcl_dialect::model::DialectPoint::canonical(
                 tcl_dialect::model::Release::JIM_0_84,
             )))
-        .then(|| jim_fresh_command_names().contains(&crate::rooted_command_descriptor_label(name)))
+        .then(|| jim_fresh_command_contains(name))
     }
 }
 

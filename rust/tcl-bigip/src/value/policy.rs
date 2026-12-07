@@ -20,18 +20,7 @@
 
 use std::fmt;
 
-const OPERATORS: &[&str] = &[
-    "equals",
-    "contains",
-    "starts-with",
-    "ends-with",
-    "matches",
-    "less",
-    "greater",
-    "less-or-equal",
-    "greater-or-equal",
-    "not-equal",
-];
+use tcl_bigip_schema::PolicyOperator;
 
 const COND_EVENTS: &[&str] = &[
     "request",
@@ -159,7 +148,7 @@ impl LtmPolicyCondition {
                 idx += 1;
                 continue;
             }
-            if OPERATORS.contains(&tok) {
+            if PolicyOperator::from_value_token(tok).is_some() {
                 tok.clone_into(&mut operator);
                 idx += 1;
                 continue;
@@ -385,6 +374,46 @@ mod tests {
             c.to_string(),
             "0 { http-host all-strings values { example.com } }"
         );
+    }
+
+    #[test]
+    fn condition_readers_keep_their_operator_vocabularies() {
+        let body = "http-host all-strings contains not-equal exists missing";
+        let value = LtmPolicyCondition::from_raw(2, body);
+        assert_eq!(value.operator, "not-equal");
+        assert_eq!(value.operand, "http-host");
+        assert_eq!(value.selector, "all-strings");
+        assert_eq!(
+            value.to_string(),
+            "2 { http-host all-strings contains not-equal exists missing }"
+        );
+
+        let unknown_value = LtmPolicyCondition::from_raw(3, "exists missing");
+        assert_eq!(unknown_value.operator, "equals");
+        assert_eq!(unknown_value.operand, "exists");
+        assert_eq!(unknown_value.selector, "missing");
+
+        let stanza = crate::parser::bespoke::parse_policy(
+            "/Common/example",
+            r"
+rules {
+    example {
+        conditions {
+            0 {
+                http-host
+                contains
+                exists
+                not-equal
+            }
+        }
+    }
+}
+",
+            crate::range::Range::zero(),
+        );
+        let condition = &stanza.rules[0].conditions[0];
+        assert_eq!(condition.operand, "http-host");
+        assert_eq!(condition.operator, "exists");
     }
 
     #[test]

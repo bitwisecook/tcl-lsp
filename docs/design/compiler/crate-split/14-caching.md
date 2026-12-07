@@ -45,6 +45,10 @@ frame-clobber table for substitutions and reuses results within that scan.
 The conditional declaration check borrows the current frame and namespace
 to compare ownership. The check keeps the existing rules for selected
 frames and nested namespace identities.
+The completed logical body walk attaches immutable parameter source prefixes
+to the procedure card before the tape publishes it. Deferred-write tracing
+reads its flag from the start-up environment snapshot. The registry admits
+stock Jim 0.84 commands through its immutable roster of 149 observed names.
 
 `cargo xtask memo-type` verifies the disposition and occurrence count for
 each inventoried site. Its `--enforce` mode rejects rows that still need
@@ -63,17 +67,15 @@ so each cache's contribution still needs measurement. [Paired results](../../../
 
 The design inventory grouped 245 rows before the test-only removals. The
 [current memo ledger](../../../work/name-handling/ownership/memos.tsv)
-contains 226 rows covering 272 sites.
+contains 223 rows covering 269 sites. The largest owners are shown below.
 
-| Crate | Rows |
-|---|---|
-| `tcl-compiler` | 102 (115 occurrences) |
-| `tcl-registry` | 85 |
-| `tcl-lsp-server` | 36 |
-| `tcl-lsp-core` | 12 |
-| `tcl-cli-support` | 4 |
-| `tcl-mcp`, `tcl-irules` | 2 each |
-| `tcl-expr`, `tcl-codegen` | 1 each |
+| Crate | Rows | Sites |
+|---|---:|---:|
+| `tcl-registry` | 71 | 88 |
+| `tcl-binding` | 63 | 72 |
+| `tcl-lsp-server` | 20 | 33 |
+| `tcl-lsp-session` | 15 | 19 |
+| Other crates | 54 | 57 |
 
 `tcl-db` is not in the ledger, as the database, but it holds
 `RetainedModules`: a `Mutex<RetainedModuleTable>` inside a salsa input,
@@ -146,10 +148,10 @@ flowchart TB
   gate -- "yes" --> query["query: a tcl-db query"]
 ```
 
-### tcl-compiler's 102 rows
+### Original compiler inventory
 
-The rows land in the new crates. Each row is in one of four groups, and each
-group has one disposition:
+The 102 original compiler rows were assigned one of four dispositions. The
+ledger records where each remaining declaration lives after the split.
 
 | Group | Rows (occ.) | Rows | Disposition |
 |---|---|---|---|
@@ -178,10 +180,10 @@ step. Step 13 moves the feature queries out of `tcl-db`; after 289 they are
 plain functions, and a memo for one, if this gate asks for it, is a
 `tcl-lsp-session` query.
 
-### The other crates' rows
+### Original inventory for the other crates
 
-These are not compiler memos, but the same rule decides them. Each is done
-by the item named.
+The design assigned the other original rows to the items listed below. The
+ledger follows the current crate paths.
 
 | Rows | Disposition | Item |
 |---|---|---|

@@ -64,23 +64,21 @@ fn authored_source_model_roster_keeps_context_separate_from_native_release_evide
 
 #[test]
 fn jim_stock_admission_compares_exact_descriptor_components() {
+    use tcl_dialect::model::{BuildProfileId, DialectPoint, Release};
+    use tcl_native_model::InvocationDialect;
+
     super::install_surfaces();
-    let dialect = tcl_native_model::InvocationDialect::of_point(
-        tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
-    );
-    for name in ["namespace", "::namespace", "json::decode", "::json::decode"] {
-        assert_eq!(
-            CommandRegistry::native_stock_registration_admission(dialect, name),
-            Some(true),
-            "{name}"
-        );
-    }
+    let dialect = InvocationDialect::of_point(DialectPoint::canonical(Release::JIM_0_84));
     for name in [
         "namespace::",
         "::::namespace",
         "json:::decode",
         "::json::::decode",
+        "::missing-jim-command",
+        "errorinfo",
         ":::",
+        "::",
+        ":",
         "",
     ] {
         assert_eq!(
@@ -101,20 +99,50 @@ fn jim_stock_admission_compares_exact_descriptor_components() {
         assert!(model.command(name).is_none(), "{name}");
     }
     assert!(model.command("namespace").is_some());
-    assert!(model.binding_names().contains("::namespace"));
-    let unaudited = tcl_native_model::InvocationDialect::of_point(
-        tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_79),
-    );
-    assert_eq!(
-        CommandRegistry::native_stock_registration_admission(unaudited, "namespace"),
-        None
-    );
-    assert!(
-        registry
-            .effective_semantics_for_dialect(unaudited)
-            .binding_names()
-            .is_empty()
-    );
+    let stock_registry = CommandRegistry::from_surfaces(&[]);
+    let stock = stock_registry.effective_semantics_for_dialect(dialect);
+    let names = stock.binding_names();
+    assert_eq!(names.len(), 149);
+    for name in [
+        "::*",
+        "::errorInfo",
+        "::glob.explode",
+        "::json::decode",
+        "::namespace",
+    ] {
+        assert!(names.contains(name), "{name}");
+    }
+    for rooted in names {
+        assert!(model.binding_names().contains(rooted), "{rooted}");
+        let bare = rooted.strip_prefix("::").unwrap();
+        for name in [rooted.as_str(), bare] {
+            assert_eq!(
+                CommandRegistry::native_stock_registration_admission(dialect, name),
+                Some(true),
+                "{name}"
+            );
+        }
+    }
+    for point in [
+        DialectPoint::canonical(Release::JIM_0_79),
+        DialectPoint::new(Release::JIM_0_84, BuildProfileId::JimFull),
+        DialectPoint::new(Release::JIM_0_84, BuildProfileId::JimMinimal),
+        DialectPoint::new(Release::JIM_0_84, BuildProfileId::Unknown),
+    ] {
+        let unaudited = InvocationDialect::of_point(point);
+        assert_eq!(
+            CommandRegistry::native_stock_registration_admission(unaudited, "namespace"),
+            None,
+            "{point:?}"
+        );
+        assert!(
+            stock_registry
+                .effective_semantics_for_dialect(unaudited)
+                .binding_names()
+                .is_empty(),
+            "{point:?}"
+        );
+    }
 }
 
 #[test]

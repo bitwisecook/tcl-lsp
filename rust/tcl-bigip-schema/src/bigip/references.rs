@@ -318,12 +318,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
     ReferenceEdge {
         from_kind: "api_protection_profile_apiprotection",
         property: "defaults-from",
-        section: None,
-        to_kinds: &["api_protection_profile_apiprotection"],
-    },
-    ReferenceEdge {
-        from_kind: "api_protection_profile_apiprotection",
-        property: "defaults-from",
         section: Some("create"),
         to_kinds: &["api_protection_profile_apiprotection"],
     },
@@ -500,18 +494,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "snatpool",
         section: None,
         to_kinds: &["ltm_snatpool"],
-    },
-    ReferenceEdge {
-        from_kind: "apm_profile_access",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["apm_profile_access"],
-    },
-    ReferenceEdge {
-        from_kind: "apm_profile_oauth",
-        property: "defaults-from",
-        section: None,
-        to_kinds: &["apm_profile_oauth"],
     },
     ReferenceEdge {
         from_kind: "apm_profile_oauth",
@@ -2445,12 +2427,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
     },
     ReferenceEdge {
         from_kind: "ltm_virtual",
-        property: "destination",
-        section: None,
-        to_kinds: &["ltm_virtual_address"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_virtual",
         property: "fallback-persistence",
         section: None,
         to_kinds: &[
@@ -2490,12 +2466,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "fw-staged-policy-rules",
         section: None,
         to_kinds: &["ltm_rule"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_virtual",
-        property: "last-hop-pool",
-        section: None,
-        to_kinds: &["ltm_pool"],
     },
     ReferenceEdge {
         from_kind: "ltm_virtual",
@@ -2544,12 +2514,6 @@ pub(super) const HISTORICAL_REFERENCE_EDGES: &[ReferenceEdge] = &[
         property: "policy",
         section: Some("security-nat-policy"),
         to_kinds: &["security_nat_policy", "ltm_policy"],
-    },
-    ReferenceEdge {
-        from_kind: "ltm_virtual",
-        property: "pool",
-        section: None,
-        to_kinds: &["ltm_pool"],
     },
     ReferenceEdge {
         from_kind: "ltm_virtual",

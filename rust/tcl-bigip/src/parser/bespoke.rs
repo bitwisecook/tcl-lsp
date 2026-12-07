@@ -33,7 +33,7 @@
 
 use std::collections::HashMap;
 
-use tcl_bigip_schema::BigipRegistry;
+use tcl_bigip_schema::{BigipRegistry, PolicyOperator};
 use tcl_lexer::LineIndex;
 
 use crate::model::r#gen::parsers::{
@@ -415,21 +415,6 @@ const POLICY_SELECTORS: &[&str] = &[
     "host",
     "all",
     "address",
-];
-
-/// Policy condition operator vocabulary.
-const POLICY_OPERATORS: &[&str] = &[
-    "less",
-    "equals",
-    "less-or-equal",
-    "exists",
-    "missing",
-    "greater",
-    "contains",
-    "matches",
-    "greater-or-equal",
-    "ends-with",
-    "starts-with",
 ];
 
 /// Policy event vocabulary.
@@ -1011,7 +996,7 @@ fn parse_policy_condition(index: i64, body: &str) -> BigipPolicyCondition {
             operand.clone_from(key);
         } else if POLICY_SELECTORS.contains(&key.as_str()) && selector.is_empty() {
             selector.clone_from(key);
-        } else if POLICY_OPERATORS.contains(&key.as_str()) {
+        } else if PolicyOperator::from_stanza_token(key).is_some() {
             operator.clone_from(key);
         } else if POLICY_EVENTS.contains(&key.as_str()) {
             event.clone_from(key);

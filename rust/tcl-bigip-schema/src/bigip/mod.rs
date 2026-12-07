@@ -42,6 +42,7 @@ mod references;
 mod route_domain_reference_edges;
 mod snat_reference_edges;
 mod traffic_group_reference_edges;
+mod virtual_server_reference_edges;
 mod wideip_reference_edges;
 
 use analytics_report_reference_edges::ANALYTICS_REPORT_DEVICE_GROUP_EDGES;
@@ -53,6 +54,7 @@ use references::HISTORICAL_REFERENCE_EDGES;
 use route_domain_reference_edges::ROUTE_DOMAIN_EDGES;
 use snat_reference_edges::SNAT_POOL_EDGES;
 use traffic_group_reference_edges::TRAFFIC_GROUP_EDGES;
+use virtual_server_reference_edges::VIRTUAL_SERVER_EDGES;
 use wideip_reference_edges::WIDEIP_POOL_EDGES;
 
 /// A config-level reference edge of the BIG-IP object graph: property
@@ -92,9 +94,12 @@ const SCHEMA_REFERENCE_EDGES: [ReferenceEdge;
 
 const ROUTE_AND_SNAT_EDGES: [ReferenceEdge; ROUTE_DOMAIN_EDGES.len() + SNAT_POOL_EDGES.len()] =
     merge_reference_edges(ROUTE_DOMAIN_EDGES, SNAT_POOL_EDGES);
+const ROUTE_SNAT_AND_VIRTUAL_EDGES: [ReferenceEdge;
+    ROUTE_AND_SNAT_EDGES.len() + VIRTUAL_SERVER_EDGES.len()] =
+    merge_reference_edges(&ROUTE_AND_SNAT_EDGES, VIRTUAL_SERVER_EDGES);
 const ALL_GENERATED_REFERENCE_EDGES: [ReferenceEdge;
-    SCHEMA_REFERENCE_EDGES.len() + ROUTE_AND_SNAT_EDGES.len()] =
-    merge_reference_edges(&SCHEMA_REFERENCE_EDGES, &ROUTE_AND_SNAT_EDGES);
+    SCHEMA_REFERENCE_EDGES.len() + ROUTE_SNAT_AND_VIRTUAL_EDGES.len()] =
+    merge_reference_edges(&SCHEMA_REFERENCE_EDGES, &ROUTE_SNAT_AND_VIRTUAL_EDGES);
 
 /// Config-level reference edges of the BIG-IP object graph, ordered by
 /// source kind, property and section.
@@ -367,6 +372,10 @@ pub enum GraphReferenceList {
 pub enum GraphReferenceBlock {
     /// A source-translation block names this kind only in SNAT pool mode.
     SnatPool(&'static str),
+    /// A keyed list of certificate, private key and chain references.
+    CertKeyChain,
+    /// A keyed list of AFM rules with endpoint lists and nested rule lists.
+    FirewallRules,
 }
 
 /// Monitor family named by a top-level graph reference expression.
@@ -727,13 +736,22 @@ impl BigipRegistry {
             })
             .map(GraphPropertyReference::Monitor)
             .or_else(|| {
-                first?
-                    .graph_reference_block
+                let block = first.and_then(|field| field.graph_reference_block);
+                block
+                    .or_else(|| {
+                        // The historical server-SSL reader admits this block
+                        // without an authored server-SSL property descriptor.
+                        matches!(
+                            (module, object_type, property),
+                            ("ltm", "profile server-ssl", "cert-key-chain")
+                        )
+                        .then_some(GraphReferenceBlock::CertKeyChain)
+                    })
                     .map(GraphPropertyReference::Block)
             })
     }
 
-    /// Select the graph reference reader for a top-level block.
+    /// Select the graph reference reader declared by a top-level block descriptor.
     #[must_use]
     pub fn graph_reference_block(
         &self,

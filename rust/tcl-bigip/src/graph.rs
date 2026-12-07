@@ -656,52 +656,34 @@ pub(crate) fn pilot_references(
                     .filter_map(|(key, _body)| reference(kind, &key))
                     .collect(),
             };
-            return Some(refs);
+            Some(refs)
         }
         Some(GraphPropertyReference::Monitor(family)) => {
             let refs = monitor_paths(raw)
                 .into_iter()
                 .map(|path| (family.display_kind().to_owned(), path))
                 .collect();
-            return Some(refs);
+            Some(refs)
         }
         Some(GraphPropertyReference::Block(GraphReferenceBlock::SnatPool(kind))) => {
             let refs = SnatMode::pool_reference(raw)
                 .map_or_default(|path| vec![(kind.to_owned(), path.to_owned())]);
-            return Some(refs);
+            Some(refs)
         }
-        None => {}
+        Some(GraphPropertyReference::Block(GraphReferenceBlock::CertKeyChain)) => Some(
+            parse_keyed_block_entries(raw)
+                .into_iter()
+                .flat_map(|(_name, body)| cert_key_chain_refs(&body))
+                .collect(),
+        ),
+        Some(GraphPropertyReference::Block(GraphReferenceBlock::FirewallRules)) => Some(
+            parse_keyed_block_entries(raw)
+                .into_iter()
+                .flat_map(|(_name, body)| firewall_rule_refs(&body))
+                .collect(),
+        ),
+        None => None,
     }
-
-    // `ListSpec(CertKeyChainSpec)` — keyed-block; each entry references its
-    // cert / key / chain SSL files.
-    if matches!(
-        (module, object_type, property),
-        (
-            "ltm",
-            "profile client-ssl" | "profile server-ssl",
-            "cert-key-chain"
-        )
-    ) {
-        let refs = parse_keyed_block_entries(raw)
-            .into_iter()
-            .flat_map(|(_name, body)| cert_key_chain_refs(&body))
-            .collect();
-        return Some(refs);
-    }
-
-    // `ListSpec(FirewallRuleSpec)` — keyed-block; each rule body references its
-    // source/destination port-lists + address-lists and any nested rule-list.
-    if (module, object_type, property) == ("security", "firewall rule-list", "rules") {
-        let refs = parse_keyed_block_entries(raw)
-            .into_iter()
-            .flat_map(|(_name, body)| firewall_rule_refs(&body))
-            .collect();
-        return Some(refs);
-    }
-
-    // Unhandled raw-property forms retain the fallback reference path.
-    None
 }
 
 /// Monitor paths referenced by a `monitor` expression: `default`/`none` →

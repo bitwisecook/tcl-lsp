@@ -24,6 +24,7 @@
 //! explain-flow [`Session`].
 
 use regex::RegexBuilder;
+use tcl_bigip_schema::PolicyOperator;
 
 use crate::flow::Session;
 use crate::model::{BigipPolicy, BigipPolicyAction, BigipPolicyCondition};
@@ -263,12 +264,13 @@ fn evaluate_condition(cond: &BigipPolicyCondition, state: &RequestState) -> Cond
     let matched = if unevaluable {
         false
     } else {
-        let raw = if cond.operator == "exists" {
-            present
-        } else if cond.operator == "missing" {
-            !present
-        } else {
-            apply_operator(&cond.operator, &actual, &cond.values, cond.case_insensitive)
+        let raw = match PolicyOperator::from_stanza_token(&cond.operator) {
+            Some(PolicyOperator::Exists) => present,
+            Some(PolicyOperator::Missing) => !present,
+            Some(operator) => {
+                apply_operator(operator, &actual, &cond.values, cond.case_insensitive)
+            }
+            None => false,
         };
         if cond.negate { !raw } else { raw }
     };
@@ -438,7 +440,12 @@ fn extract_tcp(sel: &str, state: &RequestState) -> (String, bool, String, bool) 
     }
 }
 
-fn apply_operator(operator: &str, actual: &str, values: &[String], case_insensitive: bool) -> bool {
+fn apply_operator(
+    operator: PolicyOperator,
+    actual: &str,
+    values: &[String],
+    case_insensitive: bool,
+) -> bool {
     if values.is_empty() {
         return false;
     }
@@ -451,23 +458,23 @@ fn apply_operator(operator: &str, actual: &str, values: &[String], case_insensit
         (actual.to_owned(), values.to_vec())
     };
     match operator {
-        "equals" => vs.contains(&a),
-        "starts-with" => vs.iter().any(|v| a.starts_with(v)),
-        "ends-with" => vs.iter().any(|v| a.ends_with(v)),
-        "contains" => vs.iter().any(|v| a.contains(v.as_str())),
+        PolicyOperator::Equals => vs.contains(&a),
+        PolicyOperator::StartsWith => vs.iter().any(|v| a.starts_with(v)),
+        PolicyOperator::EndsWith => vs.iter().any(|v| a.ends_with(v)),
+        PolicyOperator::Contains => vs.iter().any(|v| a.contains(v.as_str())),
         // `matches` uses the original-case values + actual with an IGNORECASE
         // flag. An invalid regex no-matches here (it is flagged separately).
-        "matches" => values.iter().any(|v| {
+        PolicyOperator::Matches => values.iter().any(|v| {
             RegexBuilder::new(v)
                 .case_insensitive(case_insensitive)
                 .build()
                 .is_ok_and(|re| re.is_match(actual))
         }),
-        "less" => numeric_compare(actual, values, |x, y| x < y),
-        "greater" => numeric_compare(actual, values, |x, y| x > y),
-        "less-or-equal" => numeric_compare(actual, values, |x, y| x <= y),
-        "greater-or-equal" => numeric_compare(actual, values, |x, y| x >= y),
-        _ => false,
+        PolicyOperator::Less => numeric_compare(actual, values, |x, y| x < y),
+        PolicyOperator::Greater => numeric_compare(actual, values, |x, y| x > y),
+        PolicyOperator::LessOrEqual => numeric_compare(actual, values, |x, y| x <= y),
+        PolicyOperator::GreaterOrEqual => numeric_compare(actual, values, |x, y| x >= y),
+        PolicyOperator::NotEqual | PolicyOperator::Exists | PolicyOperator::Missing => false,
     }
 }
 
@@ -616,8 +623,8 @@ fn py_repr(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        ActionTrace, BigipPolicyAction, RequestState, action_summary_value, apply_operator,
-        evaluate_policy, split_path, split_query, urlsplit,
+        ActionTrace, BigipPolicyAction, RequestState, action_summary_value, evaluate_policy,
+        split_path, split_query, urlsplit,
     };
     use crate::model::{BigipPolicy, BigipPolicyCondition, BigipPolicyRule};
 
@@ -690,51 +697,70 @@ mod tests {
     }
 
     #[test]
-    fn apply_operator_covers_string_and_numeric_ops() {
-        assert!(apply_operator(
-            "equals",
-            "GET",
-            &vals(&["GET", "POST"]),
-            false
-        ));
-        assert!(!apply_operator("equals", "PUT", &vals(&["GET"]), false));
-        assert!(apply_operator(
-            "starts-with",
-            "/api/v1",
-            &vals(&["/api"]),
-            false
-        ));
-        assert!(apply_operator(
-            "ends-with",
-            "/login",
-            &vals(&[".com", "/login"]),
-            false
-        ));
-        assert!(apply_operator("contains", "abcdef", &vals(&["cde"]), false));
-        // `matches` honours the case-insensitive flag (regex over the original).
-        assert!(apply_operator("matches", "GET", &vals(&["^g.t$"]), true));
-        assert!(!apply_operator("matches", "GET", &vals(&["^g.t$"]), false));
-        // Numeric comparisons parse both sides as f64.
-        assert!(apply_operator("greater", "443", &vals(&["80"]), false));
-        assert!(apply_operator("less", "80", &vals(&["443"]), false));
-        assert!(apply_operator(
-            "greater-or-equal",
-            "443",
-            &vals(&["443"]),
-            false
-        ));
-        assert!(apply_operator("less-or-equal", "80", &vals(&["80"]), false));
-        // Edge cases: empty values, unknown operator, non-numeric operand → no match.
-        assert!(!apply_operator("equals", "x", &[], false));
-        assert!(!apply_operator("frobnicate", "x", &vals(&["x"]), false));
-        assert!(!apply_operator("greater", "notnum", &vals(&["1"]), false));
+    fn policy_evaluates_string_and_numeric_operators() {
+        let cases: &[(&str, &str, &[&str], bool, bool)] = &[
+            ("equals", "GET", &["GET", "POST"], false, true),
+            ("equals", "PUT", &["GET"], false, false),
+            ("equals", "GET", &["get"], true, true),
+            ("equals", "GET", &["get"], false, false),
+            ("starts-with", "/api/v1", &["/api"], false, true),
+            ("ends-with", "/login", &[".com", "/login"], false, true),
+            ("contains", "abcdef", &["cde"], false, true),
+            ("contains", "ABCDEF", &["cde"], true, true),
+            ("matches", "GET", &["^g.t$"], true, true),
+            ("matches", "GET", &["^g.t$"], false, false),
+            ("matches", "GET", &["["], true, false),
+            ("greater", "443", &["80"], false, true),
+            ("less", "80", &["443"], false, true),
+            ("greater-or-equal", "443", &["443"], false, true),
+            ("less-or-equal", "80", &["80"], false, true),
+            ("equals", "x", &[], false, false),
+            ("greater", "notnum", &["1"], false, false),
+        ];
+        for &(operator, actual, values, case_insensitive, expected) in cases {
+            let mut condition = cond("http-method", "", operator, values);
+            condition.case_insensitive = case_insensitive;
+            let state = RequestState {
+                method: actual.to_owned(),
+                ..Default::default()
+            };
+            let decision = evaluate_policy(
+                &policy("first-match", vec![rule("r", 0, vec![condition], vec![])]),
+                &state,
+            );
+            assert_eq!(
+                decision.rules[0].matched, expected,
+                "{operator}: {actual:?}"
+            );
+        }
     }
 
     #[test]
-    fn apply_operator_case_insensitive_folds_both_sides() {
-        assert!(apply_operator("equals", "GET", &vals(&["get"]), true));
-        assert!(apply_operator("contains", "ABCDEF", &vals(&["cde"]), true));
-        assert!(!apply_operator("equals", "GET", &vals(&["get"]), false));
+    fn unsupported_operator_negation_only_applies_to_evaluable_operands() {
+        for operator in ["frobnicate", "not-equal"] {
+            for (operand, negate, expected) in [
+                ("http-method", false, false),
+                ("http-method", true, true),
+                ("geoip", true, false),
+            ] {
+                let mut condition = cond(operand, "", operator, &["x"]);
+                condition.negate = negate;
+                let state = RequestState {
+                    method: "x".to_owned(),
+                    ..Default::default()
+                };
+                let decision = evaluate_policy(
+                    &policy("first-match", vec![rule("r", 0, vec![condition], vec![])]),
+                    &state,
+                );
+                let trace = &decision.rules[0].conditions[0];
+                assert_eq!(
+                    trace.matched, expected,
+                    "{operand}: {operator}, negate={negate}"
+                );
+                assert_eq!(trace.operator, operator);
+            }
+        }
     }
 
     #[test]

@@ -31,6 +31,7 @@ use std::sync::OnceLock;
 struct TraceEnvironment {
     variables: HashMap<OsString, OsString>,
     source_phases: bool,
+    deferred_writes_any: bool,
 }
 
 fn snapshot() -> &'static TraceEnvironment {
@@ -46,9 +47,12 @@ fn snapshot() -> &'static TraceEnvironment {
             .collect();
         let source_phases =
             variables.contains_key(std::ffi::OsStr::new("TCL_LSP_TRACE_SOURCE_PHASES"));
+        let deferred_writes_any =
+            variables.contains_key(std::ffi::OsStr::new("TCL_LSP_TRACE_DEFERRED_WRITES_ANY"));
         TraceEnvironment {
             variables,
             source_phases,
+            deferred_writes_any,
         }
     })
 }
@@ -57,6 +61,12 @@ fn snapshot() -> &'static TraceEnvironment {
 #[must_use]
 pub fn source_phase_tracing() -> bool {
     snapshot().source_phases
+}
+
+/// Whether deferred-write metadata tracing is enabled in the start-up environment.
+#[must_use]
+pub fn deferred_writes_any_tracing() -> bool {
+    snapshot().deferred_writes_any
 }
 
 /// [`std::env::var_os`] for a `TCL*` variable, from the start-up snapshot.

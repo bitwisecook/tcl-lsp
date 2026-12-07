@@ -18,7 +18,9 @@
 
 //! BIG-IP object specs for `ltm profile client-ssl`. Hand-maintained: edit them directly.
 
-use crate::bigip::{BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, ValueKind};
+use crate::bigip::{
+    BigipObjectKindSpec, BigipObjectSpec, BigipPropertySpec, GraphReferenceBlock, ValueKind,
+};
 
 pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
     kind_spec: BigipObjectKindSpec {
@@ -204,6 +206,7 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
         BigipPropertySpec {
             name: "cert-key-chain",
             value_type: ValueKind::List,
+            graph_reference_block: Some(GraphReferenceBlock::CertKeyChain),
             list_operators: &["add", "delete", "modify", "replace-all-with"],
             block: &[
                 BigipPropertySpec {

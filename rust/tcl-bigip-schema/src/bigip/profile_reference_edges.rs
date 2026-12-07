@@ -4,6 +4,24 @@ use super::ReferenceEdge;
 
 pub(super) const PROFILE_DEFAULTS_FROM_EDGES: &[ReferenceEdge] = &[
     ReferenceEdge {
+        from_kind: "api_protection_profile_apiprotection",
+        property: "defaults-from",
+        section: None,
+        to_kinds: &["api_protection_profile_apiprotection"],
+    },
+    ReferenceEdge {
+        from_kind: "apm_profile_access",
+        property: "defaults-from",
+        section: None,
+        to_kinds: &["apm_profile_access"],
+    },
+    ReferenceEdge {
+        from_kind: "apm_profile_oauth",
+        property: "defaults-from",
+        section: None,
+        to_kinds: &["apm_profile_oauth"],
+    },
+    ReferenceEdge {
         from_kind: "ltm_profile_analytics",
         property: "defaults-from",
         section: None,

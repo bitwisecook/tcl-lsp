@@ -62,7 +62,6 @@ rust/tcl-binding/src/command_binding/source_point_entry.rs	analysis-memo	MEMOS:O
 rust/tcl-binding/src/command_binding/source_point_entry.rs	analysis-memo	SourcePointGraphMemo:OnceLock	-	1	delete
 rust/tcl-binding/src/command_binding/source_transition_advice/advice_graph.rs	analysis-memo	ROOT:LazyLock	-	1	constant
 rust/tcl-binding/src/command_binding/source_transition_advice/catalogue_seed.rs	analysis-memo	SHARED:OnceLock	-	1	delete
-rust/tcl-binding/src/command_binding/source_transition_advice/source_parameter_template.rs	analysis-memo	ParameterSourcePrefixCache:OnceLock	-	1	delete
 rust/tcl-binding/src/command_binding/source_transition_advice/source_point.rs	analysis-memo	SourcePointQuery:thread_local	-	1	delete
 rust/tcl-binding/src/command_binding/variable_access.rs	analysis-memo	LazyContextFingerprint:OnceLock	-	1	delete
 rust/tcl-analysis/src/trace_facts.rs	analysis-memo	EMPTY:OnceLock	-	1	constant
@@ -163,7 +162,6 @@ rust/tcl-registry/src/dialects.rs	analysis-memo	PACK_EXTENSION_DIALECTS:RwLock	-
 rust/tcl-registry/src/extension_host.rs	analysis-memo	evaluate:thread_local	-	1	delete
 rust/tcl-registry/src/f5/evidence.rs	analysis-memo	BASE_RUNTIME_EVIDENCE:LazyLock	-	1	input
 rust/tcl-registry/src/f5/evidence.rs	analysis-memo	RESOLUTION_CONTEXT_ROWS:LazyLock	-	1	input
-rust/tcl-registry/src/lib.rs	analysis-memo	ENABLED:OnceLock	-	1	input
 rust/tcl-registry/src/model/assembly.rs	analysis-memo	CACHE:Mutex	-	1	input
 rust/tcl-registry/src/model/assembly.rs	analysis-memo	CACHE:OnceLock	-	1	input
 rust/tcl-registry/src/model/assembly.rs	analysis-memo	LOWERED:OnceLock	-	1	input
@@ -200,7 +198,6 @@ rust/tcl-registry/src/pack_hooks/thunks.rs	analysis-memo	INTERNED:LazyLock	-	1	d
 rust/tcl-registry/src/pack_hooks/thunks.rs	analysis-memo	INTERNED:Mutex	-	1	delete
 rust/tcl-registry/src/registry.rs	analysis-memo	CommandRegistry:OnceLock	-	2	input
 rust/tcl-registry/src/registry/construction.rs	analysis-memo	insert:Box	-	1	input
-rust/tcl-registry/src/registry/effective_semantics.rs	analysis-memo	NAMES:OnceLock	-	1	input
 rust/tcl-registry/src/registry/snapshot.rs	analysis-memo	LIVE:Mutex	-	1	input
 rust/tcl-registry/src/registry/snapshot.rs	analysis-memo	LIVE:OnceLock	-	1	input
 rust/tcl-registry/src/registry/snapshot.rs	analysis-memo	RegistrySnapshotData:OnceLock	-	1	input

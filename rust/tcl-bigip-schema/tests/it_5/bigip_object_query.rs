@@ -211,7 +211,8 @@ fn profile_inheritance_preserves_the_public_compatibility_scope() {
     for spec in registry.specs() {
         let Some(&(module, object_type)) =
             spec.header_types.iter().find(|&&(module, object_type)| {
-                matches!(module, "ltm" | "pem" | "wom") && object_type.starts_with("profile ")
+                matches!(module, "api-protection" | "apm" | "ltm" | "pem" | "wom")
+                    && object_type.starts_with("profile ")
             })
         else {
             continue;
@@ -226,6 +227,23 @@ fn profile_inheritance_preserves_the_public_compatibility_scope() {
         } else {
             assert_eq!(published, declared, "{object_type}");
         }
+    }
+}
+
+#[test]
+fn api_protection_and_oauth_default_profiles_keep_their_create_edges() {
+    for kind in ["api_protection_profile_apiprotection", "apm_profile_oauth"] {
+        let edges: Vec<_> = REFERENCE_EDGES
+            .iter()
+            .filter(|edge| edge.from_kind == kind && edge.property == "defaults-from")
+            .map(|edge| (edge.section, edge.to_kinds))
+            .collect();
+        let targets = [kind];
+        assert_eq!(
+            edges,
+            [(None, &targets[..]), (Some("create"), &targets[..])]
+        );
+        assert_eq!(reference_targets(kind, "defaults-from"), targets);
     }
 }
 
@@ -374,6 +392,38 @@ fn traffic_group_edges_keep_declared_and_historical_targets() {
     assert_eq!(
         reference_targets("sys_failover", "traffic-group"),
         ["cm_traffic_group"]
+    );
+}
+
+#[test]
+fn virtual_server_links_keep_top_level_and_translation_targets_distinct() {
+    let registry = default_registry();
+    for (name, targets) in [
+        ("destination", &["ltm_virtual_address"][..]),
+        ("last-hop-pool", &["ltm_pool"][..]),
+        ("pool", &["ltm_pool"][..]),
+    ] {
+        let property = registry
+            .property("ltm", "virtual", &[name])
+            .expect("virtual-server property");
+        assert_eq!(property.references, targets, "{name}");
+        assert_eq!(reference_targets("ltm_virtual", name), targets, "{name}");
+    }
+
+    let pool_edges: Vec<_> = REFERENCE_EDGES
+        .iter()
+        .filter(|edge| edge.from_kind == "ltm_virtual" && edge.property == "pool")
+        .map(|edge| (edge.section, edge.to_kinds))
+        .collect();
+    assert_eq!(
+        pool_edges,
+        [
+            (None, &["ltm_pool"][..]),
+            (
+                Some("source-address-translation"),
+                &["ltm_snatpool", "ltm_lsn_pool"][..]
+            ),
+        ]
     );
 }
 

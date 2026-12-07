@@ -119,6 +119,18 @@ The declaration-preview and incomplete-body integration replay reproduced
 seven passes and the same five failure names at `074ce99198`. The inventory
 has 226 rows across 272 sites, with 163 delete/input dispositions pending.
 
+The logical procedure walk publishes its parameter source prefixes with the
+completed procedure card. The registry reads deferred-write tracing from
+the start-up snapshot and uses an immutable roster for Jim 0.84 stock
+admission. The pinned Jim interpreter reported all 149 stock names.
+The focused compiler replay reproduced 74 passes and all 18 existing
+failure names at `ebe60a83fa`. The CLI produced identical diagnostic JSON
+with the trace flag unset, empty, nonempty and non-UTF-8. Trace output
+appeared for the three present values. The Jim effective semantics test
+covered rooted and relative stock names, invalid spellings and build
+selection. The ledger has 223 rows across 269 sites. `memo-type --enforce`
+reports 160 delete/input dispositions pending.
+
 The incomplete-header lookup needs the exact source extent from the
 declaration site to the end of its layout row. The same receipt must arrive
 from compiler preflight, lexical recovery and source-point entry. The
@@ -346,16 +358,25 @@ standalone selector comparisons. The public link test covers relative
 monitor paths, same-name LTM and GTM monitors, and the generic, concrete
 and nested pool cases. It passed with all 86 BIG-IP integration tests.
 
-The largest remaining pins are `parser/bespoke.rs` (24), `graph.rs` (21),
-`value/policy.rs` (21) and `tmsh_emit.rs` (20). The ratchet leaves 179
+The schema selects the compound client SSL and firewall rule-list readers.
+Server SSL retains its historical certificate block selection. The public
+links check accepts server SSL and firewall rule lists and rejects those
+forms in HTTP profiles and firewall policies. The policy operator type
+owns each parser's accepted spellings and the evaluator classifies once.
+Standalone parity covered 1,444 input bodies across the two parsers and
+5,880 exact old-versus-new evaluator traces. The parser and evaluator tests
+passed through their public entry points.
+
+The largest remaining pins are `parser/bespoke.rs` (22), `graph.rs` (21),
+`value/policy.rs` (20) and `tmsh_emit.rs` (20). The ratchet leaves 174
 comparisons. The final gate needs zero sites and a working
 `gen-bigip-model --check`.
 
 ## Item 119
 
-`cargo xtask generated-provenance` registers 31 generated outputs.
+`cargo xtask generated-provenance` registers 32 generated outputs.
 `--strict` still reports the historical BIG-IP reference file, which holds
-435 rows.
+429 rows.
 A new unregistered generated header failed the default gate. SpecTcl
 `gen-equivalence-packs --check` is in the batch gate, and `make
 check-posix-tables` compares fresh output from pinned Tcl source.
@@ -420,6 +441,17 @@ test and all 40 schema tests passed. The compiled table reproduced all
 Formatting, strict Clippy and all 55 workspace gates passed. The report WASM
 rebuilt at 25,386,311 bytes, passed its pinned byte check and queried
 a BIG-IP pool under a blob URL.
+
+The generator adds three top-level inheritance edges for API protection and
+APM and three top-level virtual server edges for `destination`,
+`last-hop-pool` and `pool`. The public test preserves the separate `pool`
+entry in `source-address-translation` and its target order. API protection
+and APM OAuth keep their historical `create` entries. The compiled table
+reproduced all 668 original rows byte for byte, with 239 generated and
+429 historical. Formatting, targeted strict Clippy and all 55 workspace
+gates passed on top of the `7ffcaa5d60` tooling refresh. The report WASM
+rebuilt at 25,530,112 bytes and passed the pinned
+byte check and blob URL query smoke test.
 
 The event properties and profile relationships are authored facts. Preserve
 their provenance when auditing individual rows, and validate relationships

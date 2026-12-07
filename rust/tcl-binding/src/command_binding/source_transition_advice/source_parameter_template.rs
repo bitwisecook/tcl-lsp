@@ -23,27 +23,27 @@ use super::{
     OriginalSourceTransitionAdviceTape,
 };
 use std::collections::BTreeMap;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 use tcl_lexer::{ExecutablePart, NativeWord};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::ContextRegistry;
 
-/// Derived positive receipts only. Warming this cache changes no source-body
-/// identity, equality or binding semantics. No row retains a procedure card.
-#[derive(Debug, Default)]
-pub(super) struct ParameterSourcePrefixCache {
-    prefixes: OnceLock<BTreeMap<u32, OriginalLogicalParameterSourcePrefix>>,
+/// Positive receipts attached to the procedure card on its completed walk.
+/// They do not participate in the card's declaration identity or equality.
+#[derive(Debug, Default, Clone)]
+pub(super) struct ParameterSourcePrefixes {
+    prefixes: Option<Arc<BTreeMap<u32, OriginalLogicalParameterSourcePrefix>>>,
 }
-impl PartialEq for ParameterSourcePrefixCache {
+impl PartialEq for ParameterSourcePrefixes {
     fn eq(&self, _other: &Self) -> bool {
         true
     }
 }
-impl Eq for ParameterSourcePrefixCache {}
-impl ParameterSourcePrefixCache {
-    pub(super) fn retain(&self, prefixes: BTreeMap<u32, OriginalLogicalParameterSourcePrefix>) {
-        if !prefixes.is_empty() {
-            let _ = self.prefixes.set(prefixes);
+impl Eq for ParameterSourcePrefixes {}
+impl ParameterSourcePrefixes {
+    pub(super) fn retain(&mut self, prefixes: BTreeMap<u32, OriginalLogicalParameterSourcePrefix>) {
+        if self.prefixes.is_none() && !prefixes.is_empty() {
+            self.prefixes = Some(Arc::new(prefixes));
         }
     }
     pub(super) fn get(
@@ -52,7 +52,7 @@ impl ParameterSourcePrefixCache {
     ) -> Option<&OriginalLogicalParameterSourcePrefix> {
         let prefix = self
             .prefixes
-            .get()?
+            .as_ref()?
             .get(&original.first()?.span().start())?;
         (prefix.current()?.original_words() == original).then_some(prefix)
     }

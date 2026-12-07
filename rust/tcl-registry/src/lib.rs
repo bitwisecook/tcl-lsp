@@ -60,10 +60,7 @@ macro_rules! eprintln {
 /// tracing. Read once: resolution consults it on every lookup.
 #[must_use]
 pub fn trace_deferred_writes_any() -> bool {
-    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ENABLED.get_or_init(|| {
-        tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_DEFERRED_WRITES_ANY").is_some()
-    })
+    tcl_dialect::trace_env::deferred_writes_any_tracing()
 }
 
 pub mod abbrev;
