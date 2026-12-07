@@ -1,0 +1,18 @@
+running 1 test
+regexp.test command corpus: 255 passed, 1 failed, 9 skipped (of 265)
+  regexp-30.1: body="\n    lmap opt {-n -no -noc -noca -nocas -nocase} {\n\tregexp $opt -- A a\n    }\n"
+    got ok=true result="{} {} {} {} {} {}", expected rcodes=ok result="1 1 1 1 1 1"
+
+thread 'regexp_cmd_corpus' (2096643) panicked at rust/tcl-vm/tests/regexp_cmd_corpus.rs:204:5:
+1 cases failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+regexp_cmd_corpus --- FAILED
+
+failures:
+
+failures:
+    regexp_cmd_corpus
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.95s
+
+error: test failed, to rerun pass `-p tcl-vm --test regexp_cmd_corpus`
