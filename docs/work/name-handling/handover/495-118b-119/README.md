@@ -124,8 +124,19 @@ checks passed. The manual `split-baseline-paired` job builds and measures
 both revisions on one runner and retains the available comparison, logs
 and exit statuses. Actionlint and the workflow shell checks passed. The
 release remeasurement was dispatched with the Now 1 baseline `da72a72339`
-and the Now 5 checkpoint `7ec46ce3ca`. The paired job started on 7 December.
+and the Now 5 checkpoint `7ec46ce3ca`. On 7 December the hosted job finished
+its release build step and the measurement process exited 143. GitHub
+skipped the comparison and upload steps, so the run supplied no usable
+latency data or artifact.
 [Paired release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47771799825)
+
+The paired workflow accepts individual workloads. Its optional 687-line
+probe compares fresh calls to the public analyser within each process and
+uploads those receipts before Tcllib preparation and the other workloads.
+All 54 performance-script tests, Actionlint and the workflow shell smoke
+passed. The small-workspace and repeat pair is running against the locked
+Now 1 baseline and candidate `1ab4d6eae3`.
+[Bounded release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47783931097)
 
 ## Item 118b
 
@@ -185,9 +196,16 @@ and dispatch, and regeneration restored both files. All 83 BIG-IP
 integration tests, strict xtask Clippy, formatting and all 55 workspace
 gates passed.
 
+The LTM virtual source-address-translation descriptor selects the SNAT
+graph reader. Graph and document links borrow the target from the same
+`SnatMode` grammar used by the typed value. The vocabulary ratchet subtracts
+five `graph.rs` sites and leaves 206 overall. The document-link test
+checks the resolved pool kind, the exact source span and last-pool selection.
+The automap, unknown-mode and missing-pool cases return no links.
+
 Move the remaining structured and driver vocabulary onto the schema and
 explicit model annotations. The largest pinned files are
-`graph.rs` (28),
+`graph.rs` (23),
 `parser/bespoke.rs` (27), `tmsh_emit.rs` (26), `value/policy.rs` (21) and
 `model/gen/dispatch.rs` (16). Move the comparisons onto typed schema facts
 and lower each pin after its behavior is preserved. The final gate needs zero
@@ -195,9 +213,9 @@ sites and a working `gen-bigip-model --check`.
 
 ## Item 119
 
-`cargo xtask generated-provenance` registers 22 generated outputs.
+`cargo xtask generated-provenance` registers 24 generated outputs.
 `--strict` still reports the historical BIG-IP reference file, which holds
-597 rows.
+572 rows.
 A new unregistered generated header failed the default gate. SpecTcl
 `gen-equivalence-packs --check` is in the batch gate, and `make
 check-posix-tables` compares fresh output from pinned Tcl source.
@@ -222,7 +240,18 @@ accepted a parent of the declared monitor kind and reported missing and
 incompatible parents for both modules. Formatting, strict Clippy for the
 BIG-IP crates and xtask, and all 55 workspace gates passed. The report WASM
 rebuilt at 25,398,759 bytes, passed its byte check and queried a BIG-IP pool
-under a blob URL. The 597 historical rows remain under strict provenance.
+under a blob URL.
+
+The same gate covers all eight GTM Wide IP record types. It derives
+`last-resort-pool` and `pools` targets for each record type. It also derives
+`defaults-from` for nine LTM persistence profiles. The three generated
+cohorts cover 96 rows. The compiled public table matched all 668 original
+rows byte for byte. All 85 BIG-IP and 12 query integration tests passed,
+along with all 34 schema tests. Formatting, strict Clippy and all 55
+workspace gates passed on the fast-forwarded code. The report WASM rebuilt
+at 25,390,278 bytes, passed the pinned byte check after the native-model
+update and queried a BIG-IP pool under a blob URL. The 572 historical rows
+remain under strict provenance.
 The event properties and profile relationships are authored facts. Preserve
 their provenance when auditing individual rows, and validate relationships
 through the public registry behavior. `cargo xtask gen-irule-event-categories --check` compares the

@@ -254,6 +254,42 @@ fn bigip6013_monitor_defaults_from_requires_a_compatible_parent() {
 }
 
 #[test]
+fn bigip6013_wideip_links_require_a_pool_for_the_same_record_type() {
+    crate::install();
+    let wideip = "gtm wideip a /Tenant/service {\n\
+                     last-resort-pool /Tenant/backup\n\
+                     pools { /Tenant/primary { order 0 } }\n\
+                 }\n";
+    let findings = |source| {
+        validate_bigip_source(source, "Tenant")
+            .into_iter()
+            .filter(|diagnostic| diagnostic.code == "BIGIP6013")
+            .collect::<Vec<_>>()
+    };
+    let matching =
+        format!("{wideip}gtm pool a /Tenant/primary {{ }}\ngtm pool a /Tenant/backup {{ }}\n");
+    assert_eq!(findings(&matching), [] as [ConfigDiagnostic; 0]);
+
+    let wrong = matching.replace("gtm pool a ", "gtm pool aaaa ");
+    for source in [&wrong, wideip] {
+        let diagnostics = findings(source);
+        assert_eq!(diagnostics.len(), 2);
+        for (property, target) in [
+            ("last-resort-pool", "/Tenant/backup"),
+            ("pools", "/Tenant/primary"),
+        ] {
+            assert!(diagnostics.iter().any(|diagnostic| {
+                diagnostic.subject == ConfigDiagnosticSubject::Object
+                    && diagnostic
+                        .message
+                        .contains(&format!("property '{property}'"))
+                    && diagnostic.message.contains(target)
+            }));
+        }
+    }
+}
+
+#[test]
 fn bigip6014_reports_only_same_kind_and_path_duplicates() {
     crate::install();
     let source = "ltm pool /Tenant/p { }\nltm pool /Tenant/p { }\n\

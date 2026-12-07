@@ -33,10 +33,14 @@ use std::collections::HashMap;
 
 pub mod data;
 mod monitor_reference_edges;
+mod persistence_reference_edges;
 mod references;
+mod wideip_reference_edges;
 
 use monitor_reference_edges::MONITOR_DEFAULTS_FROM_EDGES;
+use persistence_reference_edges::PERSISTENCE_DEFAULTS_FROM_EDGES;
 use references::HISTORICAL_REFERENCE_EDGES;
+use wideip_reference_edges::WIDEIP_POOL_EDGES;
 
 /// A config-level reference edge of the BIG-IP object graph: property
 /// [`property`](ReferenceEdge::property) of [`from_kind`](ReferenceEdge::from_kind)
@@ -55,12 +59,21 @@ pub struct ReferenceEdge {
     pub to_kinds: &'static [&'static str],
 }
 
+const INHERITANCE_REFERENCE_EDGES: [ReferenceEdge;
+    MONITOR_DEFAULTS_FROM_EDGES.len() + PERSISTENCE_DEFAULTS_FROM_EDGES.len()] =
+    merge_reference_edges(MONITOR_DEFAULTS_FROM_EDGES, PERSISTENCE_DEFAULTS_FROM_EDGES);
+const GENERATED_REFERENCE_EDGES: [ReferenceEdge;
+    INHERITANCE_REFERENCE_EDGES.len() + WIDEIP_POOL_EDGES.len()] =
+    merge_reference_edges(&INHERITANCE_REFERENCE_EDGES, WIDEIP_POOL_EDGES);
+
 /// Config-level reference edges of the BIG-IP object graph, ordered by
 /// source kind, property and section.
-pub static REFERENCE_EDGES: &[ReferenceEdge] =
-    &merge_reference_edges::<
-        { HISTORICAL_REFERENCE_EDGES.len() + MONITOR_DEFAULTS_FROM_EDGES.len() },
-    >(HISTORICAL_REFERENCE_EDGES, MONITOR_DEFAULTS_FROM_EDGES);
+pub static REFERENCE_EDGES: &[ReferenceEdge] = &merge_reference_edges::<
+    { HISTORICAL_REFERENCE_EDGES.len() + GENERATED_REFERENCE_EDGES.len() },
+>(
+    HISTORICAL_REFERENCE_EDGES,
+    &GENERATED_REFERENCE_EDGES,
+);
 
 const fn compare_edge_text(left: &str, right: &str) -> Ordering {
     let (left, right) = (left.as_bytes(), right.as_bytes());
@@ -321,6 +334,13 @@ pub enum GraphReferenceList {
     Keys(&'static str),
 }
 
+/// Block form and display target selected by the graph and link readers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GraphReferenceBlock {
+    /// A source-translation block names this kind only in SNAT pool mode.
+    SnatPool(&'static str),
+}
+
 /// Property metadata for schema/validation-aware tooling.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BigipPropertySpec {
@@ -348,6 +368,8 @@ pub struct BigipPropertySpec {
     pub references: &'static [&'static str],
     /// Target of this property's historical graph list reader.
     pub graph_list_target: Option<GraphListTarget>,
+    /// Reader for references named in a property block.
+    pub graph_reference_block: Option<GraphReferenceBlock>,
     /// Human-readable description.
     pub description: &'static str,
     /// Richer shape kind when `value_type` collapses the scalar.
@@ -414,6 +436,7 @@ impl BigipPropertySpec {
         pattern: "",
         references: &[],
         graph_list_target: None,
+        graph_reference_block: None,
         description: "",
         shape_kind: None,
         address_grammar: None,
@@ -589,6 +612,18 @@ impl BigipRegistry {
             }
             _ => GraphReferenceList::Words(kind),
         })
+    }
+
+    /// Select the graph reference reader for a top-level block.
+    #[must_use]
+    pub fn graph_reference_block(
+        &self,
+        module: &str,
+        object_type: &str,
+        property: &str,
+    ) -> Option<GraphReferenceBlock> {
+        self.property(module, object_type, &[property])?
+            .graph_reference_block
     }
 
     /// Return the explicitly chosen grammar for a top-level TMSH property.

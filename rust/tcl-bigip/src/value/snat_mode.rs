@@ -82,51 +82,55 @@ impl SnatMode {
     #[must_use]
     pub fn try_parse(text: &str) -> Option<Self> {
         let trimmed = text.trim();
-        if trimmed.is_empty() {
-            return None;
-        }
-        let mut body = trimmed;
-        if let Some(rest) = body.strip_prefix('{') {
-            body = rest;
-        }
-        if let Some(rest) = body.strip_suffix('}') {
-            body = rest;
-        }
-        let tokens: Vec<&str> = body.split_whitespace().collect();
-        if tokens.is_empty() {
-            return None;
-        }
-        let mut kind = SnatModeKind::None;
-        let mut pool_path = String::new();
-        let mut idx = 0;
-        while idx < tokens.len() {
-            let tok = tokens[idx];
-            if tok == "type" && idx + 1 < tokens.len() {
-                match tokens[idx + 1] {
-                    "none" => kind = SnatModeKind::None,
-                    "automap" => kind = SnatModeKind::Automap,
-                    "snat" => kind = SnatModeKind::Snat,
-                    _ => return None,
-                }
-                idx += 2;
-                continue;
-            }
-            if tok == "pool" && idx + 1 < tokens.len() {
-                tokens[idx + 1].clone_into(&mut pool_path);
-                idx += 2;
-                continue;
-            }
-            idx += 1;
-        }
-        if kind == SnatModeKind::Snat && pool_path.is_empty() {
-            return None;
-        }
+        let (kind, pool) = Self::parse_fields(trimmed)?;
         Some(Self {
             kind,
-            pool_path,
+            pool_path: pool.to_owned(),
             addresses: Vec::new(),
             raw: trimmed.to_owned(),
         })
+    }
+
+    /// Borrow the named pool from a valid SNAT pool block.
+    pub(crate) fn pool_reference(text: &str) -> Option<&str> {
+        let (kind, pool) = Self::parse_fields(text.trim())?;
+        (kind == SnatModeKind::Snat).then_some(pool)
+    }
+
+    fn parse_fields(body: &str) -> Option<(SnatModeKind, &str)> {
+        let body = body.strip_prefix('{').unwrap_or(body);
+        let body = body.strip_suffix('}').unwrap_or(body);
+        let mut tokens = body.split_whitespace().peekable();
+        tokens.peek()?;
+
+        let mut kind = SnatModeKind::None;
+        let mut pool = "";
+        while let Some(token) = tokens.next() {
+            match token {
+                "type" => {
+                    let Some(mode) = tokens.next() else {
+                        break;
+                    };
+                    kind = match mode {
+                        "none" => SnatModeKind::None,
+                        "automap" => SnatModeKind::Automap,
+                        "snat" => SnatModeKind::Snat,
+                        _ => return None,
+                    };
+                }
+                "pool" => {
+                    let Some(path) = tokens.next() else {
+                        break;
+                    };
+                    pool = path;
+                }
+                _ => {}
+            }
+        }
+        if kind == SnatModeKind::Snat && pool.is_empty() {
+            return None;
+        }
+        Some((kind, pool))
     }
 
     /// `true` for the `none` kind.

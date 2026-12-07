@@ -39,6 +39,14 @@ const REGISTERED: &[(&str, &str)] = &[
         "rust/tcl-bigip-schema/src/bigip/monitor_reference_edges.rs",
         BIGIP_REFERENCE_EDGES,
     ),
+    (
+        "rust/tcl-bigip-schema/src/bigip/persistence_reference_edges.rs",
+        BIGIP_REFERENCE_EDGES,
+    ),
+    (
+        "rust/tcl-bigip-schema/src/bigip/wideip_reference_edges.rs",
+        BIGIP_REFERENCE_EDGES,
+    ),
     ("rust/tcl-bigip/src/model/gen/apm.rs", BIGIP_MODEL),
     ("rust/tcl-bigip/src/model/gen/auth.rs", BIGIP_MODEL),
     ("rust/tcl-bigip/src/model/gen/canon.rs", BIGIP_MODEL),

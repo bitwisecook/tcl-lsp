@@ -124,7 +124,7 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-bigip/src/apl/parser.rs", 1),
     ("rust/tcl-bigip/src/apl/tokens.rs", 5),
     ("rust/tcl-bigip/src/conf_tokens.rs", 4),
-    ("rust/tcl-bigip/src/graph.rs", 28),
+    ("rust/tcl-bigip/src/graph.rs", 23),
     ("rust/tcl-bigip/src/grep.rs", 3),
     ("rust/tcl-bigip/src/irule_context.rs", 6),
     ("rust/tcl-bigip/src/lint.rs", 6),
