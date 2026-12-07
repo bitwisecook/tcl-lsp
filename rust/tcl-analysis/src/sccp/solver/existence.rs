@@ -19,7 +19,7 @@
 //! The existence rung: the fact each place enters with, its forward propagation through statements and handler regions, and the places only a query names.
 
 use super::super::{ExistenceEntry, ExistenceInitialState};
-use super::frame_clobbers::{FrameClobberScan, place_base};
+use super::frame_clobbers::{place_base, statement_clobber, terminator_clobber};
 use super::refinements::{BranchFact, existence_guards, existence_refinements, narrowed};
 use super::{Clobber, ExistenceAt, ExistenceRun, RungResults};
 use crate::value_transfer::LatticeDriver;
@@ -195,35 +195,6 @@ fn join_into(
     true
 }
 
-fn frame_clobbers(
-    cfg: &CfgFunction,
-    ssa: &SsaFunction,
-    registry: tcl_registry::facts::FactView<'_>,
-    config: tcl_lexer::LexerConfig,
-) -> (
-    HashMap<(BlockId, usize), Clobber>,
-    HashMap<BlockId, Clobber>,
-) {
-    let mut clobbers = HashMap::new();
-    let mut terminator_clobbers = HashMap::new();
-    let mut frame_clobbers = FrameClobberScan::new(registry, config);
-    for (&block_id, block) in &cfg.blocks {
-        for (index, statement) in block.statements.iter().enumerate() {
-            let clobber = frame_clobbers.statement_clobber(statement, ssa, (cfg, block_id, index));
-            if !clobber.is_empty() {
-                clobbers.insert((block_id, index), clobber);
-            }
-        }
-        if let Some(terminator) = &block.terminator {
-            let clobber = frame_clobbers.terminator_clobber(terminator, ssa, cfg);
-            if !clobber.is_empty() {
-                terminator_clobbers.insert(block_id, clobber);
-            }
-        }
-    }
-    (clobbers, terminator_clobbers)
-}
-
 impl ExistenceRun {
     /// The run for `cfg` / `ssa` entered under `entry`; `escaping` is the
     /// value lattice's externally-mutable set, and `facts` what each branch
@@ -283,7 +254,23 @@ impl ExistenceRun {
                 caller_frame.applied(fact)
             })
             .collect();
-        let (clobbers, terminator_clobbers) = frame_clobbers(cfg, ssa, registry, entry.config);
+        let mut clobbers = HashMap::new();
+        let mut terminator_clobbers = HashMap::new();
+        for (&block_id, block) in &cfg.blocks {
+            for (index, statement) in block.statements.iter().enumerate() {
+                let at = (cfg, block_id, index);
+                let clobber = statement_clobber(statement, ssa, at, registry, entry.config);
+                if !clobber.is_empty() {
+                    clobbers.insert((block_id, index), clobber);
+                }
+            }
+            if let Some(terminator) = &block.terminator {
+                let clobber = terminator_clobber(terminator, ssa, cfg, registry, entry.config);
+                if !clobber.is_empty() {
+                    terminator_clobbers.insert(block_id, clobber);
+                }
+            }
+        }
         let refinements = existence_refinements(facts, ssa, (&query_only, &external));
         let guards = existence_guards(facts);
         let mut by_edge: HashMap<(BlockId, BlockId), Vec<(usize, Existence)>> = HashMap::new();

@@ -378,6 +378,17 @@ restored files in the same experiment. The published files measured
 1,706.97 and 1,134.14 ms. The driver-owned variant still exceeded the
 latency threshold. The experiment remains in scratch.
 
+The earlier two frame-clobber files are restored on `work` as a temporary
+performance fix. The cache's `Mutex` and `OnceLock` entries are again
+pending deletion. The ledger contains 220 rows covering 266 sites and 157
+pending dispositions. Item 495 still needs an exact owner for the clobber
+facts and a passing release comparison for that replacement.
+The focused compiler run reproduced 14 passes and the same 18 failure
+names. The substitution witness printed `no` with every pinned Tcl release
+and Jim. Formatting, strict `tcl-analysis` Clippy and all 55 workspace gates
+passed. The report WASM rebuilt at 25,538,566 bytes, passed its pinned byte
+check and queried a BIG-IP pool under a blob URL.
+
 ## Item 118b
 
 The base identities, field defaults and profile defaults are immutable

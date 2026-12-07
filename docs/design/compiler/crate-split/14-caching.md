@@ -40,8 +40,7 @@ trait by exact name from the installed default registry.
 The installed Jim surface supplies its immutable `info` member table and
 derives the names at compile time. Jim namespace subcommand caches carry
 the identity of their authored table. The full analyser walk owns its
-optional workspace trace. One existence-analysis scan owns the bounded
-frame-clobber table for substitutions and reuses results within that scan.
+optional workspace trace.
 The conditional declaration check borrows the current frame and namespace
 to compare ownership. The check keeps the existing rules for selected
 frames and nested namespace identities.
@@ -90,11 +89,16 @@ analyser each time. Sharing work inside a single solver invocation has a
 shorter lifetime than reuse across analyser calls.
 [Frame-clobber interval](https://github.com/bitwisecook/tcl-lsp/actions/runs/47886198934) · [Local comparison](../../../work/name-handling/handover/495-118b-119/README.md#item-495)
 
+The earlier bounded substitution-clobber cache is temporarily restored on
+`work`. Its two ledger entries are pending deletion. The other ownership
+changes in `35e88ad735` stay in place. The repeat gate needs a measured
+replacement that preserves the warm path and the Tcl behavior.
+
 ## Problem
 
 The design inventory grouped 245 rows before the test-only removals. The
 [current memo ledger](../../../work/name-handling/ownership/memos.tsv)
-contains 218 rows covering 264 sites. The largest owners are shown below.
+contains 220 rows covering 266 sites. The largest owners are shown below.
 
 | Crate | Rows | Sites |
 |---|---:|---:|
@@ -102,7 +106,7 @@ contains 218 rows covering 264 sites. The largest owners are shown below.
 | `tcl-binding` | 59 | 68 |
 | `tcl-lsp-server` | 20 | 33 |
 | `tcl-lsp-session` | 15 | 19 |
-| Other crates | 53 | 56 |
+| Other crates | 55 | 58 |
 
 `tcl-db` is not in the ledger, as the database, but it holds
 `RetainedModules`: a `Mutex<RetainedModuleTable>` inside a salsa input,
