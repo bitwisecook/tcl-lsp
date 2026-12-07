@@ -82,9 +82,13 @@ individual caches open. [Measurements and repeat-only comparisons](../../../work
 
 The paired comparison at `35e88ad735` reproduced the change against its
 parent. Repeat median increased from 531.06 ms to 886.30 ms with matching
-diagnostic signatures. A local comparison holds the other changes in that
-commit fixed to measure the two substitution-clobber files together.
-[Frame-clobber interval](https://github.com/bitwisecook/tcl-lsp/actions/runs/47886198934)
+diagnostic signatures. A local release comparison restored only the two
+substitution-clobber files from the parent and recovered the lower warm
+timings in both run orders. Sharing the maps across solver rounds still
+exceeded the latency threshold. The whole-file probe creates a fresh
+analyser each time. Sharing work inside a single solver invocation has a
+shorter lifetime than reuse across analyser calls.
+[Frame-clobber interval](https://github.com/bitwisecook/tcl-lsp/actions/runs/47886198934) · [Local comparison](../../../work/name-handling/handover/495-118b-119/README.md#item-495)
 
 ## Problem
 

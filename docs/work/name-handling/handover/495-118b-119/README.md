@@ -360,10 +360,23 @@ moved substitution clobber work into existence scans. The repeat median
 rose from 531.06 ms to 886.30 ms (+66.89%) and cold time rose from 905.14 ms
 to 935.41 ms (+3.34%). From repeat 2 onward the parent took 526.84–537.85 ms
 and the child took 877.96–896.15 ms. The 21 diagnostic signatures matched,
-and the comparison reproduced the archived bytes. This isolates the
-commit. A local release test holds its other changes fixed and varies only
-the two frame-clobber implementation files to measure their contribution.
+and the comparison reproduced the archived bytes. This isolates the commit.
 [Frame-clobber interval](https://github.com/bitwisecook/tcl-lsp/actions/runs/47886198934) · [Repeat measurements](https://github.com/bitwisecook/tcl-lsp/actions/runs/47886198934/artifacts/16091906589)
+
+A local release comparison held the other changes in `35e88ad735` fixed
+and restored only `existence.rs` and `frame_clobbers.rs` from its parent.
+On the same CPU, in two opposite run orders, restoring those files yielded
+medians of 711.66 and 706.44 ms for repeats 2–20. The published files
+yielded 1,628.19 and 1,187.15 ms. The two versions kept all 21 diagnostic
+signatures. These runs reproduce the effect of replacing the process-wide
+substitution clobber cache with one owned by each existence scan.
+
+A third local variant shared the clobber maps across the rounds of one
+solver driver. It matched all diagnostic signatures. Its medians were
+1,134.00 and 1,164.24 ms, compared with 707.89 and 719.55 ms for the
+restored files in the same experiment. The published files measured
+1,706.97 and 1,134.14 ms. The driver-owned variant still exceeded the
+latency threshold. The experiment remains in scratch.
 
 ## Item 118b
 
