@@ -10,8 +10,8 @@
 #
 # Prerequisites:
 #   - Rust stable with cargo (via rustup).  The workspace tracks the floating
-#     `stable` channel pinned in rust-toolchain.toml; current stable is 1.99.1,
-#     released 2026-10-15.  `Cargo.toml` `rust-version` is authoritative.
+#     `stable` channel pinned in rust-toolchain.toml; current stable is 1.100.1,
+#     released 2026-11-27.  `Cargo.toml` `rust-version` is authoritative.
 #   - Node.js 26+ with npm
 #   - macOS WASM builds: `make ensure-rust-deps` installs the pinned wasi-sdk;
 #     stock Apple clang has no wasm32 backend.
@@ -633,10 +633,10 @@ format: format-ts format-py ## Format TypeScript and Python code
 # Python tooling. Versions are pinned so a new ruff/ty/pyright release cannot
 # change the verdict of a gate between a local run and CI — the failure mode the
 # floating Rust `stable` channel already gives us (see rust-toolchain.toml).
-RUFF_VERSION    := 0.17.1
-TY_VERSION      := 0.0.88
+RUFF_VERSION    := 0.17.6
+TY_VERSION      := 1.2.0
 PYRIGHT_VERSION := 1.1.414
-PYTEST_VERSION  := 9.1.1
+PYTEST_VERSION  := 9.2.0
 
 # The cached typecheck/test venv is not a distributable report build.  Its
 # native extension must therefore not carry the checkout's mutable Git stamp:
@@ -1578,8 +1578,8 @@ rust-deny: ## Audit every locked Rust workspace with cargo-deny (advisories/lice
 		echo "ERROR: 'cargo' not found on PATH (need a current Rust stable toolchain)."; exit 1; \
 	fi; \
 	if ! cargo deny --version >/dev/null 2>&1; then \
-		echo "==> cargo-deny not found — installing 0.20.2"; \
-		cargo install cargo-deny --version 0.20.2 --locked; \
+		echo "==> cargo-deny not found — installing 0.22.3"; \
+		cargo install cargo-deny --version 0.22.3 --locked; \
 	fi; \
 	echo "==> Auditing every locked Rust workspace with cargo-deny (deny.toml)"; \
 	cd $(ROOT) && bash scripts/dev/cargo-deny-all.sh

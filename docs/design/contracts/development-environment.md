@@ -7,8 +7,8 @@ names are the executable truth.
 ## Prerequisites
 
 - **Rust** — the floating `stable` channel pinned in `rust-toolchain.toml`;
-  `Cargo.toml`'s `rust-version` tracks it (currently 1.99.1, released
-  2026-10-15). CI resolves `stable` at run time, so a fresh release can fail
+  `Cargo.toml`'s `rust-version` tracks it (currently 1.100.1, released
+  2026-11-27). CI resolves `stable` at run time, so a fresh release can fail
   `pr-gate`'s `cargo clippy -D warnings` on untouched code the day it lands:
   `rustup update` before debugging a clippy failure you cannot reproduce.
 - **Node.js 26+** with npm for the VS Code extension. npm is pinned to v12 via
@@ -44,8 +44,8 @@ re-runs only the named steps.
 
 | Provided | Version | Where |
 |---|---|---|
-| Wasmtime | 51.0.0 | `/opt/wasmtime-51.0.0/`, on `PATH` as `wasmtime` |
-| Binaryen | 133 | `/opt/binaryen-133/`, `wasm-opt` / `wasm-merge` on `PATH` |
+| Wasmtime | 51.0.1 | `/opt/wasmtime-51.0.1/`, on `PATH` as `wasmtime` |
+| Binaryen | 134.a | `/opt/binaryen-134.a/`, `wasm-opt` / `wasm-merge` on `PATH` |
 | wasi-sdk | 34.0 | `/opt/wasi-sdk` (found by `runtime/rust/build.rs`) |
 | Rust | floating `stable` | `/root/.rustup`, `/root/.cargo` |
 | Node.js | `NODE_MIN_MAJOR` (26), latest release, with Corepack's npm | `/opt/node26/`, linked into `~/.local/bin` ahead of the image's `/opt/node22` |
@@ -95,10 +95,8 @@ the same `@vscode/vsce` release as VS Code packaging through an override: its
 older nested packager pulled in the vulnerable `braces` chain
 (GHSA-vfj7-8cjw-p6xm).
 
-The workspace uses Jiff for its timestamps. The vendored `russh-util` patch
-backports upstream's monotonic WebAssembly clock, removing its remaining
-`chrono` dependency; [its provenance](../../../vendor/russh-util/UPSTREAM.md)
-records when to remove the patch.
+The workspace uses Jiff for timestamps. Upstream `russh-util` uses the
+monotonic `web-time` clock on WebAssembly.
 
 Changing a minimum version touches all of: `rust-toolchain.toml`, `ci.yml`,
 the Makefile's Prerequisites comment block, `README.md` § *Building and
