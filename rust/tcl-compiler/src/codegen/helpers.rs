@@ -146,6 +146,8 @@ pub fn tcl_list_element(s: &str) -> String {
 pub enum SubstPart {
     /// Literal text.
     Lit(String),
+    /// Source escapes for literal text containing isolated surrogates.
+    EscapedLit(String),
     /// Variable reference (`$varname`).
     Var(String),
     /// Command substitution (`[cmd ...]`).
@@ -174,13 +176,8 @@ fn consume_array_index(bytes: &[u8], mut i: usize) -> usize {
     i
 }
 
-/// Flush the raw literal run `template[lit_start..end]` (if non-empty) as a
-/// [`SubstPart::Lit`], decoding it through the shared full backslash decoder
-/// [`tcl_lexer::backslash_subst_in`] — the same decoder `expressions.rs`'s
-/// no-substitution literal branch uses. That decoder is UTF-8-aware and
-/// handles every escape form (`\xNN`, `\uNNNN`, `\UNNNNNNNN`, octal `\NNN`,
-/// line continuation) under the release being compiled for, unlike the
-/// seven-letter-escape hand-roll this replaced.
+/// Decode a literal run under the compile target's escape grammar. Keep the
+/// source spelling when the result requires the VM's lossless Tcl text path.
 fn flush_subst_lit(
     parts: &mut Vec<SubstPart>,
     template: &str,
@@ -189,9 +186,13 @@ fn flush_subst_lit(
     escapes: EscapeSyntax,
 ) {
     if lit_start < end {
-        parts.push(SubstPart::Lit(
-            tcl_lexer::backslash_subst_in(&template[lit_start..end], escapes).into_owned(),
-        ));
+        let source = &template[lit_start..end];
+        let bytes = tcl_syntax::backslash::decode_value_bytes(source.as_bytes(), escapes);
+        let part = match String::from_utf8(bytes) {
+            Ok(text) => SubstPart::Lit(text),
+            Err(_) => SubstPart::EscapedLit(source.to_owned()),
+        };
+        parts.push(part);
     }
 }
 

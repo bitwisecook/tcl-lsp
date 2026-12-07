@@ -224,6 +224,7 @@ impl CodegenCtx<'_> {
                 // A decoded fragment is finished text, never source — see
                 // `push_word_value`, whose fragment rule this is.
                 SubstPart::Lit(t) => self.push_lit_exact(t),
+                SubstPart::EscapedLit(t) => self.push_escaped_word(t, true),
                 SubstPart::Var(name) => self.load_var(name),
                 SubstPart::Cmd(cmd_text) => self.emit_inline_cmd_subst(cmd_text),
             }

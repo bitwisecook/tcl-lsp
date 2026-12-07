@@ -1793,6 +1793,23 @@ fn tcl91_unicode_normalisation_profiles() {
 }
 
 #[test]
+fn mixed_words_keep_both_surrogate_halves() {
+    let script = r"
+        set expected \uD83D\uDE02
+        set high \uD83D
+        set low \uDE02
+        set suffix $high\uDE02
+        set prefix \uD83D$low
+        list [string equal $suffix $expected] [string equal $prefix $expected]
+    ";
+    for version in [tcl_dialect::TclVersion::V9_0, tcl_dialect::TclVersion::V9_1] {
+        let (ok, result, _) = run_for_version(script, version);
+        assert!(ok, "{result}");
+        assert_eq!(result, "1 1");
+    }
+}
+
+#[test]
 fn tcl91_grapheme_operations_use_clusters_and_character_cursors() {
     let script = r"
         interp alias {} gr {} ::tcl::unsupported::grapheme
