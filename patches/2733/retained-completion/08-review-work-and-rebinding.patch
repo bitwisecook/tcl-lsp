@@ -1,0 +1,354 @@
+--- a/rust/tcl-compiler/src/analyser/commands.rs
++++ b/rust/tcl-compiler/src/analyser/commands.rs
+@@ -380,7 +380,7 @@
+         name,
+         &args,
+         index,
+-        &tcl_registry::events::EventRegistry::build(),
++        super::irules_event_checks::event_registry(),
+     )?;
+     Some((inner, start))
+ }
+@@ -545,35 +545,46 @@
+             // forgotten.  The returned count is added to ``cmd_idx``
+             // so we skip past the consumed orphans.
+             let consumed = self.recover_missing_open_brace(&mut cmd, &body_commands, cmd_idx);
+-            // ``# noqa`` directives in the preceding-comment
+-            // attribute to this command's line range — same
+-            // shape as the top-level loop.
+-            if self.cached_line_index_source_len == self.source.len() {
+-                super::utils::apply_preceding_noqa(
+-                    &cmd,
+-                    &self.cached_line_index,
+-                    &mut self.result.suppressed_lines,
+-                );
+-            }
+-            self.process_command(
+-                &cmd.texts,
+-                &cmd.argv,
+-                &cmd.single_token_word,
+-                cmd.expand_word.as_deref().unwrap_or(&[]),
+-                scope_path,
++            let unchanged = capture_substitutions
++                && cmd_ref
++                    .all_tokens
++                    .iter()
++                    .any(|token| token.kind == TokenType::Cmd)
++                && &cmd == cmd_ref;
++            self.process_body_command(&cmd, scope_path, unchanged.then_some(region_end));
++            cmd_idx += 1 + consumed;
++        }
++        self.body_depth -= 1;
++    }
++
++    fn process_body_command(
++        &mut self,
++        cmd: &crate::segmenter::SegmentedCommand,
++        scope_path: &[usize],
++        event_region_end: Option<usize>,
++    ) {
++        // ``# noqa`` directives in the preceding-comment
++        // attribute to this command's line range — same
++        // shape as the top-level loop.
++        if self.cached_line_index_source_len == self.source.len() {
++            super::utils::apply_preceding_noqa(
++                cmd,
++                &self.cached_line_index,
++                &mut self.result.suppressed_lines,
+             );
+-            self.emit_w216_brace_then_paren(&cmd);
+-            // Record every `$var` substitution in arg positions so
+-            // `VarDef.references` carries the read spans the LSP
+-            // providers consume.
+-            self.record_arg_var_reads_with_event_capture(
+-                &cmd,
+-                scope_path,
+-                (capture_substitutions && &cmd == cmd_ref).then_some(region_end),
+-            );
+-            cmd_idx += 1 + consumed;
+-        }
+-        self.body_depth -= 1;
++        }
++        self.process_command(
++            &cmd.texts,
++            &cmd.argv,
++            &cmd.single_token_word,
++            cmd.expand_word.as_deref().unwrap_or(&[]),
++            scope_path,
++        );
++        self.emit_w216_brace_then_paren(cmd);
++        // Record every `$var` substitution in arg positions so
++        // `VarDef.references` carries the read spans the LSP
++        // providers consume.
++        self.record_arg_var_reads_with_event_capture(cmd, scope_path, event_region_end);
+     }
+ 
+     /// Analyse one registry-declared control-flow body while recording that
+@@ -2819,11 +2830,11 @@
+         else {
+             return Vec::new();
+         };
+-        let events = tcl_registry::events::EventRegistry::build();
++        let events = super::irules_event_checks::event_registry();
+         let mut spans: Vec<_> = commands
+             .iter()
+             .filter_map(|command| {
+-                original_event_body(&self.source, command, realm, registry, &events)
++                original_event_body(&self.source, command, realm, registry, events)
+             })
+             .collect();
+         spans.sort_unstable_by_key(|span| span.start());
+--- a/rust/tcl-compiler/src/analyser/irules_event_checks.rs
++++ b/rust/tcl-compiler/src/analyser/irules_event_checks.rs
+@@ -56,7 +56,7 @@
+ /// Process-wide cached iRules event registry.  The data is static, so
+ /// building it once and sharing it avoids rebuilding the table on every
+ /// command (`EventRegistry::build` walks the whole event-props table).
+-fn event_registry() -> &'static EventRegistry {
++pub(super) fn event_registry() -> &'static EventRegistry {
+     static REGISTRY: OnceLock<EventRegistry> = OnceLock::new();
+     REGISTRY.get_or_init(EventRegistry::build)
+ }
+--- a/rust/tcl-compiler/src/analyser/scope.rs
++++ b/rust/tcl-compiler/src/analyser/scope.rs
+@@ -2319,7 +2319,7 @@
+     segment: &crate::segmenter::SegmentedCommand,
+     base: u32,
+ ) -> Option<super::types::EventSubstitutionCommand> {
+-    use crate::parsing::syntax::segment::word_fragments;
++    use crate::parsing::syntax::red::SyntaxElement;
+ 
+     if segment.expand_word.is_some()
+         || segment
+@@ -2330,11 +2330,12 @@
+         return None;
+     }
+     let literal_word = |word: &crate::parsing::syntax::red::SyntaxNode<'_>| {
+-        let fragments = word_fragments(word);
+-        let [fragment] = fragments.as_slice() else {
++        let mut fragments = word.children();
++        let Some(SyntaxElement::Token(fragment)) = fragments.next() else {
+             return None;
+         };
+-        if fragment.token_type() != tcl_lexer::TokenType::Esc
++        if fragments.next().is_some()
++            || fragment.token_type() != tcl_lexer::TokenType::Esc
+             || fragment.in_quote()
+             || fragment.raw() != fragment.text()
+             || fragment.raw().contains(['"', '\\'])
+--- a/rust/tcl-compiler/src/parsing/syntax/segment.rs
++++ b/rust/tcl-compiler/src/parsing/syntax/segment.rs
+@@ -57,7 +57,7 @@
+ }
+ 
+ /// The fragment tokens (leaf children) of a word, in document order.
+-pub(crate) fn word_fragments<'t>(word: &SyntaxNode<'t>) -> Vec<SyntaxToken<'t>> {
++fn word_fragments<'t>(word: &SyntaxNode<'t>) -> Vec<SyntaxToken<'t>> {
+     word.children()
+         .filter_map(|c| match c {
+             SyntaxElement::Token(t) => Some(t),
+--- a/rust/tcl-lsp-core/src/completion.rs
++++ b/rust/tcl-lsp-core/src/completion.rs
+@@ -2003,15 +2003,20 @@
+         || !analysis.command_aliases.is_empty()
+         || !analysis.rename_offsets.is_empty()
+         || !analysis.namespace_imports.is_empty()
++        || !analysis.namespace_paths.is_empty()
++        || !analysis.namespace_path_computed.is_empty()
++        || !analysis.stub_commands.is_empty()
+         || !analysis.ensemble_subcommand_targets.is_empty()
+     {
+         return None;
+     }
+     let head = source.get(site.head.as_range())?;
+     let qualified_head = tcl_compiler::naming::qualify("::", head);
+-    if analysis
+-        .proc_def_in_effect_at(&qualified_head, site.head.start())
+-        .is_some()
++    // Event execution can occur after later declarations have loaded or
++    // after other handlers have run. A source-order test against this
++    // deferred call would be too strong for excluding a takeover.
++    if analysis.all_procs.contains_key(&qualified_head)
++        || analysis.destroyed_commands.contains_key(&qualified_head)
+     {
+         return None;
+     }
+--- a/rust/tcl-lsp-db/src/lib.rs
++++ b/rust/tcl-lsp-db/src/lib.rs
+@@ -5036,6 +5036,48 @@
+         );
+     }
+ 
++    #[test]
++    fn event_substitution_rows_share_the_file_analysis_memo() {
++        use salsa::Setter as _;
++
++        let log = Arc::new(Mutex::new(Vec::new()));
++        let sink = Arc::clone(&log);
++        let mut db = TclDatabase::with_event_logger(move |event| sink.lock().unwrap().push(event));
++        let config = cfg(&db);
++        let closed = "when CLIENT_DATA {\n    set c [clock s]\n}\n";
++        let unfinished = "when CLIENT_DATA {\n    set c [clock s";
++        let file = SourceFile::new(&db, closed.to_owned(), "f5-irules".to_owned(), None);
++
++        for source in [closed, unfinished] {
++            if source == unfinished {
++                file.set_text(&mut db).to(source.to_owned());
++            }
++            log.lock().unwrap().clear();
++            let analysis = file_analysis_incremental(&db, file, config);
++            let first = file_event_substitutions(&db, file, config);
++            let [site] = first.as_ref() else {
++                panic!("expected one event substitution for {source:?}");
++            };
++            assert_eq!(&source[site.head.as_range()], "clock");
++            assert_eq!(&source[site.first_argument.unwrap().as_range()], "s");
++            let cold = std::mem::take(&mut *log.lock().unwrap());
++            assert_eq!(
++                cold.iter()
++                    .filter(|query| query.contains("file_analysis_incremental"))
++                    .count(),
++                1,
++                "{cold:?}"
++            );
++
++            let warm_analysis = file_analysis_incremental(&db, file, config);
++            let warm_sites = file_event_substitutions(&db, file, config);
++            assert!(Arc::ptr_eq(&analysis, &warm_analysis));
++            assert!(Arc::ptr_eq(&first, &warm_sites));
++            let warm = std::mem::take(&mut *log.lock().unwrap());
++            assert!(warm.is_empty(), "{warm:?}");
++        }
++    }
++
+     /// End-to-end through the query graph: `lib.tcl` has no
+     /// `package provide`, its two in-file callers agree on `"prod"`, and
+     /// `main.tcl` — which the single-file compilation unit can never see —
+--- a/rust/tcl-lsp-server/src/lib.rs
++++ b/rust/tcl-lsp-server/src/lib.rs
+@@ -12140,6 +12140,46 @@
+         })
+     }
+ 
++    #[cfg(not(target_family = "wasm"))]
++    async fn settled_event_completion_analysis(
++        &self,
++        uri: &Uri,
++        document: &DocumentState,
++        file: tcl_lsp_db::SourceFile,
++    ) -> Option<(
++        Arc<AnalysisResult>,
++        Arc<[tcl_compiler::analyser::EventSubstitutionCommand]>,
++    )> {
++        let uri_generation = self.live_publication_uri_generation(uri);
++        let inputs_epoch = self.diag_inputs_epoch();
++        let overlay_epoch = tcl_registry::overlay_epoch();
++        let config = self.resolved_db_config(uri).await;
++        let snapshot = self.db.snapshot("event_substitution_completion").await;
++        let result = crate::rt::spawn_blocking(move || {
++            salsa::Cancelled::catch(|| {
++                let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
++                let sites = tcl_lsp_db::file_event_substitutions(&*snapshot, file, config);
++                (analysis, sites)
++            })
++            .ok()
++        })
++        .await
++        .ok()
++        .flatten();
++        let result = result?;
++        let current_file = self.db_files.lock().await.get(uri).copied();
++        if self.resolved_db_config(uri).await != config
++            || current_file != Some(file)
++            || !self.completion_document_is_current(uri, document).await
++            || self.live_publication_uri_generation(uri) != uri_generation
++            || self.diag_inputs_epoch() != inputs_epoch
++            || tcl_registry::overlay_epoch() != overlay_epoch
++        {
++            return None;
++        }
++        Some(result)
++    }
++
+     /// Analyse `text` without taking a Salsa snapshot.
+     ///
+     /// Most request paths should use [`Self::analysis_for`] so they share the
+@@ -26585,9 +26625,6 @@
+         // Completion here only knows user procs / vars, not the
+         // registry's command set.
+         let profile = tcl_lsp_core::profile_for_dialect(&doc.dialect);
+-        let uri_generation = self.live_publication_uri_generation(&uri);
+-        let inputs_epoch = self.diag_inputs_epoch();
+-        let overlay_epoch = tcl_registry::overlay_epoch();
+         let registry = self.registry_for_dialect(&doc.dialect).await;
+         let file = if profile.is_irules()
+             && doc.version.is_some()
+@@ -26609,32 +26646,12 @@
+             None
+         };
+         let (analysis, event_sites) = if let Some(file) = file {
+-            let config = self.resolved_db_config(&uri).await;
+-            let snapshot = self.db.snapshot("event_substitution_completion").await;
+-            let result = crate::rt::spawn_blocking(move || {
+-                salsa::Cancelled::catch(|| {
+-                    let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
+-                    let sites = tcl_lsp_db::file_event_substitutions(&*snapshot, file, config);
+-                    (analysis, sites)
+-                })
+-                .ok()
+-            })
+-            .await
+-            .ok()
+-            .flatten();
+-            let Some(result) = result else {
++            let Some(result) = self
++                .settled_event_completion_analysis(&uri, &doc, file)
++                .await
++            else {
+                 return Ok(None);
+             };
+-            let current_file = self.db_files.lock().await.get(&uri).copied();
+-            if self.resolved_db_config(&uri).await != config
+-                || current_file != Some(file)
+-                || !self.completion_document_is_current(&uri, &doc).await
+-                || self.live_publication_uri_generation(&uri) != uri_generation
+-                || self.diag_inputs_epoch() != inputs_epoch
+-                || tcl_registry::overlay_epoch() != overlay_epoch
+-            {
+-                return Ok(None);
+-            }
+             result
+         } else {
+             (
+--- a/rust/tcl-lsp-server/tests/e2e/completion.rs
++++ b/rust/tcl-lsp-server/tests/e2e/completion.rs
+@@ -900,6 +900,29 @@
+ }
+ 
+ #[test]
++fn irule_deleted_clock_keeps_ordinary_completion_2733() {
++    let mut lsp = Lsp::tcl();
++    let uri = unique_uri("irule");
++    let source = "when CLIENT_DATA {\n    eval {rename clock {}}\n    set c [clock s]\n}\n";
++    lsp.open_ready_lang(&uri, source, "tcl-irule");
++    let items = by_label(&mut lsp, &uri, 2, 18);
++    assert!(!items.contains_key("seconds"), "{items:?}");
++    assert_eq!(items["scan"]["detail"], "built-in", "{items:?}");
++}
++
++#[test]
++fn irule_shadowed_clock_keeps_ordinary_completion_2733() {
++    let mut lsp = Lsp::tcl();
++    let uri = unique_uri("irule");
++    let source =
++        "proc clock {operation} {return shadowed}\nwhen CLIENT_DATA {\n    set c [clock s]\n}\n";
++    lsp.open_ready_lang(&uri, source, "tcl-irule");
++    let items = by_label(&mut lsp, &uri, 2, 18);
++    assert!(!items.contains_key("seconds"), "{items:?}");
++    assert_eq!(items["scan"]["detail"], "built-in", "{items:?}");
++}
++
++#[test]
+ fn subcommand_completion_version_gates_end_to_end() {
+     let mut lsp = Lsp::tcl();
+     let uri = unique_uri("tcl");
