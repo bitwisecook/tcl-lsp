@@ -722,7 +722,10 @@ fn interp_create_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
             "interpreter named \"{n}\" already exists, cannot create"
         ));
     }
-    ok(Value::string(vm.create_child(name, safe)))
+    match vm.create_child(name, safe) {
+        Ok(name) => ok(Value::string(name)),
+        Err(completion) => completion,
+    }
 }
 
 /// `interp recursionlimit path ?newlimit?` — get/set a (possibly child) interp's
