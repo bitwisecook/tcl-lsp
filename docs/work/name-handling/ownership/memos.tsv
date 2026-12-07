@@ -4,7 +4,6 @@ rust/tcl-cli-support/src/sink.rs	analysis-memo	Captured:thread_local	-	1	state
 rust/tcl-cli-support/src/worker.rs	analysis-memo	POOLS:Box	-	1	state
 rust/tcl-cli-support/src/worker.rs	analysis-memo	POOLS:OnceLock	-	1	state
 rust/tcl-compile/src/compile_service.rs	analysis-memo	validate_native_function:Mutex	-	1	input
-rust/tcl-diagnostics/src/analyser/commands.rs	analysis-memo	WorkspaceWalkTotals:thread_local	-	1	delete
 rust/tcl-diagnostics/src/analyser/diagnostics/helpers/phi_undef.rs	analysis-memo	build:thread_local	-	1	delete
 rust/tcl-diagnostics/src/analyser/diagnostics/usage/expression_rewrites.rs	analysis-memo	OPS:OnceLock	-	1	constant
 rust/tcl-diagnostics/src/analyser/diagnostics/validity/expr_operators.rs	analysis-memo	TABLE:OnceLock	-	1	constant
@@ -83,8 +82,6 @@ rust/tcl-binding/src/registry_invocation/source_cut_body_layout.rs	analysis-memo
 rust/tcl-binding/src/registry_invocation/vendor_source_barriers.rs	analysis-memo	BODY_BARRIER_CAPACITY:thread_local	-	1	delete
 rust/tcl-binding/src/registry_invocation/vendor_source_barriers.rs	analysis-memo	REGION_PLAN_CAPACITY:thread_local	-	1	delete
 rust/tcl-analysis/src/sccp/original_value_facts.rs	analysis-memo	SemanticValueProjection:OnceLock	-	1	delete
-rust/tcl-analysis/src/sccp/solver/frame_clobbers.rs	analysis-memo	MEMO:Mutex	-	1	delete
-rust/tcl-analysis/src/sccp/solver/frame_clobbers.rs	analysis-memo	MEMO:OnceLock	-	1	delete
 rust/tcl-binding/src/word_subst/nested_words.rs	analysis-memo	RECENT_WORDS:thread_local	-	1	delete
 rust/tcl-dialect-jim/src/lappend_.rs	analysis-memo	FORMS:OnceLock	-	1	constant
 rust/tcl-dialect-jim/src/namespace_.rs	analysis-memo	SUBCOMMANDS_JIM:OnceLock	-	1	constant
@@ -149,7 +146,6 @@ rust/tcl-names/src/origin.rs	analysis-memo	INTERNER:OnceLock	-	1	input
 rust/tcl-names/src/variable.rs	analysis-memo	SPLIT_AT:thread_local	-	1	delete
 rust/tcl-native-model/src/intrinsic.rs	analysis-memo	HASH:OnceLock	-	1	constant
 rust/tcl-native-model/src/invocation_dialect.rs	analysis-memo	of_static_profile:thread_local	-	1	input
-rust/tcl-native-model/src/native_jim_lookup/namespace_subcommands.rs	analysis-memo	OWNER:OnceLock	-	1	input
 rust/tcl-registry/src/body_execution.rs	analysis-memo	CACHE:Box	-	1	input
 rust/tcl-registry/src/body_execution.rs	analysis-memo	CACHE:OnceLock	-	1	input
 rust/tcl-registry/src/cache.rs	analysis-memo	CORE_SURFACE_REGISTRIES:Mutex	-	1	input
@@ -191,7 +187,6 @@ rust/tcl-registry/src/model/runtime_context.rs	analysis-memo	MEMO:OnceLock	-	1	i
 rust/tcl-registry/src/model/runtime_context.rs	analysis-memo	Memo:Mutex	-	1	input
 rust/tcl-registry/src/model/surface.rs	analysis-memo	CELL:OnceLock	-	3	input
 rust/tcl-registry/src/native_argument_role_hook.rs	analysis-memo	SHIPPED:OnceLock	-	1	input
-rust/tcl-registry/src/native_jim_info.rs	analysis-memo	TABLE:OnceLock	-	1	input
 rust/tcl-registry/src/native_procedure.rs	analysis-memo	ATTACHED:Box	-	1	input
 rust/tcl-registry/src/native_procedure.rs	analysis-memo	ATTACHED:OnceLock	-	1	input
 rust/tcl-registry/src/pack_hooks.rs	analysis-memo	BY_IDENTITY:LazyLock	-	1	input

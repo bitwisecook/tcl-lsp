@@ -23,7 +23,7 @@ use super::super::tk_checks::tk_checks_could_apply;
 use super::super::types::AnalysisResult;
 use super::super::utils::parse_provides_directives;
 use super::{Analyser, compute_line_offsets, merge_noqa_line_suppressions};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use tcl_registry::CommandRegistry;
 
 impl Analyser {
@@ -268,12 +268,10 @@ impl Analyser {
         self.seed_walk_namespace(source);
         let file_env_pushed = self.seed_file_scope_env(source);
         Self::trace_analysis_phase(phase_start, source.len(), "walk-start");
-        let workspace_walk = WorkspaceWalkPhases::start();
-        self.walk_commands_top_level(&commands, ghost_recovery_applied);
-        self.recovered_tail = self.recovered_tail_verdicts(&commands);
-        if let Some(trace) = workspace_walk {
-            trace.finish(source.len(), self.structure_only);
-        }
+        self.with_workspace_trace(source.len(), |analyser| {
+            analyser.walk_commands_top_level(&commands, ghost_recovery_applied);
+            analyser.recovered_tail = analyser.recovered_tail_verdicts(&commands);
+        });
         Self::trace_analysis_phase(phase_start, source.len(), "walk-complete");
         if tcl_model::analysis_control::interrupted() {
             return AnalysisResult::default();
@@ -325,6 +323,21 @@ impl Analyser {
         self.clear_run_state();
         Self::trace_analysis_phase(phase_start, source.len(), "complete");
         result
+    }
+
+    fn with_workspace_trace(&mut self, source_len: usize, operation: impl FnOnce(&mut Self)) {
+        let workspace_walk = WorkspaceWalkPhases::start();
+        let previous_walk = std::mem::replace(
+            &mut self.workspace_walk_phases,
+            workspace_walk
+                .as_ref()
+                .map_or_else(Weak::new, Arc::downgrade),
+        );
+        operation(self);
+        self.workspace_walk_phases = previous_walk;
+        if let Some(trace) = workspace_walk {
+            trace.finish(source_len, self.structure_only);
+        }
     }
 
     /// Hold `source` through its document image's buffer and return it.

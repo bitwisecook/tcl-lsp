@@ -22,19 +22,38 @@ pub use tcl_native_model::native_jim_info::*;
 
 use crate::SubCommand;
 
-type MemberTable = (Box<[&'static str]>, &'static [SubCommand]);
+/// Authored Jim info members and their original name order.
+///
+/// The surface constructs the sized table from its member array. Installed
+/// hooks borrow the table with the name array coerced to a slice.
+#[derive(Debug)]
+pub struct NativeJimInfoMemberTable<Names: ?Sized = [&'static str]> {
+    members: &'static [SubCommand],
+    names: Names,
+}
 
-fn members() -> Option<&'static MemberTable> {
-    static TABLE: std::sync::OnceLock<MemberTable> = std::sync::OnceLock::new();
-    if let Some(table) = TABLE.get() {
-        return Some(table);
+impl<const N: usize> NativeJimInfoMemberTable<[&'static str; N]> {
+    /// Derive the names from the authored members in subcommand selection order.
+    #[must_use]
+    pub const fn new(members: &'static [SubCommand; N]) -> Self {
+        let mut names = [""; N];
+        let mut index = 0;
+        while index < N {
+            names[index] = members[index].name;
+            index += 1;
+        }
+        Self { members, names }
     }
-    let members =
-        crate::facts::HookDispatch::thread().native("info", |hooks| hooks.native_jim_info)?;
-    Some(TABLE.get_or_init(|| {
-        let names: Box<[_]> = members.iter().map(|member| member.name).collect();
-        (names, members)
-    }))
+}
+
+fn members(
+    dialect: tcl_native_model::InvocationDialect,
+) -> Option<&'static NativeJimInfoMemberTable> {
+    use tcl_syntax::native_string::NativeStringProtocol;
+    if dialect.native_string_protocol() != Some(NativeStringProtocol::Jim084) {
+        return None;
+    }
+    crate::facts::HookDispatch::thread().native("info", |hooks| hooks.native_jim_info)
 }
 
 /// [`InvocationDialect`](tcl_native_model::InvocationDialect) selectors for this module's types. The types
@@ -55,19 +74,15 @@ pub trait JimInfoDialect {
 
 impl JimInfoDialect for tcl_native_model::InvocationDialect {
     fn native_jim_info_member_names(self) -> Option<&'static [&'static str]> {
-        use tcl_syntax::native_string::NativeStringProtocol;
-        if self.native_string_protocol() != Some(NativeStringProtocol::Jim084) {
-            return None;
-        }
-        let (names, _) = members()?;
-        Some(names)
+        Some(&members(self)?.names)
     }
 
     fn native_jim_info_protocol(self) -> Option<NativeJimInfoProtocol> {
+        let table = members(self)?;
         Some(NativeJimInfoProtocol(
-            self.native_jim_info_member_names()?,
+            &table.names,
             self.native_usage_protocol()?,
-            members()?.1,
+            table.members,
         ))
     }
 }

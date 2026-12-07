@@ -19,6 +19,7 @@
 //! Jim's own `info` table, independently of its inherited C command surface.
 
 use tcl_dialect::model::{Family, SpecSurface};
+use tcl_registry::native_jim_info::NativeJimInfoMemberTable;
 use tcl_registry::prelude::*;
 
 const NO_HOOK: tcl_registry::native_compilation::NativeCompilationSpec =
@@ -73,7 +74,7 @@ const fn completeness(mut subcommand: SubCommand) -> SubCommand {
     subcommand
 }
 
-pub(crate) static SUBCOMMANDS: &[SubCommand] = &[
+static SUBCOMMANDS: [SubCommand; 27] = [
     member(
         "alias",
         "info alias command",
@@ -322,6 +323,9 @@ pub(crate) static SUBCOMMANDS: &[SubCommand] = &[
     ),
 ];
 
+pub(super) static NATIVE_MEMBERS: NativeJimInfoMemberTable<[&'static str; SUBCOMMANDS.len()]> =
+    NativeJimInfoMemberTable::new(&SUBCOMMANDS);
+
 /// Jim's own operation table wins over the C ancestry candidate.
 pub fn spec() -> CommandSpec {
     CommandSpec {
@@ -333,7 +337,7 @@ pub fn spec() -> CommandSpec {
         )]),
         native_compilation: Some(NO_HOOK),
         arity: Arity::at_least(1),
-        subcommands: SUBCOMMANDS,
+        subcommands: &SUBCOMMANDS,
         // Jim's listing/miss parser can call current lsort, and individual
         // operations can call namespace info, os.gethostname or a Tcl proc.
         // The table does not close those actual commands' effects.
@@ -548,6 +552,34 @@ mod tests {
             .collect()
     }
 
+    fn assert_original_jim_info_arity(subcommand: &SubCommand) {
+        let path = format!(
+            "{}/../tcl-registry/tests/data/native_info_inventory_original/jim/exact-{}/stdout.tsv",
+            env!("CARGO_MANIFEST_DIR"),
+            subcommand.name
+        );
+        let captured = std::fs::read_to_string(path).unwrap();
+        let row = captured
+            .lines()
+            .find(|line| line.starts_with("INFO|1|"))
+            .unwrap();
+        let encoded = row.split('|').nth(3).unwrap();
+        let bytes = decode_original_info_hex(encoded);
+        assert_eq!(
+            bytes,
+            format!("wrong # args: should be \"{}\"", subcommand.synopsis).as_bytes()
+        );
+        let selector = subcommand.name.as_bytes();
+        let mut words = [b"x".as_slice(); 12];
+        words[0] = b"info";
+        words[1] = selector;
+        let NativeJimInfoDispatch::Report(report) = parse(&words) else {
+            panic!("expected Jim arity diagnostic for {}", subcommand.name);
+        };
+        assert!(!report.succeeds());
+        assert_eq!(report.message(b"info", selector, b""), bytes);
+    }
+
     #[test]
     fn original_jim_info_inventory_and_arities_match_native_rows() {
         crate::install_test_surface();
@@ -575,6 +607,7 @@ mod tests {
             tcl_registry::model::resolve_environment("jim").unit_profile(),
         );
         assert_eq!(actual.native_jim_info_member_names().unwrap(), names);
+        assert_eq!(actual.native_jim_info_protocol().unwrap().names(), names);
         let mut missing = actual;
         missing.core_point = None;
         assert_eq!(missing.native_jim_info_member_names(), None);
@@ -582,23 +615,7 @@ mod tests {
         foreign.native_family = Some(Family::Tcl);
         assert_eq!(foreign.native_jim_info_member_names(), None);
         for subcommand in selected.subcommands {
-            let path = format!(
-                "{}/../tcl-registry/tests/data/native_info_inventory_original/jim/exact-{}/stdout.tsv",
-                env!("CARGO_MANIFEST_DIR"),
-                subcommand.name
-            );
-            let captured = std::fs::read_to_string(path).unwrap();
-            let row = captured
-                .lines()
-                .find(|line| line.starts_with("INFO|1|"))
-                .unwrap();
-            let encoded = row.split('|').nth(3).unwrap();
-            let bytes = decode_original_info_hex(encoded);
-            assert_eq!(
-                bytes,
-                format!("wrong # args: should be \"{}\"", subcommand.synopsis).as_bytes()
-            );
-            assert!(!subcommand.arity.accepts(10));
+            assert_original_jim_info_arity(subcommand);
             // Software descriptor facts are separate from the public arity row.
             let expected_operation = if subcommand.name == "exists" {
                 Some(tcl_registry::SemanticOperationId::Intrinsic(
@@ -635,6 +652,7 @@ mod tests {
                 tcl_registry::model::resolve_environment(version).unit_profile(),
             );
             assert_eq!(actual.native_jim_info_member_names(), None);
+            assert!(actual.native_jim_info_protocol().is_none());
             assert!(c_info.subcommands.iter().any(|sub| sub.name == "functions"));
             assert!(!c_info.subcommands.iter().any(|sub| sub.name == "statics"));
         }

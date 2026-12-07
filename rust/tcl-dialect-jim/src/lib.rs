@@ -71,7 +71,7 @@ pub fn jim_pre_command_specs() -> Vec<tcl_registry::CommandSpec> {
 }
 
 static HOOKS: tcl_registry::HookTable = tcl_registry::HookTable {
-    native_jim_info: &[("info", info_jim::SUBCOMMANDS)],
+    native_jim_info: &[("info", &info_jim::NATIVE_MEMBERS)],
     jim_class_recipe: Some(&jim_source_stock::RECIPE),
     ..tcl_registry::HookTable::EMPTY
 };

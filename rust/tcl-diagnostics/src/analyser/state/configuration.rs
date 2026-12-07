@@ -52,6 +52,7 @@ impl Analyser {
             file_path: None,
             const_strings: HashMap::new(),
             finite_foreach_names: super::super::handlers::FiniteForeachReportingState::default(),
+            workspace_walk_phases: std::sync::Weak::new(),
             logical_const_string_provenance: HashMap::new(),
             logical_interp_path_provenance: HashMap::new(),
             nondominating_consts: HashMap::new(),

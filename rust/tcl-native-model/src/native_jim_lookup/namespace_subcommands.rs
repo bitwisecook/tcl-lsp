@@ -19,7 +19,6 @@
 //! Original pinned namespace subcommand declaration, separate from source schema.
 
 use std::rc::Rc;
-use std::sync::{Arc, OnceLock};
 use tcl_cmd_core::prefix::{Resolution, scan};
 use tcl_core_types::{
     NativeIndexCache, NativeIndexTable, NativeIndexUnavailable, NativeJimSubcommandCache,
@@ -217,10 +216,13 @@ pub(super) static NAMESPACE_SUBCOMMANDS: &[NativeJimNamespaceSubcommand] = &[
     },
 ];
 
+#[derive(Debug, Clone, Copy)]
+struct NamespaceSubcommandOwner;
+
 /// Selected original supported-backend table, with its actual static lifetime.
 #[derive(Debug, Clone, Copy)]
 pub struct NativeJimNamespaceSubcommandTable {
-    owner: &'static Arc<()>,
+    _owner: NamespaceSubcommandOwner,
 }
 
 impl NativeJimNamespaceSubcommandTable {
@@ -245,22 +247,22 @@ impl NativeJimNamespaceSubcommandTable {
         self,
         cache: &NativeJimSubcommandCache,
     ) -> Option<&'static NativeJimNamespaceSubcommand> {
-        (cache.table_owner_is(self.owner) && cache.table_identity() == self.declaration_identity())
-            .then(|| self.entry(cache.index()))
-            .flatten()
+        (cache.static_table_owner_is::<NamespaceSubcommandOwner>()
+            && cache.table_identity() == self.declaration_identity())
+        .then(|| self.entry(cache.index()))
+        .flatten()
     }
     /// Retain the selected entry from this actual table. This supplies no object header.
     #[must_use]
     pub fn cache(self, index: usize) -> Option<NativeJimSubcommandCache> {
         self.entry(index)?;
-        Some(NativeJimSubcommandCache::new(
-            NativeIndexCache::new(
-                Rc::new(self),
-                std::mem::size_of::<NativeJimNamespaceSubcommand>(),
-                index,
-            ),
-            Arc::clone(self.owner),
-        ))
+        Some(NativeJimSubcommandCache::for_static_table::<
+            NamespaceSubcommandOwner,
+        >(NativeIndexCache::new(
+            Rc::new(self),
+            std::mem::size_of::<NativeJimNamespaceSubcommand>(),
+            index,
+        )))
     }
     /// Original diagnostic-list helper's evaluated command head.
     #[must_use]
@@ -364,10 +366,9 @@ impl crate::InvocationDialect {
     pub fn native_jim_namespace_subcommand_table(
         self,
     ) -> Option<NativeJimNamespaceSubcommandTable> {
-        static OWNER: OnceLock<Arc<()>> = OnceLock::new();
         self.native_jim_lookup_protocol()?;
         Some(NativeJimNamespaceSubcommandTable {
-            owner: OWNER.get_or_init(|| Arc::new(())),
+            _owner: NamespaceSubcommandOwner,
         })
     }
     /// Original `ParseSubCmd` special literals, separate from selected table caches.
@@ -387,5 +388,42 @@ impl crate::InvocationDialect {
         static ROOT: &[&str] = &["::"];
         self.native_jim_lookup_protocol()?;
         Some(crate::native_index_lookup::NativeStaticIndexTable::supported_backend(ROOT))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::InvocationDialect;
+    use crate::native_index_lookup::NativeImmediateLiteralTable;
+    use std::sync::Arc;
+    use tcl_core_types::NativeJimSubcommandCache;
+    use tcl_dialect::model::{DialectPoint, Release};
+
+    #[test]
+    fn original_jim_namespace_cache_reuses_only_its_declared_table_owner() {
+        struct ForeignOwner;
+
+        let dialect = InvocationDialect::of_point(DialectPoint::canonical(Release::JIM_0_84));
+        let first = dialect.native_jim_namespace_subcommand_table().unwrap();
+        let later = dialect.native_jim_namespace_subcommand_table().unwrap();
+        let original = first.lookup(b"curr").unwrap();
+        assert_eq!(later.cached_entry(&original).unwrap().name, "current");
+
+        let matching_entry = first.immediate_cache(original.index()).unwrap();
+        let foreign =
+            NativeJimSubcommandCache::for_static_table::<ForeignOwner>(matching_entry.clone());
+        assert_eq!(foreign.table_identity(), original.table_identity());
+        assert_eq!(foreign.index(), original.index());
+        assert!(later.cached_entry(&foreign).is_none());
+
+        let shared_owner = Arc::new(());
+        let shared = NativeJimSubcommandCache::new(matching_entry, Arc::clone(&shared_owner));
+        assert!(shared.table_owner_is(&shared_owner));
+        assert!(later.cached_entry(&shared).is_none());
+        let weak = Arc::downgrade(&shared_owner);
+        drop(shared_owner);
+        assert!(weak.upgrade().is_some());
+        drop(shared);
+        assert!(weak.upgrade().is_none());
     }
 }

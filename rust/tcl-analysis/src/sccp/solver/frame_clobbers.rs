@@ -26,71 +26,93 @@ use tcl_expr::ast::ExprNode;
 use tcl_lowering::ssa::{SsaFunction, Symbol};
 use tcl_registry::facts::FactView;
 
-/// The clobber one statement performs: every place for a barrier or a
-/// static-body `uplevel`, the computed-name facts its words raise, and the
-/// places a nested body it keeps inline may define or destroy.
-pub(super) fn statement_clobber(
-    statement: &Statement,
-    ssa: &SsaFunction,
-    (cfg, block, index): (&CfgFunction, BlockId, usize),
-    registry: FactView<'_>,
+/// Substitution effects shared by the statement and terminator scan of one
+/// existence run. The registry and lexer config stay fixed during that scan.
+pub(super) struct FrameClobberScan<'a> {
+    registry: FactView<'a>,
     config: tcl_lexer::LexerConfig,
-) -> Clobber {
-    let mut clobber = Clobber::of_names(tcl_binding::dynamic_names::statement_barrier_for_cfg(
-        statement,
-        (cfg, block, index),
-        registry,
-        config,
-    ));
-    if matches!(
-        statement,
-        Statement::Barrier { .. } | Statement::UpFrame { .. }
-    ) || tcl_lowering::ssa::is_unseen_call_marker(statement)
-    {
-        clobber.all = true;
-        return clobber;
-    }
-    let mut touch = BodyTouch::default();
-    for script in tcl_binding::ir_helpers::nested_bodies(statement) {
-        touch.script(script, registry, config, 0);
-    }
-    touch.statement_words(statement, registry, config, 0);
-    clobber.all |= touch.all;
-    clobber.touched = touched_symbols(&touch.names, ssa);
-    clobber
+    by_depth: HashMap<u32, HashMap<String, BodyTouch>>,
+    retained: usize,
 }
 
-/// The clobber a block's terminator performs: the computed-name facts its
-/// condition or returned word raise, and the places a script body nested
-/// in one of its command substitutions may define or destroy.
-pub(super) fn terminator_clobber(
-    terminator: &Terminator,
-    ssa: &SsaFunction,
-    cfg: &CfgFunction,
-    registry: FactView<'_>,
-    config: tcl_lexer::LexerConfig,
-) -> Clobber {
-    let mut clobber = Clobber::of_names(tcl_binding::dynamic_names::terminator_barrier_for_cfg(
-        terminator, cfg, registry, config,
-    ));
-    let mut touch = BodyTouch::default();
-    match terminator {
-        Terminator::Branch { condition, .. } => touch.expr(condition, registry, config, 0),
-        Terminator::Return { value, expr, .. } => {
-            if let Some(value) = value {
-                touch.word(value, registry, config, 0);
-            }
-            if let Some(expr) = expr {
-                touch.expr(expr, registry, config, 0);
-            }
+impl<'a> FrameClobberScan<'a> {
+    pub(super) fn new(registry: FactView<'a>, config: tcl_lexer::LexerConfig) -> Self {
+        Self {
+            registry,
+            config,
+            by_depth: HashMap::new(),
+            retained: 0,
         }
-        // Complete records an already observed invocation in this block;
-        // its operands and effects are accounted for by the original statement.
-        Terminator::Goto { .. } | Terminator::Complete { .. } => {}
     }
-    clobber.all |= touch.all;
-    clobber.touched = touched_symbols(&touch.names, ssa);
-    clobber
+
+    /// The clobber one statement performs: every place for a barrier or a
+    /// static-body `uplevel`, the computed-name facts its words raise, and the
+    /// places a nested body it keeps inline may define or destroy.
+    pub(super) fn statement_clobber(
+        &mut self,
+        statement: &Statement,
+        ssa: &SsaFunction,
+        (cfg, block, index): (&CfgFunction, BlockId, usize),
+    ) -> Clobber {
+        let mut clobber = Clobber::of_names(tcl_binding::dynamic_names::statement_barrier_for_cfg(
+            statement,
+            (cfg, block, index),
+            self.registry,
+            self.config,
+        ));
+        if matches!(
+            statement,
+            Statement::Barrier { .. } | Statement::UpFrame { .. }
+        ) || tcl_lowering::ssa::is_unseen_call_marker(statement)
+        {
+            clobber.all = true;
+            return clobber;
+        }
+        let mut touch = BodyTouch::default();
+        for script in tcl_binding::ir_helpers::nested_bodies(statement) {
+            touch.script(script, self, 0);
+        }
+        touch.statement_words(statement, self, 0);
+        clobber.all |= touch.all;
+        clobber.touched = touched_symbols(&touch.names, ssa);
+        clobber
+    }
+
+    /// The clobber a block's terminator performs: the computed-name facts its
+    /// condition or returned word raise, and the places a script body nested
+    /// in one of its command substitutions may define or destroy.
+    pub(super) fn terminator_clobber(
+        &mut self,
+        terminator: &Terminator,
+        ssa: &SsaFunction,
+        cfg: &CfgFunction,
+    ) -> Clobber {
+        let mut clobber =
+            Clobber::of_names(tcl_binding::dynamic_names::terminator_barrier_for_cfg(
+                terminator,
+                cfg,
+                self.registry,
+                self.config,
+            ));
+        let mut touch = BodyTouch::default();
+        match terminator {
+            Terminator::Branch { condition, .. } => touch.expr(condition, self, 0),
+            Terminator::Return { value, expr, .. } => {
+                if let Some(value) = value {
+                    touch.word(value, self, 0);
+                }
+                if let Some(expr) = expr {
+                    touch.expr(expr, self, 0);
+                }
+            }
+            // Complete records an already observed invocation in this block;
+            // its operands and effects are accounted for by the original statement.
+            Terminator::Goto { .. } | Terminator::Complete { .. } => {}
+        }
+        clobber.all |= touch.all;
+        clobber.touched = touched_symbols(&touch.names, ssa);
+        clobber
+    }
 }
 
 /// The symbols of every place `named` holds: a place and the array it sits
@@ -124,19 +146,18 @@ fn touched_symbols(named: &HashSet<String>, ssa: &SsaFunction) -> Vec<Symbol> {
 #[derive(Default)]
 struct BodyTouch {
     /// The places the bodies define or destroy.
-    pub(in super::super) names: HashSet<String>,
+    names: HashSet<String>,
     /// Whether a body may touch any place.
-    pub(super) all: bool,
+    all: bool,
 }
 
 impl BodyTouch {
     /// Every statement of `script`, however nested: what it defines, and
     /// the substitutions its own words run.
-    pub(in super::super) fn script(
+    fn script(
         &mut self,
         script: &tcl_binding::command_binding::ir::Script,
-        registry: FactView<'_>,
-        config: tcl_lexer::LexerConfig,
+        scan: &mut FrameClobberScan<'_>,
         depth: u32,
     ) {
         tcl_binding::command_binding::ir::for_each_statement(script, &mut |inner| {
@@ -145,9 +166,9 @@ impl BodyTouch {
             }
             self.names.extend(tcl_lowering::ssa::defs_of_with_registry(
                 inner,
-                Some(registry),
+                Some(scan.registry),
             ));
-            self.statement_words(inner, registry, config, depth);
+            self.statement_words(inner, scan, depth);
         });
     }
 
@@ -155,30 +176,29 @@ impl BodyTouch {
     fn statement_words(
         &mut self,
         statement: &Statement,
-        registry: FactView<'_>,
-        config: tcl_lexer::LexerConfig,
+        scan: &mut FrameClobberScan<'_>,
         depth: u32,
     ) {
         match statement {
             Statement::Call { args, .. } | Statement::Barrier { args, .. } => {
                 for arg in args {
-                    self.word(arg, registry, config, depth);
+                    self.word(arg, scan, depth);
                 }
             }
             Statement::AssignConst { value, .. }
             | Statement::AssignValue { value, .. }
             | Statement::Switch { subject: value, .. } => {
-                self.word(value, registry, config, depth);
+                self.word(value, scan, depth);
             }
             Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => {
-                self.expr(expr, registry, config, depth);
+                self.expr(expr, scan, depth);
             }
             Statement::Return { value, expr, .. } => {
                 if let Some(value) = value {
-                    self.word(value, registry, config, depth);
+                    self.word(value, scan, depth);
                 }
                 if let Some(expr) = expr {
-                    self.expr(expr, registry, config, depth);
+                    self.expr(expr, scan, depth);
                 }
             }
             _ => {}
@@ -186,26 +206,14 @@ impl BodyTouch {
     }
 
     /// Every `[…]` in a word's spelling.
-    pub(in super::super) fn word(
-        &mut self,
-        text: &str,
-        registry: FactView<'_>,
-        config: tcl_lexer::LexerConfig,
-        depth: u32,
-    ) {
-        for inner in tcl_binding::var_refs::command_subst_texts_with_config(text, config) {
-            self.substitution(&inner, registry, config, depth + 1);
+    fn word(&mut self, text: &str, scan: &mut FrameClobberScan<'_>, depth: u32) {
+        for inner in tcl_binding::var_refs::command_subst_texts_with_config(text, scan.config) {
+            self.substitution(&inner, scan, depth + 1);
         }
     }
 
     /// Every `[…]` in an expression.
-    pub(in super::super) fn expr(
-        &mut self,
-        expr: &ExprNode,
-        registry: FactView<'_>,
-        config: tcl_lexer::LexerConfig,
-        depth: u32,
-    ) {
+    fn expr(&mut self, expr: &ExprNode, scan: &mut FrameClobberScan<'_>, depth: u32) {
         let mut commands = Vec::new();
         tcl_binding::ir_helpers::collect_expr_commands(expr, &mut commands);
         for text in &commands {
@@ -214,7 +222,7 @@ impl BodyTouch {
                 .strip_prefix('[')
                 .and_then(|inner| inner.strip_suffix(']'))
                 .unwrap_or(trimmed);
-            self.substitution(inner, registry, config, depth + 1);
+            self.substitution(inner, scan, depth + 1);
         }
     }
 
@@ -223,13 +231,8 @@ impl BodyTouch {
     /// lowering places for a substitution already state — and the
     /// substitutions its words nest. A command the lowering keeps opaque
     /// (`[eval $script]`, `[dict with d {…}]`) may touch any place.
-    pub(in super::super) fn substitution(
-        &mut self,
-        script: &str,
-        registry: FactView<'_>,
-        config: tcl_lexer::LexerConfig,
-        depth: u32,
-    ) {
+    fn substitution(&mut self, script: &str, scan: &mut FrameClobberScan<'_>, depth: u32) {
+        const MAX_RETAINED: usize = 4096;
         if tcl_source::limits::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             self.all = true;
             return;
@@ -239,9 +242,28 @@ impl BodyTouch {
         if !script.contains(['{', '"', '[']) {
             return;
         }
-        let touched = substitution_touch_memo(script, registry, config, depth, || {
-            Self::substitution_touch(script, registry, config, depth)
-        });
+        if let Some(touched) = scan
+            .by_depth
+            .get(&depth)
+            .and_then(|scripts| scripts.get(script))
+        {
+            self.extend(touched);
+            return;
+        }
+        let touched = Self::substitution_touch(script, scan, depth);
+        self.extend(&touched);
+        if scan.retained >= MAX_RETAINED {
+            scan.by_depth.clear();
+            scan.retained = 0;
+        }
+        scan.by_depth
+            .entry(depth)
+            .or_default()
+            .insert(script.to_owned(), touched);
+        scan.retained += 1;
+    }
+
+    fn extend(&mut self, touched: &Self) {
         self.all |= touched.all;
         self.names.extend(touched.names.iter().cloned());
     }
@@ -250,14 +272,9 @@ impl BodyTouch {
     /// substitution's stack frame stays small: the recursion reaches
     /// `MAX_BRACKET_TEXT_DEPTH` levels within `MIN_SOURCE_WALK_STACK`.
     #[inline(never)]
-    fn substitution_touch(
-        script: &str,
-        registry: FactView<'_>,
-        config: tcl_lexer::LexerConfig,
-        depth: u32,
-    ) -> Self {
+    fn substitution_touch(script: &str, scan: &mut FrameClobberScan<'_>, depth: u32) -> Self {
         let mut touch = Self::default();
-        let module = lower_substitution(script, registry, config);
+        let module = lower_substitution(script, scan.registry, scan.config);
         for statement in &module.top_level.statements {
             if matches!(
                 statement,
@@ -266,9 +283,9 @@ impl BodyTouch {
                 touch.all = true;
             }
             for body in tcl_binding::ir_helpers::nested_bodies(statement) {
-                touch.script(body, registry, config, depth);
+                touch.script(body, scan, depth);
             }
-            touch.statement_words(statement, registry, config, depth);
+            touch.statement_words(statement, scan, depth);
         }
         touch
     }
@@ -286,51 +303,6 @@ fn lower_substitution(
         config,
         registry.profile(),
     ))
-}
-
-/// What one substitution's text touches is a pure function of the text, the
-/// command store, the grammar and the nesting depth, and the same `[expr …]`
-/// recurs across rungs, solves and edits. Lowering it again runs the whole
-/// source-binding walk, so the answer is shared, under a bound.
-fn substitution_touch_memo(
-    script: &str,
-    registry: FactView<'_>,
-    config: tcl_lexer::LexerConfig,
-    depth: u32,
-    compute: impl FnOnce() -> BodyTouch,
-) -> std::sync::Arc<BodyTouch> {
-    use std::sync::{Arc, Mutex, OnceLock};
-    type Key = (
-        String,
-        tcl_registry::RegistrySemanticKey,
-        tcl_lexer::LexerConfig,
-        u32,
-    );
-    static MEMO: OnceLock<Mutex<HashMap<Key, Arc<BodyTouch>>>> = OnceLock::new();
-    const MAX_RETAINED: usize = 4096;
-    let key = (
-        script.to_owned(),
-        registry.snapshot().semantic_key(),
-        config,
-        depth,
-    );
-    let memo = MEMO.get_or_init(Mutex::default);
-    if let Some(touched) = memo
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .get(&key)
-    {
-        return Arc::clone(touched);
-    }
-    let touched = Arc::new(compute());
-    let mut retained = memo
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if retained.len() >= MAX_RETAINED {
-        retained.clear();
-    }
-    retained.insert(key, Arc::clone(&touched));
-    touched
 }
 
 /// The variable that holds the place `name`: the array for an element

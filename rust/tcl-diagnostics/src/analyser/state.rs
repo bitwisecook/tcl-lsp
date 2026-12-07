@@ -164,6 +164,8 @@ pub struct Analyser {
     /// remap pointers.
     pub const_strings: HashMap<Vec<usize>, HashMap<String, (String, Span)>>,
     pub(super) finite_foreach_names: super::handlers::FiniteForeachReportingState,
+    /// The full source walk owns the optional scan trace through completion.
+    pub(super) workspace_walk_phases: std::sync::Weak<super::commands::WorkspaceWalkPhases>,
     pub(super) logical_const_string_provenance:
         HashMap<Vec<usize>, HashMap<String, super::scope::LogicalConstStringProvenance>>,
     pub(super) logical_interp_path_provenance:

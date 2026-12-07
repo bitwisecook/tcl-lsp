@@ -87,6 +87,32 @@ names at `3c240505e8`. Formatting and strict Clippy for `tcl-binding` and
 `tcl-diagnostics` passed. The report WASM rebuilt at 25,398,732 bytes,
 passed its byte check and queried a BIG-IP pool under a blob URL.
 
+The Jim surface publishes its authored `info` members and their original
+name order. The native namespace command uses a private declaration identity
+for its table receipt. The existing Arc-owner path retains its API and
+ownership checks. The measured cache payload occupies 48 bytes on this host,
+up from 40, with the same alignment. Both focused crate tests, all six VM
+integration cases and the standalone native namespace test passed.
+
+The full analyser walk owns its optional workspace trace. A public
+`tcl symbols --json` run produced identical output with tracing unset, set
+to an empty value and set to `1`. Both enabled runs counted five commands
+in each of the nine phases, matching the prior build. Existence analysis
+retains a bounded substitution clobber table for the duration of one scan.
+The site reads keep their original depth and syntax checks, and reuse
+results within the scan. The compiler existence witness replay reproduced
+all eight passes and the same six failure names at `09ead6e423`. The
+substituted-body witness agreed with all five pinned Tcl releases and Jim.
+All six CLI dialects disassembled the namespace and expression witness,
+and the pinned interpreters agreed on its output. The 156 corpus outputs
+matched the previous Now 5 checkpoint byte for byte, including its known
+Tcl 8.4 difference from item 283 for `library/readfile.tcl`. Formatting,
+strict Clippy and all 55 workspace gates passed on top of `3a02661d8a`.
+The inventory has 227 rows covering 273 sites. `memo-type --enforce`
+reports 164 delete/input dispositions pending. The report WASM rebuilt at
+25,376,169 bytes, passed its pinned byte check and queried a BIG-IP pool
+under a blob URL.
+
 Thread each input from its caller or delete the memo as listed in the
 [design](../../../../design/compiler/crate-split/14-caching.md).
 `RetainedModules` remains the explicitly documented `tcl-db` exception pending
@@ -163,6 +189,28 @@ exact-version diagnostics at its existing polling barrier. Diagnostics
 can arrive during the preceding semantic-token request. The phase
 receipt leaves compiler attribution open. All 55 performance-script
 tests, Ruff, ty, Pyright, Actionlint and the workflow shell smoke passed.
+The phase rerun completed on the same baseline and candidate. Both sides
+accepted all 20 edits. The recorded totals reproduce the primary timing
+row's median and p95 exactly. Recomputing the overall comparison
+reproduced the archived JSON byte for byte.
+
+| Small edit phase, ms | Now 1 median | Candidate median | Now 1 p95 | Candidate p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Send notification | 0.06 | 0.06 | 0.07 | 0.07 |
+| Semantic-token request | 46.74 | 46.32 | 47.50 | 47.04 |
+| Observe publication readiness | 30.65 | 30.70 | 30.73 | 40.84 |
+| Definition request | 49.14 | 51.42 | 52.61 | 57.42 |
+| Total | 126.05 | 129.41 | 135.00 | 143.82 |
+
+The total p95 increased by 6.53%, compared with 13.45% in the first
+successful pair. The median increased by 2.66%. Six candidate samples
+waited over 40 ms for the client to observe publication, compared with
+one baseline sample. The samples show longer waits at the existing
+polling barrier and longer definition responses in the tail. Each
+percentile uses its own ranked samples. Compiler and cache attribution
+remain open.
+[Phase measurement](https://github.com/bitwisecook/tcl-lsp/actions/runs/47798149724) ·
+[Phase artifact](https://github.com/bitwisecook/tcl-lsp/actions/runs/47798149724/artifacts/16052577649)
 
 
 ## Item 118b

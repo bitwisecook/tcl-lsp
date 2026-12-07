@@ -20,26 +20,53 @@
 
 use crate::NativeIndexCache;
 use alloc::sync::Arc;
+use core::any::TypeId;
 
 /// Retained original subcommand table and selected entry. This is storage;
 /// the selected native parser separately authenticates the issuing table.
 #[derive(Clone, Debug)]
 pub struct NativeJimSubcommandCache {
     entry: NativeIndexCache,
-    owner: Arc<()>,
+    owner: TableOwner,
+}
+
+#[derive(Clone, Debug)]
+enum TableOwner {
+    Shared(Arc<()>),
+    Static(&'static TypeId),
 }
 
 impl NativeJimSubcommandCache {
     /// Retain an independently owned original subcommand declaration receipt.
     #[must_use]
     pub fn new(entry: NativeIndexCache, owner: Arc<()>) -> Self {
-        Self { entry, owner }
+        Self {
+            entry,
+            owner: TableOwner::Shared(owner),
+        }
+    }
+
+    /// Retain the identity of an immutable table whose issuer owns a private,
+    /// declaration-specific marker type.
+    #[must_use]
+    pub fn for_static_table<Owner: 'static>(entry: NativeIndexCache) -> Self {
+        Self {
+            entry,
+            owner: TableOwner::Static(const { &TypeId::of::<Owner>() }),
+        }
     }
 
     /// Compare the independently held actual table birth, never reconstructing it.
     #[must_use]
     pub fn table_owner_is(&self, owner: &Arc<()>) -> bool {
-        Arc::ptr_eq(&self.owner, owner)
+        matches!(&self.owner, TableOwner::Shared(retained) if Arc::ptr_eq(retained, owner))
+    }
+
+    /// Check the immutable declaration's nominal owner, independently of the
+    /// retained table's equality key.
+    #[must_use]
+    pub fn static_table_owner_is<Owner: 'static>(&self) -> bool {
+        matches!(self.owner, TableOwner::Static(retained) if *retained == TypeId::of::<Owner>())
     }
 
     /// Equality key for the retained table, never pointer access authority.

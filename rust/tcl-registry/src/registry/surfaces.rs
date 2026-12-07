@@ -166,7 +166,10 @@ pub struct HookTable {
     /// Private implementation namespaces declared by this surface.
     pub private_namespaces: &'static [crate::private_tcl_namespaces::PrivateTclNamespace],
     /// The native Jim core's info operand table, independent of script forms.
-    pub native_jim_info: &'static [(&'static str, &'static [crate::SubCommand])],
+    pub native_jim_info: &'static [(
+        &'static str,
+        &'static crate::native_jim_info::NativeJimInfoMemberTable,
+    )],
     /// Stock Jim source class recipe, when supplied by the installed surface.
     pub jim_class_recipe: Option<&'static crate::definer::SourceJimClassRecipeData>,
     /// Channel-driver option rows declared by this surface.

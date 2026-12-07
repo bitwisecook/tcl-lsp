@@ -25,7 +25,7 @@
 //! typed `match` ([`Analyser::dispatch_analyser_hook`]); adding a new
 //! handler means adding a hook variant and stamping the spec.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, Weak};
 use tcl_lexer::Token;
 #[cfg(test)]
 use tcl_lexer::{LexerConfig, SourceMap};
@@ -35,6 +35,7 @@ use super::state::Analyser;
 /// Fixed-size timing evidence for the opt-in workspace scan diagnostic only.
 /// Stage intervals include nested work; they do not grant source authority.
 struct WorkspaceCommandPhases {
+    walk: Option<Arc<WorkspaceWalkPhases>>,
     started: std::time::Instant,
     bytes: usize,
     site: u32,
@@ -68,15 +69,15 @@ impl WorkspaceCommandPhases {
         "handlers-complete",
     ];
 
-    fn start(bytes: usize, site: u32) -> Option<Self> {
+    fn start(bytes: usize, site: u32, walk: &Weak<WorkspaceWalkPhases>) -> Option<Self> {
         tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_WORKSPACE_SCAN").map(|_| {
-            WORKSPACE_WALK_TOTALS.with(|totals| {
-                if let Some(mut value) = totals.get() {
-                    value.commands = value.commands.saturating_add(1);
-                    totals.set(Some(value));
-                }
-            });
+            let walk = walk.upgrade();
+            if let Some(walk) = &walk {
+                let mut totals = walk.totals();
+                totals.commands = totals.commands.saturating_add(1);
+            }
             Self {
+                walk,
                 started: std::time::Instant::now(),
                 bytes,
                 site,
@@ -92,16 +93,14 @@ impl WorkspaceCommandPhases {
     // constructor recording, scoped bodies, variable receivers, dynamic names,
     // optional diagnostic passes, handlers. Intervals include nested calls.
     fn record_walk(&self, index: usize) {
-        WORKSPACE_WALK_TOTALS.with(|totals| {
-            if let Some(mut value) = totals.get() {
-                let elapsed = self.started.elapsed().as_micros();
-                let previous = self.walk_previous_us.replace(elapsed);
-                value.phase_us[index] =
-                    value.phase_us[index].saturating_add(elapsed.saturating_sub(previous));
-                value.phase_calls[index] = value.phase_calls[index].saturating_add(1);
-                totals.set(Some(value));
-            }
-        });
+        if let Some(walk) = &self.walk {
+            let mut totals = walk.totals();
+            let elapsed = self.started.elapsed().as_micros();
+            let previous = self.walk_previous_us.replace(elapsed);
+            totals.phase_us[index] =
+                totals.phase_us[index].saturating_add(elapsed.saturating_sub(previous));
+            totals.phase_calls[index] = totals.phase_calls[index].saturating_add(1);
+        }
     }
 
     fn walk(trace: Option<&Self>, index: usize) {
@@ -143,17 +142,11 @@ impl WorkspaceCommandPhases {
 
 /// Aggregate evidence for one synchronous top-level walk. Nested command work
 /// remains inclusive; these counters do not identify isolated CPU costs.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Debug, Default)]
 struct WorkspaceWalkTotals {
     commands: u64,
     phase_us: [u128; 9],
     phase_calls: [u64; 9],
-}
-
-std::thread_local! {
-    static WORKSPACE_WALK_TOTALS: std::cell::Cell<Option<WorkspaceWalkTotals>> = const {
-        std::cell::Cell::new(None)
-    };
 }
 
 mod argument_role_facts;
@@ -174,33 +167,27 @@ use nested_diagnostics::collect_segment_recursive;
 pub(crate) use nested_invocations::scan_nested_command_heads;
 pub(in crate::analyser) use original_source::OriginalFormatTemplate;
 
-pub(super) struct WorkspaceWalkPhases {
-    previous: Option<WorkspaceWalkTotals>,
-}
+#[derive(Debug, Default)]
+pub(super) struct WorkspaceWalkPhases(Mutex<WorkspaceWalkTotals>);
 
 impl WorkspaceWalkPhases {
-    pub(super) fn start() -> Option<Self> {
-        tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_WORKSPACE_SCAN").map(|_| Self {
-            previous: WORKSPACE_WALK_TOTALS
-                .with(|totals| totals.replace(Some(WorkspaceWalkTotals::default()))),
-        })
+    pub(super) fn start() -> Option<Arc<Self>> {
+        tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_WORKSPACE_SCAN")
+            .map(|_| Arc::new(Self::default()))
     }
 
-    pub(super) fn finish(self, bytes: usize, structure_only: bool) {
-        let totals = WORKSPACE_WALK_TOTALS.with(std::cell::Cell::get);
-        drop(self);
-        if let Some(totals) = totals {
-            eprintln!(
-                "WORKSPACE_WALK_PHASE bytes={bytes} structure_only={structure_only} commands={} phase_us={:?} phase_calls={:?}",
-                totals.commands, totals.phase_us, totals.phase_calls,
-            );
-        }
+    fn totals(&self) -> std::sync::MutexGuard<'_, WorkspaceWalkTotals> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
-}
 
-impl Drop for WorkspaceWalkPhases {
-    fn drop(&mut self) {
-        WORKSPACE_WALK_TOTALS.with(|totals| totals.set(self.previous));
+    pub(super) fn finish(&self, bytes: usize, structure_only: bool) {
+        let totals = *self.totals();
+        eprintln!(
+            "WORKSPACE_WALK_PHASE bytes={bytes} structure_only={structure_only} commands={} phase_us={:?} phase_calls={:?}",
+            totals.commands, totals.phase_us, totals.phase_calls,
+        );
     }
 }
 
@@ -316,8 +303,11 @@ impl Analyser {
         if argv_texts.is_empty() || arg_tokens_in.is_empty() {
             return;
         }
-        let workspace_phase =
-            WorkspaceCommandPhases::start(self.source.len(), arg_tokens_in[0].span.start());
+        let workspace_phase = WorkspaceCommandPhases::start(
+            self.source.len(),
+            arg_tokens_in[0].span.start(),
+            &self.workspace_walk_phases,
+        );
         #[cfg(debug_assertions)]
         let phase_started = tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_SOURCE_PHASES")
             .map(|_| std::time::Instant::now());

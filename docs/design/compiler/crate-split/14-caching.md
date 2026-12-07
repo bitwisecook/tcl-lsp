@@ -37,6 +37,12 @@ The native source walk carries original variable operands with its boxed
 argv and passes the receipt to completion routing. W113 reads the override
 trait by exact name from the installed default registry.
 
+The installed Jim surface supplies its immutable `info` member table and
+derives the names at compile time. Jim namespace subcommand caches carry
+the identity of their authored table. The full analyser walk owns its
+optional workspace trace. One existence-analysis scan owns the bounded
+frame-clobber table for substitutions and reuses results within that scan.
+
 `cargo xtask memo-type` verifies the disposition and occurrence count for
 each inventoried site. Its `--enforce` mode rejects rows that still need
 deletion or transport. The remaining registry generation state and
@@ -45,14 +51,16 @@ exception remains inside `tcl-db` until item 274, as described below.
 The paired release checkpoint at `1ab4d6eae3` improved cold and repeat
 measurements against Now 1. The small workspace point query after a
 one-line edit rose from 134.67 ms to 152.78 ms at p95, above the proposed
-5% threshold. The comparison spans the split, so each cache's contribution
-still needs measurement. [Paired results](../../../work/name-handling/handover/495-118b-119/README.md#item-495)
+5% threshold. A phase rerun measured a 6.53% increase at p95 and a
+2.66% increase at the median. Publication readiness and definition
+response both took longer in the tail. The comparison spans the split,
+so each cache's contribution still needs measurement. [Paired results](../../../work/name-handling/handover/495-118b-119/README.md#item-495)
 
 ## Problem
 
 The design inventory grouped 245 rows before the test-only removals. The
 [current memo ledger](../../../work/name-handling/ownership/memos.tsv)
-contains 232 rows covering 278 sites.
+contains 227 rows covering 273 sites.
 
 | Crate | Rows |
 |---|---|
