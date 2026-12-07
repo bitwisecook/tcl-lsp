@@ -374,6 +374,7 @@ fn tcl_specs_m_through_z() -> Vec<CommandSpec> {
         readfile::spec(),
         regex__quote::spec(),
         regex_quote::spec(),
+        regexp_::spec_tcl90(),
         regexp_::spec(),
         regexp_quote::spec(),
         registry_::spec(),

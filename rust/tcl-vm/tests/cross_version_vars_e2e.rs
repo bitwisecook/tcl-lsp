@@ -1350,14 +1350,40 @@ fn regexp_matches_and_returns_indices_in_the_release_units() {
     let bmp_or_bytes = "{5 5}\n{5 5} {5 5} {-1 -1}\n{1 4}\n{1 1} {2 2} {3 3} {4 4}\n{5 5}\n6 6\n1 c3b0\n{{2 2}} {}";
     let utf16 = "{3 3}\n{3 3} {3 3} {-1 -1}\n{1 2}\n{1 1} {2 2}\n{3 3}\n4 4\n1 eda0b4\n{{2 2}} {}";
     let scalars = "{2 2}\n{2 2} {2 2} {-1 -1}\n{1 1}\n{1 1}\n\n3 3\n1 f09d849e\n{{2 2}} {}";
+    let scalars_with_final_empty =
+        "{2 2}\n{2 2} {2 2} {-1 -1}\n{1 1}\n{1 1}\n\n4 3\n1 f09d849e\n{{2 2}} {}";
     for (release, expected) in [
         (TclVersion::V8_4, bmp_or_bytes),
         (TclVersion::V8_5, bmp_or_bytes),
         (TclVersion::V8_6, utf16),
-        (TclVersion::V9_0, scalars),
+        (TclVersion::V9_0, scalars_with_final_empty),
         (TclVersion::V9_1, scalars),
     ] {
         assert_vm_and_tclsh(script, release, expected);
+    }
+}
+
+#[test]
+fn regexp_option_abbreviations_follow_the_release() {
+    let script = r"
+        set option -n
+        set code [catch {regexp $option -indices -- A a match} result]
+        puts [list $code [info exists match]]
+        foreach option {-a -in -linea -nope} {
+            set code [catch {regexp $option -- A a} result]
+            puts [list $code [lindex [split $result] 0]]
+        }
+        set option -n
+        puts [catch {regsub $option -- A a X}]
+    ";
+    let exact = "1 0\n1 bad\n1 bad\n1 bad\n1 bad\n1";
+    let abbreviated = "0 1\n1 ambiguous\n1 ambiguous\n0 0\n1 bad\n1";
+    for (version, expected) in [
+        (TclVersion::V8_6, exact),
+        (TclVersion::V9_0, abbreviated),
+        (TclVersion::V9_1, exact),
+    ] {
+        assert_vm_and_tclsh(script, version, expected);
     }
 }
 

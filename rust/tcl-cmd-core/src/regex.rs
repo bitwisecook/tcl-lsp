@@ -826,15 +826,10 @@ pub fn compile_error(version: TclVersion, detail: &[u8]) -> RegexError {
 
 const REGEXP_USAGE: &[u8] = b"regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?";
 
-// C's `options[]` in `Tcl_RegexpObjCmd` (`tclCmdMZ.c`), matched with
-// `TCL_EXACT`: abbreviations are rejected, so `regexp -no …` is a bad option
-// here. tclsh's bytecode compiler (`TclCompileRegexpCmd`) separately accepts
-// any two-plus-character prefix of `-nocase` in its no-match-variable fast
-// path `regexp ?-nocase? ?--? exp string`, so that one form abbreviates in
-// tclsh scripts; every other form (match variables, any other option, an
-// `eval`'d word list) reaches the runtime command and is exact-only. We
-// implement the runtime semantics everywhere (probed tclsh 8.6.14; 9.0.4
-// source).
+// Tcl 9.0.5 dropped `TCL_EXACT` from `Tcl_RegexpObjCmd`'s option lookup.
+// Tcl 8.x and 9.1 still
+// require exact runtime options, even though their compiler may abbreviate
+// a literal `-nocase` in its no-match-variable fast path.
 const RE_ALL: usize = 0;
 const RE_ABOUT: usize = 1;
 const RE_INDICES: usize = 2;
@@ -859,6 +854,8 @@ const REGEXP_NAMES: [&str; 11] = [
     "--",
 ];
 const REGEXP_OPTIONS: OptionTable<'static> = OptionTable::exact_only("option", &REGEXP_NAMES);
+const REGEXP_ABBREVIATING_OPTIONS: OptionTable<'static> =
+    OptionTable::abbreviating("option", &REGEXP_NAMES);
 
 /// Drive `regexp` over the engine `E` and value-ops `O` for `version`. `args`
 /// is the command's arguments **without** the command name.
@@ -914,6 +911,11 @@ where
     let mut indices = false;
     let mut inline = false;
     let mut about = false;
+    let options = if version == TclVersion::V9_0 {
+        &REGEXP_ABBREVIATING_OPTIONS
+    } else {
+        &REGEXP_OPTIONS
+    };
 
     let mut i = 0;
     while i < args.len() {
@@ -921,9 +923,7 @@ where
         if name.first() != Some(&b'-') {
             break;
         }
-        let idx = REGEXP_OPTIONS
-            .index_of_cmd(name)
-            .map_err(RegexError::from)?;
+        let idx = options.index_of_cmd(name).map_err(RegexError::from)?;
         i += 1;
         match idx {
             RE_ALL => c.all = true,

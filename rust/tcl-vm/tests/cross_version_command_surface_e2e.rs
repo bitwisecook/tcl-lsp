@@ -1534,9 +1534,10 @@ puts [list $old $log $new]
 ";
 
 // Tcl runs enter callbacks newest-first, then leave callbacks oldest-first.
-// Each successful leave result feeds the next callback, but never replaces
-// the traced command's completion.
-const EXECUTION_TRACE_ORDER_AND_LEAVE_RESULT_CHAIN: &str = r"
+// Tcl 9.0.5 gives each leave callback the original command result. Tcl 8.6
+// and 9.1.0 pass the prior callback's result to later callbacks. The traced
+// command's final result is preserved on every release.
+const EXECUTION_TRACE_ORDER_AND_LEAVE_RESULT: &str = r"
 set log {}
 proc p {} {return ORIG}
 proc a args {lappend ::log [list A {*}$args]; return R1}
@@ -1546,6 +1547,11 @@ trace add execution p {enter leave} b
 set result [p]
 puts [list $result $log]
 ";
+
+const LEAVE_RESULT_ORIGINAL: &str =
+    "ORIG {{B p enter} {A p enter} {A p 0 ORIG leave} {B p 0 ORIG leave}}";
+const LEAVE_RESULT_CHAINED: &str =
+    "ORIG {{B p enter} {A p enter} {A p 0 ORIG leave} {B p 0 R1 leave}}";
 
 // Removing one pending registration skips only that entry; later entries in
 // the captured Tcl trace list still fire.
@@ -1564,10 +1570,11 @@ puts $log
 
 #[test]
 fn active_coroutine_and_execution_trace_follow_self_hide() {
-    for profile in [
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
+    for (dialect, leave_result) in [
+        ("tcl8.6", LEAVE_RESULT_CHAINED),
+        ("tcl9.0", LEAVE_RESULT_ORIGINAL),
     ] {
+        let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
         assert_eq!(
             profile_output(SELF_HIDING_COROUTINE, profile),
             "first second done {}"
@@ -1597,8 +1604,8 @@ fn active_coroutine_and_execution_trace_follow_self_hide() {
             "old A new"
         );
         assert_eq!(
-            profile_output(EXECUTION_TRACE_ORDER_AND_LEAVE_RESULT_CHAIN, profile),
-            "ORIG {{B p enter} {A p enter} {A p 0 ORIG leave} {B p 0 R1 leave}}"
+            profile_output(EXECUTION_TRACE_ORDER_AND_LEAVE_RESULT, profile),
+            leave_result
         );
         assert_eq!(
             profile_output(EXECUTION_TRACE_REMOVAL_CONTINUES_SNAPSHOT, profile),
@@ -1609,6 +1616,7 @@ fn active_coroutine_and_execution_trace_follow_self_hide() {
 
 #[test]
 fn self_hide_vectors_match_real_tcl_when_available() {
+    let trace_script = format!("puts [info patchlevel]\n{EXECUTION_TRACE_ORDER_AND_LEAVE_RESULT}");
     for (env, names) in [
         ("TCLSH86", &["tclsh8.6", "tclsh"][..]),
         ("TCLSH90", &["tclsh9.0"][..]),
@@ -1636,16 +1644,44 @@ fn self_hide_vectors_match_real_tcl_when_available() {
                 "1 boom {{p enter} {p 1 boom leave}} held",
             ),
             (LEAVE_TRACE_DELETE_RECREATE_STOPS_OLD_LIST, "old A new"),
-            (
-                EXECUTION_TRACE_ORDER_AND_LEAVE_RESULT_CHAIN,
-                "ORIG {{B p enter} {A p enter} {A p 0 ORIG leave} {B p 0 R1 leave}}",
-            ),
             (EXECUTION_TRACE_REMOVAL_CONTINUES_SNAPSHOT, "C A"),
         ] {
             if let Some(actual) = tclsh_output(env, names, script) {
                 assert_eq!(actual, expected, "{env}");
             }
         }
+        if let Some(output) = tclsh_output(env, names, &trace_script) {
+            let (patchlevel, transcript) = output
+                .split_once('\n')
+                .expect("Tcl patchlevel and trace output");
+            let expected = if patchlevel
+                .trim_end()
+                .strip_prefix("9.0.")
+                .and_then(|patch| patch.parse::<u32>().ok())
+                .is_some_and(|patch| patch >= 5)
+            {
+                LEAVE_RESULT_ORIGINAL
+            } else {
+                LEAVE_RESULT_CHAINED
+            };
+            assert_eq!(transcript, expected, "{env} Tcl {patchlevel}");
+        }
+    }
+}
+
+#[test]
+fn execution_trace_leave_result_matches_tcl91() {
+    let profile = tcl_registry::model::ingress::resolve_environment("tcl9.1").analyser_profile();
+    assert_eq!(
+        profile_output(EXECUTION_TRACE_ORDER_AND_LEAVE_RESULT, profile),
+        LEAVE_RESULT_CHAINED
+    );
+    if let Some(actual) = tclsh_output(
+        "TCLSH91",
+        &["tclsh9.1"],
+        EXECUTION_TRACE_ORDER_AND_LEAVE_RESULT,
+    ) {
+        assert_eq!(actual, LEAVE_RESULT_CHAINED);
     }
 }
 

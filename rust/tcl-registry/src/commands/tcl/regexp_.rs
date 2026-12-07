@@ -69,8 +69,14 @@ const FORMS: &[FormSpec] = &[
 /// switches, so `-about` is the pattern and `v` is a match variable — which
 /// is what tclsh does.
 fn regexp_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
-    let i = first_positional_index(REGEXP_OPTIONS, args, 0);
-    let pattern = std::iter::once((i, ArgRole::Pattern));
+    regexp_arg_roles_with(args, PrefixMatching::Strict)
+}
+
+fn regexp_arg_roles_tcl90(args: &[&str]) -> Vec<(u8, ArgRole)> {
+    regexp_arg_roles_with(args, PrefixMatching::Enabled)
+}
+
+fn regexp_arg_roles_with(args: &[&str], prefixes: PrefixMatching) -> Vec<(u8, ArgRole)> {
     // The two switches are option rows declaring their layout effect, read
     // through the generic walk's shifts rather than by spelling: `-inline`
     // suppresses the match-variable writes, and `-about` shrinks the
@@ -82,8 +88,14 @@ fn regexp_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
         InvocationArguments::literals(args),
         0,
         None,
-        PrefixMatching::Strict,
+        prefixes,
     );
+    let i = if prefixes.accepts_prefixes() {
+        effects.option_end
+    } else {
+        first_positional_index(REGEXP_OPTIONS, args, 0)
+    };
+    let pattern = std::iter::once((i, ArgRole::Pattern));
     let reserved = effects
         .reserved_trailing_words()
         .map_or(SUBJECT_LAYOUT, usize::from);
@@ -264,8 +276,8 @@ pub fn spec() -> CommandSpec {
         // `string`, no `-about`) is consequently not caught by this
         // coarse check.
         arity: Arity::at_least(1),
-        // `Tcl_RegexpObjCmd` uses `TCL_EXACT`: unlike the common
-        // Tcl_GetIndexFromObj tables, `-sta` is an error rather than -start.
+        // The baseline uses exact option spellings. Tcl 9.0.5 provides a
+        // narrower row with a prefix-matching option table.
         prefix_matching: PrefixMatching::Strict,
         return_type: Some(TclType::Int),
         // `-inline` returns the match data instead of writing match
@@ -306,6 +318,16 @@ pub fn spec() -> CommandSpec {
         analyser_hook: Some(crate::hooks::AnalyserHookId::RegexPatternCapture),
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::regex::REGEXP),
         ..CommandSpec::DEFAULT
+    }
+}
+
+/// The Tcl 9.0.5 command uses Tcl's ordinary unique-prefix option lookup.
+pub fn spec_tcl90() -> CommandSpec {
+    CommandSpec {
+        surface: Some(SpecSurface::TCL90),
+        prefix_matching: PrefixMatching::Enabled,
+        arg_role_resolver: Some(regexp_arg_roles_tcl90),
+        ..spec()
     }
 }
 
@@ -405,6 +427,14 @@ mod tests {
         assert!(
             abbreviated.contains(&(3, ArgRole::VarWrite)),
             "{abbreviated:?}"
+        );
+        assert_eq!(
+            regexp_arg_roles_tcl90(&["-abo", "(a)", "s", "v"]),
+            vec![(1, ArgRole::Pattern)]
+        );
+        assert_eq!(
+            regexp_arg_roles_tcl90(&["-sta", "2", "(a)", "xxa", "v"]),
+            vec![(2, ArgRole::Pattern), (4, ArgRole::VarWrite)]
         );
     }
 

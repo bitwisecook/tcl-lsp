@@ -8813,21 +8813,34 @@ mod tests {
         use crate::invocation_words::{InvocationArguments, InvocationWord};
         use crate::patterns::{PatternArg, PatternType};
 
-        let strict_abbreviation = [
+        let regexp_abbreviation = [
             InvocationWord::Literal("-sta"),
             InvocationWord::Literal("2"),
             InvocationWord::Literal("a+"),
             InvocationWord::Literal("aaa"),
         ];
         assert!(
+            crate::model::ingress::static_context_for("tcl9.1")
+                .commands()
+                .pattern_args_words(
+                    "regexp",
+                    InvocationArguments::structured(&regexp_abbreviation)
+                )
+                .is_empty(),
+            "Tcl 9.1 regexp rejects a non-exact abbreviation"
+        );
+        assert_eq!(
             crate::model::ingress::static_context_for("tcl9.0")
                 .commands()
                 .pattern_args_words(
                     "regexp",
-                    InvocationArguments::structured(&strict_abbreviation)
-                )
-                .is_empty(),
-            "regexp's strict option table rejects a non-exact abbreviation"
+                    InvocationArguments::structured(&regexp_abbreviation)
+                ),
+            vec![PatternArg {
+                index: 2,
+                kind: PatternType::Regex,
+            }],
+            "Tcl 9.0.5 regexp resolves -sta and consumes its value"
         );
         let stride_abbreviation = [
             InvocationWord::Literal("-str"),

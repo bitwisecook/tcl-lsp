@@ -628,7 +628,7 @@ mod tests {
             assert_eq!(stand(&unwaived, backed), Standing::Backed, "{backed:?}");
         }
 
-        for name in ["divmod", "::tcl::dict::get", "oo::Helpers::link"] {
+        for name in ["fpclassify", "::tcl::dict::get", "oo::Helpers::link"] {
             let gap = shipped(name);
             assert!(
                 matches!(

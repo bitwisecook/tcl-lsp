@@ -5445,7 +5445,7 @@ fn regexp_writes_or_preserves_its_match_variables() {
             &[w("-inline"), w("-indices"), w("(a)(b)?"), w("ac")][..],
             "{0 0} {0 0} {-1 -1}",
         ),
-        (&[w("-all"), w("a*"), w("xaax")][..], "3"),
+        (&[w("-all"), w("a*"), w("xaax")][..], "4"),
         (&[w("-about"), w("(?:a)")][..], "0 REG_UNONPOSIX"),
         (&[w("-about"), w("a(b)c")][..], "1 {}"),
         (

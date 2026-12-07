@@ -432,9 +432,8 @@ fn test_error_code_option_needs_tcltest_2_5() {
 
 #[test]
 fn configure_iterations_option_needs_tcltest_2_6() {
-    // `configure -iterations` was added in tcltest 2.6 (bundled with Tcl 9.1);
-    // absent from 2.5.10 (Tcl 9.0) and every earlier version.  Verified against
-    // the bundled tcltest sources 2.2.11 … 2.6.0.
+    // `configure -iterations` was added in tcltest 2.6. Tcl 9.0.5 bundles
+    // 2.6.1 and Tcl 9.1.0 bundles 2.6.0.
     let r = reg();
     let spec = r.get("tcltest::configure").expect("configure registered");
     assert!(
@@ -445,24 +444,26 @@ fn configure_iterations_option_needs_tcltest_2_6() {
         spec.find_option("-iterations", None, Some("2.5")).is_none(),
         "-iterations absent at tcltest 2.5"
     );
-    // No package floor: gated by core dialect — offered only under 9.1.
+    // The reference Tcl 9 releases both expose the option without an explicit floor.
+    for release in ["9.0", "9.1"] {
+        assert!(
+            spec.find_option(
+                "-iterations",
+                Some(SurfaceQuery::core(Family::Tcl, release)),
+                None
+            )
+            .is_some(),
+            "-iterations offered under Tcl {release}"
+        );
+    }
+    let tcl86 = Some(SurfaceQuery::core(Family::Tcl, "8.6"));
     assert!(
-        spec.find_option(
-            "-iterations",
-            Some(SurfaceQuery::core(Family::Tcl, "9.1")),
-            None
-        )
-        .is_some(),
-        "-iterations offered under Tcl 9.1"
+        spec.find_option("-iterations", tcl86, Some("2.5.11"))
+            .is_none()
     );
     assert!(
-        spec.find_option(
-            "-iterations",
-            Some(SurfaceQuery::core(Family::Tcl, "9.0")),
-            None
-        )
-        .is_none(),
-        "-iterations hidden under Tcl 9.0 (bundles tcltest 2.5.10)"
+        spec.find_option("-iterations", tcl86, Some("2.6.1"))
+            .is_some()
     );
     // The 18 pre-2.6 options stay available everywhere.
     for opt in ["-verbose", "-match", "-debug", "-singleproc", "-loadfile"] {
