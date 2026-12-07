@@ -58,7 +58,7 @@ c04-list-dict.tcl	vm8.5	0	b 3 2 {a b c}
 c04-list-dict.tcl	vm8.6	0	b 3 2 {a b c}
 c04-list-dict.tcl	vm9.0	0	b 3 2 {a b c}
 c04-list-dict.tcl	vm9.1	0	b 3 2 {a b c}
-c04-list-dict.tcl	rt8.4	1	error: invalid command name "dict"
+c04-list-dict.tcl	rt8.4	1	invalid command name "dict" ¶     while executing ¶ "dict get $d j" ¶     (procedure "p" line 4) ¶     invoked from within ¶ "p" ¶     invoked from within ¶ "puts [p]" ¶     (file "c04-list-dict.tcl" line 6)
 c04-list-dict.tcl	rt8.5	0	b 3 2 {a b c}
 c04-list-dict.tcl	rt8.6	0	b 3 2 {a b c}
 c04-list-dict.tcl	rt9.0	0	b 3 2 {a b c}
@@ -442,7 +442,7 @@ d08-trace.tcl	vm8.5	0	7
 d08-trace.tcl	vm8.6	0	7
 d08-trace.tcl	vm9.0	0	7
 d08-trace.tcl	vm9.1	0	7
-d08-trace.tcl	rt8.4	1	error: can't read "x": invalid command name "apply"
+d08-trace.tcl	rt8.4	1	can't read "x": invalid command name "apply" ¶     while executing ¶ "expr {$x + 0}" ¶     (procedure "p" line 1) ¶     invoked from within ¶ "p" ¶     invoked from within ¶ "puts [p]" ¶     (file "d08-trace.tcl" line 2)
 d08-trace.tcl	rt8.5	0	7
 d08-trace.tcl	rt8.6	0	7
 d08-trace.tcl	rt9.0	0	7

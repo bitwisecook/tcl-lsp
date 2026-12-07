@@ -299,6 +299,25 @@ fn a_read_trace_error_names_the_element_in_its_frame() {
     );
 }
 
+#[test]
+fn tcl84_read_trace_reports_the_failed_access_once() {
+    let got = transcript_at(
+        "proc cb args {error FAIL};\n\
+         proc p {} {set x 1; trace add variable x read cb; return [set x]};\n\
+         catch p msg; list $msg $::errorCode $::errorInfo",
+        Some(tcl_dialect::TclVersion::V8_4),
+    );
+    assert_eq!(
+        got,
+        r#"{can't read "x": FAIL} NONE {can't read "x": FAIL
+    while executing
+"set x"
+    (procedure "p" line 1)
+    invoked from within
+"p"}"#
+    );
+}
+
 // Two array-element rows, which differ by release
 
 /// The recording sheet both element rows share: an array with a whole-array

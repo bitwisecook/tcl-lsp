@@ -206,6 +206,12 @@ impl NativeVariableTraceProtocol {
         matches!(self.version, TclVersion::V8_4)
     }
 
+    /// Tcl 8.4 resets the result before reporting a failed variable access.
+    #[must_use]
+    pub const fn starts_variable_access_error(self) -> bool {
+        matches!(self.version, TclVersion::V8_4)
+    }
+
     /// Select state preservation independently for variable and command callbacks.
     #[must_use]
     pub const fn state_recipe(self, purpose: NativeTraceStatePurpose) -> NativeTraceStateRecipe {

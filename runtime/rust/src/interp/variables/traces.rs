@@ -26,6 +26,7 @@ use super::super::{
 use crate::frame::VarError;
 use crate::obj;
 use crate::obj::TclObj;
+use tcl_native_model::native_variable_trace::NativeVariableTraceProtocol;
 use tcl_runtime_api::guard::GuardDomain;
 
 impl Interp {
@@ -643,16 +644,7 @@ impl Interp {
                     }
                     self.traces.borrow_mut().pending_err = Some(msg);
                     if leave_error_message {
-                        let mut frame = op.to_vec();
-                        frame.extend_from_slice(b" trace on \"");
-                        frame.extend_from_slice(reported);
-                        if let Some(k) = access.spelling_elem.as_deref() {
-                            frame.push(b'(');
-                            frame.extend_from_slice(k);
-                            frame.push(b')');
-                        }
-                        frame.push(b'"');
-                        self.append_frame_noline(&frame);
+                        self.append_variable_trace_error_frame(op, reported, access);
                     }
                     errored = true;
                     break 'groups;
@@ -738,12 +730,26 @@ impl Interp {
         })
     }
 
-    /// Record a variable trace's failure, whose message is the interp result:
-    /// stash it for the aborted access and add the `(<op> trace on "…")`
-    /// frame to `errorInfo`.
+    /// Stash the result for the aborted access before recording its trace.
     fn var_trace_failed(&mut self, op: &[u8], reported: &[u8], access: &TraceAccess) {
         let msg = self.result_bytes();
         self.traces.borrow_mut().pending_err = Some(msg);
+        self.append_variable_trace_error_frame(op, reported, access);
+    }
+
+    fn append_variable_trace_error_frame(
+        &mut self,
+        op: &[u8],
+        reported: &[u8],
+        access: &TraceAccess,
+    ) {
+        if self
+            .native_invocation_dialect()
+            .native_variable_trace_protocol()
+            .is_some_and(NativeVariableTraceProtocol::starts_variable_access_error)
+        {
+            return;
+        }
         let mut frame = op.to_vec();
         frame.extend_from_slice(b" trace on \"");
         frame.extend_from_slice(reported);
@@ -756,15 +762,8 @@ impl Interp {
         self.append_frame_noline(&frame);
     }
 
-    /// C's `TclVarErrMsg` tail after a variable trace aborted an access: the
-    /// *result* becomes `can't <verb> "<name>": <reason>` and `-errorcode`
-    /// becomes `TCL <READ|WRITE> VARNAME` (`tclVar.c` 9.0.4:1472 / :2073),
-    /// while `errorInfo` keeps the chain `TclCallVarTraces` already built — the
-    /// callback's own trace plus its `(<type> trace on "…")` frame.
-    ///
-    /// This is why it is not `set_error`: that starts a *fresh* error and would
-    /// throw the callback's trace away, leaving `errorInfo` as the bare
-    /// `can't set "x": …` line.
+    /// Report the failed access. Tcl 8.4 starts an error with the access
+    /// message. Later runtimes retain the trace's error context.
     pub(crate) fn var_trace_error(&mut self, name: &[u8], op: &[u8], reason: &[u8]) -> Code {
         self.var_trace_error_using(name, op, reason, None)
     }
@@ -796,8 +795,18 @@ impl Interp {
         msg.extend_from_slice(name);
         msg.extend_from_slice(b"\": ");
         msg.extend_from_slice(reason);
+        let starts_error = self
+            .native_invocation_dialect()
+            .native_variable_trace_protocol()
+            .is_some_and(NativeVariableTraceProtocol::starts_variable_access_error);
+        if starts_error {
+            self.reset_result();
+            if let Err(first) = self.check_original_c_name_stage(stage) {
+                return self.report_cmd_error(first);
+            }
+        }
         self.set_result_bytes(&msg);
-        if self.check_original_c_name_stage(stage).is_err() {
+        if self.check_original_c_name_stage(stage).is_err() || starts_error {
             return Code::Error;
         }
         if let Some(word) = word {

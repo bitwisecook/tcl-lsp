@@ -89,7 +89,7 @@ impl Interp {
             }
             if code != Code::Ok || self.host_refusal_pending() {
                 if code == Code::Error && !self.host_refusal_pending() {
-                    self.log_command_bytes(
+                    self.log_evaluated_command_bytes(
                         line_of(
                             artifact.image.bytes(),
                             command.source_extent.start() as usize,
