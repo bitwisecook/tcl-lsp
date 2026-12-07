@@ -21,7 +21,7 @@
 //! pass/fail/skip performance between the two runtimes.
 //!
 //! Usage: `TCL_LIBRARY=.../library cargo run -p tcl-vm --example run_test --
-//! <file.test> [--match <test-glob-list>]`
+//! <file.test> [--match <test-glob-list>] [--skip <test-glob-list>]`
 //!
 //! The VM sources the selected library's real `init.tcl`, then obtains tcltest
 //! through normal `package require` discovery. Runs on a large-stack worker
@@ -32,7 +32,7 @@ use std::io::Write;
 
 use tcl_compiler::compile_service::BytecodeCompileService;
 use tcl_dialect::{DialectProfile, TclVersion};
-use tcl_vm::{CompileService, Vm};
+use tcl_vm::{CompileService, Value, Vm};
 
 /// The `CompileService` the VM uses for runtime `eval` / command substitution:
 /// the real Rust compiler pipeline (lower → CFG → bytecode).
@@ -53,21 +53,28 @@ impl Write for Stdout {
 
 const STACK_BYTES: usize = 512 * 1024 * 1024;
 
+#[cfg(not(test))]
 fn main() {
-    let code = std::thread::Builder::new()
-        .stack_size(STACK_BYTES)
-        .spawn(run)
-        .expect("spawn")
-        .join()
-        .expect("worker panicked");
-    std::process::exit(code);
+    std::process::exit(run_with_args(std::env::args().skip(1).collect()));
 }
 
-fn run() -> i32 {
-    let arguments = match Arguments::parse(std::env::args().skip(1)) {
+/// The runner entry shared by the CLI and its product regression.
+pub(crate) fn run_with_args(arguments: Vec<String>) -> i32 {
+    std::thread::Builder::new()
+        .stack_size(STACK_BYTES)
+        .spawn(move || run(arguments.into_iter()))
+        .expect("spawn")
+        .join()
+        .expect("worker panicked")
+}
+
+fn run(command_line: impl Iterator<Item = String>) -> i32 {
+    let arguments = match Arguments::parse(command_line) {
         Ok(arguments) => arguments,
         Err(message) => {
-            eprintln!("{message}\nusage: run_test <file.test> [--match <test-glob-list>]");
+            eprintln!(
+                "{message}\nusage: run_test <file.test> [--match <test-glob-list>] [--skip <test-glob-list>]"
+            );
             return 2;
         }
     };
@@ -85,17 +92,13 @@ fn run() -> i32 {
         Ok(v) if !v.is_empty() => "::tcltest::configure -verbose {body start}\n",
         _ => "",
     };
-    let match_config = arguments
-        .match_filter
-        .as_ref()
-        .map_or_else(String::new, |pattern| {
-            format!(
-                "::tcltest::configure -match {}\n",
-                tcl_syntax::list::list_element(pattern)
-            )
-        });
+    let filter_config = if arguments.tcl_args.is_empty() {
+        ""
+    } else {
+        "::tcltest::configure {*}$::argv\n"
+    };
     let src = format!(
-        "package require tcltest\nnamespace import -force ::tcltest::*\n{verbose}{match_config}{overlay}source {}\n",
+        "package require tcltest\nnamespace import -force ::tcltest::*\n{verbose}{filter_config}{overlay}source {}\n",
         tcl_syntax::list::list_element(&arguments.testfile)
     );
     let profile = DialectProfile::find("tcl9.0").expect("Tcl 9.0 profile exists");
@@ -111,6 +114,13 @@ fn run() -> i32 {
     let mut vm = Vm::with_output(Box::new(Stdout));
     vm.set_runtime_version(TclVersion::V9_0);
     vm.set_compiler(Box::new(Svc::for_profile(profile)));
+    let argument_count =
+        i64::try_from(arguments.tcl_args.len()).expect("at most two filter options");
+    let argument_list = Value::list(arguments.tcl_args.into_iter().map(Value::string).collect());
+    vm.set_var("::argc", Value::int(argument_count))
+        .expect("fresh runner has a writable argc");
+    vm.set_var("::argv", argument_list)
+        .expect("fresh runner has a writable argv");
     let init = vm.init_library();
     if !init.code.is_ok() {
         eprintln!("Tcl library initialisation error: {}", init.result.to_str());
@@ -131,30 +141,27 @@ fn run() -> i32 {
 
 struct Arguments {
     testfile: String,
-    match_filter: Option<String>,
+    tcl_args: Vec<String>,
 }
 
 impl Arguments {
     fn parse(mut args: impl Iterator<Item = String>) -> Result<Self, String> {
         let testfile = args.next().ok_or_else(|| "missing test file".to_owned())?;
-        let mut match_filter = None;
+        let mut tcl_args = Vec::<String>::new();
         while let Some(option) = args.next() {
-            match option.as_str() {
-                "--match" | "-match" if match_filter.is_none() => {
-                    match_filter = Some(
-                        args.next()
-                            .ok_or_else(|| "--match requires a value".to_owned())?,
-                    );
-                }
-                "--match" | "-match" => {
-                    return Err("--match may be supplied only once".to_owned());
-                }
+            let flag = match option.as_str() {
+                "--match" | "-match" => "-match",
+                "--skip" | "-skip" => "-skip",
                 _ => return Err(format!("unknown option {option:?}")),
+            };
+            if tcl_args.iter().step_by(2).any(|argument| argument == flag) {
+                return Err(format!("-{flag} may be supplied only once"));
             }
+            let value = args
+                .next()
+                .ok_or_else(|| format!("-{flag} requires a value"))?;
+            tcl_args.extend([flag.to_owned(), value]);
         }
-        Ok(Self {
-            testfile,
-            match_filter,
-        })
+        Ok(Self { testfile, tcl_args })
     }
 }

@@ -1,0 +1,49 @@
+package require tcltest
+
+set match {keep* {a b} {x;y} {$money}}
+set skip {keep-skip {x;y}}
+set matchOnly [list -match $match]
+set both [list -match $match -skip $skip]
+set reverse [list -skip $skip -match $match]
+
+switch -exact -- $::argc {
+    0 { set expected {} }
+    2 { set expected $matchOnly }
+    4 { set expected [expr {[lindex $::argv 0] eq "-skip" ? $reverse : $both}] }
+    default { error "unexpected argc: $::argc" }
+}
+if {$::argv ne $expected} {
+    error "unexpected argv: <$::argv>, expected <$expected>"
+}
+
+set child [interp create]
+::tcltest::loadIntoChildInterpreter $child {*}$::argv
+set parentFilters [list [::tcltest::configure -match] [::tcltest::configure -skip]]
+set childFilters [$child eval {
+    list [::tcltest::configure -match] [::tcltest::configure -skip]
+}]
+if {$parentFilters ne $childFilters} {
+    error "child filters <$childFilters> differ from parent <$parentFilters>"
+}
+
+set ran [$child eval {
+    set ran {}
+    foreach name {keep-pass keep-skip {a b} {x;y} {$money} ignored} {
+        ::tcltest::test $name {which tests ran} -body [list apply {{name} {
+            global ran
+            lappend ran $name
+            return {}
+        }} $name]
+    }
+    set ran
+}]
+set expected [switch -exact -- $::argc {
+    0 { list keep-pass keep-skip {a b} {x;y} {$money} ignored }
+    2 { list keep-pass keep-skip {a b} {x;y} {$money} }
+    4 { list keep-pass {a b} {$money} }
+}]
+if {$ran ne $expected} {
+    error "ran <$ran>, expected <$expected>"
+}
+interp delete $child
+puts "run_test filters OK"
