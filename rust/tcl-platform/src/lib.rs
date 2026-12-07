@@ -238,6 +238,10 @@ impl SystemEncoding {
 /// buffering, encoding) layer on top separately; this is the stateless
 /// surface the path/`glob`/`file` commands need.
 pub trait Filesystem {
+    /// Whether the host uses Tcl 9.1 macOS case-insensitive wildcard matching.
+    fn macos_glob_nocase(&self) -> bool {
+        false
+    }
     /// Whether `path` exists.
     fn exists(&self, path: &str) -> bool;
     /// Metadata for `path`, following symlinks (so a link reports its target's

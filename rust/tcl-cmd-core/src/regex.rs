@@ -98,6 +98,16 @@ impl RegexpPrecision<RegMatch> {
         }
     }
 
+    fn shift(mut self, offset: usize) -> Self {
+        if let Self::Exact { whole, groups, .. } = &mut self {
+            for span in std::iter::once(whole).chain(groups.iter_mut().flatten()) {
+                span.so += offset;
+                span.eo += offset;
+            }
+        }
+        self
+    }
+
     /// A match vector as an exact answer: index 0 the whole match, a
     /// [`NO_MATCH`] entry a non-participating subexpression.
     #[must_use]
@@ -666,6 +676,31 @@ impl Run<'_, '_> {
     }
 }
 
+/// The subject starts at the original `-start` in 9.0.5, even when a
+/// later search resumes further along it. Tcl 9.1.0 starts a new subject
+/// at the resume point. Returned indices still address the original string.
+fn search_from<E: RegexEngine>(
+    run: &Run<'_, '_>,
+    re: &RefCell<E::Regex>,
+    subject: &[i32],
+    start: usize,
+    offset: usize,
+    version: TclVersion,
+) -> RegexpPrecision<RegMatch> {
+    let origin = if version.regex_keeps_initial_subject() {
+        start
+    } else if version == TclVersion::V9_1 {
+        offset
+    } else {
+        0
+    };
+    let Some(window) = subject.get(origin..) else {
+        return RegexpPrecision::NoMatch;
+    };
+    run.exec::<E>(re, window, offset - origin, notbol_at(subject, origin))
+        .shift(origin)
+}
+
 /// Decode UTF-8 `bytes` into codepoints plus a parallel byte-offset table. The
 /// returned `offsets` has length `codepoints.len() + 1`: `offsets[i]` is the
 /// byte index where codepoint `i` starts, the final entry being `bytes.len()` —
@@ -982,9 +1017,9 @@ where
     let mut inline_items: Vec<O::Value> = Vec::new();
     let mut last_matches: Option<Vec<RegMatch>> = None;
 
+    let start = offset;
     loop {
-        let notbol = notbol_at(&subject.units, offset);
-        let answer = run.exec::<E>(&re, &subject.units, offset, notbol);
+        let answer = search_from::<E>(run, &re, &subject.units, start, offset, version);
         if let RegexpPrecision::Declined(decline) = answer {
             return Err(RegexFailure::Declined(decline));
         }
@@ -1019,7 +1054,7 @@ where
             offset += 1; // zero-length match: always advance to avoid looping
         }
         all_count += 1;
-        if offset >= char_len {
+        if offset > char_len || (offset == char_len && !version.regex_keeps_initial_subject()) {
             break;
         }
     }
@@ -1470,9 +1505,9 @@ where
     let mut result: Vec<u8> = Vec::new();
     let mut count: i64 = 0;
 
+    let start = offset;
     while offset <= char_len {
-        let notbol = offset > 0 && cps[offset - 1] != i32::from(b'\n');
-        let answer = run.exec::<E>(&re, &cps, offset, notbol);
+        let answer = search_from::<E>(run, &re, &cps, start, offset, version);
         if let RegexpPrecision::Declined(decline) = answer {
             // A search cut short is not a no-match: the unsubstituted text
             // would claim nothing matched.

@@ -28,115 +28,19 @@
 //! C refs: `tclEvent.c` (`Tcl_DoOneEvent`, `Tcl_AfterObjCmd`, `vwait`),
 //! `tclTimer.c`.
 
-use std::collections::VecDeque;
 use std::time::{Duration, Instant};
+
+use tcl_cmd_core::event::{self, EventInfo, TimerResult};
 
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::obj::TclObj;
 
-/// A scheduled timer event (`after ms script`); `after 0` has a now-deadline.
-struct TimerEv {
-    id: u64,
-    deadline: Instant,
-    seq: u64,
-    script: Vec<u8>,
-}
+pub(crate) type EventQueue = event::EventQueue<Vec<u8>>;
 
-/// The pending event set: due-ordered timers + a FIFO idle queue.
-#[derive(Default)]
-pub struct EventQueue {
-    timers: Vec<TimerEv>,
-    idle: VecDeque<(u64, Vec<u8>)>,
-    next_id: u64,
-    seq: u64,
-}
-
-impl EventQueue {
-    fn fresh_id(&mut self) -> u64 {
-        self.next_id += 1;
-        self.next_id
-    }
-
-    /// Schedule a timer event `ms` from now; returns its `after#<id>` number.
-    fn push_timer(&mut self, ms: u64, script: Vec<u8>) -> u64 {
-        let id = self.fresh_id();
-        self.seq += 1;
-        self.timers.push(TimerEv {
-            id,
-            deadline: deadline_after(ms),
-            seq: self.seq,
-            script,
-        });
-        id
-    }
-
-    /// Schedule an idle event; returns its id.
-    fn push_idle(&mut self, script: Vec<u8>) -> u64 {
-        let id = self.fresh_id();
-        self.idle.push_back((id, script));
-        id
-    }
-
-    /// Cancel by id (`after#<id>`); returns the removed script, if any.
-    fn cancel_id(&mut self, id: u64) -> Option<Vec<u8>> {
-        if let Some(p) = self.timers.iter().position(|t| t.id == id) {
-            return Some(self.timers.remove(p).script);
-        }
-        if let Some(p) = self.idle.iter().position(|(i, _)| *i == id) {
-            return self.idle.remove(p).map(|(_, s)| s);
-        }
-        None
-    }
-
-    /// Cancel by exact script text; returns the removed script, if any.
-    fn cancel_script(&mut self, script: &[u8]) -> Option<Vec<u8>> {
-        if let Some(p) = self.timers.iter().position(|t| t.script == script) {
-            return Some(self.timers.remove(p).script);
-        }
-        if let Some(p) = self.idle.iter().position(|(_, s)| s == script) {
-            return self.idle.remove(p).map(|(_, s)| s);
-        }
-        None
-    }
-
-    fn is_empty(&self) -> bool {
-        self.timers.is_empty() && self.idle.is_empty()
-    }
-
-    /// The earliest timer deadline (to know how long `vwait` may sleep).
-    fn earliest_deadline(&self) -> Option<Instant> {
-        self.timers.iter().map(|t| t.deadline).min()
-    }
-
-    /// Pop the next event whose time has come: a due timer (earliest deadline,
-    /// then scheduling order), else an idle event. `None` if nothing is ready
-    /// yet (a future timer remains) or the queue is empty.
-    fn pop_ready(&mut self, now: Instant) -> Option<Vec<u8>> {
-        // The earliest-deadline due timer.
-        let due = self
-            .timers
-            .iter()
-            .enumerate()
-            .filter(|(_, t)| t.deadline <= now)
-            .min_by_key(|(_, t)| (t.deadline, t.seq))
-            .map(|(i, _)| i);
-        if let Some(i) = due {
-            return Some(self.timers.remove(i).script);
-        }
-        // No due timer: an idle event runs only when no timer is *due*.
-        self.idle.pop_front().map(|(_, s)| s)
-    }
-
-    /// Pop the next idle event only (never a timer) — `update idletasks` drains
-    /// idle handlers but must not run due timer events.
-    fn pop_idle(&mut self) -> Option<Vec<u8>> {
-        self.idle.pop_front().map(|(_, s)| s)
-    }
-}
-
-/// Register `after`, `vwait`, and (replacing the stub) `update`.
+/// Register the event-loop commands.
 pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"after", after_cmd);
+    interp.register_builtin(b"timer", timer_cmd);
     interp.register_builtin(b"vwait", vwait_cmd);
     interp.register_builtin(b"update", update_cmd);
 }
@@ -182,7 +86,7 @@ fn after_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 );
             }
             let script = join_args(&argv[2..]);
-            let id = interp.events_mut().push_idle(script);
+            let id = interp.events_mut().schedule_after(None, script);
             set_after_id(interp, id);
             Code::Ok
         }
@@ -193,24 +97,19 @@ fn after_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     b"wrong # args: should be \"after cancel id|command\"",
                 );
             }
-            // `after cancel <id>` or `after cancel <script...>`.
-            let arg = obj_bytes(argv[2]);
-            let by_id = parse_after_id(&arg);
-            let removed = match by_id {
-                Some(id) => interp.events_mut().cancel_id(id),
-                None => {
-                    let script = join_args(&argv[2..]);
-                    interp.events_mut().cancel_script(&script)
-                }
-            };
-            let _ = removed;
+            let script = join_args(&argv[2..]);
+            let id = event::parse_after_id(&String::from_utf8_lossy(&script));
+            interp.events_mut().cancel_after(&script, id);
             interp.set_result_bytes(b"");
             Code::Ok
         }
         b"info" => {
-            // Minimal: list pending ids, or for a given id its script.
-            interp.set_result_bytes(b"");
-            Code::Ok
+            if argv.len() > 3 {
+                return err(interp, b"wrong # args: should be \"after info ?id?\"");
+            }
+            let id = argv.get(2).map(word);
+            let result = interp.events_mut().info(id.as_deref(), false);
+            report_event_info(interp, result)
         }
         _ => {
             // `after ms ?script?`: a wide-integer delay, a negative one taken as 0.
@@ -232,11 +131,73 @@ fn after_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 return delay(interp, ms);
             }
             let script = join_args(&argv[2..]);
-            let id = interp.events_mut().push_timer(ms, script);
+            let id = interp.events_mut().schedule_after(Some(ms), script);
             set_after_id(interp, id);
             Code::Ok
         }
     }
+}
+
+fn word(obj: &*mut TclObj) -> String {
+    String::from_utf8_lossy(&obj_bytes(*obj)).into_owned()
+}
+
+fn timer_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    let result = event::timer(
+        &mut interp.events_mut(),
+        &argv[1..],
+        word,
+        |&obj| {
+            crate::typed_value::wide_int(obj).map_err(|error| {
+                tcl_cmd_core::CmdError::with_error_code(
+                    String::from_utf8_lossy(&error.message),
+                    String::from_utf8_lossy(error.code),
+                )
+            })
+        },
+        |&obj| obj_bytes(obj),
+    );
+    match result {
+        Ok(TimerResult::Scheduled(id)) => {
+            set_after_id(interp, id);
+            Code::Ok
+        }
+        Ok(TimerResult::Info(info)) => report_event_info(interp, Ok(info)),
+        Ok(TimerResult::Sleep(deadline)) => {
+            if let Err(error) = event::sleep(deadline, || interp.host().clock().now_micros()) {
+                return interp.report_cmd_error(error);
+            }
+            interp.set_result_bytes(b"");
+            Code::Ok
+        }
+        Ok(TimerResult::Empty) => {
+            interp.set_result_bytes(b"");
+            Code::Ok
+        }
+        Err(error) => interp.report_cmd_error(error),
+    }
+}
+
+fn report_event_info(
+    interp: &mut Interp,
+    result: Result<EventInfo<Vec<u8>>, tcl_cmd_core::CmdError>,
+) -> Code {
+    match result {
+        Ok(EventInfo::Ids(ids)) => interp.set_result_bytes(ids.as_bytes()),
+        Ok(EventInfo::Callback { script, kind, time }) => {
+            let mut list = Vec::new();
+            tcl_syntax::list::append_list_element(&mut list, &script, true);
+            list.push(b' ');
+            list.extend_from_slice(kind.as_bytes());
+            if let Some(time) = time {
+                list.push(b' ');
+                list.extend_from_slice(time.to_string().as_bytes());
+            }
+            interp.set_result_bytes(&list);
+        }
+        Err(error) => return interp.report_cmd_error(error),
+    }
+    Code::Ok
 }
 
 /// `vwait varName` — run the event loop until `varName` is written (set/unset),
@@ -291,12 +252,13 @@ fn update_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     interp.process_bg_errors();
     // Drain everything ready *now* (does not wait for future timers); for
     // `idletasks`, only idle handlers.
-    let now = Instant::now();
     loop {
         let script = if idletasks {
             interp.events_mut().pop_idle()
         } else {
-            interp.events_mut().pop_ready(now)
+            interp
+                .events_mut()
+                .pop_ready(interp.host().clock().now_micros())
         };
         let Some(script) = script else { break };
         if run_event(interp, &script) == Code::Error {
@@ -311,20 +273,17 @@ fn update_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// Process exactly one event, sleeping until the earliest timer is due if no
 /// event is ready yet. Returns `Ok` even when nothing ran.
 fn process_one(interp: &mut Interp) -> Code {
-    let now = Instant::now();
-    let script = interp.events_mut().pop_ready(now);
+    let host = interp.host();
+    let script = interp.events_mut().pop_ready(host.clock().now_micros());
     if let Some(script) = script {
         return run_event(interp, &script);
     }
-    // Nothing ready: wait until the earliest timer deadline, then retry.
-    let deadline = interp.events_mut().earliest_deadline();
-    if let Some(d) = deadline {
-        let wait = d.saturating_duration_since(Instant::now());
-        if !wait.is_zero() {
-            std::thread::sleep(wait.min(Duration::from_millis(50)));
+    let wait = interp.events_mut().next_wait(host.clock().now_micros());
+    if let Some(wait) = wait {
+        if let Err(error) = event::wait(wait) {
+            return interp.report_cmd_error(error);
         }
-        let now = Instant::now();
-        let script = interp.events_mut().pop_ready(now);
+        let script = interp.events_mut().pop_ready(host.clock().now_micros());
         if let Some(script) = script {
             return run_event(interp, &script);
         }
@@ -335,7 +294,7 @@ fn process_one(interp: &mut Interp) -> Code {
 /// Evaluate one event script at the global level; a script error is reported as
 /// a background error (C's event handlers route errors to `bgerror`).
 fn run_event(interp: &mut Interp, script: &[u8]) -> Code {
-    let code = interp.eval_str(script);
+    let code = interp.eval_uplevel(0, script);
     if code == Code::Error {
         let msg = interp.result_bytes();
         // Simple-word options list (no special chars → space-join is valid Tcl).
@@ -384,14 +343,7 @@ fn join_args(args: &[*mut TclObj]) -> Vec<u8> {
 
 /// Set the result to the `after#<id>` token C returns for a scheduled event.
 fn set_after_id(interp: &mut Interp, id: u64) {
-    let mut t = b"after#".to_vec();
-    t.extend_from_slice(id.to_string().as_bytes());
-    interp.set_result_bytes(&t);
-}
-
-fn parse_after_id(s: &[u8]) -> Option<u64> {
-    let rest = s.strip_prefix(b"after#")?;
-    core::str::from_utf8(rest).ok()?.parse::<u64>().ok()
+    interp.set_result_bytes(event::after_id(id).as_bytes());
 }
 
 /// Read a variable's current `(exists, value)` snapshot for `vwait` change
@@ -412,6 +364,66 @@ mod tests {
             String::from_utf8_lossy(src)
         );
         i.result_bytes()
+    }
+
+    #[test]
+    fn timer_shares_the_after_queue_on_tcl_91() {
+        use tcl_dialect::TclVersion;
+
+        let mut i = Interp::new();
+        i.set_runtime_version(TclVersion::V9_0);
+        assert!(ok(&mut i, b"info commands timer").is_empty());
+        i.set_runtime_version(TclVersion::V9_1);
+        assert_eq!(
+            ok(
+                &mut i,
+                br#"
+                    set ordered {}
+                    set wall [timer at 1 us {lappend ordered wall}]
+                    set mono [timer in 0 micro {lappend ordered monotonic}]
+                    set idle [after idle {lappend ordered idle}]
+                    set discard [timer idle {error cancelled}]
+                    after cancel $discard
+                    set discard [after idle {error cancelled}]
+                    timer cancel $discard
+                    set before [list [lindex [timer info $idle] 1] [lindex [after info $mono] 1] \
+                        [lrange [timer info $wall] 1 end] [llength [timer info]]]
+                    timer sleep for 1 ms
+                    set slept $ordered
+                    proc pump {} {update}
+                    pump
+                    list $before $slept $ordered [timer info]
+                "#,
+            ),
+            b"{idle timer {wallclock 1} 3} {} {monotonic wall idle} {}",
+        );
+        assert_eq!(
+            ok(
+                &mut i,
+                b"timer sleep until 1; timer in 1 ms {set timed yes}; vwait timed; set timed"
+            ),
+            b"yes"
+        );
+        for (script, expected) in [
+            (
+                "catch {timer in 1 m {}} m o; dict get $o -errorcode",
+                "TCL LOOKUP INDEX unit m",
+            ),
+            (
+                "catch {timer sleep f 0} m o; dict get $o -errorcode",
+                "TCL LOOKUP INDEX option f",
+            ),
+            (
+                "catch {timer in 9223372036854775807 us {}} m o; dict get $o -errorcode",
+                "TCL TIME OVERFLOW",
+            ),
+            (
+                "catch {timer info after#999} m o; dict get $o -errorcode",
+                "TCL LOOKUP EVENT after#999",
+            ),
+        ] {
+            assert_eq!(ok(&mut i, script.as_bytes()), expected.as_bytes());
+        }
     }
 
     /// `update`'s option and `after`'s subcommand word both resolve through

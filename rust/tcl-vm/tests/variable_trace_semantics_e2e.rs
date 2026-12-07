@@ -760,7 +760,7 @@ fn array_get_reads_candidates_through_the_shared_trace_contract() {
 
     assert_eq!(vm_output(&script), expected);
     if let Some(oracle) = tclsh_output("TCL_LSP_TCLSH90", &["tclsh9.0"], &script) {
-        assert_eq!(oracle, expected, "Tcl 9.0.4 array-get trace oracle");
+        assert_eq!(oracle, expected, "Tcl 9.0.5 array-get trace oracle");
     }
 }
 
@@ -778,7 +778,7 @@ fn control_commands_apply_the_tcl9_completion_option_scope_matrix() {
 
     assert_eq!(vm_output(&script), expected);
     if let Some(oracle) = tclsh_output("TCL_LSP_TCLSH90", &["tclsh9.0"], &script) {
-        assert_eq!(oracle, expected, "Tcl 9.0.4 completion-scope oracle");
+        assert_eq!(oracle, expected, "Tcl 9.0.5 completion-scope oracle");
     }
 }
 
@@ -793,7 +793,7 @@ fn alias_wrappers_begin_a_fresh_completion_option_scope() {
 
     assert_eq!(vm_output(&script), expected);
     if let Some(oracle) = tclsh_output("TCL_LSP_TCLSH90", &["tclsh9.0"], &script) {
-        assert_eq!(oracle, expected, "Tcl 9.0.4 alias completion-scope oracle");
+        assert_eq!(oracle, expected, "Tcl 9.0.5 alias completion-scope oracle");
     }
 }
 

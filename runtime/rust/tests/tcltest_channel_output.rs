@@ -125,10 +125,14 @@ fn upstream_channel_output_cases_use_real_tcltest() {
     let Some(source_tree) = locate_source_tree(&repository, TclVersion::V9_0, None)
         .expect("Tcl 9 source tree discovery")
     else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
-    assert_eq!(source_tree.patchlevel, "9.0.4", "real-library oracle pin");
+    assert_eq!(
+        source_tree.patchlevel,
+        TclVersion::V9_0.patchlevel(),
+        "real-library oracle pin"
+    );
 
     let io_source = std::fs::read_to_string(source_tree.tests_dir().join("io.test"))
         .expect("read pinned io.test");

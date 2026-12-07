@@ -552,9 +552,12 @@ fn build_word<'s>(
             // already separate tokens), so decode it in one shot via the shared
             // decoder — no per-escape splitting.
             TokenType::Esc if !bytes.is_empty() => {
-                parts.push(WordPart::Text(tcl_syntax::backslash::decode_bytes_in(
-                    bytes, escapes,
-                )));
+                let text = if bytes.contains(&b'\\') {
+                    Cow::Owned(tcl_syntax::backslash::decode_value_bytes(bytes, escapes))
+                } else {
+                    Cow::Borrowed(bytes)
+                };
+                parts.push(WordPart::Text(text));
             }
             // An empty (quote-marker) `Esc` contributes nothing.
             TokenType::Esc => {}

@@ -444,7 +444,14 @@ fn corpus_files(root: &Path, with_tcllib: bool) -> Vec<PathBuf> {
         &["tcl", "irul", "bpftcl"],
         &mut files,
     );
-    gather(&root.join("tmp/tcl9.0.4/library"), &["tcl"], &mut files);
+    gather(
+        &root.join(format!(
+            "tmp/tcl{}/library",
+            tcl_dialect::TclVersion::V9_0.patchlevel()
+        )),
+        &["tcl"],
+        &mut files,
+    );
     if with_tcllib {
         gather(&root.join("tmp/tcllib-2.0/modules"), &["tcl"], &mut files);
     }

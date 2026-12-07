@@ -212,6 +212,14 @@ no sockets, eBPF has no I/O at all — so this is where the
 > `link`
 > · `cmdAH` (after/fblocked/fconfigure/file/fileevent/glob group)
 
+Tcl 9.1's `timer` shares the same pending callbacks and IDs as `after`.
+`timer in` uses the monotonic clock and `timer at` uses the host's wall clock.
+Due monotonic callbacks run before due wall-clock callbacks, and both run
+before idle callbacks. `timer sleep` blocks without servicing the event loop.
+Native and WASI hosts can block on these clocks. Bare browser WASM supports
+immediate and idle callbacks, and reports an error when asked to block or
+schedule a positive monotonic delay.
+
 ### Tier 10 — Concurrency & advanced evaluation  *(feature, late)*
 
 Constructs that suspend, resume, or parallelise execution. Late because they

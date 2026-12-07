@@ -27,6 +27,8 @@ use std::io::Write;
 use std::rc::Rc;
 
 use tcl_compiler::compile_service::BytecodeCompileService;
+use tcl_compiler::optimiser::manager::optimise_source_multipass;
+use tcl_registry::model::ingress::{resolve_environment, static_context_for};
 use tcl_vm::{CompileService, Vm};
 
 /// A `Write` sink backed by a shared buffer the test can read afterwards.
@@ -47,7 +49,7 @@ impl Write for Capture {
 /// string (an uncaught error leaves its message there), or the compile
 /// rejection.
 fn run_at(src: &str, release: &str) -> String {
-    let profile = tcl_registry::model::ingress::resolve_environment(release).analyser_profile();
+    let profile = resolve_environment(release).analyser_profile();
     let svc = BytecodeCompileService::for_profile(profile);
     let asm = match svc.compile(src) {
         Ok(asm) => asm,
@@ -73,7 +75,7 @@ fn run_flipping(steps: &[(&str, &str)]) -> String {
     let mut vm = Vm::with_output(Box::new(Capture::default()));
     let mut last = String::new();
     for (release, src) in steps {
-        let profile = tcl_registry::model::ingress::resolve_environment(release).analyser_profile();
+        let profile = resolve_environment(release).analyser_profile();
         vm.set_dialect_profile(profile);
         vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
         match BytecodeCompileService::for_profile(profile).compile(src) {
@@ -82,6 +84,51 @@ fn run_flipping(steps: &[(&str, &str)]) -> String {
         }
     }
     last
+}
+
+#[test]
+fn compiled_import_calls_follow_live_target_changes() {
+    // Tcl 9.0.5 namespace-12.2 through namespace-12.6. Warm each caller
+    // before mutating the target or adding an execution trace.
+    let source = r#"namespace eval src {
+    namespace export p
+    proc p {x} {return "old $x"}
+}
+namespace eval middle {
+    namespace import ::src::p
+    namespace export p
+    proc call {} {p x}
+}
+namespace eval dst {
+    namespace import ::middle::p
+    proc call {} {p y}
+}
+set result [list [middle::call] [dst::call]]
+proc src::p {x} {return "new $x"}
+lappend result [middle::call] [dst::call]
+trace add execution dst::p enter [list apply {{words op} {lappend ::result $words}}]
+lappend result [dst::call]
+rename middle::p {}
+lappend result [catch {dst::call} message] $message
+namespace eval math {
+    namespace import ::tcl::mathop::+
+    proc call {} {+ 1 2}
+}
+lappend result [math::call]
+proc ::tcl::mathop::+ {args} {return "+ $args"}
+lappend result [math::call]
+set result"#;
+    let expected =
+        r#"{old x} {old y} {new x} {new y} {p y} {new y} 1 {invalid command name "p"} 3 {+ 1 2}"#;
+    let dialect = "tcl9.0";
+    assert_eq!(run_at(source, dialect), expected);
+    let (optimised, _) = optimise_source_multipass(
+        source,
+        static_context_for(dialect).commands(),
+        Some(resolve_environment(dialect).analyser_profile()),
+        5,
+    );
+    assert_eq!(run_at(&optimised, dialect), expected, "{optimised}");
 }
 
 #[test]

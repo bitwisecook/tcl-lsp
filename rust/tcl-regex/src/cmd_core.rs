@@ -93,12 +93,11 @@ impl RegexEngine for AreEngine {
         re: &mut Regex,
         cps: &[i32],
         offset: usize,
-        _notbol: bool,
+        notbol: bool,
         limits: MatchLimits<'_>,
     ) -> RegexpPrecision<RegMatch> {
-        // This engine is context-aware: anchors are resolved against absolute
-        // positions in the whole subject, so the `notbol` hint is unnecessary
-        // (the trait permits ignoring it).
+        // A subject beginning at a non-line boundary must still suppress
+        // `^` even though its first character is at position zero here.
         let subject: Vec<u32> = cps.iter().map(|&c| c as u32).collect();
         let already = limits.spent.map_or(0, std::cell::Cell::get);
         let engine_limits = ExecLimits {
@@ -108,7 +107,8 @@ impl RegexEngine for AreEngine {
                 .saturating_sub(already),
             cancel: limits.cancel,
         };
-        let (outcome, spent) = re.exec_metered(&subject, offset, 0, &engine_limits);
+        let eflags = if notbol { crate::defs::REG_NOTBOL } else { 0 };
+        let (outcome, spent) = re.exec_metered(&subject, offset, eflags, &engine_limits);
         if let Some(counter) = limits.spent {
             counter.set(already.saturating_add(spent));
         }

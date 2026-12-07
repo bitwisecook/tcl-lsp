@@ -1,0 +1,410 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The pending `after` and `timer` callbacks and the Tcl 9.1 timer ensemble.
+
+use std::time::Duration;
+
+use tcl_syntax::list::join_list;
+
+use crate::CmdError;
+use crate::prefix::{OptionTable, Resolution, scan};
+
+const MICROS_PER_MILLISECOND: i64 = 1_000;
+const MICROS_PER_SECOND: i64 = 1_000_000;
+const POLL_INTERVAL: Duration = Duration::from_millis(50);
+
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+fn monotonic_now() -> i64 {
+    use std::sync::OnceLock;
+    use std::time::Instant;
+
+    static ORIGIN: OnceLock<Instant> = OnceLock::new();
+    let elapsed = ORIGIN.get_or_init(Instant::now).elapsed().as_micros();
+    i64::try_from(elapsed).unwrap_or(i64::MAX).saturating_add(1)
+}
+
+// Bare WASM has neither an OS monotonic clock nor a synchronous wait.
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+const fn monotonic_now() -> i64 {
+    1
+}
+
+const CAN_WAIT: bool = !cfg!(all(target_arch = "wasm32", target_os = "unknown"));
+
+fn unsupported() -> CmdError {
+    CmdError::with_error_code(
+        "timed waits are unsupported on this platform",
+        "TCL UNSUPPORTED",
+    )
+}
+
+/// Wait without handling events.
+///
+/// # Errors
+///
+/// Returns an error if the target cannot block.
+pub fn wait(duration: Duration) -> Result<(), CmdError> {
+    if duration.is_zero() {
+        return Ok(());
+    }
+    if !CAN_WAIT {
+        return Err(unsupported());
+    }
+    std::thread::sleep(duration);
+    Ok(())
+}
+
+/// A scheduling deadline in microseconds on one of the two independent clocks.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Deadline {
+    Monotonic(i64),
+    Wallclock(i64),
+}
+
+impl Deadline {
+    fn remaining(self, monotonic: i64, wallclock: i128) -> Duration {
+        let micros = match self {
+            Self::Monotonic(time) => i128::from(time) - i128::from(monotonic),
+            Self::Wallclock(time) => i128::from(time).saturating_sub(wallclock),
+        };
+        Duration::from_micros(u64::try_from(micros.clamp(0, i128::from(u64::MAX))).unwrap_or(0))
+    }
+
+    fn description(self) -> (&'static str, i64) {
+        match self {
+            Self::Monotonic(time) => ("monotonic", time),
+            Self::Wallclock(time) => ("wallclock", time),
+        }
+    }
+}
+
+struct Event<S> {
+    id: u64,
+    deadline: Option<Deadline>,
+    script: S,
+}
+
+/// The interpreter's shared ID space and timer/idle queues.
+pub struct EventQueue<S> {
+    pending: Vec<Event<S>>,
+    next_id: u64,
+}
+
+impl<S: Clone + PartialEq> EventQueue<S> {
+    /// Start with the engine's initial event ID.
+    #[must_use]
+    pub const fn new(first_id: u64) -> Self {
+        Self {
+            pending: Vec::new(),
+            next_id: first_id,
+        }
+    }
+
+    fn schedule(&mut self, deadline: Option<Deadline>, script: S) -> u64 {
+        let id = self.next_id;
+        self.next_id += 1;
+        self.pending.push(Event {
+            id,
+            deadline,
+            script,
+        });
+        id
+    }
+
+    /// Schedule an `after` script or idle callback.
+    pub fn schedule_after(&mut self, delay_ms: Option<u64>, script: S) -> u64 {
+        let deadline = delay_ms.map(|ms| {
+            let delay = i64::try_from(ms).unwrap_or(i64::MAX);
+            Deadline::Monotonic(
+                monotonic_now().saturating_add(delay.saturating_mul(MICROS_PER_MILLISECOND)),
+            )
+        });
+        self.schedule(deadline, script)
+    }
+
+    /// Remove the newest callback with this script, falling back to an ID.
+    pub fn cancel_after(&mut self, script: &S, id: Option<u64>) {
+        if let Some(index) = self
+            .pending
+            .iter()
+            .rposition(|event| &event.script == script)
+        {
+            self.pending.remove(index);
+        } else if let Some(id) = id {
+            self.cancel_id(id);
+        }
+    }
+
+    fn cancel_id(&mut self, id: u64) {
+        if let Some(index) = self.pending.iter().position(|event| event.id == id) {
+            self.pending.remove(index);
+        }
+    }
+
+    /// The list of IDs, or an individual callback's script and kind.
+    ///
+    /// # Errors
+    ///
+    /// Returns a lookup error for a specified ID with no pending callback.
+    pub fn info(&self, id: Option<&str>, timer: bool) -> Result<EventInfo<S>, CmdError> {
+        let Some(id) = id else {
+            let ids = self.pending.iter().rev().map(|event| after_id(event.id));
+            return Ok(EventInfo::Ids(join_list(ids)));
+        };
+        if let Some(event) =
+            parse_after_id(id).and_then(|id| self.pending.iter().find(|event| event.id == id))
+        {
+            let (kind, time) = match event.deadline {
+                None => ("idle", None),
+                Some(deadline) if timer => {
+                    let (kind, time) = deadline.description();
+                    (kind, Some(time))
+                }
+                Some(_) => ("timer", None),
+            };
+            return Ok(EventInfo::Callback {
+                script: event.script.clone(),
+                kind,
+                time,
+            });
+        }
+        Err(CmdError::with_error_code(
+            format!("event \"{id}\" doesn't exist"),
+            join_list(["TCL", "LOOKUP", "EVENT", id]),
+        ))
+    }
+
+    /// Whether there are any pending callbacks.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.pending.is_empty()
+    }
+
+    /// Time to wait before polling again. Taking a new wall-clock reading
+    /// each poll lets the event loop observe clock adjustments.
+    #[must_use]
+    pub fn next_wait(&self, wallclock: i128) -> Option<Duration> {
+        let monotonic = monotonic_now();
+        self.pending
+            .iter()
+            .filter_map(|event| event.deadline)
+            .map(|deadline| deadline.remaining(monotonic, wallclock).min(POLL_INTERVAL))
+            .min()
+    }
+
+    /// Pop a ready event, taking monotonic timers before wall-clock timers
+    /// and breaking deadline ties in registration order.
+    pub fn pop_ready(&mut self, wallclock: i128) -> Option<S> {
+        let monotonic = monotonic_now();
+        let due = self
+            .pending
+            .iter()
+            .enumerate()
+            .filter_map(|(index, event)| {
+                let deadline = event.deadline?;
+                deadline
+                    .remaining(monotonic, wallclock)
+                    .is_zero()
+                    .then_some((deadline, index))
+            })
+            .min();
+        match due {
+            Some((_, index)) => Some(self.pending.remove(index).script),
+            None => self.pop_idle(),
+        }
+    }
+
+    /// Pop the oldest idle callback without servicing timers.
+    pub fn pop_idle(&mut self) -> Option<S> {
+        let index = self
+            .pending
+            .iter()
+            .position(|event| event.deadline.is_none())?;
+        Some(self.pending.remove(index).script)
+    }
+}
+
+/// Result of querying the shared event queue.
+pub enum EventInfo<S> {
+    Ids(String),
+    Callback {
+        script: S,
+        kind: &'static str,
+        time: Option<i64>,
+    },
+}
+
+/// Tcl's printable identifier for an `after` or `timer` callback.
+#[must_use]
+pub fn after_id(id: u64) -> String {
+    format!("after#{id}")
+}
+
+/// Interpret a printable callback ID from the shared queue.
+#[must_use]
+pub fn parse_after_id(id: &str) -> Option<u64> {
+    id.strip_prefix("after#")?.parse().ok()
+}
+
+/// An immediate command result or a request to block without servicing events.
+pub enum TimerResult<S> {
+    Empty,
+    Scheduled(u64),
+    Info(EventInfo<S>),
+    Sleep(Deadline),
+}
+
+const SUBCOMMANDS: &[&str] = &["at", "cancel", "idle", "in", "info", "sleep"];
+const UNITS: OptionTable<'_> = OptionTable::abbreviating(
+    "unit",
+    &["us", "microseconds", "milliseconds", "ms", "s", "seconds"],
+);
+const SLEEP_MODES: OptionTable<'_> = OptionTable::exact_only("option", &["for", "until"]);
+
+fn wrong_args(usage: &str) -> CmdError {
+    CmdError::with_error_code(
+        format!("wrong # args: should be \"{usage}\""),
+        "TCL WRONGARGS",
+    )
+}
+
+fn too_far() -> CmdError {
+    CmdError::with_error_code("time too far away", "TCL TIME OVERFLOW")
+}
+
+fn duration_us(time: i64, unit: Option<&str>, default_scale: i64) -> Result<i64, CmdError> {
+    let scale = if let Some(unit) = unit {
+        let index = UNITS
+            .index_of_str(unit)
+            .map_err(|error| CmdError::lookup_index(error.into_message(), "unit", unit))?;
+        [
+            1,
+            1,
+            MICROS_PER_MILLISECOND,
+            MICROS_PER_MILLISECOND,
+            MICROS_PER_SECOND,
+            MICROS_PER_SECOND,
+        ][index]
+    } else {
+        default_scale
+    };
+    let time = time.max(0);
+    if scale > 1 && time >= i64::MAX / scale {
+        return Err(too_far());
+    }
+    Ok(time * scale)
+}
+
+fn deadline(time_us: i64, monotonic: bool) -> Result<Deadline, CmdError> {
+    if monotonic {
+        if !CAN_WAIT && time_us != 0 {
+            return Err(unsupported());
+        }
+        monotonic_now()
+            .checked_add(time_us)
+            .map(Deadline::Monotonic)
+            .ok_or_else(too_far)
+    } else {
+        Ok(Deadline::Wallclock(time_us))
+    }
+}
+
+/// Execute the portable part of the Tcl 9.1 `timer` ensemble.
+///
+/// # Errors
+///
+/// Reports invalid subcommands, arity, times, units, sleep modes and event IDs.
+pub fn timer<V, S: Clone + PartialEq>(
+    events: &mut EventQueue<S>,
+    args: &[V],
+    word: impl Fn(&V) -> String,
+    wide_int: impl Fn(&V) -> Result<i64, CmdError>,
+    script: impl Fn(&V) -> S,
+) -> Result<TimerResult<S>, CmdError> {
+    let Some((subcommand, args)) = args.split_first() else {
+        return Err(wrong_args("timer subcommand ?arg ...?"));
+    };
+    let subcommand = word(subcommand);
+    let index = match scan(SUBCOMMANDS, subcommand.as_bytes(), false) {
+        Resolution::Exact(index) | Resolution::UniquePrefix(index) => index,
+        Resolution::Ambiguous | Resolution::NoMatch => {
+            return Err(CmdError::with_error_code(
+                format!(
+                    "unknown or ambiguous subcommand \"{subcommand}\": must be at, cancel, idle, in, info, or sleep"
+                ),
+                join_list(["TCL", "LOOKUP", "SUBCOMMAND", &subcommand]),
+            ));
+        }
+    };
+    let subcommand = SUBCOMMANDS[index];
+    match (subcommand, args) {
+        ("at" | "in", [time, unit, body]) => {
+            let time = duration_us(wide_int(time)?, Some(&word(unit)), 1)?;
+            let deadline = deadline(time, subcommand == "in")?;
+            Ok(TimerResult::Scheduled(
+                events.schedule(Some(deadline), script(body)),
+            ))
+        }
+        ("at" | "in", _) => Err(wrong_args(&format!("timer {subcommand} time unit script"))),
+        ("cancel", [id]) => {
+            if let Some(id) = parse_after_id(&word(id)) {
+                events.cancel_id(id);
+            }
+            Ok(TimerResult::Empty)
+        }
+        ("cancel", _) => Err(wrong_args("timer cancel id|script")),
+        ("idle", [body]) => Ok(TimerResult::Scheduled(events.schedule(None, script(body)))),
+        ("idle", _) => Err(wrong_args("timer idle script")),
+        ("info", [] | [_]) => {
+            let id = args.first().map(word);
+            events.info(id.as_deref(), true).map(TimerResult::Info)
+        }
+        ("info", _) => Err(wrong_args("timer info ?id?")),
+        ("sleep", [mode, time] | [mode, time, _]) => {
+            let mode = word(mode);
+            let mode = SLEEP_MODES
+                .index_of_str(&mode)
+                .map_err(|error| CmdError::lookup_index(error.into_message(), "option", &mode))?;
+            let unit = args.get(2).map(word);
+            let scale = [MICROS_PER_MILLISECOND, MICROS_PER_SECOND][mode];
+            let time = duration_us(wide_int(time)?, unit.as_deref(), scale)?;
+            Ok(TimerResult::Sleep(deadline(time, mode == 0)?))
+        }
+        ("sleep", _) => Err(wrong_args("timer sleep option time ?unit?")),
+        _ => unreachable!("resolved timer subcommand"),
+    }
+}
+
+/// Block the calling interpreter until the deadline without running events.
+///
+/// # Errors
+///
+/// Returns an error if the deadline is in the future and the target cannot block.
+pub fn sleep(deadline: Deadline, wallclock: impl Fn() -> i128) -> Result<(), CmdError> {
+    loop {
+        let remaining = deadline.remaining(monotonic_now(), wallclock());
+        if remaining.is_zero() {
+            return Ok(());
+        }
+        wait(match deadline {
+            Deadline::Monotonic(_) => remaining,
+            Deadline::Wallclock(_) => remaining.min(POLL_INTERVAL),
+        })?;
+    }
+}

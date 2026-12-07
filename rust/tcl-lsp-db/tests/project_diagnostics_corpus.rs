@@ -151,7 +151,7 @@ fn project_diagnostics_incremental_matches_fresh_over_corpus() {
     for v in [
         "tcl8.6.18/library",
         "tcllib-2.0/modules",
-        "tcl9.0.4/library",
+        &format!("tcl{}/library", tcl_dialect::TclVersion::V9_0.patchlevel()),
     ] {
         gather(&repo_root().join("tmp").join(v), &mut paths, 200);
     }

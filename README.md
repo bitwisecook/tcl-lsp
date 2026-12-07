@@ -1449,8 +1449,12 @@ every pass under `semanticOptimisations`.  It is a different axis from
 A bytecode interpreter that compiles and executes Tcl scripts using the
 compiler pipeline, with an interactive REPL and disassembly mode.  Supports
 TclOO classes (constructors, destructors, methods, mixins, filters, private
-variables), namespaces, coroutine-free control flow, and 85% conformance
-against Tcl 9.0.4 native test suites.
+variables), namespaces, and Tcl control flow. The default runtime targets Tcl
+9.0.5. With `--tcl-version 9.1`, the VM also provides `lfilter`, `interp set`,
+positive `subst` options, monotonic timers, Unicode normalisation and grapheme
+operations, and the multi-result math commands `divmod`, `frexp`, `modf`, and
+`remquo`. The [parity scoreboard](docs/design/runtime/rust-vm-tier-parity.md)
+records results against the upstream test suites.
 
 Runtime bytecode carries its dialect, command-table, and compiler-service
 provenance. Replacing the compiler or dialect invalidates cached eval modules;

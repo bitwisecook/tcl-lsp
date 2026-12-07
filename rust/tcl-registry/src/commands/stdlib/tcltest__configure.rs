@@ -223,12 +223,9 @@ const OPTIONS: &[OptionSpec] = &[
         name: "-iterations",
         value: OptionValue::value("count"),
         detail: "number of times to run each test (tcltest 2.6+)",
-        // Added in tcltest 2.6, which ships with Tcl 9.1 — gate by both the
-        // package floor (an explicit `package require tcltest 2.6`) and the
-        // core version (2.6 is bundled only from 9.1), matching how `-errorCode`
-        // gates on 2.5 / 8.6.
+        // Tcl 9.0.5 and 9.1.0 ship 2.6, and older Tcl releases can load it.
         lifecycle: Lifecycle::introduced_in("2.6"),
-        surface: Some(SpecSurface::TCL91),
+        surface: Some(SpecSurface::TCL85_PLUS),
         ..OptionSpec::DEFAULT
     },
 ];
@@ -249,5 +246,46 @@ pub fn spec() -> CommandSpec {
         required_package: Some("tcltest"),
         options: OPTIONS,
         ..CommandSpec::DEFAULT
+    }
+}
+
+pub fn test_iterations() -> CommandSpec {
+    CommandSpec {
+        name: "tcltest::testIterations",
+        surface: Some(SpecSurface::TCL85_PLUS),
+        required_package: Some("tcltest"),
+        lifecycle: Lifecycle::introduced_in("2.6"),
+        arity: Arity::new(0, 1),
+        hover: Some(HoverSnippet {
+            summary: "Get or set the number of times each test runs.",
+            synopsis: &["tcltest::testIterations ?count?"],
+            snippet: "Equivalent to `tcltest::configure -iterations ?count?`. The default count is one.",
+            source: "Tcl stdlib tcltest package",
+            examples: "",
+            return_value: "",
+        }),
+        ..CommandSpec::DEFAULT
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn iterations_follow_the_resolved_package_version() {
+        let configure = spec();
+        for (version, supported) in [("2.5.11", false), ("2.6.0", true), ("2.6.1", true)] {
+            assert_eq!(
+                configure
+                    .find_option("-iterations", None, Some(version))
+                    .is_some(),
+                supported,
+            );
+            assert_eq!(
+                test_iterations().available_for_version(Some(version)),
+                supported
+            );
+        }
     }
 }

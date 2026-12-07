@@ -50,7 +50,7 @@ re-runs only the named steps.
 | Rust | floating `stable` | `/root/.rustup`, `/root/.cargo` |
 | Node.js | `NODE_MIN_MAJOR` (26), latest release, with Corepack's npm | `/opt/node26/`, linked into `~/.local/bin` ahead of the image's `/opt/node22` |
 | Python | 3.14 (`PYTHON_VERSION`), via `uv python install --default` | `~/.local/bin/python3`, ahead of the image's 3.13 |
-| Tcl + Tk source trees | 8.4.20, 8.5.19, 8.6.18, 9.0.4, 9.1.0 | `tmp/tcl<ver>/`, `tmp/tk<ver>/` |
+| Tcl + Tk source trees | 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0 | `tmp/tcl<ver>/`, `tmp/tk<ver>/` |
 | tcllib | 2.0 | `tmp/tcllib-2.0/` |
 | host test tools | distro | via `ensure-test-deps.sh` |
 

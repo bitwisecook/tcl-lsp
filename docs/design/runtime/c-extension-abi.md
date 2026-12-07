@@ -297,6 +297,30 @@ checks a source against the header and names no host, since none implements the
 union. `rust/tcl-cshim/tests/pkga_e2e.rs`'s expectations, captured against
 Tcl 9.0.4's own `tcl.h`, are the shared conformance vectors.
 
+### Tcl 9.1 audit boundary
+
+The authored header still presents Tcl 9.0, including its `TCL_VERSION`,
+`TCL_PATCH_LEVEL` and nominal `Tcl_InitStubs` result. Selecting the Tcl 9.1
+script dialect does not add a 9.1 C API or negotiate a 9.1 stubs table. The
+9.1 release's `Tcl_IsEmpty`, `Tcl_GetEncodingNameForUser`,
+`Tcl_AttemptCreateHashEntry`, `Tcl_ListObjRange`, `Tcl_ListObjRepeat`,
+`Tcl_ListObjReverse`, `Tcl_UtfToNormalized`,
+`Tcl_UtfToNormalizedDString`, `Tcl_UtfToExternalEx`,
+`Tcl_ExternalToUtfEx`, monotonic and microsecond time APIs, and
+`Tcl_RegisterPostInitProc` are not declared by either host. Existing list
+operations do not imply the new list API. Extensions using these additions
+need further host and header work.
+
+TIP 732's C embedding requirement to call `Tcl_FindExecutable` or
+`TclZipfs_AppHook` and its script and encoding search paths are not implemented
+by this extension interface. The runtime bootstraps host globals when it
+creates an interpreter and `init_library` reads `TCL_LIBRARY/init.tcl` from
+the host filesystem; the VM reads `::tcl_library/init.tcl`, initially set from
+`TCL_LIBRARY`. The WASI embedded-library host supplies that path in its VFS.
+These explicit paths do not reproduce Tcl 9.1's executable-relative search.
+The runtime's `encoding dirs` accepts and ignores directories; its supported
+encodings are built in, so it does not search Tcl encoding files either.
+
 Both legs declare what the test extension `tests/c/pkga.c` calls: command
 registration (`Tcl_CreateObjCommand`, `Tcl_DeleteCommand`), object construction
 and copying, the scalar reads (`Tcl_GetIntFromObj` and its siblings) and the

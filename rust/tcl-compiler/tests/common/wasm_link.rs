@@ -155,7 +155,10 @@ pub fn libtommath_dir() -> Option<PathBuf> {
     }
     let root = workspace_root();
     [
-        root.join("tmp/tcl9.0.4/libtommath"),
+        root.join(format!(
+            "tmp/tcl{}/libtommath",
+            tcl_dialect::TclVersion::V9_0.patchlevel()
+        )),
         root.join("tmp/tcl8.6.18/libtommath"),
     ]
     .into_iter()

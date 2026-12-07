@@ -707,7 +707,7 @@ pub fn compare(a: *mut TclObj, b: *mut TclObj) -> Option<NumericCompare> {
 
 /// Whether the operand is a NaN — a typed double NaN, or an untyped string
 /// spelling one (`NaN`, `nan(...)`) per the shared number grammar.
-fn is_nan_operand(obj: *mut TclObj) -> bool {
+pub(crate) fn is_nan_operand(obj: *mut TclObj) -> bool {
     let tp = obj::obj_type_ptr(obj);
     if tp == &obj::TCL_DOUBLE_TYPE {
         return obj::double_of(obj).is_nan();

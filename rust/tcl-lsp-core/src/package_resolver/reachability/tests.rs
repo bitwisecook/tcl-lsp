@@ -280,21 +280,23 @@ fn the_then_noise_word_and_a_braceless_return_are_understood() {
     );
 }
 
-/// Tcl 9's **own** core-package index — `apply {{dir} { … foreach … }} $dir`
-/// (the zipfs `tcl_library/pkgIndex.tcl`, shrunk to three packages and
+/// Tcl 9.0.5's **own** core-package index — `apply {{dir} { … foreach … }} $dir`
+/// (the zipfs `tcl_library/pkgIndex.tcl`, shrunk to five packages and
 /// otherwise verbatim).  Before the body descent this scan saw only the
 /// `apply` call, so http / msgcat / tcltest declared nothing at all on a
 /// tcl9.0 workspace.  Each declaration is reached under an undecidable guard
 /// (the `apply` frame, the `foreach` iteration, the `if … continue`), so all
-/// three are `Conditional` — which counts as loadable downstream.
+/// five are `Conditional` — which counts as loadable downstream.
 #[test]
 fn the_tcl9_zipfs_index_shape_declares_its_packages() {
     let src = "apply {{dir} {\n\
                \x20 set isafe [interp issafe]\n\
                \x20 foreach {safe package version file} {\n\
-               \x20   0 http    2.10.2 {http http.tcl}\n\
-               \x20   1 msgcat  1.7.1  {msgcat msgcat.tcl}\n\
-               \x20   1 tcltest 2.5.11 {tcltest tcltest.tcl}\n\
+               \x20   0 http    2.10.3 {http http.tcl}\n\
+               \x20   1 msgcat  1.7.2  {msgcat msgcat.tcl}\n\
+               \x20   0 platform 1.1.2 {platform platform.tcl}\n\
+               \x20   0 tcl::idna 1.0.2 {cookiejar idna.tcl}\n\
+               \x20   1 tcltest 2.6.1  {tcltest tcltest.tcl}\n\
                \x20 } {\n\
                \x20   if {$isafe && !$safe} continue\n\
                \x20   package ifneeded $package $version [list source [file join $dir {*}$file]]\n\

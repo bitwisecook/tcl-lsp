@@ -441,6 +441,15 @@ pub(crate) struct ExceptionState {
     already_logged: bool,
 }
 
+struct TraceCompletionState {
+    exception: ExceptionState,
+    error_stack: ErrorStack<Vec<u8>>,
+    error_line: u32,
+    return_code: Code,
+    return_level: usize,
+    return_options: Vec<(Vec<u8>, Vec<u8>)>,
+}
+
 /// How one variable access presents itself to the trace machinery — see
 /// [`Interp::trace_access`], which is the only place these four are decided.
 struct TraceAccess {
@@ -1507,7 +1516,7 @@ impl Interp {
             measure_overhead: Cell::new(0.0),
             bgerror: RefCell::new(Vec::new()),
             bg_queue: RefCell::new(Vec::new()),
-            events: RefCell::new(crate::cmd_event::EventQueue::default()),
+            events: RefCell::new(crate::cmd_event::EventQueue::new(0)),
             coros: RefCell::new(std::collections::BTreeMap::new()),
             ensemble_rewrite: RefCell::new(None),
             #[cfg(have_tommath)]
@@ -3544,6 +3553,26 @@ impl Interp {
         *self.return_options.borrow_mut() = options;
     }
 
+    fn save_trace_completion(&self) -> TraceCompletionState {
+        TraceCompletionState {
+            exception: self.exc.borrow().clone(),
+            error_stack: self.error_stack.borrow().clone(),
+            error_line: self.error_line.get(),
+            return_code: self.return_code.get(),
+            return_level: self.return_level.get(),
+            return_options: self.take_return_options(),
+        }
+    }
+
+    fn restore_trace_completion(&self, state: TraceCompletionState) {
+        *self.exc.borrow_mut() = state.exception;
+        *self.error_stack.borrow_mut() = state.error_stack;
+        self.error_line.set(state.error_line);
+        self.return_code.set(state.return_code);
+        self.return_level.set(state.return_level);
+        self.restore_return_options(state.return_options);
+    }
+
     /// Begin an evaluation/completion boundary with no carried options.
     pub(crate) fn clear_return_options(&self) {
         self.return_options.borrow_mut().clear();
@@ -5495,7 +5524,7 @@ impl Interp {
         token: Option<u64>,
         cmd_word: &[u8],
         code: Code,
-    ) -> Code {
+    ) -> Option<Code> {
         use crate::cmd_trace::ops;
         // C fires `leave` oldest-first (reverse-scan of the prepended list). Our
         // Vec pushes newest-last, so iterate forward.
@@ -5508,16 +5537,12 @@ impl Interp {
             .map(|t| t.id)
             .collect();
         if ids.is_empty() {
-            return code;
+            return None;
         }
-        // Save the command's result once; restore it after the callbacks (C's
-        // single Tcl_SaveInterpState/RestoreInterpState around the loop). The
-        // result is NOT restored *between* callbacks: each leave callback's
-        // `<result>` element is the live result, so a callback that changes the
-        // result is observed by the next one.
+        let keep_result = self.runtime_version().leave_traces_keep_command_result();
         let saved = self.result.get();
         unsafe { obj::incr_ref_count(saved) };
-        let saved_options = self.take_return_options();
+        let saved_state = self.save_trace_completion();
         let code_str = code.as_int().to_string().into_bytes();
 
         self.traces.borrow_mut().exec_firing += 1;
@@ -5531,7 +5556,11 @@ impl Interp {
             let Some(cmd) = self.live_cmd_trace(id) else {
                 continue;
             };
-            let result_bytes = obj_bytes(self.result.get());
+            let result_bytes = obj_bytes(if keep_result {
+                saved
+            } else {
+                self.result.get()
+            });
             let args = crate::list::new_list_obj(&[
                 new_string(cmd_word),
                 new_string(&code_str),
@@ -5557,16 +5586,16 @@ impl Interp {
             // A leave-trace error/return overrides; the callback's result stands.
             Some(c) => {
                 unsafe { obj::decr_ref_count(saved) };
-                c
+                Some(c)
             }
-            // Restore the command's own result and code.
+            // Restore the command's own completion.
             None => {
                 unsafe {
                     obj::decr_ref_count(self.result.get());
                     self.result.set(saved);
                 }
-                self.restore_return_options(saved_options);
-                code
+                self.restore_trace_completion(saved_state);
+                None
             }
         }
     }
@@ -8669,7 +8698,7 @@ impl Interp {
         } else {
             0
         };
-        let mut code = match prebound_command {
+        let code = match prebound_command {
             Some(command) => self.invoke(command, argv),
             None => self.dispatch_inner(argv),
         };
@@ -8679,43 +8708,36 @@ impl Interp {
         }
         // (E) per-command leave (before interp/step leave), then (F) leavestep.
         if has_leave {
-            code = self.fire_exec_leave(fqn.as_deref().unwrap(), token, &cmd_word, code);
+            if let Some(c) = self.fire_exec_leave(fqn.as_deref().unwrap(), token, &cmd_word, code) {
+                return c;
+            }
         }
         if stepping {
             if let Some(c) = self.fire_step(&cmd_word, ops::LEAVESTEP, Some(code)) {
-                code = c;
+                return c;
             }
         }
         code
     }
 
     /// Push a `StepActive` for each step trace on `fqn` not already live (dedup
-    /// by owner+prefix handles recursion: only the outermost installs). Returns
+    /// by registration ID handles recursion: only the outermost installs). Returns
     /// how many were pushed (the last `n` of `step_active`, popped on exit).
     fn install_step_traces(&mut self, fqn: &[u8], token: Option<u64>) -> usize {
         use crate::cmd_trace::{ops, StepActive};
-        let to_install: Vec<(u8, Vec<u8>)> = {
+        let to_install: Vec<(u8, u64)> = {
             let t = self.traces.borrow();
             t.cmd_traces
                 .iter()
                 .filter(|c| c.name == fqn && c.token == token && (c.ops & ops::STEP_ANY) != 0)
-                .filter(|c| {
-                    !t.step_active
-                        .iter()
-                        .any(|s| s.owner == fqn && s.token == token && s.command == c.command)
-                })
-                .map(|c| (c.ops & ops::STEP_ANY, c.command.clone()))
+                .filter(|c| !t.step_active.iter().any(|s| s.id == c.id))
+                .map(|c| (c.ops & ops::STEP_ANY, c.id))
                 .collect()
         };
         let n = to_install.len();
         let mut tt = self.traces.borrow_mut();
-        for (ops_bits, command) in to_install {
-            tt.step_active.push(StepActive {
-                owner: fqn.to_vec(),
-                token,
-                ops: ops_bits,
-                command,
-            });
+        for (ops_bits, id) in to_install {
+            tt.step_active.push(StepActive { ops: ops_bits, id });
         }
         n
     }
@@ -8731,39 +8753,45 @@ impl Interp {
     /// Fire active step traces for the current command. `ENTERSTEP` fires in
     /// reverse install order with `<prefix> {cmd args} enterstep` (a non-OK code
     /// aborts); `LEAVESTEP` fires in install order with `<prefix> {cmd args}
-    /// <code> <result> leavestep` (a non-OK code overrides). The result is saved
-    /// once and restored after, but live between callbacks (C's interp-trace
-    /// `SaveInterpState`/`RestoreInterpState`).
+    /// <code> <result> leavestep` (a non-OK code overrides).
     fn fire_step(&mut self, cmd_word: &[u8], op_bit: u8, code: Option<Code>) -> Option<Code> {
         use crate::cmd_trace::ops;
         let is_enter = op_bit == ops::ENTERSTEP;
-        let mut cmds: Vec<Vec<u8>> = self
+        let mut ids: Vec<u64> = self
             .traces
             .borrow()
             .step_active
             .iter()
             .filter(|s| (s.ops & op_bit) != 0)
-            .map(|s| s.command.clone())
+            .map(|s| s.id)
             .collect();
         if is_enter {
-            cmds.reverse();
+            ids.reverse();
         }
-        if cmds.is_empty() {
+        if ids.is_empty() {
             return None;
         }
         let saved = self.result.get();
         unsafe { obj::incr_ref_count(saved) };
-        let saved_options = self.take_return_options();
+        let saved_state = self.save_trace_completion();
+        let keep_result = self.runtime_version().leave_traces_keep_command_result();
         let code_str = code.map(|c| c.as_int().to_string().into_bytes());
         let op_label: &[u8] = if is_enter { b"enterstep" } else { b"leavestep" };
 
         self.traces.borrow_mut().exec_firing += 1;
         let mut outcome: Option<Code> = None;
-        for cmd in cmds {
+        for id in ids {
+            let Some(cmd) = self.live_cmd_trace(id) else {
+                continue;
+            };
             let args = if is_enter {
                 crate::list::new_list_obj(&[new_string(cmd_word), new_string(op_label)])
             } else {
-                let result_bytes = obj_bytes(self.result.get());
+                let result_bytes = obj_bytes(if keep_result {
+                    saved
+                } else {
+                    self.result.get()
+                });
                 crate::list::new_list_obj(&[
                     new_string(cmd_word),
                     new_string(code_str.as_deref().unwrap_or(b"0")),
@@ -8794,7 +8822,7 @@ impl Interp {
                     obj::decr_ref_count(self.result.get());
                     self.result.set(saved);
                 }
-                self.restore_return_options(saved_options);
+                self.restore_trace_completion(saved_state);
                 None
             }
         }
@@ -9091,6 +9119,7 @@ impl Interp {
         b"limit",
         b"marktrusted",
         b"recursionlimit",
+        b"set",
     ];
 
     /// The `wrong # args: should be "<child><tail>"` message for the `$child
@@ -9145,14 +9174,11 @@ impl Interp {
         // `$child delete` is this runtime's own extra — C's child table has no
         // `delete` (it is only ever spelled `interp delete path`) — so it is
         // matched exactly, never abbreviates, and stays out of the enumeration.
+        let options = crate::cmd_alias::interp_options(self.runtime_version(), Self::CHILD_OPTIONS);
         let sub: &[u8] = if word == b"delete" {
             b"delete"
         } else {
-            match crate::cmd_alias::resolve_interp_option(
-                Self::CHILD_OPTIONS,
-                Self::CHILD_OPTIONS,
-                &word,
-            ) {
+            match crate::cmd_alias::resolve_interp_option(&options, &options, &word) {
                 Ok(canonical) => canonical,
                 Err(m) => return self.error(&m),
             }
@@ -9165,6 +9191,10 @@ impl Interp {
                 let script = join_words(&argv[2..]);
                 self.eval_in_child(name, &script)
             }
+            b"set" if matches!(argv.len(), 3 | 4) => {
+                crate::cmd_alias::interp_set(self, &[name.to_vec()], &argv[1..])
+            }
+            b"set" => self.child_wrong_args(argv, b" set varName ?value?"),
             b"issafe" => {
                 if argv.len() != 2 {
                     return self.child_wrong_args(argv, b" issafe");
@@ -10312,7 +10342,33 @@ impl Interp {
         parent.begin_control_options(policy);
         let code = parent.dispatch(&new_argv);
         let res = parent.result_bytes();
-        let options = parent.pending_return_options();
+        let mut options = parent.pending_return_options();
+        let redact_trace = self.is_safe() && !parent.is_safe();
+        if redact_trace {
+            options.retain(|(key, _)| {
+                !matches!(
+                    key.as_slice(),
+                    b"-errorinfo" | b"-errorstack" | b"-errorline"
+                )
+            });
+        }
+        if code == Code::Error {
+            let mut error = parent.exc.borrow().clone();
+            error.already_logged = false;
+            if redact_trace {
+                error.info = None;
+                self.error_line.set(1);
+                self.mark_error_stack_reset();
+            } else {
+                self.error_line.set(parent.error_line());
+                let stack = parent.error_stack.borrow();
+                let _ = self
+                    .error_stack
+                    .borrow_mut()
+                    .adopt(stack.entries().to_vec());
+            }
+            *self.exc.borrow_mut() = error;
+        }
         CROSS_INTERP_DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
         release_all(&new_argv);
         self.set_result_bytes(&res);
@@ -13860,7 +13916,7 @@ mod tests {
         use tcl_dialect::TclVersion;
 
         for (version, patchlevel, short) in [
-            (TclVersion::V9_0, &b"9.0.4"[..], &b"9.0"[..]),
+            (TclVersion::V9_0, &b"9.0.5"[..], &b"9.0"[..]),
             (TclVersion::V9_1, &b"9.1.0"[..], &b"9.1"[..]),
         ] {
             leak_free(|i| {

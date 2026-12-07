@@ -68,6 +68,7 @@ mod cmd_switch;
 mod cmd_thread;
 mod cmd_trace;
 mod cmd_try;
+mod cmd_unicode;
 mod command;
 mod compiled;
 mod environment;

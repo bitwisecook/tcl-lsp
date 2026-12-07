@@ -1776,3 +1776,53 @@ fn valid_numerals_in_every_radix_still_evaluate() {
         assert_eq!(result, want, "expr {{{src}}}");
     }
 }
+
+#[test]
+fn standalone_list_math_commands_follow_the_release() {
+    use tcl_dialect::TclVersion;
+
+    let mut vm = Vm::new();
+    vm.set_compiler(Box::new(BytecodeCompileService::default()));
+    vm.set_runtime_version(TclVersion::V9_0);
+    let unavailable = vm.eval_source("list [info commands divmod] [info commands frexp] [info commands modf] [info commands remquo]").unwrap();
+    assert!(unavailable.code.is_ok());
+    assert_eq!(unavailable.result.to_str().as_ref(), "{} {} {} {}");
+
+    vm.set_runtime_version(TclVersion::V9_1);
+    for (source, expected) in [
+        ("divmod 57 -10", "-6 -3"),
+        ("divmod -6 3", "-2 0"),
+        ("divmod -9223372036854775808 -1", "9223372036854775808 0"),
+        ("divmod 100000000000000000000 3", "33333333333333333333 1"),
+        ("frexp -8", "-0.5 4"),
+        ("frexp Inf", "Inf 0"),
+        ("modf -1.25", "-1.0 -0.25"),
+        ("modf -Inf", "-Inf -0.0"),
+        ("remquo 3 2", "-1.0 2"),
+        ("remquo -7.75 -1", "0.25 8"),
+        (
+            "catch {divmod 3 2.5} msg opts; list $msg [dict get $opts -errorcode]",
+            "{divisor must be an integer} {TCL VALUE INTEGER}",
+        ),
+        (
+            "catch {divmod 1 0} msg opts; dict get $opts -errorcode",
+            "ARITH DIVZERO {divide by zero}",
+        ),
+        (
+            "catch {frexp NaN} msg opts; dict get $opts -errorcode",
+            "TCL VALUE DOUBLE NAN",
+        ),
+        (
+            "catch {modf oops} msg opts; dict get $opts -errorcode",
+            "TCL VALUE NUMBER",
+        ),
+        (
+            "catch {frexp} msg opts; dict get $opts -errorcode",
+            "TCL WRONGARGS",
+        ),
+    ] {
+        let completion = vm.eval_source(source).unwrap();
+        assert!(completion.code.is_ok(), "{source}: {:?}", completion.result);
+        assert_eq!(completion.result.to_str().as_ref(), expected, "{source}");
+    }
+}

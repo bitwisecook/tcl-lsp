@@ -17,13 +17,13 @@ from the Cargo workspace; it is unrelated to the rest of this guide.
 Two architectural constraints that override local simplicity when they conflict.
 If you find yourself working around one, stop and raise the design question.
 
-### 0. C Tcl 9.0.4 is the reference standard
+### 0. C Tcl 9.0.5 is the reference standard
 
 The lexer, compiler, VM, and runtime must produce behaviour identical to **C Tcl
-9.0.4**, the pinned reference release. Every escape sequence, quoting rule,
+9.0.5**, the pinned reference release. Every escape sequence, quoting rule,
 brace-nesting edge case, and backslash-continuation behaviour is measured
 against what `tclsh9.0` produces, and the C source is the reference algorithm —
-`tmp/tcl9.0.4/generic/` carries the `tclParse.c` / `tclUtil.c` / `tclExecute.c`
+`tmp/tcl9.0.5/generic/` carries the `tclParse.c` / `tclUtil.c` / `tclExecute.c`
 files the implementations mirror.
 
 Verify a behaviour against real `tclsh` 8.4–9.0 (the source trees live under
@@ -227,7 +227,7 @@ whole lexer" (too big to review for correctness), "rewrite `tcl-compiler`",
 the data structure out first).
 
 Every change that replaces real logic ships with a **differential test**: feed
-the same inputs through the implementation and the oracle — **C Tcl 9.0.4**
+the same inputs through the implementation and the oracle — **C Tcl 9.0.5**
 (`tclsh9.0`) for runtime and language behaviour — and assert identical output.
 In-crate `*_parity.rs` harnesses are the standard shape. Do not land until the
 harness is green across the whole corpus.

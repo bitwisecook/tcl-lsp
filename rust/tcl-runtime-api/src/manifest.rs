@@ -48,7 +48,7 @@ pub const WASM_SECTION: &str = "tcl.manifest";
 /// `runtime/rust/vendor/tcl_library/manifest.json` holds them. `cargo xtask
 /// runtime-stdlib` holds this equal to the manifest's, so a refreshed or
 /// patched library cannot leave the revision where it was.
-pub const EMBEDDED_STDLIB_REVISION: &str = "9.0.4+c655b4770b1d.86f5852aba2f";
+pub const EMBEDDED_STDLIB_REVISION: &str = "9.0.5+561e628a0899.f86650b4cf3c";
 
 /// The number of fields a manifest lists.
 const FIELD_COUNT: usize = 8;

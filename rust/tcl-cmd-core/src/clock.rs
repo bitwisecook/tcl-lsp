@@ -27,8 +27,7 @@
 //!
 //! Implemented: `seconds`/`milliseconds`/`microseconds`/`clicks`, `format` (the
 //! civil-date specifiers), `add` (count/unit arithmetic incl. calendar
-//! months/years), and `scan -format` (the inverse — parse an input per a format).
-//! Free-form `clock scan` (natural-language dates) is not yet supported. Mirrors
+//! months/years), and formatted and free-form `scan`. Mirrors
 //! C's `clock.tcl` ensemble. The civil↔days conversions are Howard Hinnant's
 //! branch-free algorithms (valid for the full proleptic Gregorian range); they
 //! stay here rather than in jiff because Tcl's clock range is far wider than
@@ -72,8 +71,7 @@ pub struct Now {
 /// `-timezone` and the default (no `-gmt`) paths.
 ///
 /// # Errors
-/// A bad subcommand, bad option, non-integer argument, or `clock scan`
-/// (which this dispatcher does not implement).
+/// A bad subcommand, bad option, non-integer argument, or invalid date.
 pub fn dispatch<O, V>(
     ops: &mut O,
     args: &[V],
@@ -107,7 +105,7 @@ where
         "milliseconds" => nullary(ops, rest, "milliseconds", now.millis),
         "microseconds" => nullary(ops, rest, "microseconds", now.micros),
         "clicks" => clicks(ops, rest, now),
-        "format" => format(ops, rest, now, clock),
+        "format" => format(ops, rest, now, clock, release),
         "add" => add(ops, rest, now, clock, release),
         // Unreachable: `CLOCK_SUBS` has exactly the seven arms here.
         _ => scan(ops, rest, now, clock, release),
@@ -215,6 +213,7 @@ const OPTIONS: OptionTable = OptionTable::abbreviating(
 const OPT_BASE: usize = 0;
 const OPT_FORMAT: usize = 1;
 const OPT_GMT: usize = 2;
+const OPT_LOCALE: usize = 3;
 const OPT_TIMEZONE: usize = 4;
 const OPT_VALIDATE: usize = 5;
 
@@ -224,6 +223,7 @@ struct ClockArgs {
     base: i64,
     format: Option<String>,
     gmt: bool,
+    locale: Option<String>,
     timezone: Option<String>,
     validate: bool,
 }
@@ -261,6 +261,7 @@ where
         base: now,
         format: None,
         gmt: false,
+        locale: None,
         timezone: None,
         validate: true,
     };
@@ -302,8 +303,8 @@ where
             OPT_VALIDATE if op != ClockOp::Scan => return Err(bad_msg()),
             OPT_VALIDATE => args.validate = ops.as_bool(value)?,
             OPT_TIMEZONE => args.timezone = Some(ops.as_str(value).to_string()),
-            // `-locale` is accepted, not yet honoured.
-            _ => {}
+            OPT_LOCALE => args.locale = Some(ops.as_str(value).to_string()),
+            _ => return Err(bad_msg()),
         }
         saw |= 1 << index;
     }
@@ -340,7 +341,13 @@ where
 }
 
 /// `clock format clockval|now ?-format string? ?-gmt boolean? ?-locale l? ?-timezone z?`.
-fn format<O, V>(ops: &mut O, rest: &[V], now: &Now, clock: &dyn Clock) -> Result<V, CmdError>
+fn format<O, V>(
+    ops: &mut O,
+    rest: &[V],
+    now: &Now,
+    clock: &dyn Clock,
+    release: TclVersion,
+) -> Result<V, CmdError>
 where
     O: ValueOps<Value = V>,
 {
@@ -353,7 +360,20 @@ where
         .checked_add(i64::from(reading.offset))
         .ok_or_else(overflow)?;
     let civil = Civil::from_secs(local);
-    Ok(ops.new_str(&render(&civil, fmt, &reading, args.base)))
+    let hebrew = args.locale.as_deref().is_some_and(|locale| {
+        locale
+            .split('_')
+            .next()
+            .is_some_and(|language| language.eq_ignore_ascii_case("he"))
+    });
+    // The 9.1.0 catalogue still has unescaped quotes in the era names.
+    if hebrew && release == TclVersion::V9_1 {
+        return Err(CmdError::with_error_code(
+            "extra characters after close-quote",
+            "NONE",
+        ));
+    }
+    Ok(ops.new_str(&render(&civil, fmt, &reading, args.base, hebrew)))
 }
 
 /// `clock add`'s units, in C's table order (`week` beside `weeks` so `week`
@@ -560,7 +580,7 @@ fn shift_months(local_in: i64, count: i64, unit: Unit) -> Result<i128, CmdError>
 
 /// `clock scan inputString -format formatString ?-base seconds? ?-gmt boolean?
 /// ?-validate boolean? …` — parse `inputString` per `formatString` into an
-/// epoch timestamp. Free-form scanning (no `-format`) is not yet supported.
+/// epoch timestamp, using the legacy date grammar when no format is given.
 fn scan<O, V>(
     ops: &mut O,
     rest: &[V],
@@ -574,9 +594,14 @@ where
     let args = parse_args(ops, rest, ClockOp::Scan, now.secs)?;
     let zone = args.zone(clock)?;
     let input = ops.as_str(&rest[0]).to_string();
-    // Free-form (natural-language) scanning is not implemented; `-format` only.
     let Some(fmt) = args.format else {
-        return Err(CmdError::new("free-form clock scan is not yet supported"));
+        if args.locale.is_some() {
+            return Err(CmdError::with_error_code(
+                "legacy [clock scan] does not support -locale",
+                "CLOCK flagWithLegacyFormat",
+            ));
+        }
+        return Ok(ops.new_int(free_scan::scan(&input, &args, &zone, release)?));
     };
     let base = args.base;
     let base_local = base
@@ -878,20 +903,69 @@ const WEEKDAYS: [&str; 7] = [
     "Saturday",
 ];
 
+// Tcl's he message catalogue. The abbreviated forms are authored separately.
+const HEBREW_WEEKDAYS: [&str; 7] = [
+    "יום ראשון",
+    "יום שני",
+    "יום שלישי",
+    "יום רביעי",
+    "יום חמישי",
+    "יום שישי",
+    "שבת",
+];
+const HEBREW_SHORT_WEEKDAYS: [&str; 7] = ["א", "ב", "ג", "ד", "ה", "ו", "ש"];
+const HEBREW_MONTHS: [&str; 12] = [
+    "ינואר",
+    "פברואר",
+    "מרץ",
+    "אפריל",
+    "מאי",
+    "יוני",
+    "יולי",
+    "אוגוסט",
+    "ספטמבר",
+    "אוקטובר",
+    "נובמבר",
+    "דצמבר",
+];
+const HEBREW_SHORT_MONTHS: [&str; 12] = [
+    "ינו", "פבר", "מרץ", "אפר", "מאי", "יונ", "יול", "אוג", "ספט", "אוק", "נוב", "דצמ",
+];
+
 /// Convert a 24-hour `hour` to its 12-hour-clock value (`%I`/`%l`).
 fn hour12(hour: i64) -> i64 {
     let h = hour % 12;
     if h == 0 { 12 } else { h }
 }
 
+mod free_scan;
 mod zone;
 use zone::{Reading, Zone};
 
+fn calendar_names(
+    c: &Civil,
+    hebrew: bool,
+) -> (&'static str, &'static str, &'static str, &'static str) {
+    let weekday = c.weekday as usize;
+    let month = (c.month - 1) as usize;
+    if hebrew {
+        (
+            HEBREW_WEEKDAYS[weekday],
+            HEBREW_SHORT_WEEKDAYS[weekday],
+            HEBREW_MONTHS[month],
+            HEBREW_SHORT_MONTHS[month],
+        )
+    } else {
+        let wd = WEEKDAYS[weekday];
+        let mon = MONTHS[month];
+        (wd, &wd[..3], mon, &mon[..3])
+    }
+}
+
 /// Render a [`Civil`] through a strftime-style format. Unknown specifiers pass
 /// through verbatim (`%F` → `%F`), matching Tcl's `clock format`.
-fn render(c: &Civil, fmt: &str, zone: &Reading, epoch: i64) -> String {
-    let wd = WEEKDAYS[c.weekday as usize];
-    let mon = MONTHS[(c.month - 1) as usize];
+fn render(c: &Civil, fmt: &str, zone: &Reading, epoch: i64, hebrew: bool) -> String {
+    let (wd, short_wd, mon, short_mon) = calendar_names(c, hebrew);
     let mut out = String::with_capacity(fmt.len() + 16);
     let mut chars = fmt.chars();
     while let Some(ch) = chars.next() {
@@ -910,6 +984,15 @@ fn render(c: &Civil, fmt: &str, zone: &Reading, epoch: i64) -> String {
                 // conversion rather than rendering it literally.
                 break;
             };
+            if modifier == 'E' && modified == 'E' {
+                out.push_str(match (hebrew, c.year > 0) {
+                    (true, true) => "לסה\"נ",
+                    (true, false) => "לפסה\"נ",
+                    (false, true) => "C.E.",
+                    (false, false) => "B.C.E.",
+                });
+                continue;
+            }
             if !modified.is_ascii() || !is_specifier(modified as u8) {
                 out.push('%');
                 out.push(modifier);
@@ -919,9 +1002,9 @@ fn render(c: &Civil, fmt: &str, zone: &Reading, epoch: i64) -> String {
             spec = modified;
         }
         match spec {
-            'a' => out.push_str(&wd[..3]),
+            'a' => out.push_str(short_wd),
             'A' => out.push_str(wd),
-            'b' | 'h' => out.push_str(&mon[..3]),
+            'b' | 'h' => out.push_str(short_mon),
             'B' => out.push_str(mon),
             'C' => out.push_str(&format!("{:02}", c.year / 100)),
             'd' => out.push_str(&format!("{:02}", c.day)),
@@ -954,6 +1037,18 @@ fn render(c: &Civil, fmt: &str, zone: &Reading, epoch: i64) -> String {
             'z' => out.push_str(&zone::format_offset(zone.offset)),
             'Z' => out.push_str(&zone.abbreviation),
             // Tcl's `%D`/`%x` use a **4-digit** year (not POSIX's 2-digit).
+            'x' if hebrew => out.push_str(&format!("{:02}/{:02}/{}", c.day, c.month, c.year)),
+            'X' if hebrew => out.push_str(&format!("{:02}:{:02}:{:02}", c.hour, c.min, c.sec)),
+            'c' if hebrew => out.push_str(&format!(
+                "{:02}/{:02}/{} {:02}:{:02}:{:02} {}",
+                c.day,
+                c.month,
+                c.year,
+                c.hour,
+                c.min,
+                c.sec,
+                zone::format_offset(zone.offset)
+            )),
             'D' | 'x' => out.push_str(&format!("{:02}/{:02}/{}", c.month, c.day, c.year)),
             '%' => out.push('%'),
             // Unknown specifier: emit it verbatim (Tcl's behaviour).
@@ -1089,29 +1184,41 @@ mod tests {
     }
 
     #[test]
+    fn render_hebrew_names_and_quoted_eras() {
+        assert_eq!(
+            render(&Civil::from_secs(0), "%a %A %b %B %EE", &gmt(), 0, true),
+            "ה יום חמישי ינו ינואר לסה\"נ"
+        );
+        assert_eq!(
+            render(&Civil::from_secs(-62_200_000_000), "%EE", &gmt(), 0, true),
+            "לפסה\"נ"
+        );
+    }
+
+    #[test]
     fn render_matches_tclsh_specifiers() {
         let c = Civil::from_secs(1_700_000_000);
         assert_eq!(
-            render(&c, "%Y-%m-%d %H:%M:%S", &gmt(), 1_700_000_000),
+            render(&c, "%Y-%m-%d %H:%M:%S", &gmt(), 1_700_000_000, false),
             "2023-11-14 22:13:20"
         );
         assert_eq!(
-            render(&c, "%a %A %b %B %p", &gmt(), 0),
+            render(&c, "%a %A %b %B %p", &gmt(), 0, false),
             "Tue Tuesday Nov November PM"
         );
         assert_eq!(
-            render(&c, "%j %u %w %e %I %z %%", &gmt(), 0),
+            render(&c, "%j %u %w %e %I %z %%", &gmt(), 0, false),
             "318 2 2 14 10 +0000 %"
         );
         assert_eq!(
-            render(&c, "%T %R %D", &gmt(), 0),
+            render(&c, "%T %R %D", &gmt(), 0, false),
             "22:13:20 22:13 11/14/2023"
         );
-        assert_eq!(render(&c, "%s", &gmt(), 1_700_000_000), "1700000000");
-        assert_eq!(render(&c, "%EY %OS", &gmt(), 0), "2023 20");
-        assert_eq!(render(&c, "%E", &gmt(), 0), "");
+        assert_eq!(render(&c, "%s", &gmt(), 1_700_000_000, false), "1700000000");
+        assert_eq!(render(&c, "%EY %OS", &gmt(), 0, false), "2023 20");
+        assert_eq!(render(&c, "%E", &gmt(), 0, false), "");
         // Unknown specifier passes through verbatim (Tcl does not support %F).
-        assert_eq!(render(&c, "%F", &gmt(), 0), "%F");
+        assert_eq!(render(&c, "%F", &gmt(), 0, false), "%F");
     }
 
     #[test]

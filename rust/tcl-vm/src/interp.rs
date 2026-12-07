@@ -281,7 +281,19 @@ pub(crate) const CHILD_OPTIONS: &[&str] = &[
     "limit",
     "marktrusted",
     "recursionlimit",
+    "set",
 ];
+
+pub(crate) fn interp_options(
+    release: tcl_dialect::TclVersion,
+    options: &[&'static str],
+) -> Vec<&'static str> {
+    options
+        .iter()
+        .copied()
+        .filter(|word| *word != "set" || release == tcl_dialect::TclVersion::V9_1)
+        .collect()
+}
 
 /// `interp limit`'s type word (`limitTypes[]`, `tclInterp.c`): the noun is
 /// `limit type` and the flags are `0`, so `c`/`t` abbreviate and the empty
@@ -2438,7 +2450,7 @@ impl InterpState {
             coro: crate::cmd_coro::CoroSystem::default(),
             pending: PendingControl::default(),
             literals: crate::value::LiteralTable::default(),
-            events: crate::cmd_event::EventQueue::default(),
+            events: crate::cmd_event::EventQueue::new(0),
             thread: crate::cmd_thread::ThreadSystem::default(),
         }
     }
@@ -5648,23 +5660,46 @@ impl Vm {
         if !self.interp_alive(target_interp) {
             return err("could not find interpreter");
         }
+        let safe_caller = self.is_safe;
         let script = crate::exec::alias_invoke_script(argv);
         let completion = self.in_interp(target_interp, |vm| {
+            let redact_trace = safe_caller && !vm.is_safe;
             vm.push_ns(String::new());
-            if let Some((head, tail)) = argv.split_first()
+            let mut completion = if let Some((head, tail)) = argv.split_first()
                 && vm.lookup_command(&head.to_str()).is_none()
             {
-                let completion = vm.invoke_command(&head.to_str(), tail);
-                vm.pop_ns();
-                return completion;
-            }
-            let evaled = vm.eval_source(&script);
+                vm.invoke_command(&head.to_str(), tail)
+            } else {
+                vm.eval_source(&script).unwrap_or_else(|e| err(e.message))
+            };
             vm.pop_ns();
-            match evaled {
-                Ok(c) => c,
-                Err(e) => err(e.message),
+            if completion.code == Code::Error && !redact_trace {
+                completion.options = vm.completion_options_snapshot(&completion);
             }
+            if redact_trace {
+                let options = completion.options.as_list().unwrap_or_default();
+                completion.options = Value::list(
+                    options
+                        .chunks_exact(2)
+                        .filter(|pair| {
+                            !matches!(
+                                pair[0].to_str().as_ref(),
+                                "-errorinfo" | "-errorstack" | "-errorline"
+                            )
+                        })
+                        .flatten()
+                        .cloned()
+                        .collect(),
+                );
+            }
+            completion
         });
+        if completion.code == Code::Error
+            && crate::command::opt_get(&completion.options, "-errorinfo").is_some()
+        {
+            self.restore_completion_error_state(&completion);
+            self.clear_error_logged();
+        }
         settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED)
     }
 
@@ -5936,10 +5971,11 @@ impl Vm {
         // `$child delete` is this engine's own extra — C's child table has no
         // `delete` (it is only ever spelled `interp delete path`) — so it is
         // matched exactly, never abbreviates, and stays out of the enumeration.
+        let options = interp_options(self.runtime_version(), CHILD_OPTIONS);
         let sub = if &*word == "delete" {
             "delete"
         } else {
-            match crate::command::resolve_interp_option(CHILD_OPTIONS, CHILD_OPTIONS, &word) {
+            match crate::command::resolve_interp_option(&options, &options, &word) {
                 Ok(canonical) => canonical,
                 Err(m) => return err(m),
             }
@@ -5954,6 +5990,13 @@ impl Vm {
                 let evaluation = self.script_evaluation(rest);
                 self.eval_in_interp(id, &script, evaluation)
             }
+            "set" if matches!(rest, [_] | [_, _]) => {
+                if !self.interp_alive(id) {
+                    return err(format!("could not find interpreter \"{name}\""));
+                }
+                self.in_interp(id, |target| crate::command::cmd_set(target, rest))
+            }
+            "set" => err_wrong_args(&format!("{name} set varName ?value?")),
             "issafe" => ok(Value::bool(self.st_of(id).is_some_and(|st| st.is_safe))),
             "delete" => {
                 self.delete_interp(id);
@@ -6021,7 +6064,7 @@ impl Vm {
             // Unreachable: every name in `CHILD_OPTIONS` has an arm above.
             other => err(format!(
                 "bad option \"{other}\": must be {}",
-                tcl_cmd_core::prefix::choice_list(CHILD_OPTIONS)
+                tcl_cmd_core::prefix::choice_list(&options)
             )),
         }
     }
@@ -9025,8 +9068,9 @@ impl Vm {
     /// C's `EnvTraceProc` (`tclEnv.c`) for the array cell `array`: an
     /// `array` operation re-syncs the whole array from the host; an element
     /// write sets the host variable, an element unset removes it, and an
-    /// element read refreshes the element from the host or fails with C's
-    /// `no such variable` when the host lacks it. A whole-array unset
+    /// element read refreshes the element from the host. If the host lacks
+    /// the variable, the read removes any cached value and fails with
+    /// `no such variable`, following Tcl 9.0.5. A whole-array unset
     /// (`key` `None`) leaves the host alone. Every store into the array here
     /// is raw: no script trace runs and nothing is written back. A name or
     /// value reaches the host cut at its first NUL, as C's `environ` does.
@@ -9060,6 +9104,11 @@ impl Vm {
             }
             "read" => {
                 let Some(value) = env.get(host_key) else {
+                    if let Some(array) = array
+                        && self.read_resolved_elem(array, key).is_some()
+                    {
+                        self.remove_elem_raw_at(array, key);
+                    }
                     return Err("no such variable".to_owned());
                 };
                 if let Some(array) = array
@@ -9198,6 +9247,7 @@ impl Vm {
             .command_token_identity(&key)
             .map(|identity| identity.generation);
         let first_execution_trace = execution && !self.command_has_execution_trace(&key);
+        let first_step_trace = execution && is_step && !self.step_trace_active();
         let table = if execution {
             &mut self.exec_traces
         } else {
@@ -9208,12 +9258,9 @@ impl Vm {
             .or_default()
             .push(Rc::new(CmdTraceEntry::new(ops, callback, token)));
         self.invalidate_guard_domain(GuardDomain::CommandTrace);
-        // A new enterstep/leavestep-capable trace forces every proc in this
-        // interp to (re)compile trace-visible on next call — C's
-        // `DONT_COMPILE_CMDS_INLINE` (tclTrace.c). Bumped even if a step
-        // trace was already active elsewhere: cheap, and simpler than
-        // tracking the exact 0→1 transition.
-        if execution && (is_step || first_execution_trace) {
+        // The first step trace forces trace-visible compilation throughout
+        // the interpreter, as Tcl's DONT_COMPILE_CMDS_INLINE does.
+        if first_step_trace || first_execution_trace {
             self.bump_trace_deopt_epoch();
         }
         ok(Value::empty())
@@ -9259,11 +9306,11 @@ impl Vm {
         }
         let last_execution_trace_removed =
             execution && removed && !self.command_has_execution_trace(&key);
-        // Removing a step-capable trace may re-enable fast (inlined)
-        // compilation for procs that no longer have one active anywhere;
-        // removing the last ordinary execution trace on this exact token does
-        // the same for bytecode specialised for that command.
-        if execution && (is_step || last_execution_trace_removed) {
+        let last_step_trace_removed = execution && removed && is_step && !self.step_trace_active();
+        // Bump only when removal permits a compiled form again. In particular,
+        // a step callback can remove itself during argument substitution while
+        // other step traces still keep the same dispatch mode in effect.
+        if last_step_trace_removed || last_execution_trace_removed {
             self.bump_trace_deopt_epoch();
         }
         ok(Value::empty())
@@ -9315,7 +9362,21 @@ impl Vm {
         entry: &CmdTraceEntry,
         args: &[Value],
     ) -> Completion<Value> {
-        self.run_trace_callback(entry, args, true)
+        // Result and options are owned by the caller's completion. Preserve
+        // the live error trace as well, so a successful callback's nested
+        // evaluation cannot overwrite the traced command's error metadata.
+        let error_info = self.error_info.clone();
+        let error_logged = self.error_logged;
+        let error_stack = self.error_stack.clone();
+        let error_line = self.error_line;
+        let completion = self.run_trace_callback(entry, args, true);
+        if completion.code.is_ok() {
+            self.error_info = error_info;
+            self.error_logged = error_logged;
+            self.error_stack = error_stack;
+            self.error_line = error_line;
+        }
+        completion
     }
 
     /// Run one **command** (`rename`/`delete`) trace callback.  C's
@@ -15616,7 +15677,7 @@ mod family_b_tests {
         );
         assert_eq!(
             vm.get_var("tcl_patchLevel").map(|v| v.to_str().to_string()),
-            Some("9.0.4".to_owned())
+            Some("9.0.5".to_owned())
         );
         // …while a profile selects its own emulated core release. iRules is
         // an embedded Tcl 8.4 surface, so routing it through the profile must

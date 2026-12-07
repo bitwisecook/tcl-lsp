@@ -358,7 +358,9 @@ pub struct Spec {
 pub fn is_verb(verb: u8) -> bool {
     matches!(
         verb,
-        b'b' | b'c'
+        b'a' | b'A'
+            | b'b'
+            | b'c'
             | b'd'
             | b'e'
             | b'E'
@@ -391,7 +393,7 @@ pub fn is_available(spec: &Spec, profile: &tcl_dialect::DialectProfile) -> bool 
         b'b' => SpecSurface::TCL86_PLUS,
         // `%p` was added with Tcl 9's extended format conversions; Tcl 8.4
         // rejects it as a bad field specifier.
-        b'p' => SpecSurface::TCL90_PLUS,
+        b'a' | b'A' | b'p' => SpecSurface::TCL90_PLUS,
         _ => &[],
     };
     let size_surface = spec.size.map_or(&[][..], SizeModifier::surface);
@@ -919,7 +921,7 @@ mod tests {
     fn verb_owner_matches_runtime_surface() {
         assert!(is_verb(b'b'));
         assert!(!is_verb(b'q'));
-        assert!(!is_verb(b'a'));
+        assert!(is_verb(b'a'));
     }
 
     /// `%0$d` is grammatical: the selector parses, and it is the *index* C

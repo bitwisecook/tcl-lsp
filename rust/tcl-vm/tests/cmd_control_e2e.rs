@@ -1375,6 +1375,50 @@ fn foreach_lmap_runtime_empty_varlist() {
     );
 }
 
+#[test]
+fn lfilter_keeps_original_values_and_propagates_completions() {
+    use tcl_dialect::TclVersion;
+
+    let mut vm = Vm::new();
+    vm.set_compiler(Box::new(BytecodeCompileService::default()));
+    vm.set_runtime_version(TclVersion::V9_0);
+    let unavailable = vm.eval_source("info commands lfilter").unwrap();
+    assert!(unavailable.code.is_ok());
+    assert_eq!(unavailable.result.to_str().as_ref(), "");
+
+    vm.set_runtime_version(TclVersion::V9_1);
+    for (script, expected) in [
+        (
+            "lfilter {x y} {a b c d} flag {ye no on} {set x changed; set flag}",
+            "a {}",
+        ),
+        (
+            "lfilter x {a b c d} {if {$x eq {b}} continue; if {$x eq {d}} break; set yes 2.5}",
+            "a c",
+        ),
+        (
+            "list [lfilter x {} {error unused}] [catch {lfilter x a {set x bad}} m o] $m [dict get $o -errorcode]",
+            "{} 1 {expected boolean value but got \"bad\"} {TCL VALUE NUMBER}",
+        ),
+        (
+            "proc f {} {lfilter x a {return original}; error unreachable}; f",
+            "original",
+        ),
+        (
+            "proc f {} {lfilter x {a b} {yield $x}}; list [coroutine c f] [c yes] [c no]",
+            "a b a",
+        ),
+    ] {
+        let completion = vm.eval_source(script).unwrap();
+        assert!(
+            completion.code.is_ok(),
+            "{script}: {}",
+            completion.result.to_str()
+        );
+        assert_eq!(completion.result.to_str().as_ref(), expected, "{script}");
+    }
+}
+
 /// `lmap` collects each non-`continue` body result; `continue` skips collection;
 /// `break` ends the loop.
 #[test]
@@ -2262,4 +2306,74 @@ fn a_braced_return_value_runs_no_substitution() {
         run("proc id {v} {return RAN}; proc m {} {return [id 9]}; m").1,
         "RAN"
     );
+}
+
+#[test]
+fn timer_shares_the_after_queue_on_tcl_91() {
+    use tcl_dialect::TclVersion;
+
+    let mut vm = Vm::new();
+    vm.set_compiler(Box::new(BytecodeCompileService::default()));
+    vm.set_runtime_version(TclVersion::V9_0);
+    assert_eq!(
+        vm.eval_source("info commands timer")
+            .unwrap()
+            .result
+            .to_str()
+            .as_ref(),
+        ""
+    );
+
+    vm.set_runtime_version(TclVersion::V9_1);
+    let script = r#"
+        set ordered {}
+        set wall [timer at 1 us {lappend ordered wall}]
+        set mono [timer in 0 micro {lappend ordered monotonic}]
+        set idle [after idle {lappend ordered idle}]
+        set discard [timer idle {error cancelled}]
+        after cancel $discard
+        set discard [after idle {error cancelled}]
+        timer cancel $discard
+        set before [list [lindex [timer info $idle] 1] [lindex [after info $mono] 1] \
+            [lrange [timer info $wall] 1 end] [llength [timer info]]]
+        timer sleep for 1 ms
+        set slept $ordered
+        proc pump {} {update}
+        pump
+        list $before $slept $ordered [timer info]
+    "#;
+    let result = vm.eval_source(script).unwrap();
+    assert!(result.code.is_ok(), "{}", result.result.to_str());
+    assert_eq!(
+        result.result.to_str().as_ref(),
+        "{idle timer {wallclock 1} 3} {} {monotonic wall idle} {}"
+    );
+
+    let result = vm
+        .eval_source("timer sleep until 1; timer in 1 ms {set timed yes}; vwait timed; set timed")
+        .unwrap();
+    assert!(result.code.is_ok(), "{}", result.result.to_str());
+    assert_eq!(result.result.to_str().as_ref(), "yes");
+    for (script, expected) in [
+        (
+            "catch {timer in 1 m {}} m o; dict get $o -errorcode",
+            "TCL LOOKUP INDEX unit m",
+        ),
+        (
+            "catch {timer sleep f 0} m o; dict get $o -errorcode",
+            "TCL LOOKUP INDEX option f",
+        ),
+        (
+            "catch {timer in 9223372036854775807 us {}} m o; dict get $o -errorcode",
+            "TCL TIME OVERFLOW",
+        ),
+        (
+            "catch {timer info after#999} m o; dict get $o -errorcode",
+            "TCL LOOKUP EVENT after#999",
+        ),
+    ] {
+        let result = vm.eval_source(script).unwrap();
+        assert!(result.code.is_ok(), "{}", result.result.to_str());
+        assert_eq!(result.result.to_str().as_ref(), expected);
+    }
 }

@@ -302,6 +302,10 @@ fn user_home(_user: &str) -> Option<String> {
 struct NativeFs;
 
 impl Filesystem for NativeFs {
+    fn macos_glob_nocase(&self) -> bool {
+        cfg!(target_os = "macos")
+    }
+
     fn exists(&self, path: &str) -> bool {
         std::path::Path::new(path).exists()
     }

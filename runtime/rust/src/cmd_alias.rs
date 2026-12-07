@@ -142,6 +142,7 @@ const INTERP_OPTIONS: &[&[u8]] = &[
     b"limit",
     b"marktrusted",
     b"recursionlimit",
+    b"set",
     b"slaves",
     b"target",
 ];
@@ -149,16 +150,25 @@ const INTERP_OPTIONS: &[&[u8]] = &[
 /// The `interp` subcommands the miss message enumerates for the emulated
 /// release: 9.0 retired `slaves` from the advertised list while still
 /// dispatching it.
-fn interp_option_choices(interp: &Interp) -> Vec<&'static [u8]> {
-    if interp.runtime_version() >= tcl_dialect::TclVersion::V9_0 {
-        INTERP_OPTIONS
-            .iter()
-            .copied()
-            .filter(|name| *name != b"slaves")
-            .collect()
-    } else {
-        INTERP_OPTIONS.to_vec()
-    }
+fn interp_option_choices(interp: &Interp, dispatch: &[&'static [u8]]) -> Vec<&'static [u8]> {
+    dispatch
+        .iter()
+        .copied()
+        .filter(|name| {
+            *name != b"slaves" || interp.runtime_version() < tcl_dialect::TclVersion::V9_0
+        })
+        .collect()
+}
+
+pub(crate) fn interp_options(
+    release: tcl_dialect::TclVersion,
+    options: &[&'static [u8]],
+) -> Vec<&'static [u8]> {
+    options
+        .iter()
+        .copied()
+        .filter(|word| *word != b"set" || release == tcl_dialect::TclVersion::V9_1)
+        .collect()
 }
 
 /// Resolve an `interp`-family subcommand word through the shared owner:
@@ -166,7 +176,7 @@ fn interp_option_choices(interp: &Interp) -> Vec<&'static [u8]> {
 /// (possibly shorter) table the miss message enumerates — C splits the two the
 /// same way for `slaves`.
 pub(crate) fn resolve_interp_option(
-    dispatch: &'static [&'static [u8]],
+    dispatch: &[&'static [u8]],
     advertised: &[&'static [u8]],
     word: &[u8],
 ) -> Result<&'static [u8], Vec<u8>> {
@@ -195,8 +205,9 @@ fn interp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"interp cmd ?arg ...?");
     }
-    let choices = interp_option_choices(interp);
-    let sub = match resolve_interp_option(INTERP_OPTIONS, &choices, &obj_bytes(argv[1])) {
+    let dispatch = interp_options(interp.runtime_version(), INTERP_OPTIONS);
+    let choices = interp_option_choices(interp, &dispatch);
+    let sub = match resolve_interp_option(&dispatch, &choices, &obj_bytes(argv[1])) {
         Ok(name) => name,
         Err(m) => return interp.set_error(&m),
     };
@@ -205,6 +216,10 @@ fn interp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         b"aliases" => interp_aliases(interp, argv),
         b"create" => interp_create(interp, argv),
         b"eval" => interp_eval(interp, argv),
+        b"set" if matches!(argv.len(), 4 | 5) => {
+            interp_set(interp, &interp_path(argv[2]), &argv[2..])
+        }
+        b"set" => interp.wrong_args(b"interp set path varName ?value?"),
         b"delete" => interp_delete(interp, argv),
         b"exists" => {
             // `interp exists ?path?`: the current interp ("") always exists; a
@@ -766,6 +781,31 @@ fn interp_eval(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
 }
 
+/// Variable access uses the set implementation directly, so replacing or
+/// hiding the target interpreter's set command does not affect this operation.
+pub(crate) fn interp_set(interp: &mut Interp, path: &[Vec<u8>], args: &[*mut TclObj]) -> Code {
+    if path.is_empty() {
+        return crate::builtins::set(interp, args);
+    }
+    let Some((code, result, error)) = interp.with_child_path(path, |target| {
+        let code = crate::builtins::set(target, args);
+        let result = target.result_obj();
+        // The target can be deleted by a trace. Keep its result alive until
+        // this interpreter has taken ownership.
+        unsafe { obj::incr_ref_count(result) };
+        let error = (code == Code::Error).then(|| target.error_snapshot());
+        (code, result, error)
+    }) else {
+        return not_found_path(interp, path);
+    };
+    if let Some(snapshot) = error {
+        interp.error_restore(snapshot);
+    }
+    interp.set_result(result);
+    unsafe { obj::decr_ref_count(result) };
+    code
+}
+
 /// `interp delete ?path ...?` — delete each named child interpreter.
 fn interp_delete(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     for &a in &argv[2..] {
@@ -1100,6 +1140,47 @@ mod tests {
             assert_eq!(i.eval_str(b"$c eval {set x}"), Code::Ok);
             assert_eq!(i.result_bytes(), b"42");
             i.eval_str(b"interp delete $c; unset -nocomplain c");
+        });
+    }
+
+    #[test]
+    fn child_creation_preserves_the_shared_system_encoding() {
+        leak_free(|interp| {
+            assert_eq!(
+                interp.eval_str(b"encoding system iso8859-1; interp create child; list [encoding system] [child eval {encoding system}]"),
+                Code::Ok
+            );
+            assert_eq!(interp.result_bytes(), b"iso8859-1 iso8859-1");
+        });
+    }
+
+    #[test]
+    fn safe_child_alias_keeps_error_code_and_discards_trusted_traceback() {
+        leak_free(|interp| {
+            assert_eq!(
+                interp.eval_str(
+                    br#"
+                    proc fail {secret} {
+                        return -code error -errorcode {MY ERROR} msg
+                    }
+                    proc parentAlias args {
+                        fail "some secret"
+                    }
+                    interp create -safe child
+                    interp alias child test {} parentAlias
+                    child eval {
+                        catch {test arg} msg opts
+                        list $msg [dict get $opts -errorcode] [dict get $opts -errorstack] \
+                            [dict get $opts -errorline] [dict get $opts -errorinfo]
+                    }
+                "#
+                ),
+                Code::Ok
+            );
+            assert_eq!(
+                interp.result_bytes(),
+                b"msg {MY ERROR} {INNER {test arg}} 1 {msg\n    while executing\n\"test arg\"}"
+            );
         });
     }
 

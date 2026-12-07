@@ -483,14 +483,16 @@ fn cmd_glob(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some(filesystem) = vm.host().filesystem() else {
         return ok(Value::list(Vec::new()));
     };
+    let nocase =
+        filesystem.macos_glob_nocase() && vm.runtime_version() >= tcl_dialect::TclVersion::V9_1;
     if join {
-        glob_join(filesystem, &base, patterns, &mut results);
+        glob_join(filesystem, &base, patterns, &mut results, nocase);
     } else if let Ok(entries) = filesystem.read_dir(&base) {
         for name in entries {
             let matches = patterns.is_empty()
                 || patterns
                     .iter()
-                    .any(|p| tcl_syntax::glob::string_match(&p.to_str(), &name));
+                    .any(|p| glob_name_match(&p.to_str(), &name, nocase));
             if matches {
                 let full = if dir.is_some() {
                     file_join(&base, &name)
@@ -530,6 +532,7 @@ fn glob_join(
     directory: &str,
     patterns: &[Value],
     results: &mut Vec<String>,
+    nocase: bool,
 ) {
     let Some((pattern, remaining)) = patterns.split_first() else {
         results.push(directory.to_owned());
@@ -539,15 +542,20 @@ fn glob_join(
         return;
     };
     for entry in entries {
-        if tcl_syntax::glob::string_match(&pattern.to_str(), &entry) {
+        if glob_name_match(&pattern.to_str(), &entry, nocase) {
             let path = file_join(directory, &entry);
             if remaining.is_empty() {
                 results.push(path);
             } else {
-                glob_join(filesystem, &path, remaining, results);
+                glob_join(filesystem, &path, remaining, results, nocase);
             }
         }
     }
+}
+
+fn glob_name_match(pattern: &str, name: &str, nocase: bool) -> bool {
+    let wildcard = pattern.bytes().any(|c| matches!(c, b'*' | b'?' | b'['));
+    tcl_syntax::glob::string_case_match(pattern, name, nocase && wildcard)
 }
 
 #[cfg(test)]
@@ -558,6 +566,13 @@ mod tests {
     use super::cmd_file;
     use crate::interp::Vm;
     use crate::value::Value;
+
+    #[test]
+    fn macos_glob_matching_is_case_insensitive_only_for_wildcards() {
+        assert!(super::glob_name_match("mixed.*", "Mixed.TCL", true));
+        assert!(!super::glob_name_match("mixed.*", "Mixed.TCL", false));
+        assert!(!super::glob_name_match("mixed.tcl", "Mixed.TCL", true));
+    }
 
     /// `file` on names the releases read apart, as tclsh 8.4.20, 8.5.19,
     /// 8.6.18 and 9.0.4 (9.1.0 as 9.0.4) answer: a leading `//` (#2420), a

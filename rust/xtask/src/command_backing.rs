@@ -64,38 +64,18 @@ const REPORT_PATH: &str = "docs/generated/wasm-command-backing.md";
 /// An entry becomes invalid once its commands gain a handler. Names are
 /// canonical (no leading `::`), kept sorted. An entry ending
 /// in `::` is a namespace prefix and covers every core command under it.
-///
-/// The Tcl 9.1 entries (`divmod`, `frexp`, `lfilter`, `modf`, `remquo`, `timer`,
-/// `unicode`) are visible to this gate because [`core_commands`] admits every
-/// command available at 9.0 or later; they are genuinely unbacked.
 const KNOWN_UNBACKED: &[(&str, &str)] = &[
     (
         "callback",
         "TclOO oo::Helpers::callback (issue #923 idx 51) — builds a command prefix that re-enters a method of the current object; needs a live method frame, no runtime handler (same situation as `link`)",
     ),
     (
-        "divmod",
-        "TIP 745 (Tcl 9.1) combined quotient/remainder list command; not yet implemented in runtime/rust",
-    ),
-    (
         "fpclassify",
         "Tcl 9.0 floating-point classifier (TIP 521); not yet implemented in runtime/rust",
     ),
     (
-        "frexp",
-        "TIP 745 (Tcl 9.1) IEEE-754 mantissa/exponent split; not yet implemented in runtime/rust",
-    ),
-    (
-        "lfilter",
-        "Tcl 9.1 list-filter command; not yet implemented in runtime/rust",
-    ),
-    (
         "link",
         "TclOO oo::Helpers::link (issue #923 idx 113) — installs a per-object-namespace alias to a method via the object's own command table, not a standalone dispatchable command; no runtime handler",
-    ),
-    (
-        "modf",
-        "TIP 745 (Tcl 9.1) integer/fractional split; not yet implemented in runtime/rust",
     ),
     (
         "mymethod",
@@ -106,28 +86,12 @@ const KNOWN_UNBACKED: &[(&str, &str)] = &[
         "qualified `::oo::Helpers::*` spelling (issue #1026): runtime/rust registers only the bare, method-context name its dispatch installs, so a direct qualified call is `invalid command name`",
     ),
     (
-        "remquo",
-        "TIP 745 (Tcl 9.1) IEEE remainder with low quotient bits; not yet implemented in runtime/rust",
-    ),
-    (
         "tcl::dict::",
         "standalone `::tcl::dict::*` ensemble-implementation spelling (issue #923 idx 105): runtime/rust backs only the `dict` ensemble head, not the qualified name — a direct call is `invalid command name`",
     ),
     (
-        "tcl::unsupported::grapheme",
-        "Tcl 9.1.0 grapheme-cluster ensemble; needs UAX #29 segmentation tables not yet in runtime/rust",
-    ),
-    (
         "tcl::zipfs",
         "ZIP virtual filesystem — no runtime implementation yet; pre-existing gap, unrelated to issue #923",
-    ),
-    (
-        "timer",
-        "Tcl 9.1 timer command; not yet implemented in runtime/rust",
-    ),
-    (
-        "unicode",
-        "Tcl 9.1 Unicode-introspection ensemble; not yet implemented in runtime/rust",
     ),
     (
         "zipfs",
@@ -742,7 +706,7 @@ mod tests {
     fn a_waiver_that_no_longer_applies_is_stale() {
         let mut core: BTreeMap<&'static str, CoreCommand> = BTreeMap::new();
         for name in [
-            "divmod",
+            "fpclassify",
             "::tcl::dict::get",
             "::tcl::dict::set",
             "oo::Helpers::link",
@@ -759,16 +723,16 @@ mod tests {
         let names = |stale: &[String]| stale.join("\n");
 
         let none_backed = names(&stale_waivers(&core, &report(&[])));
-        assert!(!none_backed.contains("`divmod` —"), "{none_backed}");
+        assert!(!none_backed.contains("`fpclassify` —"), "{none_backed}");
         assert!(!none_backed.contains("`tcl::dict::` —"), "{none_backed}");
         assert!(
             none_backed.contains("`callback` — waived but not a core"),
             "{none_backed}"
         );
 
-        let closed = names(&stale_waivers(&core, &report(&["divmod"])));
+        let closed = names(&stale_waivers(&core, &report(&["fpclassify"])));
         assert!(
-            closed.contains("`divmod` — waived but the runtime now backs it"),
+            closed.contains("`fpclassify` — waived but the runtime now backs it"),
             "{closed}"
         );
 

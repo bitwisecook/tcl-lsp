@@ -2316,13 +2316,36 @@ join $seen \n
             assert_eq!(i.eval_str(b"tcl::build-info version"), Code::Ok);
             assert_eq!(i.result_bytes(), b"9.0");
             assert_eq!(i.eval_str(b"tcl::build-info patchlevel"), Code::Ok);
-            assert_eq!(i.result_bytes(), b"9.0.4");
+            assert_eq!(i.result_bytes(), b"9.0.5");
             for feat in [&b"debug"[..], b"purify", b"memdebug", b"no-deprecate"] {
                 let mut cmd = b"tcl::build-info ".to_vec();
                 cmd.extend_from_slice(feat);
                 assert_eq!(i.eval_str(&cmd), Code::Ok);
                 assert_eq!(i.result_bytes(), b"0", "feature {feat:?} should be absent");
             }
+        });
+    }
+
+    // Tcl 9.0.5 namespace-12.3 also covers a target with a builtin compile proc.
+    #[cfg(have_tommath)]
+    #[test]
+    fn cached_proc_calls_follow_imported_builtin_replacement() {
+        leak_free(|i| {
+            assert_eq!(
+                i.eval_str(
+                    br#"namespace eval math {
+                        namespace import ::tcl::mathop::+
+                        proc call {} {+ 1 2}
+                    }
+                    set before [math::call]
+                    proc ::tcl::mathop::+ {args} {return "+ $args"}
+                    list $before [math::call]"#
+                ),
+                Code::Ok,
+                "{:?}",
+                i.result_bytes()
+            );
+            assert_eq!(i.result_bytes(), b"3 {+ 1 2}");
         });
     }
 

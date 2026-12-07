@@ -179,12 +179,11 @@ mod tests {
                 i.result_bytes(),
                 b"unable to convert input string: invalid month"
             );
-            // Free-form scan (without -format) is not implemented; it errors.
-            assert_eq!(i.eval_str(b"clock scan now"), Code::Error);
             assert_eq!(
-                i.result_bytes(),
-                b"free-form clock scan is not yet supported"
+                i.eval_str(b"clock scan tomorrow -base 86399 -gmt 1"),
+                Code::Ok
             );
+            assert_eq!(i.result_bytes(), b"86400");
         });
     }
 }

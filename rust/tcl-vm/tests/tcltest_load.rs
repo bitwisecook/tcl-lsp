@@ -280,10 +280,10 @@ fn upstream_package_create_autoloads_in_the_child() {
     let Some(source_tree) = locate_source_tree(&repo_root, TclVersion::V9_0, None)
         .expect("Tcl 9 source tree discovery")
     else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
-    assert_eq!(source_tree.patchlevel, "9.0.4", "real-library oracle pin");
+    assert_eq!(source_tree.patchlevel, "9.0.5", "real-library oracle pin");
 
     std::thread::Builder::new()
         .name("tcltest-package-child".to_owned())
@@ -337,36 +337,36 @@ fn upstream_package_create_autoloads_in_the_child() {
         .expect("upstream package child fixture");
 }
 
-/// The selected upstream Tcl 9.0.4 library is the production proof: init must
+/// The selected upstream Tcl 9.0.5 library is the production proof: init must
 /// install its package-unknown callback, and `tcltest` must be found by normal
 /// `package require`, never by a direct source in the driver.
 #[test]
-fn real_tcl_9_0_4_init_discovers_tcltest_via_package_require() {
+fn real_tcl_9_0_5_init_discovers_tcltest_via_package_require() {
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let Some(source_tree) = locate_source_tree(&repo_root, TclVersion::V9_0, None)
         .expect("Tcl 9 source tree discovery")
     else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
-    assert_eq!(source_tree.patchlevel, "9.0.4", "real-library oracle pin");
+    assert_eq!(source_tree.patchlevel, "9.0.5", "real-library oracle pin");
 
     let mut vm = vm_for_library(&source_tree.library_dir());
     let init = vm.init_library();
     assert!(
         init.code.is_ok(),
-        "real Tcl 9.0.4 init.tcl failed: {}",
+        "real Tcl 9.0.5 init.tcl failed: {}",
         init.result.to_str()
     );
     let required = vm
-        .eval_source("package require -exact tcltest 2.5.11")
+        .eval_source("package require -exact tcltest 2.6.1")
         .expect("compile tcltest package require");
     assert!(
         required.code.is_ok(),
         "tcltest package discovery failed: {}",
         required.result.to_str()
     );
-    assert_eq!(&*required.result.to_str(), "2.5.11");
+    assert_eq!(&*required.result.to_str(), "2.6.1");
     assert!(
         vm.get_var("::tcltest::numTests(Total)").is_some(),
         "package require did not load the tcltest namespace"
@@ -374,7 +374,7 @@ fn real_tcl_9_0_4_init_discovers_tcltest_via_package_require() {
 }
 
 /// All sixteen original `package-1.*` definitions use the autoloaded
-/// qualified alias provided by the real Tcl 9.0.4 library (#2188).
+/// qualified alias provided by the real Tcl 9.0.5 library (#2188).
 #[test]
 fn upstream_package_create_autoloads_after_real_startup() {
     let Some((ok, error, output)) = run_upstream_definitions(
@@ -383,7 +383,7 @@ fn upstream_package_create_autoloads_after_real_startup() {
         "test package-2.1 {",
         "tcltest-package-create",
     ) else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
     assert!(ok, "upstream package creation failed: {error}\n{output}");
@@ -393,7 +393,7 @@ fn upstream_package_create_autoloads_after_real_startup() {
     );
 }
 
-/// Run the Tcl 9.0.4 package loader completion cases verbatim, including
+/// Run the Tcl 9.0.5 package loader completion cases verbatim, including
 /// break, continue, return, and custom return codes in both discovery hooks.
 #[test]
 fn upstream_package_badresult_definitions_pass_after_real_startup() {
@@ -403,7 +403,7 @@ fn upstream_package_badresult_definitions_pass_after_real_startup() {
         "test package-3.44 {",
         "tcltest-package-badresult",
     ) else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
     assert!(
@@ -416,7 +416,7 @@ fn upstream_package_badresult_definitions_pass_after_real_startup() {
     );
 }
 
-/// Run Tcl 9.0.4's package-3.54 verbatim: a coroutine suspends inside the
+/// Run Tcl 9.0.5's package-3.54 verbatim: a coroutine suspends inside the
 /// `package ifneeded` loader and its resume completes the require (#2200).
 #[test]
 fn upstream_package_require_coroutine_support_passes_after_real_startup() {
@@ -426,7 +426,7 @@ fn upstream_package_require_coroutine_support_passes_after_real_startup() {
         "test package-4.1 {",
         "tcltest-package-coroutine",
     ) else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
     assert!(
@@ -440,7 +440,7 @@ fn upstream_package_require_coroutine_support_passes_after_real_startup() {
 }
 
 /// Execute a bounded slice of one pinned upstream test file through the real
-/// Tcl 9.0.4 `init.tcl` and `tcltest` package.
+/// Tcl 9.0.5 `init.tcl` and `tcltest` package.
 fn run_upstream_definitions(
     test_file: &'static str,
     start_marker: &'static str,
@@ -450,7 +450,7 @@ fn run_upstream_definitions(
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let source_tree = locate_source_tree(&repo_root, TclVersion::V9_0, None)
         .expect("Tcl 9 source tree discovery")?;
-    assert_eq!(source_tree.patchlevel, "9.0.4", "real-library oracle pin");
+    assert_eq!(source_tree.patchlevel, "9.0.5", "real-library oracle pin");
 
     let (sender, receiver) = mpsc::sync_channel(1);
     let worker = std::thread::Builder::new()
@@ -504,7 +504,7 @@ fn run_upstream_definitions(
 }
 
 /// Run the upstream binary/UTF-8 channel cases through the real
-/// Tcl 9.0.4 `init.tcl` and `tcltest`, then pin strict-profile prefix output
+/// Tcl 9.0.5 `init.tcl` and `tcltest`, then pin strict-profile prefix output
 /// with the same setup as upstream io-75.9.  The upstream io-75.9 body uses a
 /// bidirectional streaming channel, which this focused output change does not
 /// add, so its output half is retained here and the file prefix is inspected
@@ -515,10 +515,10 @@ fn upstream_channel_output_cases_use_real_tcltest() {
     let Some(source_tree) = locate_source_tree(&repo_root, TclVersion::V9_0, None)
         .expect("Tcl 9 source tree discovery")
     else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
-    assert_eq!(source_tree.patchlevel, "9.0.4", "real-library oracle pin");
+    assert_eq!(source_tree.patchlevel, "9.0.5", "real-library oracle pin");
 
     let io_source =
         fs::read_to_string(source_tree.tests_dir().join("io.test")).expect("read pinned io.test");
@@ -537,7 +537,7 @@ fn upstream_channel_output_cases_use_real_tcltest() {
     let init = vm.init_library();
     assert!(
         init.code.is_ok(),
-        "real Tcl 9.0.4 init.tcl failed: {}",
+        "real Tcl 9.0.5 init.tcl failed: {}",
         init.result.to_str()
     );
     let script = format!(
@@ -589,7 +589,7 @@ fn upstream_set_stem_emits_a_parseable_summary_after_real_startup() {
         "test set-1.2 {",
         "tcltest-set-stem",
     ) else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
     assert!(ok, "focused upstream set.test failed: {error}\n{output}");
@@ -599,7 +599,7 @@ fn upstream_set_stem_emits_a_parseable_summary_after_real_startup() {
     );
 }
 
-/// Tcl 9.0.4's canonical array-read trace mutation cases run verbatim through
+/// Tcl 9.0.5's canonical array-read trace mutation cases run verbatim through
 /// the real startup and `tcltest` package. They exercise key snapshotting,
 /// element removal, and whole-array destruction during `array get`.
 #[test]
@@ -610,7 +610,7 @@ fn upstream_array_get_read_trace_definitions_pass_after_real_startup() {
         "# Basic write-tracing",
         "tcltest-array-get-read-traces",
     ) else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
     assert!(ok, "focused upstream trace.test failed: {error}\n{output}");
@@ -621,7 +621,7 @@ fn upstream_array_get_read_trace_definitions_pass_after_real_startup() {
 }
 
 /// The four upstream `dict info` definitions are executed verbatim through
-/// Tcl 9.0.4's real `tcltest` package. They cover a successful result, both
+/// Tcl 9.0.5's real `tcltest` package. They cover a successful result, both
 /// arity errors, and malformed-dictionary validation without restating the
 /// upstream bodies in this harness.
 #[test]
@@ -632,7 +632,7 @@ fn upstream_dict_info_definitions_pass_after_real_startup() {
         "test dict-11.1 {",
         "tcltest-dict-info",
     ) else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
     assert!(ok, "focused upstream dict.test failed: {error}\n{output}");
@@ -642,7 +642,7 @@ fn upstream_dict_info_definitions_pass_after_real_startup() {
     );
 }
 
-/// Tcl 9.0.4's array-search mutation tests require `try` to bind the body's
+/// Tcl 9.0.5's array-search mutation tests require `try` to bind the body's
 /// complete error options, including `-errorinfo`.
 #[test]
 fn upstream_var_search_mutation_handlers_receive_errorinfo() {
@@ -652,7 +652,7 @@ fn upstream_var_search_mutation_handlers_receive_errorinfo() {
         "test var-23.12 {",
         "tcltest-var-search-mutation",
     ) else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
     assert!(ok, "focused upstream var.test failed: {error}\n{output}");
@@ -662,7 +662,7 @@ fn upstream_var_search_mutation_handlers_receive_errorinfo() {
     );
 }
 
-/// Tcl 9.0.4's canonical shifted-context cases prove that `UP 1` is stamped
+/// Tcl 9.0.5's canonical shifted-context cases prove that `UP 1` is stamped
 /// where the inner command errors, even when that error is caught before the
 /// surrounding `uplevel` invocation returns.
 #[test]
@@ -673,7 +673,7 @@ fn upstream_error_shifted_context_definitions_pass_after_real_startup() {
         "test error-5.1 {",
         "tcltest-error-shifted-context",
     ) else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
     assert!(ok, "focused upstream error.test failed: {error}\n{output}");
@@ -691,7 +691,7 @@ fn upstream_error_stack_reset_preserves_shifted_context() {
         "test error-7.1 {",
         "tcltest-error-stack-reset",
     ) else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
     assert!(ok, "focused upstream error.test failed: {error}\n{output}");
@@ -709,7 +709,7 @@ fn upstream_invalid_error_stack_preserves_shifted_context() {
         "# cleanup",
         "tcltest-result-error-stack",
     ) else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
     assert!(ok, "focused upstream result.test failed: {error}\n{output}");
@@ -729,7 +729,7 @@ fn upstream_namespace_active_deletion_definitions_pass_after_real_startup() {
         "test namespace-7.7 {",
         "tcltest-namespace-active-delete",
     ) else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
     assert!(

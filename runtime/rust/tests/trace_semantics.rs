@@ -1315,3 +1315,69 @@ fn an_execution_trace_does_not_re_fire_inside_its_own_callback() {
     );
     assert_eq!(got, "ea\nin:A\nout:A");
 }
+
+// Tcl 9.0.5 trace.test 40.2 and 42.1–42.5.
+#[test]
+fn leave_traces_see_the_command_result_even_after_self_removal() {
+    let got = transcript(
+        r#"
+        set log {}
+        proc record {tag cmd code result op} {
+            lappend ::log ${tag}:$result
+            return $tag
+        }
+        proc remove_self {kind cmd code result op} {
+            trace remove execution target $kind [list remove_self $kind]
+            lappend ::log ${kind}:$result
+            return removed
+        }
+        proc target {} {set a one; set b two}
+        trace add execution target leave {remove_self leave}
+        trace add execution target leave {record following-leave}
+        trace add execution target leavestep {remove_self leavestep}
+        trace add execution target leavestep {record following-step}
+        set results [list [target] [target]]
+        list $results $log
+        "#,
+    );
+    assert_eq!(
+        got,
+        "{two two} {leavestep:one following-step:one \
+         following-step:two leave:two following-leave:two following-step:one following-step:two following-leave:two}"
+    );
+}
+
+#[test]
+fn leave_traces_preserve_result_and_return_options() {
+    let got = transcript(
+        r#"
+        proc noise args {
+            catch {error inner innerInfo {INNER CODE}}
+            return -options {-code ok -custom inner} noise
+        }
+        proc bad {} {return -code error -errorcode {FOO BAR} fooerr}
+        proc outer {} {bad}
+        proc stepped {} {return -code error -errorcode {FOO BAR} fooerr}
+        proc custom {} {return -code 5 -custom outer fooval}
+        proc okay {} {return fooval}
+        trace add execution bad leave noise
+        trace add execution outer leavestep noise
+        trace add execution stepped leavestep noise
+        trace add execution custom leave noise
+        trace add execution okay leave noise
+        set outcomes {}
+        foreach command {bad outer stepped} {
+            lappend outcomes [list [catch $command m o] $m [dict get $o -errorcode] \
+                [string match "fooerr\n*" [dict get $o -errorinfo]] $::errorCode]
+        }
+        lappend outcomes [list [catch custom m o] $m [dict get $o -custom]]
+        lappend outcomes [list [okay] [catch okay m o] $m [dict exists $o -custom]]
+        set outcomes
+        "#,
+    );
+    assert_eq!(
+        got,
+        "{1 fooerr {FOO BAR} 1 {FOO BAR}} {1 fooerr {FOO BAR} 1 {FOO BAR}} \
+         {1 fooerr {FOO BAR} 1 {FOO BAR}} {5 fooval outer} {fooval 0 fooval 0}"
+    );
+}

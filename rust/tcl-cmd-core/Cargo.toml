@@ -49,12 +49,16 @@ tcl-syntax = { path = "../tcl-syntax" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-platform = { path = "../tcl-platform" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
+libm = "0.2"
 # `clock`'s time zones (`-timezone`, the local zone, DST gaps and folds).
 jiff = "1"
 # The iRules digest functions (`irules::digest`): RFC 1321 and FIPS 180-4.
 md-5 = "0.11"
 sha1 = "0.11"
 sha2 = "0.11"
+# Unicode 18 data matches the tables bundled by Tcl 9.1.
+unicode-normalization = "0.1.26"
+unicode-segmentation = { git = "https://github.com/unicode-rs/unicode-segmentation", rev = "ddcbd5406b509bcdd1acd79f43638dd39e4d7d7a" }
 
 [lints]
 workspace = true

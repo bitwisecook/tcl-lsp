@@ -688,9 +688,9 @@ mod tests {
     #[test]
     fn core_require_and_provide() {
         leak_free(|i| {
-            assert_eq!(run(i, b"package require -exact tcl 9.0.4"), b"9.0.4");
-            assert_eq!(run(i, b"package require Tcl 8.5-"), b"9.0.4");
-            assert_eq!(run(i, b"package provide Tcl"), b"9.0.4");
+            assert_eq!(run(i, b"package require -exact tcl 9.0.5"), b"9.0.5");
+            assert_eq!(run(i, b"package require Tcl 8.5-"), b"9.0.5");
+            assert_eq!(run(i, b"package provide Tcl"), b"9.0.5");
             run(i, b"package provide mypkg 1.2");
             assert_eq!(run(i, b"package require mypkg"), b"1.2");
             assert_eq!(i.eval_str(b"package require nosuch"), Code::Error);

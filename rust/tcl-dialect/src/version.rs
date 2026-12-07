@@ -550,6 +550,14 @@ impl TclVersion {
         matches!(self, Self::V9_1)
     }
 
+    /// Tcl 9.0.5 keeps the initial subject boundary across `-all` searches
+    /// and tries a final empty match at the end of the subject. The pinned
+    /// 9.1.0 predates that patch.
+    #[must_use]
+    pub const fn regex_keeps_initial_subject(self) -> bool {
+        matches!(self, Self::V9_0)
+    }
+
     /// The prefix `CompileRegexp` (`tclRegexp.c`) puts before a regex compile
     /// error's detail. Tcl 9.0 reworded it: tclsh 8.4.20, 8.5.19 and 8.6.18
     /// say `couldn't compile …`, 9.0.4 and 9.1.0 say `cannot compile …`.
@@ -727,6 +735,14 @@ impl TclVersion {
     #[must_use]
     pub const fn has_unexpected_result_error_codes(self) -> bool {
         !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
+    /// Tcl 9.0.5 gives each leave and leavestep callback the command's
+    /// original result (bugs 2811381 and 1030133). The pinned Tcl 9.1.0
+    /// release predates that patch.
+    #[must_use]
+    pub const fn leave_traces_keep_command_result(self) -> bool {
+        matches!(self, Self::V9_0)
     }
 
     /// Whether an error from an `enter` or `leave` execution trace adds an

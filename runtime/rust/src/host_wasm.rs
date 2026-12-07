@@ -31,8 +31,7 @@
 //! - **[`WasiHost`]** (`wasm32-wasip1`, `target_os = "wasi"`): identical except
 //!   `stdout`/`stderr` reach the real WASI `fd_write` (via `std::io`), so `puts`
 //!   is **visible** under `wasmtime` / any WASI host — what the AOT-script path
-//!   runs against. Clock + env stay stubbed (the AOT path needs neither yet; a
-//!   fuller WASI host can wire `std::time`/`std::env`/preopens later).
+//!   runs against. The clock reads the WASI real-time clock.
 
 use tcl_platform::{Capabilities, Clock, Env, Host, HostError, StdIo};
 
@@ -101,15 +100,38 @@ impl StdIo for BrowserStdIo {
     fn write_stderr(&self, _bytes: &[u8]) {}
 }
 
-/// The WASI preview-1 host: the [`BrowserHost`] stubs (clock) plus real
-/// `stdout`/`stderr` via WASI `fd_write`, a writable [`WasiEnv`], and — under the
+#[cfg(target_os = "wasi")]
+struct WasiClock;
+
+#[cfg(target_os = "wasi")]
+impl Clock for WasiClock {
+    fn now_secs(&self) -> i64 {
+        i64::try_from(self.now_micros() / 1_000_000).unwrap_or(0)
+    }
+
+    fn now_millis(&self) -> i128 {
+        self.now_micros() / 1_000
+    }
+
+    fn now_micros(&self) -> i128 {
+        use std::time::{SystemTime, UNIX_EPOCH};
+
+        match SystemTime::now().duration_since(UNIX_EPOCH) {
+            Ok(duration) => i128::try_from(duration.as_micros()).unwrap_or(i128::MAX),
+            Err(error) => -i128::try_from(error.duration().as_micros()).unwrap_or(i128::MAX),
+        }
+    }
+}
+
+/// The WASI preview-1 host with a real clock, `stdout`/`stderr` via WASI
+/// `fd_write`, a writable [`WasiEnv`], and — under the
 /// `wasm_stdlib` feature — an in-memory [`MemFs`](crate::mem_fs::MemFs) seeded
 /// with the embedded Tcl 9 standard library. With the stdlib mounted, the
 /// filesystem-backed startup path (`init_library()` → `source init.tcl` →
 /// `package require tcltest`) runs on a target with no host filesystem.
 #[cfg(target_os = "wasi")]
 pub struct WasiHost {
-    clock: BrowserClock,
+    clock: WasiClock,
     stdio: WasiStdIo,
     env: WasiEnv,
     #[cfg(feature = "wasm_stdlib")]
@@ -129,7 +151,7 @@ impl WasiHost {
             fs
         };
         Self {
-            clock: BrowserClock,
+            clock: WasiClock,
             stdio: WasiStdIo,
             env: WasiEnv::new(),
             #[cfg(feature = "wasm_stdlib")]

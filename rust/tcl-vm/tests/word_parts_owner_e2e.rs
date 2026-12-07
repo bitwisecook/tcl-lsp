@@ -189,8 +189,8 @@ fn issue_1646_is_a_compiler_literal_emission_gap_not_a_decomposition_one() {
     // The nested compiler path now emits that same finished value.
     let (ok, result) = run(r#"set n [string length "x\$y"]"#);
     assert!(ok);
-    assert_eq!(result, "3", "must match the Tcl 9.0.4 oracle");
+    assert_eq!(result, "3", "must match the Tcl 9.0.5 oracle");
     let (ok, result) = run(r#"set n [list "x\$y"]"#);
     assert!(ok);
-    assert_eq!(result, r"{x$y}", "must match the Tcl 9.0.4 oracle");
+    assert_eq!(result, r"{x$y}", "must match the Tcl 9.0.5 oracle");
 }

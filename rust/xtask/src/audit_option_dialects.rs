@@ -77,12 +77,17 @@ use crate::util::repo_root;
 
 /// The built tclsh trees, in registry order (this is also the order the
 /// `supported_in` lists and the JSON entries are emitted in).
-const TCL_VERSIONS: &[(&str, &str)] = &[
-    ("tcl8.4", "tmp/tcl8.4.20/unix"),
-    ("tcl8.5", "tmp/tcl8.5.19/unix"),
-    ("tcl8.6", "tmp/tcl8.6.18/unix"),
-    ("tcl9.0", "tmp/tcl9.0.4/unix"),
+const TCL_VERSIONS: &[tcl_dialect::TclVersion] = &[
+    tcl_dialect::TclVersion::V8_4,
+    tcl_dialect::TclVersion::V8_5,
+    tcl_dialect::TclVersion::V8_6,
+    tcl_dialect::TclVersion::V9_0,
+    tcl_dialect::TclVersion::V9_1,
 ];
+
+fn tclsh_directory(root: &Path, version: tcl_dialect::TclVersion) -> std::path::PathBuf {
+    root.join(format!("tmp/tcl{}/unix", version.patchlevel()))
+}
 
 /// Substrings that mean the option was *not* recognised (as opposed to a
 /// runtime failure). Compared case-insensitively against the combined
@@ -885,8 +890,9 @@ pub fn run(check: bool) -> Result<ExitCode> {
     for &(cmd, sub, opt, script) in PROBES {
         println!("\n=== {} ===", label(cmd, sub, opt));
         let mut supported = Vec::new();
-        for &(ver, rel_dir) in TCL_VERSIONS {
-            let (ok, out) = probe(&root.join(rel_dir), script);
+        for &version in TCL_VERSIONS {
+            let ver = version.dialect_name();
+            let (ok, out) = probe(&tclsh_directory(&root, version), script);
             if ok {
                 supported.push(ver);
                 println!("  {ver}: ✓");
@@ -934,8 +940,8 @@ pub fn run(check: bool) -> Result<ExitCode> {
 fn require_all_tclsh_built(root: &Path) -> Result<()> {
     let missing: Vec<&str> = TCL_VERSIONS
         .iter()
-        .filter(|&&(_, rel_dir)| !root.join(rel_dir).join("tclsh").is_file())
-        .map(|&(ver, _)| ver)
+        .filter(|&&version| !tclsh_directory(root, version).join("tclsh").is_file())
+        .map(|version| version.dialect_name())
         .collect();
     if missing.is_empty() {
         return Ok(());

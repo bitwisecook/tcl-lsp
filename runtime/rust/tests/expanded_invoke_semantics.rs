@@ -34,7 +34,7 @@ fn repository_root() -> PathBuf {
 }
 
 #[test]
-fn standalone_and_tcl_9_0_4_share_command_head_expansion_semantics() {
+fn standalone_and_tcl_9_0_5_share_command_head_expansion_semantics() {
     let source = std::fs::read_to_string(
         repository_root().join("tests/fixtures/tcl9/expanded-command-head.tcl"),
     )
@@ -48,20 +48,24 @@ fn standalone_and_tcl_9_0_4_share_command_head_expansion_semantics() {
     assert_eq!(result, EXPECTED);
 
     let Some(tree) = locate_source_tree(&repository_root(), TclVersion::V9_0, None)
-        .expect("locate Tcl 9.0.4 source tree")
+        .expect("locate Tcl 9.0.5 source tree")
     else {
-        eprintln!("skipping oracle: Tcl 9.0.4 source tree is not installed");
+        eprintln!("skipping oracle: Tcl 9.0.5 source tree is not installed");
         return;
     };
-    assert_eq!(tree.patchlevel, "9.0.4", "exact Tcl oracle pin");
+    assert_eq!(
+        tree.patchlevel,
+        TclVersion::V9_0.patchlevel(),
+        "exact Tcl oracle pin"
+    );
     if !tree.root.join("unix/tclsh").is_file() {
-        eprintln!("skipping oracle: Tcl 9.0.4 source tree has no built unix/tclsh");
+        eprintln!("skipping oracle: Tcl 9.0.5 source tree has no built unix/tclsh");
         return;
     }
     let oracle_source = format!("{source}\nputs -nonewline [set ::out]\n");
     let oracle = run_script_from_source_tree(&tree, TclVersion::V9_0, oracle_source.as_bytes())
-        .expect("run Tcl 9.0.4 oracle")
+        .expect("run Tcl 9.0.5 oracle")
         .strict_text()
-        .expect("Tcl 9.0.4 oracle succeeds");
+        .expect("Tcl 9.0.5 oracle succeeds");
     assert_eq!(result, oracle);
 }

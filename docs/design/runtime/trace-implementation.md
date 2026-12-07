@@ -142,11 +142,11 @@ the hooked array or one of its elements under another name. Witnesses:
 
 Command/execution traces remain the command-side tables described below. The
 VM also needs one extra piece of state that the tree-walker does not: because
-it executes compiled proc bodies,
-installing a new `enterstep`/`leavestep`-capable trace has to invalidate the
-compiled bodies that would otherwise skip the per-command step hook. An
-epoch counter, bumped on every `trace add|remove execution … enterstep`,
-drives that invalidation.
+it executes compiled proc bodies. The first `enterstep`/`leavestep`
+registration advances a compilation epoch so that compiled bodies retain
+the per-command step hook. Removing the last step registration advances the
+epoch again so the VM can re-enable inlining. Removing a step callback
+while other step registrations remain leaves that compilation mode in place.
 
 Behaviour is pinned end-to-end in `rust/tcl-vm/tests/command_traces_e2e.rs`:
 names arrive fully qualified, an enter-trace error aborts the command, a
@@ -221,7 +221,7 @@ trace's arguments appended as list elements.
 |---|---|
 | variable | `name1 name2 op` — `name2` is the element key for an array access, empty for a scalar; `op` is the full word (`read`/`write`/`unset`/`array`), or the single `rwua` letter when the trace was installed by 8.x's `trace variable` (C's `TCL_TRACE_OLD_STYLE`) |
 | command | `oldName newName rename`, or `oldName {} delete` |
-| execution | the command's own words, plus the op word |
+| execution | `command op` for `enter` and `enterstep`, or `command code result op` for `leave` and `leavestep` |
 
 **Firing order is uniform across the kinds** because C prepends every new
 registration (`TraceVarEx`, `Tcl_TraceCommand`) and each firing loop walks the
@@ -231,6 +231,15 @@ list head→tail: the **newest** trace fires first for variable `read`/`write`/
 `leave`/`leavestep`, which run **oldest-first**. Both runtimes push
 newest-last, so each firing site iterates reversed; `trace info` also lists
 newest-first, so it iterates reversed too.
+
+Tcl 9.0.5 passes the command's original result to every `leave` and
+`leavestep` callback. In the older implementation, a callback in the same
+walk could see the result from the preceding successful callback. The
+9.1.0 reference release still has that behaviour. Both engines read
+`TclVersion::leave_traces_keep_command_result` to choose the callback
+argument. A successful callback preserves the command's completion and
+error metadata. A non-OK callback replaces the command's completion and
+stops the leave traces.
 
 From Tcl 9.0 an access whose spelling names no element but whose resolved
 variable *is* one (`upvar #0 a(k) e; set e 5`) recovers the containing array —

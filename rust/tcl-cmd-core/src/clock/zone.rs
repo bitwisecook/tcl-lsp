@@ -66,6 +66,15 @@ pub(super) struct Resolved {
 }
 
 impl Zone {
+    pub fn scan_offset(seconds: i64) -> Result<Self, CmdError> {
+        let seconds = i32::try_from(seconds).map_err(|_| super::overflow())?;
+        let offset = Offset::from_seconds(seconds).map_err(|_| super::overflow())?;
+        Ok(Self {
+            tz: TimeZone::fixed(offset),
+            label: Label::Numeric,
+        })
+    }
+
     /// `-gmt 1`.
     pub fn gmt() -> Self {
         Self {
@@ -367,6 +376,58 @@ mod tests {
     }
 
     #[test]
+    fn posix_julian_and_signed_transition_times_match_tcl905() {
+        assert_eq!(
+            reading("EST5EDT,J59,J300", 1_961_564_399),
+            (-18_000, "EST".into())
+        );
+        assert_eq!(
+            reading("EST5EDT,J59,J300", 1_961_564_400),
+            (-14_400, "EDT".into())
+        );
+        assert_eq!(
+            reading("EST5EDT,J60,J300", 1_961_737_199),
+            (-18_000, "EST".into())
+        );
+        assert_eq!(
+            reading("EST5EDT,J60,J300", 1_961_737_200),
+            (-14_400, "EDT".into())
+        );
+        assert_eq!(
+            reading("IRST-3:30IRDT,J79/24,J263/24", 1_909_742_400),
+            (16_200, "IRDT".into())
+        );
+        let signed = "FOO0BAR,J60/-0:30,J300/+100:30";
+        assert_eq!(reading(signed, 1_961_710_199), (0, "FOO".into()));
+        assert_eq!(reading(signed, 1_961_710_200), (3600, "BAR".into()));
+    }
+
+    #[test]
+    fn zoneinfo_accepts_64_bit_tzif3_and_tzif4_footers() {
+        for version in [b'3', b'4'] {
+            // Both blocks contain one EST type and no explicit transitions.
+            // The 64-bit block is followed by a POSIX rule with a signed hour.
+            let mut bytes = Vec::new();
+            for _ in 0..2 {
+                bytes.extend_from_slice(b"TZif");
+                bytes.push(version);
+                bytes.extend_from_slice(&[0; 15]);
+                for count in [0i32, 0, 0, 0, 1, 4] {
+                    bytes.extend_from_slice(&count.to_be_bytes());
+                }
+                bytes.extend_from_slice(&(-18_000i32).to_be_bytes());
+                bytes.extend_from_slice(b"\0\0EST\0");
+            }
+            bytes.extend_from_slice(b"\nFOO0BAR,J60/-0:30,J300/+100:30\n");
+            let zone = Zone::local(&Host(TimeZone::tzif("Test/SignedHours", &bytes).unwrap()));
+            let before = zone.at(1_961_710_199);
+            let after = zone.at(1_961_710_200);
+            assert_eq!((before.offset, before.abbreviation.as_str()), (0, "FOO"));
+            assert_eq!((after.offset, after.abbreviation.as_str()), (3600, "BAR"));
+        }
+    }
+
+    #[test]
     fn unknown_zones_name_the_colon_spelling() {
         for spec in ["Foo/Bar", ":Foo/Bar"] {
             let err = Zone::parse(spec, &utc_host()).unwrap_err();
@@ -384,6 +445,29 @@ mod tests {
         assert_eq!((gmt.offset, gmt.abbreviation.as_str()), (0, "GMT"));
         let default = Zone::for_call(false, Some(""), &paris).unwrap().at(0);
         assert_eq!(default.abbreviation, "CET");
+    }
+
+    #[test]
+    fn named_zones_respect_the_host_provider() {
+        struct NamedHost;
+
+        impl Clock for NamedHost {
+            fn now_secs(&self) -> i64 {
+                0
+            }
+
+            fn now_millis(&self) -> i128 {
+                0
+            }
+
+            fn time_zone(&self, name: &str) -> Option<TimeZone> {
+                (name == "America/Inuvik")
+                    .then(|| TimeZone::fixed(Offset::from_seconds(-25_200).unwrap()))
+            }
+        }
+
+        let zone = Zone::parse(":America/Inuvik", &NamedHost).unwrap();
+        assert_eq!(zone.offset_at(1_793_523_599), -25_200);
     }
 
     /// tclsh 8.6.18: 2023-03-12 02:30 New York → 03:30 EDT; 2023-11-05 01:30
