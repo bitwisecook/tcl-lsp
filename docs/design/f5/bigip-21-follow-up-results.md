@@ -16,27 +16,28 @@ rule, exact input, load result, ordered trace and control as the runbook asks; t
 | LOAD-1 | measured (merge file, REST, `tmsh create`, GUI) | Limit is mcpd's `max:65520` on the stored definition, counted in UTF-8 bytes after leading whitespace is stripped. Merge/REST: 65,518–65,521 accepted with a leading-newline template, the first stored byte over 65,520 is rejected. Non-ASCII 2-/3-byte characters (`é`, `ü`, `§`, `中`) are rejected at load even in short rules (`braces are required around the expression`); 4-byte `🙂` is accepted. The GUI stores non-ASCII as HTML numeric entities (`&#233;`, `&#128578;&#56898;`). `tmsh create` re-serialises the text (+3 bytes, comments lost). |
 | LOAD-2 | measured | All rules load; unknown functions fail only at evaluation with `unknown math function "NAME"`. Present: `abs double int rand round srand wide`. Absent: `sin ceil floor sqrt min max` (stock 8.4 has `sin ceil floor sqrt`). |
 | RE-1 | measured | Every proposed string-operator rewrite agrees with the regex on all subjects, including newline subjects (`$` does not match before a trailing newline). Controls `(?i)`, `abc\|def` differ; `(?n)` is line-anchored. |
-| RE-2 | measured (getter variant used literal strings) | Unescaped `.` matches any character; unbracketed-escape `[2001:db8::1]` is a character class. `regexp` and `matches_regex` agree on every row. |
+| RE-2 | measured (literal subjects, and live `HTTP::host` on HTTP/1.1 and HTTP/2) | Unescaped `.` matches any character; an unescaped `[2001:db8::1]` is a character class. `regexp` and `matches_regex` agree on every row (252 live-getter evaluations). Any host with a port, upper-case label or trailing dot fails the anchored FQDN patterns. |
 | RE-3 | measured | Bare `matches` is glob matching (`matches_glob`), and binds tighter than `and`/`or`. |
 | PERF-1 | measured (cumulative all-TMM counters only) | Cold first run 52k–293k cycles; warm medians: empty 3.3k, operations 13k–41k; batch spread 3–7× exceeds the differences between `starts_with`, `matches_regex` and `regexp`; `regexp -inline` was highest in both runs. |
 | HTTP-1 | measured | `HTTP::query` is empty for `/lab` and `/lab?`; `URI::query <uri> k` returns the first duplicate and does not decode; empty value, valueless key and missing key all return the empty string. |
 | HTTP-2 | measured | Raw `HTTP::path` keeps `;v=1`, `%2f`, `/./`, `//`; `-normalized` decodes `%2f` and collapses dot and double slashes. In absolute form `HTTP::uri` is the full URL. Setters mutate only their own component. |
-| HTTP-3 | measured (HTTP/2 `:authority` unavailable here; see STATE-3 setup) | `HTTP::host` is the Host header verbatim (case, port, trailing dot, brackets). Duplicates: `value`/shorthand return the last, `values` all in order, `count` 2; `insert` appends. |
+| HTTP-3 | measured (HTTP/1.1 and HTTP/2 `:authority`) | `HTTP::host` is the Host header verbatim (case, port, trailing dot, brackets). Over HTTP/2, `HTTP::host` = `HTTP::header value Host` = backend `Host` = `:authority`, byte for byte; with a conflicting `host` header, `host` wins and is what the backend gets. Duplicates: `value`/shorthand return the last, `values` all in order, `count` 2; `insert` appends. |
 | STATE-1 | measured | Lower priority number runs first, then attachment order. After `HTTP::respond`/`redirect` a later handler gets `has_responded` 1 and header/path/uri reads throw `Can't call after responding - ERR_NOT_SUPPORTED`; no backend request, no `HTTP_RESPONSE`. |
 | STATE-2 | measured | Only an increasing threshold re-arms (`2 → 4`); `4 → 4`, `4 → 3`, `4 → 2` throw `ERR_ARG` and the original collection continues. |
 | STATE-3 | measured, real overlap achieved | Concurrent streams are isolated (separate server connections); a later stream that reuses a finished stream's server connection sees its variables. Server-side HTTP/2 (`httprouter`) gives every stream fresh state. `has_responded` is per stream. |
 | STATE-4 | measured | `HTTP::retry` always opens a new server connection; OneConnect reuses pooled connections across client connections on one TMM. Bare `LB::reselect` re-picks the dead member; `LB::reselect pool …` reaches the live member. |
-| STATE-5 | measured (one repeat of the close-with-timer row skipped after TMM restarts) | The `after` callback sees the *current* request marker, never the cached headers (`No HTTP header is cached`), and never runs if the client closes first; `after cancel` works. |
+| STATE-5 | measured (close-with-timer row: 3 reps) | The `after` callback sees the *current* request marker, never the cached headers (`No HTTP header is cached`), and never runs if the client closes first; `after cancel` works. |
 | STATE-6 | measured | `table lookup` refreshes the idle timer, `-notouch` does not; lifetime is enforced regardless; entries are visible across connections and all 4 TMMs; subtables behave the same. |
 | STATE-7 | measured | `RULE_INIT` runs once per TMM (4×) at load; HTTP commands load with a warning and fail at run time (`Invalid context`); `HTTP::respond`, `TCP::collect`, `TCP::payload` fail with `Operation not supported`; the `set` control succeeds. |
 | STATE-8 | measured | `TCP::collect 4` gives one `CLIENT_DATA` with `abcd`; the server connection opens only after it; implicit release at event end; the same holds on the server side. |
 | GROUP-1 | measured (internal ×2, external) | `class match … starts_with` returns the longest matching record regardless of order; `class search` is the reverse direction and its name result depends on enumeration order; empty-value record is a hit with empty `-value`; `class names` + `lsearch -exact` agrees with `class match … equals`. |
 | PERF-2 | measured (same counter caveats as PERF-1) | Double decode vs reuse and `class names`+`lsearch` vs `class match` differences are within batch spread on this VE. |
-| SCOPE-1 | second build unavailable; GTM unavailable (not provisioned) | `gtm rule` objects cannot be created without GTM. Extra row: an LTM rule on `DNS_REQUEST` (UDP + dns profile) gives the same math and regex results as `CLIENT_ACCEPTED`. |
+| SCOPE-1 | GTM measured (GTM provisioned for the run); second build unavailable (only the 21.1.0.1 image is available and the lab has no download access) | In a `gtm rule` on a wide IP, in `DNS_REQUEST` and `LB_SELECTED`: every expression loads (including `sin`, `abs()`, unknown and `set` functions); evaluation matches LTM exactly (`unknown math function "sin"`, `too few arguments for math function`). `regexp`/`matches_regex` agree. `DNS::question name` fails in `LB_SELECTED` (`DNS commmand not allowed outside DNS events.`); `DNS::rrname` works in both. A `gtm rule` merged while GTM is unprovisioned is stored silently and appears once GTM is provisioned. LTM `DNS_REQUEST` rows match too. |
 
 **TMM restarts during the run.** TMM restarted around 13:07–13:09 (appliance time) while three slots were active
 (a STATE-5 timer row, oversized LOAD-1 rule loads, and the first PERF load); one core was written. Only the fact is
-recorded; the affected rows were re-run afterwards except the STATE-5 close-with-timer repeat.
+recorded; the affected rows were re-run afterwards. A follow-up pass with GTM provisioned (no restarts) closed the
+remaining gaps; its results are the addendum sections after RE-2, HTTP-3, STATE-5 and SCOPE-1.
 
 ---
 
@@ -415,6 +416,55 @@ mr = `expr {$s matches_regex {PAT}}`; regexp = `regexp {PAT} $s` (braced constan
 | `^api\.example\.test$` | `apixexamplextest` | 16 | 0 (code 0) | 0 (code 0) |
 
 Interpretation: unescaped `.` matches any char (`192x0x2x42` and `apixexamplextest` match); unescaped `[2001:db8::1]` is a character class (matches single `2`, not the bracketed address); escaped form matches only the literal bracketed text, not bare `2001:db8::1` (IPv6 without brackets does not match either form). Case-sensitive (API.example.test no match); trailing dot and `:8080` suffix do not match the anchored pattern. matches_regex and regexp agreed on every row.
+
+## RE-2 addendum — getter-based rows on live `[HTTP::host]` (slot 1)
+
+Platform: BIG-IP VE 21.1.0.1 build 0.0.26, LTM (+GTM provisioned; not involved). Same runs, virtuals and rules as HTTP-3-H2.md (HTTP/1.1: `bnc1_vs1` :19931 tcp+http, rule `bnc1_h1`; HTTP/2: `bnc1_vs` :19921 tcp+clientssl+http+http2, rule `bnc1_h`), event HTTP_REQUEST, 2 reps each. Log tag `FU1|R|`.
+
+| Variant | Status |
+| --- | --- |
+| HTTP/1.1, the 5 HTTP-3 Host inputs + 9 RE-2 literal subjects sent as Host | measured (2 reps) |
+| HTTP/2, the 5 `:authority` inputs + conflict row (`host: other.example.test`) | measured (2 reps) |
+
+Rule fragment (both rules; patterns in a braced list, so the engine receives them verbatim — same effective patterns as RE-2):
+```tcl
+set h [HTTP::host]
+set pats {v4u {^192.0.2.42$} v4e {^192\.0\.2\.42$} v6u {^[2001:db8::1]$} v6e {^\[2001:db8::1\]$} fqu {^api.example.test$} fqe {^api\.example\.test$}}
+foreach {pid pat} $pats {
+    set c1 [catch {expr {$h matches_regex $pat}} r1]
+    set c2 [catch {regexp $pat $h} r2]
+    log local0. "FU1|R|$mk|$pid|pat=<$pat>|subj=<$h>([string length $h])|mr=$c1/$r1|regexp=$c2/$r2"
+}
+```
+Both rules loaded rc=0 (no warning). All 252 evaluations returned code 0; `matches_regex` and `regexp` agreed on every row; H1 and H2 agreed on every shared subject; rep 1 = rep 2.
+
+### Results (`1` = match; every cell is code 0 for both `matches_regex` and `regexp`)
+
+Live `[HTTP::host]` (char length) — equals the sent Host / `:authority` byte-for-byte in every row (see HTTP-3-H2.md).
+
+| `[HTTP::host]` | len | source | `^192.0.2.42$` | `^192\.0\.2\.42$` | `^[2001:db8::1]$` | `^\[2001:db8::1\]$` | `^api.example.test$` | `^api\.example\.test$` |
+|---|---|---|---|---|---|---|---|---|
+| `api.example.test` | 16 | HTTP-3 (H1, H2) | 0 | 0 | 0 | 0 | **1** | **1** |
+| `API.example.test:8080` | 21 | HTTP-3 (H1, H2) | 0 | 0 | 0 | 0 | 0 | 0 |
+| `api.example.test.` | 17 | HTTP-3 (H1, H2) | 0 | 0 | 0 | 0 | 0 | 0 |
+| `192.0.2.42:8080` | 15 | HTTP-3 (H1, H2) | 0 | 0 | 0 | 0 | 0 | 0 |
+| `[2001:db8::1]:8080` | 18 | HTTP-3 (H1, H2) | 0 | 0 | 0 | 0 | 0 | 0 |
+| `other.example.test` | 18 | H2 conflict (`host` field) | 0 | 0 | 0 | 0 | 0 | 0 |
+| `192.0.2.42` | 10 | RE-2 subject (H1) | **1** | **1** | 0 | 0 | 0 | 0 |
+| `192x0x2x42` | 10 | RE-2 subject (H1) | **1** | 0 | 0 | 0 | 0 | 0 |
+| `192.0.2.43` | 10 | RE-2 subject (H1) | 0 | 0 | 0 | 0 | 0 | 0 |
+| `[2001:db8::1]` | 13 | RE-2 subject (H1) | 0 | 0 | 0 | **1** | 0 | 0 |
+| `2001:db8::1` | 11 | RE-2 subject (H1) | 0 | 0 | 0 | 0 | 0 | 0 |
+| `2` | 1 | RE-2 subject (H1) | 0 | 0 | **1** | 0 | 0 | 0 |
+| `apixexamplextest` | 16 | RE-2 subject (H1) | 0 | 0 | 0 | 0 | **1** | 0 |
+| `API.example.test` | 16 | RE-2 subject (H1) | 0 | 0 | 0 | 0 | 0 | 0 |
+| `api.example.test:8080` | 21 | RE-2 subject (H1) | 0 | 0 | 0 | 0 | 0 | 0 |
+
+The empty-string RE-2 subject was not sent (an empty Host is not a host input). Every RE-2-subject row reproduces RE-2's literal-string result exactly (BIG-IP passed the Host through unchanged, so getter and literal results are identical).
+
+Interpretation: with real getter values, every HTTP-3 input carrying a port, an upper-case label or a trailing dot fails all six anchored patterns; only bare `api.example.test` matches the FQDN pair, and the unescaped forms keep their RE-2 false positives (`192x0x2x42`, `apixexamplextest`, `2` for the bracket class).
+
+Raw: raw/HTTP-3-H2.txt (`FU1|R|` lines). Script: slot1/h.py.
 
 ## RE-3 bare `matches` semantics and precedence
 
@@ -843,6 +893,58 @@ Client-observed response headers (raw): DUPRESP `Content-Type..., X-Lab-Value: f
 - Duplicates: the header-name lookup is case-insensitive (`X-Lab-Value` and `x-lab-value` give the same results). `HTTP::header value` and the shorthand return the LAST occurrence (`last`), `HTTP::header values` returns all in message order (`first last`, list), `count` = 2, `names` lists both with original casing. Same on request and response side. Missing header: value/shorthand/values empty string rc=0, count `0`.
 - Insertion appends after existing occurrences: after `insert`, value/shorthand return `ins` (new last), `values` = `first last ins`, count 3; with a single original header `first`, value `ins`, values `first ins`, count 2. Insert on a response with no header yields count 1.
 - HTTP/2 `:authority`: unavailable in this slot.
+
+## HTTP-3 addendum — HTTP/2 `:authority` comparison (slot 1)
+
+Platform: BIG-IP VE 21.1.0.1 build 0.0.26, LTM (+GTM provisioned; not involved). Runs ~13:58–14:01 PST 2026-12-07.
+
+| Variant | Status |
+| --- | --- |
+| HTTP/2 client, `:authority` only, 5 values | measured (2 reps) |
+| HTTP/2 client, `:authority api.example.test` + conflicting `host: other.example.test` | measured (2 reps) |
+| HTTP/2 client, `:authority` + identical `host` | measured (2 reps) |
+| HTTP/1.1 control (same rule minus `HTTP2::stream`, same 5 Host values) | measured (2 reps) |
+| Same rule (with `HTTP2::stream`) on a tcp+http (no http2) virtual | rejected at load (see below) |
+
+### Setup (slot 4's STATE-3 client-side H2 stack)
+- `bnc1_vs` 192.168.9.24:19921: `/Common/tcp {}`, `bnc1_cssl { context clientside }` (`defaults-from /Common/clientssl renegotiation disabled`), `/Common/http {}`, `bnc1_h2 { context clientside }` (`defaults-from /Common/http2`); pool `bnc1_pool` → dev 192.168.9.80:19961 (python HTTP/1.1 echo, `/var/tmp/bnc1_echo.py`, returns `X-BE-Host` = every received `Host` value joined by ` || `, `X-BE-Hcount`, and the full header list in the body). SNAT automap. Rule `bnc1_h`, default priority.
+- HTTP/1.1 control `bnc1_vs1` 192.168.9.24:19931 `/Common/tcp {} /Common/http {}`, same pool, rule `bnc1_h1` = `bnc1_h` with the `HTTP2::stream` line replaced by `set sc - ; set sid -`.
+  First attempt with the identical rule on bnc1_vs1: `01071912:3: HTTP2::stream in rule (/Common/bnc1_h) requires an associated HTTP2 profile on the virtual-server (/Common/bnc1_vs1).` / `Unexpected Error: Loading configuration process failed.` (rc 1, even inside `catch`).
+- Client: python `h2` 4.4.1 (venv on dev), TLS ALPN `h2` (selected `h2` every run), one connection and one stream (sid 1) per request, `validate_outbound_headers=False`, headers in this order: `:method GET`, `:path /h2`, `:scheme https`, `:authority <A>`, [`host <H>`], `x-lab-marker <mk>`. HTTP/1.1 control: raw `GET /h1 HTTP/1.1\r\nHost: <A>\r\nX-Lab-Marker: <mk>\r\nConnection: close\r\n\r\n`.
+
+Rule (HTTP_REQUEST part shown; HTTP_RESPONSE logs `[HTTP::header value X-BE-Host]`):
+```tcl
+set mk [HTTP::header value X-Lab-Marker]
+set h [HTTP::host]; set hv [HTTP::header value Host]; set hs [HTTP::header values Host]; set hc [HTTP::header count Host]
+set sc [catch {HTTP2::stream} sid]
+log local0. "FU1|H|$mk|REQ|ver=[HTTP::version]|stream=$sc/$sid|host=<$h>([string length $h])|hval=<$hv>(...)|hcount=$hc|hvalues=<$hs>|trim_host=<[string trim $h]>(...)|lower_host=<[string tolower $h]>|trim_hval=..|lower_hval=..|names=<[HTTP::header names]>"
+```
+
+### Results (identical in both reps; cell = value (char length))
+
+| client `:authority` (H2) | `HTTP::host` | `HTTP::header value Host` | `count Host` | `values Host` | `string trim [HTTP::host]` | `string tolower [HTTP::host]` | backend-observed `Host:` | HTTP/1.1 control (Host header) |
+|---|---|---|---|---|---|---|---|---|
+| `api.example.test` | `api.example.test` (16) | `api.example.test` (16) | 1 | `api.example.test` | same (16) | `api.example.test` | `api.example.test` | identical in every column |
+| `API.example.test:8080` | `API.example.test:8080` (21) | same (21) | 1 | same | same (21) | `api.example.test:8080` | `API.example.test:8080` | identical |
+| `api.example.test.` | `api.example.test.` (17) | same (17) | 1 | same | same (17) | `api.example.test.` | `api.example.test.` | identical |
+| `192.0.2.42:8080` | `192.0.2.42:8080` (15) | same (15) | 1 | same | same (15) | `192.0.2.42:8080` | `192.0.2.42:8080` | identical |
+| `[2001:db8::1]:8080` | `[2001:db8::1]:8080` (18) | same (18) | 1 | `{[2001:db8::1]:8080}` (list-quoted) | same (18) | `[2001:db8::1]:8080` | `[2001:db8::1]:8080` | identical (incl. `{…}` in `values`) |
+
+Other fields, H2 rows: `HTTP::version` = `2.0`, `HTTP2::stream` = 0/`1`, `HTTP::header names` = `Host x-lab-marker` (the `:authority` pseudo-header appears as a header named `Host`, placed first; no `:authority`/pseudo-header names). HTTP/1.1 rows: version `1.1`, names `Host X-Lab-Marker Connection`. Backend request line for H2 rows: `GET /h2 HTTP/1.1`, headers `['Host: <A>', 'x-lab-marker: <mk>']` (lower-case name preserved, `Host` emitted first, exactly one `Host`). All responses 200; client received the backend body.
+
+#### `:authority` with an explicit `host` field
+
+| client sends | `HTTP::host` | `value Host` | `count Host` | `names` | backend `Host:` (count) |
+|---|---|---|---|---|---|
+| `:authority api.example.test` + `host other.example.test` | `other.example.test` (18) | `other.example.test` | **1** | `Host x-lab-marker` | `other.example.test` (1) |
+| `:authority api.example.test` + `host api.example.test` | `api.example.test` (16) | `api.example.test` | 1 | `Host x-lab-marker` | `api.example.test` (1) |
+Conflict was accepted (200, no RST_STREAM/GOAWAY); the `host` field won and `:authority` was not visible to the rule or forwarded.
+
+Interpretation: on the client-side HTTP/2 → server-side HTTP/1.1 path, `HTTP::host` returns the `:authority` text verbatim (case, port, trailing dot, brackets kept; `string trim` no-op; `string tolower` only changes the upper-case row), identical to the HTTP/1.1 Host header, and the backend receives the same string as `Host`; an explicit `host` field overrides `:authority`.
+
+Note: the HTTP/1.1 client lines show `TIMEOUT` after the full response because the echo backend does not close after `Connection: close`; responses were complete (Content-Length matched).
+
+Raw: raw/HTTP-3-H2.txt (both reps, H2 then H1 per rep). Scripts: slot1/h.py, slot1/bnc1_h2c.py, slot1/bnc1_h1c.py, slot1/bnc1_echo.py.
 
 ## STATE-1 — Response commitment and cached headers across handlers (slot 3)
 
@@ -1321,6 +1423,30 @@ but never has a cached HTTP header, even while a later request is in flight; a t
   was re-run at 13:13 PST with no issue; T4 was not repeated.
 
 Raw: raw/STATE-5.txt (rep 1 + aborted rep 2), raw/STATE-5-rep2-rerun.txt.
+
+## STATE-5 addendum — T4 "client closes with timer pending", reps 2 and 3 (slot 1)
+
+Platform: BIG-IP VE 21.1.0.1 build 0.0.26, LTM (+GTM provisioned since 13:50 PST; not involved). Run 14:01:57–14:02:00 PST 2026-12-07.
+
+| Variant | Status |
+| --- | --- |
+| T4 A only, client closes 100 ms after A's response — rep 2 | measured |
+| T4 — rep 3 | measured |
+
+Setup: slot 3's rule `bnc3_t` byte-identical except the log tag (`FU3|` → `FU1|`), loaded as `/Common/bnc1_t` (default priority). Virtual `bnc1_tvs` 192.168.9.24:19941 `tcp {} http {}`, SNAT automap, pool `bnc1_tpool` → dev 192.168.9.80:19971 (slot 3's echo backend copied as `/var/tmp/bnc1_s5echo.py`). Client = slot 3's raw-socket client (`/var/tmp/bnc1_cli.py`), plan `[c] [send A] [read ≤3000 ms] [wait 100 ms] [close]`. Timer delay 1000 ms (same as slot 3). Input A: `GET /a HTTP/1.1\r\nHost: lab\r\nX-Mark: T4-close-after-A-A-r<k>\r\nX-Timer: on\r\n\r\n`. Script: slot1/s5.py.
+
+### Ordered traces (TMM `clock clicks -milliseconds`, relative to HTTP_REQUEST)
+
+| Rep | TMM | Order | Callback |
+|---|---|---|---|
+| 2 (`-r1` marker) | tmm1 | CLIENT_ACCEPTED 0 → HTTP_REQUEST 0 (`scheduled id=after#ae050648 after_info=<after#ae050648>`) → HTTP_RESPONSE +1 (`status=200 be=1 after_info=<>`) → CLIENT_CLOSED +102 (`after_info=<after#ae050648>`) → SERVER_CLOSED +102 | **absent** |
+| 3 (`-r2` marker) | tmm2 | CLIENT_ACCEPTED 0 → HTTP_REQUEST +1 (`scheduled id=after#47275648 after_info=<after#47275648>`) → HTTP_RESPONSE +1 (`after_info=<>`) → CLIENT_CLOSED +102 (`after_info=<after#47275648>`) → SERVER_CLOSED +102 | **absent** |
+
+Observation window: no `FU1|S5 CALLBACK` line in /var/log/ltm in the 3 s after each run nor at the final check ~25–30 s later (count 0). Client: `RESP HTTP/1.1 200 OK` at +2 ms, `CLOSE` at +102/+103 ms. Backend: one connection per rep (conn 1, conn 2), one `REQ` each, `EOF` at the client-close time (server side closed with the client). No `TCL error` lines. Same as slot 3's rep 1: a pending `after` timer is still listed by `after info` in CLIENT_CLOSED but never fires once the connection is closed.
+
+TMM restart: none. TMM pid 22914 in every log line before and after; no new core (latest `/var/core/tmm.1.bld0.0.26.core.gz` is slot 3's 13:08 one); last `HA reports tmm NOT ready` was 13:49:39 (GTM provisioning, before this run). Total T4 reps now 3 (slot 3 rep 1 + these 2), all callback-absent.
+
+Raw: raw/STATE-5-T4.txt.
 
 ## STATE-6 — Table timeout, lifetime and touch (slot 4)
 
@@ -1851,3 +1977,83 @@ A normal LTM rule with `when DNS_REQUEST` loads (rc=0) and attaches to a UDP vir
 | `"abcd" matches_regex "^ab"` | 0 | 1 |
 | `regexp {^ab} abcd` | 0 | 1 |
 Identical to CLIENT_ACCEPTED results. Profile stack: udp + dns (LTM), rule priority n/a, event DNS_REQUEST. Repeat 1.
+
+## SCOPE-1 addendum — GTM vocabulary on a real GTM listener (slot 1)
+
+Platform: BIG-IP VE 21.1.0.1 build 0.0.26, LTM + GTM (gtm provisioned `nominal` by the coordinator; `tmsh show sys provision`: gtm 1 CPU, 844 MB). Runs 13:53 and 13:55 PST, 2026-12-07.
+
+| Variant | Status |
+| --- | --- |
+| `gtm rule` load, 12 expressions + 9 `if` forms + 3 qname getters, `DNS_REQUEST` | measured (all 24 loaded rc=0), 2 runs |
+| same, `LB_SELECTED` | measured (all 24 loaded rc=0), 2 runs |
+| runtime of all above, rules attached to the wide IP, 2 queries per run | measured |
+| benign `regexp {^api\.} $qname` / `matches_regex` in `DNS_REQUEST` and `LB_SELECTED` | measured (run 2, 2 qnames) |
+| Earlier SCOPE-1 "silent accept/no-op" `gtm rule bnc1_g2` (merged while GTM was unprovisioned) | now present (see note) |
+
+### Setup (exact)
+```
+gtm datacenter /Common/bnc1_dc { }
+gtm server /Common/bnc1_gs { datacenter /Common/bnc1_dc addresses { 10.99.1.1 { device-name bnc1_gs } } product generic-host monitor none
+    virtual-servers { bnc1_gvs { destination 10.99.1.10:80 } } }
+gtm pool a /Common/bnc1_gpool { members { /Common/bnc1_gs:bnc1_gvs { member-order 0 } } monitor none }
+gtm wideip a /Common/bnc1.example.test { aliases { api.bnc1.example.test } pools { /Common/bnc1_gpool { order 0 } } rules { <all bnc1_g* rules> } }
+ltm virtual /Common/bnc1_gdns { destination 192.168.9.24:19931 ip-protocol udp mask 255.255.255.255 profiles { /Common/dns { } /Common/udp_gtm_dns { } } }
+```
+Listener = LTM virtual (no LTM rule) with stock `dns` profile (`enable-gtm yes`) + `udp_gtm_dns`, UDP 192.168.9.24:19931 (non-default port worked). Alias only in run 2. One `gtm rule` per expression, each merged separately with `tmsh load sys config merge file`, then all attached to the wide IP in one merge (48 rules run 1, 52 run 2; wide-IP rule order = load order: DN* then LB*).
+Client: `dig +time=2 +tries=1 @192.168.9.24 -p 19931 bnc1.example.test A` from dev (and `api.bnc1.example.test` in run 2). Every answer: `status: NOERROR`, flags `qr aa rd ad`, `bnc1.example.test. 30 IN A 10.99.1.10` (baseline without rules identical).
+
+Rule templates (gtm rule, tag `FU1|G|`):
+```tcl
+when DNS_REQUEST { set c [catch {set result [expr {EXPR}]} r]; log local0. "FU1|G|<id>|DNS_REQUEST|c=$c|len=[string length $r]|r=<$r>" }
+when DNS_REQUEST { set c [catch {if {COND} {set r yes} else {set r no}} r]; log local0. "FU1|G|<id>|DNS_REQUEST|c=$c|r=<$r>" }
+when DNS_REQUEST { set qname [DNS::question name]; set c [catch {regexp {^api\.} $qname} r]; set c2 [catch {regexp {^bnc1\.} $qname} r2]; log local0. "...qname=<$qname>|api:c=$c|r=<$r>|bnc1:c=$c2|r=<$r2>" }
+when DNS_REQUEST { ...same with {expr {$qname matches_regex {^api\.}}} / {^bnc1\.} }
+```
+`LB_SELECTED` rows are the same bodies with `when LB_SELECTED` (regex rows use `[DNS::rrname]` there).
+
+**Log location:** `log local0.` from gtm rules lands in **/var/log/ltm** (`info tmm2[22914]: Rule /Common/bnc1_gDNe0 <DNS_REQUEST>: FU1|G|...`); 0 lines in /var/log/gtm. Both events fired per query, `DNS_REQUEST` rules first, then `LB_SELECTED`, same TMM.
+
+### Load
+All 104 gtm-rule merges (52 per run) returned rc=0 with only `Loading configuration...`; every rule existed afterwards (`tmsh list gtm rule`). No warnings. Unknown function / arity / `set(1)` / `sin` are not load errors in gtm rules (same as LTM LOAD-2). `DNS::question name` in `LB_SELECTED` also loads (fails at runtime, below).
+
+### Runtime — `set result [expr {EXPR}]` (identical in DNS_REQUEST and LB_SELECTED; 4 evaluations each: 2 runs × 2 queries)
+
+| expr | load | code | value (len) | LTM LOAD-2 (CLIENT_ACCEPTED) |
+|---|---|---|---|---|
+| `2 + 3` | ok | 0 | `5` (1) | same |
+| `abs(-2)` | ok | 0 | `2` (1) | same |
+| `double(2)` | ok | 0 | `2.0` (3) | same |
+| `int(2.75)` | ok | 0 | `2` (1) | same |
+| `rand()` | ok | 0 | double: `0.835269209852` (14), `0.22415093343` (13), then `0.131537788143` (14) on every eval after `srand(1)` had run on that TMM | same type |
+| `round(2.75)` | ok | 0 | `3` (1) | same |
+| `srand(1)` | ok | 0 | `7.82636925943e-06` (17) | same |
+| `wide(2)` | ok | 0 | `2` (1) | same |
+| `sin(0.0)` | ok | 1 | `unknown math function "sin"` (27) | same |
+| `abs()` | ok | 1 | `too few arguments for math function` (35) | same |
+| `tcl_lsp_probe_missing(1)` | ok | 1 | `unknown math function "tcl_lsp_probe_missing"` (45) | same |
+| `set(1)` | ok | 1 | `unknown math function "set"` (27) | same |
+
+`if {COND}` forms (`2 + 3 == 5`, `abs(-2) == 2`, `double(2) == 2.0`, `int(2.75) == 2`, `rand() >= 0`, `round(2.75) == 3`, `srand(1) >= 0`, `wide(2) == 2`): code 0 `yes` in both events, all evals; `sin(0.0) == 0.0`: code 1 `unknown math function "sin"`.
+
+### Runtime — qname getters
+
+| getter | DNS_REQUEST | LB_SELECTED |
+|---|---|---|
+| `DNS::question name` | 0 `bnc1.example.test` / `api.bnc1.example.test` | **1** `DNS commmand not allowed outside DNS events. (line 1)     invoked from within "DNS::question name"` (sic, `commmand`) |
+| `DNS::rrname` | 0 `bnc1.example.test` / `api.bnc1.example.test` | 0 same |
+| `wideip name` | 0 `/Common/bnc1.example.test` (also for the alias query) | 0 same |
+
+### Runtime — benign regex on qname (run 2; DNS_REQUEST via `DNS::question name`, LB_SELECTED via `DNS::rrname`)
+
+| qname (len) | `regexp {^api\.} $qname` | `$qname matches_regex {^api\.}` | control `{^bnc1\.}` (both forms) |
+|---|---|---|---|
+| `bnc1.example.test` (17) | 0 / `0` | 0 / `0` | 0 / `1` |
+| `api.bnc1.example.test` (21) | 0 / `1` | 0 / `1` | 0 / `0` |
+Same in both events. No `TCL error` lines.
+
+Interpretation: GTM-rule Tcl has the same math-function set, error texts and load-time leniency as LTM rules on this build; `rand()` state is per TMM and shared across rules/events after `srand(1)`.
+
+### Note — earlier SCOPE-1 "silent no-op" rule
+The `gtm rule /Common/bnc1_g2 { when DNS_REQUEST { set a 1 } }` merged in the original SCOPE-1 run while GTM was unprovisioned (then reported absent via REST/tmsh) was found **present** after provisioning: `tmsh list gtm rule /Common/bnc1_g2` showed it and `/config/bigip_gtm.conf` line 4 contained it. So the earlier merge was accepted and retained, just not visible until GTM was provisioned. Deleted from running config with `tmsh delete gtm rule /Common/bnc1_g2` (no save run by me). At final cleanup `grep -c bnc1 /config/bigip_gtm.conf` = 0: GTM config writes bigip_gtm.conf on its own after changes, which is how the original merge was retained.
+
+Raw: raw/SCOPE-1-GTM.txt (run 1, then `=== RUN 2`). Scripts: slot1/g1.py. Repeat count: 2 runs × 2 queries.
