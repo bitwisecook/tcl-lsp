@@ -1416,8 +1416,8 @@
     "note": "Fresh CLI and LSP omit T100 for the mixed calls, emit it for the late-only control and stay quiet for early-only. Pinned Tcl/Tk exercises both paths. Shared interprocedural receiver lookup chooses one state at the earliest call. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2427): reproduced on rust 79857da2; cause is the single earliest-run horizon in global_instance_classes_with/EagerInvocations; planned fix joins receiver states over every run."
   },
   "2430": {
-    "status": "fixing",
-    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08. Fresh TclVM folded string cat under 8.4/8.5 (sccp2 printed 3 where tclsh prints 6). The shared fold engine now asks the release registry about the subcommand, as resolve_call already does for the command. TclVM and tcl opt match pinned Tcl on 30 runs each across all five releases, and three tests failed first. Crate suites running. See notes/2430/group9-repro.md."
+    "status": "PR open",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08. Fresh TclVM folded string cat under 8.4/8.5 (sccp2 printed 3 where tclsh prints 6). The shared fold engine (ConstSubstCtx::fold_at_depth) now asks the release registry about the selected subcommand, as resolve_call already does for the command. 30/30 tclvm and 30/30 tcl opt comparisons SAME; three tests watched failing first. tcl-compiler 10522, tcl-cli 349, tcl-vm-cli 40 passed; tcl-vm 1033 passed with 5 locale-only oracle failures (C161); rust-check and prep-pr exit 0. PR #2803 (head 024a078eae). Notes: notes/2430/group9-repro.md."
   },
   "2386": {
     "status": "other chat",
