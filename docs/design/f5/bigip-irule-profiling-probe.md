@@ -354,6 +354,36 @@ device names and generic icons for network roles across all editor views.
 - [Branch targets](../../screenshots/irule-profiling/branch-targets.png)
 - [Client–BIG-IP–server request ladder](../../screenshots/irule-profiling/request-ladder.png)
 
+## REST response captures
+
+Capture request method and path, role and partition, appliance identity,
+version and build, complete response headers and sanitised body, and
+independent readback where applicable. These are open evidence items.
+[Response contract](bigip-rest-response-contract.md)
+
+- [ ] Capture the exact mcpd not-found code for each relevant resource
+  and test non-JSON 404 and 503 exchanges during a restjavad restart.
+- [ ] Read a rule-less virtual with and without projection and verify
+  whether PATCH with `{"rules": []}` clears the rule list.
+- [ ] Queue one valid change followed by a failing transaction command.
+  Capture the commit envelope, terminal status, failure reason and
+  independent readback for both operations. Verify rollback and test the
+  duplicate-create failure that cooperative fencing would rely on.
+- [ ] Capture a restjavad timeout while mcpd finishes, with a timed
+  readback of object and transaction state.
+- [ ] Exercise an unknown `$select` field and unsupported `$filter`
+  clause. Record all pages, returned identities and response warnings.
+- [ ] Record 21.1 UCS save, discovery and chunk transfers for archives
+  below and above 1 MiB. Check the asynchronous task candidate and
+  record its task identifiers and states if it exists.
+- [ ] Verify native removal of a job-owned UCS and its subsequent absence.
+- [ ] Measure rule-source PATCH and begin, enqueue, commit and discard
+  privileges for transactions. Test the same operation across roles.
+- [ ] Capture invalid and expired token 401s, bad credentials, and
+  Busy responses and `Retry-After` on actual read paths.
+- [ ] Record `sys/version`, local `cm/device` identity under supported
+  roles, and the same reads through each enrolled HA peer.
+
 ## Evidence bundle and completion
 
 For each run retain a manifest with the probe ID, date, versions, identity
