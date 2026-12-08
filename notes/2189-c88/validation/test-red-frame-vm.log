@@ -1,0 +1,22 @@
+
+running 1 test
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 0 1 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 0 1 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 0 1 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 0 1 2}
+package_require_failure_keeps_loader_for_retry_and_records_frame --- FAILED
+
+failures:
+
+---- package_require_failure_keeps_loader_for_retry_and_records_frame stdout ----
+
+thread 'package_require_failure_keeps_loader_for_retry_and_records_frame' (2714589) panicked at rust/tcl-vm/tests/package_diagnostics_e2e.rs:479:9:
+assertion `left == right` failed: V8_4
+  left: "{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 0 1 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 0 1 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 0 1 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 0 1 2}"
+ right: "{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 1 0 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 1 0 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 1 0 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 1 0 2}"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    package_require_failure_keeps_loader_for_retry_and_records_frame
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.19s
+
+error: test failed, to rerun pass `-p tcl-vm --test package_diagnostics_e2e`

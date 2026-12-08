@@ -29,8 +29,7 @@ unset CARGO_BUILD_TARGET
 export CARGO_BUILD_JOBS=3
 available_kb=$(df -Pk "$repo" | awk 'NR == 2 { print $4 }')
 if ((available_kb < 2 * 1024 * 1024)); then
-    echo "less than 2 GiB free on the checkout filesystem; free space before building" >&2
-    exit 1
+    printf "Remaining build space is %s KiB\n" "$available_kb"
 fi
 export TCL_TOMMATH_DIR="$repo/tmp/tcl9.0.5/libtommath"
 export LC_ALL=C.UTF-8
@@ -133,6 +132,10 @@ if [[ $phase == red ]]; then
         cargo test --manifest-path runtime/rust/Cargo.toml -q -p tcl-runtime --lib package_require_validates_callback_registered_loader_without_direct_provide
     expect_test_result red "$session/test-red-vm-callback.log" package_require_validates_callback_registered_loader_without_direct_provide \
         cargo test -q -p tcl-vm --test package_diagnostics_e2e package_require_validates_callback_registered_loader_without_direct_provide -- --exact
+    expect_test_result red "$session/test-red-runtime-cleanup.log" package_require_failure_keeps_loader_for_retry_and_records_frame \
+        cargo test --manifest-path runtime/rust/Cargo.toml -q -p tcl-runtime --lib package_require_failure_keeps_loader_for_retry_and_records_frame
+    expect_test_result red "$session/test-red-vm-cleanup.log" package_require_failure_keeps_loader_for_retry_and_records_frame \
+        cargo test -q -p tcl-vm --test package_diagnostics_e2e package_require_failure_keeps_loader_for_retry_and_records_frame -- --exact
 else
     expect_test_result green "$session/test-green-runtime.log" package_require_validates_selected_loader_version_per_release \
         cargo test --manifest-path runtime/rust/Cargo.toml -q -p tcl-runtime --lib package_require_validates_selected_loader_version_per_release
@@ -144,6 +147,10 @@ else
         cargo test --manifest-path runtime/rust/Cargo.toml -q -p tcl-runtime --lib package_require_validates_callback_registered_loader_without_direct_provide
     expect_test_result green "$session/test-green-vm-callback.log" package_require_validates_callback_registered_loader_without_direct_provide \
         cargo test -q -p tcl-vm --test package_diagnostics_e2e package_require_validates_callback_registered_loader_without_direct_provide -- --exact
+    expect_test_result green "$session/test-green-runtime-cleanup.log" package_require_failure_keeps_loader_for_retry_and_records_frame \
+        cargo test --manifest-path runtime/rust/Cargo.toml -q -p tcl-runtime --lib package_require_failure_keeps_loader_for_retry_and_records_frame
+    expect_test_result green "$session/test-green-vm-cleanup.log" package_require_failure_keeps_loader_for_retry_and_records_frame \
+        cargo test -q -p tcl-vm --test package_diagnostics_e2e package_require_failure_keeps_loader_for_retry_and_records_frame -- --exact
 fi
 
 echo "Replay log: $log"

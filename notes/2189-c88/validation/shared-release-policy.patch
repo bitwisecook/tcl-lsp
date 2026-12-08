@@ -1,5 +1,5 @@
 diff --git a/runtime/rust/src/cmd_package.rs b/runtime/rust/src/cmd_package.rs
-index 363b4a5..881bb24 100644
+index 687191b..13bf002 100644
 --- a/runtime/rust/src/cmd_package.rs
 +++ b/runtime/rust/src/cmd_package.rs
 @@ -27,10 +27,12 @@
@@ -16,24 +16,27 @@ index 363b4a5..881bb24 100644
      select_package_version_for, validate_requirement_for, validate_version_for,
      version_matches_exact_for, version_satisfies_for, PackageDiagnostic, PackagePrefer, TclVersion,
  };
-@@ -292,10 +294,15 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
+@@ -292,10 +294,17 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
      }
      for attempt in 0..2 {
          if let Some(version) = best_ifneeded(interp, &name, exact, &requirements) {
-+            let provided_before_loader = interp.packages.borrow().provided.contains_key(&name);
-             let script = interp.packages.borrow().ifneeded[&(name.clone(), version)].clone();
+-            let script = interp.packages.borrow().ifneeded[&(name.clone(), version)].clone();
 -            if interp.eval_uplevel(0, &script) == Code::Error {
++            let validate_loader =
++                attempt == 0 || !interp.packages.borrow().provided.contains_key(&name);
++            let key = (name.clone(), version);
++            let script = interp.packages.borrow().ifneeded[&key].clone();
 +            let code = interp.eval_uplevel(0, &script);
 +            if code == Code::Error {
                  return Code::Error;
              }
-+            if code == Code::Ok && (attempt == 0 || !provided_before_loader) {
-+                return finish_ifneeded(interp, &name, &version, exact, &requirements);
++            if code == Code::Ok && validate_loader {
++                return finish_ifneeded(interp, &name, &key.1, exact, &requirements);
 +            }
              if let Some(Ok(version)) = check_provided(interp, &name, exact, &requirements) {
                  interp.set_result_bytes(&version);
                  return Code::Ok;
-@@ -324,6 +331,52 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
+@@ -324,6 +333,88 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
      package_error(interp, &message, PackageDiagnostic::Unfound)
  }
 
@@ -55,7 +58,13 @@ index 363b4a5..881bb24 100644
 +        message.extend_from_slice(b" failed: no version of package ");
 +        message.extend_from_slice(name);
 +        message.extend_from_slice(b" provided");
-+        return package_error(interp, &message, PackageDiagnostic::Unprovided);
++        return package_loader_error(
++            interp,
++            name,
++            selected,
++            &message,
++            PackageDiagnostic::Unprovided,
++        );
 +    };
 +    // 8.4 permits at most one requirement; later releases compare only the
 +    // selected version. `version_text` borrows validated ASCII spellings.
@@ -77,16 +86,46 @@ index 363b4a5..881bb24 100644
 +        message.extend_from_slice(&provided);
 +        message.extend_from_slice(b" provided instead");
 +        interp.packages.borrow_mut().provided.remove(name);
-+        return package_error(interp, &message, PackageDiagnostic::WrongProvide);
++        return package_loader_error(
++            interp,
++            name,
++            selected,
++            &message,
++            PackageDiagnostic::WrongProvide,
++        );
 +    }
 +    interp.set_result_bytes(&provided);
 +    Code::Ok
 +}
 +
++/// Report a successful loader's provide failure and append Tcl's loader frame.
++fn package_loader_error(
++    interp: &mut Interp,
++    name: &[u8],
++    selected: &[u8],
++    message: &[u8],
++    diagnostic: PackageDiagnostic,
++) -> Code {
++    let code = package_error(interp, message, diagnostic);
++    let mut frame = b"\"package ifneeded".to_vec();
++    if interp
++        .runtime_version()
++        .has_named_package_loader_error_frame()
++    {
++        frame.push(b' ');
++        frame.extend_from_slice(name);
++        frame.push(b' ');
++        frame.extend_from_slice(selected);
++    }
++    frame.extend_from_slice(b"\" script");
++    interp.append_frame_noline(&frame);
++    code
++}
++
  /// C's `AddRequirementsToResult`: each requirement after a space, an exact
  /// one spelled `exactly V` from 8.5 (8.4 has no ranges to distinguish).
  fn append_requirements(
-@@ -368,7 +421,7 @@ fn best_ifneeded(
+@@ -368,7 +459,7 @@ fn best_ifneeded(
          .filter(|(candidate_name, _)| candidate_name.as_slice() == name)
          .map(|(_, version)| version.clone())
          .collect();
@@ -95,7 +134,7 @@ index 363b4a5..881bb24 100644
          .iter()
          .map(|version| version_text(version))
          .collect();
-@@ -376,11 +429,11 @@ fn best_ifneeded(
+@@ -376,11 +467,11 @@ fn best_ifneeded(
      let selected = if exact {
          select_package_version_exact_for(&versions, &version_text(&requirements[0]), release)
      } else {
@@ -109,7 +148,7 @@ index 363b4a5..881bb24 100644
          // `package prefer` is not implemented here, so preserve Tcl's initial
          // preference: stable providers win when one satisfies the request.
          select_package_version_for(&versions, &requirements, PackagePrefer::Stable, release)
-@@ -554,8 +607,8 @@ fn vcompare_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+@@ -554,8 +645,8 @@ fn vcompare_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
      Code::Ok
  }
 
@@ -135,10 +174,25 @@ index eef1596..37d572f 100644
      validate_requirement, validate_requirement_for, validate_version, validate_version_for,
      version_in_any_window, version_is_stable, version_is_stable_for, version_matches_exact_for,
 diff --git a/rust/tcl-dialect/src/version.rs b/rust/tcl-dialect/src/version.rs
-index e063b22..3463bb3 100644
+index e063b22..b0420b6 100644
 --- a/rust/tcl-dialect/src/version.rs
 +++ b/rust/tcl-dialect/src/version.rs
-@@ -1576,6 +1576,33 @@ pub fn version_satisfies_for(version: &str, requirement: &str, release: TclVersi
+@@ -890,6 +890,14 @@ impl TclVersion {
+         !matches!(self, Self::V8_4)
+     }
+
++    /// Whether a failed `package ifneeded` loader names its package and
++    /// selected version in `errorInfo`. Tcl 8.4 uses the generic
++    /// `("package ifneeded" script)` frame; 8.5 and later include both.
++    #[must_use]
++    pub const fn has_named_package_loader_error_frame(self) -> bool {
++        !matches!(self, Self::V8_4)
++    }
++
+     /// The `errorCode` words a `package` diagnostic sets on this release, or
+     /// `None` where C leaves `errorCode` at `NONE`. Measured on tclsh 8.4.20
+     /// through 9.1.0: the `TCL PACKAGE` and `TCL VALUE VERSION…` families
+@@ -1576,6 +1584,33 @@ pub fn version_satisfies_for(version: &str, requirement: &str, release: TclVersi
      satisfies_internal(&have.segments, requirement, allow_plus_suffix)
  }
 
@@ -173,7 +227,7 @@ index e063b22..3463bb3 100644
  /// This keeps `package require -exact` from encoding a version containing a
  /// Tcl 9 `+` suffix as an ambiguous textual range.
 diff --git a/rust/tcl-vm/src/cmd_package.rs b/rust/tcl-vm/src/cmd_package.rs
-index 48e1dc2..f80a291 100644
+index 48e1dc2..204da28 100644
 --- a/rust/tcl-vm/src/cmd_package.rs
 +++ b/rust/tcl-vm/src/cmd_package.rs
 @@ -23,6 +23,7 @@ use std::cmp::Ordering;
@@ -201,7 +255,19 @@ index 48e1dc2..f80a291 100644
          }
      }
  }
-@@ -810,13 +819,21 @@ fn after_loader(
+@@ -786,7 +795,10 @@ fn bad_return_code(
+
+ fn append_loader_error_frame(vm: &mut Vm, message: &str, loader: Option<(&str, &str)>) {
+     let frame = match loader {
+-        Some((name, version)) => format!("\n    (\"package ifneeded {name} {version}\" script)"),
++        Some((name, version)) if vm.runtime_version().has_named_package_loader_error_frame() => {
++            format!("\n    (\"package ifneeded {name} {version}\" script)")
++        }
++        Some(_) => "\n    (\"package ifneeded\" script)".to_owned(),
+         None => "\n    (\"package unknown\" script)".to_owned(),
+     };
+     vm.seed_error_info_frame(message, &frame);
+@@ -810,13 +822,21 @@ fn after_loader(
      name: &str,
      version: &str,
      token: PackageLoadToken,

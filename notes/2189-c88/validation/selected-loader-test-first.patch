@@ -1,8 +1,8 @@
 diff --git a/runtime/rust/src/cmd_package.rs b/runtime/rust/src/cmd_package.rs
-index d7e44f7..363b4a5 100644
+index d7e44f7..687191b 100644
 --- a/runtime/rust/src/cmd_package.rs
 +++ b/runtime/rust/src/cmd_package.rs
-@@ -895,6 +895,93 @@ mod tests {
+@@ -895,6 +895,158 @@ mod tests {
          }
      }
 
@@ -27,37 +27,47 @@ index d7e44f7..363b4a5 100644
 +            let mismatch_code = if modern { "{TCL PACKAGE WRONGPROVIDE}" } else { "NONE" };
 +            let unfound_code = if modern { "{TCL PACKAGE UNFOUND}" } else { "NONE" };
 +            let unprovided_code = if modern { "{TCL PACKAGE UNPROVIDED}" } else { "NONE" };
++            let check = |script: &[u8], expected: &[u8], label: &str| {
++                leak_free(|i| {
++                    i.set_runtime_version(release);
++                    assert_eq!(run(i, script), expected, "{release:?}: {label}");
++                });
++            };
 +
-+            leak_free(|i| {
-+                i.set_runtime_version(release);
-+                if release == TclVersion::V8_4 {
-+                    assert_eq!(run(i, ORDINARY), b"0 2.0 2.0 yes NONE");
-+                } else {
-+                    let expected = mismatch_result("3.0", "2.0", "yes", mismatch_code);
-+                    assert_eq!(run(i, ORDINARY), expected.as_bytes(), "ordinary {release:?}");
-+                }
-+                let expected = if release == TclVersion::V8_4 {
-+                    "0 2.0 2.0 yes NONE".to_owned()
-+                } else {
-+                    mismatch_result("2.1", "2.0", "yes", mismatch_code)
-+                };
-+                assert_eq!(run(i, REQUIREMENT_COMPATIBLE), expected.as_bytes(), "compatible {release:?}");
-+
-+                let expected = mismatch_result("3.1", "2.0", "yes", mismatch_code);
-+                assert_eq!(run(i, REQUIREMENT_INCOMPATIBLE), expected.as_bytes(), "incompatible {release:?}");
-+                let expected = mismatch_result("3.0", "2.0", "yes", mismatch_code);
-+                assert_eq!(run(i, EXACT_SELECTED), expected.as_bytes(), "selected exact {release:?}");
-+
-+                assert_eq!(run(i, EXACT_MATCH), b"0 3.0 3.0 yes NONE", "exact success {release:?}");
-+                let exact_unfound = if release == TclVersion::V8_4 {
-+                    format!("1 {{can't find package witness 2.0}} {{}} no {unfound_code}")
-+                } else {
-+                    format!("1 {{can't find package witness exactly 2.0}} {{}} no {unfound_code}")
-+                };
-+                assert_eq!(run(i, EXACT_UNSELECTED), exact_unfound.as_bytes(), "unselected exact {release:?}");
-+                let no_provide = format!("1 {{attempt to provide package witness 3.0 failed: no version of package witness provided}} {{}} yes {unprovided_code}");
-+                assert_eq!(run(i, NO_PROVIDE), no_provide.as_bytes(), "no provide {release:?}");
-+            });
++            if release == TclVersion::V8_4 {
++                check(ORDINARY, b"0 2.0 2.0 yes NONE", "ordinary unconstrained legacy accept");
++                check(REQUIREMENT_COMPATIBLE, b"0 2.0 2.0 yes NONE", "compatible legacy accept");
++            } else {
++                check(
++                    ORDINARY,
++                    mismatch_result("3.0", "2.0", "yes", mismatch_code).as_bytes(),
++                    "ordinary",
++                );
++                check(
++                    REQUIREMENT_COMPATIBLE,
++                    mismatch_result("2.1", "2.0", "yes", mismatch_code).as_bytes(),
++                    "compatible requirement",
++                );
++            }
++            check(
++                REQUIREMENT_INCOMPATIBLE,
++                mismatch_result("3.1", "2.0", "yes", mismatch_code).as_bytes(),
++                "incompatible requirement",
++            );
++            check(
++                EXACT_SELECTED,
++                mismatch_result("3.0", "2.0", "yes", mismatch_code).as_bytes(),
++                "selected exact",
++            );
++            check(EXACT_MATCH, b"0 3.0 3.0 yes NONE", "exact match");
++            let exact_unfound = if release == TclVersion::V8_4 {
++                format!("1 {{can't find package witness 2.0}} {{}} no {unfound_code}")
++            } else {
++                format!("1 {{can't find package witness exactly 2.0}} {{}} no {unfound_code}")
++            };
++            check(EXACT_UNSELECTED, exact_unfound.as_bytes(), "unselected exact");
++            let no_provide = format!("1 {{attempt to provide package witness 3.0 failed: no version of package witness provided}} {{}} yes {unprovided_code}");
++            check(NO_PROVIDE, no_provide.as_bytes(), "no provide");
 +        }
 +    }
 +
@@ -93,9 +103,100 @@ index d7e44f7..363b4a5 100644
 +        }
 +    }
 +
++    fn retry_row(message: &str, error_code: &str, unnamed: &str, named: &str) -> String {
++        tcl_syntax::list::join_list([
++            "1",
++            message,
++            "",
++            "1",
++            error_code,
++            "1",
++            unnamed,
++            named,
++            "1",
++            message,
++            "",
++            "1",
++            error_code,
++            "1",
++            unnamed,
++            named,
++            "2",
++        ])
++    }
++
++    #[test]
++    fn package_require_failure_keeps_loader_for_retry_and_records_frame() {
++        const SCRIPT: &[u8] = include_bytes!("../tests/fixtures/c88_loader_retry.tcl");
++
++        for release in TclVersion::ALL {
++            let structured = release >= TclVersion::V8_6;
++            let code = if structured { "TCL PACKAGE WRONGPROVIDE" } else { "NONE" };
++            let unprovided = if structured { "TCL PACKAGE UNPROVIDED" } else { "NONE" };
++            let (unnamed, named) = if release == TclVersion::V8_4 {
++                ("1", "0")
++            } else {
++                ("0", "1")
++            };
++            let wrong = retry_row(
++                "attempt to provide package witness 3.0 failed: package witness 2.0 provided instead",
++                code,
++                unnamed,
++                named,
++            );
++            let absent = retry_row(
++                "attempt to provide package absent 3.0 failed: no version of package absent provided",
++                unprovided,
++                unnamed,
++                named,
++            );
++            let expected = tcl_syntax::list::join_list([wrong, absent]);
++            leak_free(|i| {
++                i.set_runtime_version(release);
++                assert_eq!(run(i, SCRIPT), expected.as_bytes(), "{release:?}");
++            });
++        }
++    }
++
      #[test]
      fn ifneeded_and_unknown() {
          leak_free(|i| {
+diff --git a/runtime/rust/tests/fixtures/c88_loader_retry.tcl b/runtime/rust/tests/fixtures/c88_loader_retry.tcl
+new file mode 100644
+index 0000000..ea2b4c4
+--- /dev/null
++++ b/runtime/rust/tests/fixtures/c88_loader_retry.tcl
+@@ -0,0 +1,30 @@
++package unknown {}
++proc probe {name loader} {
++    global errorCode errorInfo loads
++    set loads 0
++    package ifneeded $name 3.0 $loader
++    set rc1 [catch [list package require $name 3.0] msg1]
++    set code1 $errorCode
++    set info1 $errorInfo
++    set provided1 [package provide $name]
++    set loader1 [expr {[string length [package ifneeded $name 3.0]] > 0}]
++    set message1 [expr {[string first "attempt to provide package $name 3.0 failed" $info1] >= 0}]
++    set unnamed1 [expr {[string first {"package ifneeded" script} $info1] >= 0}]
++    set pattern [format {"package ifneeded %s 3.0" script} $name]
++    set named1 [expr {[string first $pattern $info1] >= 0}]
++    set rc2 [catch [list package require $name 3.0] msg2]
++    set code2 $errorCode
++    set info2 $errorInfo
++    set provided2 [package provide $name]
++    set loader2 [expr {[string length [package ifneeded $name 3.0]] > 0}]
++    set message2 [expr {[string first "attempt to provide package $name 3.0 failed" $info2] >= 0}]
++    set unnamed2 [expr {[string first {"package ifneeded" script} $info2] >= 0}]
++    set named2 [expr {[string first $pattern $info2] >= 0}]
++    return [list $rc1 $msg1 $provided1 $loader1 $code1 $message1 $unnamed1 $named1 \
++        $rc2 $msg2 $provided2 $loader2 $code2 $message2 $unnamed2 $named2 $loads]
++}
++set result [list \
++    [probe witness {incr ::loads; package provide witness 2.0}] \
++    [probe absent {incr ::loads}]]
++puts $result
++set result
 diff --git a/rust/tcl-vm-cli/tests/package_require.rs b/rust/tcl-vm-cli/tests/package_require.rs
 new file mode 100644
 index 0000000..69da0ff
@@ -135,10 +236,10 @@ index 0000000..69da0ff
 +    assert_eq!(output.stdout, b"0 2.0 2.0 yes NONE\n");
 +}
 diff --git a/rust/tcl-vm/tests/package_diagnostics_e2e.rs b/rust/tcl-vm/tests/package_diagnostics_e2e.rs
-index 7596a18..ffae401 100644
+index 7596a18..81ed417 100644
 --- a/rust/tcl-vm/tests/package_diagnostics_e2e.rs
 +++ b/rust/tcl-vm/tests/package_diagnostics_e2e.rs
-@@ -361,6 +361,73 @@ list [catch {package require t} msg] $msg $::errorInfo
+@@ -361,6 +361,125 @@ list [catch {package require t} msg] $msg $::errorInfo
      }
  }
 
@@ -206,6 +307,58 @@ index 7596a18..ffae401 100644
 +        ] {
 +            assert_eq!(run_for_version(script, release), expected, "{release:?}: {label}");
 +        }
++    }
++}
++
++fn retry_row(message: &str, error_code: &str, unnamed: &str, named: &str) -> String {
++    tcl_syntax::list::join_list([
++        "1",
++        message,
++        "",
++        "1",
++        error_code,
++        "1",
++        unnamed,
++        named,
++        "1",
++        message,
++        "",
++        "1",
++        error_code,
++        "1",
++        unnamed,
++        named,
++        "2",
++    ])
++}
++
++#[test]
++fn package_require_failure_keeps_loader_for_retry_and_records_frame() {
++    const SCRIPT: &str = include_str!("../../../runtime/rust/tests/fixtures/c88_loader_retry.tcl");
++
++    for release in TclVersion::ALL {
++        let structured = release >= TclVersion::V8_6;
++        let code = if structured { "TCL PACKAGE WRONGPROVIDE" } else { "NONE" };
++        let unprovided = if structured { "TCL PACKAGE UNPROVIDED" } else { "NONE" };
++        let (unnamed, named) = if release == TclVersion::V8_4 {
++            ("1", "0")
++        } else {
++            ("0", "1")
++        };
++        let wrong = retry_row(
++            "attempt to provide package witness 3.0 failed: package witness 2.0 provided instead",
++            code,
++            unnamed,
++            named,
++        );
++        let absent = retry_row(
++            "attempt to provide package absent 3.0 failed: no version of package absent provided",
++            unprovided,
++            unnamed,
++            named,
++        );
++        let expected = tcl_syntax::list::join_list([wrong, absent]);
++        assert_eq!(run_for_version(SCRIPT, release), expected, "{release:?}");
 +    }
 +}
 +
