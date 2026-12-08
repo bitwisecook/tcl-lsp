@@ -151,6 +151,12 @@ analyser recognises it: `subst -nocommands $template` does not raise T100.
 A quick fix ("Add -nocommands to disable command substitution") is offered
 on a `subst` sink.
 
+`open` runs a command only when its file name begins with `|`. From Tcl 8.5
+on, a tainted path from `file normalize`, or a join of that base with literal
+filename components, cannot begin with `|`, so it does not raise T100; this
+is the proof `W103` uses. Tcl 8.4 keeps the finding because tilde expansion
+can use an environment-dependent home directory.
+
 ## How to suppress
 
 Add `# noqa: T100` on the line **above** the offending command.

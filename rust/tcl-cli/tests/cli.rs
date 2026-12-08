@@ -1373,6 +1373,30 @@ fn diag_reports_an_lset_at_the_length_only_before_8_6() {
     }
 }
 
+/// `open` runs a command only for a fileName that begins with `|`, which a
+/// `[file normalize]` result, or a literal relative name joined onto one,
+/// cannot carry from Tcl 8.5 on, so neither W103 nor T100 reports it there.
+/// Tcl 8.4 expands `~` from `HOME` while normalising, so both stay on, as
+/// they do for a path joined onto the raw argument.
+#[test]
+fn diag_trusts_a_normalised_open_path_from_8_5() {
+    let normalised = "set d [file normalize [lindex $argv 0]]\nset f [open [file join $d out.txt] w]\nclose $f\n";
+    let raw = "set d [lindex $argv 0]\nset f [open [file join $d out.txt] w]\nclose $f\n";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for (source, reported) in [(normalised, dialect == "tcl8.4"), (raw, true)] {
+            let messages =
+                diag_messages(&["diag", "--json", "--dialect", dialect, "--source", source]);
+            for code in ["W103 ", "T100 "] {
+                assert_eq!(
+                    messages.iter().any(|message| message.starts_with(code)),
+                    reported,
+                    "{dialect} {code}for {source:?}: {messages:?}"
+                );
+            }
+        }
+    }
+}
+
 /// The transform verbs auto-detect a document's dialect, so an iRule folds
 /// the same with and without an explicit `--dialect`.
 ///

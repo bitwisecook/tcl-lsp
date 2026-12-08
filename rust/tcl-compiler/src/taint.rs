@@ -5835,6 +5835,9 @@ fn emit_sink_warnings<S: std::hash::BuildHasher>(
         {
             continue;
         }
+        if code == DiagCode::T100 && channel_path_is_pipe_free(call, env) {
+            continue;
+        }
         // T104 / T105 mitigations: a
         // validated network address (IP / port / FQDN colour) clears
         // T104; a canonical list (`LIST_CANONICAL`) clears T105.
@@ -5859,6 +5862,43 @@ fn emit_sink_warnings<S: std::hash::BuildHasher>(
         });
         emitted.insert(sym);
     }
+}
+
+/// Whether the call opens a channel whose `fileName` cannot begin with `|`,
+/// so no tainted value in it can start a command pipeline.
+fn channel_path_is_pipe_free<S: std::hash::BuildHasher>(
+    call: &SinkCall<'_>,
+    env: &TaintScan<'_, S>,
+) -> bool {
+    let registry = call.registry;
+    let Some(word) = call.args.first() else {
+        return false;
+    };
+    if !tcl_registry::taint::opens_command_pipeline(registry, call.command) {
+        return false;
+    }
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+    let transform = |word: &str, _| {
+        let (command, args) =
+            crate::value_shapes::parse_command_substitution_with_spans_and_config(word, config)?;
+        let refs: Vec<&str> = args.iter().map(|(word, _)| word.as_str()).collect();
+        let colour = tcl_registry::taint::taint_transform_for_call(registry, &command, &refs)?;
+        Some((colour, args))
+    };
+    let normalised_var = |word: &str, _| {
+        crate::value_shapes::whole_word_scalar_var_name(word)
+            .and_then(|name| env.ssa.var_symbol(name))
+            .and_then(|sym| Some((sym, *env.uses.get(&sym)?)))
+            .and_then(|key| env.taints.get(&key))
+            .is_some_and(|taint| taint.colours.contains(TaintColour::PATH_NORMALISED))
+    };
+    crate::value_shapes::pipe_free_channel_path(
+        word,
+        0,
+        registry.profile().and_then(|profile| profile.runtime_base),
+        transform,
+        normalised_var,
+    )
 }
 
 /// Whether a brace-quoted occurrence is in a registry-declared Tcl body slot.
