@@ -52,7 +52,9 @@ mod same_frame_links;
 
 /// The solver's decision at the loop header whose condition word spans
 /// `span` in `fu`, from its `Applied` branch fact: `None` where the unit did
-/// not decide it (the header is not reached, or its condition varies).
+/// not decide it (the header is not reached, or its condition varies). The
+/// branch of a rotated `for` that bears the span is the test after the step,
+/// its entry test being proven true, so a false decision there is one pass.
 fn header_fact(
     fu: &crate::compilation_unit::FunctionUnit,
     span: tcl_lexer::Span,
@@ -62,7 +64,15 @@ fn header_fact(
             && branch.span.map(|found| fu.abs_span(found)) == Some(span)
     })?;
     if !branch.value {
-        return Some(HeaderFact::Never);
+        let true_at_entry = branch
+            .span
+            .and_then(|found| fu.cfg.condition_owners.get(&found))
+            .is_some_and(|owner| owner.true_at_entry);
+        return Some(if true_at_entry {
+            HeaderFact::Once
+        } else {
+            HeaderFact::Never
+        });
     }
     Some(HeaderFact::Always {
         exits: loop_exit_is_executable(fu, &branch.taken_target, &branch.not_taken_target),

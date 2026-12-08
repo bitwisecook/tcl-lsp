@@ -337,6 +337,10 @@ impl LoopCounter {
 pub(crate) enum HeaderFact {
     /// False at entry: the body never runs.
     Never,
+    /// True at entry and false at the test after the step of a rotated
+    /// `for` ([`crate::cfg::ConditionOwner::true_at_entry`]): the loop ends
+    /// after its first pass.
+    Once,
     /// True at every test; `exits` says whether an executable path leaves
     /// the loop.
     Always {
@@ -435,8 +439,9 @@ impl LoopTerminationCandidate {
 
     /// What the loop draws once the solver's header fact is known: a header
     /// decided false at entry is W240, one decided true with no exit the
-    /// flow graph or the body's text finds is W241, and either suppresses
-    /// W242; a header the solver did not decide keeps the lexical verdict.
+    /// flow graph or the body's text finds is W241, and any decision
+    /// suppresses W242; a header the solver did not decide keeps the lexical
+    /// verdict.
     pub(crate) fn resolve(&self, header: Option<HeaderFact>) -> Option<Diagnostic> {
         match header {
             None => self.lexical_diagnostic(),
@@ -448,7 +453,7 @@ impl LoopTerminationCandidate {
                 };
                 Some(self.infinite(reason))
             }
-            Some(HeaderFact::Always { .. }) => None,
+            Some(HeaderFact::Always { .. } | HeaderFact::Once) => None,
         }
     }
 }
