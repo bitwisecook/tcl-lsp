@@ -1,0 +1,8 @@
+error[E0425]: cannot find value `source` in this scope
+    --> rust/tcl-compiler/src/optimiser/propagation.rs:2662:73
+     |
+2662 |     let Some((span, inside, quoted)) = interpolation_source(ctx.source, source.span, parts, text)
+     |                                                                         ^^^^^^ not found in this scope
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `tcl-compiler` (lib) due to 1 previous error
