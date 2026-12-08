@@ -1,0 +1,4 @@
+core exit 0
+server exit 0
+rust-check exit 0
+prep-pr exit 0
