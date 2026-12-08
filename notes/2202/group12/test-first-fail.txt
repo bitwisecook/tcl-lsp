@@ -1,0 +1,6 @@
+test harness::tests::signal_is_not_an_ordinary_exit ... FAILED
+thread 'harness::tests::signal_is_not_an_ordinary_exit' (4798) panicked at rust/tcl-fuzz/src/harness.rs:262:9:
+assertion `left != right` failed
+  left: Ran { stdout: "", stderr: "", errored: true }
+ right: Ran { stdout: "", stderr: "", errored: true }
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 106 filtered out; finished in 0.12s

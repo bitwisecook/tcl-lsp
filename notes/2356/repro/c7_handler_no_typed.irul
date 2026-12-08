@@ -1,0 +1,4 @@
+proc four {} { return 4 }
+when HTTP_REQUEST {
+    log local0. [four]
+}

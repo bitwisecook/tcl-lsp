@@ -1,0 +1,11 @@
+campaign: 5 iterations from seed 1000
+  subject: tclvm (/home/user/baseline-79857da2/tclvm)
+  reference: tclsh (/tmp/claude-0/s/237223846765/scratchpad/2202/ref-904-crash.sh)
+  findings: findings-after
+  versions: reference Tcl 9.0.4 | subject Tcl 9.0.5
+WARNING: version-skewed pair — reference Tcl 9.0.4, subject Tcl 9.0.5; deliberate cross-version semantics can appear as findings
+
+campaign complete:
+  total 5 | matched 0 | skipped 0 | reference crashes 5
+  findings: stdout 0 | status 0 | error-text 0 | timeout 0 (new this run: 0)
+exit=0
