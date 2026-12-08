@@ -1,0 +1,21 @@
+
+running 1 test
+opt_preserves_command_substitution_boundaries_in_interpolation --- FAILED
+
+failures:
+
+---- opt_preserves_command_substitution_boundaries_in_interpolation stdout ----
+
+thread 'opt_preserves_command_substitution_boundaries_in_interpolation' (2977872) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:1506:17:
+assertion `left == right` failed: tcl8.4
+  left: "puts \"x1b}]y\""
+ right: "puts \"x3y\""
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    opt_preserves_command_substitution_boundaries_in_interpolation
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.99s
+
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli`

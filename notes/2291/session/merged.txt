@@ -1,0 +1,6 @@
+Issue commit 136b3a7b9ca177fee21644263a648c7c14775fda
+Merge commit c4a93f80bf91ed98f36fa235b3e21014858e99d1
+32 applicable CI checks passed and 17 were inapplicable
+Exact-commit automated review completed with no findings, and no review threads
+Fetched origin/rust and verified ancestry, exact tree equality and both committed regressions
+Issue closed completed with labels bug, compiler and tclvm

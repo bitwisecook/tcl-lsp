@@ -116,7 +116,6 @@
 2303	Packs shipped by installed dependencies are never discovered on Unix: `tcl pkg install` materialises symlinks and the manifest hunt does not follow them
 2301	The wasm hosts' own Cargo.lock files are stale: `cargo metadata --locked` fails in tcl-spec-studio-wasm and its three sibling host crates
 2299	Security floor does not reach subcommand and command-form hooks: a workspace override can swap `array for`'s lowering hook or drop `string length`'s intrinsic
-2291	tclvm: `return` pushes a backslash-escaped word as raw source text (`return \101` yields `\101`, not `A`)
 2290	Another W210 false positive
 2289	Child interpreter created in different procedure
 2288	Bind without braces
