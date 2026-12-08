@@ -23,3 +23,12 @@ Realm controls (realm-cases.tcl, realm-cases.log), identical on 8.4.20, 8.5.19, 
 a local `test`; an unforced import over a local `test` fails and imports nothing else; `::tcltest::test*` imports
 `testConstraint` only; `namespace forget test` removes the import; a later `proc test` replaces it; a relative
 `tcltest::test` at document level names `::tcltest::test`.
+
+## Red first through the LSP (2026-12-08)
+
+The test-first e2e from claude/group4-2287 applied to the baseline checkout (/home/user/tcl-lsp at d7c1f7b7) and reverted after:
+
+    cargo test -p tcl-lsp-server --test e2e semantic_tokens
+
+97 passed, 1 failed, 1 ignored: tcltest_import_colours_only_subsequent_calls_in_the_destination_namespace,
+`line 6: -body  left: Some("string") right: Some("decorator")` (red-e2e.log).

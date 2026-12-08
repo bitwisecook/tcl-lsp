@@ -1,0 +1,140 @@
+   Compiling tcl-version v0.1.0 (/home/user/tcl-lsp/rust/tcl-version)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 37.93s
+     Running tests/e2e.rs (/home/user/tcl-lsp/target/debug/build/tcl-lsp-server/d24cb940e19c7c7a/out/e2e-d24cb940e19c7c7a)
+
+running 99 tests
+test semantic_tokens::regexp_expanded_comments_do_not_highlight_metacharacters ... ok
+test semantic_tokens::range_request_honours_semantic_tokens_toggle ... ok
+test semantic_tokens::incomplete_regex_highlights_only_parser_recognized_constructs ... ok
+test semantic_tokens::test_apl_presentation_uses_the_apl_token_set ... ok
+test semantic_tokens::test_backslash_escape_widths ... ok
+test semantic_tokens::test_backslash_n_highlighted ... ok
+test semantic_tokens::test_bigip_conf_uses_the_bigip_token_set ... ok
+test semantic_tokens::tcltest_import_colours_only_subsequent_calls_in_the_destination_namespace ... FAILED
+test semantic_tokens::test_bind_query_forms_do_not_recurse ... ok
+test semantic_tokens::test_bind_script_body_recursion ... ok
+test semantic_tokens::test_braced_string ... ok
+test semantic_tokens::test_builtin_command_has_default_library ... ok
+test semantic_tokens::test_builtin_name_as_bareword_arg_is_string ... ok
+test semantic_tokens::test_clock_format_specifiers ... ok
+test issue996_stack_overflow::irules_semantic_tokens_survive_deep_command_substitution ... ok
+test semantic_tokens::test_clock_format_locale_modifier ... ok
+test semantic_tokens::test_clock_without_format_option ... ok
+test semantic_tokens::test_comment ... ok
+test semantic_tokens::test_command_subst_inside_expression ... ok
+test semantic_tokens::test_control_assert_expression_tokenised ... ok
+test semantic_tokens::test_command_identity_drives_argument_grammar ... ok
+test semantic_tokens::test_control_do_body_recursion ... ok
+test semantic_tokens::test_comment_continuation ... ok
+test semantic_tokens::test_control_do_while_is_keyword ... ok
+test semantic_tokens::test_data_is_multiple_of_5 ... ok
+test semantic_tokens::test_empty_source ... ok
+test semantic_tokens::test_document_link_never_spans_more_than_one_semantic_token ... ok
+test semantic_tokens::test_expect_clause_list_braced_flag_pattern_is_literal ... ok
+test semantic_tokens::test_expect_clause_list_patterns_and_bodies ... ok
+test semantic_tokens::test_expect_incomplete_clause_does_not_fabricate_a_body ... ok
+test semantic_tokens::test_expr_function_has_default_library ... ok
+test semantic_tokens::test_foreach_loop_variables_are_variables ... ok
+test semantic_tokens::test_format_flags_width_precision ... ok
+test semantic_tokens::test_escape_before_multibyte_char_does_not_panic ... ok
+test semantic_tokens::test_format_specifier_highlighted ... ok
+test semantic_tokens::test_global_qualified_command ... ok
+test semantic_tokens::test_if_else_elseif_are_keywords ... ok
+test semantic_tokens::test_global_declares_every_name ... ok
+test semantic_tokens::test_if_elseif_else_body_recursion ... ok
+test semantic_tokens::test_if_expression_tokenised ... ok
+test semantic_tokens::test_imported_tcltest_test_structure_recognised ... ok
+test semantic_tokens::test_issue_898_default_library_modifier ... ok
+test semantic_tokens::test_issue_898_semantic_token_corrections ... ok
+test semantic_tokens::test_itcl_class_body_members_highlight ... ok
+test semantic_tokens::test_multiline_braced_string_highlighted_per_line ... ok
+test semantic_tokens::test_list_built_upvar_declares_its_local_like_the_literal_spelling ... ok
+test semantic_tokens::test_multiline_positions ... ok
+test semantic_tokens::test_non_option_dash_word_not_decorator ... ok
+test semantic_tokens::test_number ... ok
+test semantic_tokens::test_operator ... ok
+test semantic_tokens::test_oo_class_split ... ok
+test semantic_tokens::test_proc_and_lambda_parameters_are_parameters ... ok
+test semantic_tokens::test_proc_as_keyword ... ok
+test semantic_tokens::test_proc_definition_no_default_library ... ok
+test semantic_tokens::test_quoted_structural_keyword_offsets_past_quote ... ok
+test semantic_tokens::test_regex_source_variable_highlights_def_site_literal ... ok
+test semantic_tokens::test_regexp_option_highlighted_as_decorator ... ok
+test semantic_tokens::test_regexp_pattern_bare ... ok
+test semantic_tokens::test_regexp_pattern_braced ... ok
+test semantic_tokens::test_regexp_with_option_terminator ... ok
+test semantic_tokens::test_regsub_backref_highlighted ... ok
+test semantic_tokens::test_regsub_multiple_backrefs ... ok
+test semantic_tokens::test_regsub_pattern ... ok
+test semantic_tokens::test_regsub_references_follow_quoted_tcl_cooking_and_narrow_projection ... ok
+test semantic_tokens::test_simple_puts ... ok
+test semantic_tokens::test_snit_type_body_members_highlight ... ok
+test semantic_tokens::test_return_code_option_decorator_issue_967 ... ok
+test semantic_tokens::test_string_in_quotes ... ok
+test semantic_tokens::test_source_command_substitution_argument_is_tokenised ... ok
+test semantic_tokens::test_struct_list_foreachperm_body_recursion ... ok
+test semantic_tokens::test_subcommand_has_default_library ... ok
+test semantic_tokens::test_switch_glob_no_regexp_tokens ... ok
+test semantic_tokens::test_switch_plain_braced_case_list_recurses_bodies ... ok
+test semantic_tokens::test_switch_regexp_braced_case_list ... ok
+test semantic_tokens::test_tcloo_body_variable_declares_every_name ... ok
+test semantic_tokens::test_tcloo_members_references_and_call_sites ... ok
+test semantic_tokens::test_tokens_strictly_non_overlapping_dense_line ... ok
+test semantic_tokens::test_try_on_finally_are_keywords ... ok
+test semantic_tokens::test_upvar_and_dict_update_locals_are_variables ... ok
+test semantic_tokens::test_uplevel_issue_837_repro_recursion ... ok
+test semantic_tokens::test_uplevel_body_recursion ... ok
+test semantic_tokens::test_user_command_as_function ... ok
+test semantic_tokens::test_variable ... ok
+test semantic_tokens::test_user_command_no_default_library ... ok
+test semantic_tokens::test_when_event_name_highlighted_as_event ... ok
+test semantic_tokens_reference_client::large_file_latency_and_correctness ... ignored, latency benchmark on a ~5,200-line generated file; run explicitly with --ignored — token correctness after editing is covered by the reference-client tests above and the 80-odd ordinary semantic_tokens tests
+test semantic_tokens::test_when_lowercase_arg_not_event ... ok
+test semantic_tokens_reference_client::large_file_first_semantic_tokens_response_is_prompt ... ok
+test semantic_tokens_reference_client::large_file_range_semantic_tokens_response_is_prompt ... ok
+test semantic_tokens::test_tokens_satisfy_invariants ... ok
+test semantic_tokens_reference_client::range_semantic_tokens_no_spurious_refresh_when_converged ... ok
+test semantic_tokens_reference_client::reference_client_tracks_edit_then_undo ... ok
+test semantic_tokens_reference_client::reference_client_tracks_rapid_fire_bursts ... ok
+test semantic_tokens_reference_client::large_file_range_semantic_tokens_converges_via_refresh ... ok
+test semantic_tokens_reference_client::reference_client_tracks_through_mixed_edits ... ok
+test semantic_tokens_reference_client::server_returns_real_delta_not_full_resend ... ok
+test semantic_tokens_reference_client::large_file_semantic_tokens_refresh_delivers_enriched_result ... ok
+test spec_packs::a_pack_reload_asks_the_client_to_re_pull_semantic_tokens ... ok
+test spec_packs::a_workspace_packs_argument_roles_drive_semantic_tokens ... ok
+
+failures:
+
+---- semantic_tokens::tcltest_import_colours_only_subsequent_calls_in_the_destination_namespace stdout ----
+
+thread 'semantic_tokens::tcltest_import_colours_only_subsequent_calls_in_the_destination_namespace' (12499) panicked at rust/tcl-lsp-server/tests/e2e/semantic_tokens.rs:1420:13:
+assertion `left == right` failed: line 6: -body
+  left: Some("string")
+ right: Some("decorator")
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:447:23
+   3: core::panicking::assert_failed::<core::option::Option<&str>, core::option::Option<&str>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: e2e::semantic_tokens::tcltest_import_colours_only_subsequent_calls_in_the_destination_namespace
+             at ./tests/e2e/semantic_tokens.rs:1420:13
+   5: e2e::semantic_tokens::tcltest_import_colours_only_subsequent_calls_in_the_destination_namespace::{closure#0}
+             at ./tests/e2e/semantic_tokens.rs:1366:79
+   6: <e2e::semantic_tokens::tcltest_import_colours_only_subsequent_calls_in_the_destination_namespace::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    semantic_tokens::tcltest_import_colours_only_subsequent_calls_in_the_destination_namespace
+
+test result: FAILED. 97 passed; 1 failed; 1 ignored; 0 measured; 1676 filtered out; finished in 89.55s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`
