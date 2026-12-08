@@ -13,21 +13,15 @@ default, dialect:irule
 
 ## Question
 
-Why does the analyser flag my `split` or `string match` on the result of
+Why does the analyser flag a split, comparison or regex on the result of
 `HTTP::uri`?
 
 ## Why
 
-`HTTP::uri` returns the whole request target — path, `?`, and query
-string together. Taking it apart by hand means re-implementing URI
-parsing in Tcl, and your version will disagree with the one the back end
-uses. That difference is exploitable: a request crafted so your rule sees
-one path and the server sees another slips straight past a path-based
-check.
-
-`HTTP::path` and `HTTP::query` return the components directly. They are
-clearer, they are cheaper, and — unlike a hand-rolled split — they accept
-`-normalized`, which is what actually closes the evasion.
+`HTTP::uri` includes the path and any query separator and query text.
+A path rule that examines the whole target can accidentally depend on the
+query. `HTTP::path` and `HTTP::query` read the components directly and
+can return a normalised representation on supported releases.
 
 ## Symptoms
 
@@ -62,19 +56,43 @@ when HTTP_REQUEST {
 }
 ```
 
-Ask for the component you want, and normalise it.
+Ask for the component the rule uses. Apply `-normalized` when the routing
+or access policy expects a canonical value.
 
 ## What it detects
 
 The check recognises the common hand-decomposition shapes: splitting the
 URI on `?` or `&`; `string match` with a path-like or query-like pattern;
 `string first` looking for `?` or `&`; and the iRules word operators
-`starts_with`, `ends_with`, `contains`, and `matches_glob` applied to the
-URI with a path-like or query-like operand. `split`, `string match` and
-`string first` are recognised by the registry route each call resolves to,
-so `::split` is the same command as `split`. It generalises to any `*::uri`
-getter that has `*::path` or `*::query` siblings in the registry, not
-just `HTTP::`.
+`starts_with`, `ends_with`, `contains`, `matches_glob` and
+`matches_regex`. It also recognises anchored path or query patterns in
+boolean `regexp` calls and the one-argument form of `URI::query`.
+For a pattern switch, every known arm must point to the same component.
+In a BIG-IP config, a `class match … starts_with` can get path advice when
+every record in the referenced internal string data group is a literal
+path prefix. That advice applies to origin-form request targets.
+Command resolution handles qualified names such as `::split`.
+
+A named `URI::query` lookup returns one parameter value. On the measured
+release it returns the first duplicate and uses an empty string for both
+an absent key and an empty value. `HTTP::query` returns the entire query
+text. If the original URI was saved before a setter, save any required
+component alongside it so they describe the same request target. The same
+applies to a saved `HTTP::path` passed to `URI::query`. Capture the query or
+URI snapshot when the path is read so both values describe the same request state.
+If a path can be captured at multiple sites, save the corresponding component
+alongside the path getter on each possible route.
+The analysis can highlight the saved path within a `list` when it can
+resolve the built-in command and all other arguments are literal values.
+
+`HTTP::path` excludes the original request query, including when used with
+`-normalized`. Use `HTTP::query` for the full query, or pass `HTTP::uri`
+to `URI::query` for a named parameter. Use matching `-normalized` options
+when canonical data is intended. When a target BIG-IP release is known,
+IRULE3103 checks that the release supports the options in the advice.
+Keep the full URI when testing for an explicit trailing `?`. Both query
+getters return an empty string for an absent query and for an explicitly
+empty query.
 
 ## How to suppress
 

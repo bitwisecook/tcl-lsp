@@ -195,3 +195,85 @@ def test_iapp_diagnostics_are_global_and_routed_to_apps():
     assert {d["code"] for d in implementation["configDiagnostics"]} >= {"IAPP7001"}
     assert all(d["tab"] == "apps" for d in presentation["appDiagnostics"])
     assert presentation["iappDiagnosticEvidence"]["state"] == "complete"
+
+
+def test_irule_diagnostics_link_to_the_original_device_and_module():
+    from html import unescape
+
+    sources = [
+        (
+            "memory://dns.conf",
+            (
+                "gtm rule /Common/shared {\n"
+                "    when DNS_REQUEST {\n"
+                "        set found [regexp {before[} input]\n"
+                "    }\n}\n"
+            ),
+        ),
+        (
+            "memory://ltm.conf",
+            (
+                "ltm rule /Common/shared {\n"
+                "    when HTTP_REQUEST {\n"
+                "        # noqa: E208\n"
+                "        set found [regexp {before(} input]\n"
+                "    }\n}\n"
+            ),
+        ),
+    ]
+    model = collect_model(sources)
+    assert [device["counts"]["rules"] for device in model["devices"]] == [1, 1]
+    diagnostics = [
+        row
+        for device in model["devices"]
+        for row in device["ruleDiagnostics"]
+        if row["code"] == "E208"
+    ]
+    assert len(diagnostics) == 1
+    (row,) = diagnostics
+    assert (row["source"], row["ruleModule"], row["rule"], row["line"]) == (
+        "memory://dns.conf",
+        "gtm",
+        "/Common/shared",
+        3,
+    )
+    assert row["endColumn"] == row["column"] + 1
+    html = unescape(build_report(sources, embed_console=False))
+    assert 'href="#irule-0-gtm-/Common/shared"' in html
+    assert 'id="irule-0-gtm-/Common/shared"' in html
+    assert f"memory://dns.conf:3:{row['column']}" in html
+
+
+def test_irule_advisory_displays_vendor_link_and_build_context():
+    from html import unescape
+
+    sources = [
+        (
+            "memory://dns.conf",
+            (
+                "#TMSH-VERSION: 21.1.0.1\n"
+                "gtm rule /Common/inspect_dns {\n"
+                "    when DNS_REQUEST { DNS::scrape }\n"
+                "}\n"
+            ),
+        ),
+    ]
+    model = collect_model(sources)
+    (row,) = [
+        row
+        for row in model["devices"][0]["ruleDiagnostics"]
+        if row["code"] == "IRULE2005"
+    ]
+    assert row["rule"] == "/Common/inspect_dns"
+    assert row["line"] == 3
+    assert row["severity"] == "warning"
+    assert row["advisory"] == {
+        "cve": "CVE-2026-120722",
+        "article": "K000163945",
+        "url": "https://my.f5.com/manage/s/article/K000163945",
+        "applicability": "affected-release",
+        "targetVersion": "21.1.0.1",
+    }
+    html = unescape(build_report(sources, embed_console=False))
+    assert 'href="https://my.f5.com/manage/s/article/K000163945"' in html
+    assert 'href="#irule-0-gtm-/Common/inspect_dns"' in html

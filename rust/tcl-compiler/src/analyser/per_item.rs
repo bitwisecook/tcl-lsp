@@ -512,15 +512,7 @@ impl Analyser {
         // analysis at all. Without this the two strategies disagree — the
         // whole-file walk sees a declared Tk and the per-item one does not.
         self.directive_provides = super::utils::parse_provides_directives(source);
-        let file_codes = super::utils::parse_file_suppression(source);
-        for code in &file_codes {
-            self.disabled_diagnostics.insert(code.clone());
-        }
-        if !file_codes.is_empty() {
-            self.result
-                .suppressed_lines
-                .insert(-1, file_codes.iter().cloned().collect());
-        }
+        self.record_file_suppressions(source);
         super::state::merge_noqa_line_suppressions(
             &mut self.result.suppressed_lines,
             super::utils::parse_noqa_line_suppressions_for_dialect(source, self.profile),
@@ -708,8 +700,8 @@ impl Analyser {
         // body whose text could fold a command substitution:
         // the isolated body pass cannot see a `rename` elsewhere in the
         // file, so without this it must distrust everything and would
-        // diverge from the whole-file walk's folds. Bodies with no fold
-        // candidate stay `None`, so their memo keys are untouched by an
+        // diverge from the whole-file walk's folds and raw logging proofs.
+        // Bodies with no candidate stay `None`, so their memo keys are untouched by an
         // unrelated rename appearing elsewhere. The oracle itself is
         // computed at most once (it lowers the whole file).
         let mut deferred = deferred;
@@ -717,7 +709,12 @@ impl Analyser {
             let mut trust: Option<std::sync::Arc<crate::command_binding::CommandTrustSnapshot>> =
                 None;
             for db in &mut deferred {
-                if crate::const_subst::body_has_fold_candidate(&db.body_text, &registry) {
+                if self.profile.is_irules()
+                    && !db.is_method
+                    && db.seeded_variables.is_empty()
+                    && db.body_text.contains('[')
+                    || crate::const_subst::body_has_fold_candidate(&db.body_text, &registry)
+                {
                     if trust.is_none() {
                         trust = self
                             .whole_file_command_trust()
@@ -1017,6 +1014,9 @@ impl Analyser {
         self.result
             .command_invocations
             .extend(r.command_invocations);
+        self.result
+            .detached_braced_body_candidates
+            .extend(r.detached_braced_body_candidates);
         self.result.package_requires.extend(r.package_requires);
         self.result.package_provides.extend(r.package_provides);
         self.result.package_ifneededs.extend(r.package_ifneededs);
@@ -1511,7 +1511,11 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
             exposed: exposed.iter().cloned().collect(),
         });
     }
-    a.analyse_body(&db.body_text, body_tok, &proc_path);
+    if db.is_method || !db.seeded_variables.is_empty() {
+        a.analyse_body(&db.body_text, body_tok, &proc_path);
+    } else {
+        a.analyse_irules_proc_body(&db.body_text, body_tok, &proc_path);
+    }
     // A nested lambda can be rooted in its own namespace. A path outside
     // this procedure's scope cannot be rebased into the procedure graft.
     let proven_scopes_attached = a
@@ -1696,7 +1700,7 @@ fn rebase_class(c: &mut super::types::ClassDef, d: u32) {
     }
 }
 
-fn rebase_diag(diag: &mut super::types::Diagnostic, d: u32) {
+pub(super) fn rebase_diag(diag: &mut super::types::Diagnostic, d: u32) {
     diag.span = shift(diag.span, d);
     for f in &mut diag.fixes {
         f.span = shift(f.span, d);
@@ -1762,6 +1766,10 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     for inv in &mut r.command_invocations {
         inv.range = shift(inv.range, d);
     }
+    r.detached_braced_body_candidates = std::mem::take(&mut r.detached_braced_body_candidates)
+        .into_iter()
+        .map(|(head, body)| (shift(head, d), shift(body, d)))
+        .collect();
     rebase_load_sites(r, d);
     for (_, span) in &mut r.proc_declaration_sites {
         *span = shift(*span, d);

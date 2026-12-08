@@ -121,8 +121,16 @@ impl ProbeSetId {
     /// The 120-cell event-context sweep
     /// (`suites/07-event-context.commands`, `results/07-event-context.tsv`).
     pub const EVENT_CONTEXT: Self = Self("07-event-context");
+    /// Expression and word-formation cases in `suites/03-newline-continuation.probes`.
+    pub const EXPRESSION_SYNTAX: Self = Self("03-newline-continuation");
     /// The traffic lab (§8) — priority ordering and runtime behaviour.
     pub const TRAFFIC_LAB: Self = Self("08-traffic-lab");
+    /// LOAD-2 in the BIG-IP 21 follow-up results, commit `3083007c`.
+    pub const FOLLOW_UP_MATH: Self = Self("bigip-21-follow-up-load-2");
+    /// STATE-7 rule loading and `RULE_INIT` execution results in the BIG-IP 21 follow-up.
+    pub const FOLLOW_UP_STATE_7: Self = Self("bigip-21-follow-up-state-7");
+    /// HTTP-2 raw, decoded and normalized path controls in the BIG-IP 21 follow-up.
+    pub const FOLLOW_UP_HTTP_2: Self = Self("bigip-21-follow-up-http-2");
 
     /// The probe set's identifier.
     #[must_use]
@@ -232,6 +240,25 @@ pub enum RuntimeFact {
     /// inside `catch`) or at runtime (every other context) — §4a's
     /// load-time resolution finding.
     CommandResolution(ResolutionTime),
+    /// When the context rejected an undefined function in a literal expression (§6).
+    UnknownExpressionFunction(ResolutionTime),
+    /// When a caught expression rejected an undefined math function (LOAD-2).
+    CaughtUnknownExpressionFunction(ResolutionTime),
+    /// Whether a tested builtin math function was available at evaluation.
+    ExpressionFunctionAvailability {
+        /// Bare expression function name.
+        name: &'static str,
+        /// Whether the correctly formed call succeeded in the LOAD-2 probe.
+        available: bool,
+    },
+    /// Representation observed after decoding the raw path in the HTTP-2
+    /// LTM `HTTP_REQUEST` traffic probe with TCP and HTTP profiles over HTTP/1.1.
+    DecodedRawHttpPath {
+        /// Whether the decoded path retained the current-directory segment.
+        retains_dot_segments: bool,
+        /// Whether the decoded path retained adjacent slash characters.
+        retains_repeated_slashes: bool,
+    },
     /// The `when` handler priority policy measured in the traffic lab
     /// (§6/§8).
     EventHandlerPriority {
@@ -244,6 +271,54 @@ pub enum RuntimeFact {
         /// Whether a lower number runs first.
         lower_runs_first: bool,
     },
+    /// A measured command form inside `RULE_INIT`, keeping load acceptance
+    /// separate from its execution result on the same TMM build.
+    RuleInitCommand {
+        /// The registry command and literal argument form.
+        form: RuleInitCommandForm,
+        /// Whether rule loading accepted the form and what warning it emitted.
+        load: RuleInitLoadOutcome,
+        /// The caught result when TMM executed the form in `RULE_INIT`.
+        runtime: RuleInitRuntimeOutcome,
+    },
+    /// A stock control measured as a whole `RULE_INIT` script.
+    RuleInitControl {
+        /// The exact script body that was loaded and executed.
+        script: &'static str,
+        /// Whether rule loading accepted the script and what warning it emitted.
+        load: RuleInitLoadOutcome,
+        /// The caught result from executing the full script in `RULE_INIT`.
+        runtime: RuleInitRuntimeOutcome,
+    },
+}
+
+/// An exact measured iRules call form: registry command name plus literal args.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct RuleInitCommandForm {
+    /// Canonical command name from the registry.
+    pub command: &'static str,
+    /// Literal argument words, after Tcl's syntactic quoting is removed.
+    pub literal_args: &'static [&'static str],
+    /// Zero-based argument indices that were braced in the measured source.
+    pub braced_args: &'static [usize],
+}
+
+/// The measured result when a rule containing a `RULE_INIT` form is loaded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RuleInitLoadOutcome {
+    /// Accepted without an mcpd `RULE_INIT` warning.
+    Accepted,
+    /// Accepted with the exact mcpd warning text.
+    AcceptedWithWarning(&'static str),
+}
+
+/// The caught result from invoking one measured command form in `RULE_INIT`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RuleInitRuntimeOutcome {
+    /// The command completed and returned this value.
+    Returned(&'static str),
+    /// The command failed with this exact runtime error text.
+    Failed(&'static str),
 }
 
 /// How a context behaved on an 8.4-vs-8.5 discriminator.
@@ -303,8 +378,20 @@ pub enum RuntimeFactKind {
     CommandSurface(&'static str),
     /// [`RuntimeFact::CommandResolution`].
     CommandResolution,
+    /// [`RuntimeFact::UnknownExpressionFunction`].
+    UnknownExpressionFunction,
+    /// [`RuntimeFact::CaughtUnknownExpressionFunction`].
+    CaughtUnknownExpressionFunction,
+    /// [`RuntimeFact::ExpressionFunctionAvailability`] for one name.
+    ExpressionFunctionAvailability(&'static str),
+    /// [`RuntimeFact::DecodedRawHttpPath`].
+    DecodedRawHttpPath,
     /// [`RuntimeFact::EventHandlerPriority`].
     EventHandlerPriority,
+    /// [`RuntimeFact::RuleInitCommand`] for one exact command form.
+    RuleInitCommand(RuleInitCommandForm),
+    /// [`RuntimeFact::RuleInitControl`] for one full script.
+    RuleInitControl(&'static str),
 }
 
 impl RuntimeFact {
@@ -321,7 +408,17 @@ impl RuntimeFact {
             }
             Self::CommandSurface { command, .. } => RuntimeFactKind::CommandSurface(command),
             Self::CommandResolution(_) => RuntimeFactKind::CommandResolution,
+            Self::UnknownExpressionFunction(_) => RuntimeFactKind::UnknownExpressionFunction,
+            Self::CaughtUnknownExpressionFunction(_) => {
+                RuntimeFactKind::CaughtUnknownExpressionFunction
+            }
+            Self::ExpressionFunctionAvailability { name, .. } => {
+                RuntimeFactKind::ExpressionFunctionAvailability(name)
+            }
+            Self::DecodedRawHttpPath { .. } => RuntimeFactKind::DecodedRawHttpPath,
             Self::EventHandlerPriority { .. } => RuntimeFactKind::EventHandlerPriority,
+            Self::RuleInitCommand { form, .. } => RuntimeFactKind::RuleInitCommand(form),
+            Self::RuleInitControl { script, .. } => RuntimeFactKind::RuleInitControl(script),
         }
     }
 }
@@ -411,6 +508,79 @@ pub fn evidence_for(
     EMBEDDED_RUNTIME_EVIDENCE
         .iter()
         .filter(move |row| row.context == context)
+}
+
+/// A tested TMM expression function from LOAD-2 on the specified release.
+/// The returned build identifies the appliance on which the call was measured.
+#[must_use]
+pub fn expression_function_evidence(
+    release: &str,
+    name: &str,
+) -> Option<&'static EmbeddedRuntimeEvidence> {
+    evidence_for(BigIpExecutionContext::TmmIRule).find(|row| {
+        row.build.release == release
+            && matches!(row.fact, RuntimeFact::ExpressionFunctionAvailability { name: observed, .. } if observed == name)
+    })
+}
+
+/// The exact-release TMM observation for one command form measured in `RULE_INIT`.
+#[must_use]
+pub fn rule_init_command_evidence(
+    release: &str,
+    command: &str,
+    literal_args: &[&str],
+    braced_args: &[usize],
+) -> Option<&'static EmbeddedRuntimeEvidence> {
+    evidence_for(BigIpExecutionContext::TmmIRule).find(|row| {
+        row.build.release == release
+            && matches!(row.fact, RuntimeFact::RuleInitCommand { form, .. } if form.command == command && form.literal_args == literal_args && form.braced_args == braced_args)
+    })
+}
+
+/// The appliance for the SCOPE-1 GTM observations. The diagnostic target
+/// supplies a release, so consumers describe the returned build as an observation.
+#[must_use]
+pub fn gtm_scope_build(release: &str, event: &str) -> Option<BigIpBuild> {
+    let build = BigIpBuild::MEASURED_21_1_0_1;
+    (release == build.release && matches!(event, "DNS_REQUEST" | "LB_SELECTED")).then_some(build)
+}
+
+/// The outcome of a correctly formed GTM math-function call in SCOPE-1
+/// of the BIG-IP 21 follow-up results. Every tested expression loaded.
+/// This covers only the names measured in the GTM addendum.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GtmExpressionFunction {
+    /// The expression evaluated successfully.
+    Available,
+    /// Evaluation raised `unknown math function`.
+    UnavailableAtEvaluation,
+}
+
+/// A named GTM math function observed in one of the measured events.
+#[must_use]
+pub fn gtm_expression_function_evidence(
+    release: &str,
+    event: &str,
+    name: &str,
+) -> Option<(BigIpBuild, GtmExpressionFunction)> {
+    let build = gtm_scope_build(release, event)?;
+    let outcome = match name {
+        "abs" | "double" | "int" | "rand" | "round" | "srand" | "wide" => {
+            GtmExpressionFunction::Available
+        }
+        "sin" | "set" | "tcl_lsp_probe_missing" => GtmExpressionFunction::UnavailableAtEvaluation,
+        _ => return None,
+    };
+    Some((build, outcome))
+}
+
+/// Whether at least one measured TMM build reported the function as unavailable.
+/// An optimiser without a build pin can use this to decline an unsafe fold.
+#[must_use]
+pub fn tmm_expression_function_has_unavailable_observation(name: &str) -> bool {
+    evidence_for(BigIpExecutionContext::TmmIRule).any(|row| {
+        matches!(row.fact, RuntimeFact::ExpressionFunctionAvailability { name: observed, available: false } if observed == name)
+    })
 }
 
 /// The **semantic** door: the fact measured in exactly this context on
@@ -512,6 +682,21 @@ const PARITY: EvidenceProvenance = appliance(ProbeSetId::CONTEXT_PARITY, "§4a",
 const FEATURES: EvidenceProvenance = appliance(ProbeSetId::RELEASE_FEATURES, "§4", false);
 const SURFACE: EvidenceProvenance = appliance(ProbeSetId::PROC_SEMANTICS, "§4b", false);
 const LAB: EvidenceProvenance = appliance(ProbeSetId::TRAFFIC_LAB, "§8", false);
+const FOLLOW_UP_MATH: EvidenceProvenance = appliance(
+    ProbeSetId::FOLLOW_UP_MATH,
+    "BIG-IP 21 follow-up results, LOAD-2 (3083007c)",
+    false,
+);
+const FOLLOW_UP_STATE_7: EvidenceProvenance = appliance(
+    ProbeSetId::FOLLOW_UP_STATE_7,
+    "BIG-IP 21 follow-up results, STATE-7",
+    false,
+);
+const FOLLOW_UP_HTTP_2: EvidenceProvenance = appliance(
+    ProbeSetId::FOLLOW_UP_HTTP_2,
+    "BIG-IP 21 follow-up results, HTTP-2 rows S1_3 and S1_4 (a73be3d3), raw/HTTP-2.txt",
+    false,
+);
 const HOST: EvidenceProvenance = EvidenceProvenance {
     source: EvidenceSource::HostBinary("/usr/bin/tclsh8.4"),
     probe_set: ProbeSetId::CONTEXT_PARITY,
@@ -636,6 +821,24 @@ pub static EMBEDDED_RUNTIME_EVIDENCE: std::sync::LazyLock<Vec<EmbeddedRuntimeEvi
             ),
             row(
                 TmmIRule,
+                RuntimeFact::UnknownExpressionFunction(ResolutionTime::RuleLoad),
+                appliance(ProbeSetId::EXPRESSION_SYNTAX, "§6", false),
+            ),
+            row(
+                TmmIRule,
+                RuntimeFact::CaughtUnknownExpressionFunction(ResolutionTime::Runtime),
+                FOLLOW_UP_MATH,
+            ),
+            row(
+                TmmIRule,
+                RuntimeFact::DecodedRawHttpPath {
+                    retains_dot_segments: true,
+                    retains_repeated_slashes: true,
+                },
+                FOLLOW_UP_HTTP_2,
+            ),
+            row(
+                TmmIRule,
                 RuntimeFact::EventHandlerPriority {
                     min: 0,
                     max: 1000,
@@ -643,6 +846,115 @@ pub static EMBEDDED_RUNTIME_EVIDENCE: std::sync::LazyLock<Vec<EmbeddedRuntimeEvi
                     lower_runs_first: true,
                 },
                 LAB,
+            ),
+            // STATE-7 separates mcpd load acceptance/warnings from TMM's
+            // caught execution result. Each form was measured once per TMM.
+            row(
+                TmmIRule,
+                RuntimeFact::RuleInitControl {
+                    script: "set x 1; set x",
+                    load: RuleInitLoadOutcome::Accepted,
+                    runtime: RuleInitRuntimeOutcome::Returned("1"),
+                },
+                FOLLOW_UP_STATE_7,
+            ),
+            row(
+                TmmIRule,
+                RuntimeFact::RuleInitCommand {
+                    form: RuleInitCommandForm {
+                        command: "HTTP::uri",
+                        literal_args: &[],
+                        braced_args: &[],
+                    },
+                    load: RuleInitLoadOutcome::AcceptedWithWarning(
+                        "command is not valid in RULE_INIT (RULE_INIT)",
+                    ),
+                    runtime: RuleInitRuntimeOutcome::Failed(
+                        "Invalid context (line 1)     invoked from within \"HTTP::uri\"",
+                    ),
+                },
+                FOLLOW_UP_STATE_7,
+            ),
+            row(
+                TmmIRule,
+                RuntimeFact::RuleInitCommand {
+                    form: RuleInitCommandForm {
+                        command: "HTTP::status",
+                        literal_args: &[],
+                        braced_args: &[],
+                    },
+                    load: RuleInitLoadOutcome::AcceptedWithWarning(
+                        "command is not valid in RULE_INIT (RULE_INIT)",
+                    ),
+                    runtime: RuleInitRuntimeOutcome::Failed(
+                        "Invalid context (line 1)     invoked from within \"HTTP::status\"",
+                    ),
+                },
+                FOLLOW_UP_STATE_7,
+            ),
+            row(
+                TmmIRule,
+                RuntimeFact::RuleInitCommand {
+                    form: RuleInitCommandForm {
+                        command: "HTTP::respond",
+                        literal_args: &["200", "content", "lab"],
+                        braced_args: &[2],
+                    },
+                    load: RuleInitLoadOutcome::AcceptedWithWarning(
+                        "command is not valid in RULE_INIT (RULE_INIT)",
+                    ),
+                    runtime: RuleInitRuntimeOutcome::Failed(
+                        "Operation not supported (line 1)     invoked from within \"HTTP::respond 200 content {lab}\"",
+                    ),
+                },
+                FOLLOW_UP_STATE_7,
+            ),
+            row(
+                TmmIRule,
+                RuntimeFact::RuleInitCommand {
+                    form: RuleInitCommandForm {
+                        command: "HTTP::collect",
+                        literal_args: &["4"],
+                        braced_args: &[],
+                    },
+                    load: RuleInitLoadOutcome::AcceptedWithWarning(
+                        "command is not valid in RULE_INIT (RULE_INIT)",
+                    ),
+                    runtime: RuleInitRuntimeOutcome::Failed(
+                        "Invalid context (line 1)     invoked from within \"HTTP::collect 4\"",
+                    ),
+                },
+                FOLLOW_UP_STATE_7,
+            ),
+            row(
+                TmmIRule,
+                RuntimeFact::RuleInitCommand {
+                    form: RuleInitCommandForm {
+                        command: "TCP::collect",
+                        literal_args: &["4"],
+                        braced_args: &[],
+                    },
+                    load: RuleInitLoadOutcome::Accepted,
+                    runtime: RuleInitRuntimeOutcome::Failed(
+                        "Operation not supported (line 1)     invoked from within \"TCP::collect 4\"",
+                    ),
+                },
+                FOLLOW_UP_STATE_7,
+            ),
+            row(
+                TmmIRule,
+                RuntimeFact::RuleInitCommand {
+                    form: RuleInitCommandForm {
+                        command: "TCP::payload",
+                        literal_args: &[],
+                        braced_args: &[],
+                    },
+                    load: RuleInitLoadOutcome::Accepted,
+                    runtime: RuleInitRuntimeOutcome::Failed(
+                        "Operation not supported (line 1)     invoked from within \"TCP::payload\"",
+                    ),
+                },
+                FOLLOW_UP_STATE_7,
             ),
             // TmshCliScript (§4a).
             row(
@@ -731,6 +1043,22 @@ pub static EMBEDDED_RUNTIME_EVIDENCE: std::sync::LazyLock<Vec<EmbeddedRuntimeEvi
             ),
         ];
 
+        for (available, names) in [
+            (
+                true,
+                &["abs", "double", "int", "rand", "round", "srand", "wide"][..],
+            ),
+            (false, &["sin", "ceil", "floor", "sqrt", "min", "max"][..]),
+        ] {
+            rows.extend(names.iter().map(|&name| {
+                row(
+                    TmmIRule,
+                    RuntimeFact::ExpressionFunctionAvailability { name, available },
+                    FOLLOW_UP_MATH,
+                )
+            }));
+        }
+
         // The 16/16 discriminators, in the two contexts §4 probed them in.
         for context in [TmshCliScript, IAppImplementation] {
             rows.extend(
@@ -773,6 +1101,23 @@ mod tests {
             .unwrap_or_else(|| panic!("{context} has no {kind:?} row"))
     }
 
+    #[test]
+    fn expression_function_rows_keep_unprobed_names_and_builds_unknown() {
+        let release = BigIpBuild::MEASURED_21_1_0_1.release;
+        for (name, available) in [("abs", true), ("sin", false), ("max", false)] {
+            let row = expression_function_evidence(release, name).unwrap();
+            assert_eq!(
+                row.fact,
+                RuntimeFact::ExpressionFunctionAvailability { name, available }
+            );
+            assert_eq!(row.provenance.probe_set, ProbeSetId::FOLLOW_UP_MATH);
+        }
+        assert!(expression_function_evidence(release, "cos").is_none());
+        assert!(expression_function_evidence("17.1.0.1", "sin").is_none());
+        assert!(tmm_expression_function_has_unavailable_observation("sin"));
+        assert!(!tmm_expression_function_has_unavailable_observation("abs"));
+    }
+
     /// Every row is keyed uniquely by `(context, build, fact kind)` — a
     /// duplicate would make lookups order-dependent and hide a
     /// contradiction between two transcripts.
@@ -797,6 +1142,119 @@ mod tests {
                 evidence.context
             );
         }
+    }
+
+    #[test]
+    fn http2_decoded_path_observation_requires_the_measured_context_and_build() {
+        let kind = RuntimeFactKind::DecodedRawHttpPath;
+        let row = measured_fact(TmmIRule, BUILD, kind).unwrap();
+        assert_eq!(
+            row.fact,
+            RuntimeFact::DecodedRawHttpPath {
+                retains_dot_segments: true,
+                retains_repeated_slashes: true,
+            }
+        );
+        assert_eq!(row.provenance.probe_set, ProbeSetId::FOLLOW_UP_HTTP_2);
+        assert_eq!(row.provenance.source, EvidenceSource::Appliance);
+        assert!(!row.provenance.e4_conforming);
+        assert!(measured_fact(TmshCliScript, BUILD, kind).is_none());
+        assert!(
+            measured_fact(
+                TmmIRule,
+                BigIpBuild {
+                    build: "0.0.27",
+                    ..BUILD
+                },
+                kind
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn state7_preserves_exact_load_runtime_and_stock_control_results() {
+        let release = BigIpBuild::MEASURED_21_1_0_1.release;
+        for (command, args, braced, warned, error_category) in [
+            ("HTTP::uri", &[][..], &[][..], true, "Invalid context"),
+            ("HTTP::status", &[][..], &[][..], true, "Invalid context"),
+            (
+                "HTTP::respond",
+                &["200", "content", "lab"][..],
+                &[2][..],
+                true,
+                "Operation not supported",
+            ),
+            (
+                "HTTP::collect",
+                &["4"][..],
+                &[][..],
+                true,
+                "Invalid context",
+            ),
+            (
+                "TCP::collect",
+                &["4"][..],
+                &[][..],
+                false,
+                "Operation not supported",
+            ),
+            (
+                "TCP::payload",
+                &[][..],
+                &[][..],
+                false,
+                "Operation not supported",
+            ),
+        ] {
+            let evidence = rule_init_command_evidence(release, command, args, braced)
+                .unwrap_or_else(|| panic!("missing STATE-7 row for {command} {args:?}"));
+            assert_eq!(evidence.context, TmmIRule);
+            assert_eq!(evidence.build, BigIpBuild::MEASURED_21_1_0_1);
+            let RuntimeFact::RuleInitCommand { load, runtime, .. } = evidence.fact else {
+                panic!("wrong STATE-7 fact for {command}");
+            };
+            assert_eq!(
+                matches!(load, RuleInitLoadOutcome::AcceptedWithWarning(_)),
+                warned,
+                "{command} load warning"
+            );
+            let RuleInitRuntimeOutcome::Failed(error) = runtime else {
+                panic!("{command} did not preserve the measured runtime failure");
+            };
+            assert!(error.starts_with(error_category), "{command}: {error}");
+            assert_eq!(
+                rule_init_command_evidence("14.1.0", command, args, braced),
+                None,
+                "STATE-7 widened {command} beyond the measured release"
+            );
+        }
+        assert_eq!(
+            rule_init_command_evidence(
+                release,
+                "HTTP::respond",
+                &["200", "content", "other"],
+                &[2]
+            ),
+            None,
+            "unmeasured respond content inherited the result"
+        );
+
+        let control = measured_fact(
+            TmmIRule,
+            BigIpBuild::MEASURED_21_1_0_1,
+            RuntimeFactKind::RuleInitControl("set x 1; set x"),
+        )
+        .expect("STATE-7's full set control script is recorded");
+        assert_eq!(control.provenance.probe_set, ProbeSetId::FOLLOW_UP_STATE_7);
+        assert!(matches!(
+            control.fact,
+            RuntimeFact::RuleInitControl {
+                load: RuleInitLoadOutcome::Accepted,
+                runtime: RuleInitRuntimeOutcome::Returned("1"),
+                ..
+            }
+        ));
     }
 
     /// F2's headline correction: all three F5 contexts embed **8.4.6**,

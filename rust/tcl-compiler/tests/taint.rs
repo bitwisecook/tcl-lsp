@@ -3715,6 +3715,8 @@ mod irule3103_uri_split {
         assert_eq!(ws.len(), 1);
         assert!(ws[0].message.contains("HTTP::path"));
         assert!(ws[0].message.contains("HTTP::query"));
+        assert!(ws[0].message.contains("absent query"));
+        assert!(ws[0].message.contains("explicit empty query"));
     }
 
     #[test]
@@ -3726,6 +3728,7 @@ mod irule3103_uri_split {
         );
         assert_eq!(ws.len(), 1);
         assert!(ws[0].message.contains("HTTP::query"));
+        assert!(!ws[0].message.contains("absent query"));
     }
 
     #[test]
@@ -3738,6 +3741,21 @@ mod irule3103_uri_split {
         assert_eq!(ws.len(), 1);
         assert!(ws[0].message.contains("HTTP::path"));
         assert!(ws[0].message.contains("HTTP::query"));
+        assert!(ws[0].message.contains("explicit empty query"));
+    }
+
+    #[test]
+    fn normalized_split_retains_query_presence_advice() {
+        for source in [
+            "set parts [split [HTTP::uri -normalized] {?}]",
+            "set uri [HTTP::uri -normalized]\nset parts [split $uri {?}]",
+        ] {
+            let ws = of_code(source, IR, "IRULE3103");
+            assert_eq!(ws.len(), 1, "{source}: {ws:?}");
+            assert!(ws[0].message.contains("HTTP::query -normalized"));
+            assert!(ws[0].message.contains("absent query"));
+            assert!(ws[0].message.contains("explicit empty query"));
+        }
     }
 
     #[test]
@@ -3978,13 +3996,13 @@ mod irule3103_string_match {
     }
 
     #[test]
-    fn string_first_in_if_condition() {
+    fn query_separator_presence_in_if_requires_uri() {
         let ws = of_code(
             "set uri [HTTP::uri]\nif { [string first \"?\" $uri] >= 0 } { log local0. x }",
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws.len(), 1);
+        assert!(ws.is_empty(), "{ws:?}");
     }
 }
 
@@ -4046,15 +4064,14 @@ mod irule3103_edge_cases {
     }
 
     #[test]
-    fn regex_escaped_question_is_query() {
-        // regex `\?` is a literal `?` → query signal.
+    fn regex_escaped_question_can_match_the_uri_separator() {
+        // The URI includes its separator, while the query getter omits it.
         let ws = of_code(
-            "if { [HTTP::uri] matches_regex \"\\\\?key=\" } { log local0. x }",
+            r"if { [HTTP::uri] matches_regex {\?key=} } { log local0. x }",
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws.len(), 1);
-        assert!(ws[0].message.contains("HTTP::query"));
+        assert!(ws.is_empty(), "{ws:?}");
     }
 
     #[test]

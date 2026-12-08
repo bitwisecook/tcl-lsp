@@ -62,14 +62,177 @@
 
 use std::collections::{HashMap, HashSet};
 
-use tcl_lexer::{Span, TokenType};
+use tcl_cmd_core::regex::RegexFlags;
+use tcl_dialect::{StringCharacterModel, TclVersion};
+use tcl_lexer::{LexerConfig, Span, TokenType};
+use tcl_regex::{CompileError, SyntaxFacts, cmd_core::AreEngine};
 use tcl_registry::CommandRegistry;
 use tcl_registry::patterns::PatternType;
+use tcl_syntax::text::TclText;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::Statement;
 use crate::segmenter::segment_commands_with_offset_and_config;
 use crate::ssa::Version;
+use crate::value_transfer::recorded_word_value;
+
+/// The work an individual static inspection can spend on pattern syntax.
+/// The runtime has its own budget and accepts longer patterns.
+pub const MAX_INSPECT_BYTES: usize = 512;
+
+/// Analyse a cooked literal in the same character units as its runtime.
+pub(crate) fn inspect_literal_pattern(
+    pattern: &str,
+    version: TclVersion,
+    flags: RegexFlags,
+) -> Option<Result<SyntaxFacts, CompileError>> {
+    (pattern.len() <= MAX_INSPECT_BYTES).then(|| {
+        let units = TclText::from(pattern).index_units(version.string_character_model());
+        AreEngine::inspect(&units, flags)
+    })
+}
+
+/// The original source bytes that supply each cooked byte. Identity spans
+/// need only a base offset. A Tcl escape may supply several cooked bytes,
+/// all of which still point at the entire escape that produced them.
+pub struct PatternSource {
+    base: u32,
+    origins: Option<Vec<Span>>,
+}
+
+impl PatternSource {
+    /// Decode a literal Tcl word and retain the source of each cooked byte.
+    #[must_use]
+    pub fn from_literal_word(
+        base: u32,
+        raw: &str,
+        braced: bool,
+        config: LexerConfig,
+    ) -> Option<(std::borrow::Cow<'_, str>, Self)> {
+        let value = recorded_word_value(raw, braced, &config)?;
+        let source = Self::at(base).project(raw, &value, braced, config)?;
+        Some((value, source))
+    }
+
+    /// Project parser units in the cooked pattern to their original source.
+    #[must_use]
+    pub fn regex_span(
+        &self,
+        value: &str,
+        model: StringCharacterModel,
+        span: tcl_regex::Span,
+    ) -> Option<Span> {
+        self.span(regex_unit_bytes(value, model, span)?)
+    }
+
+    pub(crate) fn at(base: u32) -> Self {
+        Self {
+            base,
+            origins: None,
+        }
+    }
+
+    pub(crate) fn span(&self, bytes: std::ops::Range<usize>) -> Option<Span> {
+        if bytes.is_empty() {
+            return None;
+        }
+        if let Some(origins) = &self.origins {
+            return Some(Span::new(
+                origins.get(bytes.start)?.start(),
+                origins.get(bytes.end - 1)?.end(),
+            ));
+        }
+        Some(Span::new(
+            self.base.checked_add(u32::try_from(bytes.start).ok()?)?,
+            self.base.checked_add(u32::try_from(bytes.end).ok()?)?,
+        ))
+    }
+
+    pub(crate) fn slice(&self, bytes: std::ops::Range<usize>) -> Option<Self> {
+        let span = self.span(bytes.clone())?;
+        Some(Self {
+            base: span.start(),
+            origins: self.origins.as_ref().map(|origins| origins[bytes].to_vec()),
+        })
+    }
+
+    /// Compose two source transformations, for example Tcl word substitution
+    /// followed by Tcl list element substitution in a switch clause.
+    pub(crate) fn project(
+        self,
+        raw: &str,
+        cooked: &str,
+        braced: bool,
+        config: LexerConfig,
+    ) -> Option<Self> {
+        if raw == cooked {
+            return Some(self);
+        }
+        let mut origins = Vec::with_capacity(cooked.len());
+        let mut start = 0;
+        while let Some(ch) = raw.get(start..)?.chars().next() {
+            let mut end = start + ch.len_utf8();
+            let mut replacement = None;
+            if ch == '\\' {
+                if !braced {
+                    end = tcl_lexer::backslash_escape_end_in(raw, start, config.escapes);
+                    replacement = Some(tcl_lexer::backslash_subst_in(
+                        &raw[start..end],
+                        config.escapes,
+                    ));
+                } else if config.brace_backslash_newline.folds() {
+                    if let Some(next) = tcl_lexer::backslash_continuation_end(raw.as_bytes(), start)
+                    {
+                        end = next;
+                        replacement = Some(std::borrow::Cow::Borrowed(" "));
+                    } else if let Some(next) = raw[end..].chars().next() {
+                        end += next.len_utf8();
+                    }
+                }
+            }
+            let expected = replacement.as_deref().unwrap_or(&raw[start..end]);
+            if !cooked.get(origins.len()..)?.starts_with(expected) {
+                return None;
+            }
+            if replacement.is_some() {
+                origins.extend(std::iter::repeat_n(self.span(start..end)?, expected.len()));
+            } else {
+                for byte in start..end {
+                    origins.push(self.span(byte..byte + 1)?);
+                }
+            }
+            start = end;
+        }
+        (origins.len() == cooked.len()).then_some(Self {
+            base: self.base,
+            origins: Some(origins),
+        })
+    }
+}
+
+/// Project a nonempty range in parser units to bytes in the cooked pattern.
+#[must_use]
+pub fn regex_unit_bytes(
+    value: &str,
+    model: StringCharacterModel,
+    span: tcl_regex::Span,
+) -> Option<std::ops::Range<usize>> {
+    if span.start >= span.end {
+        return None;
+    }
+    let mut units = 0;
+    let mut start = None;
+    for (byte, ch) in value.char_indices() {
+        units += model.address_codepoint(u32::from(ch), &mut [0; 4]);
+        if units > span.start {
+            start.get_or_insert(byte);
+        }
+        if units >= span.end {
+            return Some(start?..byte + ch.len_utf8());
+        }
+    }
+    None
+}
 
 /// Source spans of the def-site value literals that feed a `regexp` / `regsub`
 /// pattern through a variable whose reaching definitions are all lexical
@@ -422,7 +585,7 @@ fn scan_to_close(bytes: &[u8], mut i: usize, open: u8, close: u8) -> usize {
 /// positional argument remains (only options were supplied).
 ///
 /// The one canonical option-skip for `regexp` / `regsub`, shared by the taint
-/// (T103), security (W306 / W303), regex-source-tracking, and const-string
+/// (T103), security (W306), regex-source-tracking, and const-string
 /// harvesting paths so they can never drift out of agreement.
 #[must_use]
 pub(crate) fn regexp_pattern_index(args: &[String]) -> Option<usize> {

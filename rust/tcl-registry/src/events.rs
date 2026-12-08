@@ -357,6 +357,32 @@ pub enum IrulesTopLevelEffect {
     Timing,
 }
 
+/// A command's role in selecting or reselecting an iRules pool member.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IrulesPoolSelection {
+    /// Select a pool, optionally with a specific address and port.
+    SelectPool {
+        /// The keyword introducing a member selection after the pool name.
+        member_selector: &'static str,
+    },
+    /// Request another pool member selection.
+    Reselect {
+        /// The keyword introducing an explicit pool.
+        pool_selector: &'static str,
+        /// The keyword introducing an explicit member after the pool name.
+        member_selector: &'static str,
+    },
+    /// Read the currently selected member as a tuple or one named field.
+    ReadSelected {
+        /// The selector returning the pool name.
+        pool_field: &'static str,
+        /// The selector returning the member address.
+        address_field: &'static str,
+        /// The selector returning the member port.
+        port_field: &'static str,
+    },
+}
+
 /// Result of applying the registry-owned iRules placement contract.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IrulesCommandPlacement {

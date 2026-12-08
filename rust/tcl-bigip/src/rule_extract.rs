@@ -39,6 +39,7 @@
 //! code-point offsets.
 
 use tcl_lexer::{Lexer, LexerConfig, LineIndex, TokenType, word_span_at};
+use tcl_registry::f5::IruleModule;
 
 use crate::parser::helpers::extract_blocks;
 use crate::range::Range;
@@ -46,6 +47,8 @@ use crate::range::Range;
 /// An iRule block found inside a BIG-IP configuration file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EmbeddedRule {
+    /// The module owning the stanza.
+    pub module: IruleModule,
     /// Full object path, e.g. `/Common/my_irule`.
     pub full_path: String,
     /// Short name (final path segment), e.g. `my_irule`.
@@ -70,8 +73,8 @@ pub struct EmbeddedRule {
 /// `true` when `source` contains at least one `ltm rule` or `gtm rule`
 /// stanza header (a conf-wrapped iRules file).
 ///
-/// Matches the regex `^((?:ltm|gtm)\s+rule\s+(/[\w/.-]+))\s*\{`
-/// with multiline semantics: a header begins at the start of a line.
+/// A header begins at the start of a line, with either an absolute or
+/// partition-relative object name.
 #[must_use]
 pub fn is_conf_wrapped_irules(source: &str) -> bool {
     !find_rule_headers(source).is_empty()
@@ -91,6 +94,7 @@ pub fn find_embedded_rules(source: &str) -> Vec<EmbeddedRule> {
 
     for header_match in find_rule_headers(source) {
         let RuleHeader {
+            module,
             header,
             full_path,
             header_start,
@@ -121,6 +125,7 @@ pub fn find_embedded_rules(source: &str) -> Vec<EmbeddedRule> {
         );
 
         rules.push(EmbeddedRule {
+            module,
             full_path,
             name,
             header,
@@ -189,6 +194,7 @@ pub fn replace_rule_body(source: &str, rule: &EmbeddedRule, new_body: &str) -> S
 
 /// A located `ltm rule` / `gtm rule` header.
 struct RuleHeader {
+    module: IruleModule,
     /// The header text up to (but excluding) the opening `{`, trimmed of
     /// trailing whitespace — e.g. `ltm rule /Common/my_irule`.
     header: String,
@@ -201,15 +207,11 @@ struct RuleHeader {
     brace_pos: usize,
 }
 
-/// Locate every `(?:ltm|gtm) rule /path {` header that begins at the start
+/// Locate every `ltm rule` or `gtm rule` header that begins at the start
 /// of a line, returning the header text, path, header start offset, and
 /// opening-brace offset.
 ///
-/// This is the structural equivalent of the regex
-/// `^((?:ltm|gtm)\s+rule\s+(/[\w/.-]+))\s*\{` (`re.MULTILINE`). The
-/// project never parses Tcl/tmsh with a regex engine in the hot path, so
-/// the match is performed by a small hand-rolled scanner with identical
-/// semantics. Path characters are `[\w/.-]` (word chars, `/`, `.`, `-`).
+/// Path characters are `[\w/.-]` (word chars, `/`, `.`, `-`).
 fn find_rule_headers(source: &str) -> Vec<RuleHeader> {
     let bytes = source.as_bytes();
     let len = bytes.len();
@@ -237,10 +239,11 @@ fn try_match_header(bytes: &[u8], source: &str, start: usize) -> Option<RuleHead
 
     // `(?:ltm|gtm)` — exactly at the line start (no leading whitespace, to
     // mirror the `^` anchor immediately preceding the alternation).
-    let module = source.get(pos..pos + 3)?;
-    if module != "ltm" && module != "gtm" {
-        return None;
-    }
+    let module = match source.get(pos..pos + 3)? {
+        "ltm" => IruleModule::Ltm,
+        "gtm" => IruleModule::Gtm,
+        _ => return None,
+    };
     pos += 3;
 
     // `\s+`
@@ -263,21 +266,19 @@ fn try_match_header(bytes: &[u8], source: &str, start: usize) -> Option<RuleHead
     }
     pos = after_ws2;
 
-    // `(/[\w/.-]+)` — must start with `/`, then one or more path chars.
-    if pos >= len || bytes[pos] != b'/' {
-        return None;
-    }
     let path_start = pos;
-    pos += 1;
-    let body_chars_start = pos;
     while pos < len && is_path_char(bytes[pos]) {
         pos += 1;
     }
-    if pos == body_chars_start {
-        // `/` with no following path chars — `+` requires at least one.
+    let path = &source[path_start..pos];
+    if matches!(path.as_bytes(), [] | [b'/']) {
         return None;
     }
-    let full_path = source[path_start..pos].to_owned();
+    let full_path = if path.starts_with('/') {
+        path.to_owned()
+    } else {
+        format!("/Common/{path}")
+    };
     let header_end = pos;
 
     // `\s*\{`
@@ -287,6 +288,7 @@ fn try_match_header(bytes: &[u8], source: &str, start: usize) -> Option<RuleHead
     }
 
     Some(RuleHeader {
+        module,
         header: source[start..header_end].to_owned(),
         full_path,
         header_start: start,

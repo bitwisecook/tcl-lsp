@@ -73,9 +73,9 @@ mod tokens;
 pub mod word_parts;
 
 pub use expr_lexer::{
-    ExprToken, ExprTokenType, math_functions as expr_math_functions, tokenise_expr,
+    ExprLexError, ExprToken, ExprTokenType, math_functions as expr_math_functions, tokenise_expr,
     tokenise_expr_checked, tokenise_expr_checked_for_profile, tokenise_expr_checked_with_grammar,
-    tokenise_expr_for_profile,
+    tokenise_expr_diagnosed_for_profile, tokenise_expr_for_profile,
 };
 #[cfg(feature = "html")]
 pub use highlight::{

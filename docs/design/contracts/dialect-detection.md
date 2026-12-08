@@ -293,13 +293,13 @@ the rename filter, the CLI's directory discovery, and the generated VS Code
 
 ## Command-line tools (`tcl diag` / `lint` / `validate`)
 
-The diagnostics verbs of the `tcl` CLI apply the same chain per input
-document (minus the editor language ID, which has no CLI equivalent):
-an explicit `--dialect` flag overrides everything; otherwise the
-in-source signals (comment directive, shebang, content), then the file
-extension, then the `tcl8.6` fallback decide.  This keeps `tcl diag`
-and the editor reporting the same set for the same file — an `.irul`
-input gets full iRules analysis without any flag.
+The diagnostics verbs of the `tcl` CLI resolve each input document independently.
+An explicit `--dialect` wins. Canonical BIG-IP filenames and `.scf` files then
+select `f5-bigip`, including configurations with embedded Tcl syntax.
+For other inputs, in-source signals (comment directive, shebang, content), then
+the file extension, then the `tcl8.6` fallback decide. An `.irul` input gets full
+iRules analysis without a flag. BIG-IP configuration inputs use the shared model
+validator and embedded rule analyser with positions in the original document.
 
 They also read the same *analysis form* of the document.
 `InputDocument::analysis_source()` rewrites lone `\r` to `\n`

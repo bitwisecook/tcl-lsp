@@ -5,8 +5,11 @@
 from __future__ import annotations
 
 import os
+import signal
+import subprocess
+import sys
 import threading
-import time
+import urllib.error
 import urllib.request
 
 import pytest
@@ -15,11 +18,10 @@ from f5report import web
 
 @pytest.fixture()
 def server():
-    srv = web.ThreadingHTTPServer(("127.0.0.1", 0), web._Handler)
+    srv = web._ReportServer("127.0.0.1", 0, ("report.test",), ("https://report.test",))
     port = srv.server_address[1]
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
-    time.sleep(0.2)
     try:
         yield f"http://127.0.0.1:{port}"
     finally:
@@ -69,6 +71,71 @@ def test_generate_plaintext_config(server):
     assert resp.headers.get("X-Device-Count") == "1"
     assert 'data-report-id="abc-123"' in html
     assert "vs" in html  # the virtual server made it into the report
+
+
+@pytest.mark.parametrize(
+    ("route", "headers", "body", "status"),
+    [
+        ("/version", {"Host": "outside.test"}, None, 400),
+        ("/version", {"Origin": "http://outside.test"}, None, 400),
+        (
+            "/version",
+            {"Host": "report.test", "Origin": "https://report.test"},
+            None,
+            200,
+        ),
+        ("/unknown", {"Host": "outside.test"}, b"bad", 404),
+        ("/probe", {"Content-Length": "-1"}, b"", 400),
+        ("/probe", {"Content-Type": "multipart/form-data; boundary=BND"}, b"bad", 400),
+        (
+            "/probe",
+            {"Content-Type": "multipart/form-data; boundary=BND"},
+            b"--BND--\r\n",
+            200,
+        ),
+    ],
+)
+def test_request_validation(server, route, headers, body, status):
+    req = urllib.request.Request(server + route, data=body, headers=headers)
+    if status == 200:
+        with urllib.request.urlopen(req, timeout=10) as response:
+            assert response.status == status
+    else:
+        with pytest.raises(urllib.error.HTTPError) as error:
+            urllib.request.urlopen(req, timeout=10)
+        assert error.value.code == status
+
+
+def test_only_multipart_delimiter_lines_split_binary_upload():
+    data = b"\x00abc--BND\r\n--BNDX\r\n\xff\r\n"
+    body = (
+        b'--BND\r\nContent-Disposition: form-data; name="files"; '
+        b'filename="a;b.ucs"\r\n\r\n' + data + b"\r\n--BND--\r\n"
+    )
+    (part,) = web._parse_multipart(body, 'multipart/form-data; boundary="BND"')
+    assert part.filename == "a;b.ucs"
+    assert part.data == data
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="SIGTERM is a POSIX shutdown signal"
+)
+def test_sigterm_stops_the_server():
+    with subprocess.Popen(
+        [sys.executable, "-m", "f5report.web", "--port", "0"],
+        stdout=subprocess.PIPE,
+        text=True,
+    ) as server:
+        try:
+            assert server.stdout is not None
+            announcement = server.stdout.readline()
+            url = announcement.split()[4]
+            assert _get(url + "/version").strip()
+            server.send_signal(signal.SIGTERM)
+            assert server.wait(timeout=10) == 0
+        finally:
+            if server.poll() is None:
+                server.kill()
 
 
 def test_uploads_with_colliding_sanitised_names_stay_distinct():

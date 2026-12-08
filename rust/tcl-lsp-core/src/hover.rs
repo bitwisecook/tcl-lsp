@@ -49,13 +49,18 @@ use tcl_dialect::model::SurfaceQuery;
 use tcl_dialect::model::surface_admits;
 
 use rustc_hash::FxHashSet;
+use tcl_cmd_core::regex::RegexFlags;
 use tcl_compiler::analyser::{AnalysisResult, ClassDef, ProcDef, VarDef};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_compiler::regex_source::{MAX_INSPECT_BYTES, PatternSource, regex_unit_bytes};
 use tcl_compiler::registry_invocation::segmented_command_arguments;
 use tcl_compiler::taint::{TaintColour, TaintLattice};
 use tcl_compiler::types::{TclType, TypeKind, TypeLattice};
+use tcl_dialect::TclVersion;
 use tcl_lexer::{LexerConfig, Token, TokenType};
-use tcl_registry::{CommandRegistry, InvocationArguments};
+use tcl_regex::cmd_core::AreEngine;
+use tcl_registry::{CommandRegistry, InvocationArguments, InvocationWord, InvocationWords};
+use tcl_syntax::text::TclText;
 
 use crate::definition::utf16_col_to_char_col;
 use tcl_dialect::model::SpecSurface;
@@ -686,12 +691,10 @@ fn pattern_format_hover_for_command(
         return None;
     }
     let head = (!identity.resolved.is_empty()).then_some(identity.resolved)?;
+    let document = crate::document_context_for_profile(context.profile);
+    let dialect = Some(document.authoring_query());
     let args: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
-    context.registry.resolve_call(
-        head,
-        &args,
-        Some(crate::document_context_for_profile(context.profile).authoring_query()),
-    )?;
+    context.registry.resolve_call(head, &args, dialect)?;
 
     let source_args = segmented_command_arguments(command);
     // Built at most once, only if a literal read below fails.
@@ -699,23 +702,47 @@ fn pattern_format_hover_for_command(
     for pattern in context.registry.pattern_args_words_for_dialect(
         head,
         InvocationArguments::structured(&source_args),
-        Some(crate::document_context_for_profile(context.profile).authoring_query()),
+        dialect,
     ) {
         let Some(&token) = command.argv.get(usize::from(pattern.index) + 1) else {
             continue;
         };
-        let Some(text) = literal_at_token(
+        let literal_text = literal_at_token(
             context.source,
             LexerConfig::for_file_grammar(context.profile.grammar),
             token,
             context.cursor,
-        )
-        .or_else(|| proven_text_at_token(&mut proven_unit, context, token)) else {
+        );
+        let Some(text) = literal_text
+            .clone()
+            .or_else(|| proven_text_at_token(&mut proven_unit, context, token))
+        else {
             continue;
         };
         let text = match pattern.kind {
             tcl_registry::patterns::PatternType::Glob => glob_hover_text(&text),
-            tcl_registry::patterns::PatternType::Regex => regex_hover_text(&text),
+            tcl_registry::patterns::PatternType::Regex => {
+                let version = context.profile.vm_runtime_version;
+                let flags = context
+                    .registry
+                    .resolve_structured_invocation(
+                        InvocationWords::structured(InvocationWord::Literal(head), &source_args),
+                        dialect,
+                    )
+                    .resolved()
+                    .map_or_else(
+                        || RegexFlags::for_release(version),
+                        |invocation| invocation.option_effects().regex_flags(version),
+                    );
+                let parsed_text = literal_text
+                    .as_deref()
+                    .and_then(|raw| cook_regex_hover_word(context, token, raw))
+                    .unwrap_or(text);
+                if parsed_text.len() > MAX_INSPECT_BYTES {
+                    return None;
+                }
+                regex_hover_text(&parsed_text, version, flags)
+            }
         };
         return Some(Hover::markdown(text));
     }
@@ -727,6 +754,16 @@ fn pattern_format_hover_for_command(
         &source_args,
         &mut proven_unit,
     )
+}
+
+fn cook_regex_hover_word(
+    context: &PatternFormatContext<'_>,
+    token: Token,
+    raw: &str,
+) -> Option<String> {
+    let braced = context.source.as_bytes().get(token.span.start() as usize) == Some(&b'{');
+    let config = LexerConfig::for_file_grammar(context.profile.grammar);
+    PatternSource::from_literal_word(0, raw, braced, config).map(|(cooked, _)| cooked.into_owned())
 }
 
 /// The format-string hover among `command`'s registry-declared format
@@ -748,13 +785,16 @@ fn format_hover_for_command(
         let Some(&token) = command.argv.get(format.index + 1) else {
             continue;
         };
-        let Some(text) = literal_at_token(
+        let literal_text = literal_at_token(
             context.source,
             LexerConfig::for_file_grammar(context.profile.grammar),
             token,
             context.cursor,
-        )
-        .or_else(|| proven_text_at_token(proven_unit, context, token)) else {
+        );
+        let Some(text) = literal_text
+            .clone()
+            .or_else(|| proven_text_at_token(proven_unit, context, token))
+        else {
             continue;
         };
         let text = match format.kind {
@@ -776,10 +816,22 @@ fn format_hover_for_command(
                         .collect(),
                 })
             }
-            tcl_registry::patterns::FormatType::Regsub
-                if !scan_regsub_backrefs(&text).is_empty() =>
-            {
-                regsub_hover_text(&text)
+            tcl_registry::patterns::FormatType::Regsub => {
+                let refs = if let Some(literal) = literal_text.as_deref() {
+                    replacement_references_for_literal(
+                        context.source,
+                        token,
+                        literal,
+                        context.profile,
+                    )
+                    .unwrap_or_default()
+                } else {
+                    scan_regsub_backrefs(&text)
+                };
+                if refs.is_empty() {
+                    continue;
+                }
+                regsub_hover_text_from_refs(&refs)
             }
             _ => continue,
         };
@@ -2234,41 +2286,60 @@ fn regsub_backref_desc(c: char) -> Option<&'static str> {
     }
 }
 
-/// Scan a `regsub` substitution spec for `\0` … `\9` / `\&`
-/// backreferences.  Returns each match as written (e.g.
-/// `\\1`).
+/// Scan a cooked `regsub` substitution spec for `\0` … `\9` / bare `&`
+/// references. Returns each match in its cooked spelling.
 fn scan_regsub_backrefs(text: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let chars: Vec<char> = text.chars().collect();
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i] != '\\' {
-            i += 1;
-            continue;
-        }
-        if i + 1 >= chars.len() {
-            break;
-        }
-        let next = chars[i + 1];
-        if next == '&' || next.is_ascii_digit() {
-            out.push(chars[i..=i + 1].iter().collect());
-        }
-        i += 2;
-    }
-    out
+    tcl_cmd_core::regex::replacement_references(text.as_bytes())
+        .filter_map(|reference| text.get(reference.range).map(str::to_owned))
+        .collect()
+}
+
+fn replacement_references_for_literal(
+    source: &str,
+    token: Token,
+    literal: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<Vec<String>> {
+    let token_start = token.span.start() as usize;
+    let token_text = source.get(token_start..token.span.end() as usize)?;
+    let delimiter = token_text.as_bytes().first().copied();
+    let braced = delimiter == Some(b'{');
+    let base = token_start + usize::from(matches!(delimiter, Some(b'{' | b'"')));
+    crate::regex_replacement::replacement_references_in_literal(
+        u32::try_from(base).ok()?,
+        literal,
+        braced,
+        LexerConfig::for_file_grammar(profile.grammar),
+        profile.vm_runtime_version.string_character_model(),
+    )
+    .map(|references| {
+        references
+            .into_iter()
+            .map(|reference| reference.text)
+            .collect()
+    })
 }
 
 /// Render the regsub substitution-spec hover markdown.
+#[cfg(test)]
 fn regsub_hover_text(text: &str) -> String {
+    regsub_hover_text_from_refs(&scan_regsub_backrefs(text))
+}
+
+fn regsub_hover_text_from_refs(refs: &[String]) -> String {
     let mut parts: Vec<String> = vec!["**Substitution spec** (regsub)\n".to_string()];
-    let refs = scan_regsub_backrefs(text);
     if refs.is_empty() {
         parts.push("No backreferences found.".to_string());
     } else {
         parts.push("| Reference | Meaning |".to_string());
         parts.push("|-----------|---------|".to_string());
         for r in refs {
-            let backref_char = r.chars().nth(1).unwrap_or(' ');
+            // registry-axis-ok: irreducible — bare ampersand is Tcl regsub replacement syntax, not command resolution; until never
+            let backref_char = if r == "&" {
+                '&'
+            } else {
+                r.chars().nth(1).unwrap_or(' ')
+            };
             let desc = regsub_backref_desc(backref_char).unwrap_or("Unknown");
             // Escape the backslash for display (`\\` in
             // markdown renders as `\`).
@@ -2504,8 +2575,6 @@ fn regex_escape_desc(token: &str) -> Option<&'static str> {
         "\\S" => Some("Non-whitespace"),
         "\\w" => Some("Word character `[a-zA-Z0-9_]`"),
         "\\W" => Some("Non-word character"),
-        "\\b" => Some("Word boundary"),
-        "\\B" => Some("Non-word boundary"),
         "\\A" => Some("Start of string"),
         "\\Z" => Some("End of string"),
         "\\z" => Some("End of string (Tcl 9.1+)"),
@@ -2514,158 +2583,6 @@ fn regex_escape_desc(token: &str) -> Option<&'static str> {
         "\\r" => Some("Carriage return"),
         _ => None,
     }
-}
-
-/// One emitted regex-token entry — `(consumed, key, tok, desc)`.
-/// `consumed` is the number of source chars the token covers;
-/// `key` is the dedup key; `tok` is what the table renders;
-/// `desc` is the explanation.  Returned by each sub-scanner so
-/// the outer loop in [`scan_regex_components`] stays readable.
-type RegexComp = (usize, String, String, String);
-
-/// Scan a regex pattern for metacharacters / classes /
-/// escapes.  Handles common cases:
-/// anchors, quantifiers, alternation, character classes,
-/// shorthand escapes, capture-group parens, lazy
-/// quantifiers.
-fn scan_regex_components(text: &str) -> Vec<(String, String)> {
-    let chars: Vec<char> = text.chars().collect();
-    let mut out: Vec<(String, String)> = Vec::new();
-    let mut seen: FxHashSet<String> = FxHashSet::default();
-    let mut i = 0;
-    while i < chars.len() {
-        // The sub-scanners are tried in order: escape and char
-        // class are eager (they consume multi-char windows);
-        // lazy-quantifier has to run before single-char meta so
-        // `*?` doesn't get split.  Group-open also runs before
-        // single-char meta so `(?:` / `(` get attributed
-        // correctly.
-        let token = scan_regex_escape(&chars, i)
-            .or_else(|| scan_regex_char_class(&chars, i))
-            .or_else(|| scan_regex_lazy_quantifier(&chars, i))
-            .or_else(|| scan_regex_group(&chars, i))
-            .or_else(|| scan_regex_single_meta(chars[i]));
-        match token {
-            Some((consumed, key, tok, desc)) => {
-                if seen.insert(key) {
-                    out.push((tok, desc));
-                }
-                i += consumed.max(1);
-            }
-            None => i += 1,
-        }
-    }
-    out
-}
-
-/// `\<char>` escape sequences — shorthand classes (`\d`, `\w`),
-/// numbered backreferences (`\1`-`\9`), and escaped literals
-/// (`\.`, `\*`, …).  Falls back to a generic "Escape sequence"
-/// label for unknown payloads.
-fn scan_regex_escape(chars: &[char], i: usize) -> Option<RegexComp> {
-    if chars.get(i)? != &'\\' {
-        return None;
-    }
-    let next = *chars.get(i + 1)?;
-    let tok = format!("\\{next}");
-    let desc = if next.is_ascii_digit() {
-        format!("Backreference to group {next}")
-    } else if let Some(d) = regex_escape_desc(&tok) {
-        d.to_string()
-    } else if ".*+?(){}[]|^$\\".contains(next) {
-        format!("Escaped literal `{next}`")
-    } else {
-        format!("Escape sequence `{tok}`")
-    };
-    Some((2, tok.clone(), tok, desc))
-}
-
-/// `[...]` character classes, including leading `^` negation
-/// and a literal `]` as first char per regex grammar.
-/// Consumes the entire class including the closing `]` (or to
-/// EOL when the pattern is malformed).
-fn scan_regex_char_class(chars: &[char], i: usize) -> Option<RegexComp> {
-    if chars.get(i)? != &'[' {
-        return None;
-    }
-    let start = i;
-    let mut end = i + 1;
-    if chars.get(end) == Some(&'^') {
-        end += 1;
-    }
-    if chars.get(end) == Some(&']') {
-        end += 1;
-    }
-    while end < chars.len() && chars[end] != ']' {
-        if chars[end] == '\\' && end + 1 < chars.len() {
-            end += 2;
-        } else {
-            end += 1;
-        }
-    }
-    let (tok_slice, consumed) = if end < chars.len() {
-        (&chars[start..=end], end + 1 - start)
-    } else {
-        (&chars[start..end], end - start)
-    };
-    let tok: String = tok_slice.iter().collect();
-    let inner: String = if tok.starts_with('[') && tok.ends_with(']') {
-        tok[1..tok.len() - 1].to_string()
-    } else {
-        tok[1..].to_string()
-    };
-    let desc = format!("Character class: matches any of `{inner}`");
-    Some((consumed, tok.clone(), tok, desc))
-}
-
-/// Lazy quantifiers — `*?`, `+?`, `??`.  Must run before
-/// [`scan_regex_single_meta`] so `*` alone doesn't claim the
-/// pair.
-fn scan_regex_lazy_quantifier(chars: &[char], i: usize) -> Option<RegexComp> {
-    let c = *chars.get(i)?;
-    if !matches!(c, '*' | '+' | '?') {
-        return None;
-    }
-    if chars.get(i + 1) != Some(&'?') {
-        return None;
-    }
-    let tok = format!("{c}?");
-    let desc = regex_meta_desc(&tok)?.to_string();
-    Some((2, tok.clone(), tok, desc))
-}
-
-/// Grouping — `(?:`, `(?=`, `(?!`, `(?>`, and bare `(` / `)`.
-fn scan_regex_group(chars: &[char], i: usize) -> Option<RegexComp> {
-    let c = *chars.get(i)?;
-    if c == ')' {
-        return Some((1, ")".into(), ")".into(), "Group close".into()));
-    }
-    if c != '(' {
-        return None;
-    }
-    if chars.get(i + 1) == Some(&'?')
-        && let Some(trail) = chars.get(i + 2)
-    {
-        let pair = match trail {
-            ':' => Some(("(?:", "Non-capturing group")),
-            '=' => Some(("(?=", "Positive lookahead")),
-            '!' => Some(("(?!", "Negative lookahead")),
-            '>' => Some(("(?>", "Atomic (possessive) group")),
-            _ => None,
-        };
-        if let Some((tok, desc)) = pair {
-            return Some((3, tok.to_string(), tok.to_string(), desc.to_string()));
-        }
-    }
-    Some((1, "(".into(), "(".into(), "Capture group open".into()))
-}
-
-/// Single-char metacharacters — `^`, `$`, `.`, `*`, `+`, `?`,
-/// `|`.  Anything [`regex_meta_desc`] knows about.
-fn scan_regex_single_meta(c: char) -> Option<RegexComp> {
-    let key = c.to_string();
-    let desc = regex_meta_desc(&key)?.to_string();
-    Some((1, key.clone(), key, desc))
 }
 
 /// Render a hover for a command alias (`interp alias {} ALIAS {} TARGET …`)
@@ -2685,22 +2602,82 @@ fn alias_hover_text(analysis: &AnalysisResult, word: &str) -> Option<String> {
     None
 }
 
-/// Render a regex-pattern hover markdown.
-fn regex_hover_text(text: &str) -> String {
-    let mut parts: Vec<String> = vec!["**Regex pattern**\n".to_string()];
-    let comps = scan_regex_components(text);
-    if comps.is_empty() {
-        parts.push("Literal string (no metacharacters).".to_string());
-    } else {
-        parts.push("| Component | Meaning |".to_string());
-        parts.push("|-----------|---------|".to_string());
-        for (tok, desc) in comps {
+/// Render a regex hover from parsed Tcl ARE components.
+fn regex_hover_text(text: &str, version: TclVersion, flags: RegexFlags) -> String {
+    use tcl_regex::EditorComponentKind as K;
+    let model = version.string_character_model();
+    let units = TclText::from(text).index_units(model);
+    let inspected = AreEngine::inspect_editor(&units, flags);
+    let mut seen = FxHashSet::default();
+    let mut rows = Vec::new();
+    for component in inspected.components {
+        let Some(bytes) = regex_unit_bytes(text, model, component.span) else {
+            continue;
+        };
+        let token = &text[bytes];
+        let description = match component.kind {
+            // registry-axis-ok: irreducible — these are Tcl ARE anchor spellings for parsed regex metadata, not registry command words; until never
+            K::Anchor => match token {
+                "^" => "Start of line/string anchor".to_owned(),
+                "$" => "End of line/string anchor".to_owned(),
+                "\\A" => "Start of string".to_owned(),
+                "\\Z" => "End of string".to_owned(),
+                "\\z" => "End of string (Tcl 9.1+)".to_owned(),
+                "\\m" => "Word start".to_owned(),
+                "\\M" => "Word end".to_owned(),
+                "\\y" => "Word boundary".to_owned(),
+                "\\Y" => "Non-word boundary".to_owned(),
+                _ => "Regex anchor".to_owned(),
+            },
+            K::Wildcard => "Match any single character".to_owned(),
+            K::Alternation => "Alternation (OR)".to_owned(),
+            K::CharacterClass if token.starts_with("[^") => "Negated character class".to_owned(),
+            K::CharacterClass if token.starts_with('[') => "Character class".to_owned(),
+            K::CharacterClass => regex_escape_desc(token)
+                .unwrap_or("Character class shorthand")
+                .to_owned(),
+            K::Quantifier => regex_meta_desc(token).map_or_else(
+                || {
+                    if token.starts_with('{') {
+                        format!("Repetition count `{token}`")
+                    } else {
+                        "Repetition quantifier".to_owned()
+                    }
+                },
+                str::to_owned,
+            ),
+            K::Backreference => format!("Backreference `{token}`"),
+            K::Escape => regex_escape_desc(token)
+                .map_or_else(|| format!("Escape sequence `{token}`"), str::to_owned),
+            K::Group => match token {
+                "(" => "Capture group open".to_owned(),
+                ")" => "Group close".to_owned(),
+                "(?:" => "Non-capturing group".to_owned(),
+                "(?=" => "Positive lookahead".to_owned(),
+                "(?!" => "Negative lookahead".to_owned(),
+                _ => "Group syntax".to_owned(),
+            },
+        };
+        if seen.insert(token.to_owned()) {
+            rows.push((token.to_owned(), description));
+        }
+    }
+    let mut parts = vec!["**Regex pattern**\n".to_string()];
+    if !rows.is_empty() {
+        parts.push("| Component | Meaning |".to_owned());
+        parts.push("|-----------|---------|".to_owned());
+        for (token, description) in rows {
             parts.push(format!(
                 "| `{}` | {} |",
-                gfm_table_cell(&tok),
-                gfm_table_cell(&desc)
+                gfm_table_cell(&token),
+                gfm_table_cell(&description)
             ));
         }
+    } else if inspected.error.is_none() {
+        parts.push("Literal string (no metacharacters).".to_owned());
+    }
+    if let Some(error) = inspected.error {
+        parts.push(format!("\nSyntax error: {}.", error.code.message()));
     }
     parts.join("\n")
 }
@@ -4084,7 +4061,7 @@ mod tests {
     fn regex_and_glob_hover_escape_table_pipes() {
         // A `|` inside a code-span table cell must be `\|` or it splits the GFM
         // row (issue 187).
-        let rx = regex_hover_text("foo|bar");
+        let rx = regex_hover_text("foo|bar", TclVersion::V9_0, RegexFlags::default());
         assert!(
             rx.lines().all(|l| !l.starts_with("| `|`")),
             "raw pipe token would break the row: {rx}"
@@ -4095,7 +4072,7 @@ mod tests {
         );
         // Glob alternation `{a,b}` has no pipe, but a bracketed pipe would; a
         // char-class-style pattern with `|` escapes too.
-        let rxcc = regex_hover_text("[a|b]");
+        let rxcc = regex_hover_text("[a|b]", TclVersion::V9_0, RegexFlags::default());
         assert!(rxcc.contains("\\|"));
         // Every non-separator row keeps a balanced cell count (3 pipes → 2
         // cells) after escaping.
@@ -5401,8 +5378,8 @@ mod tests {
 
     #[test]
     fn scan_regsub_backrefs_finds_each_backref() {
-        let r = scan_regsub_backrefs("\\1-\\2 (\\& and \\0)");
-        assert_eq!(r, vec!["\\1", "\\2", "\\&", "\\0"]);
+        let r = scan_regsub_backrefs("\\1-\\2 (& and \\0, \\&)");
+        assert_eq!(r, vec!["\\1", "\\2", "&", "\\0"]);
     }
 
     #[test]
@@ -5484,41 +5461,8 @@ mod tests {
     // regex pattern hover
 
     #[test]
-    fn scan_regex_components_finds_anchors_and_quantifiers() {
-        let r = scan_regex_components("^foo.*$");
-        let toks: Vec<&str> = r.iter().map(|(t, _)| t.as_str()).collect();
-        assert!(toks.contains(&"^"), "{r:?}");
-        assert!(toks.contains(&"."), "{r:?}");
-        assert!(toks.contains(&"*"), "{r:?}");
-        assert!(toks.contains(&"$"), "{r:?}");
-    }
-
-    #[test]
-    fn scan_regex_components_finds_character_class() {
-        let r = scan_regex_components("[a-z]+");
-        let toks: Vec<&str> = r.iter().map(|(t, _)| t.as_str()).collect();
-        assert!(toks.contains(&"[a-z]"), "{r:?}");
-        assert!(toks.contains(&"+"), "{r:?}");
-    }
-
-    #[test]
-    fn scan_regex_components_finds_escapes() {
-        let r = scan_regex_components("\\d+");
-        let toks: Vec<&str> = r.iter().map(|(t, _)| t.as_str()).collect();
-        assert!(toks.contains(&"\\d"), "{r:?}");
-    }
-
-    #[test]
-    fn scan_regex_components_finds_groups_and_lookahead() {
-        let r = scan_regex_components("(?:foo)(?=bar)");
-        let toks: Vec<&str> = r.iter().map(|(t, _)| t.as_str()).collect();
-        assert!(toks.contains(&"(?:"), "{r:?}");
-        assert!(toks.contains(&"(?="), "{r:?}");
-    }
-
-    #[test]
     fn regex_hover_renders_table() {
-        let text = regex_hover_text("^foo$");
+        let text = regex_hover_text("^foo$", TclVersion::V9_0, RegexFlags::default());
         assert!(text.contains("**Regex pattern**"), "{text}");
         assert!(text.contains("| `^` |"), "{text}");
     }

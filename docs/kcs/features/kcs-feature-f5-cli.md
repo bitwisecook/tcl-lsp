@@ -78,6 +78,13 @@ f5 validate bigip.conf --format sarif > findings.sarif
 error.  Multi-file inputs are merged before rules run, so cross-file
 references do not trigger false-positive orphan findings.
 
+Configuration-aware iRule findings point to the source of the rule definition.
+Text prints the start position. JSON and SARIF preserve the full UTF-16 range.
+A later input supplies the definition when the same rule appears in multiple
+files. Release-specific findings require a known TMOS version and agreeing
+version headers across the inputs that declare one. For UCS archives, the
+message identifies the range in the extracted SCF.
+
 Every config-producing verb accepts a shared `--format scf|tmsh|tmsh-delta`
 flag.  `scf` (default) emits bigip.conf-style output; `tmsh` re-renders the
 same objects as a `tmsh create` / `tmsh modify` script in dependency order,

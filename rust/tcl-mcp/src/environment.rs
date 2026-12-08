@@ -7,7 +7,7 @@
 //! [`tcl_registry::model::ingress`].
 //!
 //! Every dialect **name** an MCP tool accepts — a tool call's `dialect`
-//! argument, the process-wide session dialect `set_dialect` holds, a
+//! argument, the session dialect `set_dialect` holds, a
 //! detector verdict, the fixed `f5-irules` the iRule tools simulate —
 //! resolves here, once, and the availability questions a tool then asks
 //! are answered by the resolved environment's [`ResolvedContext`] rather

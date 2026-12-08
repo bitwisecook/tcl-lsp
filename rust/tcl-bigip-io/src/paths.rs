@@ -150,6 +150,15 @@ pub fn read_path(
     strict: bool,
     opts: &PassphraseOptions,
 ) -> Result<(String, String), PathError> {
+    let (uri, source, _) = read_source(path_str, strict, opts)?;
+    Ok((uri, source))
+}
+
+fn read_source(
+    path_str: &str,
+    strict: bool,
+    opts: &PassphraseOptions,
+) -> Result<(String, String, bool), PathError> {
     let provider = move || resolve_passphrase(opts);
 
     if path_str == "-" {
@@ -159,9 +168,9 @@ pub fn read_path(
             .map_err(|e| PathError::Io(format!("failed to read stdin: {e}")))?;
         if looks_like_ucs(&raw, false, true) {
             let scf = ucs_archive_to_scf(&raw, &provider, false, "stdin")?;
-            return Ok(("stdin://input".to_owned(), scf));
+            return Ok(("stdin://input".to_owned(), scf, true));
         }
-        return Ok(("stdin://input".to_owned(), decode(&raw, strict)?));
+        return Ok(("stdin://input".to_owned(), decode(&raw, strict)?, false));
     }
 
     let path = Path::new(path_str);
@@ -173,14 +182,14 @@ pub fn read_path(
         .map_err(|e| PathError::Io(format!("failed to read {path_str}: {e}")))?;
     if looks_like_ucs(&raw, is_ucs_suffix(path), false) {
         let scf = ucs_archive_to_scf(&raw, &provider, false, path_str)?;
-        return Ok((file_uri(&abs), scf));
+        return Ok((file_uri(&abs), scf, true));
     }
     if is_ucs_suffix(path) {
         return Err(PathError::Ucs(format!(
             "{path_str}: not a valid UCS archive"
         )));
     }
-    Ok((file_uri(&abs), decode(&raw, strict)?))
+    Ok((file_uri(&abs), decode(&raw, strict)?, false))
 }
 
 /// Decode bytes to text: lossy replacement, or strict (error on invalid UTF-8).
@@ -201,6 +210,8 @@ pub struct LoadedConfig {
     pub uri: String,
     /// The source text fed to the parser.
     pub source: String,
+    /// Whether the source is an SCF view extracted from a binary UCS input.
+    pub extracted_from_ucs: bool,
     /// The parsed BIG-IP config.
     pub config: BigipConfig,
 }
@@ -214,11 +225,12 @@ pub fn load_paths(
 ) -> Result<Vec<LoadedConfig>, PathError> {
     let mut out = Vec::with_capacity(paths.len());
     for p in paths {
-        let (uri, source) = read_path(p, false, opts)?;
+        let (uri, source, extracted_from_ucs) = read_source(p, false, opts)?;
         let config = parse_bigip_conf(&source, "Common");
         out.push(LoadedConfig {
             uri,
             source,
+            extracted_from_ucs,
             config,
         });
     }

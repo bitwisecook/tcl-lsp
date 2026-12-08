@@ -2407,6 +2407,8 @@ impl Analyser {
                 oo_defining_class: None,
                 safe_interp_ctx,
             });
+        } else if static_names.is_empty() {
+            self.analyse_irules_proc_body(&body_text, body_tok, &child_path);
         } else {
             self.analyse_body(&body_text, body_tok, &child_path);
         }

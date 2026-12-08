@@ -232,11 +232,510 @@ namespace eval ::orch {
 
     # High-level test scenarios
 
+    proc _fire_http_chain_event {event} {
+        if {($event ne "HTTP_REQUEST_DATA" && $event ne "HTTP_RESPONSE_DATA") ||
+            ![::state::http::measured_collection]} {
+            return [::itest::fire_event $event]
+        }
+        set side [::state::http::collection_side $event]
+        set pending [format {::state::http::collect_%s} $side]
+        if {![set $pending]} {
+            return [list fired 0 reason not_collected]
+        }
+        set threshold [set [format {::state::http::collect_%s_length} $side]]
+        if {![string is integer -strict $threshold] || $threshold <= 0} {
+            return [::itest::fire_event $event]
+        }
+        set payload_var [format {::state::http::%s::payload} $side]
+        set buffer [::itest::cmd::_payload_bytes [set $payload_var]]
+        set size [string length $buffer]
+        # The measured short, completed body delivers the two available bytes.
+        if {$size < $threshold && !($size == 2 && $threshold == 4)} {
+            return [list fired 0 reason threshold_pending]
+        }
+        set generation_var [format {::state::http::collect_%s_generation} $side]
+        set generation [set $generation_var]
+        set amount [expr {$size < $threshold ? $size : $threshold}]
+        set tail [string range $buffer $amount end]
+        set $payload_var [::itest::cmd::_payload_first $buffer $amount]
+        set result [::itest::fire_event $event]
+        set $payload_var [::itest::cmd::_payload_bytes "[set $payload_var]$tail"]
+        if {[lindex $result 1]} {
+            set next_threshold [set ::state::http::collect_${side}_length]
+            if {$size == 4 && $threshold == 2 && [set $pending] &&
+                [set $generation_var] == $generation + 1 && ($next_threshold == 3 || $next_threshold == 4) &&
+                [set $payload_var] eq $buffer && $::state::connection::state ne "closing"} {
+                # The measured follow-up receives the full cumulative body.
+                set next [::itest::fire_event $event]
+                if {[lindex $next 1]} {
+                    dict set result handlers [concat [dict get $result handlers] [dict get $next handlers]]
+                }
+                set $pending 0
+            } elseif {[set $generation_var] == $generation} {
+                set $pending 0
+            }
+        }
+        return $result
+    }
+
+    # Measured TMOS 21.1.0.1 HTTP/1.1 replay. A backend selection
+    # and an attachment are separate even with a OneConnect profile.
+    variable _backend_sequence 0
+    variable _backend_id 0
+    variable _retry_response_status ""
+    variable _retry_original ""
+    variable _retry_requested 0
+
+    proc backend_connection_id {} {
+        variable _backend_id
+        return $_backend_id
+    }
+
+    proc _reset_connection_replay {} {
+        variable _backend_id 0
+        variable _tcp_replay_active 0
+        variable _tcp_replay_side ""
+        variable _tcp_replay_released [list]
+    }
+
+    variable _tcp_replay_active 0
+    variable _tcp_replay_side ""
+    variable _tcp_replay_released [list]
+
+    proc _require_tcp_replay {} {
+        variable _tcp_replay_active
+        if {!$_tcp_replay_active || ![::state::connection::measured_tcp]} {
+            error "start a BIG-IP 21.1.0.1 TCP-only replay first"
+        }
+    }
+
+    proc _tcp_attach_backend {} {
+        if {[backend_connection_id] == 0} {
+            _attach_backend
+            ::itest::fire_event SERVER_CONNECTED
+        }
+    }
+
+    proc start_tcp_replay {} {
+        variable _connection_active
+        variable _init_done
+        variable _tcp_replay_active
+        if {![::state::connection::measured_tcp]} {
+            error "TCP replay requires BIG-IP 21.1.0.1 with only a TCP profile"
+        }
+        if {$_connection_active} {
+            error "close the active connection before starting a TCP replay"
+        }
+        ::state::reset_connection_state
+        _reset_connection_replay
+        _setup_connection
+        set _connection_active 1
+        set _tcp_replay_active 1
+        if {!$_init_done} {
+            ::itest::fire_event RULE_INIT
+            set _init_done 1
+        }
+        set ::state::connection::state established
+        ::itest::fire_event CLIENT_ACCEPTED
+        if {!$::state::connection::tcp_collect_client} {
+            _tcp_attach_backend
+        }
+        return
+    }
+
+    proc _record_tcp_release {side bytes} {
+        variable _tcp_replay_side
+        variable _tcp_replay_released
+        if {$side eq $_tcp_replay_side} {
+            lappend _tcp_replay_released $bytes
+        }
+    }
+
+    proc _dispatch_tcp_payload {side} {
+        variable _tcp_replay_side
+        variable _tcp_replay_released
+        set _tcp_replay_side $side
+        set _tcp_replay_released [list]
+        set code [catch {::itest::fire_event [string toupper ${side}_DATA]} result]
+        set _tcp_replay_side ""
+        if {$code} { return -code $code $result }
+        return $_tcp_replay_released
+    }
+
+    # Return the chunks forwarded to the opposite endpoint on this arrival.
+    proc receive_tcp_chunk {side bytes} {
+        _require_tcp_replay
+        if {[lsearch -exact {client server} $side] < 0} {
+            error "TCP replay requires a client or server side"
+        }
+        if {$side eq "server" && [backend_connection_id] == 0} {
+            error "the TCP replay backend is not connected"
+        }
+        if {$bytes eq ""} { return [list] }
+        if {![set ::state::connection::tcp_collect_$side]} {
+            return [list $bytes]
+        }
+
+        set buffer [format {::state::connection::%s_payload} $side]
+        set pending [::itest::cmd::_payload_bytes "[set $buffer]$bytes"]
+        set size [::itest::cmd::_payload_bytelength $pending]
+        if {$size > 4} {
+            error "TCP replay does not model arrivals past the four-byte threshold"
+        }
+        set $buffer $pending
+        if {$size < 4} { return [list] }
+
+        set forwarded [_dispatch_tcp_payload $side]
+        if {$side eq "client" && [llength $forwarded]} {
+            _tcp_attach_backend
+        }
+        return $forwarded
+    }
+
+    # An explicit initiator selects the measured orderly close sequence.
+    # With no initiator, retain the replay's original close order.
+    proc finish_tcp_replay {{initiator ""}} {
+        _require_tcp_replay
+        if {[lsearch -exact {{} client server} $initiator] < 0} {
+            error "TCP replay close initiator must be client or server"
+        }
+        set attached [expr {[backend_connection_id] != 0}]
+        if {!$attached} {
+            if {$initiator eq "server"} {
+                error "a server-side TCP close requires an attached backend"
+            }
+            if {$::state::connection::tcp_collect_client &&
+                $::state::connection::client_payload ne ""} {
+                _dispatch_tcp_payload client
+            }
+            set events {CLIENT_CLOSED}
+        } elseif {$initiator eq "client"} {
+            set events {CLIENT_CLOSED SERVER_CLOSED}
+        } else {
+            set events {SERVER_CLOSED CLIENT_CLOSED}
+        }
+        foreach event $events {
+            ::itest::fire_event $event
+        }
+        _reset_closed_connection
+        return
+    }
+
+    proc _oneconnect_profile {} {
+        variable config
+        return [expr {[lsearch -exact [string toupper $config(profiles)] ONECONNECT] >= 0}]
+    }
+
+    proc _queue_http_retry {request} {
+        variable _retry_response_status
+        variable _retry_original
+        variable _retry_requested
+        if {$::itest::current_event eq "HTTP_RESPONSE" &&
+            $_retry_response_status ne "" && $request eq $_retry_original} {
+            set _retry_requested 1
+        }
+    }
+
+    proc _attach_backend {} {
+        variable _backend_sequence
+        variable _backend_id
+        set _backend_id [incr _backend_sequence]
+        if {$::state::lb::node_addr ne ""} {
+            set ::state::connection::server_addr $::state::lb::node_addr
+            set ::state::connection::server_port $::state::lb::node_port
+            set ::state::connection::remote_addr $::state::lb::node_addr
+            set ::state::connection::remote_port $::state::lb::node_port
+        }
+    }
+
+    proc _reselection_target {arguments failed_member} {
+        if {[llength $arguments] == 0} {
+            return [list $::state::lb::pool $failed_member]
+        }
+        lassign $arguments keyword pool selector address port
+        if {$keyword ne "pool" || ![info exists ::state::lb::pools($pool)]} {
+            return [list]
+        }
+        set members [dict get $::state::lb::pools($pool) members]
+        switch -exact -- [llength $arguments] {
+            2 {}
+            5 {
+                if {$selector ne "member" || [lsearch -exact $members "$address:$port"] < 0} {
+                    return [list]
+                }
+                set members [list "$address:$port"]
+            }
+            default { return [list] }
+        }
+        # The measured pool choice has one live candidate. The replay does
+        # not predict how a pool with several live members chooses one.
+        set available [list]
+        foreach member $members {
+            if {$member ne $failed_member &&
+                [info exists ::state::lb::node_status($member)] &&
+                $::state::lb::node_status($member) eq "up"} {
+                lappend available $member
+            }
+        }
+        if {[llength $available] != 1} { return [list] }
+        return [list $pool [lindex $available 0]]
+    }
+
+    proc _require_reselection_identity {event} {
+        if {[llength $::state::lb::reselection_target] != 0 &&
+            [::state::lb::current_selection] ne $::state::lb::reselection_target} {
+            error "$event changed the member outside the measured reselection"
+        }
+    }
+
+    proc _replay_lb_failure {failed_member registered} {
+        if {[lsearch -exact $registered LB_FAILED] < 0} {
+            set ::state::connection::state closing
+            return [list 0 [list]]
+        }
+        set ::state::lb::failed_selection [::state::lb::current_selection]
+        set failed_selection $::state::lb::failed_selection
+        set ::state::lb::replaying_failure 1
+        set code [catch {_fire_http_chain_event LB_FAILED} result]
+        set ::state::lb::replaying_failure 0
+        set ::state::lb::failed_selection [list]
+        set current [::state::lb::current_selection]
+        set pending $::state::lb::pending_reselection
+        set ::state::lb::pending_reselection [list]
+        if {$code != 0} { return -code $code $result }
+        if {$current ne $failed_selection} {
+            error "LB_FAILED changed the member outside the measured reselection"
+        }
+
+        set results [list LB_FAILED $result]
+        if {[llength $pending] != 0 && $::state::connection::state ne "closing"} {
+            set target [_reselection_target [lindex $pending 0] $failed_member]
+            if {[llength $target] == 0} {
+                error "LB::reselect choice is outside the measured replay"
+            }
+            lassign $target ::state::lb::pool member
+            ::state::lb::set_member $member
+            set selection [::state::lb::current_selection]
+            set ::state::lb::reselection_target $selection
+            if {[lsearch -exact $registered LB_SELECTED] >= 0} {
+                lappend results LB_SELECTED [_fire_http_chain_event LB_SELECTED]
+            }
+            if {$::state::connection::state ne "closing"} {
+                _require_reselection_identity LB_SELECTED
+                if {$member ne $failed_member} { return [list 1 $results] }
+            }
+        }
+        set ::state::connection::state closing
+        return [list 0 $results]
+    }
+
+    proc _fire_measured_http_events {events next_request {failed_member ""} {displaced_backend 0}} {
+        variable _backend_id
+        variable _init_done
+        set results [list]
+        set registered [::itest::registered_events]
+        foreach event $events {
+            set skip 0
+            switch -exact -- $event {
+                RULE_INIT {
+                    set skip [expr {$next_request || $_init_done}]
+                    if {!$skip} { set _init_done 1 }
+                }
+                CLIENT_ACCEPTED { set skip $next_request }
+                LB_SELECTED {
+                    set skip [expr {$_backend_id && ![_oneconnect_profile]}]
+                }
+                SA_PICKED - SERVER_INIT - SERVER_CONNECTED {
+                    set skip [expr {$_backend_id != 0}]
+                    if {!$skip && $event eq "SERVER_CONNECTED"} { _attach_backend }
+                }
+                SERVER_CLOSED - CLIENT_CLOSED { set skip 1 }
+            }
+            if {$skip} continue
+            if {[lsearch -exact $registered $event] >= 0} {
+                _require_reselection_identity $event
+                set event_result [_fire_http_chain_event $event]
+                _require_reselection_identity $event
+                lappend results $event $event_result
+                if {$::state::connection::state eq "closing" ||
+                    ($::state::http::response_committed && $event eq "HTTP_REQUEST")} {
+                    break
+                }
+            }
+            if {$event eq "SERVER_CONNECTED" && $displaced_backend} {
+                set displaced_backend 0
+                if {[lsearch -exact $registered SERVER_CLOSED] >= 0} {
+                    lappend results SERVER_CLOSED [_fire_http_chain_event SERVER_CLOSED]
+                    if {$::state::connection::state eq "closing"} break
+                }
+            }
+            if {$event eq "LB_SELECTED" && $failed_member ne "" &&
+                $::state::lb::pool_member eq $failed_member &&
+                "${::state::lb::node_addr}:${::state::lb::node_port}" eq $failed_member} {
+                lassign [_replay_lb_failure $failed_member $registered] recovered failed_events
+                set results [concat $results $failed_events]
+                if {!$recovered} break
+            }
+        }
+        return $results
+    }
+
+    proc _replay_measured_http {events next_request retry_status {failed_member ""}} {
+        variable _backend_id
+        variable _retry_response_status
+        variable _retry_original
+        variable _retry_requested
+        set _retry_response_status ""
+        set _retry_requested 0
+        if {$retry_status ne "" && ![_oneconnect_profile] &&
+            $::state::http::request::method eq "GET"} {
+            set _retry_response_status $retry_status
+            set _retry_original [::itest::cmd::http_request]
+            set original [list -method $::state::http::request::method \
+                -uri $::state::http::request::uri \
+                -host $::state::http::request::host \
+                -headers $::state::http::request::headers \
+                -payload $::state::http::request::payload]
+        }
+        # The supplied failure names one selection on the initial attempt.
+        set code [catch {_fire_measured_http_events $events $next_request $failed_member} results]
+        set ::state::lb::reselection_target [list]
+        set retry $_retry_requested
+        set _retry_response_status ""
+        set _retry_requested 0
+        set _retry_original ""
+        if {$code != 0} { return -code $code $results }
+        if {$retry && !$::state::http::response_committed &&
+            $::state::connection::state ne "closing"} {
+            # The measured retry detaches the server, preserves the client
+            # connection, and closes the displaced server after the new
+            # attachment, during the replay's connection-variable frame.
+            set displaced_backend [expr {$_backend_id != 0}]
+            set _backend_id 0
+            ::state::reset_request_state
+            eval [linsert $original 0 ::state::http::request::configure]
+            set ::state::http::response::status $retry_status
+            set results [concat $results [_fire_measured_http_events $events 1 "" $displaced_backend]]
+        }
+        if {[_tmm_enabled]} { _tmm_save_statics }
+        return $results
+    }
+
+    # Explicit HTTP_REQUEST/HTTP_RESPONSE interleaving for measured STATE-3.
+    # The fixture supplies a reusable HTTP/1.1 context. For an HTTP/2 backend
+    # it can supply the observed server stream ID with the response.
+    proc start_http2_replay {backend} {
+        variable config
+        variable _connection_active
+        switch -exact -- $backend {
+            1.1 { set measured {CLIENTSSL HTTP HTTP2 TCP} }
+            2.0 { set measured {CLIENTSSL HTTP HTTP2 HTTPROUTER TCP} }
+            default { error "HTTP/2 replay backend must be 1.1 or 2.0" }
+        }
+        if {$::tmm::tmos_version ne "21.1.0.1" ||
+            [lsort [string toupper $config(profiles)]] ne $measured} {
+            error "HTTP/2 replay requires BIG-IP 21.1.0.1 and profiles $measured"
+        }
+        close_connection
+        _setup_connection
+        set _connection_active 1
+        set ::state::http2::replay_backend $backend
+    }
+
+    proc begin_http2_stream {stream context target authority {headers {}}} {
+        variable _backend_sequence
+        variable ::state::http2::replay_backend
+        variable ::state::http2::last_stream
+        variable ::state::http2::active_streams
+        variable ::state::http2::backend_connections
+        if {$replay_backend eq ""} { error "start the HTTP/2 replay first" }
+        if {![string is integer -strict $stream] || $stream <= $last_stream || ($stream % 2) != 1} {
+            error "HTTP/2 replay requires an increasing odd client stream ID"
+        }
+        set stream [expr {$stream + 0}]
+        if {[llength $headers] % 2} { error "HTTP/2 replay headers must be name/value pairs" }
+
+        if {$replay_backend eq "1.1"} {
+            if {![string is integer -strict $context] || $context <= 0} {
+                error "HTTP/1.1 backend replay requires a positive context number"
+            }
+            set leg [expr {$context + 0}]
+            set frame ::itest::connection_scope::h2_context_$leg
+            foreach active [dict values $active_streams] {
+                if {[lindex $active 0] eq $frame} { error "HTTP/2 replay context $leg is busy" }
+            }
+        } else {
+            if {$context ne ""} { error "HTTP/2 backend replay takes an empty context" }
+            set leg shared
+            set frame ::itest::connection_scope::h2_stream_$stream
+        }
+
+        set last_stream $stream
+        namespace eval $frame {}
+        ::state::reset_request_state
+        ::state::http2::configure -stream_id $stream -stream_priority 0 \
+            -pseudo_headers [list :method GET :path $target :scheme https :authority $authority]
+        ::state::http::request::configure -uri $target -version 2.0
+        foreach {name value} $headers { ::state::http::request::header insert $name $value }
+        ::state::http2::project_authority
+
+        set result [::itest::fire_event HTTP_REQUEST $frame]
+        set committed $::state::http::response_committed
+        set connection ""
+        if {$committed || $::state::connection::state eq "closing"} {
+            if {$replay_backend eq "2.0"} { namespace delete $frame }
+        } else {
+            if {![dict exists $backend_connections $leg]} {
+                dict set backend_connections $leg [incr _backend_sequence]
+            }
+            set connection [dict get $backend_connections $leg]
+            dict set active_streams $stream [list $frame $connection]
+        }
+        return [list stream $stream backend_connection $connection local_response $committed event $result]
+    }
+
+    proc complete_http2_stream {stream status {headers {}} {server_stream ""}} {
+        variable ::state::http2::replay_backend
+        variable ::state::http2::active_streams
+        if {![string is integer -strict $stream] || ![dict exists $active_streams [expr {$stream + 0}]]} {
+            error "HTTP/2 replay stream $stream has no pending backend response"
+        }
+        set stream [expr {$stream + 0}]
+        if {[llength $headers] % 2} { error "HTTP/2 replay headers must be name/value pairs" }
+        set event_stream $stream
+        if {$server_stream ne ""} {
+            if {$replay_backend ne "2.0"} {
+                error "a server stream ID requires an HTTP/2 backend"
+            }
+            if {![string is integer -strict $server_stream] || $server_stream <= 0 ||
+                $server_stream > 2147483647 || ($server_stream % 2) != 1} {
+                error "HTTP/2 replay requires a positive odd server stream ID"
+            }
+            set event_stream [expr {$server_stream + 0}]
+        }
+        set active [dict get $active_streams $stream]
+        set frame [lindex $active 0]
+        set connection [lindex $active 1]
+
+        ::state::reset_request_state
+        ::state::http2::configure -stream_id $event_stream -stream_priority 0 -pseudo_headers {}
+        ::state::http::response::configure -status $status -version $replay_backend
+        foreach {name value} $headers { ::state::http::response::header insert $name $value }
+        set result [::itest::fire_event HTTP_RESPONSE $frame]
+
+        dict unset active_streams $stream
+        if {$replay_backend eq "2.0"} { namespace delete $frame }
+        return [list stream $stream backend_connection $connection event $result]
+    }
+
     # Run a complete connection lifecycle with one HTTP request/response
     proc run_http_request {args} {
         variable config
         variable _connection_active
         variable _init_done
+        if {$::state::http2::replay_backend ne ""} {
+            error "close the HTTP/2 replay before running an HTTP request"
+        }
 
         # Parse args
         set method "GET"
@@ -244,7 +743,10 @@ namespace eval ::orch {
         set host ""
         set headers [list]
         set sni ""
+        set req_payload ""
         set resp_status 200
+        set retry_status ""
+        set failed_member ""
         set resp_headers [list]
         set resp_payload ""
 
@@ -255,10 +757,18 @@ namespace eval ::orch {
                 host         { set host $v }
                 headers      { set headers $v }
                 sni          { set sni $v }
+                request_payload { set req_payload $v }
                 response_status  { set resp_status $v }
+                retry_response_status { set retry_status $v }
+                lb_failed_member { set failed_member $v }
                 response_headers { set resp_headers $v }
                 response_payload { set resp_payload $v }
             }
+        }
+
+        if {$failed_member ne "" &&
+            (![::itest::measured_connection_script] || [_oneconnect_profile])} {
+            error "lb_failed_member requires the BIG-IP 21.1.0.1 TCP and HTTP replay"
         }
 
         # In auto TMM mode, fakeCMP hash selects TMM from connection tuple.
@@ -274,11 +784,13 @@ namespace eval ::orch {
         set chain_events [_chain_events $chain]
 
         # Reset per-request state
+        set next_request $_connection_active
         if {$_connection_active} {
             ::state::reset_request_state
             ::itest::reset_decisions
         } else {
             ::state::reset_connection_state
+            _reset_connection_replay
             ::itest::reset_decisions
             set _connection_active 1
         }
@@ -295,17 +807,9 @@ namespace eval ::orch {
 
         # Set up HTTP request state
         set ::state::http::request::method $method
-        set ::state::http::request::uri $uri
-        # Derive path/query
-        set qpos [string first "?" $uri]
-        if {$qpos >= 0} {
-            set ::state::http::request::path [string range $uri 0 [expr {$qpos - 1}]]
-            set ::state::http::request::query [string range $uri [expr {$qpos + 1}] end]
-        } else {
-            set ::state::http::request::path $uri
-            set ::state::http::request::query ""
-        }
+        ::state::http::request::set_target $uri
         set ::state::http::request::host $host
+        set ::state::http::request::payload $req_payload
         foreach {hname hval} $headers {
             ::state::http::request::header set $hname $hval
         }
@@ -319,6 +823,10 @@ namespace eval ::orch {
             ::state::http::response::header set $hname $hval
         }
         set ::state::http::response::payload $resp_payload
+
+        if {[::itest::measured_connection_script]} {
+            return [_replay_measured_http $chain_events $next_request $retry_status $failed_member]
+        }
 
         # Fire events in chain order, only those the iRule handles
         set results [list]
@@ -362,7 +870,7 @@ namespace eval ::orch {
             }
 
             if {$has_handler} {
-                set result [::itest::fire_event $event]
+                set result [_fire_http_chain_event $event]
                 lappend results $event $result
 
                 # Check if connection was dropped/rejected
@@ -393,6 +901,9 @@ namespace eval ::orch {
         variable config
         variable _init_done
 
+        if {$::state::http2::replay_backend ne ""} {
+            error "use begin_http2_stream during an HTTP/2 replay"
+        }
         if {!$_connection_active} {
             error "no active connection -- call run_http_request first"
         }
@@ -403,7 +914,8 @@ namespace eval ::orch {
         # Parse args the same way run_http_request does
         set method "GET"; set uri "/"; set host ""; set sni ""
         set headers [list]; set resp_status 200
-        set resp_headers [list]; set resp_payload ""
+        set retry_status ""
+        set resp_headers [list]; set resp_payload ""; set req_payload ""
         foreach {opt val} $args {
             switch -exact -- $opt {
                 -method          { set method $val }
@@ -411,7 +923,9 @@ namespace eval ::orch {
                 -host            { set host $val }
                 -sni             { set sni $val }
                 -headers         { set headers $val }
+                -request_payload { set req_payload $val }
                 -response_status { set resp_status $val }
+                -retry_response_status { set retry_status $val }
                 -response_headers { set resp_headers $val }
                 -response_payload { set resp_payload $val }
             }
@@ -419,16 +933,9 @@ namespace eval ::orch {
 
         # Set up HTTP state (but NOT connection/TLS state)
         set ::state::http::request::method $method
-        set ::state::http::request::uri $uri
-        set qpos [string first "?" $uri]
-        if {$qpos >= 0} {
-            set ::state::http::request::path [string range $uri 0 [expr {$qpos - 1}]]
-            set ::state::http::request::query [string range $uri [expr {$qpos + 1}] end]
-        } else {
-            set ::state::http::request::path $uri
-            set ::state::http::request::query ""
-        }
+        ::state::http::request::set_target $uri
         set ::state::http::request::host $host
+        set ::state::http::request::payload $req_payload
         foreach {hname hval} $headers {
             ::state::http::request::header set $hname $hval
         }
@@ -446,6 +953,10 @@ namespace eval ::orch {
         set chain [_select_chain]
         if {$chain eq ""} {
             error "no flow chain matches profiles: $config(profiles)"
+        }
+
+        if {[::itest::measured_connection_script]} {
+            return [_replay_measured_http [_chain_events $chain] 1 $retry_status]
         }
 
         variable FLOW_CHAINS
@@ -469,7 +980,7 @@ namespace eval ::orch {
 
             set has_handler [expr {[lsearch -exact $registered $event] >= 0}]
             if {$has_handler} {
-                set result [::itest::fire_event $event]
+                set result [_fire_http_chain_event $event]
                 lappend results $event $result
                 if {$::state::connection::state eq "closing"} {
                     set skip_rest 1
@@ -496,11 +1007,17 @@ namespace eval ::orch {
             # Fire CLIENT_CLOSED
             ::itest::fire_event CLIENT_CLOSED
         }
+        _reset_closed_connection
+    }
+
+    proc _reset_closed_connection {} {
+        variable _connection_active
         set _connection_active 0
         # Note: do NOT reset _init_done here.  RULE_INIT fires once per
         # iRule lifetime (when the iRule is first loaded), not once per
         # connection.  The orchestrator's reset (full teardown) clears it.
         ::state::reset_connection_state
+        _reset_connection_replay
     }
 
     # Assertion engine
@@ -1018,6 +1535,7 @@ namespace eval ::orch {
         variable _connection_active 0
         variable _init_done 0
         ::state::reset_all
+        _reset_connection_replay
         ::itest::reset_decisions
         ::itest::clear_irule
 
@@ -1408,6 +1926,7 @@ namespace eval ::orch {
         variable _connection_active
         set _connection_active 0
         ::state::reset_connection_state
+        _reset_connection_replay
         ::itest::reset_decisions
     }
 

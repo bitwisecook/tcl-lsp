@@ -2079,6 +2079,13 @@ fn config_reflected(requested: &Value, effective: &Value) -> bool {
             })
         }),
         "dialect" => effective.get("dialect").is_some_and(|got| got == want),
+        "bigipVersion" => effective.get("bigip_version").is_some_and(|got| {
+            if want.as_str() == Some("") {
+                got.is_null()
+            } else {
+                got == want
+            }
+        }),
         "lineLength" => effective.get("line_length").is_some_and(|got| got == want),
         other => panic!(
             "config_reflected: no settle mapping for `{other}` — add one (see \

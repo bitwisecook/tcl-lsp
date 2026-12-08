@@ -139,6 +139,21 @@ impl InputDocument {
         ))
     }
 
+    /// The diagnostics route gives a recognised configuration filename priority
+    /// over Tcl syntax in its embedded rules.
+    #[must_use]
+    pub fn diagnostic_dialect(
+        &self,
+        explicit: Option<&'static DialectProfile>,
+    ) -> &'static DialectProfile {
+        explicit
+            .or_else(|| {
+                self.filename()
+                    .and_then(tcl_lsp_core::bigip::configuration_file_dialect)
+            })
+            .unwrap_or_else(|| self.effective_dialect(None))
+    }
+
     /// The dialect this document's own content or name gives away, or `None`
     /// when nothing does. Same detector as [`Self::effective_dialect`], minus
     /// the `tcl8.6` fallback — so a caller resolving one dialect for several
@@ -269,50 +284,57 @@ fn is_supported_source_file(path: &Path) -> bool {
     }
 }
 
-/// Discover supported source files under `directory`, sorted, honouring the
-/// skip-directory set and the leading-dot rule.
-fn iter_directory_sources(directory: &Path, recursive: bool) -> Result<Vec<PathBuf>, CliError> {
-    let mut files = Vec::new();
-    if recursive {
-        walk_recursive(directory, &mut files)?;
-    } else {
-        let mut entries: Vec<PathBuf> = read_dir_sorted(directory)?;
-        entries.sort();
-        for path in entries {
-            if path.is_file() && is_supported_source_file(&path) {
-                files.push(canonical(&path));
-            }
-        }
+/// Parse a dot-optional, case-insensitive filename extension for CLI discovery.
+pub fn parse_source_extension(value: &str) -> Result<String, String> {
+    let extension = value.strip_prefix('.').unwrap_or(value);
+    if extension.is_empty()
+        || !extension
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+    {
+        return Err(format!("invalid filename extension: {value}"));
     }
-    Ok(files)
+    Ok(extension.to_ascii_lowercase())
 }
 
-/// Recursive directory walk, visiting child directories in sorted order and
-/// files in sorted order.
-fn walk_recursive(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), CliError> {
-    let entries = read_dir_sorted(dir)?;
-    let mut subdirs: Vec<PathBuf> = Vec::new();
-    let mut files: Vec<PathBuf> = Vec::new();
-    for path in entries {
-        if path.is_dir() {
-            let keep = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .is_some_and(|n| !SKIP_DIRECTORY_NAMES.contains(&n) && !n.starts_with('.'));
-            if keep {
+/// Discover matching files in a directory, visiting files before child
+/// directories in sorted order. Skip hidden directories and directory links.
+pub fn discover_files(
+    directory: &Path,
+    recursive: bool,
+    matches: impl Fn(&Path) -> bool,
+) -> Result<Vec<PathBuf>, CliError> {
+    fn walk(
+        dir: &Path,
+        recursive: bool,
+        matches: &impl Fn(&Path) -> bool,
+        out: &mut Vec<PathBuf>,
+    ) -> Result<(), CliError> {
+        let mut subdirs = Vec::new();
+        for path in read_dir_sorted(dir)? {
+            if path.is_file() && matches(&path) {
+                out.push(path);
+            } else if recursive
+                && path
+                    .symlink_metadata()
+                    .is_ok_and(|metadata| metadata.is_dir())
+                && path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| !SKIP_DIRECTORY_NAMES.contains(&n) && !n.starts_with('.'))
+            {
                 subdirs.push(path);
             }
-        } else if path.is_file() && is_supported_source_file(&path) {
-            files.push(canonical(&path));
         }
+        for sub in subdirs {
+            walk(&sub, recursive, matches, out)?;
+        }
+        Ok(())
     }
-    files.sort();
-    out.extend(files);
-    subdirs.sort();
-    for sub in subdirs {
-        walk_recursive(&sub, out)?;
-    }
-    Ok(())
+
+    let mut files = Vec::new();
+    walk(directory, recursive, &matches, &mut files)?;
+    Ok(files)
 }
 
 fn read_dir_sorted(dir: &Path) -> Result<Vec<PathBuf>, CliError> {
@@ -334,8 +356,8 @@ fn canonical(path: &Path) -> PathBuf {
 ///
 /// Resolves inputs in order: inline `--source` snippets come first
 /// (labelled `<inline:N>`), then files and directory-discovered files
-/// (deduplicated, UTF-8 with lossy replacement). If nothing resolves and stdin
-/// is not a TTY, stdin is read as `<stdin>`; otherwise an error is returned.
+/// (deduplicated, UTF-8 with lossy replacement). A `-` entry reads stdin at
+/// that position. With no inputs, a pipe is read as `<stdin>`.
 ///
 /// Package-name inputs (a bare token that is not an existing path) are not
 /// supported — they require the `tclpkg` resolver — and produce a clear error
@@ -345,17 +367,89 @@ pub fn read_input_documents(
     inline_sources: &[String],
     recursive: bool,
 ) -> Result<Vec<InputDocument>, CliError> {
+    read_input_documents_with_extensions(inputs, inline_sources, recursive, &[])
+}
+
+/// Resolve inputs with an optional replacement extension list for directory
+/// discovery. Explicit files accept standard extensions and any listed here.
+pub fn read_input_documents_with_extensions(
+    inputs: &[PathBuf],
+    inline_sources: &[String],
+    recursive: bool,
+    extensions: &[String],
+) -> Result<Vec<InputDocument>, CliError> {
+    read_selected_documents(
+        inputs,
+        inline_sources,
+        recursive,
+        extensions,
+        |_| false,
+        false,
+    )
+}
+
+/// Read Tcl and catalogued BIG-IP inputs for diagnostic verbs. An explicit
+/// BIG-IP dialect also accepts configuration files named by the caller.
+pub fn read_diagnostic_documents(
+    inputs: &[PathBuf],
+    inline_sources: &[String],
+    recursive: bool,
+    extensions: &[String],
+    explicit: Option<&DialectProfile>,
+) -> Result<Vec<InputDocument>, CliError> {
+    let bigip_file = |file: &Path| {
+        file.to_str()
+            .and_then(tcl_lsp_core::bigip::configuration_file_dialect)
+            .is_some()
+    };
+    let explicit_bigip =
+        explicit.is_some_and(|dialect| tcl_lsp_core::bigip::is_bigip_dialect(dialect.name));
+    read_selected_documents(
+        inputs,
+        inline_sources,
+        recursive,
+        extensions,
+        bigip_file,
+        explicit_bigip,
+    )
+}
+
+fn read_selected_documents(
+    inputs: &[PathBuf],
+    inline_sources: &[String],
+    recursive: bool,
+    extensions: &[String],
+    additional_file: impl Fn(&Path) -> bool,
+    accept_named_file: bool,
+) -> Result<Vec<InputDocument>, CliError> {
+    let custom_extension = |path: &Path| {
+        path.extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| {
+                extensions
+                    .iter()
+                    .any(|allowed| ext.eq_ignore_ascii_case(allowed))
+            })
+    };
     let mut ordered_files: Vec<PathBuf> = Vec::new();
     let mut package_names: Vec<String> = Vec::new();
 
     for raw in inputs {
+        if raw == Path::new("-") {
+            ordered_files.push(raw.clone());
+            continue;
+        }
         let path = expand_user(raw);
         if !path.exists() {
             package_names.push(raw.display().to_string());
             continue;
         }
         if path.is_file() {
-            if !is_supported_source_file(&path) {
+            if !(accept_named_file
+                || is_supported_source_file(&path)
+                || additional_file(&path)
+                || custom_extension(&path))
+            {
                 return Err(CliError::input(format!(
                     "unsupported source file: {} (expected one of: {}, or a pkgIndex.tcl)",
                     path.display(),
@@ -364,14 +458,20 @@ pub fn read_input_documents(
             }
             ordered_files.push(canonical(&path));
         } else if path.is_dir() {
-            let discovered = iter_directory_sources(&canonical(&path), recursive)?;
+            let discovered = discover_files(&canonical(&path), recursive, |file| {
+                if extensions.is_empty() {
+                    is_supported_source_file(file) || additional_file(file)
+                } else {
+                    custom_extension(file)
+                }
+            })?;
             if discovered.is_empty() {
                 return Err(CliError::input(format!(
                     "directory has no supported Tcl source files: {}",
                     path.display()
                 )));
             }
-            ordered_files.extend(discovered);
+            ordered_files.extend(discovered.iter().map(|file| canonical(file)));
         } else {
             return Err(CliError::input(format!(
                 "unsupported input path type: {}",
@@ -404,6 +504,10 @@ pub fn read_input_documents(
         if !seen.insert(file_path.clone()) {
             continue;
         }
+        if file_path == Path::new("-") {
+            documents.push(read_stdin_document()?);
+            continue;
+        }
         let bytes = std::fs::read(&file_path)
             .map_err(|e| CliError::input(format!("failed to read {}: {e}", file_path.display())))?;
         // The one byte -> text boundary for Tcl source: a lossy decode (so a
@@ -420,18 +524,7 @@ pub fn read_input_documents(
     }
 
     if documents.is_empty() && !std::io::stdin().is_terminal() {
-        let mut buf = String::new();
-        std::io::stdin()
-            .read_to_string(&mut buf)
-            .map_err(|e| CliError::Io(format!("failed to read stdin: {e}")))?;
-        documents.push(InputDocument {
-            label: "<stdin>".to_owned(),
-            source: buf,
-            path: None,
-            // `read_to_string` has already refused non-UTF-8 stdin with an
-            // `Io` error above, so anything that reaches here is faithful.
-            decode: DecodeReport::default(),
-        });
+        documents.push(read_stdin_document()?);
     }
 
     if documents.is_empty() {
@@ -441,6 +534,19 @@ pub fn read_input_documents(
     }
 
     Ok(documents)
+}
+
+fn read_stdin_document() -> Result<InputDocument, CliError> {
+    let mut source = String::new();
+    std::io::stdin()
+        .read_to_string(&mut source)
+        .map_err(|error| CliError::Io(format!("failed to read stdin: {error}")))?;
+    Ok(InputDocument {
+        label: "<stdin>".to_owned(),
+        source,
+        path: None,
+        decode: DecodeReport::default(),
+    })
 }
 
 /// Combine documents into one source string: each doc's trailing newlines are

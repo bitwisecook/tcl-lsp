@@ -48,6 +48,144 @@ fn has_code(src: &str, dialect: &str, code: &str) -> bool {
         .any(|d| d.code.as_str() == code)
 }
 
+fn w316_spans(src: &str) -> Vec<Span> {
+    crate::analyser::Analyser::new()
+        .analyse(src, "f5-irules")
+        .diagnostics
+        .into_iter()
+        .filter(|diagnostic| diagnostic.code == DiagCode::W316)
+        .map(|diagnostic| diagnostic.span)
+        .collect()
+}
+
+#[test]
+fn irule2101_simple_regex_suggestions_have_exact_reviewed_ranges() {
+    let cases = [
+        (
+            "when HTTP_REQUEST { if {[HTTP::path] matches_regex {^(?:ab){2}c$}} {} }\n",
+            "matches_regex {^(?:ab){2}c$}",
+            "equals {ababc}",
+        ),
+        (
+            "when HTTP_REQUEST { if {[HTTP::path] matches_regex {^/api/}} {} }\n",
+            "matches_regex {^/api/}",
+            "starts_with {/api/}",
+        ),
+        (
+            "when HTTP_REQUEST { if {[HTTP::path] matches_regex {/health$}} {} }\n",
+            "matches_regex {/health$}",
+            "ends_with {/health}",
+        ),
+        (
+            "when HTTP_REQUEST { if {[HTTP::path] matches_regex {/api/}} {} }\n",
+            "matches_regex {/api/}",
+            "contains {/api/}",
+        ),
+        (
+            "when HTTP_REQUEST { if {[HTTP::path] matches_regex {^/api/health$|^/api/}} {} }\n",
+            "matches_regex {^/api/health$|^/api/}",
+            "starts_with {/api/}",
+        ),
+        (
+            r"when HTTP_REQUEST { if {[HTTP::host] matches_regex {^api\.example\.com$}} {} }",
+            r"matches_regex {^api\.example\.com$}",
+            "equals {api.example.com}",
+        ),
+    ];
+
+    for (source, expected_range, expected_text) in cases {
+        let result = crate::analyser::Analyser::new().analyse(source, "f5-irules");
+        let diagnostic = result
+            .diagnostics
+            .iter()
+            .find(|diagnostic| diagnostic.code == DiagCode::Irule2101)
+            .unwrap_or_else(|| panic!("expected IRULE2101 for {source:?}"));
+        assert_eq!(diagnostic.fixes.len(), 1, "{source:?}: {diagnostic:?}");
+        let fix = &diagnostic.fixes[0];
+        assert_eq!(
+            &source[fix.span.as_range()],
+            expected_range,
+            "the edit must preserve the left operand and surrounding expression"
+        );
+        assert_eq!(fix.new_text, expected_text, "{source:?}");
+        assert_eq!(
+            fix.safety,
+            crate::irules_checks::FixSafety::SemanticsEquivalent,
+            "the parsed literal form proves this rewrite equivalent"
+        );
+    }
+}
+
+#[test]
+fn irule2101_simple_regex_suggestion_abstains_on_flags_ambiguity_or_dynamic_text() {
+    for source in [
+        "when HTTP_REQUEST { if {[HTTP::path] matches_regex {(?:^a){2}}} {} }\n",
+        "when HTTP_REQUEST { if {[HTTP::path] matches_regex {a{1,2}}} {} }\n",
+        "when HTTP_REQUEST { if {[HTTP::path] matches_regex {(?i)^/api/}} {} }\n",
+        "when HTTP_REQUEST { if {[HTTP::path] matches_regex {(?n)^/api/}} {} }\n",
+        "when HTTP_REQUEST { if {[HTTP::path] matches_regex {^/(api|health)}} {} }\n",
+        "when HTTP_REQUEST { if {[HTTP::path] matches_regex \"^/api/$suffix\"} {} }\n",
+        // An unescaped dot is a wildcard, so equality with a literal dotted
+        // value would change the set of strings accepted by the pattern.
+        "when HTTP_REQUEST { if {[HTTP::host] matches_regex {^api.example.com$}} {} }\n",
+    ] {
+        let result = crate::analyser::Analyser::new().analyse(source, "f5-irules");
+        assert!(
+            result
+                .diagnostics
+                .iter()
+                .filter(|diagnostic| diagnostic.code == DiagCode::Irule2101)
+                .all(|diagnostic| diagnostic.fixes.is_empty()),
+            "must not offer an inferred rewrite for {source:?}: {:?}",
+            result.diagnostics
+        );
+    }
+}
+
+#[test]
+fn w316_tracks_same_event_direct_and_copied_hostname_aliases() {
+    let src = "when HTTP_REQUEST {\n    set host [HTTP::host]\n    set request_host $host\n    if {$request_host matches_regex \"www.example.com\"} {}\n}\n";
+    let spans = w316_spans(src);
+    let pattern = u32::try_from(src.find("www.example.com").unwrap()).unwrap();
+    assert_eq!(
+        spans,
+        vec![
+            Span::new(pattern + 3, pattern + 4),
+            Span::new(pattern + 11, pattern + 12)
+        ],
+        "each wildcard separator should map to its original regex byte range"
+    );
+}
+
+#[test]
+fn w316_hostname_alias_requires_every_reaching_definition() {
+    let overwritten = "when HTTP_REQUEST {\n    set host [HTTP::host]\n    set host $other\n    if {$host matches_regex \"www.example.com\"} {}\n}\n";
+    let mixed = "when HTTP_REQUEST {\n    if {$flag} {set host [HTTP::host]} else {set host $other}\n    if {$host matches_regex \"www.example.com\"} {}\n}\n";
+    assert!(
+        w316_spans(overwritten).is_empty(),
+        "an unknown overwrite kills the host fact"
+    );
+    assert!(
+        w316_spans(mixed).is_empty(),
+        "a phi with an unknown arm must abstain"
+    );
+}
+
+#[test]
+fn w316_hostname_alias_projects_exact_pattern_bytes_after_unicode() {
+    let src = "when HTTP_REQUEST {\n    set note {café}\n    set host [HTTP::host]\n    if {$host matches_regex \"www.example.com\"} {}\n}\n";
+    let spans = w316_spans(src);
+    let pattern = u32::try_from(src.find("www.example.com").unwrap()).unwrap();
+    assert_eq!(
+        spans,
+        vec![
+            Span::new(pattern + 3, pattern + 4),
+            Span::new(pattern + 11, pattern + 12)
+        ],
+        "UTF-8 source bytes before the pattern must not shift its projected ranges"
+    );
+}
+
 #[test]
 fn e006_rejects_invalid_literal_formal_parameter_lists_from_registry_roles() {
     // Tcl 9.0.4 rejects a formal specifier with three fields, a namespace
@@ -262,18 +400,6 @@ fn ipv6_candidate_scanner_extracts_runs() {
         super::find_ipv6_candidates("2001:db8::8a2e:370:7334"),
         vec!["2001:db8::8a2e:370:7334"]
     );
-}
-
-#[test]
-fn redos_shape_detector() {
-    assert!(super::has_redos_shape("(a+)+"));
-    assert!(super::has_redos_shape("(a*)*"));
-    assert!(super::has_redos_shape("(a|a)+"));
-    assert!(super::has_redos_shape("(foo|bar){2}"));
-    // No nested quantifier / overlapping alternation → safe.
-    assert!(!super::has_redos_shape("^[a-z]+$"));
-    assert!(!super::has_redos_shape("(abc)+"));
-    assert!(!super::has_redos_shape("a|b|c"));
 }
 
 fn w108(src: &str, dialect: &str) -> Vec<(u32, usize)> {
@@ -1889,7 +2015,7 @@ const PROVEN_ROWS: [ProvenRow; 14] = [
         "tcl8.6",
         "proc p {s} {\n    set re {(a+)+$}\n    regexp $re $s\n}\n",
         "proc p {re s} {\n    regexp $re $s\n}\n",
-        "$re",
+        "+)+",
     ),
 ];
 
@@ -12726,7 +12852,7 @@ fn w303_message_and_severity() {
         .find(|d| d.code == DiagCode::W303)
         .unwrap();
     assert_eq!(w303.severity, Severity::Warning);
-    assert!(w303.message.contains("catastrophic"), "{w303:?}");
+    assert!(w303.message.contains("matching cost"), "{w303:?}");
 }
 
 #[test]
@@ -16584,5 +16710,50 @@ fn a_store_a_call_the_module_cannot_see_may_read_draws_neither_w220_nor_w211() {
             "{src}: {whole:?}"
         );
         assert_eq!(per_item, whole, "per item: {src}");
+    }
+}
+
+#[test]
+fn gtm_dns_name_regex_requires_measured_context_and_tracks_copies() {
+    use tcl_registry::f5::IruleModule;
+
+    let source = r"when DNS_REQUEST {
+    if {[DNS::question name] matches_regex {^api.example.com$}} {}
+    regexp {^api.example.com$} [DNS::rrname]
+    set name [DNS::question name]
+    set copy $name
+    if {$copy matches_regex {^api.example.com$}} {}
+    regexp {^api.example.com$} $copy
+    regexp {^api.example.com$} [wideip name]
+}
+when LB_SELECTED {
+    regexp {^api.example.com$} [DNS::rrname]
+    regexp {^api.example.com$} [DNS::question name]
+}
+when HTTP_REQUEST { regexp {^api.example.com$} [DNS::rrname] }
+";
+    let run = |version: Option<&str>, module| {
+        crate::analyser::Analyser::new()
+            .with_bigip_version(version.map(str::to_owned))
+            .with_irule_module(module)
+            .analyse(source, "f5-irules")
+            .diagnostics
+            .into_iter()
+            .filter(|d| d.code == DiagCode::W316)
+            .map(|d| d.span)
+            .collect::<Vec<_>>()
+    };
+    let spans = run(Some("21.1.0.1"), Some(IruleModule::Gtm));
+    assert_eq!(spans.len(), 10, "{spans:?}");
+    for span in spans {
+        assert_eq!(&source[span.as_range()], ".");
+    }
+    for (version, module) in [
+        (None, Some(IruleModule::Gtm)),
+        (Some("21.1.0.0"), Some(IruleModule::Gtm)),
+        (Some("21.1.0.1"), Some(IruleModule::Ltm)),
+        (Some("21.1.0.1"), None),
+    ] {
+        assert!(run(version, module).is_empty());
     }
 }

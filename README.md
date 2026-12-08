@@ -1737,6 +1737,7 @@ tcl opt src/ -o build/optimised.tcl
 
 # Run diagnostics across a directory and a Tcl package
 tcl diag src/ mypkg --package-path ./vendor/tcl
+tcl diag bigip.conf --format sarif
 
 # Run lint diagnostics (same checks as `diag`)
 tcl lint src/ mypkg --package-path ./vendor/tcl

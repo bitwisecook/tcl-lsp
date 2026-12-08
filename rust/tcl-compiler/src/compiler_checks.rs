@@ -48,7 +48,7 @@ use crate::taint::{
     TaintWarning, find_destructive_file_warnings, find_setter_constraint_warnings,
     find_taint_warnings_for_function, is_irules_dialect,
 };
-use crate::uri_split::find_uri_split_suggestions;
+use crate::uri_split::find_uri_split_suggestions_for_function_with_version;
 use tcl_registry::CommandRegistry;
 
 // Unified diagnostic envelope
@@ -173,14 +173,7 @@ impl Diagnostic {
             span: w.span,
             code: w.code,
             category: "irules".into(),
-            // IRULE1007/1008 (collect-without-release / release-without-
-            // collect) are hard connection-state errors; IRULE4004 is
-            // informational. Everything else is a Warning.
-            severity: match w.code.as_str() {
-                "IRULE1007" | "IRULE1008" => Severity::Error,
-                "IRULE4004" => Severity::Info,
-                _ => Severity::Warning,
-            },
+            severity: w.severity(),
             message: w.message.clone(),
             replacement: w.replacement.clone(),
             fixes: w.fixes.clone(),
@@ -272,8 +265,27 @@ pub fn run_all_checks_with_generic_patterns(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     generic_patterns: Option<&[String]>,
 ) -> Vec<Diagnostic> {
+    run_all_checks_with_options(cu, registry, dialect, generic_patterns, None)
+}
+
+/// Compiler checks with an optional BIG-IP release for URI accessor advice.
+#[must_use]
+pub fn run_all_checks_with_options(
+    cu: &CompilationUnit,
+    registry: &CommandRegistry,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    generic_patterns: Option<&[String]>,
+    bigip_version: Option<&str>,
+) -> Vec<Diagnostic> {
     let solved = crate::taint_interproc::solve_interprocedural_taints(cu, registry, dialect);
-    run_all_checks_with_solved_and_patterns(cu, registry, dialect, &solved, generic_patterns)
+    run_all_checks_with_solved_options(
+        cu,
+        registry,
+        dialect,
+        &solved,
+        generic_patterns,
+        bigip_version,
+    )
 }
 
 /// Like [`run_all_checks`] but consumes a pre-computed interprocedural taint
@@ -298,6 +310,17 @@ pub fn run_all_checks_with_solved_and_patterns(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     solved: &crate::taint_interproc::InterprocTaintResult,
     generic_patterns: Option<&[String]>,
+) -> Vec<Diagnostic> {
+    run_all_checks_with_solved_options(cu, registry, dialect, solved, generic_patterns, None)
+}
+
+fn run_all_checks_with_solved_options(
+    cu: &CompilationUnit,
+    registry: &CommandRegistry,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    solved: &crate::taint_interproc::InterprocTaintResult,
+    generic_patterns: Option<&[String]>,
+    bigip_version: Option<&str>,
 ) -> Vec<Diagnostic> {
     let mut out: Vec<Diagnostic> = Vec::new();
 
@@ -324,7 +347,15 @@ pub fn run_all_checks_with_solved_and_patterns(
 
     // Taint (per-function, reading the interprocedural `solved`) + iRules
     // module-level checks — the half that is not per-function-pure.
-    push_taint_and_module_checks(cu, registry, dialect, solved, generic_patterns, &mut out);
+    push_taint_and_module_checks_with_version(
+        cu,
+        registry,
+        dialect,
+        solved,
+        generic_patterns,
+        &mut out,
+        bigip_version,
+    );
 
     // Deterministic ordering (producers emit in `HashMap`-iteration order);
     // see [`sort_diagnostics`].
@@ -441,6 +472,27 @@ pub fn push_taint_and_module_checks(
     generic_patterns: Option<&[String]>,
     out: &mut Vec<Diagnostic>,
 ) {
+    push_taint_and_module_checks_with_version(
+        cu,
+        registry,
+        dialect,
+        solved,
+        generic_patterns,
+        out,
+        None,
+    );
+}
+
+/// Append module checks with an optional BIG-IP release.
+pub fn push_taint_and_module_checks_with_version(
+    cu: &CompilationUnit,
+    registry: &CommandRegistry,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    solved: &crate::taint_interproc::InterprocTaintResult,
+    generic_patterns: Option<&[String]>,
+    out: &mut Vec<Diagnostic>,
+    bigip_version: Option<&str>,
+) {
     // The interprocedural solve produces colour-aware return summaries and
     // parameter entry taints; its `top_taints` / `proc_taints` supersede the bare
     // per-function `fu.taints` for the warning families so a tainted argument
@@ -499,13 +551,12 @@ pub fn push_taint_and_module_checks(
                 out.push(shift(fu, Diagnostic::from_taint(&w)));
             }
             // IRULE3103 — `*::uri` getter + manual decomposition.
-            for w in find_uri_split_suggestions(
-                &fu.cfg,
-                &fu.ssa,
-                Some(&fu.sccp.values),
-                &fu.sccp.executable_blocks,
+            for w in find_uri_split_suggestions_for_function_with_version(
+                fu,
                 registry,
                 dialect,
+                cu,
+                bigip_version,
             ) {
                 out.push(shift(fu, Diagnostic::from_taint(&w)));
             }
@@ -573,6 +624,9 @@ fn push_irules_flow_checks(
         out.push(Diagnostic::from_irules_check(&w));
     }
     for w in find_hoistable_set_warnings(cu, dialect) {
+        out.push(Diagnostic::from_irules_check(&w));
+    }
+    for w in crate::irules_checks::find_repeated_decode_warnings(cu, registry, dialect) {
         out.push(Diagnostic::from_irules_check(&w));
     }
     for w in find_generic_static_name_warnings(cu, dialect, generic_patterns) {

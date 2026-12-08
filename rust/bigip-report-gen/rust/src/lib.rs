@@ -65,7 +65,7 @@ pub use lifecycle::{K5903_URL, bigip_release_lifecycle};
 pub use markdown::render_markdown;
 pub use model::{
     ENGINE_VERSION, GIT_DESCRIBE, GIT_HASH, VexOptions, collect_config_diagnostics,
-    collect_iapp_diagnostic_evidence, collect_model, collect_model_full,
+    collect_gtm_rules, collect_iapp_diagnostic_evidence, collect_model, collect_model_full,
     collect_model_with_architecture, collect_model_with_certs, collect_model_with_vex,
     collect_report_diagnostics,
 };

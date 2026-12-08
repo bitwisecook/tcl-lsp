@@ -1066,6 +1066,15 @@ pub const COMMAND_FIELDS: &[FieldSchema] = &[
         "Stateful effect of an iRules declaration, such as the priority inherited by later handlers.",
     ),
     f(
+        "irules_pool_selection",
+        "iRules pool selection",
+        ADVANCED,
+        FieldKind::RustExpr {
+            hint: "Some(crate::events::IrulesPoolSelection::SelectPool { member_selector: \"member\" })",
+        },
+        "Describes pool member selection, reselection, and reads of the active member.",
+    ),
+    f(
         "options",
         "Options",
         OPTS,

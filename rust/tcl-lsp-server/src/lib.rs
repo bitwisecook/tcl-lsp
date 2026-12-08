@@ -101,6 +101,7 @@ use tcl_lsp_core::declaration as core_declaration;
 use tcl_lsp_core::definition::{self as core_definition, LspRange as CoreLspRange};
 use tcl_lsp_core::diagnostic_policy as core_policy;
 use tcl_lsp_core::diagnostic_report as core_report;
+use tcl_lsp_core::diagnostic_report::model_findings;
 use tcl_lsp_core::document_links as core_document_links;
 use tcl_lsp_core::document_symbols::{self as core_symbols, SymbolKind as CoreSymbolKind};
 use tcl_lsp_core::file_ops as core_file_ops;
@@ -4100,6 +4101,8 @@ async fn run_diagnostics_f5_dialect(
     inputs: &LiftInputs<'_>,
     analysis_text: &str,
     language_id: &str,
+    db: &TrackedMutex<tcl_lsp_db::TclDatabase>,
+    config: tcl_lsp_db::AnalyserConfig,
 ) -> Option<bool> {
     if !Backend::is_bigip_dialect(inputs.dialect.name) && !is_apl_source(delivery.uri, language_id)
     {
@@ -4113,6 +4116,10 @@ async fn run_diagnostics_f5_dialect(
     let produced = if encoding_abstains {
         Vec::new()
     } else {
+        let bigip_version = {
+            let db = db.lock().await;
+            config.bigip_version(&*db).clone()
+        };
         f5_dialect_diagnostics(
             delivery.uri,
             analysis_text,
@@ -4120,6 +4127,7 @@ async fn run_diagnostics_f5_dialect(
             language_id,
             delivery.documents,
             delivery.store.as_ref(),
+            bigip_version.as_deref(),
         )
         .await
         .unwrap_or_default()
@@ -4699,20 +4707,27 @@ async fn compute_compiler_diags(
         let (c_text, c_dialect) = (text.to_owned(), dialect.to_owned());
         let c_registry = Arc::clone(registry);
         let c_generic = generic_variable_patterns.map(<[String]>::to_vec);
+        let c_bigip = {
+            let db = db.lock().await;
+            config.bigip_version(&*db).clone()
+        };
         ControlFlow::Continue(
             crate::rt::spawn_blocking(move || {
                 with_pack_hooks(|| {
-                    Arc::new(tcl_lsp_db::compiler_check_diagnostics_uncached(
-                        &c_text,
-                        &c_registry,
-                        c_dialect.name,
-                        c_generic.as_deref(),
-                        // The no-salsa-input fallback: this document is not in
-                        // the db, so there is genuinely no workspace view to
-                        // pass — `None` is the honest answer, not a missed
-                        // wiring.
-                        None,
-                    ))
+                    Arc::new(
+                        tcl_lsp_db::compiler_check_diagnostics_uncached_with_version(
+                            &c_text,
+                            &c_registry,
+                            c_dialect.name,
+                            c_generic.as_deref(),
+                            // The no-salsa-input fallback: this document is not in
+                            // the db, so there is genuinely no workspace view to
+                            // pass — `None` is the honest answer, not a missed
+                            // wiring.
+                            None,
+                            c_bigip.as_deref(),
+                        ),
+                    )
                 })
             })
             .await
@@ -5986,8 +6001,15 @@ async fn run_diagnostics_core(inputs: DiagInputs, uri: &Uri, job: DiagJob) -> bo
         style_line_length: inputs.style_line_length,
         xc_diagnostics: toggles.xc.xc_diagnostics,
     };
-    if let Some(settled) =
-        run_diagnostics_f5_dialect(&delivery, &lift_inputs, &analysis_text, &language_id).await
+    if let Some(settled) = run_diagnostics_f5_dialect(
+        &delivery,
+        &lift_inputs,
+        &analysis_text,
+        &language_id,
+        &inputs.db,
+        config,
+    )
+    .await
     {
         return settled;
     }
@@ -6655,7 +6677,7 @@ fn lift_report(
     text: &str,
     report: &core_policy::Report,
 ) -> Vec<tower_lsp_server::ls_types::Diagnostic> {
-    use tower_lsp_server::ls_types::{DiagnosticTag, NumberOrString};
+    use tower_lsp_server::ls_types::{CodeDescription, DiagnosticTag, NumberOrString};
     let line_index = tcl_lexer::LineIndex::new_lsp(text);
     let payloads = rewrite_payloads(report);
     report
@@ -6663,11 +6685,20 @@ fn lift_report(
         .map(|shown| {
             let finding = shown.finding;
             let data = payloads.get(&std::ptr::from_ref(finding)).cloned();
+            let code_description = match &finding.data {
+                Some(core_policy::FindingData::IrulesAdvisory(assessment)) => assessment
+                    .advisory
+                    .article_url()
+                    .parse()
+                    .ok()
+                    .map(|href| CodeDescription { href }),
+                _ => None,
+            };
             tower_lsp_server::ls_types::Diagnostic {
                 range: lift_span(text, &line_index, finding.span),
                 severity: Some(lsp_severity(shown.severity)),
                 code: Some(NumberOrString::String(finding.code.to_string())),
-                code_description: None,
+                code_description,
                 source: Some("tcl-lsp".to_string()),
                 message: finding.message.clone(),
                 related_information: None,
@@ -6852,10 +6883,9 @@ struct F5ModelDocument<'a> {
 
 /// The report of a non-Tcl F5 model document — BIG-IP configuration or iApp
 /// APL — on the wire: the validator's findings plus the byte-integrity codes
-/// and W305, under the document's policy. These families never run the Tcl
-/// analyser, so the directives are scanned here rather than read off an
-/// analysis, and no analyser skip is declared: the validators compute every
-/// code and the policy step decides what shows.
+/// and W305, under the document's policy. Embedded iRules carry their own
+/// source directives. Document-level directives here apply to the whole
+/// config or presentation.
 fn f5_model_report(
     doc: &F5ModelDocument<'_>,
     layers: &PolicyLayers,
@@ -12681,13 +12711,7 @@ impl Backend {
     /// signal every BIG-IP-specific branch (analysis suppression,
     /// config outline) keys on.
     fn is_bigip_dialect(dialect: &str) -> bool {
-        // The resolved environment's authoring point, not a second name
-        // validator: sweep-pinned to the profile's own point for every
-        // catalogue environment, and the lenient sink (every unknown name)
-        // carries no vendor package, exactly as `find` answering `None` did.
-        tcl_lsp_core::document_context_for_dialect(dialect)
-            .authoring_query()
-            .carries("bigip")
+        core_bigip::is_bigip_dialect(dialect)
     }
 
     /// Offer the tool-environment explanation for a document that resolves to
@@ -19646,31 +19670,8 @@ impl Backend {
             None => *self.line_length.lock().await,
         };
         let docstring_style_str = self.reported_docstring_style(parsed_uri.as_ref()).await;
-        // Report the *per-folder* analyser settings (the same resolvers the
-        // feature/diagnostics paths use), not the process-global ones: in a
-        // multi-root workspace a folder may override the disabled-codes set /
-        // non-ASCII mode, and this "trace where a setting comes from" tool must
-        // reflect what actually applies to `uri_str`.  A URI naming no
-        // overriding folder (or a single-root workspace) falls back to the
-        // global `db_config`, matching the previous behaviour exactly.  The
-        // disabled set is the analyser's skip plus the fact codes the layers
-        // turn off ([`PolicyLayers::reported_disabled`]).
-        let (disabled_sorted, mode) = if let Some(uri) = &parsed_uri {
-            let layers = self.resolved_policy_layers(uri).await;
-            let config = self.resolved_db_config(uri).await;
-            let db = self.db.lock().await;
-            (
-                layers.reported_disabled(config.disabled_diagnostics(&*db)),
-                config.non_ascii_mode(&*db),
-            )
-        } else {
-            let layers = self.policy_layers.lock().await.clone();
-            let skip = self.disabled_diagnostics.lock().await.clone();
-            (
-                layers.reported_disabled(&skip),
-                *self.non_ascii_mode.lock().await,
-            )
-        };
+        let (disabled_sorted, mode, bigip_version) =
+            self.reported_diagnostic_settings(parsed_uri.as_ref()).await;
         Ok(Some(serde_json::json!({
             "uri": uri_str,
             "folder_uri": folder_uri,
@@ -19711,12 +19712,38 @@ impl Backend {
             "line_length": line_length,
             "docstring_style": docstring_style_str,
             "non_ascii_mode": non_ascii_mode_str(mode),
+            "bigip_version": bigip_version,
             "disabled_diagnostics": disabled_sorted,
             // The declared iRulesLX plugin associations, resolved to
             // absolute paths — session-wide, so a caller can see what is
             // configured without naming a document inside the folder.
             "iruleslx_plugins": iruleslx_plugins,
         })))
+    }
+
+    /// Use the same per-folder analyser settings as the diagnostics provider.
+    /// The disabled set includes the analyser's skip list and the codes turned
+    /// off by policy. A request without a URI gets the session settings.
+    async fn reported_diagnostic_settings(
+        &self,
+        uri: Option<&Uri>,
+    ) -> (Vec<String>, NonAsciiMode, Option<String>) {
+        if let Some(uri) = uri {
+            let layers = self.resolved_policy_layers(uri).await;
+            let config = self.resolved_db_config(uri).await;
+            let db = self.db.lock().await;
+            (
+                layers.reported_disabled(config.disabled_diagnostics(&*db)),
+                config.non_ascii_mode(&*db),
+                config.bigip_version(&*db).clone(),
+            )
+        } else {
+            let layers = self.policy_layers.lock().await.clone();
+            let skip = self.disabled_diagnostics.lock().await.clone();
+            let mode = *self.non_ascii_mode.lock().await;
+            let version = self.bigip_version.lock().await.clone();
+            (layers.reported_disabled(&skip), mode, version)
+        }
     }
 
     /// Handle `tcl-lsp.setDialect`: switch the session default dialect and
@@ -22040,13 +22067,19 @@ impl Backend {
         // project's call-site evidence explicitly — the tracked query's own
         // read of `SourceFile::external_call_sites` never reaches here.
         let c_evidence = self.cross_file_evidence_for(uri).await;
+        let config = self.resolved_db_config(uri).await;
+        let c_bigip = {
+            let db = self.db.lock().await;
+            config.bigip_version(&*db).clone()
+        };
         crate::rt::spawn_blocking(move || {
-            tcl_lsp_db::compiler_check_diagnostics_uncached(
+            tcl_lsp_db::compiler_check_diagnostics_uncached_with_version(
                 &c_text,
                 &c_registry,
                 c_dialect.name,
                 c_generic.as_deref(),
                 c_evidence.as_deref(),
+                c_bigip.as_deref(),
             )
         })
         .await
@@ -22077,6 +22110,11 @@ impl Backend {
         let produced = if encoding_abstains {
             Vec::new()
         } else {
+            let config = self.resolved_db_config(uri).await;
+            let bigip_version = {
+                let db = self.db.lock().await;
+                config.bigip_version(&*db).clone()
+            };
             f5_dialect_diagnostics(
                 uri,
                 analysis_text,
@@ -22084,6 +22122,7 @@ impl Backend {
                 language_id,
                 &self.documents,
                 self.store.as_ref(),
+                bigip_version.as_deref(),
             )
             .await
             .unwrap_or_default()
@@ -25399,12 +25438,13 @@ fn code_action_report(
     analysis: &AnalysisResult,
     inputs: &CodeActionReportInputs,
 ) -> core_policy::Report {
-    let checks = tcl_lsp_db::compiler_check_diagnostics_uncached(
+    let checks = tcl_lsp_db::compiler_check_diagnostics_uncached_with_version(
         &doc.text,
         &inputs.registry,
         &doc.dialect,
         inputs.generic_patterns.as_deref(),
         inputs.evidence.as_deref(),
+        analysis.library_versions.bigip_version.as_deref(),
     );
     let produced = published_findings(&inputs.published, &checks, inputs.xc_for_irules, &doc.text);
     // `doc.text` is already this snapshot's analysis form
@@ -30688,33 +30728,17 @@ fn default_analyser_config(db: &tcl_lsp_db::TclDatabase) -> tcl_lsp_db::Analyser
     )
 }
 
-/// Default BIG-IP partition assumed when a config carries no explicit
-/// one.
-const BIGIP_DEFAULT_PARTITION: &str = "Common";
-
-/// The BIG-IP config / iApp model validators' output as findings. A
-/// [`tcl_bigip::validator::ConfigDiagnostic`] carries an **inclusive** end
-/// offset; the conversion makes it exclusive, as every other producer's is.
-/// A spelling the catalogue lacks is a conversion failure and is dropped.
-fn model_findings(
-    diagnostics: &[tcl_bigip::validator::ConfigDiagnostic],
-) -> Vec<core_policy::Finding> {
-    diagnostics
-        .iter()
-        .filter_map(|d| core_policy::Finding::try_from(d).ok())
-        .collect()
-}
-
-/// BIG-IP config findings (`BIGIP6001`–
-/// `BIGIP6012`).  BIG-IP `.conf` text is not Tcl source — it has its own
-/// model-level validator
-/// ([`tcl_bigip::validator::validate_bigip_source`]). A conversion; the
-/// policy step decides what shows.
-fn bigip_config_findings(text: &str) -> Vec<core_policy::Finding> {
-    model_findings(&tcl_bigip::validator::validate_bigip_source(
-        text,
-        BIGIP_DEFAULT_PARTITION,
-    ))
+/// Model findings and Tcl source findings from an embedded LTM or GTM rule.
+fn bigip_config_findings(text: &str, bigip_version: Option<&str>) -> Vec<core_policy::Finding> {
+    let mut findings = core_report::bigip_model_findings(text);
+    findings.extend(
+        core_report::embedded_irule_findings(text, bigip_version)
+            .into_iter()
+            .flat_map(|rule| rule.findings)
+            // The whole config's integrity pass supplies this finding.
+            .filter(|finding| finding.code != DiagCode::W305),
+    );
+    findings
 }
 
 /// iApp APL presentation diagnostics
@@ -30728,11 +30752,14 @@ fn apl_presentation_findings(
     impl_var_refs: Option<&[tcl_bigip::apl::IappVarRef]>,
 ) -> Vec<core_policy::Finding> {
     let model = tcl_bigip::apl::parse_apl(text);
-    model_findings(&tcl_bigip::apl::validate_iapp_presentation(
-        &model,
-        impl_var_refs,
-        tcl_lsp_core::profile_for_dialect(IAPPS_DIALECT),
-    ))
+    model_findings(
+        text,
+        &tcl_bigip::apl::validate_iapp_presentation(
+            &model,
+            impl_var_refs,
+            tcl_lsp_core::profile_for_dialect(IAPPS_DIALECT),
+        ),
+    )
 }
 
 /// Whether `uri` (with its editor `language_id`) is an iApp APL
@@ -30849,12 +30876,15 @@ async fn f5_dialect_diagnostics(
     language_id: &str,
     documents: &DocumentStore,
     store: &dyn vfs::SourceStore,
+    bigip_version: Option<&str>,
 ) -> Option<Vec<core_policy::Finding>> {
     if Backend::is_bigip_dialect(dialect.name) {
         let t = text.to_owned();
-        let diags = crate::rt::spawn_blocking(move || bigip_config_findings(&t))
-            .await
-            .unwrap_or_default();
+        let version = bigip_version.map(str::to_owned);
+        let diags =
+            crate::rt::spawn_blocking(move || bigip_config_findings(&t, version.as_deref()))
+                .await
+                .unwrap_or_default();
         return Some(diags);
     }
     if is_apl_source(uri, language_id) {
@@ -32797,18 +32827,18 @@ mod tests {
 
     fn w120_diag(pkg: &str) -> tcl_compiler::analyser::Diagnostic {
         use tcl_compiler::analyser::types::{CodeFix, Severity};
-        tcl_compiler::analyser::Diagnostic {
-            code: DiagCode::W120,
-            span: tcl_lexer::Span::new(0, 1),
-            message: format!("\"cmd\" requires `package require {pkg}`"),
-            severity: Severity::Warning,
-            fixes: vec![CodeFix {
-                span: tcl_lexer::Span::new(0, 0),
-                new_text: format!("package require {pkg}\n"),
-                description: format!("Add 'package require {pkg}'"),
-                safety: tcl_compiler::analyser::FixSafety::BehaviourHardening,
-            }],
-        }
+        tcl_compiler::analyser::Diagnostic::new(
+            DiagCode::W120,
+            tcl_lexer::Span::new(0, 1),
+            format!("\"cmd\" requires `package require {pkg}`"),
+            Severity::Warning,
+        )
+        .with_fix(CodeFix {
+            span: tcl_lexer::Span::new(0, 0),
+            new_text: format!("package require {pkg}\n"),
+            description: format!("Add 'package require {pkg}'"),
+            safety: tcl_compiler::analyser::FixSafety::BehaviourHardening,
+        })
     }
 
     fn has_w120(diags: &[tcl_compiler::analyser::Diagnostic]) -> bool {
@@ -36235,7 +36265,7 @@ mod tests {
     fn bigip_config_findings_surface_codes() {
         let src =
             "ltm rule /Common/r {\n  when HTTP_REQUEST {\n    pool /Common/no_such_pool\n  }\n}\n";
-        let findings = bigip_config_findings(src);
+        let findings = bigip_config_findings(src, None);
         assert!(
             findings.iter().any(|f| f.code == DiagCode::Bigip6002),
             "expected BIGIP6002, got: {findings:?}",
@@ -36259,7 +36289,7 @@ mod tests {
             src,
             "f5-bigip",
             serde_json::json!({ "diagnostics": { "BIGIP6002": false } }),
-            bigip_config_findings(src),
+            bigip_config_findings(src, None),
         ));
         assert!(
             !codes.iter().any(|c| c == "BIGIP6002"),
@@ -36320,7 +36350,12 @@ mod tests {
                 end: at_x,
             },
         };
-        let diags = f5_model_set(src, "f5-bigip", serde_json::json!({}), model_findings(&[d]));
+        let diags = f5_model_set(
+            src,
+            "f5-bigip",
+            serde_json::json!({}),
+            model_findings(src, &[d]),
+        );
         let lifted = diags
             .iter()
             .find(|d| matches!(&d.code, Some(tower_lsp_server::ls_types::NumberOrString::String(c)) if c == "BIGIP6002"))
@@ -40626,8 +40661,8 @@ mod tests {
         let skip = backend.disabled_diagnostics.lock().await.clone();
         assert_eq!(
             skip,
-            std::iter::once("W210".to_owned()).collect::<HashSet<String>>(),
-            "the layer's `false` is in it and its `true` lifts the seed",
+            HashSet::from(["IRULE2102".to_owned(), "W210".to_owned()]),
+            "the layer enables W242 and disables W210 alongside the other default-off code",
         );
 
         let backend = test_backend();
@@ -41638,7 +41673,7 @@ proc p {} {
             .expect("config payload");
         assert_eq!(
             effective["disabled_diagnostics"],
-            serde_json::json!(["W100", "W242"]),
+            serde_json::json!(["IRULE2102", "W100", "W242"]),
             "{effective}"
         );
         assert!(backend.render_config_ini().await.contains("W100 = false"));
@@ -41785,7 +41820,11 @@ proc p {} {
             .lines()
             .take_while(|line| !line.is_empty())
             .collect();
-        assert_eq!(listed, ["W210 = false", "W242 = false"], "{ini}");
+        assert_eq!(
+            listed,
+            ["IRULE2102 = false", "W210 = false", "W242 = false"],
+            "{ini}"
+        );
         let effective = backend
             .get_effective_config_command(&[serde_json::json!("file:///skip.tcl")])
             .await
@@ -41793,7 +41832,7 @@ proc p {} {
             .expect("config payload");
         assert_eq!(
             effective["disabled_diagnostics"],
-            serde_json::json!(["W210", "W242"]),
+            serde_json::json!(["IRULE2102", "W210", "W242"]),
             "{effective}"
         );
     }

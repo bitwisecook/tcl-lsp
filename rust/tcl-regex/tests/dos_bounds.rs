@@ -331,3 +331,45 @@ fn a_regular_pattern_that_matches_nowhere_is_a_cheap_no_match() {
         );
     });
 }
+
+#[test]
+fn a_profile_attributes_the_same_budget_charge_to_matching_phases() {
+    use tcl_regex::{ExecLimits, ExecOutcome, ExecStop};
+
+    let subject = cps("aab");
+    let limits = ExecLimits::default();
+    let captured = Regex::compile_str("^(a|aa)(b+)$", REG_ADVANCED).expect("capture pattern");
+    let plain = Regex::compile_str("^(?:a|aa)(?:b+)$", REG_ADVANCED).expect("plain pattern");
+    let (outcome, captured_work) = captured.exec_profiled(&subject, 0, 0, &limits);
+    let (plain_outcome, plain_work) = plain.exec_profiled(&subject, 0, 0, &limits);
+    assert_eq!(
+        outcome.matched().unwrap()[0],
+        plain_outcome.matched().unwrap()[0]
+    );
+    assert_eq!(captured_work.start_scan, plain_work.start_scan);
+    assert!(captured_work.extent > 0);
+    assert!(captured_work.captures > 0);
+    assert_eq!(plain_work.captures, 0);
+    assert_eq!(captured_work.backreference, 0);
+    assert_eq!(
+        captured.exec_metered(&subject, 0, 0, &limits),
+        (outcome, captured_work.total())
+    );
+
+    let (outcome, miss_work) = plain.exec_profiled(&cps("tag"), 0, 0, &limits);
+    assert_eq!(outcome, ExecOutcome::NoMatch);
+    assert!(miss_work.start_scan > 0);
+    assert_eq!(miss_work.total(), miss_work.start_scan);
+
+    let backref = Regex::compile_str(r"^(tag)-\1$", REG_ADVANCED).expect("backreference pattern");
+    let (outcome, work) = backref.exec_profiled(&cps("tag-tag"), 0, 0, &limits);
+    assert!(outcome.matched().is_some());
+    assert!(work.backreference > 0);
+    assert_eq!(work.total(), work.backreference);
+
+    let limited = ExecLimits { fuel: 1, ..limits };
+    let (outcome, work) = plain.exec_profiled(&subject, 0, 0, &limited);
+    assert_eq!(outcome, ExecOutcome::Stopped(ExecStop::Fuel { spent: 1 }));
+    assert_eq!(work.start_scan, 1);
+    assert_eq!(work.total(), 1);
+}

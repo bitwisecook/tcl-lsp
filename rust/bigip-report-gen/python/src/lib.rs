@@ -548,6 +548,13 @@ fn report_diagnostics(uri: &str, text: &str, sources: Vec<(String, String)>) -> 
     .map_err(|e| QueryError::new_err(e.to_string()))
 }
 
+/// Collect native GTM rule inventory in the report's rule row format.
+#[pyfunction]
+fn gtm_rules(text: &str) -> PyResult<String> {
+    serde_json::to_string(&bigip_report_gen_rust::collect_gtm_rules(text))
+        .map_err(|e| QueryError::new_err(e.to_string()))
+}
+
 /// Describe whether the full iApp presentation/implementation evidence was
 /// available for a source. This keeps a partial report from looking clean.
 #[pyfunction]
@@ -715,6 +722,7 @@ fn _engine(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(config_diagnostics, m)?)?;
     m.add_function(wrap_pyfunction!(vex_assessments, m)?)?;
     m.add_function(wrap_pyfunction!(report_diagnostics, m)?)?;
+    m.add_function(wrap_pyfunction!(gtm_rules, m)?)?;
     m.add_function(wrap_pyfunction!(iapp_diagnostic_evidence, m)?)?;
     m.add_function(wrap_pyfunction!(highlight_tcl, m)?)?;
     m.add_function(wrap_pyfunction!(render_markdown, m)?)?;

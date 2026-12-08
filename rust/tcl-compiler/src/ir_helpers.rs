@@ -1674,7 +1674,7 @@ fn unbraced_words<'a>(
 ///
 /// A `Plain` body — `catch`, `eval`, a loop — shares this frame and stays,
 /// exactly where [`crate::ssa::structural_body_indices`] draws the line for
-/// `ssa::scan_command_words`.
+/// `ssa::scan_command_words`. A braced regular expression is literal data.
 fn invoked_word_surfaces<'a>(
     lookup: &str,
     args: &'a [String],
@@ -1682,10 +1682,61 @@ fn invoked_word_surfaces<'a>(
     registry: &CommandRegistry,
 ) -> impl Iterator<Item = &'a str> {
     let structural = crate::ssa::structural_body_indices(lookup, args, tokens, registry);
+    let regex = braced_regex_arguments(lookup, args, tokens, registry);
     args.iter()
         .enumerate()
-        .filter(move |(idx, _)| !structural.contains(idx))
+        .filter(move |(idx, _)| !structural.contains(idx) && !regex.contains(idx))
         .map(|(_, arg)| arg.as_str())
+}
+
+/// Positions that the registry identifies as regex operands and the source
+/// supplies as braced data. A POSIX class in such an operand has no Tcl
+/// substitutions, even though the flattened argument text contains brackets.
+pub(crate) fn braced_regex_arguments(
+    lookup: &str,
+    args: &[String],
+    tokens: Option<&CommandTokens>,
+    registry: &CommandRegistry,
+) -> Vec<usize> {
+    use crate::registry_invocation::invocation_word;
+    use tcl_registry::patterns::PatternType;
+
+    let Some(tokens) = tokens else {
+        return Vec::new();
+    };
+    let Some((head, words)) = tokens.words().split_first() else {
+        return Vec::new();
+    };
+    if tokens.argv_texts.get(1..) != Some(args)
+        || words.len() != args.len()
+        || !matches!(invocation_word(head), InvocationWord::Literal(_))
+        || !args.iter().zip(words).any(|(text, word)| {
+            text.contains('[') && matches!(word, WordExpr::BracedLiteral { .. })
+        })
+    {
+        return Vec::new();
+    }
+    let arguments: Vec<_> = words.iter().map(invocation_word).collect();
+    let Some(resolved) = tcl_registry::model::resolve_invocation_words_in_context(
+        registry,
+        None,
+        InvocationWords::structured(InvocationWord::Literal(lookup), &arguments),
+    ) else {
+        return Vec::new();
+    };
+    if !resolved.option_effects().complete {
+        return Vec::new();
+    }
+    resolved
+        .pattern_args()
+        .into_iter()
+        .filter_map(|pattern| {
+            let index = usize::from(pattern.index);
+            (pattern.kind == PatternType::Regex
+                && matches!(words.get(index), Some(WordExpr::BracedLiteral { .. })))
+            .then_some(index)
+        })
+        .collect()
 }
 
 /// Recover commands from an already-selected collection of evaluated Tcl

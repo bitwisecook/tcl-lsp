@@ -48,6 +48,21 @@ use tcl_registry::bigip::{BigipPropertySpec, BigipRegistry, ValueKind};
 use crate::document_symbols::{DocumentSymbol, LineRange, SymbolKind};
 use crate::folding::{FoldKind, FoldingRange};
 
+/// Whether the resolved document dialect uses the BIG-IP configuration model.
+#[must_use]
+pub fn is_bigip_dialect(dialect: &str) -> bool {
+    crate::document_context_for_dialect(dialect)
+        .authoring_query()
+        .carries("bigip")
+}
+
+/// The configuration dialect signalled by a known BIG-IP filename or extension.
+#[must_use]
+pub fn configuration_file_dialect(filename: &str) -> Option<&'static tcl_dialect::DialectProfile> {
+    let dialect = tcl_registry::dialects::dialect_from_extension(filename)?;
+    is_bigip_dialect(dialect).then(|| crate::profile_for_dialect(dialect))
+}
+
 /// Return `true` when `uri`'s basename is a canonical BIG-IP config
 /// name (`bigip.conf`, `bigip_base.conf`, …).
 ///

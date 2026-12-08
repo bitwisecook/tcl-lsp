@@ -591,6 +591,8 @@ def _collect_device(uri: str, source: str, sources: Sources) -> dict[str, Any]:
                 for f in rows
             ]
 
+    device["gtmRules"] = json.loads(_engine.gtm_rules(source))
+
     # Order each virtual's attached profiles into traffic (protocol-stack)
     # order via the shared engine — transport → TLS → application — so a
     # listener reads TCP → … → HTTP, not the raw config order. The config's
@@ -762,6 +764,7 @@ def _collect_device(uri: str, source: str, sources: Sources) -> dict[str, Any]:
         )
         for key in _CONTAINERS
     }
+    device["counts"]["rules"] += len(device["gtmRules"])
     device["counts"]["poolMembers"] = sum(p["memberCount"] for p in device["pools"])
     device["counts"]["orphans"] = sum(len(v) for v in device["orphans"].values())
     device["counts"]["apps"] = len(device["apps"])

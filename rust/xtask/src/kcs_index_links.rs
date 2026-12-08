@@ -111,6 +111,12 @@ const DIAGNOSTIC_KCS_TAGS: &[&str] = &[
 /// accepting any globally-valid pass tag: a page must describe the pass that
 /// actually produces its diagnostic.
 const EXPECTED_DIAGNOSTIC_STAGES: &[(&str, &str)] = &[
+    ("BIGIP6040", "dataflow"),
+    ("BIGIP6041", "dataflow"),
+    ("BIGIP6042", "dataflow"),
+    ("BIGIP6043", "dataflow"),
+    ("BIGIP6044", "dataflow"),
+    ("BIGIP6045", "dataflow"),
     ("E001", "command-walk"),
     ("E002", "command-walk"),
     ("E003", "command-walk"),
@@ -129,6 +135,8 @@ const EXPECTED_DIAGNOSTIC_STAGES: &[(&str, &str)] = &[
     ("E205", "lexing"),
     ("E206", "lexing"),
     ("E207", "command-walk"),
+    ("E208", "command-walk"),
+    ("E209", "command-walk"),
     ("H300", "cfg"),
     ("H301", "command-walk"),
     ("I230", "sccp"),
@@ -147,6 +155,8 @@ const EXPECTED_DIAGNOSTIC_STAGES: &[(&str, &str)] = &[
     ("IRULE2002", "command-walk"),
     ("IRULE2003", "command-walk"),
     ("IRULE2101", "command-walk"),
+    ("IRULE2102", "command-walk"),
+    ("IRULE2201", "lexing"),
     ("IRULE3001", "taint"),
     ("IRULE3002", "taint"),
     ("IRULE3003", "taint"),
@@ -159,6 +169,7 @@ const EXPECTED_DIAGNOSTIC_STAGES: &[(&str, &str)] = &[
     ("IRULE4003", "command-walk"),
     ("IRULE4004", "cfg"),
     ("IRULE4005", "ssa"),
+    ("IRULE4006", "ssa"),
     ("IRULE5001", "command-walk"),
     ("IRULE5002", "lowering"),
     ("IRULE5003", "command-walk"),
@@ -269,6 +280,11 @@ const EXPECTED_DIAGNOSTIC_STAGES: &[(&str, &str)] = &[
     ("W313", "taint"),
     ("W314", "command-walk"),
     ("W315", "command-walk"),
+    ("W316", "command-walk"),
+    ("W317", "command-walk"),
+    ("W318", "command-walk"),
+    ("W319", "command-walk"),
+    ("W320", "command-walk"),
 ];
 
 /// Run the docs link/index check.
