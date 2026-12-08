@@ -1404,8 +1404,8 @@
     "note": "Exact program and nested procedure lose a loop that does run under all five pinned Tcl releases. Shared CFG candidate records rotation provenance in the existing condition-owner map, no new pass. Test-first and normal zero-trip control prepared."
   },
   "2398": {
-    "status": "fixing",
-    "note": "Fresh rust c4a93f80b changes foo/SHADOW to SHADOW/SHADOW on five pinned Tcl releases. The pre-fix regression failed. The final source patch preserves stdout, stderr, result and exit status in 60 fresh comparisons, including C117. The full compiler suite passed 10,510 tests. The full CLI suite passed 254 tests. `make rust-check` passed. The rebuilt CLI matched all 60 comparisons again after the lint fixes, and fresh settled LSP reported the expected W113 span. The `prep-pr` smoke build is running. See [session receipts](notes/2398/session/baseline.md)."
+    "status": "in review",
+    "note": "Fresh rust c4a93f80b changes foo/SHADOW to SHADOW/SHADOW on five pinned Tcl releases. The pre-fix regression failed. The final source patch preserves stdout, stderr, result and exit status in 60 fresh comparisons, including C117. The full compiler suite passed 10,510 tests. The full CLI suite passed 254 tests. `make rust-check` passed. The rebuilt CLI matched all 60 comparisons again after the lint fixes, and fresh settled LSP reported the expected W113 span. `make prep-pr` passed all 30 smoke tests. [PR #2775](https://github.com/bitwisecook/tcl-lsp/pull/2775) is open into rust at `bc73e1513` for CI and review. See [session receipts](notes/2398/session/baseline.md)."
   },
   "2413": {
     "status": "reproduced",

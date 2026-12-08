@@ -56,3 +56,5 @@ The complete final `cargo test -p tcl-cli` run passed 254 tests, including both 
 `make rust-check` passed after correcting Clippy’s redundant-field and function-length findings. The extraction stays in the binding owner and preserves the tested operations. Workspace Clippy, offline X.509 checks, standalone runtime Clippy, shared-owner checks and generated-file drift checks all passed. A fresh product rebuild and `make prep-pr` are running.
 
 The second `cargo build -p tcl-cli -p tcl-lsp-server`, after the lint refactor, again matched all 60 C Tcl comparisons. `production-replay.json` records the final CLI hash and complete results. Fresh, settled LSP for Tcl 8.6 and 9.0 publishes W113 on `string` from 0-based 2:5 to 2:11. `make prep-pr` has reached the targeted smoke build.
+
+`make prep-pr` completed code generation, formatting, frontend checks and all 30 smoke tests. GitHub PR #2775 targets `rust` with one commit at `bc73e1513e6a8dace651674825b87074a85f478e`. CI, review, and merge are pending.
