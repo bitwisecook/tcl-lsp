@@ -369,7 +369,7 @@ impl CfgBuilder<'_> {
     /// Flatten `Statement::For` into init → header → body → step → header loop.
     /// Push the placeholder an empty `for` init / next clause takes, so the
     /// clause keeps its place in the instruction stream (codegen emits the
-    /// three `nop`s tclsh's bytecode has there).
+    /// blanked `nop`s tclsh's bytecode has there).
     ///
     /// The statement is a *synthetic marker*: the `command` spelling is only a
     /// label for the disassembly, and codegen recognises it by the typed

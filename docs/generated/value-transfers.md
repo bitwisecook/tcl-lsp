@@ -1190,9 +1190,9 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 | arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1652` | site | the W230–W232 index positions await an index-argument role on the registry |
 | arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1667` | site | the W230–W232 index positions await an index-argument role on the registry |
 | arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1745` | site | the W230–W232 index positions await an index-argument role on the registry |
-| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:2958` | site | needs each value's token span, which no outcome carries |
-| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:2967` | site | needs each value's token span, which no outcome carries |
-| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:2991` | site | needs each value's token span, which no outcome carries |
+| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:2962` | site | needs each value's token span, which no outcome carries |
+| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:2971` | site | needs each value's token span, which no outcome carries |
+| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:2995` | site | needs each value's token span, which no outcome carries |
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1718` | site | locate the extracted URI operand through the resolved evaluation route. |
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1724` | site | read the pattern and subject roles of the resolved regex route. |
 | definition_body | `rust/tcl-compiler/src/specialise_factories.rs:233` | site | the factory's one statement is a |

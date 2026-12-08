@@ -114,7 +114,7 @@ impl CodegenCtx<'_> {
         if !stmt.is_executable_invocation() {
             return;
         }
-        // An empty `for` clause is three `nop`s inside the `for` command, not
+        // An empty `for` clause is blanked `nop`s inside the `for` command, not
         // a command of its own: Tcl gives it no startCommand. As the init
         // clause it still opens the `for`'s startCommand, which then starts
         // one command rather than two.
@@ -479,14 +479,12 @@ impl CodegenCtx<'_> {
         // name (`invalid command name "<global-frame-script>"`).
         if let Some(marker) = tokens.and_then(|t| t.synthetic) {
             if marker == crate::ir::SyntheticMarker::EmptyClause {
-                // tclsh's bytecode keeps three `nop`s where a `for` clause is
-                // empty; match it so the instruction stream stays byte-true.
-                // They are compiler control, never a replayable command.
+                // tclsh's bytecode keeps the blanked `push ""; pop` where a
+                // `for` clause is empty; match it so the instruction stream
+                // stays byte-true. They are compiler control, never a
+                // replayable command.
                 self.set_control_source_span(self.current_span);
-                self.literals.intern("");
-                self.emit(Op::NOP, vec![]);
-                self.emit(Op::NOP, vec![]);
-                self.emit(Op::NOP, vec![]);
+                self.emit_blanked_push_pop();
             }
             return;
         }

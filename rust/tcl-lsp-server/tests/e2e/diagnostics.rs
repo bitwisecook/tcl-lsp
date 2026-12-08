@@ -5797,6 +5797,36 @@ fn opt_proc_real_call_draws_no_false_arity_diagnostic_end_to_end() {
     );
 }
 
+#[test]
+fn dict_with_counts_its_dictionary_as_used() {
+    for (head, private_call) in [("::tcl::dict::with", true), ("dict with", false)] {
+        let mut lsp = Lsp::tcl();
+        let uri = unique_uri("tcl");
+        let source = format!(
+            "proc show {{}} {{\n    set d {{a 1}}\n    {head} d {{puts $a}}\n}}\n\
+             proc unused_control {{}} {{\n    set unused 1\n    return ok\n}}\n"
+        );
+        let diags = lsp.open_ready(&uri, &source);
+        assert_eq!(
+            on_line(&diags, "W211"),
+            BTreeSet::from([5]),
+            "{head}: {diags:?}"
+        );
+        let hits = with_code(&diags, "W143");
+        if private_call {
+            assert_eq!(
+                on_line(&diags, "W143"),
+                BTreeSet::from([2]),
+                "{head}: {diags:?}"
+            );
+            assert_eq!(hits.len(), 1, "{head}: {diags:?}");
+            assert!(message(&hits[0]).contains("dict with"), "{head}: {diags:?}");
+        } else {
+            assert!(hits.is_empty(), "{head}: {diags:?}");
+        }
+    }
+}
+
 /// A direct call into a private `::tcl::` implementation
 /// namespace is flagged W143 with a concrete public-command suggestion.
 #[test]

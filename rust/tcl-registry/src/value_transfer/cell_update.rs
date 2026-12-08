@@ -67,6 +67,20 @@ const NORMAL: &[CompletionCode] = &[CompletionCode::Ok];
 /// shared cores over `ConstOps`; 1 was the checked arithmetic they replaced.
 const REVISION: u64 = 2;
 
+/// Whether a read-modify-write command whose spec declares `safe_on_uninit`
+/// surfaces `rows` creates an absent cell under `release` — the release rule
+/// above, shared by the compiler's evaluator and the runtimes that execute
+/// the command (`incr` creates from 8.5, raises under 8.4).
+#[must_use]
+pub fn creates_absent_in(rows: Option<&'static [SpecSurface]>, release: TclVersion) -> bool {
+    rows.is_some_and(|rows| {
+        surface_admits(
+            rows,
+            Some(&SurfaceQuery::core(Family::Tcl, release.version_string())),
+        )
+    })
+}
+
 /// The derived cell read-modify-write specialisation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CellUpdateSemantics {
@@ -132,15 +146,7 @@ impl CellUpdateSemantics {
     /// the totality question a rewrite asks before removing the update.
     #[must_use]
     pub fn creates_absent_under(self, target: &TargetSemantics) -> bool {
-        let Some(rows) = self.creates_absent else {
-            return false;
-        };
-        let creates = |release: TclVersion| {
-            surface_admits(
-                rows,
-                Some(&SurfaceQuery::core(Family::Tcl, release.version_string())),
-            )
-        };
+        let creates = |release| creates_absent_in(self.creates_absent, release);
         match target.release {
             Some(release) => creates(release),
             None => TclVersion::ALL.into_iter().all(creates),

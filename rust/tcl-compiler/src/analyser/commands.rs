@@ -245,8 +245,8 @@ impl SourceCall<'_> {
 }
 
 /// One resolved analyser-hook dispatch: the hook the head resolved to, plus
-/// the composed traits (`spec.traits | sub.traits`) and the clause plan of the
-/// concrete spec / subcommand it resolved to.
+/// the composed traits (`spec.traits | sub.traits`) and the first operand
+/// position of the concrete spec / subcommand that stamped the hook.
 ///
 /// Carrying them alongside the hook is what lets a handler ask a registry
 /// question about *its own invocation* without re-fetching a spec by literal
@@ -254,6 +254,7 @@ impl SourceCall<'_> {
 pub(super) struct ResolvedAnalyserHook {
     pub(super) hook: tcl_registry::hooks::AnalyserHookId,
     pub(super) traits: tcl_registry::Traits,
+    argument_offset: usize,
 }
 
 /// Shared core registry standing in for [`Analyser::registry`] when a
@@ -1687,12 +1688,12 @@ impl Analyser {
         }
     }
 
-    /// [`Self::resolve_analyser_hook`] plus the traits and the clause plan of
-    /// the concrete spec / subcommand the head resolved to — one resolution,
-    /// every fact.
+    /// [`Self::resolve_analyser_hook`] plus the traits and the first operand
+    /// position of the concrete spec / subcommand the head resolved to — one
+    /// resolution, every fact.
     ///
     /// A handler reached through hook dispatch must read its command's traits
-    /// and clause structure from *this* resolution rather than re-fetching a
+    /// and operand layout from *this* resolution rather than re-fetching a
     /// spec by literal name: the name test puts per-command knowledge back in
     /// the analyser, and it silently diverges the moment a dialect variant (or
     /// a subcommand) shares the hook. Traits are composed
@@ -1720,6 +1721,9 @@ impl Analyser {
             tcl_registry::model::resolve_call_in_context(&registry, context, cmd_name, &arg_strs)?;
         Some(ResolvedAnalyserHook {
             hook: resolved.analyser_hook?,
+            argument_offset: usize::from(
+                resolved.sub.is_some_and(|sub| sub.analyser_hook.is_some()),
+            ),
             traits: resolved.spec.traits
                 | resolved
                     .sub
@@ -1787,8 +1791,11 @@ impl Analyser {
     ) -> bool {
         use tcl_registry::hooks::AnalyserHookId as Hook;
         let arg_single = words.single;
-        let Some(ResolvedAnalyserHook { hook, .. }) =
-            self.resolve_analyser_hook_call(cmd_name, args)
+        let Some(ResolvedAnalyserHook {
+            hook,
+            argument_offset,
+            ..
+        }) = self.resolve_analyser_hook_call(cmd_name, args)
         else {
             // No stamped family — the definition-grammar-driven definers
             // (TclOO metaclass create, snit::type/widget, itcl::class) get
@@ -1867,7 +1874,13 @@ impl Analyser {
                 false
             }
             Hook::DictWith => {
-                self.handle_dict_with_command(args, arg_tokens, scope_path);
+                if !words.expanded.iter().any(|&expanded| expanded)
+                    && let Some((operands, operand_tokens)) = args
+                        .get(argument_offset..)
+                        .zip(arg_tokens.get(argument_offset..))
+                {
+                    self.handle_dict_with_command(operands, operand_tokens, scope_path);
+                }
                 false
             }
             Hook::NamespaceEnsemble => {

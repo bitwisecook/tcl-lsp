@@ -1654,6 +1654,25 @@ fn extract_variable_rejects_multiple_words_2635() {
 }
 
 #[test]
+fn extract_variable_preserves_an_existing_result_cell_2635() {
+    let source = "set result old\nputs [string length abc]\nputs $result\n";
+    let analysis = analyse(source);
+    let actions = code_actions(
+        source,
+        selection(1, 5, 24),
+        Some(&analysis),
+        &report_of(&analysis, source),
+    );
+    let action = find(&actions, "Extract into variable").expect("extract complete argument");
+    // All reference interpreters print 3 and old. Reusing the existing
+    // result cell changes the second line to 3.
+    assert_eq!(
+        apply(action, source),
+        "set result old\nset result_2 [string length abc]\nputs $result_2\nputs $result\n",
+    );
+}
+
+#[test]
 fn dict_lookup_rejects_duplicate_keys_and_unavailable_dict_2636() {
     let source =
         "set x a\nswitch -exact -- $x {a {set y 1} a {set y 2} default {set y 3}}\nputs $y\n";

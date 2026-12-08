@@ -319,10 +319,7 @@ fn emit_block_prologue(
             if t.starts_with("exit_") {
                 ctx.push_lit("");
             } else {
-                ctx.literals.intern("");
-                ctx.emit(Op::NOP, vec![]);
-                ctx.emit(Op::NOP, vec![]);
-                ctx.emit(Op::NOP, vec![]);
+                ctx.emit_blanked_push_pop();
             }
         } else {
             ctx.push_lit("");
@@ -341,15 +338,12 @@ fn emit_block_prologue(
         place_label_before_trailing_pop(ctx, &lbl);
     }
 
-    // Empty loop body: emit 3 nops.
+    // Empty loop body: its blanked `push ""; pop`.
     if starts_with_any(bname, LOOP_BODY_PREFIXES)
         && blk.statements.is_empty()
         && matches!(blk.terminator, Some(Terminator::Goto { .. }))
     {
-        ctx.literals.intern("");
-        ctx.emit(Op::NOP, vec![]);
-        ctx.emit(Op::NOP, vec![]);
-        ctx.emit(Op::NOP, vec![]);
+        ctx.emit_blanked_push_pop();
     }
 
     is_loop_end
@@ -986,8 +980,9 @@ fn finalize_function(
     ctx.strip_nodedup_tags();
 
     // Layout pass.
-    optimise_jumps(&mut ctx.instructions, &ctx.label_positions, 10);
-    let labels = resolve_layout(&mut ctx.instructions, &ctx.label_positions);
+    let encoding = ctx.operand_encoding();
+    optimise_jumps(&mut ctx.instructions, &ctx.label_positions, 10, encoding);
+    let labels = resolve_layout(&mut ctx.instructions, &ctx.label_positions, encoding);
 
     // Mark actual source-command entry independently of diagnostic metadata.
     // START_CMD owns its own replay/continuation path and deliberately does not
@@ -1179,6 +1174,7 @@ fn finalize_function(
         site_claims: std::mem::take(&mut ctx.site_claim_requirements)
             .into_iter()
             .collect(),
+        encoding,
     }
 }
 

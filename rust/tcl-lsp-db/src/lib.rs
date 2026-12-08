@@ -1390,16 +1390,6 @@ pub fn file_external_call_sites(
     Arc::new(all.slice_for(declared.procs.iter().map(String::as_str)))
 }
 
-/// Extract the unknown-command name from a W123 message
-/// (`"Unknown command 'NAME'"`, optionally `+ "; did you mean 'X'?"`) — the first
-/// single-quoted token, which is the bare name the analyser failed to resolve.
-fn w123_command(message: &str) -> Option<&str> {
-    let start = message.find('\'')? + 1;
-    let rest = &message[start..];
-    let end = rest.find('\'')?;
-    Some(&rest[..end])
-}
-
 /// Inclusive `(min, max)` argument-arity of a proc from its parameter list
 /// (`max == usize::MAX` ⇒ a trailing `args` makes it unbounded).
 ///
@@ -1641,7 +1631,10 @@ pub fn apply_cross_file_resolution<S: std::hash::BuildHasher>(
         .iter()
         .filter(|d| {
             d.code != DiagCode::W123
-                || !w123_command(&d.message).is_some_and(|name| arities.contains_key(name))
+                || !d
+                    .subject
+                    .as_ref()
+                    .is_some_and(|subject| arities.contains_key(subject.name()))
         })
         .cloned()
         .collect();
@@ -1795,9 +1788,9 @@ pub fn project_diagnostics(
     let mut tails: BTreeSet<&str> = BTreeSet::new();
     for diag in &analysis.diagnostics {
         if diag.code == DiagCode::W123
-            && let Some(name) = w123_command(&diag.message)
+            && let Some(subject) = &diag.subject
         {
-            tails.insert(name);
+            tails.insert(subject.name());
         }
     }
     for (_, name) in &analysis.unresolved_command_sites {

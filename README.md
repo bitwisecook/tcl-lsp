@@ -1683,6 +1683,7 @@ with `make rust-mcp && claude mcp add tcl-lsp -- "$(pwd)/target/release/tcl-mcp"
 | `spectcl_check` | Validate a SpecTcl pack in the deterministic sandbox |
 | `spectcl_expand` | Expand a SpecTcl pack to its canonical straight-line form |
 | `spec_import` | Derive command version ranges from local release snapshots |
+| `index_status` | Saved Tcl workspace and library indexes and their sizes (native builds only) |
 
 ```json
 // Claude Desktop — claude_desktop_config.json (native binary)

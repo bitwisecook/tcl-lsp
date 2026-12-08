@@ -61,6 +61,28 @@ impl CodegenCtx<'_> {
             })
     }
 
+    /// The operand widths the release compiles to.
+    pub(super) fn operand_encoding(&self) -> tcl_bytecode::OperandEncoding {
+        tcl_bytecode::OperandEncoding::for_release(self.vm_release())
+    }
+
+    /// How many `nop`s C's optimiser leaves where it blanks a discarded
+    /// `push ""; pop`: one per byte, so 3 for a 2-byte `push1` and 6 for
+    /// Tcl 9.1's 5-byte `push`.
+    pub(super) fn blanked_push_pop_len(&self) -> usize {
+        let encoding = self.operand_encoding();
+        usize::from(Op::PUSH1.encoded_size(encoding) + Op::POP.encoded_size(encoding))
+    }
+
+    /// Emit the `nop`s of a blanked `push ""; pop`, interning the `""` its
+    /// push held as C's literal table keeps it.
+    pub(super) fn emit_blanked_push_pop(&mut self) {
+        self.literals.intern("");
+        for _ in 0..self.blanked_push_pop_len() {
+            self.emit(Op::NOP, vec![]);
+        }
+    }
+
     /// The index words of a command `compiler` compiles, each respelt where
     /// the release compiles it to a reading apart from its command's
     /// ([`tcl_cmd_core::index::compiled_index_words`]), `None` where it is

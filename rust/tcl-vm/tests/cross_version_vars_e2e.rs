@@ -1985,3 +1985,63 @@ puts [list [lindex [::tcl::unsupported::representation $replacement] 3] $result]
         assert_vm_and_tclsh(source, release, "list {aX Yc}");
     }
 }
+
+/// `incr` of an absent variable creates it from 8.5 and raises under 8.4,
+/// as the registry's `safe_on_uninit` fact for `incr` says (#2313); 8.4 also
+/// propagates a read-trace error the later releases swallow. Every pinned
+/// tclsh prints these lines.
+#[test]
+fn incr_of_an_absent_cell_follows_the_selected_release() {
+    let script = r#"
+        proc t {label script} {
+            set code [catch {uplevel #0 $script} m]
+            puts "$label: $code [list $m] [info exists ::n]"
+        }
+        t top {incr n}
+        unset -nocomplain n
+        t dynamic {set c incr; $c n 5}
+        unset -nocomplain n
+        proc p {} {incr x; return $x}
+        t local {p}
+        proc pa {} {array set a {k 1}; incr a(z); return $a(z)}
+        t local-elem {pa}
+        array set a {k 1}
+        t elem {incr a(z)}
+        t elem-array-missing {incr nosuch(z)}
+        proc u {} {upvar 1 fresh f; incr f}
+        t upvar {u}
+        set e 4
+        t existing {incr e}
+        proc tr args {error STOP}
+        set tv 1
+        trace add variable tv read tr
+        t read-trace {incr tv}
+    "#;
+    let tcl84 = "top: 1 {can't read \"n\": no such variable} 0\n\
+                 dynamic: 1 {can't read \"n\": no such variable} 0\n\
+                 local: 1 {can't read \"x\": no such variable} 0\n\
+                 local-elem: 1 {can't read \"a(z)\": no such element in array} 0\n\
+                 elem: 1 {can't read \"a(z)\": no such element in array} 0\n\
+                 elem-array-missing: 1 {can't read \"nosuch(z)\": no such variable} 0\n\
+                 upvar: 1 {can't read \"f\": no such variable} 0\n\
+                 existing: 0 5 0\n\
+                 read-trace: 1 {can't read \"tv\": STOP} 0";
+    let later = "top: 0 1 1\n\
+                 dynamic: 0 5 1\n\
+                 local: 0 1 0\n\
+                 local-elem: 0 1 0\n\
+                 elem: 0 1 0\n\
+                 elem-array-missing: 0 1 0\n\
+                 upvar: 0 1 0\n\
+                 existing: 0 5 0\n\
+                 read-trace: 0 1 0";
+    assert_vm_and_tclsh(script, TclVersion::V8_4, tcl84);
+    for version in [
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        assert_vm_and_tclsh(script, version, later);
+    }
+}
