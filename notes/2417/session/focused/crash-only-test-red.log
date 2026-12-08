@@ -1,0 +1,36 @@
+
+running 2 tests
+dataflow_keeps_a_proc_named_top_separate_from_the_script --- FAILED
+a_proc_named_top_does_not_share_the_script_unit --- FAILED
+
+failures:
+
+---- dataflow_keeps_a_proc_named_top_separate_from_the_script stdout ----
+
+thread 'dataflow_keeps_a_proc_named_top_separate_from_the_script' (3071736) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:53:5:
+tcl ["dataflow", "--source", "set g 1\nproc top {} {}\n", "--dialect", "tcl8.6", "--json"] exited Some(101)
+stderr:
+thread '<unnamed>' (3071740) panicked at rust/tcl-compiler/src/ssa.rs:347:24:
+index out of bounds: the len is 0 but the index is 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_proc_named_top_does_not_share_the_script_unit stdout ----
+
+thread 'a_proc_named_top_does_not_share_the_script_unit' (3071735) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:644:5:
+tcl ["diag", "--json", "--source", "set g 1\nproc top {} {}\n", "--dialect", "tcl8.6"] exited Some(101)
+stderr:
+thread '<unnamed>' (3071739) panicked at rust/tcl-compiler/src/ssa.rs:347:24:
+index out of bounds: the len is 0 but the index is 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+
+failures:
+    a_proc_named_top_does_not_share_the_script_unit
+    dataflow_keeps_a_proc_named_top_separate_from_the_script
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.88s
+
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli`
