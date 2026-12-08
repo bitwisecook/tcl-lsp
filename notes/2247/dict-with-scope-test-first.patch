@@ -1,0 +1,52 @@
+--- a/rust/tcl-compiler/src/analyser/handlers.rs
++++ b/rust/tcl-compiler/src/analyser/handlers.rs
+@@ -15717,6 +15717,49 @@
+         assert!(!a.result.global_scope.variables.contains_key("key"));
+     }
+
++    #[test]
++    fn dict_with_binds_known_keys_in_scope_for_both_spellings() {
++        for head in ["dict with", "::tcl::dict::with"] {
++            let source = format!("set d {{alpha 1 beta 2}}\n{head} d {{}}\n");
++            let mut analyser = Analyser::new();
++            let result = analyser.analyse(&source, "tcl8.6");
++            let vars = &result.global_scope.variables;
++            let dict_start = source.rfind(" d {}").unwrap() + 1;
++            for key in ["alpha", "beta"] {
++                let binding = vars
++                    .get(key)
++                    .unwrap_or_else(|| panic!("{head} did not bind {key}: {:?}", vars.keys()));
++                assert_eq!(
++                    binding.definition_span.as_range(),
++                    dict_start..dict_start + 1
++                );
++                assert!(!binding.warn_if_unused);
++            }
++        }
++    }
++
++    #[test]
++    fn dict_with_declines_dynamic_dictionaries_and_paths_in_scope() {
++        for head in ["dict with", "::tcl::dict::with"] {
++            for (setup, operands) in [
++                ("set d $unknown", "d {}"),
++                ("set d {alpha 1 beta 2}", "$target {}"),
++                ("set d {alpha {beta 2}}", "d alpha {}"),
++            ] {
++                let source = format!("{setup}\n{head} {operands}\n");
++                let mut analyser = Analyser::new();
++                let result = analyser.analyse(&source, "tcl8.6");
++                let vars = &result.global_scope.variables;
++                for key in ["alpha", "beta"] {
++                    assert!(
++                        !vars.contains_key(key),
++                        "{source:?} unexpectedly bound {key}"
++                    );
++                }
++            }
++        }
++    }
++
+     // ClassDef extended fields + UnknownProcInfo
+
+     #[test]

@@ -25,9 +25,14 @@ unset CARGO_INCREMENTAL
 export CARGO_TARGET_DIR="$repo/target"
 # No --target is passed: both builds use the host target and emit to debug/.
 unset CARGO_BUILD_TARGET
-export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-4}
+export CARGO_PROFILE_DEV_INCREMENTAL=false CARGO_PROFILE_TEST_INCREMENTAL=false
+export CARGO_BUILD_JOBS=3
+unset TCL_LIBRARY TCLTEST_OPTIONS
 export TCL_TOMMATH_DIR="$repo/tmp/tcl9.0.5/libtommath"
 export LC_ALL=C.UTF-8
+export TCL_LSP_TCL_BIN_DIR=/tmp/tcl-since-225/2189/review/ref-bin-9.0.5
+export TCL_PROBE_TCLSH_DIR="$TCL_LSP_TCL_BIN_DIR"
+export PATH="$TCL_LSP_TCL_BIN_DIR:$PATH"
 
 session=/tmp/tcl-since-225/2189/c88-session
 fixtures="$session/fixtures"
@@ -40,6 +45,17 @@ log="$session/replay-$phase.jsonl"
 test -r "$replay" || { echo "missing replay script: $replay" >&2; exit 1; }
 for path in "$refs/tclsh8.4" "$refs/tclsh8.5" "$refs/tclsh8.6" "$refs/tclsh9.0" "$refs/tclsh9.1"; do
     test -x "$path" || { echo "missing reference executable: $path" >&2; exit 1; }
+    version=${path##*tclsh}
+    case "$version" in
+        8.4) expected=8.4.20 ;;
+        8.5) expected=8.5.19 ;;
+        8.6) expected=8.6.18 ;;
+        9.0) expected=9.0.5 ;;
+        9.1) expected=9.1.0 ;;
+    esac
+    actual=$(printf 'puts [info patchlevel]\n' | "$path")
+    test "$actual" = "$expected" || { echo "reference executable $path reports $actual; expected $expected" >&2; exit 1; }
+    printf 'Reference Tcl %s\n' "$actual"
 done
 fixture_count=$(find "$fixtures" -maxdepth 1 -type f -name '*.tcl' | wc -l)
 test "$fixture_count" -eq 7 || { echo "expected 7 C88 fixtures, found $fixture_count" >&2; exit 1; }
