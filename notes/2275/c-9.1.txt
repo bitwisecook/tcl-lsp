@@ -1,0 +1,18 @@
+issue-alias: 0 foo
+issue-aliases: 0 foo
+issue-eval: 0 {x y}
+interp-alias-describe: 0 list
+interp-aliases: 0 foo
+interp-aliases-top: 0 {}
+child-alias-describe: 0 list
+child-alias-prefix: 0 bar
+child-eval-bar: 0 {p q r}
+child-aliases-2: 0 {bar foo}
+child-alias-delete: 0 {}
+child-aliases-3: 0 bar
+child-eval-foo-gone: 1 {invalid command name "foo"}
+child-alias-describe-missing: 0 {}
+child-alias-args: 1 {wrong # args: should be "child alias aliasName ?targetName? ?arg ...?"}
+child-rename: 0 {}
+child-aliases-renamed: 0 bar
+child-baz: 0 {p q s}

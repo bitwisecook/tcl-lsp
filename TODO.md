@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**276 of 394 issues assigned here verified complete.** 56 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 186 findings.
+**276 of 395 issues assigned here verified complete.** 55 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 186 findings.
 
-0 issues have no individual review yet. 103 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 104 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -21,7 +21,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | Status | Issues |
 | --- | ---: |
 | verified complete | 276 |
-| other chat | 56 |
+| other chat | 55 |
 | partly fixed | 44 |
 | fixing | 28 |
 | reproduced | 23 |
@@ -31,6 +31,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | performance bad | 2 |
 | performance test | 2 |
 | security deferred | 2 |
+| blocked on #2269 | 1 |
 | closed not planned | 1 |
 
 ## Findings added during the audit
@@ -432,7 +433,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [partly fixed] [#2272](https://github.com/bitwisecook/tcl-lsp/issues/2272) 114 Rust source files carry a truncated AGPL header (missing the "You should have received a copy" paragraph) and no gate checks the notice — Merged ca34a8e98 checks the SPDX line. 88 tracked own AGPL Rust sources found missing the notice and the gate still accepts those lines. Work gate d4e7581f6e was not merged to rust. Auditing exact scope before repairing. Isolated draft repairs 88 headers using the shared banner. Direct red/green gate tests pass and identify all 88 baseline sources. Cargo gate pending.
 - [fixing] [#2273](https://github.com/bitwisecook/tcl-lsp/issues/2273) tclvm: interp exists and issafe ignore nested interpreter paths — All five pinned Tcl releases return 1, 0, 1 for the original nested safe interpreter. VM returns 0 and could not find interpreter. Direct, current and truly missing controls pass. Candidate reuses the established interpreter-path owner. Candidate and test-first ready for all five releases, including nested hide/invoke/expose and release-specific children/slaves. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: re-reproduced on fresh tclvm at rust d7c1f7b7 against pinned 8.4.20–9.1.0 (notes/2273/controls-before.txt). The archived draft (base 559c1d2a7) no longer applies; reimplementing on current rust through resolve_interp_path, with C45. Regression red then green (notes/2273/red.log, green.log); fresh tclvm repro and controls match all five releases after the fix. Not fixed on rust by the work-branch witness 0fdfff45b0 (not an ancestor). New finding C121.
 - [verified complete] [#2274](https://github.com/bitwisecook/tcl-lsp/issues/2274) tclvm: preserve C Tcl inline foreach error context across catch compilation boundaries — Top-level complete foreach error and proc-local plain EI exactly match all pinned Tcl releases, with additionally matching dynamic, nested, lmap and dict-for controls. Registry-gated loop provenance in CFG and codegen consumed at unwind, merged ca698d87c (#2477). Closed completed with bug/tclvm.
-- [other chat] [#2275](https://github.com/bitwisecook/tcl-lsp/issues/2275) tclvm: child interpreter commands lack alias and aliases subcommands — Frozen VM child command still lacks alias/aliases while pinned Tcl reproduces the reported child subcommands. Reopened. Runtime audit matrix under /tmp/tcl-agent-runtime/2275-2349-runtime.log. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM).
+- [blocked on #2269] [#2275](https://github.com/bitwisecook/tcl-lsp/issues/2275) tclvm: child interpreter commands lack alias and aliases subcommands — Frozen VM child command still lacks alias/aliases while pinned Tcl reproduces the reported child subcommands. Reopened. Runtime audit matrix under /tmp/tcl-agent-runtime/2275-2349-runtime.log. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: fresh tclvm at rust d7c1f7b7 lacks child alias/aliases and also interp aliases, interp alias describe (2 args) and delete ({} target); pinned C 8.4–9.1 agree apart from the 8.4/8.5 arity text (notes/2275/probe.tcl, c-*.txt, before-probe.txt). C keeps an alias listed under its creation name after rename. describe/aliases/delete need the exact alias-token index drafted under #2269 (patches/2269/candidate.patch, held by the main session); building a second index would duplicate alias state, so #2275 waits for #2269.
 - [fixing] [#2276](https://github.com/bitwisecook/tcl-lsp/issues/2276) tclvm: interp create treats a multi-component interpreter path as a literal child name — Exact multi-component creation remains a literal child in the frozen VM, differing from the pinned Tcl parent/child hierarchy. Reopened. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: regression red then green on all five releases; with the #2273 fix overlaid, the exact repro and 21 controls match pinned C on fresh tclvm (notes/2276). Lands after #2273.
 - [verified complete] [#2277](https://github.com/bitwisecook/tcl-lsp/issues/2277) tclvm test runner: forward focused test arguments to child interpreters through argv — Merged to `rust` as `0081f82bc`, PR #2760, after all 32 executed PR checks passed. The runner seeds Tcl argv and argc from the requested filters before child library initialization. Pinned Tcl 8.6.18 and 9.0.4 each select the same 16 original upstream tests with zero failures. Native TclVM and Tcl 9.0.4 match stdout, stderr and process exit on that exact suite and six fixture invocations. The product test failed before the patch and passed eight cases after it. Full TclVM 1,716, strict Clippy and prep-pr passed. GitHub is closed/completed with bug, tcltest, tclvm and tests labels.
 - [verified complete] [#2279](https://github.com/bitwisecook/tcl-lsp/issues/2279) Update Salsa past RUSTSEC-2026-0308 to restore Tcl VM PR dependency checks — All checked lockfiles pin Salsa 0.28.7, beyond fixed 0.28.5. Merged a7164427f updated the owning lockfiles and #2653 CI cargo-deny succeeded. Closed completed and labels checked.

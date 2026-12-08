@@ -1500,8 +1500,8 @@
     "note": "Fresh product Explorer shows the same opaque body barrier as time with own, none, unspecified and command-prefix frames. Merged 2126d47f0 supplies the declared surface to shared lowering. Closed completed and labels checked."
   },
   "2275": {
-    "status": "other chat",
-    "note": "Frozen VM child command still lacks alias/aliases while pinned Tcl reproduces the reported child subcommands. Reopened. Runtime audit matrix under /tmp/tcl-agent-runtime/2275-2349-runtime.log. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM)."
+    "status": "blocked on #2269",
+    "note": "Frozen VM child command still lacks alias/aliases while pinned Tcl reproduces the reported child subcommands. Reopened. Runtime audit matrix under /tmp/tcl-agent-runtime/2275-2349-runtime.log. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: fresh tclvm at rust d7c1f7b7 lacks child alias/aliases and also interp aliases, interp alias describe (2 args) and delete ({} target); pinned C 8.4–9.1 agree apart from the 8.4/8.5 arity text (notes/2275/probe.tcl, c-*.txt, before-probe.txt). C keeps an alias listed under its creation name after rename. describe/aliases/delete need the exact alias-token index drafted under #2269 (patches/2269/candidate.patch, held by the main session); building a second index would duplicate alias state, so #2275 waits for #2269."
   },
   "2276": {
     "status": "fixing",
