@@ -1,0 +1,3 @@
+origin/rust run 1 exit 0 test result: ok. 249 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.27s 
+origin/rust run 2 exit 101 test result: FAILED. 248 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.34s cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust 
+origin/rust run 3 exit 101 test result: FAILED. 248 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.40s cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust 

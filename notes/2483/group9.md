@@ -82,3 +82,13 @@ C146 (lsort/lsearch -real parse keys with Rust's float grammar) is not
 fixed here: routing keys through the engines' double read needs the
 bignum and NaN rows of C157 first, or `lsort -real {99999999999999999999 2}`
 would regress. The range rule lands in the shared reader both will use.
+
+## Gates and PR (2026-12-08)
+
+- First gate run failed for want of disk (linker bus error, `No space left on device`);
+  space freed and both re-run with nothing else building:
+  `make rust-check` exit 0 (/tmp/rust-check-claude-group9-2483.log),
+  `make prep-pr` exit 0 (/tmp/prep-pr-claude-group9-2483.log).
+- Fixes before the passing run: `cargo fmt` (root and runtime/rust), and clippy
+  `needless_raw_string_hashes` on the 8.5–9.1 expected literal in `top_level_e2e.rs`.
+- One commit 7ab7fe467f on ad097fb368; PR https://github.com/bitwisecook/tcl-lsp/pull/2818.

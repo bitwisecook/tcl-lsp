@@ -1,0 +1,10 @@
+A:0:rootrel
+B:0:rootrel
+C:1 0 G
+D:1
+E:nsz
+F:1:can't upvar from variable to itself
+G:1:can't upvar from variable to itself
+H:1:can't upvar from variable to itself
+--- code 0
+

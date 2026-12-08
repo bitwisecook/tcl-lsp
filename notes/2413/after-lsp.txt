@@ -1,0 +1,23 @@
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:17:39Z  fresh (newest source rust/tcl-registry/src/commands/irules/sharedvar.rs 2026-12-08T21:14:03Z)
+root     /tmp/claude-0/s/220740550634/scratchpad/2413
+file     exact.irul  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:17:39Z  fresh (newest source rust/tcl-registry/src/commands/irules/sharedvar.rs 2026-12-08T21:14:03Z)
+root     /tmp/claude-0/s/220740550634/scratchpad/2413
+file     reversed.irul  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:17:39Z  fresh (newest source rust/tcl-registry/src/commands/irules/sharedvar.rs 2026-12-08T21:14:03Z)
+root     /tmp/claude-0/s/220740550634/scratchpad/2413
+file     third.irul  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE        LINE1:COL1  LINE0:COL0  SEVERITY  CODE       MESSAGE
+third.irul  8:5         7:4         hint      IRULE4003  Variable 'mode': variable set in SERVER_CONNECTED is not yet available in HTTP_REQUEST (fires earlier)
+third.irul  12:5        11:4        hint      IRULE5001  'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:17:39Z  fresh (newest source rust/tcl-registry/src/commands/irules/sharedvar.rs 2026-12-08T21:14:03Z)
+root     /tmp/claude-0/s/220740550634/scratchpad/2413
+file     control.irul  (positionEncoding utf-16)
+3 diagnostic(s) (settled publishDiagnostics)
+FILE          LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+control.irul  2:9         1:8         hint      W211  Variable 'mode' is set but never used
+control.irul  5:8         4:7         warning   W210  Variable 'mode' is read before it is set
+control.irul  6:9         5:8         hint      W220  Assignment to 'mode' is never read

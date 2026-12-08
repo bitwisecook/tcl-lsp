@@ -1,0 +1,9 @@
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T23:04:47Z  fresh (newest source rust/tcl-compiler/src/analyser/bounds_checks.rs 2026-12-08T22:42:31Z)
+root     /home/user/tracker/notes/2452
+file     w2452.tcl  (positionEncoding utf-16)
+4 diagnostic(s) (settled publishDiagnostics)
+FILE       LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2452.tcl  1:28        0:27        warning   W241  while loop is provably infinite: counter $i starts at 0, moves by -1 per step, and compares < 10 (never reached)
+w2452.tcl  2:38        1:37        warning   W241  while loop is provably infinite: counter $i starts at 0, moves by -1 per step, and compares < 10 (never reached)
+w2452.tcl  3:38        2:37        warning   W241  while loop is provably infinite: counter $i starts at 0, moves by -1 per step, and compares < 10 (never reached)
+w2452.tcl  4:47        3:46        warning   W241  for loop is provably infinite: counter $i starts at 0, moves by -1 per step, and compares < 10 (never reached)

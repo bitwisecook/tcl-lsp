@@ -57,3 +57,29 @@ error code (`lrep.tcl`). 8.6+ append. `{} 1 1 x` gives `x` everywhere.
   read; the VM adds neither.
 - Error codes (8.6 `TCL VALUE INTEGER` vs the VM's `TCL VALUE NUMBER`, 9.x
   `TCL WRITE VARNAME` on `can't set`) belong to C158 / group 2, not here.
+
+## Fix in progress (wt/2333, on top of #2127's 7e6d4e5a1d)
+
+`vectors/` holds the e2e scripts and each release's real output
+(`<script>-<release>.out`, exit status last). `dis.tcl` shows the compiled
+forms: 8.6.18 emits `numericType … push1 "1"; eq` for `string is integer`
+(both the plain and `-strict` arms) and 9.0.5 `push1 "3"; le`; on 8.6 the
+compiled and command forms agree row for row (`4294967295` 1, `4294967296` 0,
+`9223372036854775807` 0, `18446744073709551615` 0, ` 12 ` 1, `0x7fffffff` 1).
+
+Shared owners:
+- `tcl_dialect::TclVersion::{lreplace_refuses_first_past_end,
+  incr_reads_increment_first, numeric_type_tells_c_int}`.
+- `tcl_cmd_core::index::{reads_as_c_int, reads_as_wide}` (the
+  `Tcl_GetIntFromObj` / `Tcl_GetWideIntFromObj` readers per release), used by
+  `string_is::scan_integer` and by the VM's 8.6 `NUMERIC_TYPE` (1 / 2 / 3).
+- `tcl_cmd_core::list::lreplace(…, release)` for both runtimes.
+- `Vm::incr_by` (command and every `INCR_*` op): 8.4 reads the increment
+  first; 8.5+ read the variable, then `incr_refused_operand` refuses the
+  stored value before the increment; `(reading increment)` /
+  `(reading value of variable to increment)` errorInfo frames.
+
+Two compiler tests asserted 9.x's `LE` under an 8.6 registry
+(`compiler_residual::string_is_integer_non_strict_lowers_to_numeric_type_chain`,
+`optimiser_codegen_residual::cmd_subst_string_is_integer_strict_and_nonstrict`);
+they now assert 8.6's `EQ`, per the disassembly above.

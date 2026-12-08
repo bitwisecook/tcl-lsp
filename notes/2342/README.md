@@ -15,8 +15,36 @@ Owner: group 2 agent.
 - C122 fixed (all named "could not find interpreter" sites; `interp delete {}` now C's DELETESELF error; bad list path
   gives the list error). C124 (VM 8.4: trace failure now NONE, callback code left in ::errorCode). C125 fixed in VM
   (publish_swallowed_trace_error publishes the code 8.5+). Runtime C124/C125 NOT fixed (runtime/rust owners).
-- Full suites NOT run: disk filled (0 free) during `cargo test -p tcl-vm` (linker SIGBUS); clippy not run.
 - Left (other owners): runtime/rust all variable codes NONE + unset-elem messages; proc `subst {$x}` gives LOOKUP
   (VM compiler does not intern subst locals); `dict update` on a missing var succeeds; proc `array set q {a 1}` on a
   scalar words per element (codegen); upvar-target ghost cell reads as found; `namespace upvar` LOOKUP NAMESPACE;
   `interp create {nop q}`, `interp target/aliases`, share/transfer stubs; cmd_oo property read.
+
+## 2026-12-08 suites (after coordinator "go")
+
+- First `cargo test -p tcl-vm --no-fail-fast`: 1747 passed, 4 failed. Checked each against pinned tclsh (suite-failures.tcl):
+  - 3 failures (variable_trace_semantics_e2e `unsetting_a_trace_only_array_element_fires_then_reports_it_missing`,
+    `unset_element_miss_kind_survives_parent_mutation_in_its_callback`; opcode_c_parity
+    `unset_array_trace_only_miss_kind_precedes_callback_mutation`) showed the NEW CODE WRONG: C 8.6–9.1 give
+    `TCL UNSET VARNAME` (8.5 NONE) for an unset of a traced, undefined element; my code gave `TCL LOOKUP ELEMENT`.
+    Fixed the code (new `VarMiss::UndefinedElement`, `Vm::element_found`); expectations unchanged.
+  - 1 expectation changed: opcode_c_parity `array_make_over_scalar_errors`, ARRAY_MAKE_STK on `arr(k)`:
+    old `can't array set "arr(k)": variable isn't array`, new `can't set "arr(k)": variable isn't array`.
+    C (8.5–9.1, `set n arr(k); array set $n {}` global and in a proc): `can't set "arr(k)": variable isn't array`,
+    errorCode `TCL LOOKUP VARNAME arr(k)` (8.5 NONE).
+- Final: tcl-vm 1751 passed / 0 failed; tcl-vm-cli 39 / 0; tcl-cmd-core 203 + 1 doctest / 0.
+  `cargo clippy -p tcl-cmd-core -p tcl-vm --lib -- -D warnings` clean (fixed 3 single_match_else into let-else);
+  `cargo fmt` applied.
+
+## 2026-12-08 Codex P2 on PR #2815 (traced read miss)
+
+- codex-p2.tcl (13 cases); codex-p2-c-<rel>.txt pinned tclsh; codex-p2-vm-before.txt (27 diff lines),
+  codex-p2-vm-after.txt (all five releases match). Rule (C TclPtrGetVarIdx, 8.6+ TCL READ VARNAME):
+  element read -> "no such element in array" while a variable of the name is defined (array or scalar),
+  "no such variable" once deleted; scalar read -> "variable is array" once retyped, else "no such variable".
+  VM: read_var_traced_or_miss / read_elem_traced_or_miss classify after the traces by name (the VM frees
+  an unset cell where C keeps it alive), used by LOAD_STK, LOAD_SCALAR1/4, LOAD_ARRAY_STK, LOAD_ARRAY1/4
+  and `set`. Vector traced_read_miss (runtime.skip). tcl-vm + tcl-vm-cli 1790 passed, clippy clean.
+  Commit df2da91082; replied and resolved thread 4848929646.
+- Side finding while probing: `puts [list ${n}(z)]` misreads in tclvm (new tracker finding, bisected to #888):
+  repro `set n a; puts [list ${n}(z)]` and `set n a; puts [list $n\(z)]`.
