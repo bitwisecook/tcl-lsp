@@ -1234,5 +1234,11 @@
     "status": "reproduced",
     "title": "W105 is not reported for an unbraced body inside a command substitution",
     "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13)."
+  },
+  {
+    "key": "C141",
+    "status": "reproduced",
+    "title": "iRules cross-event flow misses reads in a branch condition",
+    "evidence": "Found by group 15 while checking #2413. Fresh rust 79857da2: a value CLIENT_ACCEPTED writes and SERVER_CONNECTED reads only in `if {$mode == 1}` draws W211, W210 and W220, and `tcl opt --profile full --dialect f5-irules` deletes both writes (O126, O109). The same program reading `$mode` in a `log` statement keeps both writes and reports none of them. `connection_scope::build_connection_scope` documents that it skips branch-condition reads. Owner: connection_scope event summaries. See notes/2413/README.md."
   }
 ]
