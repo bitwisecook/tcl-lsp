@@ -11,7 +11,7 @@ cmp.sh FILE m.tcl $v   # stdout, stderr and exit, LC_ALL=C.utf8, pinned tclsh
 | --- | --- | --- |
 | orig.tcl `set م prefix; puts $متغير` | MISMATCH: original `prefixتغير`, minified `can't read "م"` | MATCH `$متغير` |
 | str.tcl `puts "$متغير"` | MISMATCH: same error | MATCH |
-| ex.tcl `catch {expr {$م*3}}` | MISMATCH: original `0/6`, minified `1/syntax error ... "$ م*3"` | MISMATCH: caught message `"$ م*3"` vs `"$م*3"` (C123) |
+| ex.tcl `catch {expr {$م*3}}` | MISMATCH: original `0/6`, minified `1/syntax error ... "$ م*3"` | MISMATCH: caught message `"$ م*3"` vs `"$م*3"` (C135) |
 
 Minified output on every profile: `proc p {} {set b local;set a prefix;puts $متغير};p` (orig) and
 `... expr {$ م*3} ...` (ex). `tcl format --dialect tcl8.4 orig.tcl` matches on all five releases.
