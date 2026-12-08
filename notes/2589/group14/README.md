@@ -29,3 +29,28 @@ of the current object, so its method word is a reference wherever the value goes
 8.6: `callback` is never counted (9.0+ only). `mymethod` resolves through the registry's Tcllib `oo::util`
 route; tclsh 8.6.18 with `package require oo::util` 1.2.3 runs `mymethod StartBrowser a` (ooutil86.tcl prints
 `SB a`), so counting it under 8.6 follows the registry's package model.
+
+## Fix (branch claude/group14-2589 from rust 0f9271d8)
+
+`tcl-lsp-core/src/references.rs` `callback_targets_from_command`: a command the registry resolves (with the
+dialect's authoring query) to a `BUILDS_SELF_METHOD_PREFIX` builder yields its own method word as a
+`CurrentObjectInternalMethod` target, with the same `{*}` guard the slot path applies (`positions_are_literal_through(cmd, 2)`).
+References, the lens, definition, prepareRename and rename all share this classification. The fix adds no
+re-segmentation: the builder command is already visited through `nested_dispatch_regions_with_identities`.
+
+## Regression (red first)
+
+`cargo test -p tcl-lsp-server --test e2e issue2589` on unchanged rust 0f9271d8 (red-e2e.log):
+9.0 refs `{(4,27),(5,25)}` vs expected `{(4,27),(5,25),(7,26),(11,25)}`; 8.6 + `package require oo::util`
+refs `{(5,25)}` vs expected `{(5,25),(11,25)}`. Fresh server (red-probe.txt): lens `2 references` agreeing with refs,
+definition at 11:25 and 7:26 → 0 locations.
+
+## After (green-probe.txt, fresh server)
+
+Lens `4 references` agrees with References (4:27, 5:25, 7:26, 11:25); definition from 11:25 and 7:26 → 2:11; rename
+edits all five words. Oracle: the renamed program prints `SB c / SB d / SB a / SB b` on tclsh 9.0.5 and 9.1.0; the
+old three-word rename fails on 9.0.5 with `unknown method "StartBrowser": must be …, OpenBrowser, …`.
+tclsh 8.6.18 + oo::util (e2e-oracle86.tcl): `mymethod` runs (`SB d`), `callback` is `invalid command name`.
+
+Exact source after: 8.6 → 1:11, 8:26 (`mymethod`, oo::util route), 9:37, 10:22; 9.0 → adds 7:26 (`callback`). The
+uppercase list-built positions 5:30, 6:57 stay uncounted (they fail at runtime, see Oracle above).

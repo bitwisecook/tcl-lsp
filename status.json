@@ -588,8 +588,8 @@
     "note": "Both cross-file command instances and fully qualified alias forms produce two method references, agreeing with lens and rename. Explicitly exported variants preserve runtime after applying rename on Tcl 8.6/9.0. Shared LSP workspace receiver facts merged in #2591. Closed completed and labels checked."
   },
   "2589": {
-    "status": "reproduced",
-    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Fresh LSP exact Tcl8.6 and Tcl9.0 drafts count only the two previously working sites. The [list [self] ...] callback positions and Tcl9 helper positions still missing. Reopened. Shared command-prefix method reference evidence remains incomplete. Group 14: fresh 8.6/9.0 LSP; uppercase list-built forms fail in tclsh 8.6.18/9.0.5/9.1.0 (unexported), exported control counts them. Remaining: 9.0 callback/mymethod value stored or returned without a slot is missed in references and definition. See notes/2589/group14."
+    "status": "fixing",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Fresh LSP exact Tcl8.6 and Tcl9.0 drafts count only the two previously working sites. The [list [self] ...] callback positions and Tcl9 helper positions still missing. Reopened. Shared command-prefix method reference evidence remains incomplete. Group 14: fresh 8.6/9.0 LSP; uppercase list-built forms fail in tclsh 8.6.18/9.0.5/9.1.0 (unexported), exported control counts them. Remaining: 9.0 callback/mymethod value stored or returned without a slot is missed in references and definition. See notes/2589/group14. Fix on claude/group14-2589: callback/mymethod builders yield their method word wherever their value goes (references, lens, definition, rename). E2E red first, fresh LSP green, renamed program runs on 9.0.5/9.1.0. Suites and gates running."
   },
   "2590": {
     "status": "verified complete",
