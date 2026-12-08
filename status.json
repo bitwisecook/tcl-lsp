@@ -1541,7 +1541,7 @@
   },
   "2160": {
     "status": "other chat",
-    "note": "Original nesting regression and 219 controls match, but bare SCF virtual info still loses nested SNAT values. Framework approximation reaches loader-ready then stalls. Reduced fresh native VM skips an inner foreach in a switch arm. Shared complex foreach edge compares unrelated headers. Candidate and precise framework timing in progress. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status fixing."
+    "note": "Original nesting regression and 219 controls match, but bare SCF virtual info still loses nested SNAT values. Framework approximation reaches loader-ready then stalls. Reduced fresh native VM skips an inner foreach in a switch arm. Shared complex foreach edge compares unrelated headers. Candidate and precise framework timing in progress. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: PR #2809 open (head 4d91893caa). Two emitter faults in complex foreach: a body block's edge into an inner loop's header was dropped as its own back edge (inner loop skipped, nested SNAT lost), and a block outside every loop kept the last loop's break/continue labels (runaway/timeouts). Three vm-cli tests red then green on 8.4-9.1; nested-foreach, scf-load, break-after, controls stdout and after-loop 8.5-9.1 now match C. Left: C54 (bracketed break/continue) and new C163 (8.4/8.5 errorInfo line). Suites, rust-check, prep-pr green. See notes/2160/group12."
   },
   "2202": {
     "status": "other chat",
