@@ -11,7 +11,6 @@ import sys
 ROOT = Path('/workspace/tcl-lsp')
 HERE = Path(__file__).resolve().parent
 REFERENCE = Path('/tmp/tcl-since-225/2189/review/ref-bin-9.0.5')
-SOURCES = Path('/tmp/tcl-since-225/2425')
 
 
 def run(argv: list[str | Path], env: dict[str, str]) -> dict[str, str | int]:
@@ -36,7 +35,7 @@ def main() -> int:
     fixtures = {'exact': 'puts "x[string length {a]b}]y"\n',
              'bare-match': 'puts [string match -nocase {a]€} {€a}]\n',
              'bare-length': 'puts [string length {a]€}]\n',
-             'guards': (SOURCES / 'regression.tcl').read_text(),
+             'guards': (HERE / 'guard-input.tcl').read_text(),
              'variable-name': 'set {x[string length abc]} [info patchlevel]\nputs "v=${x[string length abc]}"\n',
              'literal-quote': 'puts a"x[string length abc]y\n',
              'adjacent-bare': 'puts [string length abc][string length xyz]\n',

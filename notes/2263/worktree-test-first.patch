@@ -1,0 +1,34 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 818515bbe..7267ff759 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1843,6 +1843,29 @@ fn opt_preserves_variable_effects_of_foreach_list_words() {
+     assert!(!rewritten.contains("puts 1"), "{rewritten}");
+ }
+
++#[test]
++fn opt_preserves_reads_after_an_unbind_in_a_command_word() {
++    let source = "proc p {} {\n    set x 1\n    puts [unset x]\n    puts $x\n}\np\n";
++    let caught =
++        "proc p {} {set x 1; puts [unset x]; set rc [catch {set x} m]; puts [list $rc $m]}\np\n";
++    let protected = "proc p {} {set x 1; puts [catch {error stop; unset x}]; puts $x}\np\n";
++    let short_circuit = "proc p {} {set x 1; puts [expr {0 && [unset x]}]; puts $x}\np\n";
++    for (series, tclsh) in tclshs_from("8.4") {
++        assert_eq!(run_tclsh(&tclsh, source), Some((false, "\n".to_owned())));
++        for script in [source, caught, protected, short_circuit] {
++            rewrite_behaves_alike(script, series, &tclsh);
++        }
++    }
++
++    let rewritten = statements_of(&opt_under(source, "8.6"));
++    assert!(!rewritten.contains("puts 1"), "{rewritten}");
++    let w210: Vec<_> = diagnostics_at(source, "tcl8.6", &["W210"])
++        .into_iter()
++        .filter_map(|(line, _, code)| (code == "W210").then_some(line))
++        .collect();
++    assert_eq!(w210, [4]);
++}
++
+ /// An operator or math function the target release lacks folds nothing:
+ /// tclsh 8.4.20 rejects `2**3` (`unexpected operator *`), `in`/`ni`
+ /// (`invalid bareword`) and `max`/`entier`/`isqrt`/`bool` (`unknown math

@@ -1,0 +1,454 @@
+issue	github_state	state_reason	labels	audit_status
+2117	open	reopened	bug,compiler	partly fixed
+2118	open	reopened	bug,compiler	partly fixed
+2119	closed	completed	bug,compiler,lsp	verified complete
+2120	closed	completed	bug,compiler,lsp,cli	verified complete
+2121	closed	completed	bug,lsp	verified complete
+2122	closed	completed	bug,lsp	verified complete
+2123	closed	completed	documentation,lsp	verified complete
+2124	closed	completed	bug,runtime,tclvm	verified complete
+2125	open	reopened	bug,runtime,tclvm	partly fixed
+2126	closed	completed	bug,compiler,runtime	verified complete
+2127	open	reopened	bug,runtime,tclvm	partly fixed
+2128	closed	completed	bug,compiler	verified complete
+2129	open	reopened	bug,compiler	partly fixed
+2130	open	reopened	bug,spectcl	partly fixed
+2131	closed	completed	enhancement,compiler,registry	verified complete
+2132	closed	completed	bug,compiler	verified complete
+2133	closed	completed	bug,compiler	verified complete
+2134	open	reopened	bug,compiler	partly fixed
+2135	closed	completed	bug,compiler,registry	verified complete
+2136	closed	completed	bug,compiler,registry	verified complete
+2137	closed	completed	bug,spec-studio,spectcl	verified complete
+2138	closed	completed	bug,compiler	verified complete
+2139	closed	completed	bug,security,spectcl	verified complete
+2140	closed	completed	documentation,spec-studio,spectcl	verified complete
+2141	closed	completed	bug,compiler	verified complete
+2142	open	reopened	bug,compiler	partly fixed
+2143	open	reopened	bug,compiler	partly fixed
+2144	closed	completed	bug,compiler	verified complete
+2147	closed	completed	bug,runtime,tclvm	verified complete
+2149	closed	completed	bug,compiler,lsp	verified complete
+2151	open		question,compiler,bigip,registry	needs appliance
+2159	closed	completed	bug,compiler	verified complete
+2160	open	reopened	bug,tclvm,bigip	fixing
+2162	closed	completed	bug,runtime,tclvm	verified complete
+2163	closed	completed	enhancement,compiler,runtime,tclvm	partly fixed
+2164	closed	completed	bug,compiler	verified complete
+2165	open		bug,question,compiler,bigip	needs appliance
+2166	closed	completed	enhancement,lsp,registry	verified complete
+2167	closed	completed	bug,compiler	investigating
+2168	closed	completed	bug,compiler	verified complete
+2170	closed	completed	bug,runtime,tclvm	verified complete
+2172	open	reopened	bug,runtime,tclvm	partly fixed
+2173	closed	completed	bug,runtime,tclvm	verified complete
+2177	open	reopened	bug,runtime,tclvm	partly fixed
+2179	closed	completed	bug,compiler	investigating
+2181	open		bug,lsp,spectcl	investigating
+2183	open	reopened	bug,compiler,tclvm	fixing
+2184	closed	completed	bug,runtime,tclvm	verified complete
+2185	closed	completed	bug,tcltest,tclvm,tests	verified complete
+2186	closed	completed	bug,runtime,tcltest,tclvm	verified complete
+2188	closed	completed	bug,runtime,tcltest,tclvm	verified complete
+2189	open	reopened	bug,runtime,tclvm	partly fixed
+2193	closed	completed	bug,tclvm	verified complete
+2194	closed	completed	bug,runtime,tclvm	verified complete
+2195	closed	completed	bug,runtime,security,tclvm	verified complete
+2199	closed	completed	bug,runtime,tclvm	verified complete
+2200	closed	completed	bug,runtime,tclvm	verified complete
+2202	open	reopened	bug,documentation,tclvm,tests	fixing
+2203	closed	completed	bug,runtime,tclvm	verified complete
+2204	closed	completed	bug,runtime,tclvm	verified complete
+2205	closed	completed	bug,runtime,tclvm	verified complete
+2207	open	reopened	bug,compiler,codegen	partly fixed
+2209	closed	completed	bug,runtime,tclvm	verified complete
+2210	closed	completed	bug,compiler,tclvm	verified complete
+2212	closed	completed	bug,runtime,tclvm	verified complete
+2213	closed	completed	bug,wasm-runtime,tclvm	verified complete
+2214	closed	completed	bug,compiler	verified complete
+2216	open	reopened	bug,compiler	fixing
+2217	closed	completed	bug,compiler	verified complete
+2218	open	reopened	bug,compiler	reproduced
+2219	closed	completed	bug,runtime,tclvm	verified complete
+2221	closed	completed	bug,runtime,tclvm	verified complete
+2223	closed	completed	bug,runtime,tclvm	verified complete
+2224	closed	completed	bug,compiler,tclvm	verified complete
+2227	closed	completed	bug,compiler	verified complete
+2228	closed	completed	bug,compiler,tclvm,codegen	verified complete
+2229	closed	completed	bug,runtime,tclvm	verified complete
+2231	closed	completed	bug,compiler	verified complete
+2232	closed	completed	bug,compiler	verified complete
+2233	closed	completed	bug,compiler	verified complete
+2234	open	reopened	bug,compiler	partly fixed
+2235	closed	completed	bug,tclvm	verified complete
+2236	closed	completed	bug,compiler,tclvm	verified complete
+2237	closed	completed	bug,compiler,tclvm	verified complete
+2238	closed	completed	bug,compiler,tclvm	verified complete
+2239	closed	completed	bug,tclvm	verified complete
+2240	closed	completed	bug,compiler,tclvm	verified complete
+2241	closed	completed	bug,cli	verified complete
+2242	closed	completed	bug,compiler,lsp,spectcl	verified complete
+2243	open		bug,compiler,lsp	fixing
+2246	open	reopened	bug,compiler	reproduced
+2247	open	reopened	bug,compiler	partly fixed
+2248	open	reopened	bug,compiler	rearchitecting
+2249	closed	completed	bug,compiler	verified complete
+2250	closed	completed	bug,compiler	verified complete
+2251	closed	completed	bug,compiler	verified complete
+2253	closed	completed	bug,ci	verified complete
+2254	open	reopened	compiler,lsp,tech-debt	fixing
+2255	closed	completed	bug,compiler,wasm-runtime	verified complete
+2258	closed	completed	bug,compiler	verified complete
+2259	open	reopened	bug,compiler,registry	partly fixed
+2260	closed	completed	bug,compiler	verified complete
+2261	closed	completed	bug,compiler	verified complete
+2262	open	reopened	bug,compiler	fixing
+2263	open	reopened	bug,compiler	reproduced
+2264	open	reopened	bug,compiler	fixing
+2265	closed	completed	bug,lsp	verified complete
+2266	open	reopened	documentation,mcp	fixing
+2267	closed	completed	bug,compiler	verified complete
+2268	open	reopened	bug,compiler	fixing
+2269	open	reopened	bug,tclvm	fixing
+2270	open	reopened	bug,registry	fixing
+2271	closed	completed	bug,tclvm,tests	verified complete
+2272	open	reopened	ci,tech-debt	partly fixed
+2273	open	reopened	bug,tclvm	fixing
+2274	closed	completed	bug,tclvm	verified complete
+2275	open	reopened	bug,tclvm	reproduced
+2276	open	reopened	bug,tclvm	reproduced
+2277	closed	completed	bug,tcltest,tclvm,tests	verified complete
+2279	closed	completed	bug,dependencies,security,tclvm,ci	verified complete
+2286	open		bug,compiler	partly fixed
+2287	open	reopened	bug,compiler,lsp	reproduced
+2288	open		bug,compiler	partly fixed
+2289	open		bug,compiler	partly fixed
+2290	open		bug,compiler	reproduced
+2291	closed	completed	bug,compiler,tclvm	verified complete
+2292	closed	completed	bug,tclvm	investigating
+2293	closed	completed	documentation,ci	verified complete
+2294	closed	completed	bug,compiler,lsp	verified complete
+2295	closed	completed	bug,lsp,tests	performance test
+2296	closed	completed	bug,compiler	verified complete
+2297	closed	completed	bug,compiler	verified complete
+2299	open	reopened	bug,security,registry	security deferred
+2300	closed	completed	bug,wasm-runtime,runtime	verified complete
+2301	open	reopened	bug,wasm,dependencies,ci	partly fixed
+2302	closed	completed	spectcl,tests	investigating
+2303	open	reopened	bug,lsp,spectcl	fixing
+2305	open	reopened	bug,compiler	fixing
+2306	closed	completed	bug,compiler	verified complete
+2307	open	reopened	bug,compiler	partly fixed
+2308	closed	completed	bug,compiler	verified complete
+2309	closed	completed	bug,compiler	verified complete
+2310	open	reopened	bug,tclvm,codegen	reproduced
+2311	open	reopened	bug,wasm-runtime,runtime	reproduced
+2312	closed	completed	bug,tclvm,registry	verified complete
+2313	open	reopened	bug,runtime,tclvm	reproduced
+2314	closed	completed	bug,tclvm	investigating
+2315	closed	completed	runtime,tclvm,tech-debt	investigating
+2316	closed	completed	bug,tclvm	investigating
+2323	closed	completed	bug,compiler	verified complete
+2324	open		bug,compiler	partly fixed
+2325	closed	completed	bug,compiler	verified complete
+2327	open	reopened	bug,compiler	fixing
+2328	closed	completed	bug,compiler	verified complete
+2330	open	reopened	bug,wasm-runtime,runtime,tclvm	partly fixed
+2331	closed	completed	bug,security,cli	security deferred
+2332	open	reopened	bug,compiler	rearchitecting
+2333	open	reopened	bug,compiler,tclvm	partly fixed
+2334	closed	completed	bug,compiler	verified complete
+2335	open	reopened	bug,compiler	fixing
+2337	open	reopened	bug,compiler,tclvm	reproduced
+2338	closed	completed	bug,compiler,tclvm,codegen	verified complete
+2339	open	reopened	bug,compiler	partly fixed
+2340	closed	completed	bug,compiler	verified complete
+2341	closed	completed	bug,compiler	verified complete
+2342	open	reopened	bug,tclvm	reproduced
+2343	open	reopened	bug,runtime	partly fixed
+2344	closed	completed	bug,wasm-runtime	reproduced
+2345	closed	completed	bug,wasm-runtime,runtime	verified complete
+2346	closed	completed	bug,compiler	verified complete
+2347	closed	completed	bug,compiler	verified complete
+2348	closed	completed	bug,compiler	verified complete
+2349	open	reopened	bug,runtime	reproduced
+2350	closed	completed	bug,compiler	verified complete
+2351	closed	completed	bug,compiler	verified complete
+2352	closed	completed	bug,compiler	verified complete
+2353	closed	completed	bug,wasm-runtime	verified complete
+2354	closed	completed	bug,runtime	verified complete
+2355	closed	completed	bug,wasm-runtime	verified complete
+2356	closed	completed	bug,compiler,bigip	investigating
+2357	closed	completed	bug,compiler	verified complete
+2358	closed	completed	bug,compiler,cli	verified complete
+2365	open	reopened	bug,compiler	fixing
+2366	open	reopened	bug,compiler,cli	fixing
+2367	closed	completed	bug,compiler	verified complete
+2368	closed	completed	bug,compiler	verified complete
+2369	closed	completed	bug,compiler	verified complete
+2370	open	reopened	bug,compiler	reproduced
+2371	open	reopened	bug,compiler	fixing
+2372	open	reopened	bug,documentation,compiler	reproduced
+2373	open	reopened	bug,compiler,cli	reproduced
+2374	open	reopened	bug,compiler	reproduced
+2375	closed	completed	bug,compiler	verified complete
+2376	closed	completed	bug,compiler	verified complete
+2378	closed	completed	bug,compiler,ebpf	verified complete
+2379	closed	completed	bug,compiler,registry	verified complete
+2381	closed	completed	bug,compiler	verified complete
+2382	open	reopened	bug,compiler	fixing
+2383	closed	completed	bug,compiler	verified complete
+2384	open	reopened	bug,compiler	fixing
+2385	closed	completed	bug,compiler	verified complete
+2386	open	reopened	bug,compiler	fixing
+2387	open	reopened	bug,compiler	partly fixed
+2388	closed	completed	bug,compiler	verified complete
+2389	closed	completed	bug,compiler	verified complete
+2390	open	reopened	bug,compiler	partly fixed
+2391	closed	completed	bug,compiler	verified complete
+2392	closed	completed	bug,compiler	verified complete
+2393	closed	completed	bug,compiler	verified complete
+2394	open	reopened	bug,compiler	partly fixed
+2395	closed	completed	bug,compiler	verified complete
+2396	closed	completed	bug,compiler	verified complete
+2397	closed	completed	bug,compiler	verified complete
+2398	open	reopened	bug,compiler	reproduced
+2399	closed	completed	bug,compiler	verified complete
+2400	closed	completed	bug,compiler	verified complete
+2401	closed	completed	bug,compiler,cli	verified complete
+2402	closed	completed	bug,compiler	verified complete
+2403	closed	completed	bug,compiler	verified complete
+2404	closed	completed	bug,compiler	verified complete
+2405	closed	completed	bug,compiler,compiler-explorer	verified complete
+2406	closed	completed	bug,compiler	verified complete
+2407	open	reopened	bug,compiler	reproduced
+2408	open		bug,compiler	reproduced
+2409	closed	not_planned	invalid,spectcl,registry	closed not planned
+2410	open	reopened	bug,compiler	reproduced
+2411	closed	completed	bug,compiler	verified complete
+2412	closed	completed	bug,compiler	verified complete
+2413	open	reopened	bug,compiler,bigip,registry	reproduced
+2414	closed	completed	bug,compiler	verified complete
+2415	open	reopened	bug,compiler	fixing
+2416	closed	completed	bug,compiler	verified complete
+2417	open	reopened	bug,compiler,cli	handed off
+2418	closed	completed	bug,compiler,tclvm,registry	verified complete
+2419	closed	completed	bug,compiler,registry	verified complete
+2420	closed	completed	bug,runtime,tclvm	verified complete
+2421	closed	completed	bug,runtime,tclvm	verified complete
+2422	closed	completed	bug,compiler,registry	verified complete
+2423	open	reopened	bug,compiler,registry	partly fixed
+2424	open	reopened	bug,compiler	reproduced
+2425	open	reopened	bug,compiler	other chat
+2426	open	reopened	compiler,lsp,tech-debt	reproduced
+2427	open	reopened	bug,compiler	reproduced
+2428	closed	completed	bug,compiler	verified complete
+2429	closed	completed	bug,compiler,tclvm	verified complete
+2430	open	reopened	bug,compiler	fixing
+2431	open	reopened	bug,compiler	rearchitecting
+2432	closed	completed	bug,compiler	verified complete
+2433	closed	completed	bug,compiler	verified complete
+2434	closed	completed	bug,compiler	verified complete
+2435	closed	completed	bug,compiler	verified complete
+2436	closed	completed	bug,compiler	verified complete
+2437	open	reopened	bug,compiler	fixing
+2438	open	reopened	bug,compiler	rearchitecting
+2439	closed	completed	bug,compiler,cli	verified complete
+2440	closed	completed	bug,compiler,bigip	verified complete
+2441	open	reopened	bug,compiler	reproduced
+2442	closed	completed	bug,compiler	verified complete
+2443	closed	completed	bug,tclvm	investigating
+2444	closed	completed	bug,tclvm	investigating
+2445	closed	completed	documentation,runtime,codegen	verified complete
+2446	closed	completed	documentation,compiler	verified complete
+2447	closed	completed	documentation,lsp	verified complete
+2448	closed	completed	documentation,lsp	verified complete
+2449	closed	completed	documentation,spectcl	verified complete
+2450	closed	completed	documentation,compiler	verified complete
+2451	open	reopened	bug,compiler	partly fixed
+2452	open	reopened	bug,compiler	partly fixed
+2453	open	reopened	bug,compiler,registry	reproduced
+2454	closed	completed	bug,compiler	verified complete
+2455	closed	completed	bug,compiler	verified complete
+2456	closed	completed	bug,compiler	performance test
+2473	closed	completed	bug,runtime	verified complete
+2474	closed	completed	bug,compiler,tclvm	verified complete
+2483	open	reopened	bug,runtime,tclvm	partly fixed
+2484	open	reopened	bug,runtime,tclvm	reproduced
+2485	open	reopened	bug,runtime,tclvm	partly fixed
+2489	open	reopened	bug,tclvm	reproduced
+2490	open	reopened	bug,tclvm,codegen	reproduced
+2497	closed	completed	bug,lsp	verified complete
+2498	closed	completed	bug,compiler	verified complete
+2499	closed	completed	bug,compiler	verified complete
+2500	closed	completed	bug,compiler	verified complete
+2501	closed	completed	bug,compiler	verified complete
+2502	closed	completed	bug,compiler	verified complete
+2503	closed	completed	bug,compiler	verified complete
+2504	closed	completed	bug,compiler	verified complete
+2505	closed	completed	bug,compiler	verified complete
+2506	closed	completed	bug,compiler	verified complete
+2507	closed	completed	enhancement,compiler	verified complete
+2522	open	reopened	bug,compiler	partly fixed
+2523	closed	completed	bug,compiler	verified complete
+2524	open	reopened	bug,compiler	partly fixed
+2528	closed	completed	bug,compiler,bigip	verified complete
+2529	closed	completed	bug,compiler,tclvm	verified complete
+2530	closed	completed	bug,compiler	verified complete
+2531	closed	completed	bug,compiler	verified complete
+2532	closed	completed	bug,lsp,spectcl	verified complete
+2533	closed	completed	bug,compiler	verified complete
+2534	closed	completed	bug,compiler	verified complete
+2535	closed	completed	bug,compiler,tclvm	verified complete
+2536	closed	completed	bug,tclvm	verified complete
+2542	open	reopened	bug,compiler,tclvm,codegen	reproduced
+2543	open		bug,lsp	performance bad
+2544	open	reopened	bug,compiler,codegen	reproduced
+2545	open		bug,compiler,tracking,codegen,tests	reproduced
+2546	open		bug,lsp	performance bad
+2547	open		bug,spectcl,tests	reproduced
+2551	open		enhancement,compiler	reproduced
+2555	open		bug,compiler	fixing
+2559	open	reopened	enhancement,lsp	out of scope
+2573	closed	completed	bug,lsp	verified complete
+2574	closed	completed	bug,compiler,lsp	verified complete
+2575	closed	completed	bug,compiler	verified complete
+2576	open		bug,compiler	partly fixed
+2577	open		bug,compiler	investigating
+2579	closed	completed	bug,compiler	verified complete
+2580	closed	completed	bug,compiler	verified complete
+2581	closed	completed	bug,compiler	verified complete
+2582	closed	completed	bug,compiler	verified complete
+2583	closed	completed	bug,compiler	verified complete
+2584	open	reopened	bug,compiler,lsp	partly fixed
+2585	closed	completed	bug,compiler,lsp	verified complete
+2588	closed	completed	bug,compiler,lsp	verified complete
+2589	open	reopened	bug,compiler,lsp	partly fixed
+2590	closed	completed	bug,compiler,lsp	verified complete
+2593	open	reopened	enhancement,lsp,ext-vscode,cli	fixing
+2594	closed	completed	bug,lsp	verified complete
+2595	closed	completed	bug,lsp	verified complete
+2596	open		bug,lsp	partly fixed
+2597	closed	completed	bug,lsp	verified complete
+2598	closed	completed	bug,lsp	verified complete
+2599	open		bug,lsp	fixing
+2600	closed	completed	bug,lsp,registry	verified complete
+2601	closed	completed	bug,lsp	verified complete
+2602	closed	completed	bug,lsp	verified complete
+2603	closed	completed	bug,compiler	verified complete
+2604	closed	completed	bug,compiler	verified complete
+2605	closed	completed	bug,compiler	verified complete
+2606	closed	completed	bug,compiler	verified complete
+2607	closed	completed	bug,compiler	verified complete
+2608	open		bug,compiler	partly fixed
+2609	closed	completed	bug,compiler	verified complete
+2610	closed	completed	bug,compiler,lsp	verified complete
+2611	open		bug,lsp	partly fixed
+2612	closed	completed	bug,compiler	verified complete
+2613	closed	completed	bug,compiler,lsp	verified complete
+2614	closed	completed	bug,compiler,tclvm,codegen	verified complete
+2615	closed	completed	bug,compiler,tclvm,codegen	verified complete
+2616	closed	completed	bug,compiler,tclvm,codegen	verified complete
+2617	closed	completed	bug,compiler,tclvm	verified complete
+2618	closed	completed	bug,compiler	verified complete
+2619	closed	completed	bug,compiler	verified complete
+2620	closed	completed	bug,compiler	verified complete
+2621	closed	completed	bug,compiler	verified complete
+2622	closed	completed	bug,compiler	verified complete
+2623	closed	completed	bug,compiler	verified complete
+2624	closed	completed	bug,compiler	verified complete
+2625	closed	completed	bug,compiler	verified complete
+2626	closed	completed	bug,compiler,lsp	verified complete
+2627	closed	completed	bug,lsp	verified complete
+2628	closed	completed	bug,lsp	verified complete
+2629	closed	completed	bug,lsp	verified complete
+2630	closed	completed	bug,lsp	verified complete
+2631	closed	completed	bug,lsp	verified complete
+2632	closed	completed	bug,lsp	verified complete
+2633	closed	completed	bug,lsp	verified complete
+2634	closed	completed	bug,lsp	verified complete
+2635	open	reopened	bug,lsp	fixing
+2636	closed	completed	bug,lsp	verified complete
+2637	closed	completed	bug,lsp	verified complete
+2638	closed	completed	bug,lsp	verified complete
+2639	closed	completed	bug,compiler	verified complete
+2640	closed	completed	bug,compiler	verified complete
+2641	closed	completed	bug,lsp	verified complete
+2642	closed	completed	bug,compiler	verified complete
+2643	closed	completed	bug,compiler	verified complete
+2644	closed	completed	bug,compiler	verified complete
+2645	closed	completed	bug,compiler	verified complete
+2646	closed	completed	bug,compiler	verified complete
+2647	closed	completed	bug,compiler	verified complete
+2648	closed	completed	bug,compiler	verified complete
+2649	closed	completed	bug,compiler	verified complete
+2650	closed	completed	bug,compiler	verified complete
+2651	closed	completed	bug,compiler	verified complete
+2652	closed	completed	bug,compiler	verified complete
+2653	closed	completed	bug,compiler	verified complete
+2654	closed	completed	bug,compiler	verified complete
+2655	closed	completed	bug,compiler	verified complete
+2656	closed	completed	bug,compiler	verified complete
+2657	closed	completed	bug,compiler	verified complete
+2658	open	reopened	bug,compiler	partly fixed
+2659	closed	completed	bug,compiler	verified complete
+2660	closed	completed	bug,compiler	verified complete
+2661	closed	completed	bug,compiler	verified complete
+2662	closed	completed	bug,compiler	verified complete
+2663	closed	completed	bug,compiler	verified complete
+2664	closed	completed	bug,lsp	verified complete
+2665	closed	completed	bug,compiler	verified complete
+2666	closed	completed	bug,lsp	verified complete
+2667	open	reopened	bug,lsp	fixing
+2668	closed	completed	bug,compiler	verified complete
+2669	closed	completed	bug,compiler	verified complete
+2670	closed	completed	bug,compiler	verified complete
+2671	closed	completed	bug,lsp	verified complete
+2672	closed	completed	bug,runtime,tclvm	verified complete
+2673	closed	completed	bug,compiler	verified complete
+2674	closed	completed	bug,compiler	verified complete
+2675	closed	completed	bug,compiler	verified complete
+2676	closed	completed	bug,compiler	verified complete
+2684	closed	completed	bug,compiler	verified complete
+2685	closed	completed	bug,spec-studio,tests,mcp	verified complete
+2711	open		enhancement,compiler	other chat
+2712	open		enhancement,compiler,bigip	other chat
+2713	open		bug,compiler,bigip	other chat
+2714	open		bug,compiler,bigip	other chat
+2715	open		enhancement,security,bigip,registry	other chat
+2716	open		bug,bigip,cli	other chat
+2717	open		enhancement,cli	other chat
+2718	open		enhancement,cli	other chat
+2719	open		enhancement,cli	other chat
+2720	open		enhancement,security,mcp	other chat
+2721	open		enhancement,mcp	other chat
+2722	open		documentation,enhancement,mcp	other chat
+2723	open		enhancement,ci,cli	other chat
+2724	open		enhancement,bigip,cli	other chat
+2725	open		bug,bigip,lsp	other chat
+2726	open		enhancement,f5report,bigip	other chat
+2727	open		enhancement,compiler,bigip	other chat
+2728	closed	completed	bug,compiler,lsp	verified complete
+2729	open		enhancement,security,f5report	other chat
+2733	open		bug,bigip,lsp	partly fixed
+2740	open		enhancement,wasm-runtime,runtime,dependencies,ci,tests	other chat
+2741	open		bug,compiler,wasm-runtime,runtime,tclvm,tests	other chat
+2742	open		bug,tcltest,registry,tests	other chat
+2743	open		enhancement,wasm-runtime,runtime,tclvm,tests	other chat
+2744	open		enhancement,wasm-runtime,runtime,tclvm,tests	other chat
+2745	open		wasm-runtime,runtime,tclvm,tests	other chat
+2746	open		wasm-runtime,runtime,tclvm,tests	other chat
+2747	open		bug,wasm-runtime,runtime,security,tclvm,tests	other chat
+2748	open		bug,compiler,wasm-runtime,runtime,tclvm,tests	other chat
+2749	open		runtime,dependencies,tracking,tests	other chat
+2750	open		wasm-runtime,runtime,tclvm,tracking,tests	other chat
+2751	open		enhancement,wasm-runtime,runtime,tclvm,tests	other chat
+2752	open		enhancement,wasm-runtime,runtime,tclvm,tests	other chat
+2753	open		enhancement,wasm-runtime,runtime,tclvm,registry,tests	other chat
+2754	open		enhancement,wasm-runtime,runtime,tclvm,tests	other chat
+2755	open		enhancement,wasm-runtime,runtime,tclvm,tests	other chat
+2756	open		enhancement,wasm-runtime,runtime,tclvm,tests	other chat
+2757	open		wasm,wasm-runtime,runtime,tracking,tests	other chat
+2758	open		bug,wasm-runtime,runtime,tclvm,tracking,tests	other chat
+2759	open		registry,tests	other chat
+2763	closed	completed	bug,compiler,tclvm,tests	verified complete

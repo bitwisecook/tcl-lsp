@@ -1,0 +1,38 @@
+{"case": "increment", "release": "8.6", "source": [0, "2\n"], "opt": [0, "1\n"]}
+{"case": "increment", "release": "9.0", "source": [0, "2\n"], "opt": [0, "1\n"]}
+{"case": "increment", "release": "8.5", "source": [0, "2\n"], "opt": [0, "1\n"]}
+{"case": "increment", "release": "8.4", "source": [0, "2\n"], "opt": [0, "1\n"]}
+{"case": "unbind", "release": "8.4", "source": [0, "0\n"], "opt": [0, "0\n"]}
+{"case": "increment", "release": "9.1", "source": [0, "2\n"], "opt": [0, "1\n"]}
+{"case": "unbind", "release": "8.5", "source": [0, "0\n"], "opt": [0, "0\n"]}
+{"case": "unbind", "release": "9.0", "source": [0, "0\n"], "opt": [0, "0\n"]}
+{"case": "unbind", "release": "9.1", "source": [0, "0\n"], "opt": [0, "0\n"]}
+{"case": "pairs", "release": "8.5", "source": [0, "3\n"], "opt": [0, "1\n"]}
+{"case": "unbind", "release": "8.6", "source": [0, "0\n"], "opt": [0, "0\n"]}
+{"case": "pairs", "release": "9.0", "source": [0, "3\n"], "opt": [0, "1\n"]}
+{"case": "pairs", "release": "8.4", "source": [0, "3\n"], "opt": [0, "1\n"]}
+{"case": "literal", "release": "8.4", "source": [0, "1\n"], "opt": [0, "1\n"]}
+{"case": "pairs", "release": "8.6", "source": [0, "3\n"], "opt": [0, "1\n"]}
+{"case": "pairs", "release": "9.1", "source": [0, "3\n"], "opt": [0, "1\n"]}
+{"case": "literal", "release": "9.0", "source": [0, "1\n"], "opt": [0, "1\n"]}
+{"case": "literal", "release": "8.5", "source": [0, "1\n"], "opt": [0, "1\n"]}
+{"case": "lmap", "release": "9.0", "source": [0, "2\n"], "opt": [0, "1\n"]}
+{"case": "literal", "release": "8.6", "source": [0, "1\n"], "opt": [0, "1\n"]}
+{"case": "literal", "release": "9.1", "source": [0, "1\n"], "opt": [0, "1\n"]}
+{"case": "lmap", "release": "8.6", "source": [0, "2\n"], "opt": [0, "1\n"]}
+{"case": "lmap", "release": "9.1", "source": [0, "2\n"], "opt": [0, "1\n"]}
+{"case": "direct-unbind", "release": "8.4", "source": [1, "\n"], "opt": [0, "\n1\n"]}
+{"case": "direct-unbind", "release": "8.6", "source": [1, "\n"], "opt": [0, "\n1\n"]}
+{"case": "direct-unbind", "release": "9.0", "source": [1, "\n"], "opt": [0, "\n1\n"]}
+{"case": "direct-unbind", "release": "8.5", "source": [1, "\n"], "opt": [0, "\n1\n"]}
+{"case": "observed-unbind", "release": "8.5", "source": [0, "\n1 {can't read \"x\": no such variable}\n"], "opt": [0, "\n0 1\n"]}
+{"case": "direct-unbind", "release": "9.1", "source": [1, "\n"], "opt": [0, "\n1\n"]}
+{"case": "observed-unbind", "release": "8.4", "source": [0, "\n1 {can't read \"x\": no such variable}\n"], "opt": [0, "\n0 1\n"]}
+{"case": "observed-unbind", "release": "8.6", "source": [0, "\n1 {can't read \"x\": no such variable}\n"], "opt": [0, "\n0 1\n"]}
+{"case": "observed-unbind", "release": "9.0", "source": [0, "\n1 {can't read \"x\": no such variable}\n"], "opt": [0, "\n0 1\n"]}
+{"case": "skipped-unbind", "release": "8.6", "source": [0, "1\n1\n"], "opt": [0, "1\n1\n"]}
+{"case": "observed-unbind", "release": "9.1", "source": [0, "\n1 {can't read \"x\": no such variable}\n"], "opt": [0, "\n0 1\n"]}
+{"case": "skipped-unbind", "release": "8.5", "source": [0, "1\n1\n"], "opt": [0, "1\n1\n"]}
+{"case": "skipped-unbind", "release": "8.4", "source": [0, "1\n1\n"], "opt": [0, "1\n1\n"]}
+{"case": "skipped-unbind", "release": "9.0", "source": [0, "1\n1\n"], "opt": [0, "1\n1\n"]}
+{"case": "skipped-unbind", "release": "9.1", "source": [0, "1\n1\n"], "opt": [0, "1\n1\n"]}
