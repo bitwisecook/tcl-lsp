@@ -202,30 +202,48 @@ def ours_path(name: str) -> Path:
     return SNIPPETS_DIR / f"{name}.golden"
 
 
+_TCL_BINARY: Path | None = None
+
+
+def tcl_binary() -> Path:
+    """The `tcl` binary built from the live source, once per run."""
+    global _TCL_BINARY
+    if _TCL_BINARY is None:
+        proc = subprocess.run(
+            ["cargo", "build", "-q", "-p", "tcl-cli", "--bin", "tcl"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            sys.exit(f"building tcl failed: {proc.stderr.strip()}")
+        target = Path(os.environ.get("CARGO_TARGET_DIR", REPO_ROOT / "target"))
+        _TCL_BINARY = target / "debug" / "tcl"
+    return _TCL_BINARY
+
+
 def ours_text(name: str, version: str) -> str:
-    """Our disassembly of `name` for comparison against `version`."""
+    """Our disassembly of `name` for comparison against `version`.
+
+    A release-compiled listing is cached under `tests/bytecode_reference`,
+    valid while it is newer than both the snippet and the `tcl` binary built
+    from the current source, so a compiler change invalidates it.
+    """
     dialect = DIALECT_COMPILED.get(version)
     if dialect is None:
         return load_disasm(ours_path(name))
     cached = REF_BASE / f"ours-{version}" / f"{name}.disasm"
     source = SNIPPETS_DIR / f"{name}.tcl"
-    if not cached.exists() or cached.stat().st_mtime < source.stat().st_mtime:
-        cmd = [
-            "cargo",
-            "run",
-            "-q",
-            "-p",
-            "tcl-cli",
-            "--bin",
-            "tcl",
-            "--",
-            "dis",
-            "--dialect",
-            dialect,
-            str(source),
-        ]
+    binary = tcl_binary()
+    newest_input = max(source.stat().st_mtime, binary.stat().st_mtime)
+    if not cached.exists() or cached.stat().st_mtime < newest_input:
         proc = subprocess.run(
-            cmd, cwd=REPO_ROOT, capture_output=True, text=True, check=False
+            [str(binary), "dis", "--dialect", dialect, str(source)],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         if proc.returncode != 0:
             sys.exit(f"tcl dis failed for {name}: {proc.stderr.strip()}")
