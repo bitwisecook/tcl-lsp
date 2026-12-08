@@ -1,0 +1,91 @@
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -1367,8 +1367,8 @@
+     channels: HashMap<String, crate::cmd_chan::Channel>,
+     /// Monotonic counter for minting fresh channel ids.
+     chan_counter: u32,
+-    /// Stack of file paths currently being evaluated by `source`. The top is
+-    /// what `info script` returns; empty when not inside a `source`.
++    /// The current filename for each active file evaluation. A filename set
++    /// outside file evaluation remains at the base until it is replaced.
+     script_stack: Vec<String>,
+     /// Active call-nesting depth — C Tcl's `interp recursionlimit`. Bounds proc
+     /// recursion so an infinite loop is a *catchable* error rather than a native
+@@ -10986,23 +10986,19 @@
+         }
+     }
+
+-    /// Push the path of a file being `source`d; the matching [`Self::pop_script`]
+-    /// restores the previous one. Drives `info script`.
+-    pub(crate) fn push_script(&mut self, path: String) {
+-        self.script_stack.push(path);
+-    }
+-
+-    /// Pop the current `source` path (see [`Self::push_script`]).
+-    pub(crate) fn pop_script(&mut self) {
+-        self.script_stack.pop();
+-    }
+-
+-    /// The path of the file currently being `source`d (`info script`); empty
+-    /// when evaluation is not inside a `source`.
++    /// The active filename returned by `info script`.
+     pub(crate) fn current_script(&self) -> &str {
+         self.script_stack.last().map_or("", String::as_str)
+     }
+
++    /// Replace the active filename, or install one outside file evaluation.
++    pub(crate) fn set_current_script(&mut self, name: &str) {
++        match self.script_stack.last_mut() {
++            Some(last) => name.clone_into(last),
++            None => self.script_stack.push(name.to_owned()),
++        }
++    }
++
+     /// The `tailcall` scheduled on the current procedure frame (see
+     /// [`crate::frame::CallFrame::tailcall`]).
+     pub(crate) fn current_frame_tailcall(&mut self) -> Option<&mut Option<(String, Vec<Value>)>> {
+@@ -13729,9 +13725,11 @@
+                 crate::exec::ActivationRole::Plain,
+             )
+         };
++        self.script_stack.push(path.to_owned());
+         let mut c = self
+             .eval_source_in_role(src, evaluation, role, file)
+             .unwrap_or_else(|e| err(e.message));
++        self.script_stack.pop();
+         // An error the `return` settles to names no file, as C's `else if`.
+         if c.code == Code::Return {
+             self.update_return_info(&mut c);
+--- a/rust/tcl-vm/src/command.rs
++++ b/rust/tcl-vm/src/command.rs
+@@ -336,11 +336,7 @@
+         Ok(text) => text,
+         Err(error) => return completion_from_cmd_error(error),
+     };
+-    // Track the path so `info script` resolves relative to this file.
+-    vm.push_script(path.to_string());
+-    let result = contents.with_unicode(|text| vm.eval_sourced_file(&path, text, &bytes));
+-    vm.pop_script();
+-    result
++    contents.with_unicode(|text| vm.eval_sourced_file(&path, text, &bytes))
+ }
+
+ /// `tcl::build-info ?option?` — report build-time configuration. With no
+--- a/rust/tcl-vm/src/cmd_info.rs
++++ b/rust/tcl-vm/src/cmd_info.rs
+@@ -287,7 +287,14 @@
+             Some(v) if !v.to_str().is_empty() => ok(v),
+             _ => err("no library has been specified for Tcl"),
+         },
+-        "script" => ok(Value::string(vm.current_script())),
++        "script" => match rest {
++            [] => ok(Value::string(vm.current_script())),
++            [filename] => {
++                vm.set_current_script(&filename.to_str());
++                ok(filename.clone())
++            }
++            _ => err("wrong # args: should be \"info script ?filename?\""),
++        },
+         "nameofexecutable" => ok(Value::empty()),
+         // TclOO introspection — dispatched into the object system.
+         "object" => crate::cmd_oo::info_object(vm, rest),
