@@ -2045,6 +2045,34 @@ fn opt_preserves_string_replace_bounds_and_release_sensitive_indices() {
     }
 }
 
+/// #2430: `string cat` raises before 8.6, so neither its value nor
+/// anything computed from it propagates under 8.5; 8.6 folds the chain.
+#[test]
+fn opt_does_not_propagate_the_result_of_an_unavailable_subcommand() {
+    let source = "proc p {} {
+    set x [string cat a b c]
+    set y [string length $x]
+    return $y
+}
+puts [p]
+";
+    let unavailable = statements_of(&opt_under(source, "8.5"));
+    assert!(
+        unavailable.contains("set x [string cat a b c]"),
+        "{unavailable}"
+    );
+    assert!(
+        unavailable.contains("set y [string length $x]"),
+        "{unavailable}"
+    );
+    assert!(unavailable.contains("return $y"), "{unavailable}");
+
+    let available = statements_of(&opt_under(source, "8.6"));
+    assert!(available.contains("set x abc"), "{available}");
+    assert!(available.contains("set y 3"), "{available}");
+    assert!(available.contains("return 3"), "{available}");
+}
+
 /// An operator or math function the target release lacks folds nothing:
 /// tclsh 8.4.20 rejects `2**3` (`unexpected operator *`), `in`/`ni`
 /// (`invalid bareword`) and `max`/`entier`/`isqrt`/`bool` (`unknown math
