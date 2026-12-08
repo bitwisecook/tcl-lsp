@@ -1,0 +1,1 @@
+available 1 {bad option "files": must be forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option files}

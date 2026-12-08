@@ -143,12 +143,15 @@ fn cmd_package(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             ok(Value::empty())
         }
         "prefer" => pkg_prefer(vm, rest),
-        // `package files package` (9.0). C reports the files a *loader*
-        // recorded for the package; nothing here loads through one, so the
-        // answer is the empty list — as it is in tclsh for a package provided
-        // by script (`package provide foo 1.0; package files foo` → {}).
+        // `package files package` (9.0): the files recorded while the
+        // package's selected loaders ran.
         "files" => match rest {
-            [_name] => ok(Value::empty()),
+            [name] => ok(Value::list(
+                vm.package_files(&name.to_str())
+                    .iter()
+                    .map(|path| Value::string(path.as_str()))
+                    .collect(),
+            )),
             _ => err("wrong # args: should be \"package files package\""),
         },
         // Unreachable: every name in the release's table has an arm above.
@@ -667,6 +670,7 @@ fn circular_dependency(
 struct SelectedLoader {
     version: String,
     script: String,
+    index: Option<String>,
 }
 
 fn selected_loader(
@@ -684,9 +688,12 @@ fn selected_loader(
         select_package_version_for(&versions, &requirements, vm.package_prefer(), release)?
     };
     let version = versions[selected].clone();
-    vm.package_ifneeded(name, &version)
-        .map(str::to_owned)
-        .map(|script| SelectedLoader { version, script })
+    let (script, index) = vm.package_ifneeded_with_index(name, &version)?;
+    Some(SelectedLoader {
+        script: script.to_owned(),
+        index: index.map(str::to_owned),
+        version,
+    })
 }
 
 fn bad_return_code(
@@ -775,6 +782,9 @@ fn append_loader_error_frame(vm: &mut Vm, message: &str, loader: Option<(&str, &
 /// Mark the selected loader as being provided, then run its script.
 fn start_loader(vm: &mut Vm, mut state: RequireState, loader: SelectedLoader) -> RequireStep {
     let token = vm.begin_package_loading(&state.name, &loader.version);
+    if let Some(index) = &loader.index {
+        vm.note_package_file(index);
+    }
     state.phase = RequirePhase::Loader {
         version: loader.version,
         token,

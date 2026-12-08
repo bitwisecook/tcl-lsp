@@ -56,8 +56,9 @@ fn as_str(b: &[u8]) -> &str {
 
 // source
 
-/// Read and evaluate a file in the current frame. The Tcl 9 no-package
-/// form uses the same read path because this runtime does no package bookkeeping.
+/// Read and evaluate a file in the current frame. A file read inside a
+/// selected package loader is recorded for `package files` before it is
+/// decoded, unless Tcl 9's `-nopkg` is given.
 fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let words = &argv[1..];
     let version = interp.runtime_version();
@@ -75,6 +76,9 @@ fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         .map_or(Err(HostError::NotFound), |fs| fs.read(path_text));
     match read {
         Ok(bytes) => {
+            if !parsed.nopkg {
+                crate::cmd_package::note_package_file(interp, &path);
+            }
             let name = parsed.encoding.map(|at| obj_bytes(words[at]));
             let name = name.as_deref().map(String::from_utf8_lossy);
             match tcl_cmd_core::channel::decode_source_text(

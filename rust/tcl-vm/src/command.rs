@@ -306,8 +306,8 @@ pub(crate) fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// as a script in the current context.
 ///
 /// Both runtimes use the shared source option parser and channel decoder.
-/// Tcl 9's `-nopkg` suppresses package bookkeeping that this VM does not
-/// otherwise perform, so it takes the same read path.
+/// A file read inside a selected package loader is recorded for
+/// `package files` before it is decoded, unless Tcl 9's `-nopkg` is given.
 fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let version = vm.runtime_version();
     let parsed = match tcl_registry::commands::tcl::parse_source_args(version, args.len(), || {
@@ -325,6 +325,9 @@ fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Ok(bytes) => bytes,
         Err(error) => return err(format!("couldn't read file \"{path}\": {}", error.reason())),
     };
+    if !parsed.nopkg {
+        vm.note_package_file(&path);
+    }
     let encoding = parsed.encoding.map(|at| args[at].to_str());
     let contents = match tcl_cmd_core::channel::decode_source_text(
         &bytes,
