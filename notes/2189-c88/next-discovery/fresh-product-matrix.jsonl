@@ -1,0 +1,45 @@
+{"scenario": "combined-conflict", "engine": "native", "release": "8.4", "exit": 0, "stdout": "1 {version conflict for package \"conflict_loader\": have 1.0, need 2.0} 1.0 no\n", "stderr": ""}
+{"scenario": "combined-conflict", "engine": "native", "release": "8.5", "exit": 0, "stdout": "1 {version conflict for package \"conflict_loader\": have 1.0, need 2.0} 1.0 no\n", "stderr": ""}
+{"scenario": "combined-conflict", "engine": "native", "release": "8.6", "exit": 0, "stdout": "1 {version conflict for package \"conflict_loader\": have 1.0, need 2.0} 1.0 no\n", "stderr": ""}
+{"scenario": "combined-conflict", "engine": "native", "release": "9.0", "exit": 0, "stdout": "1 {version conflict for package \"conflict_loader\": have 1.0, need 2.0} 1.0 no\n", "stderr": ""}
+{"scenario": "combined-conflict", "engine": "native", "release": "9.1", "exit": 0, "stdout": "1 {version conflict for package \"conflict_loader\": have 1.0, need 2.0} 1.0 no\n", "stderr": ""}
+{"scenario": "combined-conflict", "engine": "ref", "release": "8.4", "exit": 0, "stdout": "1 {version conflict for package \"conflict_loader\": have 1.0, need 2.0} 1.0 no\n", "stderr": ""}
+{"scenario": "combined-conflict", "engine": "ref", "release": "8.5", "exit": 0, "stdout": "1 {version conflict for package \"conflict_loader\": have 1.0, need 2.0} 1.0 no\n", "stderr": ""}
+{"scenario": "combined-conflict", "engine": "ref", "release": "8.6", "exit": 0, "stdout": "1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes\n", "stderr": ""}
+{"scenario": "combined-conflict", "engine": "ref", "release": "9.0", "exit": 0, "stdout": "1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes\n", "stderr": ""}
+{"scenario": "combined-conflict", "engine": "ref", "release": "9.1", "exit": 0, "stdout": "1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes\n", "stderr": ""}
+{"scenario": "combined-conflict", "engine": "standalone", "release": "8.4", "exit": 0, "stdout": "1 {can't find package conflict_loader 2.0} 1.0 yes\n", "stderr": ""}
+{"scenario": "combined-conflict", "engine": "standalone", "release": "8.5", "exit": 0, "stdout": "1 {can't find package conflict_loader 2.0} 1.0 yes\n", "stderr": ""}
+{"scenario": "combined-conflict", "engine": "standalone", "release": "8.6", "exit": 0, "stdout": "1 {can't find package conflict_loader 2.0} 1.0 yes\n", "stderr": ""}
+{"scenario": "combined-conflict", "engine": "standalone", "release": "9.0", "exit": 0, "stdout": "1 {can't find package conflict_loader 2.0} 1.0 yes\n", "stderr": ""}
+{"scenario": "combined-conflict", "engine": "standalone", "release": "9.1", "exit": 0, "stdout": "1 {can't find package conflict_loader 2.0} 1.0 yes\n", "stderr": ""}
+{"scenario": "combined-match", "engine": "native", "release": "8.4", "exit": 0, "stdout": "0 2.0 2.0 no NONE\n", "stderr": ""}
+{"scenario": "combined-match", "engine": "native", "release": "8.5", "exit": 0, "stdout": "0 2.0 2.0 no NONE\n", "stderr": ""}
+{"scenario": "combined-match", "engine": "native", "release": "8.6", "exit": 0, "stdout": "0 2.0 2.0 no NONE\n", "stderr": ""}
+{"scenario": "combined-match", "engine": "native", "release": "9.0", "exit": 0, "stdout": "0 2.0 2.0 no NONE\n", "stderr": ""}
+{"scenario": "combined-match", "engine": "native", "release": "9.1", "exit": 0, "stdout": "0 2.0 2.0 no NONE\n", "stderr": ""}
+{"scenario": "combined-match", "engine": "ref", "release": "8.4", "exit": 0, "stdout": "0 2.0 2.0 no NONE\n", "stderr": ""}
+{"scenario": "combined-match", "engine": "ref", "release": "8.5", "exit": 0, "stdout": "0 2.0 2.0 no NONE\n", "stderr": ""}
+{"scenario": "combined-match", "engine": "ref", "release": "8.6", "exit": 0, "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n", "stderr": ""}
+{"scenario": "combined-match", "engine": "ref", "release": "9.0", "exit": 0, "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n", "stderr": ""}
+{"scenario": "combined-match", "engine": "ref", "release": "9.1", "exit": 0, "stdout": "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}\n", "stderr": ""}
+{"scenario": "combined-match", "engine": "standalone", "release": "8.4", "exit": 0, "stdout": "0 2.0 2.0 yes NONE\n", "stderr": ""}
+{"scenario": "combined-match", "engine": "standalone", "release": "8.5", "exit": 0, "stdout": "0 2.0 2.0 yes NONE\n", "stderr": ""}
+{"scenario": "combined-match", "engine": "standalone", "release": "8.6", "exit": 0, "stdout": "0 2.0 2.0 yes NONE\n", "stderr": ""}
+{"scenario": "combined-match", "engine": "standalone", "release": "9.0", "exit": 0, "stdout": "0 2.0 2.0 yes NONE\n", "stderr": ""}
+{"scenario": "combined-match", "engine": "standalone", "release": "9.1", "exit": 0, "stdout": "0 2.0 2.0 yes NONE\n", "stderr": ""}
+{"scenario": "direct", "engine": "native", "release": "8.4", "exit": 0, "stdout": "0 2.0 2.0\n", "stderr": ""}
+{"scenario": "direct", "engine": "native", "release": "8.5", "exit": 0, "stdout": "0 2.0 2.0\n", "stderr": ""}
+{"scenario": "direct", "engine": "native", "release": "8.6", "exit": 0, "stdout": "0 2.0 2.0\n", "stderr": ""}
+{"scenario": "direct", "engine": "native", "release": "9.0", "exit": 0, "stdout": "0 2.0 2.0\n", "stderr": ""}
+{"scenario": "direct", "engine": "native", "release": "9.1", "exit": 0, "stdout": "0 2.0 2.0\n", "stderr": ""}
+{"scenario": "direct", "engine": "ref", "release": "8.4", "exit": 0, "stdout": "0 2.0 2.0\n", "stderr": ""}
+{"scenario": "direct", "engine": "ref", "release": "8.5", "exit": 0, "stdout": "0 2.0 2.0\n", "stderr": ""}
+{"scenario": "direct", "engine": "ref", "release": "8.6", "exit": 0, "stdout": "0 2.0 2.0\n", "stderr": ""}
+{"scenario": "direct", "engine": "ref", "release": "9.0", "exit": 0, "stdout": "0 2.0 2.0\n", "stderr": ""}
+{"scenario": "direct", "engine": "ref", "release": "9.1", "exit": 0, "stdout": "0 2.0 2.0\n", "stderr": ""}
+{"scenario": "direct", "engine": "standalone", "release": "8.4", "exit": 0, "stdout": "1 {can't find package direct 2.0} 2.0\n", "stderr": ""}
+{"scenario": "direct", "engine": "standalone", "release": "8.5", "exit": 0, "stdout": "1 {can't find package direct 2.0} 2.0\n", "stderr": ""}
+{"scenario": "direct", "engine": "standalone", "release": "8.6", "exit": 0, "stdout": "1 {can't find package direct 2.0} 2.0\n", "stderr": ""}
+{"scenario": "direct", "engine": "standalone", "release": "9.0", "exit": 0, "stdout": "1 {can't find package direct 2.0} 2.0\n", "stderr": ""}
+{"scenario": "direct", "engine": "standalone", "release": "9.1", "exit": 0, "stdout": "1 {can't find package direct 2.0} 2.0\n", "stderr": ""}
