@@ -1294,5 +1294,11 @@
     "status": "reproduced",
     "title": "incr of a name in a missing namespace reports can't set and NONE where C reports can't read and TCL LOOKUP VARNAME",
     "evidence": "Found by group 11 during #2311. `incr nosuchns::cnt`: C 8.5.19-9.1.0 say `can't read \"nosuchns::cnt\": parent namespace doesn't exist` (8.6+ with -errorcode {TCL LOOKUP VARNAME nosuchns::cnt}); standalone and tclvm at 79857da2 say `can't set ...` with NONE. `set nosuchns::cnt 1` also lacks the 8.6+ TCL LOOKUP VARNAME code in both engines. 8.4.20 matches. See notes/C152."
+  },
+  {
+    "key": "P68",
+    "status": "performance test",
+    "title": "TclOO method-reference scans re-segment method bodies on every request",
+    "evidence": "References, code-lens resolve, definition and rename for a TclOO method call scan_my_method_region, stored_callback_is_consumed and command_prefix_target_in_region (tcl-lsp-core references.rs). These re-segment each method body and every nested substitution region per request instead of reading retained analysis. This predates group 14. The #2589 fix adds one registry resolve_invocation per visited command to recognise callback/mymethod builders, with no extra segmentation. Measure lens resolve on a class with many large method bodies, and consider recording builder and dispatch sites during analysis."
   }
 ]

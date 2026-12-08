@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**282 of 320 issues assigned here verified complete.** 130 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 213 findings.
+**282 of 320 issues assigned here verified complete.** 130 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 214 findings.
 
 0 issues have no individual review yet. 41 issues assigned here were open at the latest GitHub check.
 
@@ -252,6 +252,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [reproduced] C150 TclVM lacks the Tcl 8.x global alternate path for relative qualified variable names. Found by group 11 during #2311. C 8.4.20-8.6.18 resolve a relative qualified name (`rel::q` from ::x) from the context path, then from ::, and create only in the context path; 9.0.5/9.1.0 drop the alternate path (TIP 278). tclvm at rust 79857da2 gives the 9.x answer in 10 of 12 rows under 8.4-8.6 (upvar 1/0, set, info exists, array names, unset, proc read). The standalone runtime is fixed with #2311 (shared vars::qualified_home owner, runtime/rust/tests/qualified_var_release.rs checks all five live tclsh). VM owner: groups 2/12. See notes/C150.
 - [reproduced] C151 upvar of a variable to itself is not rejected with C's message (standalone and TclVM). Found by group 11 during #2311 review. C 8.4.20-9.1.0 raise `can't upvar from variable to itself` for `upvar 0 gx gx` at the global level, `upvar 0 z z` in namespace eval and `upvar 0 a a` in a proc. Standalone run_script at 79857da2 (and with the #2311 fix) accepts all three silently; tclvm raises `variable "gx" already exists`. See notes/C151.
 - [reproduced] C152 incr of a name in a missing namespace reports can't set and NONE where C reports can't read and TCL LOOKUP VARNAME. Found by group 11 during #2311. `incr nosuchns::cnt`: C 8.5.19-9.1.0 say `can't read "nosuchns::cnt": parent namespace doesn't exist` (8.6+ with -errorcode {TCL LOOKUP VARNAME nosuchns::cnt}); standalone and tclvm at 79857da2 say `can't set ...` with NONE. `set nosuchns::cnt 1` also lacks the 8.6+ TCL LOOKUP VARNAME code in both engines. 8.4.20 matches. See notes/C152.
+- [performance test] P68 TclOO method-reference scans re-segment method bodies on every request. References, code-lens resolve, definition and rename for a TclOO method call scan_my_method_region, stored_callback_is_consumed and command_prefix_target_in_region (tcl-lsp-core references.rs). These re-segment each method body and every nested substitution region per request instead of reading retained analysis. This predates group 14. The #2589 fix adds one registry resolve_invocation per visited command to recognise callback/mymethod builders, with no extra segmentation. Measure lens resolve on a class with many large method bodies, and consider recording builder and dispatch sites during analysis.
 
 ## Added since the initial inventory (41)
 
