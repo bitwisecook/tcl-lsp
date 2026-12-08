@@ -1,0 +1,23 @@
+ByteCode ::top, 6 instructions, 11 bytes, 4 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "p"
+    2: ""
+    3: "return \101"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "proc"
+    (2) push1 1	# "p"
+    (4) push1 2	# ""
+    (6) push1 3	# "return \101"
+    (8) invokeStk1 4	# proc
+  # exit_2:
+    (10) done
+
+ByteCode ::p, 2 instructions, 3 bytes, 1 literals, 0 variables
+  Literals:
+    0: "A"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "A"
+    (2) done
