@@ -234,7 +234,9 @@ impl Client {
             Session::Managed(session) => session.token.clone(),
             _ => None,
         };
-        if let Some(token) = token {
+        if let Some(token) = token
+            && Instant::now() < token.expires_at
+        {
             self.revoke(&token)?;
         }
         *self.session.get_mut().map_err(|_| poisoned_session())? = Session::Closed;
@@ -248,13 +250,16 @@ impl Client {
             return Ok(token.header.clone());
         }
         if let Some(token) = &session.token {
-            self.revoke(token)?;
+            if Instant::now() < token.expires_at {
+                self.revoke(token)?;
+            }
             session.token = None;
         }
         let request = Request::post(LOGIN)
             .header("content-type", "application/json")
             .body(session.login.to_string().into_bytes())
             .map_err(|error| Error::Request(error.to_string()))?;
+        let started = Instant::now();
         let response = self.exchange(request, None)?;
         let value = serde_json::from_slice::<Value>(response.body()).ok();
         let token = value
@@ -274,7 +279,8 @@ impl Client {
         let lifetime = Duration::from_secs(token.timeout.min(1200));
         session.token = Some(ManagedToken {
             header: header.clone(),
-            refresh_at: Instant::now() + lifetime.mul_f64(0.9),
+            refresh_at: started + lifetime.mul_f64(0.9),
+            expires_at: started + lifetime,
         });
         Ok(header)
     }
@@ -356,6 +362,7 @@ struct ManagedSession {
 struct ManagedToken {
     header: HeaderValue,
     refresh_at: Instant,
+    expires_at: Instant,
 }
 
 #[derive(Deserialize)]
