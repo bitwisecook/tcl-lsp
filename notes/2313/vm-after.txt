@@ -1,0 +1,32 @@
+== 8.4 MATCH (exit 0)
+   top: 1 {can't read "n": no such variable} NONE 0
+   top-amount: 1 {can't read "n": no such variable} NONE 0
+   dynamic: 1 {can't read "n": no such variable} NONE 0
+   dynamic-cmd: 1 {can't read "n": no such variable} NONE 0
+   local: 1 {can't read "x": no such variable} NONE 0
+   local-elem: 1 {can't read "a(z)": no such element in array} NONE 0
+   elem-missing: 1 {can't read "a(z)": no such element in array} NONE 0
+   elem-array-missing: 1 {can't read "nosuch(z)": no such variable} NONE 0
+   existing: 0 5 - 0
+   upvar-missing: 1 {can't read "f": no such variable} NONE 0
+   read-trace: 1 {can't read "tv": STOP} NONE 0
+== 8.5 DIFF  (C exit 0, VM exit 0)
+   11c11
+   < out: read-trace: 0 1 NONE 0
+   ---
+   > out: read-trace: 0 1 - 0
+== 8.6 DIFF  (C exit 0, VM exit 0)
+   11c11
+   < out: read-trace: 0 1 {TCL READ VARNAME} 0
+   ---
+   > out: read-trace: 0 1 - 0
+== 9.0 DIFF  (C exit 0, VM exit 0)
+   11c11
+   < out: read-trace: 0 1 {TCL READ VARNAME} 0
+   ---
+   > out: read-trace: 0 1 - 0
+== 9.1 DIFF  (C exit 0, VM exit 0)
+   11c11
+   < out: read-trace: 0 1 {TCL READ VARNAME} 0
+   ---
+   > out: read-trace: 0 1 - 0
