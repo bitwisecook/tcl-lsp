@@ -1,12 +1,43 @@
 --- a/rust/tcl-cli/tests/value_transfers_cli.rs
 +++ b/rust/tcl-cli/tests/value_transfers_cli.rs
-@@ -1431,6 +1431,72 @@
+@@ -584,6 +584,14 @@
+ /// what it printed. A script run from a file exits non-zero on an error,
+ /// where one read from stdin does not.
+ fn run_tclsh(tclsh: &str, script: &str) -> Option<(bool, String)> {
++    let output = run_tclsh_file(Path::new(tclsh), script)?;
++    Some((
++        output.success(),
++        String::from_utf8_lossy(&output.stdout).into_owned(),
++    ))
++}
++
++fn run_tclsh_file(tclsh: &Path, script: &str) -> Option<tcl_test_support::ScriptOutcome> {
+     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+     let path = std::env::temp_dir().join(format!(
+         "value-transfers-cli-{}-{}.tcl",
+@@ -594,10 +602,11 @@
+     let output = Command::new(tclsh).arg(&path).output();
+     let _ = std::fs::remove_file(&path);
+     let output = output.ok()?;
+-    Some((
+-        output.status.success(),
+-        String::from_utf8_lossy(&output.stdout).into_owned(),
+-    ))
++    Some(tcl_test_support::ScriptOutcome {
++        exit_code: output.status.code(),
++        stdout: output.stdout,
++        stderr: output.stderr,
++    })
+ }
+
+ /// Every release from `first` on with its reference interpreter, oldest
+@@ -1431,6 +1440,82 @@
      }
  }
 
 +#[test]
 +fn opt_preserves_command_substitution_boundaries_in_interpolation() {
-+    use tcl_test_support::{run_script, witness_tclsh};
++    use tcl_test_support::witness_tclsh;
 +
 +    let cases = [
 +        ("puts \"x[string length {a]b}]y\"\n", Some("x3y\n")),
@@ -51,20 +82,30 @@
 +        let version = tcl_dialect::TclVersion::from_version_string(series).unwrap();
 +        let tclsh = witness_tclsh(version);
 +        for (index, (source, expected)) in cases.into_iter().enumerate() {
-+            let rewritten = opt_under(source, series);
++            let output = absent_config_home().with_extension("tcl");
++            run_tcl(&[
++                "opt",
++                "--source",
++                source,
++                "--profile",
++                "full",
++                "--dialect",
++                &format!("tcl{series}"),
++                "--output",
++                output.to_str().expect("UTF-8 output path"),
++            ]);
++            let rewritten = std::fs::read_to_string(&output).expect("read optimised script");
++            std::fs::remove_file(output).expect("remove optimised script");
 +            if index == 0 {
-+                assert!(
-+                    statements_of(&rewritten).contains(r#"puts "x3y""#),
-+                    "tcl{series}: {rewritten}"
-+                );
++                assert_eq!(rewritten.trim_end(), r#"puts "x3y""#, "tcl{series}");
 +            }
 +            let Some(tclsh) = &tclsh else { continue };
-+            let before = run_script(&tclsh.path, source.as_bytes()).expect("run original");
++            let before = run_tclsh_file(&tclsh.path, source).expect("run original");
 +            let expected =
 +                expected.map_or_else(|| format!("v={}\n", tclsh.patchlevel), str::to_owned);
 +            assert!(before.success() && before.stderr.is_empty(), "{before:?}");
 +            assert_eq!(before.stdout, expected.as_bytes(), "tcl{series}: {source}");
-+            let after = run_script(&tclsh.path, rewritten.as_bytes()).expect("run optimised");
++            let after = run_tclsh_file(&tclsh.path, &rewritten).expect("run optimised");
 +            assert_eq!(after, before, "tcl{series}:\n{source}\n{rewritten}");
 +        }
 +    }
