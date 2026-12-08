@@ -6423,6 +6423,25 @@ impl Interp {
         None
     }
 
+    /// The `upvar` target `spelling` names in the variable context of frame
+    /// `level`, or `None` when its qualifier names a missing namespace.
+    pub(crate) fn upvar_target_at(
+        &self,
+        level: usize,
+        relative_here: bool,
+        spelling: &[u8],
+    ) -> Option<Link> {
+        crate::vars::upvar_target_at(
+            &self.frames.borrow(),
+            &self.namespaces.borrow(),
+            spelling,
+            level,
+            // `interp invokehidden -namespace` can set the current namespace
+            // without altering the frame saved at this level.
+            relative_here.then(|| self.current_ns()),
+        )
+    }
+
     /// `upvar` — link `local` in the current frame to the resolved `target`.
     pub(crate) fn make_upvar(&mut self, target: Link, local: &[u8]) {
         self.note_variable_link(local, &target.name);
