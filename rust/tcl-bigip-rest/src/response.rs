@@ -128,6 +128,27 @@ const RULES: &[Rule] = &[
         ..ROLE_SYNTAX
     },
     Rule {
+        path: "/mgmt/tm/ltm/rule-profiler/",
+        method: Some(Method::DELETE),
+        message: "\"rule-profiler\" unexpected argument",
+        evidence: observed(604),
+        ..ROLE_SYNTAX
+    },
+    Rule {
+        path: "/mgmt/tm/ltm/rule-profiler",
+        method: Some(Method::POST),
+        message: "unexpected argument \"start\"",
+        evidence: observed(863),
+        ..ROLE_SYNTAX
+    },
+    Rule {
+        path: "/mgmt/tm/ltm/rule-profiler",
+        method: Some(Method::POST),
+        message: "unexpected argument \"stop\"",
+        evidence: observed(1018),
+        ..ROLE_SYNTAX
+    },
+    Rule {
         path: "/mgmt/tm/util/bash",
         method: Some(Method::POST),
         message: "\"bash\" unexpected argument",

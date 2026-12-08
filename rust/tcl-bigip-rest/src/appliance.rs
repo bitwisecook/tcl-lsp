@@ -288,6 +288,10 @@ impl<T: Transport> Appliance<T> {
         path: &str,
     ) -> Result<Snapshot<V>, Error> {
         validate_path(path)?;
+        let identity = self
+            .identity
+            .clone()
+            .ok_or_else(|| Error::WrongDevice(path.into()))?;
         let mut target = object_path(resource.collection, path);
         if resource.list {
             target.push_str("?$select=fullPath,generation,rules");
@@ -335,7 +339,7 @@ impl<T: Transport> Appliance<T> {
             value,
             etag,
             warning,
-            identity: self.identity.clone(),
+            identity: Some(identity),
             link_version,
         })
     }

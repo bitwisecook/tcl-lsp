@@ -443,7 +443,7 @@ fn exchange_error(error: &ureq::Error) -> Error {
         ureq::Error::Io(io)
             if io
                 .get_ref()
-                .is_some_and(<(dyn std::error::Error + Send + Sync)>::is::<BeforeSend>) =>
+                .is_some_and(<dyn std::error::Error + Send + Sync>::is::<BeforeSend>) =>
         {
             Error::Connect(error.to_string())
         }

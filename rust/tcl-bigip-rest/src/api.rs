@@ -264,6 +264,14 @@ impl<T: Transport> Api<T> {
                 value.get("kind").and_then(Value::as_str) == Some("tm:sys:ucs:savestate")
                     && value.get("command").and_then(Value::as_str) == Some("save")
                     && value.get("name").and_then(Value::as_str) == Some(name)
+                    && value
+                        .get("commandResult")
+                        .and_then(Value::as_str)
+                        .is_none_or(str::is_empty)
+                    && value
+                        .pointer("/apiRawValues/apiAnonymous")
+                        .and_then(Value::as_str)
+                        .is_none_or(str::is_empty)
             },
         )?;
         Ok(())

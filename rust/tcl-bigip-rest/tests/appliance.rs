@@ -759,3 +759,45 @@ fn paging_re_pins_localhost_and_requires_a_complete_result() {
     assert!(api.collection(PATH, KIND).is_err());
     assert!(script.0.borrow().is_empty());
 }
+
+#[test]
+fn refused_commit_discards_without_polling_and_keeps_the_denial() {
+    let script = Script::new([
+        current("old", 1, "\"before\""),
+        current("old", 1, "\"before\""),
+        tx("POST", TX, "STARTED").sending(json!({})),
+        stage(),
+        current("old", 1, "\"before\""),
+        answered(
+            "PATCH",
+            TX_ID,
+            401,
+            &json!({"code": 401, "message": "privilege refused"}),
+        )
+        .sending(json!({"state": "VALIDATING"})),
+        tx("DELETE", TX_ID, "ROLLED_BACK"),
+    ]);
+    let appliance = Appliance::new(Api::new(&script));
+    let baseline = appliance.rule_source(RULE).unwrap();
+    assert!(
+        matches!(appliance.ensure_rule_source(&baseline, "new", &wait()),
+        Err(Error::Rejected { reason, discard: None, .. }) if reason.contains("privilege refused"))
+    );
+    assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn failed_transaction_retains_failure_reason() {
+    let script = Script::new([Step::json(
+        "GET",
+        TX_ID,
+        &json!({"transId": 42, "state": "FAILED", "failureReason": "first command refused"}),
+    )]);
+    let transaction = Api::new(&script)
+        .transaction_state(TransactionId(42))
+        .unwrap();
+    assert_eq!(
+        transaction.failure_reason.as_deref(),
+        Some("first command refused")
+    );
+}
