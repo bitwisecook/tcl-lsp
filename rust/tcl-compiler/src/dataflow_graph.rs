@@ -411,8 +411,10 @@ pub fn extract_function_dataflow<S: std::hash::BuildHasher>(
 /// into a [`DataFlowGraph`] sorted by function name.
 #[derive(Debug, Clone, Copy)]
 pub struct FunctionInputs<'a, S = std::collections::hash_map::RandomState> {
-    /// Qualified function name.
+    /// Qualified function name, or the `::top` label of the top-level script.
     pub name: &'a str,
+    /// Whether this is the document's top-level script, whatever its label.
+    pub top_level: bool,
     /// SSA form.
     pub ssa: &'a SsaFunction,
     /// Def-use chains.
@@ -429,25 +431,27 @@ pub struct FunctionInputs<'a, S = std::collections::hash_map::RandomState> {
 /// analysis outputs.
 ///
 /// Function graphs are appended in the order of `inputs` and then sorted
-/// `::top` first, then the remaining functions alphabetically, so the
+/// top-level script first, then the remaining functions alphabetically, so the
 /// output is stable across runs and byte-comparable.
 #[must_use]
 pub fn extract_dataflow_graph<S: std::hash::BuildHasher>(
     inputs: &[FunctionInputs<'_, S>],
 ) -> DataFlowGraph {
-    let mut functions: Vec<FunctionDataFlowGraph> = inputs
+    let mut functions: Vec<(bool, FunctionDataFlowGraph)> = inputs
         .iter()
-        .map(|i| extract_function_dataflow(i.name, i.ssa, i.du, i.sccp, i.mem, i.types))
+        .map(|i| {
+            let graph = extract_function_dataflow(i.name, i.ssa, i.du, i.sccp, i.mem, i.types);
+            (i.top_level, graph)
+        })
         .collect();
-    functions.sort_by(|a, b| {
-        // Top-level (`::top`) sorts before every procedure; the rest go
-        // alphabetically by qualified name.
-        let a_top = a.function_name == "::top";
-        let b_top = b.function_name == "::top";
+    // The top-level script sorts before every procedure (by role, not by its
+    // label: a procedure may be named `::top`); the rest go alphabetically.
+    functions.sort_by(|(a_top, a), (b_top, b)| {
         b_top
-            .cmp(&a_top)
+            .cmp(a_top)
             .then_with(|| a.function_name.cmp(&b.function_name))
     });
+    let functions = functions.into_iter().map(|(_, graph)| graph).collect();
     DataFlowGraph { functions }
 }
 
@@ -740,6 +744,7 @@ mod tests {
         let inputs: Vec<FunctionInputs> = vec![
             FunctionInputs {
                 name: "::z",
+                top_level: false,
                 ssa: &ssa_b,
                 du: &du_b,
                 sccp: None,
@@ -748,6 +753,7 @@ mod tests {
             },
             FunctionInputs {
                 name: "::a",
+                top_level: false,
                 ssa: &ssa_a,
                 du: &du_a,
                 sccp: None,

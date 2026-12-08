@@ -115,8 +115,9 @@ There is no Mermaid renderer for this graph.
    contributes nothing.
 
 `extract_dataflow_graph` merges per-function results from a
-`FunctionInputs` slice into a module-level `DataFlowGraph`, ordered `::top`
-first and then alphabetically, so the whole payload is byte-comparable
+`FunctionInputs` slice into a module-level `DataFlowGraph`, ordered with the
+top-level script first (by its `top_level` flag, not its `::top` label, which a
+procedure may share) and then alphabetically, so the whole payload is byte-comparable
 across runs.
 
 ## Consumer Contracts

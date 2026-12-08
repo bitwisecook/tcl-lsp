@@ -790,7 +790,11 @@ mod tests {
         );
         assert!(output.native.enabled);
         assert_eq!(
-            output.native.function("::top").map(|report| &report.status),
+            output
+                .native
+                .top_level
+                .as_ref()
+                .map(|report| &report.status),
             Some(&FunctionStatus::Lowered)
         );
         assert_eq!(calls_to(&output.module, CodegenAbiImportId::EvalCode), 0);
@@ -836,7 +840,11 @@ mod tests {
         );
         let output = compile_wasm(&unit, &registry, WasmCompileOptions::hosted().native_tier());
         assert_eq!(
-            output.native.function("::top").map(|report| &report.status),
+            output
+                .native
+                .top_level
+                .as_ref()
+                .map(|report| &report.status),
             Some(&FunctionStatus::Declined(
                 FunctionDecline::UnloweredInstruction("operand-expression")
             ))
@@ -850,7 +858,7 @@ mod tests {
         let unit = unit("set a 1\nputs $a\n", &registry);
         let output = compile_wasm(&unit, &registry, WasmCompileOptions::hosted());
         assert!(!output.native.enabled);
-        assert!(output.native.functions.is_empty());
+        assert!(output.native.functions.is_empty() && output.native.top_level.is_none());
         assert!(!WasmCompileOptions::hosted().native_tier_enabled());
         assert!(
             WasmCompileOptions::hosted()

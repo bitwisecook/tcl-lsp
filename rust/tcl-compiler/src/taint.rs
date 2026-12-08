@@ -1606,7 +1606,7 @@ fn reachable_writes_global(
 ) -> bool {
     // If the function itself is in the summary, use its transitive
     // closure directly.
-    if let Some(self_summary) = ia.procedures.get(ssa.name.as_str()) {
+    if let Some(self_summary) = ia.procedures.get(cfg.scope_key()) {
         if self_summary.writes_global {
             return true;
         }
@@ -2835,13 +2835,13 @@ fn find_taint_warnings_for_cu_base_with_external_variable_seeds(
         }),
         registry,
     );
-    // `analysable_body_function_units` (not `analysable_functions`) so a
+    // Include methods and synthetic bodies in addition to procedures so a
     // sink inside a TclOO method body — or an `apply` lambda / `namespace
     // eval` body — is still checked; see its doc comment.
-    for fu in cu.analysable_body_function_units() {
+    for (identity, fu) in cu.analysable_body_units_with_identity() {
         let exec = &fu.sccp.executable_blocks;
         let taints = apply_module_variable_traces(
-            solved.taints_for(&fu.name, &fu.taints).clone(),
+            solved.taints_for(identity, &fu.taints).clone(),
             &fu.ssa,
             module_traces,
         );
@@ -3031,7 +3031,7 @@ fn find_callback_substitution_warnings(
             &fu.cfg,
             registry,
             cu.interproc.as_ref(),
-            fu.name != "::top",
+            !fu.cfg.top_level,
         );
         for block in fu.cfg.blocks.values() {
             for stmt in &block.statements {
@@ -7341,7 +7341,7 @@ mod tests {
             &registry,
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let out_tainted = fu
             .taints
             .iter()
@@ -7369,7 +7369,7 @@ mod tests {
         for dialect in [None, Some(tcl_dialect::DialectProfile::irules())] {
             let cu = CompilationUnit::build_for("set u [HTTP::uri]", &registry, false)
                 .with_interprocedural(&registry, dialect);
-            let fu = cu.function("::top").unwrap();
+            let fu = &cu.top_level;
             let u = fu
                 .taints
                 .iter()
@@ -7402,7 +7402,7 @@ mod tests {
             false,
         )
         .with_interprocedural(&registry, None);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         assert!(
             fu.taints
                 .iter()
@@ -7430,7 +7430,7 @@ mod tests {
             false,
         )
         .with_interprocedural(&registry, None);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let local_tainted = fu
             .taints
             .iter()
@@ -7450,7 +7450,7 @@ mod tests {
 
         let registry = CommandRegistry::build_default();
         let cu = CompilationUnit::build_for("set path /etc/hosts", &registry, false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let entry = fu
             .taints
             .iter()
@@ -7538,7 +7538,7 @@ mod tests {
         let registry = CommandRegistry::build_default();
         let colour_for = |source: &str, name: &str| {
             let cu = CompilationUnit::build_for(source, &registry, false);
-            let fu = cu.function("::top").expect("top-level CFG built");
+            let fu = &cu.top_level;
             fu.taints
                 .iter()
                 .find(|((symbol, _), _)| fu.ssa.var_name(*symbol) == name)
@@ -7808,7 +7808,7 @@ mod tests {
             &registry,
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = find_taint_warnings(
             &fu.cfg,
             &fu.ssa,
@@ -7851,7 +7851,7 @@ mod tests {
         // position, so no T102 (W313 still fires elsewhere).
         let cu =
             CompilationUnit::build_for("set u [gets stdin]\nfile delete -- $u", &registry, false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = find_taint_warnings(
             &fu.cfg,
             &fu.ssa,
@@ -7881,7 +7881,7 @@ mod tests {
             &registry,
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = find_taint_warnings(
             &fu.cfg,
             &fu.ssa,
@@ -7909,7 +7909,7 @@ mod tests {
         let registry = CommandRegistry::build_default();
         let src = "set pattern [gets stdin]\nregexp $pattern $haystack";
         let cu = CompilationUnit::build_for(src, &registry, false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = find_taint_warnings(
             &fu.cfg,
             &fu.ssa,
@@ -7941,7 +7941,7 @@ mod tests {
         let registry = CommandRegistry::build_default();
         let src = "set pattern [gets stdin]\nset result [regexp $pattern $haystack]";
         let cu = CompilationUnit::build_for(src, &registry, false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = find_taint_warnings(
             &fu.cfg,
             &fu.ssa,
@@ -7971,7 +7971,7 @@ mod tests {
         let registry = CommandRegistry::build_default();
         let src = "set pattern [gets stdin]\nregexp $pattern $haystack";
         let cu = CompilationUnit::build_for(src, &registry, false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = find_taint_warnings(
             &fu.cfg,
             &fu.ssa,
@@ -8017,7 +8017,7 @@ mod tests {
         let registry = CommandRegistry::build_default();
         let src = "interp alias {} myregexp {} regexp\nset pattern [gets stdin]\nmyregexp $pattern $haystack";
         let cu = CompilationUnit::build_for(src, &registry, false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = find_taint_warnings(
             &fu.cfg,
             &fu.ssa,
@@ -8062,7 +8062,7 @@ mod tests {
         let registry = CommandRegistry::build_default();
         let src = "rename regexp myregexp\nset pattern [gets stdin]\nmyregexp $pattern $haystack";
         let cu = CompilationUnit::build_for(src, &registry, false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = find_taint_warnings(
             &fu.cfg,
             &fu.ssa,
@@ -8091,7 +8091,7 @@ mod tests {
             &registry,
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = find_taint_warnings(
             &fu.cfg,
             &fu.ssa,

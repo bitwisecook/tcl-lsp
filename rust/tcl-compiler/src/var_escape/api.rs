@@ -50,9 +50,10 @@ use super::slot_resolution::populate_local_slots;
 use super::types::{EscapeTag, ProcEscapeSummary};
 use super::walker::{analyse_script, analyse_script_with_registry};
 
-/// Qualified name the top-level script is keyed under. Callers that only
-/// care about proc bodies filter it out.
-pub const TOP_LEVEL_QNAME: &str = "::top";
+/// Key the top-level script's summary is stored under; see
+/// [`crate::cfg::TOP_LEVEL_KEY`]. Callers that only care about proc bodies
+/// filter it out.
+pub const TOP_LEVEL_KEY: &str = crate::cfg::TOP_LEVEL_KEY;
 
 /// Convert a flow-sensitive [`CfgEscapeResult`] to a per-name
 /// [`ProcEscapeSummary`]. Per-SSA-version tags are collapsed by
@@ -79,7 +80,7 @@ pub fn cfg_result_to_summary(result: &CfgEscapeResult) -> ProcEscapeSummary {
 }
 
 /// Per-proc escape summaries from the lowered IR module (tree-walk path),
-/// keyed by qualified name with the top level under [`TOP_LEVEL_QNAME`].
+/// keyed by qualified name, with the top level under [`TOP_LEVEL_KEY`].
 ///
 /// When `interprocedural` is `true` (the production default) callee-induced
 /// escapes and the transitive `pure_leaf` fixpoint are folded in; pass
@@ -92,7 +93,7 @@ pub fn analyse_var_escape(
 ) -> HashMap<String, ProcEscapeSummary> {
     let mut result: HashMap<String, ProcEscapeSummary> = HashMap::new();
     result.insert(
-        TOP_LEVEL_QNAME.to_owned(),
+        TOP_LEVEL_KEY.to_owned(),
         analyse_script(&module.top_level, std::iter::empty::<String>()),
     );
     for (qname, proc) in &module.procedures {
@@ -117,7 +118,7 @@ pub fn analyse_var_escape_with_registry(
 ) -> HashMap<String, ProcEscapeSummary> {
     let mut result: HashMap<String, ProcEscapeSummary> = HashMap::new();
     result.insert(
-        TOP_LEVEL_QNAME.to_owned(),
+        TOP_LEVEL_KEY.to_owned(),
         analyse_script_with_registry(&module.top_level, std::iter::empty::<String>(), registry),
     );
     for (qname, proc) in &module.procedures {
@@ -169,7 +170,7 @@ pub fn analyse_var_escape_cu_with_registry(
         std::iter::empty::<String>(),
         registry,
     );
-    result.insert(TOP_LEVEL_QNAME.to_owned(), cfg_result_to_summary(&top));
+    result.insert(TOP_LEVEL_KEY.to_owned(), cfg_result_to_summary(&top));
     for (qname, fu) in &cu.procedures {
         let params = cu
             .ir_module
@@ -251,6 +252,6 @@ mod tests {
         let raw = analyse_var_escape(&module, false);
         assert!(raw["::add"].pure_leaf, "pure leaf flagged with IPA off");
         // And the top level is present under the canonical key.
-        assert!(raw.contains_key(TOP_LEVEL_QNAME));
+        assert!(raw.contains_key(TOP_LEVEL_KEY));
     }
 }

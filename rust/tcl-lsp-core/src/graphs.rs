@@ -28,7 +28,7 @@
 
 use serde_json::{Map, Value, json};
 use tcl_compiler::analyser::{Analyser, AnalysisResult, ProcDef, Scope, ScopeKind, VarDef};
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit, FunctionUnitIdentity};
 use tcl_compiler::dataflow_graph::{FunctionInputs, extract_dataflow_graph};
 use tcl_compiler::ir::Module as IrModule;
 use tcl_compiler::path_concat::find_path_concat_warnings;
@@ -831,7 +831,7 @@ pub fn dataflow_graph(
     let mut taint_warnings: Vec<Value> = Vec::new();
     collect_taint_warnings(
         &cu.top_level,
-        solved.taints_for(&cu.top_level.name, &cu.top_level.taints),
+        solved.taints_for(FunctionUnitIdentity::TopLevel, &cu.top_level.taints),
         taint_ctx,
         &mut taint_warnings,
     );
@@ -839,7 +839,7 @@ pub fn dataflow_graph(
         let fu = &cu.procedures[*qname];
         collect_taint_warnings(
             fu,
-            solved.taints_for(&fu.name, &fu.taints),
+            solved.taints_for(FunctionUnitIdentity::Procedure(qname), &fu.taints),
             taint_ctx,
             &mut taint_warnings,
         );
@@ -970,6 +970,7 @@ pub fn def_use_graph(
     fn build_inputs(fu: &FunctionUnit) -> FunctionInputs<'_> {
         FunctionInputs {
             name: fu.name.as_str(),
+            top_level: fu.cfg.top_level,
             ssa: &fu.ssa,
             du: &fu.def_use,
             sccp: Some(&fu.sccp),

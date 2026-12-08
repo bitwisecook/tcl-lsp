@@ -841,7 +841,7 @@ mod tests {
         registry: &'a CommandRegistry,
         func: &str,
     ) -> (CommitFacts, &'a crate::compilation_unit::FunctionUnit) {
-        let fu = cu.function(func).unwrap();
+        let fu = cu.unit_labelled(func).unwrap();
         let ctx = CommitCtx {
             registry,
             ssa: &fu.ssa,
@@ -872,7 +872,7 @@ mod tests {
         use tcl_lexer::Span;
         let r = registry();
         let cu = CompilationUnit::build_for("set v 5", &r, false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let ctx = CommitCtx {
             registry: &r,
             ssa: &fu.ssa,

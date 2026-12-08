@@ -5890,7 +5890,7 @@ mod tests {
     #[test]
     fn unperturbed_builtin_is_builtin_no_rebound() {
         let (cu, reg) = analyse("string toupper a");
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         assert!(cb.is_original_builtin_at(fu.cfg.entry, 0, "string"));
         assert!(cb.rebound_names().is_empty());
@@ -5909,7 +5909,7 @@ Animal new
 Animal destroy
 Animal new",
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         let entry = fu.cfg.entry;
         let animal_calls: Vec<_> = fu.cfg.blocks[&entry]
@@ -5945,7 +5945,7 @@ fido destroy
 fido bark
 Animal new",
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         let entry = fu.cfg.entry;
         let invocation_index = |command: &str, first_arg: &str| {
@@ -5986,7 +5986,7 @@ Animal new",
             &reg,
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         assert_eq!(
             cb.binding_at(fu.cfg.entry, 2, "Animal").kind,
@@ -6005,7 +6005,7 @@ proc destroy {x} { puts $x }
 destroy Animal
 Animal new",
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         let entry = fu.cfg.entry;
         assert_eq!(
@@ -6022,7 +6022,7 @@ Animal new",
 Dog destroy
 Dog create d",
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         let entry = fu.cfg.entry;
         assert_eq!(cb.binding_at(entry, 1, "Dog").kind, BindingKind::Class);
@@ -6033,7 +6033,7 @@ Dog create d",
     fn rename_deletion_makes_old_name_opaque_flow_sensitively() {
         // `string` is its builtin before the rename, opaque after.
         let (cu, reg) = analyse("string toupper a\nrename string {}\nstring toupper b");
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         let entry = fu.cfg.entry;
         assert!(cb.is_original_builtin_at(entry, 0, "string"));
@@ -6048,7 +6048,7 @@ Dog create d",
     #[test]
     fn rename_redirect_moves_binding_to_new_name() {
         let (cu, reg) = analyse("rename string mystr\nmystr toupper b");
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         let entry = fu.cfg.entry;
         // After the rename: old `string` is opaque, `mystr` inherits the
@@ -6060,7 +6060,7 @@ Dog create d",
     #[test]
     fn proc_redefinition_binds_name_to_proc() {
         let (cu, reg) = analyse("proc string {x} { return $x }\nstring foo");
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         let entry = fu.cfg.entry;
         let b = cb.binding_at(entry, 1, "string");
@@ -6073,7 +6073,7 @@ Dog create d",
     #[test]
     fn dynamic_rename_collapses_to_wildcard() {
         let (cu, reg) = analyse("set x foo\nrename $x bar\nstring toupper a");
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         assert!(cb.has_wildcard(), "dynamic rename sets the wildcard");
         // Under the wildcard everything resolves to Unknown (⊤), never a
@@ -6894,7 +6894,7 @@ Dog create d",
     fn seed_marks_module_procs_as_proc() {
         // The W128 seed: a name seeded as PROC resolves to Proc at entry.
         let (cu, reg) = analyse("nonbuiltin a b");
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let seed = vec![(
             "::myproc".to_owned(),
             Binding {

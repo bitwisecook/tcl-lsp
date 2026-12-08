@@ -3480,7 +3480,7 @@ fn infer_var_type(
             // at the creation site: `set l {1 2 3}` first used by `llength`
             // hovers as "string (first used as: list)".
             if let Some(committed) = first_use
-                .get(&func.name)
+                .get(func.cfg.scope_key())
                 .and_then(|vars| vars.get(var_name))
             {
                 let committed_label = tcl_type_label(*committed);

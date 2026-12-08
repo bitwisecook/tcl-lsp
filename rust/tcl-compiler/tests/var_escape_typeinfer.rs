@@ -74,9 +74,9 @@ use tcl_compiler::var_escape::types::{
 };
 use tcl_compiler::var_escape::{
     self, EscapeTag, FRAME_INSPECTING_SUBCOMMANDS, INTERPRETER_GLOBAL_SUBCOMMANDS,
-    LOCALS_ARRAY_CAP, ProcEscapeSummary, TOP_LEVEL_QNAME, analyse_var_escape,
-    analyse_var_escape_cu, assign_local_slots, is_frame_inspecting_info_subcommand,
-    is_safe_info_subcommand, solve_interprocedural_escape,
+    LOCALS_ARRAY_CAP, ProcEscapeSummary, TOP_LEVEL_KEY, analyse_var_escape, analyse_var_escape_cu,
+    assign_local_slots, is_frame_inspecting_info_subcommand, is_safe_info_subcommand,
+    solve_interprocedural_escape,
 };
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
@@ -358,7 +358,7 @@ fn frameless_builtin_call_keeps_local() {
 fn plain_set_at_top_level_no_escape() {
     // A top-level pure assignment escapes nothing.
     let s = escape_ir("set x 1\nset y 2\nexpr {$x + $y}");
-    let top = summary(&s, TOP_LEVEL_QNAME);
+    let top = summary(&s, TOP_LEVEL_KEY);
     assert_eq!(top.tag("x"), EscapeTag::Local);
     assert_eq!(top.tag("y"), EscapeTag::Local);
     assert!(!top.dynamic_barrier());
@@ -456,7 +456,7 @@ fn interprocedural_off_keeps_raw_intraprocedural_result() {
         "proc ::setit {name val} { upvar 1 $name v\n set v $val }\n\
          proc ::wrap {} { set x 5\n setit x 1 }",
     );
-    assert!(s.contains_key(TOP_LEVEL_QNAME));
+    assert!(s.contains_key(TOP_LEVEL_KEY));
     // Intraprocedurally `::wrap` only sees a call to setit (a HAS_CALL_FALLBACK
     // marker), not the callee's pessimism — so it is NOT yet a dynamic barrier.
     assert!(
@@ -520,7 +520,7 @@ fn cu_path_pure_local_needs_no_frame() {
 #[test]
 fn cu_path_includes_top_level_key() {
     let s = escape_cu("set x 1\nproc ::p {} { return 1 }");
-    assert!(s.contains_key(TOP_LEVEL_QNAME));
+    assert!(s.contains_key(TOP_LEVEL_KEY));
     assert!(s.contains_key("::p"));
 }
 

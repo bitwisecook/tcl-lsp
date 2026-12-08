@@ -600,7 +600,7 @@ fn direct_actuals<'a>(
     id: &DirectCallSiteId,
     config: tcl_lexer::LexerConfig,
 ) -> Option<(&'a FunctionUnit, &'a SsaStatement, Vec<String>)> {
-    let caller = unit.function(&id.function)?;
+    let caller = id.function.unit(unit)?;
     let block = caller.ssa.blocks.get(&id.block)?;
     let statement = block.statements.get(id.statement_index as usize)?;
     let Statement::Call { args, .. } = &statement.statement else {

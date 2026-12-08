@@ -2066,6 +2066,7 @@ fn codegen(
     let mut wasm = WasmModule::new();
     let mut report = NativeTierReport {
         enabled: native.is_some(),
+        top_level: None,
         functions: std::collections::BTreeMap::new(),
     };
     if emit_special_mode(&mut wasm, data_base, mode) {
@@ -2204,7 +2205,7 @@ fn codegen(
     // structured walk with the typed reason recorded.
     match (lowered_top, native_imports) {
         (Some(Ok((function, function_report))), Some(native_imports)) => {
-            report.functions.insert("::top".to_owned(), function_report);
+            report.top_level = Some(function_report);
             let mut top = native_emit::emit_function(
                 "::top",
                 "native-top",
@@ -2222,9 +2223,7 @@ fn codegen(
         }
         (lowered, _) => {
             if let Some(Err(reason)) = lowered {
-                report
-                    .functions
-                    .insert("::top".to_owned(), FunctionReport::declined(reason));
+                report.top_level = Some(FunctionReport::declined(reason));
             }
             structured::walk(&mut emitter, &module.top_level, source);
             let top = emitter.finish_function("::top", "top", None);
@@ -2268,7 +2267,7 @@ fn codegen(
                         offset: &mut emitter.data_offset,
                     },
                 );
-                wasm.functions.push(func);
+                push_procedure(&mut wasm, func);
                 continue;
             }
             (Some(LoweredProc::Declined(reason)), _) => {
@@ -2312,7 +2311,7 @@ fn codegen(
         }
         structured::walk(&mut emitter, &proc.body, source);
         let func = emitter.finish_function(&proc.qualified_name, "proc", Some(proc));
-        wasm.functions.push(func);
+        push_procedure(&mut wasm, func);
     }
 
     wasm.data_segments = emitter.data;
@@ -2348,6 +2347,18 @@ fn emit_special_mode(wasm: &mut WasmModule, data_base: i64, mode: WasmEmissionMo
         WasmEmissionMode::General => return false,
     }
     true
+}
+
+/// Keep the export section a set. The entry point owns the `::top` export (the
+/// host ABI invokes it by that name), so a procedure whose qualified name is
+/// also `::top` (#2417) is not exported. Procedures are reached through the
+/// runtime's table, whose `ref.func` operands [`WasmModule::elem_declared`]
+/// declares, so the export was only informational.
+fn push_procedure(wasm: &mut WasmModule, mut function: WasmFunction) {
+    if function.name == crate::cfg::TOP_LEVEL_NAME {
+        function.exported = false;
+    }
+    wasm.functions.push(function);
 }
 
 fn emit_native_i64_add(wasm: &mut WasmModule, data_base: i64, plan: &WasmNativeI64AddSelection) {

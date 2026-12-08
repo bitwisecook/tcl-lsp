@@ -337,7 +337,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = find_phi_shimmers(
             &fu.cfg,
             &fu.ssa,
@@ -386,7 +386,7 @@ mod tests {
     #[test]
     fn phi_shimmers_empty_source() {
         let cu = CompilationUnit::build_for("", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let _ = find_phi_shimmers(
             &fu.cfg,
             &fu.ssa,
@@ -433,7 +433,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = find_phi_shimmers(
             &fu.cfg,
             &fu.ssa,
@@ -457,7 +457,7 @@ mod tests {
         let src = "set v 5\nforeach x {a b c} {\n  puts $v\n  if {$x eq \"b\"} { set v \"s\" } \
                    else { set v 7 }\n}\n";
         let cu = CompilationUnit::build_for(src, &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = find_phi_shimmers(
             &fu.cfg,
             &fu.ssa,
@@ -494,7 +494,7 @@ mod tests {
     fn phi_shimmer_out_of_loop_anchor_unchanged() {
         let src = "set cond [gets stdin]\nif {$cond} { set x 1 } else { set x \"hi\" }\nputs $x";
         let cu = CompilationUnit::build_for(src, &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = find_phi_shimmers(
             &fu.cfg,
             &fu.ssa,
@@ -529,7 +529,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = find_phi_shimmers(
             &fu.cfg,
             &fu.ssa,

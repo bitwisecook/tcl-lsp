@@ -69,7 +69,7 @@
 //! sometimes unnecessary). The `Frame` verdict is the compiler's encoding of
 //! "this write may be observable in a surrounding/other frame".
 
-use tcl_compiler::cfg_builder::build_cfg_function;
+use tcl_compiler::cfg_builder::build_cfg_with_registry;
 use tcl_compiler::lowering::lower_to_ir;
 use tcl_compiler::ssa::build_ssa;
 use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult;
@@ -85,7 +85,7 @@ fn registry() -> &'static CommandRegistry {
 /// top-level script and return the raw [`CfgEscapeResult`].
 fn cfg_result(src: &str) -> CfgEscapeResult {
     let m = lower_to_ir(src, registry());
-    let cfg = build_cfg_function("::top", &m.top_level, true, registry(), false);
+    let cfg = build_cfg_with_registry(&m, false, registry()).top_level;
     let ssa = build_ssa(&cfg, registry());
     analyse_cfg_function(&cfg, &ssa, std::iter::empty::<String>())
 }
@@ -98,7 +98,7 @@ fn is_frame(r: &CfgEscapeResult, name: &str) -> bool {
 // bare top-level `set x 1` is a pure local (negative control), but the same
 // write inside a `catch {…}` body is conservatively spilled.
 //
-// Every test here goes through `cfg_result`, which builds `::top`, so the
+// Every test here goes through `cfg_result`, which builds the top-level script, so the
 // `catch` is a *top-level* one and stays opaque: it is only inlined inside a
 // procedure, where its result variable could have a slot (#2207). The
 // procedure case is covered by `var_escape_residual2`'s
