@@ -1305,7 +1305,7 @@
   },
   "2536": {
     "status": "verified complete",
-    "note": "Fresh af93fb2ec TclVM omitted both Tcl 8.4 globals. Pinned Tcl 8.4 prints 1/1 and two empty lines. The test failed before and passed after the shared VM shell bootstrap fix. All 15 fresh product/oracle comparisons and seven explicit-library/cache comparisons pass, including later caught and uncaught errors. Both full crate suites, strict Clippy and prep-pr passed. cf7d0e3a0 merged via #2710 at f4606dbb6 after 32 successful CI checks. Closed completed and labelled bug/tclvm."
+    "note": "Fresh af93fb2ec TclVM omitted both Tcl 8.4 globals. Pinned Tcl 8.4 prints 1/1 and two empty lines. The test failed before and passed after the shared VM shell bootstrap fix. All 15 fresh product/oracle comparisons and seven explicit-library/cache comparisons pass, including later caught and uncaught errors. Both full crate suites, strict Clippy and prep-pr passed. cf7d0e3a0 merged via #2710 at f4606dbb6 after 32 successful CI checks. Closed completed and labelled bug/tclvm. Terra independently checked the later C88-built TclVM against pinned Tcl 8.4.20. Exact startup and later caught and uncaught error stdout, stderr and statuses agree. See notes/2536/current-replay."
   },
   "2352": {
     "status": "verified complete",

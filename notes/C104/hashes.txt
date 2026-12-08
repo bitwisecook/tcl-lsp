@@ -1,0 +1,2 @@
+48c3009faff85caa65e50dd84a12d2320454d60f24e58bdb508948a3a61668c0  target/debug/examples/run_script
+aa74f76e4600789179a54b526ea20dc6a6c709eab43e59dedd61182b97e4c81e  /tmp/tcl-since-225/C104-standalone-script/script-value.tcl

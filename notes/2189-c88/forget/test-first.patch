@@ -1,0 +1,67 @@
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -768,6 +768,64 @@
+         });
+     }
+
++    /// `package forget` clears both provided and per-version loader state.
++    /// These use only package/list control paths: no `expr` or `dict` feature
++    /// is required by the standalone runtime build.
++    #[test]
++    fn package_forget_matches_tcl_release_surfaces_and_loader_lifecycle() {
++        const BASE: &[u8] = br#"package unknown {}
++package ifneeded auditForget 1.0 {package provide auditForget 1.0}
++package ifneeded auditForget 2.0 {package provide auditForget 2.0}
++package ifneeded auditKeep 1.0 {package provide auditKeep 1.0}
++package ifneeded auditForgetSibling 1.0 {package provide auditForgetSibling 1.0}
++package provide auditForget 1.0
++package provide auditProvidedOnly 3.0
++package ifneeded auditLoaderOnly 1.0 {package provide auditLoaderOnly 1.0}
++set row0 [list noop [catch {package forget} r] $r [package provide auditForget]]
++set row1 [list forget [catch {package forget auditForget auditProvidedOnly none auditLoaderOnly auditForget} r] $r]
++set row2 [list remaining [package provide auditForget] [package versions auditForget] [package ifneeded auditForget 1.0] [package provide auditProvidedOnly] [package versions auditLoaderOnly] [lsort [lsearch -all -inline -glob [package names] audit*]]]
++set row3 [list require [catch {package require auditForget} r] $r [package require auditKeep] [package require auditForgetSibling]]
++package ifneeded auditForget 3.0 {package provide auditForget 3.0}
++set row4 [list reregister [package require auditForget]]
++set row5 [list short [catch {package f auditForget} r] $r [package provide auditForget]]
++set row6 [list unique [catch {package fo auditForget} r] $r [package provide auditForget]]
++list $row0 $row1 $row2 $row3 $row4 $row5 $row6"#;
++        const LOADER: &[u8] = br#"package unknown {}
++package ifneeded Self 1.0 {package forget Self; package provide Self 1.0}
++set c [catch {package require Self} r]
++set row0 [list self $c $r [package provide Self] [package versions Self] [package ifneeded Self 1.0]]
++package ifneeded Again 1.0 {package forget Again; package ifneeded Again 2.0 {package provide Again 2.0}; package provide Again 1.0}
++set c [catch {package require Again} r]
++set row1 [list reregister $c $r [package provide Again] [package versions Again] [package ifneeded Again 2.0]]
++package ifneeded NestOther 1.0 {package provide NestOther 1.0}
++package ifneeded Nest 1.0 {package forget Nest; set ::nested [package require NestOther]; package provide Nest 1.0}
++set c [catch {package require Nest} r]
++set row2 [list nested $c $r $::nested [package provide Nest] [package versions Nest] [package provide NestOther] [package versions NestOther]]
++package ifneeded Prefix 1.0 {package forget Prefix; package provide Prefix 1.0}
++package ifneeded PrefixSibling 1.0 {package provide PrefixSibling 1.0}
++set c [catch {package require Prefix} r]
++set row3 [list prefix $c $r [package versions Prefix] [package require PrefixSibling] [package versions PrefixSibling]]
++package ifneeded NoProvide 1.0 {package forget NoProvide}
++set c [catch {package require NoProvide} r]
++set row4 [list noprovision $c $r [package versions NoProvide]]
++list $row0 $row1 $row2 $row3 $row4"#;
++        const BASE_8X: &[u8] = b"{noop 0 {} 1.0} {forget 0 {}} {remaining {} {} {} {} {} {auditForgetSibling auditKeep}} {require 1 {can't find package auditForget} 1.0 1.0} {reregister 3.0} {short 0 {} {}} {unique 0 {} {}}";
++        const BASE_9X: &[u8] = b"{noop 0 {} 1.0} {forget 0 {}} {remaining {} {} {} {} {} {auditForgetSibling auditKeep}} {require 1 {can't find package auditForget} 1.0 1.0} {reregister 3.0} {short 1 {ambiguous option \"f\": must be files, forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} 3.0} {unique 0 {} {}}";
++        const LOADER_EXPECTED: &[u8] = b"{self 0 1.0 1.0 {} {}} {reregister 0 1.0 1.0 2.0 {package provide Again 2.0}} {nested 0 1.0 1.0 1.0 {} 1.0 1.0} {prefix 0 1.0 {} 1.0 1.0} {noprovision 1 {attempt to provide package NoProvide 1.0 failed: no version of package NoProvide provided} {}}";
++
++        for version in TclVersion::ALL {
++            leak_free(|i| {
++                i.set_runtime_version(version);
++                let base = if version >= TclVersion::V9_0 { BASE_9X } else { BASE_8X };
++                assert_eq!(run(i, BASE), base, "base fixture: {version:?}");
++            });
++            leak_free(|i| {
++                i.set_runtime_version(version);
++                assert_eq!(run(i, LOADER), LOADER_EXPECTED, "loader fixture: {version:?}");
++            });
++        }
++    }
++
+     #[test]
+     fn core_require_and_provide() {
+         leak_free(|i| {

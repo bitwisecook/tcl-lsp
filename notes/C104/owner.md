@@ -1,0 +1,5 @@
+# Standalone info script loses the filename value representation
+
+Run the same input through stdin under each Tcl release. The pinned Tcl 8.6.18, 9.0.5 and 9.1.0 executions keep the list value held by `info script`. The standalone runtime exposes a fresh string value for the same characters. Both products exit zero with no stderr. The pinned Tcl file-mode unsupported representation reports a pure string on this fixture, so the reproduction is scoped to stdin.
+
+The runtime copies the Tcl object's bytes into its script stack on the setter, and copies those bytes back into a new object for the getter. An owned interpreter-local Tcl object can preserve the representation. Source-frame provenance and error paths still need the actual source path from the active file boundary. Review `current_source_file` separately, since it currently takes provenance from the same stack and clones bytes into an Rc. Match C Tcl's reference count ownership and child interpreter isolation. Reuse the existing standalone object retention API.
