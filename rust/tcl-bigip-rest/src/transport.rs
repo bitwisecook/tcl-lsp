@@ -41,6 +41,15 @@ pub trait Transport {
     /// Returns request-construction or transport failures.
     fn send(&self, request: Request<Vec<u8>>) -> Result<Response<Vec<u8>>, Error>;
 
+    /// Re-authenticate after an explicitly rejected session token.
+    ///
+    /// # Errors
+    /// Returns authentication or transport failures. Basic and caller-owned
+    /// tokens return false.
+    fn refresh_rejected_token(&self) -> Result<bool, Error> {
+        Ok(false)
+    }
+
     /// Re-pin an endpoint's paging link to the current management origin.
     ///
     /// # Errors
@@ -370,6 +379,16 @@ fn poisoned_session() -> Error {
 impl Transport for Client {
     fn page_path(&self, link: &str) -> Result<String, Error> {
         page_path(link, Some(&self.authority))
+    }
+
+    fn refresh_rejected_token(&self) -> Result<bool, Error> {
+        let mut session = self.session.lock().map_err(|_| poisoned_session())?;
+        let Session::Managed(session) = &mut *session else {
+            return Ok(false);
+        };
+        session.token = None;
+        self.authenticate(session)?;
+        Ok(true)
     }
 
     fn send(&self, request: Request<Vec<u8>>) -> Result<Response<Vec<u8>>, Error> {

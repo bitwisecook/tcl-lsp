@@ -167,8 +167,8 @@ Surface `X-F5-Api-Status` values as warnings on the reading. Re-pin
 ## Current conformance
 
 - Managed tokens use the lab login and revocation shapes. The invalid or
-  expired-token 401 signature is pending capture, so that response does not
-  yet trigger a resend. Remote authentication is untested.
+  expired-token 401 signature is pending capture, so the single relogin
+  and resend path has no enabled classification row. Remote authentication is untested.
 - The configured request deadline bounds in-flight operations, while
   cancellation interrupts waits between transaction polls.
 - Collection pagination requires explicit totals and bounded pages. The

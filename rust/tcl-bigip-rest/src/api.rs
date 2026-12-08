@@ -28,7 +28,7 @@ use serde_json::{Value, json};
 use ureq::http::header::{ACCEPT, CONTENT_RANGE, CONTENT_TYPE, HeaderMap, HeaderValue};
 use ureq::http::{Method, Request, Response};
 
-pub use crate::response::{ApplianceError, Class, Evidence, McpdCode};
+pub use crate::response::{ApplianceError, AuthenticationIssue, Class, Evidence, McpdCode};
 use crate::transport::{self, Delivery, Transport};
 
 #[derive(Debug, thiserror::Error)]
@@ -450,8 +450,9 @@ impl<T: Transport> Api<T> {
             .body(body)
             .map_err(|error| transport::Error::Request(error.to_string()))?;
         let read = request.method() == Method::GET;
+        let mut refreshed = false;
         for _ in 0..2 {
-            match self.transport.send(request.clone()) {
+            match self.exchange(&request, &mut refreshed) {
                 Err(transport::Error::Connect(_)) if read => {}
                 Ok(response) if read && !response.status().is_success() => {
                     let detail = serde_json::from_slice::<Value>(response.body()).ok();
@@ -472,7 +473,32 @@ impl<T: Transport> Api<T> {
                 result => return Ok(result?),
             }
         }
-        Ok(self.transport.send(request)?)
+        Ok(self.exchange(&request, &mut refreshed)?)
+    }
+
+    fn exchange(
+        &self,
+        request: &Request<Vec<u8>>,
+        refreshed: &mut bool,
+    ) -> Result<Response<Vec<u8>>, transport::Error> {
+        let response = self.transport.send(request.clone())?;
+        if *refreshed || response.status().as_u16() != 401 {
+            return Ok(response);
+        }
+        let detail = serde_json::from_slice::<Value>(response.body()).ok();
+        let error = ApplianceError::from_response(
+            request.method().clone(),
+            &request.uri().to_string(),
+            &response,
+            detail.as_ref(),
+        );
+        if error.authentication_issue == Some(AuthenticationIssue::InvalidOrExpiredToken)
+            && self.transport.refresh_rejected_token()?
+        {
+            *refreshed = true;
+            return self.transport.send(request.clone());
+        }
+        Ok(response)
     }
 }
 

@@ -35,6 +35,12 @@ pub enum Class {
     Unrecognised,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AuthenticationIssue {
+    PasswordExpired,
+    InvalidOrExpiredToken,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct McpdCode {
     pub code: String,
@@ -75,6 +81,7 @@ pub struct ApplianceError {
     pub retry_after: Option<String>,
     pub warning: Option<String>,
     pub evidence: Option<Evidence>,
+    pub authentication_issue: Option<AuthenticationIssue>,
 }
 
 const TRANSCRIPT: &str =
@@ -91,6 +98,7 @@ struct Rule {
     message: &'static str,
     class: Class,
     evidence: Evidence,
+    authentication_issue: Option<AuthenticationIssue>,
 }
 
 const ROLE_SYNTAX: Rule = Rule {
@@ -104,6 +112,7 @@ const ROLE_SYNTAX: Rule = Rule {
     message: "",
     class: Class::Denied,
     evidence: observed(544),
+    authentication_issue: None,
 };
 
 const RULES: &[Rule] = &[
@@ -197,6 +206,7 @@ const RULES: &[Rule] = &[
         message: "Password expired",
         class: Class::Unauthenticated,
         evidence: observed(82),
+        authentication_issue: Some(AuthenticationIssue::PasswordExpired),
         ..ROLE_SYNTAX
     },
     // The review regression is synthetic. It establishes error preservation,
@@ -267,6 +277,7 @@ impl ApplianceError {
             retry_after: header(response, "retry-after"),
             warning: header(response, "x-f5-api-status"),
             evidence: None,
+            authentication_issue: None,
         };
         let kind = detail
             .and_then(|body| body.get("kind"))
@@ -277,6 +288,7 @@ impl ApplianceError {
         if let Some(rule) = RULES.iter().find(|rule| rule.matches(&error, kind, code)) {
             error.class = rule.class;
             error.evidence = Some(rule.evidence);
+            error.authentication_issue = rule.authentication_issue;
         }
         error
     }
