@@ -883,9 +883,9 @@
   },
   {
     "key": "P57",
-    "status": "investigating",
+    "status": "performance ok",
     "title": "Standalone word lowering revalidates the whole script for each quoted word",
-    "evidence": "The #2330 parser review found parse_script_with_config first validates the complete byte slice for the SourceMap. Each quoted word then calls from_utf8 on the same complete slice in build_word before checking the closer. Reuse the existing SourceMap string for quoted_word_close. Measure fixed quoted-word size with increasing command count, and preserve the delimited-word errors. The typed source candidate reuses the lexer’s own SourceMap and asks quoted_word_close using its existing string. This removes the whole-script validation per quoted word and one duplicate line-index build. Existing source tests pass, and full parser tests and timing remain pending."
+    "evidence": "The #2330 parser review found parse_script_with_config first validates the complete byte slice for the SourceMap. Each quoted word then calls from_utf8 on the same complete slice in build_word before checking the closer. Reuse the existing SourceMap string for quoted_word_close. Measure fixed quoted-word size with increasing command count, and preserve the delimited-word errors. The typed source candidate reuses the lexer’s own SourceMap and asks quoted_word_close using its existing string. This removes the whole-script validation per quoted word and one duplicate line-index build. Existing source tests pass, and full parser tests and timing remain pending. Five interleaved paired child-CPU timings of standalone source with identical output measured 1.133 to 0.148 seconds at 2,500 UTF-8 quoted assignments, 3.885 to 0.407 at 5,000, and 15.887 to 1.355 at 10,000. The benchmarks ran alongside local validation, and the remaining candidate growth is outside the removed whole-buffer check. The branch is still pending push and CI. See notes/2330/current-rust/quoted-source-validation.json."
   },
   {
     "key": "C95",
@@ -898,5 +898,11 @@
     "status": "reproduced",
     "title": "Sourced missing files lose the POSIX error code",
     "evidence": "On pinned Tcl 8.6.18 and 9.0.5, source first reports the missing file and POSIX ENOENT even if the requested encoding is unknown. The fresh rust standalone product reports the correct message with NONE, and TclVM checks the unknown encoding before reading. The #2330 candidate moves both to file-first and yields the correct message with NONE in both products. The shared host-file error owner needs to supply ENOENT without rechecking the file or duplicating errno mapping. See notes/2330/current-rust/error-codes. Luna confirmed the existing process adapter carries the typed POSIX mapping. A staged follow-up centralises that code lookup and reuses it in the two source read errors while preserving the standalone raw path bytes. The test-first patch adds the exact Tcl error-code check in both product adapters. No Cargo run yet. See notes/C96."
+  },
+  {
+    "key": "P58",
+    "status": "performance bad",
+    "title": "Standalone source frames recount the script prefix for each command",
+    "evidence": "The P57 product fixture still grows faster than its command count after removing repeated UTF-8 validation. Candidate child-CPU medians are 0.148, 0.407 and 1.355 seconds at 2,500, 5,000 and 10,000 quoted assignments. Interp::eval_command advances a source frame by calling line_of(src, cmd.start), which counts LF from byte zero on every command. eval_command_subst and log_command_info repeat the same prefix scan. Reuse the existing lexer SourceMap line index or project each command line while lowering. Measure separately from P57 and preserve Tcl release-specific command, continuation and shared-frame lines with differentials. The benchmark uses an unoptimised build alongside local validation and does not attribute all residual CPU to this scan."
   }
 ]
