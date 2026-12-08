@@ -1,0 +1,19 @@
+{
+  "taint_warnings": [],
+  "tainted_variables": [],
+  "proc_effects": [
+    {
+      "name": "::top",
+      "pure": true,
+      "reads": "NONE",
+      "writes": "NONE",
+      "has_barrier": false
+    }
+  ],
+  "summary": {
+    "total_taint_warnings": 0,
+    "tainted_variable_count": 0,
+    "pure_proc_count": 1,
+    "impure_proc_count": 0
+  }
+}

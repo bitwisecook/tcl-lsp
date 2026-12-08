@@ -1051,20 +1051,20 @@
   },
   {
     "key": "P65",
-    "status": "performance test",
+    "status": "handed off",
     "title": "User procedure named top loses catch bytecode specialisation",
-    "evidence": "Sol traced the synthetic-script identity to CFG checks that compare the display name. Both pinned Tcl 8.6.18 and 9.0.5 print `A A` for identical top and control procedures. The available CLI disassembly invokes catch generically in top and inlines it in control. The separate #2417 taint lookup fix will leave CFG semantics independent. Capture fresh equivalent disassembly and a paired cost before changing CFG ownership. See notes/2417/current-review."
+    "evidence": "Sol traced the synthetic-script identity to CFG checks that compare the display name. Both pinned Tcl 8.6.18 and 9.0.5 print `A A` for identical top and control procedures. The available CLI disassembly invokes catch generically in top and inlines it in control. The separate #2417 taint lookup fix will leave CFG semantics independent. Capture fresh equivalent disassembly and a paired cost before changing CFG ownership. See notes/2417/current-review. Handed off with #2417."
   },
   {
     "key": "C115",
-    "status": "reproduced",
+    "status": "handed off",
     "title": "Procedure named top overwrites script dispatch facts",
-    "evidence": "Both Tcl 8.6.18 and 9.0.5 return A and B from the two expected commands with exit zero. The captured explorer omits ::helper and marks ::other nonuniform when the user procedure is named top. Renaming it to top2 restores both uniform call arguments. The shared unit-scope fact table keys the script and procedure under the same name. Fresh verification of a typed caller-identity fix is pending. See notes/C115. Separate test and implementation drafts cover the same-file and project-wide paths without adding passes or owned scope keys."
+    "evidence": "Both Tcl 8.6.18 and 9.0.5 return A and B from the two expected commands with exit zero. The captured explorer omits ::helper and marks ::other nonuniform when the user procedure is named top. Renaming it to top2 restores both uniform call arguments. The shared unit-scope fact table keys the script and procedure under the same name. Fresh verification of a typed caller-identity fix is pending. See notes/C115. Separate test and implementation drafts cover the same-file and project-wide paths without adding passes or owned scope keys. Handed off with #2417."
   },
   {
     "key": "C116",
-    "status": "investigating",
+    "status": "handed off",
     "title": "Procedure named top overwrites script escape and slot facts",
-    "evidence": "The shared variable-escape owner inserts the script summary under ::top and inserts procedures into the same map. The AOT slot planner also keys value identities by name and applies its hosted script rule to a procedure named top. Source inspection confirms the shared keys. Product witness and runtime consequence remain to be established. See rust/tcl-compiler/src/var_escape/api.rs and common_aot_plan.rs."
+    "evidence": "The shared variable-escape owner inserts the script summary under ::top and inserts procedures into the same map. The AOT slot planner also keys value identities by name and applies its hosted script rule to a procedure named top. Source inspection confirms the shared keys. Product witness and runtime consequence remain to be established. See rust/tcl-compiler/src/var_escape/api.rs and common_aot_plan.rs. Handed off with #2417."
   }
 ]

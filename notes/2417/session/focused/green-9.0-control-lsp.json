@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp/target/x86_64-unknown-linux-gnu/debug/tcl-lsp-server",
+    "mtime": "2026-12-08T11:59:36Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/taint_interproc.rs",
+    "newest_source_mtime": "2026-12-08T11:49:50Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/tcl-since-225/2417-product-session/lsp-workspace",
+  "file": "control.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "control.tcl",
+        "line0": 0,
+        "col0": 4,
+        "end_line0": 0,
+        "end_col0": 5,
+        "text": "g",
+        "line1": 1,
+        "col1": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'g' is set but never used"
+      }
+    ]
+  }
+}

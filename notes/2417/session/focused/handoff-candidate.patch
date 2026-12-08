@@ -1,0 +1,291 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index a4c48b649..53018233c 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1978,3 +1978,53 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
+         rewrite_behaves_alike(source, series, &tclsh);
+     }
+ }
++
++#[test]
++fn a_proc_named_top_does_not_share_the_script_unit() {
++    for source in [
++        "set g 1\nproc top {} {}\n",
++        "set g 1\nproc ::top {} {}\n",
++        "set g 1\nnamespace eval n {proc top {} {}}\n",
++        "set g 1\nproc enclosing {} {proc ::top {} {}}\nenclosing\n",
++        "set g 1\nproc top2 {} {}\n",
++    ] {
++        let _diagnostics = diagnostics_at(source, "tcl8.6", &[]);
++        let output = run_tcl(&[
++            "explore",
++            "--source",
++            source,
++            "--show",
++            "interproc",
++            "--text",
++            "--no-colour",
++        ]);
++        assert!(!output.is_empty(), "{source}");
++    }
++    let top_level = diagnostics_at("set g 1\nproc top {} {}\n", "tcl8.6", &[]);
++    assert!(
++        top_level
++            .iter()
++            .any(|(line, _, code)| *line == 1 && code == "W211"),
++        "{top_level:?}"
++    );
++}
++
++#[test]
++fn dataflow_keeps_a_proc_named_top_separate_from_the_script() {
++    for name in ["top", "top2"] {
++        let source = format!("set g 1\nproc {name} {{}} {{}}\n");
++        let output = run_tcl(&[
++            "dataflow",
++            "--source",
++            &source,
++            "--dialect",
++            "tcl8.6",
++            "--json",
++        ]);
++        let graph: serde_json::Value = serde_json::from_str(&output).expect("dataflow JSON");
++        let procedures = graph["proc_effects"].as_array().expect("procedure effects");
++        assert_eq!(procedures.len(), 1, "{graph}");
++        assert_eq!(procedures[0]["name"], format!("::{name}"), "{graph}");
++        assert_eq!(procedures[0]["pure"], true, "{graph}");
++    }
++}
+diff --git a/rust/tcl-compiler/src/compilation_unit.rs b/rust/tcl-compiler/src/compilation_unit.rs
+index 7f38639de..66cc6e88d 100644
+--- a/rust/tcl-compiler/src/compilation_unit.rs
++++ b/rust/tcl-compiler/src/compilation_unit.rs
+@@ -1259,6 +1259,17 @@ impl FunctionUnit {
+
+ // Module-level compilation unit
+
++/// A function unit's role in its containing compilation unit.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub enum FunctionUnitIdentity<'a> {
++    /// The document's top-level script, independently of any procedure name.
++    TopLevel,
++    /// A named procedure in the interprocedural solve.
++    Procedure(&'a str),
++    /// A method or synthetic body outside the procedure solve.
++    Other,
++}
++
+ /// Complete compilation artefacts for a source document.
+ ///
+ /// Built once, consumed many times across the diagnostics cycle.
+@@ -2540,9 +2551,13 @@ impl CompilationUnit {
+     /// (taint/gvn/shimmer/callouts/stats…) a deterministic function order,
+     /// so the per-function diagnostics they emit are reproducible.
+     pub fn functions(&self) -> impl Iterator<Item = &FunctionUnit> {
++        std::iter::once(&self.top_level).chain(self.sorted_procedures())
++    }
++
++    fn sorted_procedures(&self) -> impl Iterator<Item = &FunctionUnit> {
+         let mut procs: Vec<&FunctionUnit> = self.procedures.values().collect();
+         procs.sort_by(|a, b| a.name.cmp(&b.name));
+-        std::iter::once(&self.top_level).chain(procs)
++        procs.into_iter()
+     }
+
+     /// The **narrowest** function unit whose source range covers `offset`
+@@ -2617,13 +2632,17 @@ impl CompilationUnit {
+     /// top-level, procedures (name-sorted), then methods and body units
+     /// (name-sorted) for reproducibility.
+     pub fn all_body_function_units(&self) -> impl Iterator<Item = &FunctionUnit> {
++        self.functions().chain(self.sorted_methods_and_body_units())
++    }
++
++    fn sorted_methods_and_body_units(&self) -> impl Iterator<Item = &FunctionUnit> {
+         let mut extra: Vec<&FunctionUnit> = self
+             .methods
+             .values()
+             .chain(self.body_units.values())
+             .collect();
+         extra.sort_by(|a, b| a.name.cmp(&b.name));
+-        self.functions().chain(extra)
++        extra.into_iter()
+     }
+
+     /// Like [`Self::all_body_function_units`] but skips complexity-guarded
+@@ -2647,6 +2666,23 @@ impl CompilationUnit {
+             .filter(|fu| !fu.complexity_guarded)
+     }
+
++    /// Like [`Self::analysable_body_function_units`], with each unit's role
++    /// supplied by its owning collection.
++    pub(crate) fn analysable_body_units_with_identity(
++        &self,
++    ) -> impl Iterator<Item = (FunctionUnitIdentity<'_>, &FunctionUnit)> {
++        let procedures = self
++            .sorted_procedures()
++            .map(|unit| (FunctionUnitIdentity::Procedure(unit.name.as_str()), unit));
++        let extra = self
++            .sorted_methods_and_body_units()
++            .map(|unit| (FunctionUnitIdentity::Other, unit));
++        std::iter::once((FunctionUnitIdentity::TopLevel, &self.top_level))
++            .chain(procedures)
++            .chain(extra)
++            .filter(|(_, unit)| !unit.complexity_guarded)
++    }
++
+     /// The synthetic body units (`apply` / `namespace eval`) alone, name-sorted.
+     pub fn body_function_units(&self) -> impl Iterator<Item = &FunctionUnit> {
+         let mut v: Vec<&FunctionUnit> = self.body_units.values().collect();
+diff --git a/rust/tcl-compiler/src/compiler_checks.rs b/rust/tcl-compiler/src/compiler_checks.rs
+index 9518ce402..7b4f2c691 100644
+--- a/rust/tcl-compiler/src/compiler_checks.rs
++++ b/rust/tcl-compiler/src/compiler_checks.rs
+@@ -457,12 +457,12 @@ pub fn push_taint_and_module_checks(
+         has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
+         deferred_writes: &cu.ir_module.deferred_writes,
+     };
+-    // `analysable_body_function_units` (not `analysable_functions`) so a sink
++    // Include methods and synthetic bodies in addition to procedures so a sink
+     // inside a TclOO method body — or an `apply` lambda / `namespace eval`
+     // body — is still checked; see its doc comment.
+-    for fu in cu.analysable_body_function_units() {
++    for (identity, fu) in cu.analysable_body_units_with_identity() {
+         let taints = crate::taint::apply_module_variable_traces(
+-            solved.taints_for(&fu.name, &fu.taints).clone(),
++            solved.taints_for(identity, &fu.taints).clone(),
+             &fu.ssa,
+             module_traces,
+         );
+diff --git a/rust/tcl-compiler/src/taint.rs b/rust/tcl-compiler/src/taint.rs
+index 93de5cc6c..b9781dac0 100644
+--- a/rust/tcl-compiler/src/taint.rs
++++ b/rust/tcl-compiler/src/taint.rs
+@@ -2835,13 +2835,13 @@ fn find_taint_warnings_for_cu_base_with_external_variable_seeds(
+         }),
+         registry,
+     );
+-    // `analysable_body_function_units` (not `analysable_functions`) so a
++    // Include methods and synthetic bodies in addition to procedures so a
+     // sink inside a TclOO method body — or an `apply` lambda / `namespace
+     // eval` body — is still checked; see its doc comment.
+-    for fu in cu.analysable_body_function_units() {
++    for (identity, fu) in cu.analysable_body_units_with_identity() {
+         let exec = &fu.sccp.executable_blocks;
+         let taints = apply_module_variable_traces(
+-            solved.taints_for(&fu.name, &fu.taints).clone(),
++            solved.taints_for(identity, &fu.taints).clone(),
+             &fu.ssa,
+             module_traces,
+         );
+diff --git a/rust/tcl-compiler/src/taint_interproc.rs b/rust/tcl-compiler/src/taint_interproc.rs
+index 1003250c4..7bf691445 100644
+--- a/rust/tcl-compiler/src/taint_interproc.rs
++++ b/rust/tcl-compiler/src/taint_interproc.rs
+@@ -44,7 +44,7 @@ use tcl_lexer::{Lexer, SourceMap, TokenType};
+ use tcl_registry::{Arity, CommandRegistry};
+
+ use crate::cfg::Terminator;
+-use crate::compilation_unit::{CompilationUnit, FunctionUnit};
++use crate::compilation_unit::{CompilationUnit, FunctionUnit, FunctionUnitIdentity};
+ use crate::interprocedural::resolve_call_target;
+ use crate::naming::normalise_var_name;
+ use crate::ssa::{SsaFunction, Symbol, ValueKey};
+@@ -766,18 +766,19 @@ pub struct InterprocTaintResult {
+ }
+
+ impl InterprocTaintResult {
+-    /// The solved taints for `name`, falling back to `fallback` (the bare
+-    /// per-function taints) when the function was not part of the solve.
++    /// Solved taints for the specified unit, or its own taints when the
++    /// interprocedural solve does not include that unit.
+     #[must_use]
+     pub fn taints_for<'a>(
+         &'a self,
+-        name: &str,
++        identity: FunctionUnitIdentity<'_>,
+         fallback: &'a HashMap<ValueKey, TaintLattice>,
+     ) -> &'a HashMap<ValueKey, TaintLattice> {
+-        if name == "::top" {
+-            return &self.top_taints;
++        match identity {
++            FunctionUnitIdentity::TopLevel => &self.top_taints,
++            FunctionUnitIdentity::Procedure(name) => self.proc_taints.get(name).unwrap_or(fallback),
++            FunctionUnitIdentity::Other => fallback,
+         }
+-        self.proc_taints.get(name).unwrap_or(fallback)
+     }
+ }
+
+@@ -1260,6 +1261,41 @@ mod tests {
+         crate::taint::find_taint_warnings_for_cu(&cu, &reg, None)
+     }
+
++    #[test]
++    fn top_level_and_named_top_have_distinct_taint_units() {
++        let registry = CommandRegistry::build_default();
++        let cu = CompilationUnit::build_for(
++            "set g 1\nproc top {} {}\nnamespace eval n {set x 1}\n",
++            &registry,
++            false,
++        );
++        let mut units = cu.analysable_body_units_with_identity();
++        let (script_role, script) = units.next().expect("script");
++        let (procedure_role, procedure) = units.next().expect("named procedure");
++        let (body_role, body) = units.next().expect("namespace body");
++        assert_eq!(script_role, FunctionUnitIdentity::TopLevel);
++        assert_eq!(procedure_role, FunctionUnitIdentity::Procedure("::top"));
++        assert_eq!(body_role, FunctionUnitIdentity::Other);
++        assert!(std::ptr::eq(script, &cu.top_level));
++        assert!(std::ptr::eq(procedure, &cu.procedures["::top"]));
++        let solved = InterprocTaintResult {
++            top_taints: HashMap::new(),
++            proc_taints: HashMap::from([("::top".to_owned(), HashMap::new())]),
++        };
++        assert!(std::ptr::eq(
++            solved.taints_for(script_role, &script.taints),
++            &solved.top_taints,
++        ));
++        assert!(std::ptr::eq(
++            solved.taints_for(procedure_role, &procedure.taints),
++            &solved.proc_taints["::top"],
++        ));
++        assert!(std::ptr::eq(
++            solved.taints_for(body_role, &body.taints),
++            body.taints.as_ref(),
++        ));
++    }
++
+     #[test]
+     fn taint_basis_lattice_matches_expected_colours() {
+         // Mutation guard for the basis-name -> lattice mapping: pins each
+diff --git a/rust/tcl-lsp-core/src/graphs.rs b/rust/tcl-lsp-core/src/graphs.rs
+index 5fe5101de..fcda62c4e 100644
+--- a/rust/tcl-lsp-core/src/graphs.rs
++++ b/rust/tcl-lsp-core/src/graphs.rs
+@@ -28,7 +28,7 @@
+
+ use serde_json::{Map, Value, json};
+ use tcl_compiler::analyser::{Analyser, AnalysisResult, ProcDef, Scope, ScopeKind, VarDef};
+-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
++use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit, FunctionUnitIdentity};
+ use tcl_compiler::dataflow_graph::{FunctionInputs, extract_dataflow_graph};
+ use tcl_compiler::ir::Module as IrModule;
+ use tcl_compiler::path_concat::find_path_concat_warnings;
+@@ -835,7 +835,7 @@ pub fn dataflow_graph(
+     let mut taint_warnings: Vec<Value> = Vec::new();
+     collect_taint_warnings(
+         &cu.top_level,
+-        solved.taints_for(&cu.top_level.name, &cu.top_level.taints),
++        solved.taints_for(FunctionUnitIdentity::TopLevel, &cu.top_level.taints),
+         taint_ctx,
+         &mut taint_warnings,
+     );
+@@ -843,7 +843,7 @@ pub fn dataflow_graph(
+         let fu = &cu.procedures[*qname];
+         collect_taint_warnings(
+             fu,
+-            solved.taints_for(&fu.name, &fu.taints),
++            solved.taints_for(FunctionUnitIdentity::Procedure(qname), &fu.taints),
+             taint_ctx,
+             &mut taint_warnings,
+         );

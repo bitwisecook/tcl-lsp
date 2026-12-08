@@ -1,0 +1,7 @@
+8.6	witness	[('W211', 1, 5)]	W211 at LSP 0:4	Tcl exit 0
+8.6	control	[('W211', 1, 5)]	W211 at LSP 0:4	Tcl exit 0
+9.0	witness	[('W211', 1, 5)]	W211 at LSP 0:4	Tcl exit 0
+9.0	control	[('W211', 1, 5)]	W211 at LSP 0:4	Tcl exit 0
+8.6	witness	['::top']	valid dataflow JSON and explorer output
+8.6	control	['::top2']	valid dataflow JSON and explorer output
+8.6	namespaces	['::enclosing', '::n::top', '::top']	valid dataflow JSON and explorer output
