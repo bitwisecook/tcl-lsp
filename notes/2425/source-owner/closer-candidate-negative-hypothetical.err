@@ -1,0 +1,4 @@
+can't read "x1": no such variable
+    while executing
+"puts "v=${x1}""
+    (file "/tmp/2291-sol-review.f5E2L8/closer-candidate-negative-hypothetical.tcl" line 2)

@@ -1,0 +1,4 @@
+adjacent-bare-only	8.6	original exit 0	rewrite exit 1
+adjacent-bare-only	9.0	original exit 0	rewrite exit 1
+bare-literal-quote-only	8.6	original exit 0	rewrite exit 1
+bare-literal-quote-only	9.0	original exit 0	rewrite exit 1

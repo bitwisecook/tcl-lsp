@@ -1012,5 +1012,29 @@
     "status": "reproduced",
     "title": "Interpolation folding rewrites a command-looking variable name",
     "evidence": "Found during Sol review of #2425. The program sets the Tcl variable `x[string length abc]` and then reads `${x[string length abc]}` inside a quoted word. Pinned Tcl 8.6.18 and 9.0.5 both return the value with no error. The archived CLI changes its name to `x3` and both interpreters raise a missing-variable error. A draft that changes only the closer can also fold a protected `string match` the old code leaves intact. Source-backed lexical word parts already distinguish the two. See notes/2425/source-owner. Current product replay is pending."
+  },
+  {
+    "key": "C110",
+    "status": "reproduced",
+    "title": "Interpolation folding turns literal bare quotes into delimiters",
+    "evidence": "Original `puts a\"x[string length abc]y` prints `a\"x3y`. The existing optimiser rewrites it with unescaped outer quotes. Pinned Tcl 8.6.18 and 9.0.5 original exit zero, rewritten exit one. See notes/2425/source-owner/bare-exact-status.tsv."
+  },
+  {
+    "key": "C111",
+    "status": "reproduced",
+    "title": "Interpolation rewrite of adjacent bare substitutions leaves a stray closer",
+    "evidence": "Original `puts [string length abc][string length xyz]` prints `33`. Existing rewrite produces `puts \"33\"]`. Both pinned 8.6.18 and 9.0.5 original exit zero and rewritten exit one. A retained full word span avoids the truncated representative token. See notes/2425/source-owner/bare-exact-status.tsv."
+  },
+  {
+    "key": "C112",
+    "status": "reproduced",
+    "title": "Interpolation folding turns a literal dollar into a variable read",
+    "evidence": "Original `puts \"$[string length abc]\"` prints literal `$3`; the archived rewrite attempts to read variable 3. Both pinned 8.6.18 and 9.0.5 original exit zero, rewritten exit one. Use a local splice boundary guard. See notes/2425/source-owner/splices."
+  },
+  {
+    "key": "C113",
+    "status": "reproduced",
+    "title": "Folding an empty command substitution extends a preceding escape",
+    "evidence": "Original `puts \"\\x[string range abc 2 1]3\"` emits 78 33 0a; its archived rewrite emits 03 0a through the same pinned Tcl 8.6.18 and 9.0.5, both exit zero. The substitution is a lexical boundary even when it evaluates to empty. See notes/2425/source-owner/splices."
   }
 ]
