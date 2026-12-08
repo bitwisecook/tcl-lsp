@@ -1588,8 +1588,8 @@
     "note": "Qualified foreach still prints 3 on all five, plain binder control also intact. Merged #2565 lowers bodies while preserving qualified storage and separates same-named local identity in shared CFG. Closed completed and labels checked."
   },
   "2394": {
-    "status": "other chat",
-    "note": "Merged #2567 fixes exact on all five. Qualified ::return or a prior command in the nested substitution still change 7→2 on Tcl 9.0. Shared evaluated substitution completion should replace the prefix heuristic. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "status": "fix committed",
+    "note": "Merged #2567 fixes exact on all five. Qualified ::return or a prior command in the nested substitution still change 7→2 on Tcl 9.0. Shared evaluated substitution completion should replace the prefix heuristic. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. Group 8: reproduced on rust f427bca5 (9 of 11 programs differ on 8.4–9.1); fix 3f682f21 on claude/adoring-planck-olsw6e-2394 (route_literal and fold_cmd_subst_routes take only a normal completion); tcl-compiler suite EXIT 0; notes/2394/group8."
   },
   "2396": {
     "status": "verified complete",
