@@ -1,0 +1,12 @@
+$ tcl_probe.py diag --tcl-bin bin-79857da2/tcl --show-suppressed main.tcl   (lib/dep-1.0.0 -> CAS symlink, as tcl pkg install made it)
+binary   /tmp/claude-0/s/176655956270/scratchpad/bin-79857da2/tcl  mtime 2026-12-08T21:20:38Z  STALE (newest source rust/tcl-lsp-server/src/lib.rs 2026-12-08T21:25:03Z)
+WARNING: /tmp/claude-0/s/176655956270/scratchpad/bin-79857da2/tcl (mtime 2026-12-08T21:20:38Z) is older than rust/tcl-lsp-server/src/lib.rs (2026-12-08T21:25:03Z) — rebuild before trusting its answers
+run      /tmp/claude-0/s/176655956270/scratchpad/bin-79857da2/tcl diag --json --show-suppressed main.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE      DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+main.tcl  auto     -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE      DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+main.tcl  auto     0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)

@@ -1,0 +1,3 @@
+speclib dep 1 {
+    command dep::hi { arity 0 }
+}

@@ -1,0 +1,13 @@
+99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+4294967296 1 {integer value too large to represent as non-long integer} NONE
+-4294967296 1 {integer value too large to represent as non-long integer} NONE
+1.5 1 {expected integer but got "1.5"} NONE
+1x 1 {expected integer but got "1x"} NONE
+{} 1 {expected integer but got ""} NONE
+18446744073709551615 0 {} NONE
+-18446744073709551615 0 ab NONE
+18446744073709551616 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+18446744069414584321 0 ab NONE
+18446744069414584320 1 {integer value too large to represent as non-long integer} NONE
+0x1ffffffff 1 {integer value too large to represent as non-long integer} NONE
+2147483648 0 {} NONE

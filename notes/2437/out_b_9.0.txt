@@ -1,0 +1,14 @@
+lrepeat 0 a => <>
+lrepeat 3 => <>
+lrepeat 010 a (len) => <10>
+lrepeat -1 a => ERROR: bad count "-1": must be integer >= 0
+lreverse {} => <>
+lreverse {c b a} => <a b c>
+concat a {b c} => <a b c>
+concat { a } {b } => <a b>
+join {{a b} c} => <a b c>
+join {a b c} {} => <abc>
+lrange {a b c d e f g h i j k l} 010 end => <k l>
+lsort {c b a} => <a b c>
+string repeat a 3 => <aaa>
+string repeat a 010 (len) => <10>
