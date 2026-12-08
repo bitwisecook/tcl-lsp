@@ -72,8 +72,8 @@
     "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status reproduced. The old PID-named cache fallback is gone. A prebuilt tcl-spectcl unit test run in a clean child with isolated XDG_CACHE_HOME and TMPDIR wrote nine .pack files (about 7.7 MB) to the emulated user cache. It did not create an old cache directory. Cache ownership and cleanup still need a fix. Terra staged an isolated fallback subprocess regression and a narrow RAII scratch/default disk-cache fix for the SpecTcl unit-test build. Explicit redirect tests remain active. The integration and dependent-crate process lifetimes remain open. See notes/2547. No new Cargo result yet."
   },
   "2555": {
-    "status": "other chat",
-    "note": "The reported W103 is gone. The same correct program still gets T100 from the shared compiler check. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
+    "status": "fixing",
+    "note": "The reported W103 is gone. The same correct program still gets T100 from the shared compiler check. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10: W103 already gone on rust; T100 on line 8 is the same false pipeline. Fix shares W103's proof (normalised base + literal components, not 8.4) with the T100 open sink; branch claude/group10-2555 (notes/2555)."
   },
   "2559": {
     "status": "out of scope",
