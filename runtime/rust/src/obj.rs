@@ -375,6 +375,29 @@ pub(crate) fn cache_double_rep(obj: *mut TclObj, value: f64) {
     }
 }
 
+/// Keep the double the digits a double `obj` printed to read back as
+/// ([`tcl_syntax::number::double_read_back`]), as C's next numeric read
+/// parses them once a character read has converted it to a string.
+pub(crate) fn forget_double_digits(obj: *mut TclObj) {
+    if obj_type_ptr(obj) != &TCL_DOUBLE_TYPE {
+        return;
+    }
+    // SAFETY: `obj` is live; the slice borrows its string rep, which nothing
+    // changes before it is read.
+    let printed = unsafe {
+        let mut len: TclSize = 0;
+        let p = get_string(obj, &mut len);
+        if p.is_null() {
+            return;
+        }
+        core::slice::from_raw_parts(p as *const u8, len as usize)
+    };
+    if let Some(read) = tcl_syntax::number::double_read_back(double_of(obj), printed) {
+        // SAFETY: the double type was checked above; its rep is the bits.
+        unsafe { (*obj).internal_rep = read.to_bits() };
+    }
+}
+
 /// Copy `obj`'s string rep (shimmering via `update_string_proc` if needed).
 pub(crate) fn bytes_of(obj: *mut TclObj) -> Vec<u8> {
     // SAFETY: `obj` is a live object; `get_string` returns a borrowed pointer

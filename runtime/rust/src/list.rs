@@ -220,8 +220,10 @@ pub fn is_pure_list(obj: *mut TclObj) -> bool {
 /// Read `obj` as a character-indexed read does (C's `Tcl_GetUnicodeFromObj`),
 /// which converts it to a string: a canonical list is one no longer, so a
 /// later evaluation parses and compiles its string. The list rep is kept,
-/// read from that string, as C would parse it again.
+/// read from that string, as C would parse it again; a double reads as its
+/// printed digits from then on.
 pub(crate) fn read_as_string(obj: *mut TclObj) {
+    obj::forget_double_digits(obj);
     convert_from_list(obj, true);
 }
 
