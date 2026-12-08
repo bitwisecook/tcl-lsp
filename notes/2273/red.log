@@ -1,0 +1,25 @@
+
+thread 'interp_path_subcommands_resolve_nested_paths' (3732) panicked at rust/tcl-vm/tests/safe_interp_e2e.rs:588:9:
+V8_4: 0 0 0
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: safe_interp_e2e::interp_path_subcommands_resolve_nested_paths
+             at ./tests/safe_interp_e2e.rs:588:9
+   3: safe_interp_e2e::interp_path_subcommands_resolve_nested_paths::{closure#0}
+             at ./tests/safe_interp_e2e.rs:561:50
+   4: <safe_interp_e2e::interp_path_subcommands_resolve_nested_paths::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   5: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    interp_path_subcommands_resolve_nested_paths
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.36s
+
+error: test failed, to rerun pass `-p tcl-vm --test safe_interp_e2e`

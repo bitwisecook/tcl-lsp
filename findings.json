@@ -1096,5 +1096,11 @@
     "status": "investigating",
     "title": "Script resolution context ignores the top-level namespace",
     "evidence": "Found while fixing #2417. Source inspection only, with no product witness yet. `unit_scope`, the taint caller fallback and `interprocedural/eager` resolve the script's calls from the label `::top`, which gives `::`. They ignore the unit's `top_level_namespace` build option. A unit built for a non-global top-level namespace may resolve unqualified calls against the global namespace. Find a product surface that sets that option before claiming a wrong verdict."
+  },
+  {
+    "key": "C121",
+    "status": "reproduced",
+    "title": "TclVM interp subcommand table is not release-gated",
+    "evidence": "Owner: group 2 agent. Fresh tclvm at rust d7c1f7b7 dispatches interp children under 8.4/8.5 and bgerror, debug and limit under 8.4, where pinned C 8.4.20/8.5.19 raise bad option. The bad-option enumeration also omits aliases, cancel and target and lists children before 8.6. Owner: crate::interp::interp_options, which gates only set. Repro notes/2273/c121-interp-option-gating.tcl. Found while verifying #2273; not part of that fix."
   }
 ]
