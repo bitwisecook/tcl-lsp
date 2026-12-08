@@ -1,0 +1,13 @@
+elem-to-scalar: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-gone: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+elem-gone-stk: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+elem-gone-local: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+scalar-to-array: 1 {can't read "x": variable is array} {TCL READ VARNAME}
+scalar-to-array-local: 1 {can't read "x": variable is array} {TCL READ VARNAME}
+scalar-gone: 1 {can't read "x": no such variable} {TCL READ VARNAME}
+scalar-gone-local: 1 {can't read "x": no such variable} {TCL READ VARNAME}
