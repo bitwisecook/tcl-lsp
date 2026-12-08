@@ -12620,6 +12620,33 @@ impl Vm {
         }
     }
 
+    /// Read `name` for `incr`. Where the selected release creates an absent
+    /// cell this is [`read_for_update`](Self::read_for_update); before 8.5
+    /// `incr` fetches like `set name` (8.4's `TclIncrVar2`), so a missing
+    /// variable or element and a read-trace error both raise. The release
+    /// question is the registry's `safe_on_uninit` fact for `incr`, asked only
+    /// on a miss.
+    pub(crate) fn read_for_incr(&mut self, name: &str) -> Result<Option<Value>, Completion<Value>> {
+        match self.read_var_traced(name) {
+            Ok(Some(value)) => Ok(Some(value)),
+            missing if self.incr_creates_absent() => {
+                if missing.is_err() {
+                    self.publish_swallowed_trace_error();
+                }
+                Ok(None)
+            }
+            Ok(None) => Err(err(self.read_miss_msg(name))),
+            Err(completion) => Err(completion),
+        }
+    }
+
+    fn incr_creates_absent(&self) -> bool {
+        let rows = tcl_registry::default_registry()
+            .get("incr")
+            .and_then(|spec| spec.safe_on_uninit);
+        tcl_registry::value_transfer::creates_absent_in(rows, self.runtime_version())
+    }
+
     /// [`read_for_update`](Self::read_for_update) for an already-split
     /// `name(key)` element.
     pub(crate) fn read_elem_for_update(&mut self, name: &str, key: &str) -> Option<Value> {
