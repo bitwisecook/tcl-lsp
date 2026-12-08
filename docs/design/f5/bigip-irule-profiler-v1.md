@@ -1,0 +1,222 @@
+# BIG-IP iRule Profiler v1
+
+## Release scope
+
+V1 uses native iControl REST for all appliance operations. The verified target
+is BIG-IP VE 21.1.0.1 build 0.0.26. Other builds need their own compatibility
+evidence before enabling managed capture. Timing and capture are independent
+capabilities. The feature includes an observe-only timing dashboard, managed
+captures of an already attached rule, and interactive replay after stop.
+Capture creates a temporary profiler object and leaves the rule, attachment
+order, counters and saved configuration alone. [REST API role evidence](https://github.com/bitwisecook/tcl-lsp/blob/49c481ac2a117397bdbd9a8e0430da76e5aaec66/docs/design/f5/bigip-21-rest-api-roles.md) · [Lab probe runbook](bigip-irule-profiling-probe.md)
+
+| Surface | V1 behaviour |
+| --- | --- |
+| Device and rule picker | Choose a saved connection, virtual and attached rule. Display the ordered attachments and open an immutable copy of the deployed source. |
+| Timing | Show appliance-reported per-event invocation counts, min/average/max cycles, aborts and failures. Show interval deltas for verified cumulative fields. |
+| Capture | Choose events and a short duration. Use a temporary profiler and the existing local-syslog publisher. Fetch records after stop. |
+| Replay | Filter by event, TMM and flow. Step through a sequence diagram and occurrence table. Offer a count-weighted flamegraph of observed execution paths. |
+| Source | Jump to the captured handler when the match is unambiguous. Present observed opcode and command counts beside the handler. |
+| Connections | Show observed client and server leg tuples, TMM and packet/byte counts in a connection details view. Treat observations as snapshots of active connections. |
+| Export | Save or reopen a versioned v1 JSON session. Export a filtered sequence as Mermaid or complete, count-weighted stacks as folded text. Label the weight unit in the export UI and file name. |
+
+Live streaming, packet-timed ladders, Stevens charts, verified source-line costs,
+exact branch percentages, request latency percentiles and wait attribution
+require additional telemetry. Those views remain design concepts. Source
+deployment and attachment mutation belong to a separate workflow. The role
+probe verified list replacement and restoration, and concurrent-write
+protection remains open. [PERF-3 instruction and delivery evidence](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#perf-3-vm-instruction-profiling-2026-12-08)
+
+## Editor workflow
+
+1. Open **iRule Profiler**, choose a device and virtual, then select an
+   attached rule. Fetch the deployed source and open it beside **Timing**.
+   Use REST collection discovery where validated and allow a full virtual
+   path as direct input. The role probe established direct-object reads.
+   Poll timing every five seconds while that view is active, with one request
+   in flight. Pause on disconnect or when the view is hidden.
+2. Open **Capture**, select at least one handler event, preview the target,
+   duration and available permissions, then start. Use a five-second default
+   and a 30-second v1 maximum. Start with event, rule, rule-VM, command-VM and
+   native command occurrences. Bytecode and variable writes are separate
+   options because they increase record volume and may contain runtime data.
+   Drive the traffic independently. The capture view shows elapsed client
+   time and the last acknowledged API operation.
+3. Stop early or wait for the client deadline. Collect the results after
+   stop and show the capture and cleanup outcomes separately. The result
+   view links the sequence diagram, record table, count-weighted flamegraph
+   and source through stable occurrence, frame and handler identifiers.
+4. Open **Connections** independently of capture. A filtered query can
+   still return multiple virtuals. Match the selected listener and partition
+   when the response identifies them and label ambiguous candidates. A
+   unique, scope-checked tuple match can suggest a trace connection. An
+   active connection row does not establish a request or stream identity.
+
+Use text for device names and generic icons for network roles. Give empty,
+permission-denied, unavailable, partial and reconnect states their own
+messages. In replay the horizontal controls step through record order. An
+elapsed-time axis would imply a clock guarantee the input does not carry.
+
+## REST adapter and privileges
+
+Use certificate-verified HTTPS and the configured management port. Anchor
+requests to the explicit management origin and construct paths with the
+existing encoded-object identity rules. Treat appliance self-links as data.
+The existing transport can reuse Basic authentication. Credentials can come
+from the extension secret store or an existing CLI connection profile. Keep
+them out of command-line arguments, profiler bundles and webview messages.
+A read-only connection stays usable when capture operations are denied.
+
+| Operation | Verified REST request | Lowest tested role |
+| --- | --- | --- |
+| Check target | GET /mgmt/tm/sys/version | Guest or higher with a working login |
+| Read rule and attachments | GET /mgmt/tm/ltm/rule/{id}, GET /mgmt/tm/ltm/virtual/{id}?$select=rules,fullPath | Guest |
+| Poll event stats | GET /mgmt/tm/ltm/rule/{id}/stats | Guest |
+| Check or create profiler | GET /mgmt/tm/ltm/rule-profiler/{id}, POST /mgmt/tm/ltm/rule-profiler | Manager for create |
+| Start or stop | POST /mgmt/tm/ltm/rule-profiler with command and fully qualified name | iRule Manager for an existing profiler |
+| Collect local-syslog records | GET /mgmt/tm/sys/log/ltm/stats?options=range,{UTC-Z} | iRule Manager, Auditor or Log Manager among the lower tested roles |
+| Delete owned profiler | DELETE /mgmt/tm/ltm/rule-profiler/{id} | Manager |
+| Inspect active flows | GET /mgmt/tm/sys/connection with the verified client-side listener port filter and all-properties | Guest |
+
+An all-in-one managed capture connection needs Resource Administrator on the
+tested build. A v1 connection profile can instead specify a Manager for
+capture control and a separate Auditor or Log Manager for log reads. A
+pre-provisioned profiler would need a separate ownership workflow. V1 manages
+its own objects. The role table is evidence from all-partition lab identities.
+The adapter classifies operations using the actual responses, including
+denials returned as HTTP 400 or 401. A successful configuration GET proves
+configuration access. The profiler stats endpoint returned 403, and the
+configuration state is not runtime status. [REST role and lifecycle evidence](https://github.com/bitwisecook/tcl-lsp/blob/49c481ac2a117397bdbd9a8e0430da76e5aaec66/docs/design/f5/bigip-21-rest-api-roles.md#step-3-bounded-profiler-capture)
+
+Create sends `name`, `partition`, `vsFilter`, `ruleFilter`, `eventFilter`,
+`occMask`, `period`, `publisher` and `state`. Use milliseconds for
+`period` and `enabled` for `state`. Use `/Common/local-syslog-publisher` on
+the verified target. Start and stop send `command` and the fully qualified
+profiler `name` to the collection. If the publisher or API capability is
+unavailable, keep timing and connections usable.
+
+## Capture lifecycle and recovery
+
+The capture controller runs outside the webview and keeps a small local,
+atomic recovery record. It stores the device identity, unique profiler name,
+intended scope, object configuration fingerprint, source digest, selected
+roles by profile reference, and last acknowledged transition. It records
+intent before mutating calls. It keeps one managed capture per appliance
+within the local profile store to limit overlap between windows. Another
+client or administrator can still act on the same appliance.
+
+| Transition | Behaviour |
+| --- | --- |
+| Prepare | Confirm the rule is currently attached, snapshot its exact source, confirm the selected event set, obtain a pre-start log baseline if available, and verify the unique profiler name is free. Recognise the observed log no-match response as an empty baseline. Other log read errors block start. |
+| Create and start | Create with an explicit virtual, rule and event filter, occurrence mask, preset local-syslog publisher and positive period. Read back the effective configuration, including the period, before start. Record successful start as an acknowledgement. A timeout after a write becomes an uncertain operation and is reconciled before retrying. |
+| Stop and collect | Request stop on early stop or the local deadline. After acknowledgement, retry empty post-stop reads within a bounded collection window to allow publisher flush. Set a response-size ceiling and report gaps or truncation. Fetch the source again and compare its digest before projecting any source overlays. |
+| Delete and verify | Persist the capture result atomically and delete the owned profiler, including on collection failure. Confirm absence by readback. Surface cleanup separately so a replayable bundle remains usable when cleanup is pending. |
+| Recover | On reconnect, revalidate the target and compare the profiler with the recovery record. Resume stop, collect and delete for an owned object whose identity and configuration still match. Leave a changed or unverified object for explicit operator resolution. Treat authorization failures and unavailable status as uncertain. |
+
+The client timer asks for stop even if the panel closes. The device's
+configured period bounds capture execution independently of the UI, once
+expiry on lost connection is verified for the build. Expiry and remote
+object removal are separate operations. Startup recovery offers pending
+cleanup even when traffic capture has expired. If short-period readback,
+expiry or reconnect cleanup fails lab acceptance, keep managed capture
+unavailable on that build.
+
+The tested log endpoint returns newest-first lines in
+`apiRawValues.apiAnonymous` and accepts an absolute UTC timestamp ending in
+`Z`. Preserve appliance delivery order and the raw time field. Retry using
+the same bounded window and parse readbacks as snapshots, so rereads do
+not accumulate duplicates. Retain multiplicity of identical lines within
+a snapshot. Exclude identifiable pre-start records, then filter by the
+requested virtual, event and reconstructed rule boundaries. The observed
+format has no profiler session ID. Shared log traffic, clock uncertainty
+and overlapping captures can prevent exact attribution. Retain ambiguous
+and truncated records as such and exclude unrelated records from the bundle.
+Use the narrower P3 lab cases to qualify a trustworthy clock window and
+post-stop retrieval deadline. [Log format and delivery behaviour](https://github.com/bitwisecook/tcl-lsp/blob/49c481ac2a117397bdbd9a8e0430da76e5aaec66/docs/design/f5/bigip-21-rest-api-roles.md#step-3-bounded-profiler-capture)
+
+## Metrics and attribution
+
+**Timing samples.** Use the nested rule/event rows and keep the returned
+priority, identities, units and integer precision. Distinguish zero from a
+missing field. Graph the reported cycle statistics as cumulative-population
+values at each poll. Derive executions per second from a non-negative count
+delta and the actual monotonic interval between samples. A decrease, device
+change or rule revision invalidates the baseline. Average, min and max
+statistics are not delta counters. The verified response exposes no total
+cycles, so the first release has no interval CPU cost derived from differences
+of reported averages. Counter resets remain independent admin operations.
+[Counter response and sample](https://github.com/bitwisecook/tcl-lsp/blob/49c481ac2a117397bdbd9a8e0430da76e5aaec66/docs/design/f5/bigip-21-rest-api-roles.md#step-2-legacy-timing-counters)
+
+**Trace records.** Decode occurrence type, virtual, subject, TMM context,
+flow and tuple where present. Preserve trailing fields with unknown semantics.
+Parse syslog framing separately and keep malformed rows and truncation
+notices visible as capture-quality evidence. Reconstruct nested entry/exit
+frames within device, virtual, TMM and flow scope. Validate ordering within a
+scope before stepping it. Preserve original order for inspection and flag
+unresolved ordering. Do not infer durations from the raw microsecond field
+or impose a timeline across TMMs. Rule filters can still let outside-rule
+native command records through. Attribute those only when ownership is
+supported by boundaries. [PERF-3 reconstruction limits](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#perf-3-vm-instruction-profiling-2026-12-08)
+
+**Counts and source.** Count observed command entries once per invocation;
+keep native entry/exit as a distinct layer of the same replay. Keep opcode
+occurrences in a separate count. For the flamegraph, aggregate represented
+occurrences by stack path, adding each weight to its ancestors once.
+Default to command-VM invocation count, with an opcode count toggle if
+available. Mark incomplete and ambiguous groups and restrict folded export
+to reconstructable stacks. A compiler-derived control-flow graph can help
+navigate source. V1 annotates a unique handler range from the verified
+snapshot. Multiple plausible handlers or stale source show candidate
+locations or the captured revision. The local compiler's instruction spans
+do not locate TMM opcodes in a device trace. [Event range extraction](../../../rust/tcl-syntax/src/event_handler.rs) · [Control-flow diagrams](../../../rust/tcl-diagram/src/graph.rs)
+
+## Implementation boundaries and session format
+
+Put the BIG-IP adapter and REST job coordination in the shared native
+appliance layer used by the CLI, report collector, profiler and live
+editor. Keep trace normalisation independent of transport.
+[Shared REST workspace sync](bigip-rest-workspace-sync.md)
+Expose narrow operations for inventory, timing, connections, capture,
+recovery and replay through a versioned local CLI interface. The editor
+extension negotiates a protocol version and communicates with the CLI over
+local stdio using request IDs and typed replies. It keeps secrets in its
+secret store when it owns the connection, and sends the webview only
+presentation data and stable IDs. The first interactive client is VS Code.
+Other editors can use the CLI and the shared session schema without
+implementing REST. The language server owns source, symbol and control-flow
+analysis. It receives source documents and ranges through its usual
+interfaces, with no appliance credentials or mutable capture state. Reuse
+the Compiler Explorer pattern for revealing a range. [REST transport](../../../rust/f5-cli/src/commands/remote/rest.rs) · [Object addressing](../../../rust/f5-cli/src/commands/remote/object_io.rs) · [Editor range navigation](../../../editors/vscode/src/compilerExplorer.ts)
+
+Schema version 1 has a manifest, source snapshot, timing samples, filtered
+occurrences, matched frames and optional connection observations. The
+manifest records backend, device/build, selected scope, source digest,
+capture state, clock and unit metadata, completeness and unresolved
+attribution. The reader validates schema version, size and IDs. Encode large counters,
+flow IDs and raw device timestamps losslessly across the CLI boundary. Renderers
+consume normalised rows and frames, independent of REST response shape.
+An imported session has the capabilities recorded in its manifest. Preserve
+sensitive source or variable detail only as requested in export, and filter
+out unrelated log records before persistence. Capture quality is visible
+both during replay and in the exported bundle.
+
+## Acceptance and build order
+
+1. **Read-only slice.** Replay the pinned REST transcript as mock responses
+   for inventory, stats and connections. Verify role denials, ordered
+   attachments, cycle labels, missing fields, high-precision integers and
+   baseline invalidation. Demonstrate parsing the before/after workload
+   with ten observed invocations.
+2. **Managed capture.** On the verified build with the intended identities,
+   exercise permission checks, short periods, explicit stop, expiry,
+   disconnect and reconnect, denied retrieval, uncertain mutations and
+   duplicate cleanup. Show that capture records arrive and the temporary
+   object is absent after each managed run. Test the single-account and
+   split-account profiles independently.
+3. **Replay and editor.** Verify local-syslog framing, reversed and shuffled
+   results, interleaved TMM flows, log overlap, leaked outside-rule
+   commands, partial stacks, record-limit notices, source revision changes
+   and JSON round trips. Exercise cross-selection, incomplete capture
+   states, and the absence of time or branch claims in count-only replay.
+   Use the independent HTTP/2, reselection and teardown fixtures to check that
+   connection details never imply a request-level correlation.

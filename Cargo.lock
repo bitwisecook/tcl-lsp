@@ -1520,7 +1520,6 @@ name = "f5-cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "base64 0.23.1",
  "clap",
  "clap_complete",
  "indexmap",
@@ -1534,6 +1533,7 @@ dependencies = [
  "tcl-bigip",
  "tcl-bigip-io",
  "tcl-bigip-query",
+ "tcl-bigip-rest",
  "tcl-cli-support",
  "tcl-core-types",
  "tcl-dialect",
@@ -1545,7 +1545,6 @@ dependencies = [
  "tcl-registry",
  "tcl-version",
  "tokio",
- "ureq",
 ]
 
 [[package]]
@@ -4756,6 +4755,17 @@ dependencies = [
  "tcl-syntax",
  "temp-env",
  "x509-parser",
+]
+
+[[package]]
+name = "tcl-bigip-rest"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "ureq",
 ]
 
 [[package]]

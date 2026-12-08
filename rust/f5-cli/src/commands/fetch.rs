@@ -29,12 +29,15 @@
 //! to SSH when REST cannot connect.
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use jiff::Timestamp;
 
 use super::remote::auth::{Credentials, ResolveOptions, resolve_credentials, xdg_cache_dir};
-use super::remote::rest::RestError;
 use super::remote::{rest, ssh};
+use tcl_bigip_rest::api::Error as RestError;
+use tcl_bigip_rest::appliance::{Appliance, UcsCollectionError, UcsName};
+use tcl_bigip_rest::transport;
 
 /// Parameters for [`run_fetch`].
 pub struct FetchArgs<'a> {
@@ -119,16 +122,16 @@ pub fn run_fetch(args: &FetchArgs) -> u8 {
 }
 
 /// Dispatch the transport. `auto` tries REST first and falls back to SSH only
-/// when REST cannot connect ([`RestError::Connection`]) — any other REST failure
+/// when REST cannot connect ([`transport::Error::Connect`]) — any other REST failure
 /// (a non-2xx status, a read error) propagates rather than masking the device's
 /// response behind an SSH attempt.
 fn fetch_scf(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, String> {
     match args.transport {
-        "rest" => via_rest(creds, args).map_err(String::from),
+        "rest" => via_rest(creds, args).map_err(|error| error.to_string()),
         "ssh" => via_ssh(creds, args),
         _ => match via_rest(creds, args) {
             Ok(r) => Ok(r),
-            Err(RestError::Connection(_)) => via_ssh(creds, args),
+            Err(RestError::Transport(transport::Error::Connect(_))) => via_ssh(creds, args),
             Err(other) => Err(other.to_string()),
         },
     }
@@ -172,16 +175,19 @@ fn via_ssh(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, String>
 /// failure (propagate).
 fn via_rest(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, RestError> {
     let fetched_at = Timestamp::now();
-    let name = fetch_artefact_name(fetched_at);
-    rest::save_ucs(creds, &name, args.insecure, args.timeout)?;
-    let ucs_data = rest::download(
-        creds,
-        &format!("/mgmt/shared/file-transfer/ucs-downloads/{name}.ucs"),
-        args.insecure,
-        args.timeout,
-    )?;
-    let scf_text =
-        tcl_bigip_io::ucs_to_scf(&ucs_data, false).map_err(|e| RestError::Other(e.to_string()))?;
+    let name = UcsName::new(fetch_artefact_name(fetched_at))?;
+    let appliance = Appliance::new(rest::api(creds, args.insecure, args.timeout)?);
+    let ucs_data = appliance
+        .collect_ucs(&name, Duration::from_secs(60))
+        .map_err(|error| match error {
+            UcsCollectionError::Save {
+                source: source @ RestError::Transport(transport::Error::Connect(_)),
+                ..
+            } => source,
+            other => RestError::Response(other.to_string()),
+        })?;
+    let scf_text = tcl_bigip_io::ucs_to_scf(&ucs_data, false)
+        .map_err(|e| RestError::Response(e.to_string()))?;
     let keep_ucs = matches!(args.fmt, "ucs" | "both");
     Ok(FetchResult {
         host: creds.host.clone(),

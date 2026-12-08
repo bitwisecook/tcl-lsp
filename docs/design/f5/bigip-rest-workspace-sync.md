@@ -1,0 +1,260 @@
+# Shared BIG-IP REST workspace sync
+
+## One appliance integration
+
+The native `tcl-bigip-rest` crate is the shared iControl REST layer for
+`f5-query`, the estate report, iRule profiling and live editor sync.
+The existing CLI fetch, pull and push paths use it. Reuse the configuration
+parser and model in `tcl-bigip` and archive I/O in `tcl-bigip-io`. Keep the
+report renderer able to consume local inputs and normalised snapshots,
+including in WASM. Its native driver can ask the shared library to collect
+those inputs. The editor extension calls the same native operations through
+the local CLI interface, while the LSP analyses source documents.
+[Shared crate](../../../rust/tcl-bigip-rest/src/lib.rs) ·
+[Profiler v1](bigip-irule-profiler-v1.md) ·
+[Estate operations](bigip-estate-operations.md)
+
+The library has three layers.
+
+| Layer | Contract |
+| --- | --- |
+| `transport::Client` | Origin-bound HTTPS. Any HTTP method and origin-relative path can be sent. Preserve status, response headers and bytes. Keep TLS verification on by default and disallow redirects. The transport trait supports fixture-backed tests. |
+| `api::Api` | iControl REST conventions, including encoded object paths, typed errors, JSON, UCS and transactions. Queue requests with the coordination header and commit separately. The raw request path remains available for future API resources. |
+| `appliance::Appliance` | Exact source and ordered attachment snapshots, checked desired-state updates and explicit outcomes. Read current state, skip writes when already satisfied, stage a guarded patch, recheck before commit and verify readback. |
+
+A transaction provides a device-side commit boundary. A read-before-commit
+check catches changes visible at that read. It cannot protect the interval
+through commit. The high-level wrapper therefore requires a strong ETag
+and an explicit, build- and resource-specific assertion that the
+transaction honours `If-Match` at commit. No target is marked verified by
+default. If submission is uncertain, query the transaction and re-read
+the resource. The wrapper returns the transaction ID for unresolved
+outcomes and issues no automatic second commit. The existing explicit
+CLI object push continues to use its direct protocol operation.
+
+| Shared operation | Consumers |
+| --- | --- |
+| Connection, object identity, capability and error handling | CLI, report collector, profiler and editor |
+| Rule and virtual inventory, ordered attachments, exact source snapshot | CLI object queries, report context, profiler rule picker and live editor |
+| Source update and post-write readback | CLI object tools and live editor |
+| Artefact job lifecycle, download and provenance | CLI fetch, report collector and editor snapshots |
+| Structured API errors and scoped LTM log reads | CLI, editor diagnostics and profiler retrieval |
+| Statistics, bounded profiler captures and recovery | CLI and profiler views, with optional report input |
+
+Share device identity, full partitioned object paths, source digests and
+capture timestamps across results. Avoid credentials in results or renderer
+inputs. The supported target matrix records capabilities per operation,
+build and identity. The probe's least-role findings apply to the tested
+all-partition identities. [BIG-IP 21.1 REST role evidence](https://github.com/bitwisecook/tcl-lsp/blob/49c481ac2a117397bdbd9a8e0430da76e5aaec66/docs/design/f5/bigip-21-rest-api-roles.md)
+
+## Object lifecycle
+
+Place mark, retirement preview and checked sweep above the per-appliance
+object adapter, below estate orchestration. Use the existing configuration
+graph and cleanup analysis to identify local candidates. Accept protected
+roots, cross-authority incoming references and observation completeness
+from the caller. The estate layer supplies active and retained revisions,
+rollback holds and traffic-drain evidence. The lifecycle layer owns
+revalidation, dependency-ordered deletion and verified absence for an
+individual configuration authority. The REST transport just supplies the
+verified calls. [Estate retirement and cleanup](bigip-estate-operations.md#retire-unused-objects)
+
+## BIG-IP 21.1 REST discovery evidence
+
+The 8 December 2026 standalone lab on 21.1.0.1 build 0.0.26 collected
+1,942 advertised routes. Its TSV has 2,108 rows after including documented
+and observed templates and schema-derived candidates. The three top-level
+indexes were retrieved by authenticated GET. Preserve the provenance of each
+path and method. Route advertisement, a successful OPTIONS response and a
+shipped CLI schema binding are separate observations. None proves the
+permissions, JSON fields, side effects or write guarantees of a specific
+operation on a given device. For example, OPTIONS on `/mgmt/tm/transaction`
+returned 403 or 429 while the explicit transaction POST succeeded.
+
+Discover from the configured management origin. Read both `items[].link`
+and `items[].reference.link` where the index provides them. Keep route and
+pagination links pinned to the same appliance, extracting path and query
+from a verified link. Handle the appliance's `https://localhost` self-links
+using the established management origin. Refuse unrecognised authorities
+and preserve opaque resource identities. Treat pagination as an
+endpoint capability. An OPTIONS 429, empty Allow value or schema-only row
+leaves method support undetermined. Use bounded, targeted probes.
+[F5 iControl REST reference](https://clouddocs.f5.com/api/icontrol-rest/)
+
+The route index registers `/mgmt/tm/cm/device`,
+`/mgmt/tm/cm/device-group` and `/mgmt/tm/cm/sync-status`. Their successful
+OPTIONS samples advertised GET. It also registers
+`/mgmt/tm/gtm/wideip/a`, `/mgmt/tm/gtm/pool/a` and
+`/mgmt/tm/security/firewall/policy`; their OPTIONS samples did not
+establish supported methods. `/mgmt/tm/sys/config` advertised POST
+without a tested SCF save, and `/mgmt/tm/util/qkview` was registered
+with only rate-limited OPTIONS evidence. A native SCF or QKView job
+still needs operation-level proof through download and cleanup.
+
+### Transaction evidence on 21.1.0.1
+
+The control created a transaction with an empty JSON object, queued an iRule
+source PATCH and a disabled virtual's description PATCH, and submitted
+`VALIDATING` without a coordination header. Direct GETs showed the baseline
+until submission and both queued values afterward. Submit and terminal
+readback returned `COMPLETED`.
+
+In two competing-write runs the result was also `COMPLETED`. One queued
+iRule PATCH carried a stale JSON `generation`; the other carried a
+deliberately nonmatching `If-Match` header. Both overwrote the competing
+iRule edit and updated the virtual description. Neither baseline resource
+GET returned an ETag. The test exercised preconditions on the queued iRule
+PATCH. Direct conditional writes, preconditions on other resource types,
+and rollback when a command actually fails still need separate evidence.
+
+Keep guarded live edits disabled on this build. A generation observed in
+readback is useful for detecting changes visible before submission. It
+provides no commit-time protection in the tested workflow. The protocol
+adapter can still inspect and submit transactions for separately qualified
+operations. [F5 transaction protocol](https://clouddocs.f5.com/training/community/automation/html/class01/module1/lab6.html)
+
+## Populate and refresh rules
+
+Use rule and virtual REST collections for automatic inventory when the
+target's pagination and partition behaviour have been verified. Fetch
+selected rule bodies from `apiAnonymous` and use the virtual's ordered
+`rules` array for attachments. Direct object reads are verified on
+21.1.0.1 and remain usable with a supplied full path if collection reads
+are unavailable. Cache results per management identity and partition.
+Keep fresh inventory available while a snapshot job runs independently.
+
+Offer **Refresh Rules** on connect and on demand. A healthy, complete
+refresh can replace the previous inventory for the same scope. If the
+refresh is partial, denied or disconnected, retain the prior entries and
+mark the affected scope stale. Do not infer object deletion from a
+partial listing or alter a dirty editor buffer. Open remote copies with
+device and object provenance so two rules with the same short name can
+be edited independently.
+
+## Collect SCF, UCS, QKView and packet captures
+
+The ordinary rule picker uses REST inventory. Snapshots can populate
+browseable rule sources and provide context for reporting and offline
+review. A future scheduled collector can call the same named acquisition
+workflow, with configured intervals and retention. Keep archive jobs
+independent from routine inventory and log polling.
+
+| Format | Appliance acquisition | Local interpretation |
+| --- | --- | --- |
+| SCF | The existing REST fetch derives SCF from a downloaded UCS. Direct native SCF save, download and removal remain capabilities to probe. | `tcl-bigip-io` reads SCF and assembles it from UCS members. The shared BIG-IP model parses rules, virtuals and other configuration objects. Preserve whether the SCF was downloaded directly or derived. |
+| UCS | The REST adapter issues save and transfer requests. The appliance layer owns the named save, waits for the file and allows retrieval to resume by name. | The UCS reader in `tcl-bigip-io` extracts and orders config members, including handling encrypted local archives. Archive output and passphrase handling remain outside REST. |
+| QKView | Qualify the target's native generate, status, download and removal operations independently. The 21.1 catalog registers `/mgmt/tm/util/qkview`. F5's Python client also identifies that endpoint. | Probe member layout and redaction before enabling automatic snapshot import. Index only the config members present in the archive and record missing rules and sources as unknown. |
+| PCAP/PCAPNG | A future verified capture API owns start, stop and download on the appliance. The 21.1 evidence establishes connection-table reads and a root-shell packet path. The packet path falls outside the native API requirement. | The existing BIG-IP packet code owns decoding, F5 flow metadata, enrichment and trace correlation. Feed imported captures through that path. The profiler consumes packet observations with clock, direction and capture-point provenance. |
+
+The REST transport carries bytes and headers. The protocol adapter
+exposes native operations and preserves transfer metadata. The
+appliance layer owns acquisition policy, checks effective completion and
+returns bytes. The CLI or native collector owns cache and output files,
+snapshot provenance, conversion and handoff to reports or the editor.
+This keeps the report and its WASM renderer usable with local inputs.
+[Current UCS acquisition](../../../rust/tcl-bigip-rest/src/appliance/artefacts.rs) ·
+[Archive reader](../../../rust/tcl-bigip-io/src/ucs.rs) ·
+[Packet enrichment](../../../rust/tcl-bigip/src/pcap_enrich.rs) ·
+[Flow model](../../../rust/tcl-bigip/src/flow/mod.rs)
+
+The current REST UCS path uses `POST /mgmt/tm/sys/ucs` and
+`GET /mgmt/shared/file-transfer/ucs-downloads/{name}.ucs`. It submits
+one save and polls the named download for file-not-ready responses. It
+preserves the name and failed phase for recovery. A partial response fails
+the completeness check, even when it arrives with HTTP 200. Ranged
+assembly needs endpoint-specific evidence and an aggregate size budget.
+A lost save acknowledgement calls for reconciliation before retry. The CLI
+can fall back to SSH on a confirmed initial connection failure. An
+acknowledged REST save keeps recovery on REST.
+[F5 UCS resource](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_sys_ucs.html) ·
+[F5 file transfer protocol](https://community.f5.com/t/demystifying-icontrol-rest-part-5-transferring-files/67977) ·
+[F5 QKView client](https://github.com/F5Networks/f5-common-python/blob/development/f5/bigip/tm/util/qkview.py)
+
+Save provenance with each completed snapshot, including device, build,
+artefact kind, collection time, configuration digest and source coverage.
+Keep archive-derived source browseable after disconnect. Bind it to a
+fresh direct REST read before editing live. Limit cleanup to job-owned
+objects. Verify the appliance retention or cleanup path before enabling
+scheduled collection. UCS can contain private keys, QKView can contain
+operational logs, and PCAP can carry client payloads. Retain raw files
+only when requested, in a user-private location outside the workspace
+and report bundle.
+
+## Save to BIG-IP
+
+Use **Save to BIG-IP** for one existing rule. An editor may also offer an
+explicit live-save mode for a document bound to a specific appliance and
+full rule path. In that mode a deliberate Save requests the same operation.
+Autosave continues to write only the local buffer. Show the target, source
+diff and running-configuration effect before enabling live-save for the
+document. A rule update can affect attached traffic as soon as the appliance
+accepts it. Persisting the appliance configuration and synchronising peers
+are distinct operations.
+
+1. Bind the editor to a baseline source digest and the device revision
+   reported by a direct rule GET. Run local diagnostics and let the
+   appliance decide whether the source is accepted. Serialize saves for
+   each rule and keep the sent editor revision with each request.
+2. Re-read the targeted object. If the deployed source or relevant
+   generation has changed, show a three-way comparison and retain the
+   unsent edits. If the object disappeared, leave the document detached.
+3. Use a verified source-only update of the existing rule resource. Probe
+   `PATCH` with `apiAnonymous` and conditional-write behaviour on the
+   target. Reuse the CLI's PUT path only if the target preserves unrelated
+   fields and supports the same verified stale-write protection. A
+   read-before-write check alone cannot close the race with another editor.
+   Enable live-write mode only once that protection is established.
+4. Re-fetch after a successful response. Mark the sent revision as
+   deployed only after the device source matches under the documented
+   normalisation, if any. Later edits stay dirty. A timeout after submit
+   is an uncertain write until the device can be read again. Keep the
+   original source available for comparison and explicit redeployment.
+
+Deployments invalidate cached attachment context where relevant and close
+the profiler's current stats baseline for the updated rule. A capture's
+stored source remains immutable. Associate later samples with the newly
+verified revision. Attachment editing and rule creation remain separate
+operations. [Current CLI write path](../../../rust/f5-cli/src/commands/remote/object_io.rs)
+
+## Show compile errors and runtime logs
+
+The save command returns structured HTTP errors with operation, status,
+appliance error code, rule identity and source digest. Display compile-time
+errors immediately. Convert a device line or column to an editor diagnostic
+only after verifying its coordinate basis for that payload and confirming it
+matches the submitted source revision. Put other responses in the
+**BIG-IP Output** panel. Local LSP diagnostics retain their own source label
+and life cycle.
+
+Use the shared LTM log client for a **Recent iRule Errors** view. The target
+probe verified retrieval through
+`GET /mgmt/tm/sys/log/ltm/stats?options=range,{UTC-Z}`. Poll only while
+the user is watching, with an overlapping bounded time window. Deduplicate
+overlap while preserving genuinely repeated messages. Attribute a result to
+a rule or virtual only when the record identifies it unambiguously.
+Display time, severity and scope from the appliance. Make a source location
+clickable only when both source revision and location are supported by
+the record. Entries without that evidence remain selectable in the log.
+Treat runtime log permissions independently from write permissions.
+[Verified LTM log query and roles](https://github.com/bitwisecook/tcl-lsp/blob/49c481ac2a117397bdbd9a8e0430da76e5aaec66/docs/design/f5/bigip-21-rest-api-roles.md#step-3-bounded-profiler-capture)
+
+## Acceptance evidence
+
+- Verify paginated inventory, partition filtering, duplicate short names,
+  direct fetch and preservation of dirty buffers. Compare rules and ordered
+  attachments from REST against a snapshot of the same appliance.
+- Verify each artefact format's native create, progress, download, permission
+  and cleanup paths independently. Test incomplete transfers, reconnect,
+  oversized or encrypted archives, redacted QKViews, and stale jobs. Confirm
+  that a failed snapshot leaves prior inputs usable for the report and editor.
+- Verify source-only edit and readback, accepted and rejected compile cases,
+  minimum write privileges, stale preconditions with two writers and
+  rejected or timed-out writes. Verify that no unrelated object fields
+  change and that source persistence is reported separately.
+- Produce attributable and ambiguous runtime errors, then verify REST log
+  results for each supported role. Test bounded polling, duplicate lines,
+  missing log access and a source edit between capture and diagnostic
+  navigation.
+- Run the same connection and response fixtures through CLI, report
+  collection, profiler and live edit operations. Compare identity,
+  source digests, error classes and snapshot IDs.

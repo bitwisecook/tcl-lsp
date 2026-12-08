@@ -25,6 +25,7 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `tcl-cache` | Native redb storage, integrity, executable authentication, recovery, and retention shared by the LSP, SpecTcl, and TclVM. |
 | `tcl-lsp-server` | Native LSP server binary (`tcl-lsp-server`), on `tower-lsp-server` 0.23. |
 | `tcl-cli`, `tcl-cli-support` | The unified `tcl` CLI binary + shared CLI plumbing. |
+| `tcl-bigip-rest` | Native iControl REST transport, protocol operations and checked BIG-IP object workflows. |
 | `f5-cli` | The `f5-query` CLI binary (F5 BIG-IP tooling). |
 | `tcl-mcp` | Native MCP server binary (`tcl-mcp`) — the tool surface Claude skills / Codex call. |
 | `tcl-explorer` | Compiler-explorer verbs behind `tcl explore` (and the embedded web GUI's `tcl explore --serve`). |

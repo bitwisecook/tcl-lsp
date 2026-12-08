@@ -24,6 +24,8 @@
 2	tcl-bigip	lib	tcl-bigip	tcl_bigip
 2	tcl-bigip-io	lib	tcl-bigip-io	tcl_bigip_io
 2	tcl-bigip-query	lib	tcl-bigip-query	tcl_bigip_query
+2	tcl-bigip-rest	lib	tcl-bigip-rest	tcl_bigip_rest
+2	tcl-bigip-rest::appliance	test	tcl-bigip-rest	appliance
 2	tcl-bigip::integration	test	tcl-bigip	integration
 2	tcl-bigip::request_collection	test	tcl-bigip	request_collection
 2	tcl-bigip::retry_reentry	test	tcl-bigip	retry_reentry

@@ -73,6 +73,7 @@ members = [
     "rust/bpf-tcl",
     "rust/tcl-bigip",
     "rust/tcl-bigip-io",
+    "rust/tcl-bigip-rest",
     "rust/tcl-bigip-query",
     "rust/bigip-report-gen/rust",
     "rust/tcl-f5mku",

@@ -52,16 +52,14 @@ separate top-level binary from the `tcl` binary.  It is a pure-Rust,
    handled as an OpenPGP-symmetric message in `src/openpgp.rs` /
    `src/aes_cfb.rs` using the RustCrypto `aes` stack — no shelling out to
    `gpg`) and the `read_path` / `load_paths` resolver (`src/paths.rs`).
-   The live-device transport lives in `rust/f5-cli/src/commands/remote/`:
-   an iControl REST client (`rest.rs`, built on `ureq` 3.x + `rustls`,
-   with `base64` Basic-auth encoding and self-signed-cert handling via
-   `TlsConfig::disable_verification`), credential resolution with XDG
-   config (`auth.rs`), single-object pull/push request shaping
-   (`object_io.rs`), and an in-process SSH client (`ssh.rs`, `russh` +
-   `russh-sftp`: `tmsh save …` over an exec channel, the artefact fetched
-   over SFTP, driven on a private current-thread Tokio runtime).
-   `--transport auto` tries REST first and falls back to SSH.  The `fetch` /
-   `push` / `pull` verbs share the credential resolver.
+   The shared `tcl-bigip-rest` library owns iControl REST transport,
+   resource addressing, transaction protocol and checked object updates.
+   The CLI's `remote/` modules provide credential resolution with XDG
+   config, command payload shaping and the in-process SSH transport
+   (`russh` and `russh-sftp`). With `--transport auto`, fetch attempts SSH
+   when the initial REST connection cannot be established. An acknowledged
+   UCS save keeps the remainder of that fetch on REST.
+   [Shared REST workspace sync](bigip-rest-workspace-sync.md)
 
 ## Verb taxonomy
 

@@ -6,6 +6,60 @@ profiling views across backends. Record the result per TMOS build, platform,
 identity and transport. The commands and endpoints below are probes. No live
 results are recorded here.
 
+## BIG-IP API requirement
+
+Every live editor capability must use a verified, supported BIG-IP API on the
+target build. The default integration is native iControl REST. The editor uses
+typed operations for inventory, configuration, timing stats, capture control
+and evidence retrieval. Keep tmsh and packet tools as independent lab controls.
+A shell command transported through a generic execution endpoint does not
+qualify as an API capability. Simulator output and imported files can test a
+renderer or replay an API capture. They cannot establish live support.
+
+Record the method, resource path, minimum role, version, response fields and
+units, and the permission and error behaviour for every operation. Exercise the
+whole lifecycle with the intended editor identity. For captures, prove start,
+duration limit, state, stop, readback and cleanup over the API, including
+reconnect. Classify each capability independently as verified, unsupported,
+permission-denied or inconclusive. Expose a live view only when its entire
+evidence path is verified, including any packet or source correlation it needs.
+
+## Observed on BIG-IP 21.1.0.1 build 0.0.26
+
+The 8 December 2026 PERF-3 appliance run verified the tmsh profiler lifecycle
+and recorded VM traces for all 14 PERF-1/PERF-2 rule variants. The run used
+probe-owned objects, collision checks, teardown and absence checks, and left
+saved configuration untouched. The later role probe verified REST control and
+retrieval of completed captures on the same build. [V1 design and REST evidence](bigip-irule-profiler-v1.md) · [Lab runbook and cleanup evidence](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-runbook.md#evidence-and-cleanup)
+
+- **Execution evidence.** The records expose observed event, rule, command,
+  bytecode and variable activity. The tested boolean `regexp` compiled to
+  `strmatch` without a `regexp` command invocation. Keep opcode occurrences,
+  command invocations and mapped source executions as separate counts.
+  The CSV exposes a mnemonic or subject without an instruction offset or
+  source location, so repeated instructions require independent attribution
+  evidence.
+- **Timing evidence.** The leading microsecond field had unverified
+  semantics, including inverted ordering between batches. The records
+  supply no measured execution cost. Preserve the raw field and use
+  validated ordering within a capture scope for replay. Per-line time,
+  elapsed flamegraph widths and wait durations require independent
+  duration evidence. PERF-1/PERF-2 legacy event timing is a separate
+  measurement.
+- **Delivery and completeness.** Local syslog received records. The tested
+  TCP high-speed-log publisher delivered occurrences after stop, on
+  per-TMM connections, and one block arrived out of order. Two batches hit
+  the record limit, including a partial request. Mark affected scopes as
+  incomplete, preserve truncation notices, and label counts as observed.
+  Treat streaming and completed capture retrieval as separate capabilities.
+- **Scope.** The rule filter still allowed native command records from
+  another rule in the observed flow. Track rule and VM boundaries when
+  attributing command counts. The observed interface also exposed
+  `rule-filter` and rejected a period of zero with a reported minimum of
+  100 ms. Verify limits and filter behaviour per build.
+
+[PERF-3 results](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#perf-3-vm-instruction-profiling-2026-12-08)
+
 ## Lab setup
 
 Use an isolated BIG-IP with an explicitly selected lab virtual server, an HTTP
@@ -59,9 +113,14 @@ encoding handles the returned full paths. Test rejected source, stale remote
 generation and a second writer changing attachments between read and write.
 Verify the outcome by fetching the rule and the whole ordered attachment list
 again. If the API lacks a proven precondition, record that limitation for the
-editor's conflict UX. Existing transport code is the starting point. [REST
+editor's conflict UX. Use the existing REST client for the editor path and SSH
+only for the independent lab checks. [REST
 object I/O](../../../rust/f5-cli/src/commands/remote/object_io.rs) · [SSH
 transport](../../../rust/f5-cli/src/commands/remote/ssh.rs)
+
+F5 documents the iRule and virtual server resources. Confirm stats fields,
+profiler operations and telemetry retrieval on the target independently.
+[Rule resource](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_ltm_rule.html) · [Virtual server resource](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_ltm_virtual.html)
 
 ## P2. Classify legacy timing data
 
@@ -97,8 +156,17 @@ possible contributors to the difference.
 
 ## P3. Capture and recover deep traces
 
-On TMOS releases with `ltm rule-profiler` support, validate the object lifecycle
-and publisher path using the exact build's tmsh help. Preflight publisher
+Probe native API discovery, create/configure, start, stop, state,
+occurrence retrieval and teardown independently. Capture an API response
+showing the selected virtual server, event filters, occurrence mask,
+effective duration and publisher where exposed. Verify cursors, framing,
+loss and access scope for any API that returns occurrences. A successful
+configuration GET proves only that GET. If the API lifecycle or trace
+readback is missing, mark live deep capture unavailable on that build.
+
+On TMOS releases with `ltm rule-profiler` support, use the commands below as
+a lab control for the object lifecycle and publisher. Confirm the exact
+build's syntax with tmsh help. Preflight publisher
 delivery using an isolated session path or a saved log bookmark. The example
 uses an existing approved lab publisher. Run the start, traffic and stop
 steps from coordinated terminals so the traffic falls inside the capture
@@ -170,8 +238,15 @@ source metadata](../../../rust/tcl-compiler/src/codegen/mod.rs#L734)
 
 ## P5. Verify packet and trace correlation
 
-Collect a scoped, size-limited client-side and server-side packet capture from
-BIG-IP and, for one-way validation, a synchronised client and origin capture.
+Probe whether a supported BIG-IP API exposes bounded packet or equivalent
+per-flow observations, including acquisition, retrieval and cleanup. Use a
+scoped, size-limited BIG-IP packet capture and synchronised client and origin
+captures as lab ground truth. If API data sees only the two BIG-IP legs on
+one clock, label the observed BIG-IP intervals and upstream round trip.
+End-to-end and one-way transit require endpoint timestamps on aligned clocks
+available through the API evidence path. A Stevens chart requires packet-level
+TCP sequence observations. Record the corresponding view as unavailable if
+those observations are missing.
 Record capture interface and direction, timestamp origin, clock error,
 snap length, drops and which release-specific TMM/flow trailer fields are
 available. Match both BIG-IP connection legs using verified flow and peer-flow
@@ -179,6 +254,16 @@ IDs where present, with scoped tuples, direction, request IDs and time bounds
 as corroboration. Verify with SNAT, connection reuse and HTTP/2 stream IDs
 where visibility permits. Report encrypted or ambiguous application boundaries
 as such.
+
+Use the 21.1 traffic probes as correlation fixtures. One HTTP/2 request used
+client stream 3 and backend stream 1. Keep stream IDs scoped to their own
+connection leg and link them through independently verified request evidence.
+In the retry fixture, the failed member remained visible inside `LB_FAILED`
+immediately after `LB::reselect`. Advance the displayed selected member at
+the next observed `LB_SELECTED`. In the orderly-close fixture, the initiating
+side's close event came first. The two close events could share a timestamp
+at millisecond resolution, so retain observed order separately from latency.
+[HTTP/2 stream IDs](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#state-3-stream-ids-2026-12-08) · [Reselection](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#state-4-field-getters-2026-12-08) · [Orderly close](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#state-8-attached-teardown-2026-12-08)
 
 Compare these views to the known request ID and the controlled origin delay.
 
@@ -188,6 +273,27 @@ Compare these views to the known request ID and the controlled origin delay.
 | Stevens TCP chart | Plot time against relative TCP byte sequence by connection leg and direction. Compare segments, retransmissions and sequence wrap to a packet analyser. Align the cursor with the trace only when clock and flow correlation are supported. |
 | Deep execution sequence | Reconstruct event, rule, VM and native command lifelines from paired records in the same context. Show variable writes and bytecode as occurrences. Preserve incomplete frames and replay boundaries. |
 | Flamegraph and diff | Validate inclusive and self elapsed time against hand-checked spans. Compute self time from covered child intervals without double-subtracting overlaps. Show partial frames and async waits distinctly where supported. Compare equivalent scopes or normalise per invocation explicitly. |
+
+## P6. Qualify performance views by API evidence
+
+| View | Evidence required from BIG-IP APIs |
+| --- | --- |
+| Timing dashboard and aggregate before/after | Verified rule/event counter snapshots, counter scope and invalidation boundaries. Use matched deltas for invocation rate and cycles per invocation. |
+| Latency distributions, slow-request drill-down and phase breakdown | Request-level observations or verified latency buckets with denominator, units and scope. Drill-down also requires per-request identity. Phase breakdown requires matching boundary timestamps. Aggregate timing min/max/average alone cannot recover request percentiles. |
+| Per-TMM load and latency | Explicit TMM identity on flow/event measurements and separately scoped utilisation samples where supported. Device-wide CPU values are device-wide. |
+| Execution replay and count-weighted stacks | Ordered and scoped occurrences with explicit completeness. Distinguish counts of instructions, commands and source executions. Label stack widths with the measured count and its unit. |
+| Inline timings and time-weighted flamegraphs | Verified durations or validated start and end observations with compatible clocks, plus verified source mapping for line attribution. Aggregate event timing is available at its measured scope. |
+| Branch percentages and command outcomes | Verified source mapping and branch or outcome evidence. Report unresolved branch outcomes separately and label the denominator. |
+| Wait-time view | Explicit wait boundaries or a verified runtime state indicating a wait. A long elapsed span alone is insufficient. |
+| Performance budgets | Comparable API samples for the same workload, source revision and capability set. Apply deterministic operation budgets only where counts are directly supported. |
+
+For optional session-table visibility, check whether the read changes expiry
+and whether empty-valued keys count as entries. On 21.1, plain `table keys`
+refreshed the idle timer, while `-count` and `-notouch` separately left it
+unchanged. Both count forms included empty-valued keys. The combined options
+were rejected at load in either order. Use this as an observer-effect control
+when validating any API-backed table metric.
+[Table count and touch evidence](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#state-6-count-and-touch-2026-12-08)
 
 ## Editor workflow and backend contract
 
@@ -204,7 +310,7 @@ store and keep them out of the webview and capture files.
 
 | Adapter | Candidate operations and evidence |
 | --- | --- |
-| BIG-IP REST plus SSH/tmsh | Inventory, source, configuration, stats and bounded trace acquisition as independently verified by P1–P3. |
+| Native BIG-IP API | Inventory, configuration, stats, trace acquisition and flow observations as independently verified by P1–P5. A capture can support only the views for which the API returns sufficient evidence. |
 | Local VM / iRule simulator | Source- and opcode-aware records where instrumented, with local elapsed time or a simulated sequence number explicitly typed. The existing synthetic emitter is a format control. [Simulator emitter](../../../rust/tcl-irule-test/tcl/profiler.tcl) |
 | Offline trace, stats and packet files | Parse captured capabilities and provenance from a bundle. Replay the same normalised records without a live connection. |
 
@@ -261,6 +367,6 @@ checking that the expected correlations still hold.
 
 Mark each probe `verified`, `unsupported`, `permission-denied`, `inconclusive`
 or `not-run` with an artefact reference. The integration decision should
-identify supported read and write paths per build, the safest usable capture
-lifecycle, line and branch attribution confidence, which clocks support the
-network views, and which editor operations each adapter can actually provide.
+identify supported API paths per build, the complete capture lifecycle, line
+and branch attribution confidence, and the live views enabled by verified API
+evidence. Record independent lab controls alongside the API results.

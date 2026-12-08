@@ -1,0 +1,209 @@
+# BIG-IP estate operations
+
+## Ownership and scope
+
+The estate layer plans application changes across BIG-IP management targets.
+It sits above the appliance API. The CLI, report and editor share the same
+plan, topology and operation results. The iControl REST client stays bound
+to one management origin, with capabilities and credentials scoped to that
+origin. Every live operation uses a verified native BIG-IP API.
+[Shared REST workspace sync](bigip-rest-workspace-sync.md)
+
+An estate inventory describes these independent dimensions.
+
+| Dimension | Examples and use |
+| --- | --- |
+| Management target | One stable device identity, management origin, software build and credential profile reference. Resolve the responding device before using a cached baseline. |
+| Module capability | LTM, BIG-IP DNS (GTM), ASM or Advanced WAF, and AFM are capabilities of a device. Several may be provisioned together. Track inventory, write and verification support independently. |
+| Configuration authority | A standalone appliance, an LTM or security configuration sync group, or a BIG-IP DNS sync group. A deployment chooses its writer and verifies replication with the group's own status surface. |
+| Traffic placement | A site, an HA traffic group and its current owner, network and route domain, and client/server reachability. Several traffic groups on the same pair can have different owners. |
+| Object identity | Configuration authority, module, kind, partition and full path. The observation identifies its reporting appliance, revision and freshness. A DNS server virtual and an LTM virtual have separate identities and an explicit link. |
+
+An LTM device service clustering sync group and a BIG-IP DNS sync group can
+have different membership, even when some appliances share both roles.
+Discover and reconcile both relationships before writes. An HA pair gets a
+plan for its shared objects and a verification step for the peer. Distinct
+sites get distinct objects and baselines. Block a change to an unknown or
+divergent sync group until the intended authority and writer are established.
+The current traffic-group owner is a dataplane observation and can move
+independently of the configured writer.
+
+Use the existing generated models for BIG-IP object kinds and references.
+Add estate links with their provenance and confidence in the topology layer.
+Reuse the existing object graph for local references and the report for
+presentation. Verify cross-authority links from known identity, discovery
+and network placement. Equal names or VIP addresses alone are insufficient.
+Archived configurations can seed an offline plan, and a live apply refreshes
+affected observations first.
+[Device and traffic groups](../../../rust/tcl-bigip/src/model/gen/cm.rs) ·
+[DNS objects](../../../rust/tcl-bigip/src/model/gen/gtm.rs) ·
+[Object reference graph](../../../rust/tcl-bigip/src/graph.rs) ·
+[Report model](../../../rust/bigip-report-gen/rust/src/model.rs)
+
+## Publish an FQDN
+
+The first estate operation is a declarative **Publish Application** plan.
+For example, publish `checkout.example.net` as an A record through the
+`global-dns` authority. Send HTTPS traffic to the east and west LTM groups.
+The east VIP is `192.0.2.10:443` and the west VIP is
+`198.51.100.10:443`. Each VIP has an explicitly named backend pool, health
+monitor, client TLS profile, placement and route domain. The desired state
+also names the existing WAF and firewall policies required on each path.
+The operator supplies VIPs and network placement or references already
+approved allocations.
+
+```mermaid
+flowchart LR
+    Client[Client] -->|DNS query| DNS[Wide IP and DNS pool]
+    DNS -->|Selected VIP address| Client
+    Client -->|HTTPS to selected VIP| East[East LTM virtual]
+    Client -->|HTTPS to selected VIP| West[West LTM virtual]
+    East --> EastPool[East backend pool]
+    West --> WestPool[West backend pool]
+```
+
+One plan orders the change from the backend toward the client. A step
+depends on the resources it consumes and their readiness checks. Sites with
+independent dependencies can prepare in parallel. DNS publication is a
+shared barrier across the advertised sites.
+
+| Order | Desired state | Evidence before progressing |
+| --- | --- | --- |
+| 1. Discover and capture the baseline | Resolve authorities, writers, partitions, placement and existing resources. Record the serving path and ownership of each object. Plan the forward change and its inverse. | Confirm build, permission, object baseline, sync health, address availability and a viable restore path. List conflicts and all touched authorities in the preview. |
+| 2. Prepare backend dependencies | Resolve existing origins and prepare BIG-IP monitors, pools, members and required backend-side security. Keep the prior serving resources available. | Verify backend health and reachability from the intended site, then confirm the authority has converged. |
+| 3. Prepare the serving path | Prepare downstream gateways before the listeners that use them. Configure LTM virtuals, attach required policies and profiles, and verify each site's path before advertising it. | Read back settings and required policy attachment on the serving path. Verify expected peer convergence, listener reachability and a direct end-to-end probe at each site. |
+| 4. Prepare DNS dependencies | Resolve existing datacentres and BIG-IP DNS server objects. Resolve or create server virtual entries supported by the selected discovery mode. Prepare the A pool and its intended members, monitors and selection rules. | Match each DNS server virtual to the intended listener tuple and site. Verify that DNS reports the intended pool members and that they are eligible to answer. Use isolated pools where changing a shared pool would alter a live Wide IP early. |
+| 5. Publish and verify | Create or update the A Wide IP and its ordered pools. This step exposes the name or changes its answers. | Read back publication and verify propagation on the relevant members. Check an authoritative DNS response and end-to-end health for each advertised site. |
+
+Prefer staging a separate replacement when changing an in-use object could
+cut over traffic before verification. An in-place operation needs a
+verified safe transition and inverse. Treat its first serving change as an
+activation step. A plan that cannot preserve a viable baseline requires an
+explicit maintenance workflow. Origin deployment is a separate concern.
+The estate planner consumes origin readiness evidence and applies the
+BIG-IP resources that depend on it.
+
+The first slice assumes existing device and DNS groups, an
+already delegated DNS zone, existing data centres and DNS server
+registrations, and explicit listener and backend placement. Policies,
+certificates and profiles are reusable inputs. Supporting policy creation,
+trust/bootstrap, zone delegation, IP allocation or extra record families
+extends the plan with additional verified steps. Where a policy is required,
+a missing attachment or unverifiable security gateway blocks DNS publication.
+
+The preview shows the resolved path across owners, the per-object diff and
+the dependency graph. Each step reports planned, already satisfied,
+committed, verified, blocked or uncertain. Reuse those results in the
+CLI, report and editor. The first implementation slice is an offline
+or read-only preview using the same estate model. The first live slice uses
+one DNS group, two LTM groups and an A Wide IP, with security references
+validated where present.
+
+## Apply, roll forward and roll back
+
+Persist a journal per plan and desired-state revision before submitting
+writes. For each step record the authority, object, ownership, before-image
+or verified absence, intended state, compensation, and remote transaction
+receipt when available. Record verified post-state and sync status before
+allowing dependent steps. Save of running configuration and manual sync
+are separate, journalled steps when the verified policy for the group
+requires them.
+
+Transactions commit within one management target. Across targets, use the
+dependency graph and journal to coordinate compensation. The preview
+displays the exact order, baseline and expected inverse of each managed
+mutation. Borrowed objects can fulfil dependencies without becoming
+cleanup or rollback targets.
+
+| Event | Coordinator behaviour |
+| --- | --- |
+| **Apply or resume** | Refresh the authority and affected objects. Reconcile already completed steps and commit only outstanding changes. A retry of the same desired state issues no new writes after it is satisfied. |
+| **Error anywhere** | Halt dependent steps and the publication barrier immediately. Under the default rollback-on-error policy, reconcile in-flight operations and compensate all completed changes that are safe to undo across all affected authorities, including sites where the forward step succeeded. |
+| **Lost response or unreachable authority** | Recover from remote receipts and readback. Keep uncertain steps and their dependencies protected. Continue compensation where it is independently safe, and persist the rest as rollback pending. |
+| **Roll forward** | An operator can select a corrected desired-state revision. Re-plan from reconciled observed state. Preserve the prior stable serving path until the new plan passes its readiness and publication checks. |
+| **Rollback after activation** | Restore or withdraw the client-facing state first. Verify DNS propagation and allow the observed TTL, cache and connection drain. Then undo DNS pool bindings, listeners and security attachments, and finally backend dependencies. Follow reverse dependency order for the actual committed changes. |
+
+Use the before-image to restore updated objects and verified absence to
+identify new objects that can be removed. Before compensation, verify
+that the current object still matches the plan's observed post-state and
+that its authority supports a safe write. A subsequent edit or divergent
+peer blocks that compensation step. Report completed rollback only after
+all affected authorities and the restored service path verify. Show
+unresolved objects and their remaining operator actions by authority.
+
+For example, if west fails preparation after east is ready, keep the old
+Wide IP in service and unwind the new east and west changes that can be
+safely reversed. If the health check fails after the Wide IP changes,
+restore the old answers and keep the replacement VIPs available until
+cached clients have drained. A disconnected west remains pending if its
+state cannot be verified.
+
+The 21.1 inventory identifies discovery candidates for device groups
+and sync status under `/mgmt/tm/cm`, DNS server objects, A pools and A Wide IPs
+under `/mgmt/tm/gtm`, and application and firewall policy resources under
+`/mgmt/tm/asm` and `/mgmt/tm/security`. The catalog does not demonstrate
+estate apply for those resources. On the tested build, queued iRule
+preconditions failed to protect a competing write at commit. Treat
+cross-authority apply and its inverse writes as unqualified until each
+required operation has its own evidence.
+[REST discovery and transaction evidence](bigip-rest-workspace-sync.md#big-ip-211-rest-discovery-evidence)
+
+## Retire unused objects
+
+The estate coordinator decides when a deployment reaches its rollback
+retention boundary and which revisions, in-flight plans and remote references
+still protect objects. It supplies those roots and observation freshness to
+the lower-level object lifecycle service. The service owns mark, candidate
+reporting and checked sweep for each configuration authority.
+
+- Mark active configuration, shared and borrowed resources, local and
+  cross-authority references, retained revisions, and uncertain operations.
+  Preserve objects when visibility is partial, a reference is dynamic or
+  unresolved, or a peer's state is stale. Treat a missing item from an
+  incomplete scan as unknown.
+- Show a retirement preview for unmarked, plan-owned objects after their
+  grace period, with their owning authority, last known references and the
+  reason each object is eligible. Keep old resources through DNS and
+  connection drain and the configured rollback retention interval.
+- Sweep from dependents to dependencies. Before each deletion, refresh
+  ownership, identity, expected revision, and inbound references. Verify
+  absence and peer convergence before removing shared dependencies. When
+  deletion support or evidence is missing, keep the candidate in the
+  cleanup report. Repeating a verified sweep treats an absent object as
+  already satisfied.
+
+Reuse the existing BIG-IP graph and cleanup analysis to nominate candidates.
+Cross-authority references and lifecycle protection supplied by the estate
+are additional inputs to the checked sweep.
+[Existing cleanup analysis](../../../rust/tcl-bigip/src/cleanup.rs) ·
+[Object lifecycle boundary](bigip-rest-workspace-sync.md#object-lifecycle)
+
+## Lab acceptance
+
+- Inventory one LTM HA group per site, one DNS sync group and the required
+  security provision. Record build, device identity, group membership,
+  writer eligibility, sync status, traffic-group owner, partition and
+  capability evidence for each scoped operation. Include an active-owner
+  change and an out-of-sync peer.
+- Capture the native REST methods, resource paths, permissions, conditionals,
+  responses and independent readback for monitors, pools, virtuals, reusable
+  security attachment, DNS server virtuals, DNS pools and Wide IPs. Exercise
+  transaction validation, concurrent mutation and scoped recovery on one
+  authority before enabling cross-authority apply.
+- Preview a complete deployment, apply it in the lab, verify every advertised
+  answer and service path, then repeat against the same desired state. The
+  repeat should issue no configuration writes.
+- Fail a backend, security or LTM step at either site before publication.
+  Verify the old DNS path stays up, all safely reversible changes are undone
+  across both sites and a resume performs only outstanding work.
+- Fail DNS publication, then fail end-to-end health after successful cutover.
+  Verify restored answers, peer convergence and retention of the new path
+  until cached answers and active traffic drain.
+- Disconnect a writer after commit, restart the coordinator and exercise
+  both rollback and a corrected roll-forward revision. Prove the journal
+  recovers without replaying an uncertain mutation or deleting its
+  dependencies.
+- Sweep a retired deployment with an object shared by another application,
+  an unresolved reference, a concurrent edit and a peer with stale
+  inventory. Only unreferenced, unchanged and owned objects with complete
+  evidence should be deleted. Repeat the sweep to verify it is idempotent.

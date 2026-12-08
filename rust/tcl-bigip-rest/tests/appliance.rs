@@ -1,0 +1,515 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+use std::cell::RefCell;
+use std::collections::VecDeque;
+use std::time::Duration;
+
+use serde_json::{Value, json};
+use tcl_bigip_rest::api::{Api, TransactionId};
+use tcl_bigip_rest::appliance::{Appliance, Error, Outcome, TransactionWait, WriteProtection};
+use tcl_bigip_rest::http::{Request, Response};
+use tcl_bigip_rest::transport::{self, Transport};
+
+const RULE: &str = "/Common/sub/rule";
+const RULE_PATH: &str = "/mgmt/tm/ltm/rule/~Common~sub~rule";
+const TX: &str = "/mgmt/tm/transaction";
+const TX_ID: &str = "/mgmt/tm/transaction/42";
+
+struct Step {
+    method: &'static str,
+    path: &'static str,
+    payload: Option<Value>,
+    coordination: Option<u64>,
+    if_match: Option<&'static str>,
+    reply: Result<Response<Vec<u8>>, transport::Error>,
+}
+
+impl Step {
+    fn json(method: &'static str, path: &'static str, payload: &Value) -> Self {
+        Self {
+            method,
+            path,
+            payload: None,
+            coordination: None,
+            if_match: None,
+            reply: Ok(Response::new(payload.to_string().into_bytes())),
+        }
+    }
+
+    fn coordinated(mut self, id: u64, if_match: Option<&'static str>) -> Self {
+        self.coordination = Some(id);
+        self.if_match = if_match;
+        self
+    }
+
+    fn sending(mut self, payload: Value) -> Self {
+        self.payload = Some(payload);
+        self
+    }
+}
+
+struct Script(RefCell<VecDeque<Step>>);
+
+impl Script {
+    fn new(steps: impl IntoIterator<Item = Step>) -> Self {
+        Self(RefCell::new(steps.into_iter().collect()))
+    }
+}
+
+impl Transport for &Script {
+    fn send(&self, request: Request<Vec<u8>>) -> Result<Response<Vec<u8>>, transport::Error> {
+        let step = self
+            .0
+            .borrow_mut()
+            .pop_front()
+            .expect("unexpected REST request");
+        assert_eq!(request.method().as_str(), step.method);
+        assert_eq!(request.uri().to_string(), step.path);
+        let coordination = request
+            .headers()
+            .get("x-f5-rest-coordination-id")
+            .map(|value| value.to_str().unwrap().parse::<u64>().unwrap());
+        assert_eq!(coordination, step.coordination);
+        let if_match = request
+            .headers()
+            .get("if-match")
+            .map(|value| value.to_str().unwrap());
+        assert_eq!(if_match, step.if_match);
+        if let Some(expected) = step.payload {
+            assert_eq!(
+                serde_json::from_slice::<Value>(request.body()).unwrap(),
+                expected
+            );
+        } else {
+            assert_eq!(request.body().as_slice(), b"");
+        }
+        step.reply
+    }
+}
+
+fn current(source: &str, generation: u32, etag: &'static str) -> Step {
+    let mut step = Step::json(
+        "GET",
+        RULE_PATH,
+        &json!({
+            "fullPath": RULE, "apiAnonymous": source, "generation": generation,
+        }),
+    );
+    step.reply
+        .as_mut()
+        .unwrap()
+        .headers_mut()
+        .insert("etag", etag.parse().unwrap());
+    step
+}
+
+fn tx(method: &'static str, path: &'static str, state: &str) -> Step {
+    Step::json(method, path, &json!({"transId": 42, "state": state}))
+}
+
+fn stage() -> Step {
+    Step::json("PATCH", RULE_PATH, &json!({}))
+        .sending(json!({"apiAnonymous": "new"}))
+        .coordinated(42, Some(r#""before""#))
+}
+
+fn wait() -> TransactionWait {
+    TransactionWait {
+        timeout: Duration::from_secs(1),
+        poll_interval: Duration::ZERO,
+    }
+}
+
+#[test]
+fn commit_rechecks_and_rereads_then_repeat_is_noop() {
+    let script = Script::new([
+        current("old", 1, "\"before\""),
+        current("old", 1, "\"before\""),
+        tx("POST", TX, "STARTED").sending(json!({})),
+        stage(),
+        current("old", 1, "\"before\""),
+        tx("PATCH", TX_ID, "VALIDATING").sending(json!({"state": "VALIDATING"})),
+        tx("GET", TX_ID, "COMPLETED"),
+        current("new", 2, "\"after\""),
+        current("new", 2, "\"after\""),
+    ]);
+    let appliance = Appliance::new(Api::new(&script));
+    let baseline = appliance.rule_source(RULE).unwrap();
+    assert_eq!(
+        appliance
+            .ensure_rule_source(
+                &baseline,
+                "new",
+                WriteProtection::VerifiedTransactionalIfMatch,
+                wait()
+            )
+            .unwrap(),
+        Outcome::Applied(TransactionId(42))
+    );
+    assert_eq!(
+        appliance
+            .ensure_rule_source(&baseline, "new", WriteProtection::Unverified, wait())
+            .unwrap(),
+        Outcome::Unchanged
+    );
+    assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn concurrent_change_discards_unsubmitted_transaction() {
+    let script = Script::new([
+        current("old", 1, "\"before\""),
+        current("old", 1, "\"before\""),
+        tx("POST", TX, "STARTED").sending(json!({})),
+        stage(),
+        current("other writer", 2, "\"other\""),
+        Step::json("DELETE", TX_ID, &json!({})),
+    ]);
+    let appliance = Appliance::new(Api::new(&script));
+    let baseline = appliance.rule_source(RULE).unwrap();
+    assert!(matches!(
+        appliance.ensure_rule_source(&baseline, "new", WriteProtection::VerifiedTransactionalIfMatch, wait()),
+        Err(Error::Unsubmitted { cause, discard: None, .. }) if matches!(*cause, Error::Conflict(_))
+    ));
+    assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn unverified_precondition_blocks_mutation_even_with_an_etag() {
+    let script = Script::new([
+        current("old", 1, "\"before\""),
+        current("old", 1, "\"before\""),
+    ]);
+    let appliance = Appliance::new(Api::new(&script));
+    let baseline = appliance.rule_source(RULE).unwrap();
+    assert!(matches!(
+        appliance.ensure_rule_source(&baseline, "new", WriteProtection::Unverified, wait()),
+        Err(Error::Unprotected(_))
+    ));
+    assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn missing_commit_acknowledgement_is_rechecked_without_resubmitting() {
+    let mut commit = tx("PATCH", TX_ID, "VALIDATING").sending(json!({"state": "VALIDATING"}));
+    commit.reply = Err(transport::Error::Exchange("response lost".into()));
+    let script = Script::new([
+        current("old", 1, "\"before\""),
+        current("old", 1, "\"before\""),
+        tx("POST", TX, "STARTED").sending(json!({})),
+        stage(),
+        current("old", 1, "\"before\""),
+        commit,
+        tx("GET", TX_ID, "COMPLETED"),
+        current("new", 2, "\"after\""),
+    ]);
+    let appliance = Appliance::new(Api::new(&script));
+    let baseline = appliance.rule_source(RULE).unwrap();
+    assert_eq!(
+        appliance
+            .ensure_rule_source(
+                &baseline,
+                "new",
+                WriteProtection::VerifiedTransactionalIfMatch,
+                wait()
+            )
+            .unwrap(),
+        Outcome::Applied(TransactionId(42))
+    );
+    assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn attachment_recheck_uses_the_ordered_list_and_sends_only_rules() {
+    const VIRTUAL: &str = "/mgmt/tm/ltm/virtual/~Common~vs";
+    let read = |rules: &[String]| {
+        let mut step = Step::json(
+            "GET",
+            VIRTUAL,
+            &json!({
+                "fullPath": "/Common/vs", "rules": rules, "pool": "/Common/pool",
+            }),
+        );
+        step.reply
+            .as_mut()
+            .unwrap()
+            .headers_mut()
+            .insert("etag", "\"before\"".parse().unwrap());
+        step
+    };
+    let baseline = ["/Common/a".into(), "/Common/b".into()];
+    let reversed = ["/Common/b".into(), "/Common/a".into()];
+    let queue = Step::json("PATCH", VIRTUAL, &json!({}))
+        .sending(json!({"rules": reversed}))
+        .coordinated(42, Some(r#""before""#));
+    let script = Script::new([
+        read(&baseline),
+        read(&baseline),
+        tx("POST", TX, "STARTED").sending(json!({})),
+        queue,
+        read(&baseline),
+        tx("PATCH", TX_ID, "COMPLETED").sending(json!({"state": "VALIDATING"})),
+        read(&reversed),
+    ]);
+    let appliance = Appliance::new(Api::new(&script));
+    let expected = appliance.attachments("/Common/vs").unwrap();
+    assert_eq!(
+        appliance
+            .ensure_attachments(
+                &expected,
+                &reversed,
+                WriteProtection::VerifiedTransactionalIfMatch,
+                wait()
+            )
+            .unwrap(),
+        Outcome::Applied(TransactionId(42)),
+    );
+    assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn a_completed_commit_with_mismatched_readback_is_uncertain() {
+    let script = Script::new([
+        current("old", 1, "\"before\""),
+        current("old", 1, "\"before\""),
+        tx("POST", TX, "STARTED").sending(json!({})),
+        stage(),
+        current("old", 1, "\"before\""),
+        tx("PATCH", TX_ID, "COMPLETED").sending(json!({"state": "VALIDATING"})),
+        current("other writer", 3, "\"other\""),
+    ]);
+    let appliance = Appliance::new(Api::new(&script));
+    let baseline = appliance.rule_source(RULE).unwrap();
+    assert!(matches!(
+        appliance.ensure_rule_source(
+            &baseline,
+            "new",
+            WriteProtection::VerifiedTransactionalIfMatch,
+            wait()
+        ),
+        Err(Error::Uncertain {
+            id: TransactionId(42),
+            ..
+        })
+    ));
+    assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn raw_transport_rejects_absolute_and_network_relative_urls() {
+    let client = transport::Client::new(
+        "example.invalid:443",
+        transport::Authentication::Token("some-token"),
+        &transport::Options::default(),
+    )
+    .unwrap();
+    for uri in [
+        "https://elsewhere.invalid/mgmt/tm/ltm/rule",
+        "//elsewhere.invalid/path",
+    ] {
+        let request = Request::builder().uri(uri).body(Vec::new()).unwrap();
+        assert!(matches!(
+            client.send(request),
+            Err(transport::Error::Request(_))
+        ));
+    }
+}
+
+#[test]
+fn api_errors_preserve_the_big_ip_code_and_http_status() {
+    let mut step = Step::json(
+        "GET",
+        RULE_PATH,
+        &json!({
+            "message": "access denied", "apiError": 26_214_401,
+        }),
+    );
+    *step.reply.as_mut().unwrap().status_mut() = tcl_bigip_rest::http::StatusCode::BAD_REQUEST;
+    let script = Script::new([step]);
+    let error = Appliance::new(Api::new(&script))
+        .rule_source(RULE)
+        .unwrap_err();
+    assert!(
+        matches!(error, Error::Api(tcl_bigip_rest::api::Error::Http {
+        status: tcl_bigip_rest::http::StatusCode::BAD_REQUEST,
+        api_error: Some(26_214_401), message, ..
+    }) if message == "access denied")
+    );
+    assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn lab_object_with_generation_but_no_etag_refuses_a_guarded_write() {
+    let lab_readback = || {
+        Step::json(
+            "GET",
+            RULE_PATH,
+            &json!({"fullPath": RULE, "generation": 115_612, "apiAnonymous": "baseline"}),
+        )
+    };
+    let script = Script::new([lab_readback(), lab_readback()]);
+    let appliance = Appliance::new(Api::new(&script));
+    let baseline = appliance.rule_source(RULE).unwrap();
+    assert_eq!(baseline.generation(), Some(115_612));
+    assert!(matches!(
+        appliance.ensure_rule_source(
+            &baseline,
+            "changed",
+            WriteProtection::VerifiedTransactionalIfMatch,
+            wait(),
+        ),
+        Err(Error::Unprotected(path)) if path == RULE
+    ));
+    assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn protocol_can_queue_two_operations_under_one_lab_transaction() {
+    use tcl_bigip_rest::api::TransactionState;
+    use tcl_bigip_rest::http::{HeaderMap, Method};
+
+    const ID: u64 = 1_796_753_152_611_753;
+    const TRANSACTION: &str = "/mgmt/tm/transaction/1796753152611753";
+    const VIRTUAL: &str = "/mgmt/tm/ltm/virtual/~Common~vs";
+    let rule = json!({"apiAnonymous": "control queued"});
+    let virtual_update = json!({"description": "control queued"});
+    let started =
+        json!({"transId": ID, "state": "STARTED", "failureReason": "", "validateOnly": false});
+    let completed =
+        json!({"transId": ID, "state": "COMPLETED", "failureReason": "", "validateOnly": false});
+    let script = Script::new([
+        Step::json("POST", TX, &started).sending(json!({})),
+        Step::json(
+            "PATCH",
+            RULE_PATH,
+            &json!({"evalOrder": 1, "commandId": 1, "body": rule}),
+        )
+        .sending(rule.clone())
+        .coordinated(ID, None),
+        Step::json(
+            "PATCH",
+            VIRTUAL,
+            &json!({"evalOrder": 2, "commandId": 2, "body": virtual_update}),
+        )
+        .sending(virtual_update.clone())
+        .coordinated(ID, None),
+        Step::json("PATCH", TRANSACTION, &completed).sending(json!({"state": "VALIDATING"})),
+        Step::json("GET", TRANSACTION, &completed),
+    ]);
+    let api = Api::new(&script);
+    let id = api.begin().unwrap();
+    assert_eq!(id, TransactionId(ID));
+    api.enqueue(id, Method::PATCH, RULE_PATH, &rule, HeaderMap::new())
+        .unwrap();
+    api.enqueue(
+        id,
+        Method::PATCH,
+        VIRTUAL,
+        &virtual_update,
+        HeaderMap::new(),
+    )
+    .unwrap();
+    assert_eq!(api.commit(id).unwrap(), TransactionState::Completed);
+    assert_eq!(
+        api.transaction_state(id).unwrap(),
+        TransactionState::Completed
+    );
+    assert!(script.0.borrow().is_empty());
+}
+
+const UCS_DOWNLOAD: &str = "/mgmt/shared/file-transfer/ucs-downloads/snapshot.ucs";
+
+fn save_ucs() -> Step {
+    Step::json("POST", "/mgmt/tm/sys/ucs", &json!({}))
+        .sending(json!({"command": "save", "name": "snapshot"}))
+}
+
+fn ucs_download(status: u16, bytes: &[u8], range: Option<&str>) -> Step {
+    let mut response = Response::builder().status(status);
+    if let Some(range) = range {
+        response = response.header("content-range", range);
+    }
+    Step {
+        method: "GET",
+        path: UCS_DOWNLOAD,
+        payload: None,
+        coordination: None,
+        if_match: None,
+        reply: Ok(response.body(bytes.to_vec()).unwrap()),
+    }
+}
+
+#[test]
+fn ucs_save_is_submitted_once_when_the_file_is_initially_unavailable() {
+    use tcl_bigip_rest::appliance::UcsName;
+
+    let script = Script::new([
+        save_ucs(),
+        ucs_download(404, b"not ready", None),
+        ucs_download(200, b"archive", Some("bytes 0-6/7")),
+    ]);
+    let appliance = Appliance::new(Api::new(&script));
+    let name = UcsName::new("snapshot".into()).unwrap();
+    assert_eq!(
+        appliance
+            .collect_ucs(&name, Duration::from_secs(2))
+            .unwrap(),
+        b"archive",
+    );
+    assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn partial_ucs_is_rejected_and_retrieval_can_resume_without_a_save() {
+    use tcl_bigip_rest::appliance::{UcsCollectionError, UcsName};
+
+    let script = Script::new([
+        save_ucs(),
+        ucs_download(200, b"half", Some("0-3/8")),
+        ucs_download(200, b"complete", None),
+    ]);
+    let appliance = Appliance::new(Api::new(&script));
+    let name = UcsName::new("snapshot".into()).unwrap();
+    assert!(matches!(
+        appliance.collect_ucs(&name, Duration::ZERO),
+        Err(UcsCollectionError::Download { name: attempted, .. }) if attempted == name,
+    ));
+    assert_eq!(
+        appliance.download_ucs(&name, Duration::ZERO).unwrap(),
+        b"complete",
+    );
+    assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn an_uncertain_ucs_save_preserves_the_name_without_resubmitting() {
+    use tcl_bigip_rest::appliance::{UcsCollectionError, UcsName};
+
+    let mut save = save_ucs();
+    save.reply = Err(transport::Error::Exchange("lost response".into()));
+    let script = Script::new([save]);
+    let appliance = Appliance::new(Api::new(&script));
+    assert!(UcsName::new("../snapshot.ucs".into()).is_err());
+    let name = UcsName::new("snapshot".into()).unwrap();
+    assert!(matches!(
+        appliance.collect_ucs(&name, Duration::ZERO),
+        Err(UcsCollectionError::Save { name: attempted, source: tcl_bigip_rest::api::Error::Transport(transport::Error::Exchange(_)) }) if attempted == name,
+    ));
+    assert!(script.0.borrow().is_empty());
+}

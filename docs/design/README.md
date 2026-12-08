@@ -253,6 +253,12 @@ feeds, and the `f5` CLI.
 - [bigip-irule-profiling-probe.md](f5/bigip-irule-profiling-probe.md)
   — lab probes for deployment, timing counters, execution traces, packet
   correlation, and editor profiling across backends.
+- [bigip-estate-operations.md](f5/bigip-estate-operations.md)
+  — cross-appliance topology, desired-state plans and FQDN publication.
+- [bigip-irule-profiler-v1.md](f5/bigip-irule-profiler-v1.md)
+  — REST operations, permissions, capture recovery, timing and replay.
+- [bigip-rest-workspace-sync.md](f5/bigip-rest-workspace-sync.md)
+  — shared REST inventory, artefact collection, live rule saves and logs.
 - [bigip-registry-architecture.md](f5/bigip-registry-architecture.md) — the
   registry contract for BIG-IP object kinds and value specs (parse / project
   / render / references), and source-range fidelity.

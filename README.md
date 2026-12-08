@@ -1229,6 +1229,9 @@ See [KCS: Proc arg traits](docs/kcs/kcs-qa-when-is-a-proc-parameter-treated-as-a
 
 ## F5 BIG-IP
 
+The native CLI uses the shared iControl REST library for live BIG-IP
+fetch, pull and push. [REST architecture](docs/design/f5/bigip-rest-workspace-sync.md)
+
 F5 support is a first-class part of tcl-lsp, and large enough to have its own
 document: **[README-f5.md](README-f5.md)**.
 
