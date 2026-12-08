@@ -952,8 +952,8 @@
     "note": "Reopened bug/compiler. Fresh CLI still emits O115 for reported dynamic command head. A Tcl harness calls the proc with a command that rebinds expr, then exercises the rewrite. Output changes on both pinned releases. Explicit rename and proc-install controls suppress O115. Shared module boundary must account for potentially invoked rebindings. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2262": {
-    "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Reopened bug/compiler. Exact unset and literal-list cases preserve output, but exact increment prints 2 before and 1 after full optimisation on all five C Tcl releases. Shared CFG foreach-family lowering already computes the list-word effects and drops defs/reads. Ordered effect emission draft in progress. The separate local commit de1af080a and baseline are archived in notes/2262. It still needs a fresh replay and gates on current rust."
+    "status": "fixing",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Fresh rust 79857da25 still prints the stale value after tcl opt for increment, pairs, top-level, lmap and body-read cases on every pinned release; a [set n 5] list word is miscompiled too. Fix routes the foreach dispatch through the shared push_embedded_control_effects owner. Regression failed first, now passes; 35/35 paired runs agree. Corpus and gates pending. See notes/2262/g7."
   },
   "2263": {
     "status": "other chat",
