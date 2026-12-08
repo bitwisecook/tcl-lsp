@@ -1,7 +1,7 @@
 {
   "2151": {
     "status": "other chat",
-    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: fix on claude/group15-2151 (F5 cores and profiles read BmpCharsElseUtf8Bytes from the 21.1 evidence); LSP regression red then green; suites running.1 (BmpCharsElseUtf8Bytes); false W232 reproduced; fixing. The branch aligns its model consumers. The actual character count still needs a real TMOS runtime measurement."
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: fix in PR #2826 (F5 cores and profiles answer the measured BmpCharsElseUtf8Bytes); suites and gates green; awaiting review and CI.1 evidence); LSP regression red then green; suites running.1 (BmpCharsElseUtf8Bytes); false W232 reproduced; fixing. The branch aligns its model consumers. The actual character count still needs a real TMOS runtime measurement."
   },
   "2165": {
     "status": "other chat",
