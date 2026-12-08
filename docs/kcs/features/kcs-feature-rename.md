@@ -140,6 +140,12 @@ when:
   `rex make` reaches is a runtime fact;
 - an `export` / `unexport` / `filter` naming the member was recorded but its
   word cannot be located to rewrite;
+- a proc is reached through an **ensemble built from its namespace's
+  exports**, and no `namespace export` pattern in force at the call would
+  still match the new name. Under `namespace export wo*`, renaming `work` to
+  `job` would leave `tool job` failing with `unknown subcommand "job"`, so the
+  error names the pattern. Renaming to `worker`, which `wo*` still matches,
+  goes ahead. A literal `namespace export work` is rewritten with the proc;
 - for a namespace variable: the new name would **collide** with a cell that
   already exists, a file in that namespace **computes a variable name**
   (`set $n 1`, `variable $n`) that might be this very cell, or a file
@@ -184,8 +190,8 @@ cannot see.
   example a `foreach` list element), no edit set can keep that dispatch
   working, so the rename is refused outright.
 - The editor shows an error naming an untracked receiver, a computed member
-  name, an ambiguous object command, a computed variable name, or a computed
-  alias cell. That is
+  name, an ambiguous object command, a computed variable name, a computed
+  alias cell, or an ensemble export pattern. That is
   the safety gate above: the rename is refused deliberately, because the
   edit set it could produce would change what the program does. Give the
   receiver a spelling the analyser can follow (`set other [Vector3d new
