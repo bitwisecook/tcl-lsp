@@ -1405,7 +1405,7 @@
   },
   "2398": {
     "status": "fixing",
-    "note": "Fresh rust c4a93f80b changes foo/SHADOW to SHADOW/SHADOW on five Tcl releases. The pre-fix regression failed, and the candidate matched the exact report and ten controls across all five releases. Review reproduced a pristine local registry fallback gap on the candidate (C117). The shared source-key fix and its control are staged, and the full compiler suite passed 10,510 tests after repairing the Wasmtime cache path. See [session receipts](notes/2398/session/baseline.md) and [the archived owner review](notes/2398/current-review/owner.md)."
+    "note": "Fresh rust c4a93f80b changes foo/SHADOW to SHADOW/SHADOW on five pinned Tcl releases. The pre-fix regression failed. The final source patch preserves stdout, stderr, result and exit status in 60 fresh comparisons, including C117. The full compiler suite passed 10,510 tests. The full CLI suite and push gates are pending. See [session receipts](notes/2398/session/baseline.md)."
   },
   "2413": {
     "status": "reproduced",

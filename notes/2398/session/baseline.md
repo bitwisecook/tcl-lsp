@@ -39,3 +39,14 @@ The first candidate CLI SHA-256 was `10ff2e31c37fa4fa682525404eb2e24843712f80995
 ## Compiler suite
 
 All 69 compiler harnesses completed, with 10,510 passed and 6 existing ignored. The first full run stopped at the WASM codegen harness because Wasmtime could not create `/home/agent/.cache/wasmtime` on the read-only filesystem. Setting its standard cache root to `/workspace/tcl-lsp-audit-tools/xdg-cache` repaired the dependency. All 46 WASM codegen tests, the later executable WASM, real-link and tier harnesses, and all seven doctests passed. The real-link tests used pinned Wasmtime 51.0.1 and wasi-sdk 34.0 with the required runtime link check enabled.
+
+## Final source replay
+
+The fresh CLI compiled in the product worktree from the final source patch matched original and optimised stdout, stderr, result and exit status in all 60 comparisons over five pinned Tcl releases. The issue's program prints `foo\nSHADOW\n`. C117 prints `SHADOW\n` on Tcl 8.4.20, where the local command is unavailable, and `42\n` on Tcl 8.5.19, 8.6.18, 9.0.5 and 9.1.0. Both complete normally with an empty result. The focused C117 CLI test also passed with all reference interpreters required. The fresh CLI diagnostic probe reports the expected W113 at CLI `line1:col1` 3:6 for both dialects.
+
+```sh
+python3 notes/2398/session/replay.py /workspace/tcl-lsp-audit-session /workspace/tcl-lsp-audit-tools/bin
+TCL_LSP_REQUIRE_TCLSH=1 cargo test -p tcl-cli --test value_transfers_cli opt_preserves_local_registry_command_over_global_procedure -- --exact
+```
+
+The JSON receipts record the CLI SHA-256 and full output. The full CLI suite and the push gates are pending.
