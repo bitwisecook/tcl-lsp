@@ -1265,7 +1265,7 @@
   },
   "2378": {
     "status": "investigating",
-    "note": "Merged 171fb40cb uses earliest loop span with a back-edge fallback. Exploratory bpf-tcl returns the expected span for while and mixed controls. Matching binary provenance not yet established. Independent nested while/for control reports the actual earliest outer while span. Build mtime and hash recorded; binary commit unavailable."
+    "note": "Merged 171fb40cb uses earliest loop span with a back-edge fallback. Exploratory bpf-tcl returns the expected span for while and mixed controls. Matching binary provenance not yet established. Independent nested while/for control reports the actual earliest outer while span. Build mtime and hash recorded; binary commit unavailable. GitHub is closed completed with bug, compiler and ebpf labels. The staged command checks all five positioned cases via a revision-matched product rebuild. See notes/2378."
   },
   "2366": {
     "status": "fixing",
