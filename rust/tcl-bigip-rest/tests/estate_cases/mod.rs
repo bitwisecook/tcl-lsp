@@ -67,13 +67,13 @@ fn manifest() -> Manifest {
             name,
             Kind::Virtual,
             &format!("/Common/{name}-listener"),
-            &[pool.id.clone()],
+            std::slice::from_ref(&pool.id),
         );
         let member = object(
             "dns",
             Kind::DnsServerVirtual,
             &format!("/Common/{name}-member"),
-            &[listener.id.clone()],
+            std::slice::from_ref(&listener.id),
         );
         sites.push(Site {
             name: name.into(),
@@ -95,7 +95,7 @@ fn manifest() -> Manifest {
         "dns",
         Kind::WideIp,
         "/Common/checkout.example.net",
-        &[pool.id.clone()],
+        std::slice::from_ref(&pool.id),
     );
     wide.desired = json!({"record_type":"A"});
     let publication = wide.id.clone();
@@ -434,4 +434,23 @@ fn estate_rechecks_site_health_at_publication_and_reverses_safe_work() {
             .values()
             .all(|observation| *observation == Observation::Absent)
     );
+}
+
+#[test]
+fn an_unknown_site_blocks_publication_in_the_preview() {
+    use tcl_bigip_rest::estate::PreviewAction;
+    let manifest = manifest();
+    let west = manifest.sites[0].listener.clone();
+    let plan = Plan::build(manifest).unwrap();
+    let mut observed = plan
+        .steps()
+        .iter()
+        .map(|step| (step.object.id.clone(), Observation::Absent))
+        .collect::<BTreeMap<_, _>>();
+    observed.remove(&west);
+    let steps = plan.preview(&observed);
+    let publication = steps.last().unwrap();
+    assert!(publication.activation);
+    assert_eq!(publication.action, PreviewAction::Blocked);
+    assert_eq!(publication.reason, Some("a dependency is blocked"));
 }
