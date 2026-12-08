@@ -1,0 +1,53 @@
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -299,8 +299,13 @@
+             let key = (name.clone(), version);
+             let script = interp.packages.borrow().ifneeded[&key].clone();
+             let code = interp.eval_uplevel(0, &script);
++            if interp.exit_pending() {
++                return code;
++            }
+             if code == Code::Error {
+-                return Code::Error;
++                interp.packages.borrow_mut().provided.remove(&name);
++                append_ifneeded_frame(interp, &name, &key.1);
++                return code;
+             }
+             if code == Code::Ok && validate_loader {
+                 return finish_ifneeded(interp, &name, &key.1, exact, &requirements);
+@@ -322,8 +327,13 @@
+                 script.push(b' ');
+                 tcl_syntax::list::append_list_element(&mut script, requirement, false);
+             });
+-            if interp.eval_uplevel(0, &script) == Code::Error {
+-                return Code::Error;
++            let code = interp.eval_uplevel(0, &script);
++            if interp.exit_pending() {
++                return code;
++            }
++            if code == Code::Error {
++                interp.append_frame_noline(b"\"package unknown\" script");
++                return code;
+             }
+         }
+     }
+@@ -400,6 +410,11 @@
+     diagnostic: PackageDiagnostic,
+ ) -> Code {
+     let code = package_error(interp, message, diagnostic);
++    append_ifneeded_frame(interp, name, selected);
++    code
++}
++
++fn append_ifneeded_frame(interp: &mut Interp, name: &[u8], selected: &[u8]) {
+     let mut frame = b"\"package ifneeded".to_vec();
+     if interp
+         .runtime_version()
+@@ -412,7 +427,6 @@
+     }
+     frame.extend_from_slice(b"\" script");
+     interp.append_frame_noline(&frame);
+-    code
+ }
+
+ /// C's `AddRequirementsToResult`: each requirement after a space, an exact

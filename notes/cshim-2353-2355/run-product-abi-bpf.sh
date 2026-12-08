@@ -32,8 +32,9 @@ product="$CARGO_TARGET_DIR/debug/tclvm"
 sha256sum "$product" "$oracle/body.tcl" >"$TCL_PROOF_OUT/cshim-cli-hashes.txt"
 printf 'load {} Pkga\n' > "$TCL_PROOF_OUT/cshim-cli-witness.tcl"
 cat "$oracle/body.tcl" >> "$TCL_PROOF_OUT/cshim-cli-witness.tcl"
-printf '0\n' > "$TCL_PROOF_OUT/cshim-cli.status"
-"$product" --tcl-version 9.0 --static-extensions "$TCL_PROOF_OUT/cshim-cli-witness.tcl" >"$TCL_PROOF_OUT/cshim-cli.stdout" 2>"$TCL_PROOF_OUT/cshim-cli.stderr"
+status=0
+"$product" --tcl-version 9.0 --static-extensions "$TCL_PROOF_OUT/cshim-cli-witness.tcl" >"$TCL_PROOF_OUT/cshim-cli.stdout" 2>"$TCL_PROOF_OUT/cshim-cli.stderr" || status=$?
+printf '%s\n' "$status" > "$TCL_PROOF_OUT/cshim-cli.status"
 for oracle_release in 9.0.4 9.0.5; do
     for stream in stdout stderr status; do
         cmp "$TCL_PROOF_OUT/cshim-cli.$stream" "$oracle/$oracle_release/$stream"

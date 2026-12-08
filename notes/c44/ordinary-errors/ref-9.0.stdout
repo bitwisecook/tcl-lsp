@@ -1,0 +1,19 @@
+selected 1 loader-failure {CUSTOM ERROR} {} 2.0 1
+TRACE
+    ("package ifneeded selected 2.0" script)
+    invoked from within
+"package require selected"
+selected 1 loader-failure {CUSTOM ERROR} {} 2.0 2
+TRACE
+    ("package ifneeded selected 2.0" script)
+    invoked from within
+"package require selected"
+unknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0
+IDENT
+    (procedure "discover" line 1)
+    invoked from within
+"discover discovered 1.0"
+    ("package unknown" script)
+    invoked from within
+"package require discovered 1.0"
+neighbor 3.0
