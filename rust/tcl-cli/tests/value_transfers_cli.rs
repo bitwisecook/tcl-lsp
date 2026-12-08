@@ -857,6 +857,90 @@ fn explore_sccp_prints_the_selection() {
     }
 }
 
+/// A list a builder returns is a container W230 counts: `lrange`, `lreverse`,
+/// `lrepeat`, `concat` and `join` each answer on their value route, as each
+/// release computes them, and a procedure that shadows the builder is not
+/// read as it.
+#[test]
+fn diag_counts_the_list_a_builder_returns() {
+    let reads = "lindex $l 9\nputs [lindex $l 9]\n";
+    // (builder, first series that has it)
+    let builders = [
+        ("lrange {a b c d e} 0 2", "8.4"),
+        ("lreverse {c b a}", "8.5"),
+        ("lrepeat 3 a", "8.5"),
+        ("concat a { b c }", "8.4"),
+        ("join {{a b} c}", "8.4"),
+    ];
+    // (program, first series, past the end where `010` is octal): `010` is 8
+    // up to 8.6 and 10 from 9.0, so the `lrange` read is past the end, and
+    // W230 reports it, from 9.0 only, and the `lrepeat` read before 9.0 only.
+    let release = [
+        (
+            "set l [lrange {a b c d e f g h i j k l} 010 end]\nputs [lindex $l 3]\n",
+            "8.4",
+            false,
+        ),
+        ("set l [lrepeat 010 a]\nputs [lindex $l 9]\n", "8.5", true),
+    ];
+    let shadowed = "namespace eval shadow {\n    proc lrange {args} { return {a b c d e f g h i j} }\n    proc run {} {\n        set l [lrange {a b c d e} 0 2]\n        puts [lindex $l 9]\n    }\n}\nshadow::run\n";
+    let bounds = |program: &str, dialect: &str| {
+        diagnostics_at(program, dialect, &[])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W230")
+            .map(|(line, _, _)| line)
+            .collect::<Vec<_>>()
+    };
+    for (series, tclsh) in tclshs_from("8.4") {
+        let dialect = format!("tcl{series}");
+        for (builder, first) in builders {
+            if series < first {
+                continue;
+            }
+            let program = format!("set l [{builder}]\n{reads}");
+            assert_eq!(
+                run_tclsh(&tclsh, &program),
+                Some((true, "\n".to_owned())),
+                "{series}: {program}"
+            );
+            assert_eq!(bounds(&program, &dialect), [2, 3], "{dialect}: {program}");
+        }
+        for (program, first, past_when_octal) in release {
+            if series < first {
+                continue;
+            }
+            let past = (series < "9.0") == past_when_octal;
+            let printed = run_tclsh(&tclsh, program).expect("tclsh runs");
+            assert!(printed.0, "{series}: {program}");
+            assert_eq!(printed.1 == "\n", past, "{series}: {program}");
+            assert_eq!(
+                bounds(program, &dialect),
+                if past { vec![2] } else { vec![] },
+                "{dialect}: {program}"
+            );
+        }
+        assert_eq!(run_tclsh(&tclsh, shadowed), Some((true, "j\n".to_owned())));
+        assert!(bounds(shadowed, &dialect).is_empty(), "{dialect}");
+    }
+}
+
+/// `lrepeat` with a count of 0 raises on 8.5 and is the empty list from 8.6,
+/// so its route answers only under a release that decides it.
+#[test]
+fn diag_reads_an_empty_lrepeat_only_where_the_release_returns_it() {
+    let program = "set l [lrepeat 0 a]\nputs <[lindex $l 0]>\n";
+    for (series, tclsh) in tclshs_from("8.5") {
+        let returns = series >= "8.6";
+        let ran = run_tclsh(&tclsh, program).expect("tclsh runs");
+        assert_eq!(ran.0, returns, "{series}: {ran:?}");
+        let dialect = format!("tcl{series}");
+        let reported = diagnostics_at(program, &dialect, &[])
+            .into_iter()
+            .any(|(line, _, code)| code == "W230" && line == 2);
+        assert_eq!(reported, returns, "{dialect}");
+    }
+}
+
 /// The two applied-reachability consumers through `tcl diag`: a loop whose
 /// header the solver decides is W240 or W241 where W242 hinted at its
 /// counter, and an iRule's `HTTP::header` after a `HTTP::respond` in an arm

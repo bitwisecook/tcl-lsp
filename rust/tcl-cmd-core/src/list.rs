@@ -143,19 +143,30 @@ pub fn lrange<O: ValueOps>(
 ) -> Result<O::Value, CmdError> {
     let elems = ops.list_elements(value)?;
     let len = elems.len();
-    let lo = index::resolve(&ops.as_str(first), len)?.max(0);
+    let lo = index::resolve(&ops.as_str(first), len)?;
     let hi = index::resolve(&ops.as_str(last), len)?;
-    let Ok(lo) = usize::try_from(lo) else {
-        return Ok(ops.new_list(Vec::new()));
+    Ok(lrange_from_elements(ops, &elems, lo, hi))
+}
+
+/// Build the clamped, inclusive range after reading the list and both indices.
+pub fn lrange_from_elements<O: ValueOps>(
+    ops: &mut O,
+    elems: &[O::Value],
+    first: i64,
+    last: i64,
+) -> O::Value {
+    let len = elems.len();
+    let Ok(lo) = usize::try_from(first.max(0)) else {
+        return ops.new_list(Vec::new());
     };
-    if hi < 0 || lo >= len {
-        return Ok(ops.new_list(Vec::new()));
+    if last < 0 || lo >= len {
+        return ops.new_list(Vec::new());
     }
-    let hi = usize::try_from(hi).unwrap_or(usize::MAX).min(len - 1);
+    let hi = usize::try_from(last).unwrap_or(usize::MAX).min(len - 1);
     if lo > hi {
-        return Ok(ops.new_list(Vec::new()));
+        return ops.new_list(Vec::new());
     }
-    Ok(ops.new_list(elems[lo..=hi].to_vec()))
+    ops.new_list(elems[lo..=hi].to_vec())
 }
 
 /// `lreverse list`.
@@ -474,34 +485,23 @@ pub fn concat_strings<'p>(parts: impl IntoIterator<Item = &'p str>) -> String {
     joined
 }
 
-/// Trim leading/trailing whitespace from one `concat` element, matching C's
-/// `Tcl_ConcatObj` (`TclTrimLeft`/`TclTrimRight`). The right trim is
-/// backslash-aware: a trailing whitespace byte escaped by an odd run of
-/// backslashes (`\ `) is part of the element and kept, so `concat "a\ " b`
-/// yields `a\  b` rather than `a b` (lreplace.test ledit-1.25). A leading
-/// whitespace byte can never be escaped (the escaping `\` would precede it), so
-/// the left trim is plain. Shared with the VM's inline `concatStk` opcode.
+/// Trim leading/trailing whitespace from one `concat` element, as C's
+/// `Tcl_ConcatObj` does: trimming never exposes a final backslash, so when
+/// the right trim leaves the element ending in `\` the first byte it took is
+/// put back, however many backslashes precede it. `concat "a\ " b` is
+/// `a\  b` (lreplace.test ledit-1.25) and `concat a {b\\   } c` is
+/// `a b\\  c` (util.test util-4.3). Shared with the VM's inline `concatStk`
+/// opcode.
 #[must_use]
 pub fn trim_concat_element(s: &str) -> &str {
-    let bytes = s.as_bytes();
-    let is_ws = |b: u8| TCL_WS.contains(&(b as char));
-    let mut start = 0;
-    while start < bytes.len() && is_ws(bytes[start]) {
-        start += 1;
+    let is_ws = |c: char| TCL_WS.contains(&c);
+    let left = s.trim_start_matches(is_ws);
+    let trimmed = left.trim_end_matches(is_ws);
+    if trimmed.len() < left.len() && trimmed.ends_with('\\') {
+        &left[..=trimmed.len()]
+    } else {
+        trimmed
     }
-    let mut end = bytes.len();
-    while end > start && is_ws(bytes[end - 1]) {
-        let backslashes = bytes[start..end - 1]
-            .iter()
-            .rev()
-            .take_while(|&&b| b == b'\\')
-            .count();
-        if backslashes % 2 == 1 {
-            break; // escaped whitespace: part of the element.
-        }
-        end -= 1;
-    }
-    &s[start..end]
 }
 
 /// `join list ?joinString?` (default separator a single space).
@@ -725,6 +725,31 @@ mod tests {
             let chars = chars.map(str::to_owned);
             let got = split(&mut TextOps, &string.to_owned(), chars.as_ref());
             assert_eq!(got, expected, "split {string:?} {chars:?}");
+        }
+    }
+
+    /// `concat` as 8.4 to 9.1 run it (util.test util-4.1 to 4.5, and the
+    /// tab and even-run shapes tclsh gives the same on every release).
+    #[test]
+    fn concat_restores_one_byte_after_a_trailing_backslash() {
+        let cases: &[(&[&str], &str)] = &[
+            (&["a", "b\\ ", "c"], "a b\\  c"),
+            (&["a", "b\\   ", "c"], "a b\\  c"),
+            (&["a", "b\\\\   ", "c"], "a b\\\\  c"),
+            (&["a", "b\\\\ ", "c"], "a b\\\\  c"),
+            (&["a", "b\\\\\\ ", "c"], "a b\\\\\\  c"),
+            (&["a", "b\\\t\t", "c"], "a b\\\t c"),
+            (&["a", "b ", "c"], "a b c"),
+            (&["a", " ", "c"], "a c"),
+            (&["  a b  ", "  c  "], "a b c"),
+            (&["\\"], "\\"),
+        ];
+        for &(parts, expected) in cases {
+            assert_eq!(
+                concat_strings(parts.iter().copied()),
+                expected,
+                "concat {parts:?}"
+            );
         }
     }
 }
