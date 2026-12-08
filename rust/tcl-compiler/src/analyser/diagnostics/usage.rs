@@ -42,12 +42,14 @@ use tcl_dialect::model::SpecProvider;
 
 /// A body-role word of one invocation: the registry command that owns the
 /// role (the import target when an import resolved it), the invocation's
-/// argument words, and the body's index among them.
+/// argument words, the body's index among them, and its fragments.
 #[derive(Clone, Copy)]
 pub(in crate::analyser) struct BodyPosition<'a> {
     pub command: &'a str,
     pub args: &'a [String],
     pub index: usize,
+    /// The body word's lexical fragments; empty when the caller has none.
+    pub fragments: &'a [crate::segmenter::WordFragment],
 }
 
 impl Analyser {
@@ -168,7 +170,7 @@ for clarity and to prevent accidental substitution. \
 Use braces: {{ \u{2026} }}"
             )
         };
-        let (fix_span, new_text) = self.w105_brace_wrap(body_text, body_tok);
+        let (fix_span, new_text) = self.w105_brace_wrap(body, body_text, body_tok);
         self.result.diagnostics.push(
             crate::analyser::types::Diagnostic::new(
                 DiagCode::W105,
@@ -188,43 +190,25 @@ Use braces: {{ \u{2026} }}"
         );
     }
 
-    /// The W105 brace-wrap edit: the span it replaces and its text.
-    ///
-    /// A bare composite word's representative token ends where its last
-    /// fragment's token does, and a command substitution's token leaves its
-    /// `]` out (`+[build` for `+[build]`). The edit covers that `]` when the
-    /// lexer's word decomposition closes the word's final substitution on it,
-    /// and braces the written text rather than the normalised word value. A
-    /// quoted word keeps its unquoted value and token span.
+    /// The W105 brace-wrap edit: the whole written word
+    /// ([`crate::segmenter::written_word_span`]) braced as written, so a
+    /// composite body keeps its closing `]` and its source spelling (`$x`,
+    /// not the normalised `${x}`). A quoted word replaces its token span with
+    /// its unquoted value.
     fn w105_brace_wrap(
         &self,
+        body: BodyPosition<'_>,
         body_text: &str,
         body_tok: tcl_lexer::Token,
     ) -> (tcl_lexer::Span, String) {
-        use tcl_lexer::word_parts::{SubstFlags, WordPart, decompose_spanned};
-        let span = body_tok.span;
-        if self.source.as_bytes().get(span.start() as usize) == Some(&b'"') {
-            return (span, format!("{{{body_text}}}"));
-        }
-        let end = span.end() as usize;
-        let whole = if self.source.as_bytes().get(end) == Some(&b']')
-            && let Some(candidate) = self.source.get(span.start() as usize..=end)
-            && decompose_spanned(
-                candidate.as_bytes(),
-                SubstFlags::compiled_word(),
-                self.lexer_config(),
-            )
-            .last()
-            .is_some_and(|last| {
-                matches!(last.part, WordPart::Command(_)) && last.end == candidate.len()
-            }) {
-            tcl_lexer::Span::new(span.start(), span.end() + 1)
-        } else {
-            span
-        };
-        match source_slice(&self.source, whole) {
-            Some(written) => (whole, format!("{{{written}}}")),
-            None => (span, format!("{{{body_text}}}")),
+        let quoted = self.source.as_bytes().get(body_tok.span.start() as usize) == Some(&b'"');
+        let written = (!quoted)
+            .then(|| crate::segmenter::written_word_span(body.fragments, &self.source))
+            .flatten()
+            .and_then(|span| Some((span, source_slice(&self.source, span)?)));
+        match written {
+            Some((span, text)) => (span, format!("{{{text}}}")),
+            None => (body_tok.span, format!("{{{body_text}}}")),
         }
     }
 

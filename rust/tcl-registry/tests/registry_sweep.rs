@@ -2760,12 +2760,53 @@ fn boolean_argument_role_is_declared_and_consistent() {
     assert!(!ArgRole::Value.consumes_boolean());
 }
 
+fn check_callbacks(
+    path: &str,
+    roles: &[(u8, ArgRole)],
+    callbacks: &[(u8, &'static [tcl_registry::CallbackTaintInput])],
+    has_role_resolver: bool,
+    can_defer: bool,
+) {
+    for (index, inputs) in callbacks {
+        assert!(
+            !inputs.is_empty(),
+            "{path} argument {index} has an empty callback-input row"
+        );
+        assert!(
+            has_role_resolver
+                || roles
+                    .iter()
+                    .any(|(candidate, role)| { candidate == index && role.has_script_timing() }),
+            "{path} argument {index} has callback inputs but is not executable"
+        );
+        assert!(
+            can_defer,
+            "{path} argument {index} has callback inputs but cannot be deferred"
+        );
+    }
+}
+
+// A `+` append prefix is script syntax: its index must be a body.
+fn check_plus_appends(
+    path: &str,
+    roles: &[(u8, ArgRole)],
+    plus_append_args: &[u8],
+    resolver_roles: &[ArgRole],
+) {
+    for index in plus_append_args {
+        assert!(
+            resolver_roles.contains(&ArgRole::Body)
+                || roles
+                    .iter()
+                    .any(|(candidate, role)| candidate == index && *role == ArgRole::Body),
+            "{path} argument {index} appends with `+` but is not a body"
+        );
+    }
+}
+
 /// Option and positional callback metadata must be internally meaningful in
 /// every shipped spec. The `SpecTcl` loader rejects the same contradictions for
 /// packs; this sweep keeps hand-written Rust declarations equally honest.
-// One walk over every command and subcommand, with one nested check per
-// metadata family; splitting it would repeat the walk per family.
-#[allow(clippy::too_many_lines)]
 #[test]
 fn callback_and_variable_option_metadata_is_well_formed() {
     use tcl_registry::hover::{OptionSpec, OptionValue, ScriptTiming, VariableScope};
@@ -2801,50 +2842,6 @@ fn callback_and_variable_option_metadata_is_well_formed() {
                 !arg.taints_var_write || variable_write,
                 "{path} {} taints writes without a VarWrite role",
                 option.name
-            );
-        }
-    }
-
-    fn check_callbacks(
-        path: &str,
-        roles: &[(u8, ArgRole)],
-        callbacks: &[(u8, &'static [tcl_registry::CallbackTaintInput])],
-        has_role_resolver: bool,
-        can_defer: bool,
-    ) {
-        for (index, inputs) in callbacks {
-            assert!(
-                !inputs.is_empty(),
-                "{path} argument {index} has an empty callback-input row"
-            );
-            assert!(
-                has_role_resolver
-                    || roles.iter().any(|(candidate, role)| {
-                        candidate == index && role.has_script_timing()
-                    }),
-                "{path} argument {index} has callback inputs but is not executable"
-            );
-            assert!(
-                can_defer,
-                "{path} argument {index} has callback inputs but cannot be deferred"
-            );
-        }
-    }
-
-    // A `+` append prefix is script syntax: its index must be a body.
-    fn check_plus_appends(
-        path: &str,
-        roles: &[(u8, ArgRole)],
-        plus_append_args: &[u8],
-        resolver_roles: &[ArgRole],
-    ) {
-        for index in plus_append_args {
-            assert!(
-                resolver_roles.contains(&ArgRole::Body)
-                    || roles
-                        .iter()
-                        .any(|(candidate, role)| candidate == index && *role == ArgRole::Body),
-                "{path} argument {index} appends with `+` but is not a body"
             );
         }
     }

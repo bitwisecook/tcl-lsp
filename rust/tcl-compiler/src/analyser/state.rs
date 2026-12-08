@@ -2566,6 +2566,7 @@ impl Analyser {
                 &cmd.argv,
                 &single,
                 cmd.expand_word.as_deref().unwrap_or(&[]),
+                &cmd.word_fragments,
                 &base_path,
             );
             self.emit_w216_brace_then_paren(&cmd);
@@ -3137,6 +3138,7 @@ impl Analyser {
                 &cmd.argv,
                 &cmd.single_token_word,
                 cmd.expand_word.as_deref().unwrap_or(&[]),
+                &cmd.word_fragments,
                 &scope_path,
             );
             // Like the top-level loop: W216 (brace-then-paren

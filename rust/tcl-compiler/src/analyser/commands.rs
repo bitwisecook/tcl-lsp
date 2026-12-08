@@ -156,6 +156,8 @@ struct WordFacts<'a> {
     single: &'a [bool],
     /// Whether each word is a `{*}` expansion.
     expanded: &'a [bool],
+    /// Each word's lexical fragments; empty when the caller has none.
+    fragments: &'a [Vec<crate::segmenter::WordFragment>],
 }
 
 /// What the registry may read of one dispatched source word: an expansion
@@ -677,6 +679,7 @@ impl Analyser {
             &cmd.argv,
             &cmd.single_token_word,
             cmd.expand_word.as_deref().unwrap_or(&[]),
+            &cmd.word_fragments,
             scope_path,
         );
         self.event_control_owner = previous_owner;
@@ -750,6 +753,7 @@ impl Analyser {
             &cmd.argv,
             &cmd.single_token_word,
             &[],
+            &cmd.word_fragments,
             scope_path,
         );
         self.record_arg_var_reads(&cmd, scope_path);
@@ -1163,6 +1167,7 @@ impl Analyser {
         arg_tokens_in: &[Token],
         single_token_word: &[bool],
         arg_expand_in: &[bool],
+        word_fragments: &[Vec<crate::segmenter::WordFragment>],
         scope_path: &[usize],
     ) {
         if argv_texts.is_empty() || arg_tokens_in.is_empty() {
@@ -1370,6 +1375,7 @@ impl Analyser {
         let words = WordFacts {
             single: arg_single,
             expanded: arg_expand_in.get(1..).unwrap_or(&[]),
+            fragments: word_fragments.get(1..).unwrap_or(&[]),
         };
         self.dispatch_command_handlers(cmd_name, args, arg_tokens, words, cmd_tok, scope_path);
     }
@@ -1567,7 +1573,7 @@ impl Analyser {
             &descriptor_name,
             args,
             arg_tokens,
-            arg_single,
+            words,
             cmd_tok,
             scope_path,
         );
@@ -2796,10 +2802,11 @@ impl Analyser {
         cmd_name: &str,
         args: &[String],
         arg_tokens: &[Token],
-        arg_single: &[bool],
+        words: WordFacts<'_>,
         cmd_tok: Token,
         scope_path: &[usize],
     ) {
+        let arg_single = words.single;
         // Current namespace for the imported-command fallback below: the
         // *command-resolution* namespace, since that is the one whose imports
         // an unqualified call actually consults — the lexical walk skips proc
@@ -2867,9 +2874,7 @@ impl Analyser {
                 })
         }) {
             let first = body_indices[0];
-            self.dispatch_concatenated_script(
-                cmd_name, args, arg_tokens, arg_single, first, scope_path,
-            );
+            self.dispatch_concatenated_script(cmd_name, args, arg_tokens, words, first, scope_path);
             return;
         }
         // Scoped command environment for this command's body args, if any — the
@@ -2927,6 +2932,7 @@ impl Analyser {
                         command: body_cmd,
                         args,
                         index: idx,
+                        fragments: words.fragments.get(idx).map_or(&[], Vec::as_slice),
                     },
                     body_tok,
                     is_single_token,
@@ -3362,7 +3368,7 @@ impl Analyser {
         cmd_name: &str,
         args: &[String],
         arg_tokens: &[Token],
-        arg_single: &[bool],
+        facts: WordFacts<'_>,
         first: usize,
         scope_path: &[usize],
     ) {
@@ -3382,9 +3388,10 @@ impl Analyser {
                 command: cmd_name,
                 args,
                 index: first,
+                fragments: facts.fragments.get(first).map_or(&[], Vec::as_slice),
             },
             *first_tok,
-            arg_single.get(first).copied().unwrap_or(false),
+            facts.single.get(first).copied().unwrap_or(false),
         );
         let Some((script, span)) = super::utils::concat_script_window(words, tokens, &self.source)
         else {
@@ -3456,6 +3463,7 @@ impl Analyser {
                 &[body_tok],
                 &[true],
                 &[false],
+                &[],
                 scope_path,
             );
         }
@@ -7137,6 +7145,7 @@ mod tests {
             &[true, true, true],
             &[],
             &[],
+            &[],
         );
         assert!(a.result.global_scope.variables.contains_key("x"));
     }
@@ -7160,6 +7169,7 @@ mod tests {
             &[true, true, true, true],
             &[],
             &[],
+            &[],
         );
         assert!(a.result.all_procs.contains_key("::foo"));
     }
@@ -7181,6 +7191,7 @@ mod tests {
                 str_tok(span(19, 21)),
             ],
             &[true, true, true, true],
+            &[],
             &[],
             &[],
         );
@@ -7207,6 +7218,7 @@ mod tests {
             &[true, true, true, true],
             &[],
             &[],
+            &[],
         );
         assert!(a.result.global_scope.variables.contains_key("i"));
     }
@@ -7224,6 +7236,7 @@ mod tests {
             &[true, true, true],
             &[],
             &[],
+            &[],
         );
         assert!(a.result.global_scope.variables.contains_key("x"));
         assert!(a.result.global_scope.variables.contains_key("y"));
@@ -7238,6 +7251,7 @@ mod tests {
             &[true, true],
             &[],
             &[],
+            &[],
         );
         // No handler matched; no procs, vars, classes, or aliases
         // recorded.
@@ -7248,7 +7262,7 @@ mod tests {
     #[test]
     fn process_empty_argv_is_no_op() {
         let mut a = Analyser::new();
-        a.process_command(&[], &[], &[], &[], &[]);
+        a.process_command(&[], &[], &[], &[], &[], &[]);
         // No panic, no state mutation.
     }
 
@@ -7279,6 +7293,7 @@ mod tests {
                 esc_tok(span(25, 28)),
             ],
             &[true, true, true, true, true, true],
+            &[],
             &[],
             &[],
         );
