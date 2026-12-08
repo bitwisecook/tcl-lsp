@@ -10,6 +10,8 @@ The release was published on 10 September 2026 at 19:16:09 UTC. The initial inve
 
 `[other chat]` identifies an issue being worked on in a separate chat. Its audit evidence remains visible here.
 
+The [screenshot index](notes/screenshots.md) links to the issue comments with transcribed code and editor details.
+
 Correctness fixes take priority. Standalone performance changes are queued for the pass after correctness. Findings that cause incorrect output or an incorrect verdict stay in the correctness queue. Existing measurements stay with their issue or finding.
 
 ## Issue status totals

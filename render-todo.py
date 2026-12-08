@@ -24,6 +24,7 @@ lines = [
     f'{not_started} issues have no individual review yet.' + (f' {sum(row["number"] in live_open and statuses.get(str(row["number"]), {}).get("status") != "out of scope" for row in issues)} were open at the latest GitHub check.' if live_open is not None else ''), '',
     '`[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.', '',
     '`[other chat]` identifies an issue being worked on in a separate chat. Its audit evidence remains visible here.', '',
+    'The [screenshot index](notes/screenshots.md) links to the issue comments with transcribed code and editor details.', '',
     'Correctness fixes take priority. Standalone performance changes are queued for the pass after correctness. Findings that cause incorrect output or an incorrect verdict stay in the correctness queue. Existing measurements stay with their issue or finding.', '',
     '## Issue status totals', '',
     '| Status | Issues |', '| --- | ---: |',
