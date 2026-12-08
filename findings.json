@@ -955,9 +955,9 @@
   },
   {
     "key": "C102",
-    "status": "fixing",
+    "status": "in review: PR #2778 retargeted to rust, merged origin/rust 782eb32b clean (6fe2d8c7); clean rebuild package tests 12/13 pass, rust-check 0, prep-pr 0; CI running",
     "title": "Tcl 9 package files lacks loader source provenance",
-    "evidence": "Pinned Tcl 9.0.5 and 9.1.0 report the registration and provider filenames for a successfully sourced package and clear the list on forget. TclVM returns an empty list even after the source. The standalone runtime rejects the subcommand. Attribute source events to active package loading through the existing loader and source boundary. Verify nested loaders and errors without scanning completed scripts. See notes/2189-c88/files. Claimed 2026-12-08 by Claude session, to follow C101 from current rust; no other GitHub owner or open PR found. C semantics read from pinned 9.0.5 source and confirmed on 9.0.5 and 9.1.0. Registration captures info script as the index file. Loaders push a separate names stack, which forget leaves intact. source records after open and before decoding. -nopkg suppresses only the file itself. Records persist across errors and retries. Baseline on rust plus C101: TclVM answers {} and standalone is unsupported. The test-first fixture and both runtime drafts are staged on claude/package-files-2189-c102, stacked on C101. See notes/2189-c88/files/fix. Test-first red in both crates on 9.0. Fix f461d680 records at the loader and source boundaries: the registering info script, an owner stack that forget leaves intact, source after read and before decoding, and -nopkg suppressed through the registry parser. Full suites pass: registry 1464, tcl-vm 1747 and runtime 1027. Standalone matches pinned C on every fixture and release. TclVM matches the full witness. On the archived main-file registration it also needs C97, the empty main-file info script. Gates are running before the PR, which stacks on C101 PR #2777. make rust-check and make prep-pr passed on f461d680. It is in PR https://github.com/bitwisecook/tcl-lsp/pull/2778, stacked on #2777 and to retarget to rust after C101 merges. CI and review pending. TclVM main-file registration remains with C97. The Codex review of PR #2778 head f461d680 completed with no findings. CI runs only for PRs based on rust, so it waits for the retarget after #2777 merges."
+    "evidence": "Pinned Tcl 9.0.5 and 9.1.0 report the registration and provider filenames for a successfully sourced package and clear the list on forget. TclVM returns an empty list even after the source. The standalone runtime rejects the subcommand. Attribute source events to active package loading through the existing loader and source boundary. Verify nested loaders and errors without scanning completed scripts. See notes/2189-c88/files. Claimed 2026-12-08 by Claude session, to follow C101 from current rust; no other GitHub owner or open PR found. C semantics read from pinned 9.0.5 source and confirmed on 9.0.5 and 9.1.0. Registration captures info script as the index file. Loaders push a separate names stack, which forget leaves intact. source records after open and before decoding. -nopkg suppresses only the file itself. Records persist across errors and retries. Baseline on rust plus C101: TclVM answers {} and standalone is unsupported. The test-first fixture and both runtime drafts are staged on claude/package-files-2189-c102, stacked on C101. See notes/2189-c88/files/fix. Test-first red in both crates on 9.0. Fix f461d680 records at the loader and source boundaries: the registering info script, an owner stack that forget leaves intact, source after read and before decoding, and -nopkg suppressed through the registry parser. Full suites pass: registry 1464, tcl-vm 1747 and runtime 1027. Standalone matches pinned C on every fixture and release. TclVM matches the full witness. On the archived main-file registration it also needs C97, the empty main-file info script. Gates are running before the PR, which stacks on C101 PR #2777. make rust-check and make prep-pr passed on f461d680. It is in PR https://github.com/bitwisecook/tcl-lsp/pull/2778, stacked on #2777 and to retarget to rust after C101 merges. CI and review pending. TclVM main-file registration remains with C97. The Codex review of PR #2778 head f461d680 completed with no findings. CI runs only for PRs based on rust, so it waits for the retarget after #2777 merges. Merged-tree receipts: notes/2189-c88/files/fix/merged-*."
   },
   {
     "key": "P62",
@@ -1051,21 +1051,21 @@
   },
   {
     "key": "P65",
-    "status": "handed off",
+    "status": "fixing",
     "title": "User procedure named top loses catch bytecode specialisation",
-    "evidence": "Sol traced the synthetic-script identity to CFG checks that compare the display name. Both pinned Tcl 8.6.18 and 9.0.5 print `A A` for identical top and control procedures. The available CLI disassembly invokes catch generically in top and inlines it in control. The separate #2417 taint lookup fix will leave CFG semantics independent. Capture fresh equivalent disassembly and a paired cost before changing CFG ownership. See notes/2417/current-review. Handed off with #2417."
+    "evidence": "The CFG and SSA checks that compared the display name gave a procedure named top top-level semantics. The structural top-level role removes them. Fresh `tcl dis` shows beginCatch4 twice in `proc ::top`, where the pre-fix baseline invokes catch generically. Fixed in [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780). See [the design record](notes/2417/final/design.md)."
   },
   {
     "key": "C115",
-    "status": "handed off",
+    "status": "fixing",
     "title": "Procedure named top overwrites script dispatch facts",
-    "evidence": "Both Tcl 8.6.18 and 9.0.5 return A and B from the two expected commands with exit zero. The captured explorer omits ::helper and marks ::other nonuniform when the user procedure is named top. Renaming it to top2 restores both uniform call arguments. The shared unit-scope fact table keys the script and procedure under the same name. Fresh verification of a typed caller-identity fix is pending. See notes/C115. Separate test and implementation drafts cover the same-file and project-wide paths without adding passes or owned scope keys. Handed off with #2417."
+    "evidence": "`unit_scope` keys caller facts by a typed `CallerScope` (Script, Procedure or Extra), from the archived implementation draft. Fresh explorer JSON for top.tcl records the script calls to ::helper and ::other with uniform A and B, matching top2.tcl. The CLI test `explore_keeps_script_dispatch_facts_separate_from_a_proc_named_top` and the unit test `a_script_and_a_proc_named_top_have_distinct_cross_file_dispatch_facts` cover it. Fixed in [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780)."
   },
   {
     "key": "C116",
-    "status": "handed off",
+    "status": "fixing",
     "title": "Procedure named top overwrites script escape and slot facts",
-    "evidence": "The shared variable-escape owner inserts the script summary under ::top and inserts procedures into the same map. The AOT slot planner also keys value identities by name and applies its hosted script rule to a procedure named top. Source inspection confirms the shared keys. Product witness and runtime consequence remain to be established. See rust/tcl-compiler/src/var_escape/api.rs and common_aot_plan.rs. Handed off with #2417."
+    "evidence": "Variable escape keys the script by `TOP_LEVEL_KEY`. The AOT plan identifies functions by a typed `AotFunction`, so the hosted script rule no longer applies to a procedure named top. The product consequence was a WASM module with two `::top` exports, which wasmtime rejects. The entry now owns the export and the procedure is reached through the funcref table. The CLI test `compwasm_exports_each_name_once_with_a_proc_named_top` covers it. Fixed in [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780)."
   },
   {
     "key": "C117",
@@ -1084,5 +1084,17 @@
     "status": "verified complete",
     "title": "O103 candidate invalidates unrelated LSP procedure analysis",
     "evidence": "Six editor reuse assertions failed on the initial candidate. The revision borrows the actual definitions in source-order replay and restores unchanged procedure memo reuse. All six pass locally, in the 2,785-test CI shard and with the upstream compiler/editor changes from #2776. The reviewed correction is on rust. See [memo reuse](notes/2398/session/memo-reuse.md)."
+  },
+  {
+    "key": "C119",
+    "status": "investigating",
+    "title": "Method and body-unit labels can share a key with a procedure",
+    "evidence": "Found while fixing #2417. Source inspection only, with no product witness yet. TclOO method qnames and synthetic body-unit labels such as `::apply#0` live in maps keyed by qualified name beside procedures. `optimiser/elimination.rs` `Defined::of` reads `body_units.get(&fu.name)` for any function unit. Write a project whose procedure name equals a method qname or body-unit label, compare it against a renamed control through the CLI, and extend `FunctionUnitIdentity::Other` into typed method and body-unit roles where a lookup can mix them. See [the design record](notes/2417/final/design.md)."
+  },
+  {
+    "key": "C120",
+    "status": "investigating",
+    "title": "Script resolution context ignores the top-level namespace",
+    "evidence": "Found while fixing #2417. Source inspection only, with no product witness yet. `unit_scope`, the taint caller fallback and `interprocedural/eager` resolve the script's calls from the label `::top`, which gives `::`. They ignore the unit's `top_level_namespace` build option. A unit built for a non-global top-level namespace may resolve unqualified calls against the global namespace. Find a product surface that sets that option before claiming a wrong verdict."
   }
 ]
