@@ -1464,8 +1464,8 @@
     "note": "Statement form narrows W102 for a proven switch, while assignment and return substitution forms stay unnarrowed in fresh CLI/LSP. Pinned Tcl validates the distinct substitution flags. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2451): reproduced on rust 79857da2 for set/return/puts/if hosts; template_plans_in plans only statement-level calls though SSA already reads the proven switch at the host. Group 10: fix drafted on claude/group10-2451 (template plans for lifted subst calls and terminators); build and red/green pending."
   },
   "2452": {
-    "status": "fixing",
-    "note": "Literal loop emits W241, separately proven bound and step forms omit it in fresh CLI/LSP even with suppressed warnings shown. Tcl negative-step bounded witness confirms motion away from the limit. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10: fix committed on claude/group10-2452 aebf90aa (notes/2452); red-first and gates pending."
+    "status": "PR open",
+    "note": "Literal loop emits W241, separately proven bound and step forms omit it in fresh CLI/LSP even with suppressed warnings shown. Tcl negative-step bounded witness confirms motion away from the limit. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10: fix committed on claude/group10-2452 aebf90aa (notes/2452); red-first and gates pending. 2026-12-08: PR #2824 (b03ca033) after red-first, fresh CLI and settled LSP, tcl-compiler 10522 and tcl-cli 349 passed, rust-check and prep-pr."
   },
   "2453": {
     "status": "blocked",
