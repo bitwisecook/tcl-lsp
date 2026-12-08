@@ -182,6 +182,8 @@ pub enum Outcome {
 pub enum Error {
     #[error(transparent)]
     Api(#[from] api::Error),
+    #[error("transaction was cancelled before submission")]
+    Cancelled,
     #[error("the resource changed since it was read: {0}")]
     Conflict(String),
     #[error("the snapshot belongs to another device or build: {0}")]
@@ -377,6 +379,9 @@ impl<T: Transport> Appliance<T> {
         let desired_payload = serde_json::to_value(desired)
             .map_err(|error| api::Error::Response(error.to_string()))?;
         let payload = json!({(resource.field): desired_payload});
+        if !wait.cancellation.wait(Duration::ZERO) {
+            return Err(Error::Cancelled);
+        }
         let id = self.api.begin()?;
         let mut headers = HeaderMap::new();
         headers.insert(IF_MATCH, etag.clone());
@@ -387,6 +392,9 @@ impl<T: Transport> Appliance<T> {
             .and_then(|()| {
                 if !self.read::<V>(resource, name)?.same_version(&current) {
                     return Err(Error::Conflict(name.clone()));
+                }
+                if !wait.cancellation.wait(Duration::ZERO) {
+                    return Err(Error::Cancelled);
                 }
                 Ok(())
             });

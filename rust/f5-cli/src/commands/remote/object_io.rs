@@ -82,6 +82,12 @@ fn kind_to_endpoint(kind: &str) -> Result<(&'static str, &'static str), String> 
         })
 }
 
+fn response_kind(module: &str, object_type: &str) -> String {
+    let path = object_type.replace('/', ":");
+    let leaf = object_type.rsplit('/').next().unwrap_or(object_type);
+    format!("tm:{module}:{path}:{leaf}state")
+}
+
 /// The PUT/POST endpoint a `--dry-run` would target, plus the human verb label.
 pub struct DryRunPlan {
     /// `would <verb> <kind> <target>` line printed to stderr.
@@ -128,7 +134,7 @@ pub fn pull_object(
         method: Method::GET,
         path: &path,
         payload: None,
-        kind: &format!("tm:{module}:{otype}:{otype}state"),
+        kind: &response_kind(module, otype),
         full_path: Some(full_path),
         projected: false,
     })
@@ -172,7 +178,7 @@ pub fn push_object(
         method,
         path: &path,
         payload: Some(payload),
-        kind: &format!("tm:{module}:{otype}:{otype}state"),
+        kind: &response_kind(module, otype),
         full_path: payload.get("fullPath").and_then(Value::as_str),
         projected: false,
     })
