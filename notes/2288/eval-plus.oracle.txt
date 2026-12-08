@@ -1,0 +1,15 @@
+== 8.4.20
+rc=1 msg=can't read "secret": no such variable
+control rc=0 msg=1
+== 8.5.19
+rc=1 msg=can't read "secret": no such variable
+control rc=0 msg=1
+== 8.6.18
+rc=1 msg=can't read "secret": no such variable
+control rc=0 msg=1
+== 9.0.5
+rc=1 msg=can't read "secret": no such variable
+control rc=0 msg=1
+== 9.1.0
+rc=1 msg=can't read "secret": no such variable
+control rc=0 msg=1

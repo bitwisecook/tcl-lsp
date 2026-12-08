@@ -1,0 +1,2 @@
+docs/kcs/features/kcs-feature-mcp-server.md's tool table has drifted from rust/tcl-mcp/src/tools.rs's TOOLS — edit the note:
+  - `spectcl_expand` lists arguments `source`*; the catalogue declares `tier`, `source`*

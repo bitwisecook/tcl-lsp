@@ -700,8 +700,8 @@
     "note": "Fresh editor declines the exact motion across an input write. The safe inline control remains available and preserves stdout, stderr and status under all five C Tcl and nine Jim releases. Shared LSP-core evaluation-timing guard 41a3ba228 is merged and GitHub confirms completed with bug,lsp."
   },
   "2635": {
-    "status": "other chat",
-    "note": "The exact multiword selection is declined on all six profiles and single-word extraction still works. Extracting a word when result already exists overwrites it and changes stdout on all 14 runtimes. Reopened with bug,lsp. The shared transformer needs a safe generated name. A session draft adds the regression and selects a collision-free suffix in one source scan for editor and MCP callers. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4). Owner: group 4 agent (claimed 2026-12-08, session_017u5g3HVCSLSGSK2VhNX9ug)."
+    "status": "fixing",
+    "note": "The exact multiword selection is declined on all six profiles and single-word extraction still works. Extracting a word when result already exists overwrites it and changes stdout on all 14 runtimes. Reopened with bug,lsp. The shared transformer needs a safe generated name. A session draft adds the regression and selects a collision-free suffix in one source scan for editor and MCP callers. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4). Owner: group 4 agent (claimed 2026-12-08, session_017u5g3HVCSLSGSK2VhNX9ug). Group 4 (2026-12-08): fresh baseline d7c1f7b7 LSP reproduces 3/old → 3/3 on 8.4.20-9.1.0; settled e2e test failed first for the reported reason. Fix picks the first unused whole-word result_N in the shared transformer (editor and MCP). Fresh fixed LSP offers $result_2 and matches the original on all five releases. Suites running. See notes/2635/group4."
   },
   "2636": {
     "status": "verified complete",
@@ -732,8 +732,8 @@
     "note": "Emoji, combining, variation, modifier and ZWJ suffixes pass in the matched releases and modes. The exact emoji witness alone matches in 42 comparisons on five C Tcl and nine Jim releases. Shared LSP-core minifier uses the dialect’s bare-name rule in 1524a97fc. GitHub completed with bug,lsp."
   },
   "2667": {
-    "status": "other chat",
-    "note": "The merged shared formatter fixes literal dollar tokens in the original Japanese case. A nearby Arabic case still breaks compact output on C Tcl 8.4. The original prints prefixتغير; the minifier renames م and leaves its actual bare read, which errors. C Tcl 8.5, 8.6 and 9.0 read the same spelling as literal. Reopened, bug/lsp. A dialect/lexer patch is drafted with a compact-mode regression. It still needs the lexer, runtime, CLI and cross-release checks. Sol staged shared name scanner, bounded legacy UTF-8 decoding and runtime/minifier controls. The draft preserves F5’s existing profile choice. Expression, code generation and recovery still need review. See notes/2667. No Cargo run yet. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4). Owner: group 4 agent (claimed 2026-12-08, session_017u5g3HVCSLSGSK2VhNX9ug)."
+    "status": "reproduced",
+    "note": "The merged shared formatter fixes literal dollar tokens in the original Japanese case. A nearby Arabic case still breaks compact output on C Tcl 8.4. The original prints prefixتغير; the minifier renames م and leaves its actual bare read, which errors. C Tcl 8.5, 8.6 and 9.0 read the same spelling as literal. Reopened, bug/lsp. A dialect/lexer patch is drafted with a compact-mode regression. It still needs the lexer, runtime, CLI and cross-release checks. Sol staged shared name scanner, bounded legacy UTF-8 decoding and runtime/minifier controls. The draft preserves F5’s existing profile choice. Expression, code generation and recovery still need review. See notes/2667. No Cargo run yet. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4). Owner: group 4 agent (claimed 2026-12-08, session_017u5g3HVCSLSGSK2VhNX9ug). Group 4 (2026-12-08): fresh baseline tcl minify --compact --dialect tcl8.4 renames م and leaves $متغير (8.4.20: can't read م); quoted-string and expr forms fail too (C123). Drafts stack on d7c1f7b7; extended to the minifier's parse_var_ref/tokenise_expr and the 8.4 expression lexer. See notes/2667/group4."
   },
   "2668": {
     "status": "verified complete",
@@ -805,7 +805,7 @@
   },
   "2288": {
     "status": "other chat",
-    "note": "The exact historical source is W105-clean. Fresh CLI and LSP agree on the additive binding and real Tk under Tcl 8.6.18 and 9.0.4 runs both handlers and removes the object. The merged generic W105 exemption applies to every script consumer, including eval where + is not a callback modifier. Keep open until the registry owns this syntax. 2026-12-08: carved off to a separate agent with C13 (notes/handoff/2026-12-08-parallel-groups.md group 1). Owner: group 1 agent."
+    "note": "The exact historical source is W105-clean. Fresh CLI and LSP agree on the additive binding and real Tk under Tcl 8.6.18 and 9.0.4 runs both handlers and removes the object. The merged generic W105 exemption applies to every script consumer, including eval where + is not a callback modifier. Keep open until the registry owns this syntax. 2026-12-08: carved off to a separate agent with C13 (notes/handoff/2026-12-08-parallel-groups.md group 1). Owner: group 1 agent. 2026-12-08 group 1: reproduced on fresh d7c1f7b7 — eval +[build] draws W101 but no W105 in CLI (8.4–9.1) and settled LSP; pinned C Tcl 8.4.20–9.1.0 substitutes again; Tk 8.6.18/9.0.5 under xvfb append for bind, canvas bind, text tag bind but not ttk::treeview tag bind. Registry fix in progress (notes/2288/c13-evidence.md)."
   },
   "2289": {
     "status": "partly fixed",
@@ -848,8 +848,8 @@
     "note": "All six original callback forms agree across fresh LSP references, lenses and definition. Each rename preserves stdout, stderr and status on Tcl 8.6 and 9.0. The private method and unknown receiver are uncredited. The shared LSP-core resolver uses registered argument roles and compiler object facts in 3597bf4ee, merged on rust. GitHub confirms completed with bug,lsp."
   },
   "2599": {
-    "status": "other chat",
-    "note": "Both original self method forms pass, and Tcl 9 inherited classmethods pass. Both required oo::objdefine C method variants still have zero references, no definition and a rename that breaks dispatch on Tcl 8.6 and 9.0. Keep open. The registry-backed class-object receiver and the shared per-object resolver need to meet at the same dispatch lookup. A session draft connects the existing resolvers and adds a two-namespace guard. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4). Owner: group 4 agent (claimed 2026-12-08, session_017u5g3HVCSLSGSK2VhNX9ug)."
+    "status": "reproduced",
+    "note": "Both original self method forms pass, and Tcl 9 inherited classmethods pass. Both required oo::objdefine C method variants still have zero references, no definition and a rename that breaks dispatch on Tcl 8.6 and 9.0. Keep open. The registry-backed class-object receiver and the shared per-object resolver need to meet at the same dispatch lookup. A session draft connects the existing resolvers and adds a two-namespace guard. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4). Owner: group 4 agent (claimed 2026-12-08, session_017u5g3HVCSLSGSK2VhNX9ug). Group 4 (2026-12-08): fresh baseline LSP gives 0-reference lenses, empty definitions, and a rename that edits both lib::C and other::C declarations but no calls; the braced objdefine form misses too. Oracle 8.6.18/9.0.5/9.1.0 confirms objdefine on C is not inherited by D. Archived draft applies to d7c1f7b7; extended with braced, subclass and cross-namespace cases. See notes/2599/group4."
   },
   "2600": {
     "status": "verified complete",
@@ -1068,8 +1068,8 @@
     "note": "Exact dynamic body and for init-return plus provably infinite controls agree on both products and pinned Tcl. Shared loop candidate logic in 171fb40cb (#2567) merged. Closed completed and labeled bug/compiler."
   },
   "2426": {
-    "status": "other chat",
-    "note": "Shared diagnostic w123_command still parses rendered apostrophes from its message. The broad structured payload/gate commits cited at closure were on work and are absent from rust. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4). Owner: group 4 agent (claimed 2026-12-08, session_017u5g3HVCSLSGSK2VhNX9ug)."
+    "status": "reproduced",
+    "note": "Shared diagnostic w123_command still parses rendered apostrophes from its message. The broad structured payload/gate commits cited at closure were on work and are absent from rust. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4). Owner: group 4 agent (claimed 2026-12-08, session_017u5g3HVCSLSGSK2VhNX9ug). Group 4 (2026-12-08): with crossFileResolution on, a workspace proc it silences the W123 for the unknown it's (fresh settled LSP); 8.4.20-9.1.0 raise invalid command name. Fix in progress: typed DiagnosticSubject on analyser diagnostics, three message parsers removed. Scope: the W123 gap only; the repository-wide envelope stays open. See notes/2426/group4."
   },
   "2437": {
     "status": "fixing",

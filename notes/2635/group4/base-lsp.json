@@ -1,0 +1,112 @@
+{
+  "tool": "tcl-probe lsp code-action",
+  "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-08T17:39:09Z",
+    "stale": false,
+    "newest_source": "rust/zed-query-check/vendor/scanner.c",
+    "newest_source_mtime": "2026-12-08T17:33:48Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/claude-0/s/664368240635/scratchpad/2635",
+  "file": "repro.tcl",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 1,
+    "col0": 5,
+    "needle": "[string length abc]",
+    "nth": 1,
+    "offset": 0,
+    "occurrences": 1,
+    "word": "["
+  },
+  "result": {
+    "count": 1,
+    "actions": [
+      {
+        "title": "Extract into variable '$result'",
+        "kind": "refactor.extract",
+        "edit": {
+          "changes": {
+            "file:///tmp/claude-0/s/664368240635/scratchpad/2635/repro.tcl": [
+              {
+                "range": {
+                  "start": {
+                    "line": 1,
+                    "character": 0
+                  },
+                  "end": {
+                    "line": 1,
+                    "character": 0
+                  }
+                },
+                "newText": "set result [string length abc]\n"
+              },
+              {
+                "range": {
+                  "start": {
+                    "line": 1,
+                    "character": 5
+                  },
+                  "end": {
+                    "line": 1,
+                    "character": 24
+                  }
+                },
+                "newText": "$result"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "range0": {
+      "start": {
+        "line": 1,
+        "character": 5
+      },
+      "end": {
+        "line": 1,
+        "character": 24
+      }
+    },
+    "selected_action": {
+      "title": "Extract into variable '$result'",
+      "kind": "refactor.extract",
+      "edit": {
+        "changes": {
+          "file:///tmp/claude-0/s/664368240635/scratchpad/2635/repro.tcl": [
+            {
+              "range": {
+                "start": {
+                  "line": 1,
+                  "character": 0
+                },
+                "end": {
+                  "line": 1,
+                  "character": 0
+                }
+              },
+              "newText": "set result [string length abc]\n"
+            },
+            {
+              "range": {
+                "start": {
+                  "line": 1,
+                  "character": 5
+                },
+                "end": {
+                  "line": 1,
+                  "character": 24
+                }
+              },
+              "newText": "$result"
+            }
+          ]
+        }
+      }
+    },
+    "status": "APPLIED",
+    "transformed_source": "set result old\nset result [string length abc]\nputs $result\nputs $result\n"
+  }
+}
