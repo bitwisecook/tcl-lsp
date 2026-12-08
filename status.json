@@ -73,7 +73,7 @@
   },
   "2555": {
     "status": "fixing",
-    "note": "The reported W103 is gone. The same correct program still gets T100 from the shared compiler check. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10: W103 already gone on rust; T100 on line 8 is the same false pipeline. Fix shares W103's proof (normalised base + literal components, not 8.4) with the T100 open sink; branch claude/group10-2555 (notes/2555)."
+    "note": "The reported W103 is gone. The same correct program still gets T100 from the shared compiler check. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10: W103 already gone on rust; T100 on line 8 is the same false pipeline. Fix shares W103's proof (normalised base + literal components, not 8.4) with the T100 open sink; branch claude/group10-2555 (notes/2555). Red/green through tcl diag and settled LSP on fresh build of 2ae4873f; suites running (notes/2555)."
   },
   "2559": {
     "status": "out of scope",
@@ -1189,7 +1189,7 @@
   },
   "2337": {
     "status": "PR open",
-    "note": "Frozen TclVM loses final value in nested if and eval under all five pinned Tcl profiles, and nested switch under four later releases. Top-level and one-layer controls agree. Shared script-result propagation/codegen owner under review. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08 fresh tclvm (rust d7c1f7b7): notes/2337/probe.tcl loses the arm value for if→if, if→eval, if→switch (8.5+), if→else→if, if→{while; if}, if→{foreach; catch}, and eval/uplevel of nested if/switch at 8.5+; C prints 5 5 5 pos neg zero 5 6 0 8 / 9 10 on all five (8.4 VM keeps q2 and the eval row). Owner: codegen script-result propagation (tcl-compiler codegen, outside the analyser). 2026-12-08: root cause in codegen value join (preserve_value_join_result), not runtime; runtime/rust already matches. Fix 60b450ab4d on claude/nested-arm-value-2337 (from f4335bdd2); tclsh parity vector nested_arm_value red/green; tcl-compiler 10521 pass, tcl-vm 1748 pass; rust-check/prep-pr running (notes/2337/README.md). rust-check 0, prep-pr 0; pushed 60b450ab4d; PR #2791 (notes/2337/pr-body.md)."
+    "note": "Frozen TclVM loses final value in nested if and eval under all five pinned Tcl profiles, and nested switch under four later releases. Top-level and one-layer controls agree. Shared script-result propagation/codegen owner under review. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08 fresh tclvm (rust d7c1f7b7): notes/2337/probe.tcl loses the arm value for if→if, if→eval, if→switch (8.5+), if→else→if, if→{while; if}, if→{foreach; catch}, and eval/uplevel of nested if/switch at 8.5+; C prints 5 5 5 pos neg zero 5 6 0 8 / 9 10 on all five (8.4 VM keeps q2 and the eval row). Owner: codegen script-result propagation (tcl-compiler codegen, outside the analyser). 2026-12-08: root cause in codegen value join (preserve_value_join_result), not runtime; runtime/rust already matches. Fix 60b450ab4d on claude/nested-arm-value-2337 (from f4335bdd2); tclsh parity vector nested_arm_value red/green; tcl-compiler 10521 pass, tcl-vm 1748 pass; rust-check/prep-pr running (notes/2337/README.md). rust-check 0, prep-pr 0; pushed 60b450ab4d; PR #2791 (notes/2337/pr-body.md). 2026-12-08: #2791 went dirty after rust moved; merged origin/rust (c84fff700d, peephole.rs doc-comment conflict); re-verified compiler 10521, tcl-vm 1751, rust-check 0, prep-pr 0; pushed."
   },
   "2339": {
     "status": "other chat",
@@ -1416,8 +1416,8 @@
     "note": "Fresh CLI and LSP omit T100 for the mixed calls, emit it for the late-only control and stay quiet for early-only. Pinned Tcl/Tk exercises both paths. Shared interprocedural receiver lookup chooses one state at the earliest call. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2427): reproduced on rust 79857da2; cause is the single earliest-run horizon in global_instance_classes_with/EagerInvocations; planned fix joins receiver states over every run."
   },
   "2430": {
-    "status": "fixing",
-    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08. Fresh TclVM folded string cat under 8.4/8.5 (sccp2 printed 3 where tclsh prints 6). The shared fold engine now asks the release registry about the subcommand, as resolve_call already does for the command. TclVM and tcl opt match pinned Tcl on 30 runs each across all five releases, and three tests failed first. Crate suites running. See notes/2430/group9-repro.md."
+    "status": "PR open",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08. Fresh TclVM folded string cat under 8.4/8.5 (sccp2 printed 3 where tclsh prints 6). The shared fold engine (ConstSubstCtx::fold_at_depth) now asks the release registry about the selected subcommand, as resolve_call already does for the command. 30/30 tclvm and 30/30 tcl opt comparisons SAME; three tests watched failing first. tcl-compiler 10522, tcl-cli 349, tcl-vm-cli 40 passed; tcl-vm 1033 passed with 5 locale-only oracle failures (C161); rust-check and prep-pr exit 0. PR #2803 (head 024a078eae). Notes: notes/2430/group9-repro.md."
   },
   "2386": {
     "status": "other chat",
@@ -1460,8 +1460,8 @@
     "note": "Exact and six struct::set and struct::list controls match pinned Tcl/tcllib 2.0 on Tcl 8.5–9.1. Merged #2567 places variable write roles in the tcllib registry. Closed completed and labels checked."
   },
   "2451": {
-    "status": "other chat",
-    "note": "Statement form narrows W102 for a proven switch, while assignment and return substitution forms stay unnarrowed in fresh CLI/LSP. Pinned Tcl validates the distinct substitution flags. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2451): reproduced on rust 79857da2 for set/return/puts/if hosts; template_plans_in plans only statement-level calls though SSA already reads the proven switch at the host."
+    "status": "fixing",
+    "note": "Statement form narrows W102 for a proven switch, while assignment and return substitution forms stay unnarrowed in fresh CLI/LSP. Pinned Tcl validates the distinct substitution flags. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2451): reproduced on rust 79857da2 for set/return/puts/if hosts; template_plans_in plans only statement-level calls though SSA already reads the proven switch at the host. Group 10: fix drafted on claude/group10-2451 (template plans for lifted subst calls and terminators); build and red/green pending."
   },
   "2452": {
     "status": "other chat",
@@ -1504,8 +1504,8 @@
     "note": "Frozen VM child command still lacks alias/aliases while pinned Tcl reproduces the reported child subcommands. Reopened. Runtime audit matrix under /tmp/tcl-agent-runtime/2275-2349-runtime.log. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: fresh tclvm at rust d7c1f7b7 lacks child alias/aliases and also interp aliases, interp alias describe (2 args) and delete ({} target); pinned C 8.4–9.1 agree apart from the 8.4/8.5 arity text (notes/2275/probe.tcl, c-*.txt, before-probe.txt). C keeps an alias listed under its creation name after rename. describe/aliases/delete need the exact alias-token index drafted under #2269 (patches/2269/candidate.patch, held by the main session); building a second index would duplicate alias state, so #2275 waits for #2269."
   },
   "2276": {
-    "status": "fixing",
-    "note": "Exact multi-component creation remains a literal child in the frozen VM, differing from the pinned Tcl parent/child hierarchy. Reopened. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: regression red then green on all five releases; with the #2273 fix overlaid, the exact repro and 21 controls match pinned C on fresh tclvm (notes/2276). Lands after #2273. 2026-12-08: #2273 merged; branch rebased (unpushed) onto rust cd66824f0f as adaacf0d22; gates queued."
+    "status": "PR open",
+    "note": "Exact multi-component creation remains a literal child in the frozen VM, differing from the pinned Tcl parent/child hierarchy. Reopened. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: regression red then green on all five releases; with the #2273 fix overlaid, the exact repro and 21 controls match pinned C on fresh tclvm (notes/2276). Lands after #2273. 2026-12-08: #2273 merged; branch rebased (unpushed) onto rust cd66824f0f as adaacf0d22; gates queued. 2026-12-08: rebased onto rust with #2273 (adaacf0d22); tcl-vm 1752 passed, rust-check 0, prep-pr 0; fresh tclvm repro/controls/issue-exact MATCH all releases (notes/2276/*-final.txt); PR #2804."
   },
   "2277": {
     "status": "verified complete",

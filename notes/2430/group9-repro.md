@@ -88,3 +88,26 @@ Fresh product checks after the fix (binaries 21:17 UTC):
 - `tcl_probe.py diag --require-fresh --show-suppressed` and `lsp diagnostics --settle
   --require-fresh` on lsp85.tcl (`# tcl-dialect: tcl8.5`): both report only W002 at 1-based 3:12
   (0-based 2:11), unchanged from before.
+
+## Gates and PR (2026-12-08)
+
+Suites on base 79857da256 (`source scripts/dev/agent-build-env.sh`, one cargo command at a time;
+logs `scratchpad/2430/test-*.log`):
+- `cargo test -p tcl-compiler`: 10522 passed, 0 failed, 6 ignored.
+- `cargo test -p tcl-cli`: 349 passed, 0 failed.
+- `cargo test -p tcl-vm-cli`: 40 passed, 0 failed.
+- `cargo test -p tcl-vm`: 1033 passed; 5 failed, all in `cross_version_vars_e2e` at line 113
+  (`index_and_split_use_the_legacy_supplementary_byte_units`,
+  `regexp_matches_and_returns_indices_in_the_release_units`,
+  `string_search_addresses_the_runtime_units`, `string_replace_splices_release_units`,
+  `tcl86_indexed_surrogates_survive_string_and_list_round_trips`). They are tclsh oracle rows
+  that read the piped script in the system encoding: with LANG/LC_ALL unset tclsh 8.4–8.6 count
+  bytes. `LANG=C.UTF-8 LC_ALL=C.UTF-8 cargo test -p tcl-vm --test cross_version_vars_e2e`:
+  43 passed. Independent of this change (C161).
+- `make rust-check 2>&1 | tee /tmp/rust-check-claude-group9-2430.log`: exit 0 (the VSIX
+  `ERROR:` lines are expected-failure fixtures of the passing stale-source contract).
+- `make prep-pr 2>&1 | tee /tmp/prep-pr-claude-group9-2430.log`: exit 0.
+
+Commit 58de4b1c1d replayed onto rust ad097fb368 as 024a078eae (upstream's 5 commits touch none of
+this change's files beyond appending to `script_errors.rs`; no conflict). Pushed
+`claude/group9-2430`; PR #2803 into rust. CI covers the replayed head.
