@@ -21,3 +21,17 @@ TCL_LSP_REQUIRE_TCLSH=1 cargo test -p tcl-cli --test value_transfers_cli opt_pre
 ```
 
 With the test applied and product sources unchanged, the test failed at the exact reported difference on the first reference line, Tcl 8.4.20. See `regression-red.txt`.
+
+## Candidate validation
+
+The first shared binding-replay candidate passed the 11-case CLI regression under all five pinned releases (55 original and optimised comparisons). This included the exact report, rooted and namespace forms, a caught invalid definition, early undefined calls, fallback through a conditional local declaration, and positive plain and fully qualified folds. A follow-up shared owner review found that the proof also needed to distinguish the retained body from another definition under the same name, account for absent bindings even when the unknown handler is removed, and guard direct calls in the value solver. Those refinements are in the current branch and the full CLI suite is running.
+
+An independent check of the first candidate on Tcl 8.6.18 and 9.0.5 recorded these original and optimised outputs. All exited zero with empty stderr.
+
+| Program | stdout |
+| --- | --- |
+| `proc answer {} {return 42}; eval {proc answer {} {return 99}}; puts [answer]` | `99` |
+| `proc p {} {answer; return 7}; puts [catch {p}]; proc answer {} {return 42}; puts [p]` | `1` then `7` |
+| `rename ::unknown {}; if {[pid] < 0} {proc answer {} {return 42}}; puts [catch {answer}]` | `1` |
+
+The first candidate CLI SHA-256 was `10ff2e31c37fa4fa682525404eb2e24843712f80995df7ee32f0ddfabe558952`; Sol reviewed the compiler and Terra reran the controls.
