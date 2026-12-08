@@ -1,0 +1,135 @@
+   Compiling tcl-version v0.1.0 (/home/user/wt-2489/rust/tcl-version)
+   Compiling tcl-vm-cli v0.1.0 (/home/user/wt-2489/rust/tcl-vm-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.51s
+     Running tests/script_errors.rs (target/debug/build/tcl-vm-cli/7d3da9071193fa70/out/script_errors-7d3da9071193fa70)
+
+running 6 tests
+test a_long_path_is_cut_as_each_release_cuts_it ... ok
+test a_sourced_script_adds_its_own_file_frame ... ok
+test a_command_that_does_not_parse_reports_where_in_the_file_it_is ... ok
+test startup_error_globals_follow_the_release ... ok
+test an_uncaught_error_reports_its_trace_and_where_in_the_file ... ok
+test a_nested_error_logs_each_level_the_release_evaluates ... FAILED
+
+failures:
+
+---- a_nested_error_logs_each_level_the_release_evaluates stdout ----
+
+thread 'a_nested_error_logs_each_level_the_release_evaluates' (19443) panicked at rust/tcl-vm-cli/tests/script_errors.rs:468:17:
+assertion `left == right` failed: 8.4: proc p {} {global n; if {[incr n] == 2} {error boom}}
+set n 0
+proc s {} {
+  list [set z 1
+p] [set z 1
+p]
+}
+s
+
+  left: ("", "boom\n    while executing\n\"error boom\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (procedure \"s\" line 3)\n    invoked from within\n\"s\"\n    (file \"PATH\" line 8)\n", true)
+ right: ("", "boom\n    while executing\n\"error boom\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (procedure \"s\" line 4)\n    invoked from within\n\"s\"\n    (file \"PATH\" line 8)\n", true)
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:447:23
+   3: core::panicking::assert_failed::<(alloc::string::String, alloc::string::String, bool), (alloc::string::String, alloc::string::String, bool)>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: script_errors::a_nested_error_logs_each_level_the_release_evaluates
+             at ./tests/script_errors.rs:468:17
+   5: script_errors::a_nested_error_logs_each_level_the_release_evaluates::{closure#0}
+             at ./tests/script_errors.rs:462:58
+   6: <script_errors::a_nested_error_logs_each_level_the_release_evaluates::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    a_nested_error_logs_each_level_the_release_evaluates
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.57s
+
+error: test failed, to rerun pass `-p tcl-vm-cli --test script_errors`
+dupword 8.4 DIFF
+   7c7
+   <     (procedure "s" line 4)
+   ---
+   >     (procedure "s" line 3)
+dupword 8.5 DIFF
+   7c7
+   <     (procedure "s" line 4)
+   ---
+   >     (procedure "s" line 3)
+dupword 8.6 DIFF
+   7c7
+   <     (procedure "s" line 4)
+   ---
+   >     (procedure "s" line 3)
+dupword 9.0 DIFF
+   7c7
+   <     (procedure "s" line 4)
+   ---
+   >     (procedure "s" line 3)
+dupword 9.1 DIFF
+   7c7
+   <     (procedure "s" line 4)
+   ---
+   >     (procedure "s" line 3)
+dupscript 8.4 DIFF
+   7c7
+   <     (procedure "s" line 4)
+   ---
+   >     (procedure "s" line 3)
+dupscript 8.5 DIFF
+   7c7
+   <     (procedure "s" line 4)
+   ---
+   >     (procedure "s" line 3)
+dupscript 8.6 DIFF
+   7c7
+   <     (procedure "s" line 4)
+   ---
+   >     (procedure "s" line 3)
+dupscript 9.0 DIFF
+   7c7
+   <     (procedure "s" line 4)
+   ---
+   >     (procedure "s" line 3)
+dupscript 9.1 DIFF
+   7c7
+   <     (procedure "s" line 4)
+   ---
+   >     (procedure "s" line 3)
+dupcommand 8.4 DIFF
+   8c8
+   <     (procedure "s" line 3)
+   ---
+   >     (procedure "s" line 2)
+dupcommand 8.5 DIFF
+   8c8
+   <     (procedure "s" line 3)
+   ---
+   >     (procedure "s" line 2)
+dupcommand 8.6 DIFF
+   8c8
+   <     (procedure "s" line 3)
+   ---
+   >     (procedure "s" line 2)
+dupcommand 9.0 DIFF
+   8c8
+   <     (procedure "s" line 3)
+   ---
+   >     (procedure "s" line 2)
+dupcommand 9.1 DIFF
+   8c8
+   <     (procedure "s" line 3)
+   ---
+   >     (procedure "s" line 2)
+duptop 8.4 SAME
+duptop 8.5 SAME
+duptop 8.6 SAME
+duptop 9.0 SAME
+duptop 9.1 SAME

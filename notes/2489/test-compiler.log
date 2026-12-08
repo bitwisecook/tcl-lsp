@@ -1,0 +1,52 @@
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-2489/rust/tcl-compiler)
+error[E0061]: this method takes 3 arguments but 2 arguments were supplied
+    --> rust/tcl-compiler/tests/compiler_residual.rs:546:9
+     |
+ 546 |     ctx.emit_inline_cmd_subst_with_tokens("[info exists v]", Some(&tokens));
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^---------------------------------- argument #3 of type `std::option::Option<tcl_lexer::Span>` is missing
+     |
+note: method defined here
+    --> rust/tcl-compiler/src/codegen/cmd_subst.rs:1691:12
+     |
+1691 |     pub fn emit_inline_cmd_subst_with_tokens(
+     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: provide the argument
+     |
+ 546 |     ctx.emit_inline_cmd_subst_with_tokens("[info exists v]", Some(&tokens), /* Option<Span> */);
+     |                                                                           ++++++++++++++++++++
+
+error[E0061]: this method takes 3 arguments but 2 arguments were supplied
+    --> rust/tcl-compiler/tests/compiler_residual.rs:561:9
+     |
+ 561 |     ctx.emit_inline_cmd_subst_with_tokens("[info exists v]", Some(&tokens));
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^---------------------------------- argument #3 of type `std::option::Option<tcl_lexer::Span>` is missing
+     |
+note: method defined here
+    --> rust/tcl-compiler/src/codegen/cmd_subst.rs:1691:12
+     |
+1691 |     pub fn emit_inline_cmd_subst_with_tokens(
+     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: provide the argument
+     |
+ 561 |     ctx.emit_inline_cmd_subst_with_tokens("[info exists v]", Some(&tokens), /* Option<Span> */);
+     |                                                                           ++++++++++++++++++++
+
+error[E0061]: this method takes 3 arguments but 2 arguments were supplied
+    --> rust/tcl-compiler/tests/compiler_residual.rs:656:9
+     |
+ 656 |     ctx.emit_inline_cmd_subst_with_tokens("[array exists arr]", Some(&tokens));
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^------------------------------------- argument #3 of type `std::option::Option<tcl_lexer::Span>` is missing
+     |
+note: method defined here
+    --> rust/tcl-compiler/src/codegen/cmd_subst.rs:1691:12
+     |
+1691 |     pub fn emit_inline_cmd_subst_with_tokens(
+     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: provide the argument
+     |
+ 656 |     ctx.emit_inline_cmd_subst_with_tokens("[array exists arr]", Some(&tokens), /* Option<Span> */);
+     |                                                                              ++++++++++++++++++++
+
+For more information about this error, try `rustc --explain E0061`.
+error: could not compile `tcl-compiler` (test "compiler_residual") due to 3 previous errors
+warning: build failed, waiting for other jobs to finish...
