@@ -1156,8 +1156,8 @@
     "note": "Fresh immediate workspace symbol and two delayed 5.5 s configuration responses both find the disk-only proc. Merged fcb7927f0 separates pre-scan and scan budgets. The 30 s plus 10 s fallback still allows an early reply under prolonged load. Collecting controls against the original failing shape."
   },
   "2303": {
-    "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g). Reproduced with real `tcl pkg install` on pre-fix 79857da2: lib/dep-1.0.0 CAS link gives no E003 for `dep::hi extra`; copied tree gives E003 2:9. Archived draft (base 559c1d2a, never built) reviewed; fix on claude/group13-2303 off rust 0f9271d8 follows only links directly in a lib beside tclpkg.lock, once, canonical identity set, canonical lib + link name spelling; unit + CLI tests written, awaiting build. See notes/2303/group13."
+    "status": "red confirmed",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g). Reproduced with real `tcl pkg install` on pre-fix 79857da2: lib/dep-1.0.0 CAS link gives no E003 for `dep::hi extra`; copied tree gives E003 2:9. Archived draft (base 559c1d2a, never built) reviewed; fix on claude/group13-2303 off rust 0f9271d8 follows only links directly in a lib beside tclpkg.lock, once, canonical identity set, canonical lib + link name spelling; unit + CLI tests written, awaiting build. See notes/2303/group13. Red first on the unfixed discovery (rust ad097fb3 + new tests): both discovery unit tests and pkg_verbs an_installed_package_checks_calls_against_its_pack FAIL (CLI left [] right [(E003,2,9)]), notes/2303/group13/red/. Fix restored; green run and tcl-spectcl suite running."
   },
   "2422": {
     "status": "verified complete",
