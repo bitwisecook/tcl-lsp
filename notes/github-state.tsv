@@ -212,7 +212,7 @@ issue	github_state	state_reason	labels	audit_status
 2395	closed	completed	bug,compiler	verified complete
 2396	closed	completed	bug,compiler	verified complete
 2397	closed	completed	bug,compiler	verified complete
-2398	open	reopened	bug,compiler	reproduced
+2398	closed	completed	bug,compiler	verified complete
 2399	closed	completed	bug,compiler	verified complete
 2400	closed	completed	bug,compiler	verified complete
 2401	closed	completed	bug,compiler,cli	verified complete

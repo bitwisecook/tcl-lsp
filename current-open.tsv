@@ -83,7 +83,6 @@
 2410	A callee's write through a `::`-qualified `upvar` name argument, or a caller's `upvar #0` alias passed as one, is not a global write: the top level forwards and deletes the stale store (miscompile)
 2408	A module that rebinds any builtin has no transfer summaries for any of its procedures
 2407	A procedure that calls one defined later in the file has no transfer summary, so mutual recursion never summarises
-2398	O103 folds a builtin's call through a same-named `proc` defined later in the file, where the earlier call ran the builtin (miscompile)
 2394	O103 folds a call past a `return` inside a command substitution: `set x [expr {[return 7] + 1}]; return 2` folds to 2 (miscompile)
 2390	O103 folds a call whose callee raises before its `return`, on both the summary path and the argument-sensitive re-run (miscompile)
 2387	W230 does not read a `lindex` nested in a quoted word, and an `lrange` past the end draws nothing
