@@ -50,7 +50,6 @@ use tcl_registry::CommandRegistry;
 
 use crate::cfg::{self, BlockId};
 use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
-use crate::naming::normalise_var_name;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
 /// SSA version number — each definition of a variable gets a unique version.
@@ -767,23 +766,34 @@ fn registry_barrier_defs(
         reg.arg_indices_for_role(command, &arg_strs, ArgRole::VarWrite)
             .into_iter()
             .filter_map(|idx| {
-                // A brace-quoted name word is a literal name, `$` and all.
+                let word = args.get(idx)?;
                 let braced = tokens.is_some_and(|t| t.arg_is_braced_literal(idx));
-                args.get(idx).map(|s| {
-                    let name = crate::naming::element_var_name_braced(s, braced);
-                    if reg.option_variable_scope(command, &arg_strs, idx, reg.own_surface_query())
-                        == Some(tcl_registry::VariableScope::Global)
-                        && !name.starts_with("::")
-                    {
-                        format!("::{name}")
-                    } else {
-                        name.to_owned()
-                    }
-                })
+                Some(barrier_variable_key(
+                    reg, command, &arg_strs, idx, word, braced,
+                ))
             })
             .filter(|n| !n.is_empty()),
     );
     defs
+}
+
+fn barrier_variable_key(
+    registry: &CommandRegistry,
+    command: &str,
+    args: &[&str],
+    index: usize,
+    word: &str,
+    braced: bool,
+) -> String {
+    let name = crate::naming::element_var_name_braced(word, braced);
+    if registry.option_variable_scope(command, args, index, registry.own_surface_query())
+        == Some(tcl_registry::VariableScope::Global)
+        && !name.starts_with("::")
+    {
+        format!("::{name}")
+    } else {
+        name.to_owned()
+    }
 }
 
 /// Registry-aware `defs_of`.
@@ -1842,7 +1852,7 @@ pub fn uses_of_classified(
 }
 
 /// Variable reads of a [`Statement::Barrier`]: its head + non-body argument
-/// words, plus the scope-alias name a `dict with` / `dict update` unpacks.
+/// words, plus the variable cells read and updated by the same operand.
 /// Extracted from [`uses_of_classified`].
 fn uses_in_barrier(
     stmt: &Statement,
@@ -1851,6 +1861,8 @@ fn uses_in_barrier(
     found: &mut ClassifiedUses,
     reads_own_def: &mut BTreeSet<String>,
 ) {
+    use tcl_registry::ArgRole;
+
     let Statement::Barrier {
         command,
         canonical_command,
@@ -1870,36 +1882,25 @@ fn uses_in_barrier(
         registry,
         found,
     );
-    // Scope-alias subcommands (`dict with` / `dict update` — any
-    // resolved subcommand with `creates_scope_alias`): the aliased
-    // variable name is a plain string, not a $-substitution, so
-    // scan_word misses it.
-    //
-    // The variable arg carries both VarRead and VarWrite roles.
-    // When barrier defs route through the registry, the same name
-    // appears in `defs` from the VarWrite query.  The closing
-    // filter in `uses_of_classified`
-    // (`!defs.contains(v) || reads_own_def.contains(v)`) would
-    // then drop the var unless we mark it as reads-own-def here.
-    // Without this, a proc whose only reference to a parameter is
-    // `dict with $param {}` would produce a false unused-parameter
-    // diagnostic.
-    let creates_scope_alias = registry
-        .get(command)
-        .zip(args.first())
-        .and_then(|(spec, sub)| spec.resolve_subcommand(sub))
-        .is_some_and(|sub| sub.creates_scope_alias);
-    if !creates_scope_alias {
+    // Mirror `registry_barrier_defs`: each operand it defines that the same
+    // query also reads is read before it is written, so the store feeding it
+    // stays live. An extra read is safe; a missing one deletes a live store.
+    let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
+    let writes = registry.arg_indices_for_role(command, &arg_strs, ArgRole::VarWrite);
+    if writes.is_empty() {
         return;
     }
-    let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-    for idx in registry.arg_indices_for_role(command, &arg_strs, tcl_registry::ArgRole::VarWrite) {
-        let Some(word) = args.get(idx) else { continue };
-        let alias_var = normalise_var_name(word);
-        if !alias_var.is_empty() {
-            let owned = alias_var.to_owned();
-            found.substituted.insert(owned.clone());
-            reads_own_def.insert(owned);
+    for idx in registry.arg_indices_for_role(command, &arg_strs, ArgRole::VarRead) {
+        let Some(word) = args.get(idx).filter(|_| writes.contains(&idx)) else {
+            continue;
+        };
+        let braced = tokens
+            .as_ref()
+            .is_some_and(|t| t.arg_is_braced_literal(idx));
+        let name = barrier_variable_key(registry, command, &arg_strs, idx, word, braced);
+        if !name.is_empty() {
+            found.by_name.insert(name.clone());
+            reads_own_def.insert(name);
         }
     }
 }
