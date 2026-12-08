@@ -200,6 +200,7 @@ mod tests {
             "speclib vendor 2.0 {{\n    command vendor::f {{\n        {rows}\n        \
              runtime_backing tcl-body {{-pack-text {{{body}}}{flag}}}\n    }}\n}}\n"
         );
+        let _cache = crate::cache::cache_guard();
         crate::pack::load_in_memory(vec![(
             PackFile {
                 tier: Tier::Workspace,

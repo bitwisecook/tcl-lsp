@@ -1106,6 +1106,7 @@ mod tests {
 
     #[test]
     fn a_host_mount_pack_does_not_displace_the_shipped_loadables() {
+        let _cache = crate::cache::cache_guard();
         // `load_discovered_in`'s embedded fallback keys on a *shipped
         // directory*, not on the bundled tier being empty, so a host that
         // upserts one vendor pack still gets the EDA libraries.

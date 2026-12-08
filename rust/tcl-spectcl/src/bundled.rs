@@ -397,24 +397,13 @@ mod tests {
     use super::*;
     use std::path::PathBuf;
 
-    /// The repository's `specs/` directory, which is what a release lays down
-    /// beside the executable.
-    /// Loading a pack writes a compiled-cache entry, and `cache`'s own tests
-    /// count the entries under a redirected directory — so every test in this
-    /// crate that loads a pack holds the same lock they do.
-    fn cache_guard() -> std::sync::MutexGuard<'static, ()> {
-        crate::cache::REDIRECT_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-    }
-
     fn repo_specs() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../specs")
     }
 
     #[test]
     fn the_shipped_loadables_carry_the_eda_vendor_libraries() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let set = load_from(&repo_specs());
         let mut names: Vec<&str> = set.packs.iter().map(|p| p.name.as_str()).collect();
         names.sort_unstable();
@@ -447,7 +436,7 @@ mod tests {
 
     #[test]
     fn a_missing_bundled_directory_is_an_empty_set_not_an_error() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let set = load_from(Path::new("/no/such/bundled/dir"));
         assert!(set.is_empty());
         assert_eq!(set.key, 0);
@@ -459,7 +448,7 @@ mod tests {
     /// runtime download of it.
     #[test]
     fn the_embedded_packs_carry_the_same_eight_eda_vendor_libraries() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let set = load_embedded();
         let mut names: Vec<&str> = set.packs.iter().map(|p| p.name.as_str()).collect();
         names.sort_unstable();
@@ -495,7 +484,7 @@ mod tests {
     /// a stale embed before it ships silently degraded packs.
     #[test]
     fn the_embedded_packs_are_command_for_command_identical_to_the_on_disk_copy() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let on_disk = load_from(&repo_specs());
         let embedded = load_embedded();
         // The content key folds in each source's path, and the embedded
@@ -527,7 +516,7 @@ mod tests {
     /// replace the shipped loadables, not merely add to them.
     #[test]
     fn an_on_disk_bundled_dir_wins_over_the_embedded_fallback() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let set = resolve_packs(Some(repo_specs()));
         assert!(!set.is_empty());
         assert!(
@@ -544,7 +533,7 @@ mod tests {
     /// an empty set — the bug this fallback exists to close.
     #[test]
     fn no_bundled_dir_falls_back_to_the_embedded_packs() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let set = resolve_packs(None);
         assert!(!set.is_empty(), "the embedded fallback must not be empty");
         assert!(
@@ -579,7 +568,7 @@ mod tests {
     /// once the compiled-in modules were deleted.
     #[test]
     fn a_discovered_load_with_no_bundled_tier_falls_back_to_the_embedded_packs() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let workspace = scratch("discovered").join("pack.tclspec");
         std::fs::write(&workspace, "speclib demo 1 {}\n").expect("write pack");
 
@@ -609,7 +598,7 @@ mod tests {
     /// dev checkout or a VSIX bundle never loads each shipped pack twice.
     #[test]
     fn a_discovered_bundled_tier_suppresses_the_embedded_fallback() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let bundled = scratch("on-disk").join("eda_demo.tclspec");
         std::fs::write(&bundled, "speclib demo 1 {}\n").expect("write pack");
 
@@ -640,7 +629,7 @@ mod tests {
     /// per session and a doubled ~2 MB parse on the worker's single thread.
     #[test]
     fn a_host_that_mounts_the_shipped_packs_does_not_load_them_twice() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let store = tcl_lsp_core::vfs::MemoryStore::new();
         for (name, text) in EMBEDDED_PACKS {
             store.upsert(
@@ -713,7 +702,7 @@ mod tests {
     /// copy of that one file and still gets the other seven EDA loadables.
     #[test]
     fn a_mounted_shipped_name_replaces_only_its_own_embedded_file() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let mount = PathBuf::from(crate::discovery::VIRTUAL_PACK_MOUNT);
         let store = tcl_lsp_core::vfs::MemoryStore::new();
         store.upsert(
@@ -777,7 +766,7 @@ mod tests {
     /// at a binary" editor in `INSTALL-editors.md`.
     #[test]
     fn a_standalone_install_with_no_specs_directory_resolves_an_eda_command() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let standalone = resolve_packs(None);
         let profile = crate::environment::profile_for_dialect("xilinx-eda-tcl");
         let registry = crate::install::registry_with_packs(profile, &standalone);

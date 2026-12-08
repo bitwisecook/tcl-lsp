@@ -229,6 +229,7 @@ mod tests {
 
     #[test]
     fn jim_namespace_proc_shadows_a_builtin_in_the_binding_realm() {
+        let _cache = crate::cache::cache_guard();
         let registry =
             crate::install::registry_for_dialect_with_packs("jim", crate::bundled::packs());
         let dialect = tcl_registry::model::ingress::resolve_environment("jim").analyser_profile();

@@ -238,15 +238,6 @@ mod tests {
         dir
     }
 
-    /// Loading a pack writes a compiled-cache entry, and `cache`'s own tests
-    /// count the entries under a redirected directory — so every test in this
-    /// crate that loads a pack holds the same lock they do.
-    fn cache_guard() -> std::sync::MutexGuard<'static, ()> {
-        crate::cache::REDIRECT_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-    }
-
     fn pack_set(dir: &Path, name: &str, source: &str) -> PackSet {
         let path = dir.join(name);
         std::fs::write(&path, source).expect("write pack");
@@ -260,7 +251,7 @@ mod tests {
 
     #[test]
     fn a_pack_command_becomes_a_registry_command() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let dir = tmpdir("install");
         let packs = pack_set(
             &dir,
@@ -318,7 +309,7 @@ mod tests {
     #[test]
     fn the_install_assertion_holds_the_capability_gate_too() {
         use tcl_dialect::model::DependencyTier::{Development, Direct, Root, Transitive};
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let dir = tmpdir("gates");
         let packs = pack_set(
             &dir,
@@ -348,7 +339,7 @@ mod tests {
 
     #[test]
     fn the_same_pack_set_resolves_to_the_same_registry() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let dir = tmpdir("identity");
         let source = "speclib mylib 1 {\n  command mylib::same { arity 1 }\n}\n";
         let a = pack_set(&dir, "a.tclspec", source);
@@ -363,7 +354,7 @@ mod tests {
 
     #[test]
     fn an_empty_pack_set_is_the_plain_profile_registry() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let empty = PackSet::default();
         let handle = registry_for_dialect_with_packs("tcl8.6", &empty);
         assert!(std::ptr::eq::<CommandRegistry>(
@@ -376,7 +367,7 @@ mod tests {
 
     #[test]
     fn shipped_wins_a_collision_unless_the_pack_says_override() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let dir = tmpdir("collision");
         let polite = pack_set(
             &dir,
@@ -418,7 +409,7 @@ mod tests {
     /// overlaid registry → the floor the analyser reads.
     #[test]
     fn an_ambient_package_row_reaches_the_overlaid_registry() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let dir = tmpdir("ambient");
         let packs = pack_set(
             &dir,
@@ -448,7 +439,7 @@ mod tests {
     /// notices cannot cover because the loader read the row perfectly well.
     #[test]
     fn a_pack_of_nothing_but_ambient_rows_still_reaches_the_registry() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let dir = tmpdir("ambient-only");
         let packs = pack_set(
             &dir,
@@ -470,7 +461,7 @@ mod tests {
 
     #[test]
     fn installing_packs_does_not_disturb_the_plain_registry() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let dir = tmpdir("isolation");
         let packs = pack_set(
             &dir,
@@ -493,7 +484,7 @@ mod tests {
 
     #[test]
     fn packs_layer_per_profile_not_globally() {
-        let _cache = cache_guard();
+        let _cache = crate::cache::cache_guard();
         let dir = tmpdir("profiles");
         let packs = pack_set(
             &dir,

@@ -317,6 +317,15 @@ static OVERRIDE: std::sync::Mutex<Option<(PathBuf, bool)>> = std::sync::Mutex::n
 #[cfg(test)]
 pub(crate) static REDIRECT_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// Hold [`REDIRECT_LOCK`] for a test that loads a pack, reads a bundled
+/// pack set or builds a registry from one.
+#[cfg(test)]
+pub(crate) fn cache_guard() -> std::sync::MutexGuard<'static, ()> {
+    REDIRECT_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 /// Point the cache at `dir` (and optionally switch it off) for the rest of the
 /// process, or pass [`None`] to restore the configured behaviour.
 ///
