@@ -18,4 +18,4 @@ source /workspace/tcl-lsp-audit-tools/session-env.sh
 cargo test -p tcl-lsp-db --lib tests::function_lattice_reused_on_body_shift -- --exact
 ```
 
-The candidate put raw formals and bodies in the module-wide binding baseline shared by the database's per-procedure memo keys. The revision borrows the existing definitions during replay, records the identity check in the existing binding target and attaches the current calling proof to each reused CFG. The database suite is rerunning.
+The candidate put raw formals and bodies in the module-wide binding baseline shared by the database's per-procedure memo keys. The revision borrows the existing definitions during replay, records the identity check in the existing binding target and attaches the current calling proof to each reused CFG. The full `cargo test -p tcl-lsp-db` suite passed 146 tests with five existing ignores, including all six former failures and the edit-session memory growth assertion.
