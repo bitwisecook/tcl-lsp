@@ -1204,8 +1204,8 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 | irreducible | `rust/tcl-compiler/src/uri_split.rs:879` | site | choose the message for the URI extractor and getter already resolved by the analysis. |
 | irreducible | `rust/tcl-lsp-core/src/document_links.rs:362` | site | the pack grammar's own statements |
 | irreducible | `rust/tcl-lsp-core/src/document_links.rs:377` | site | the pack grammar's own statements |
-| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:356` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
-| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:359` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
+| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:428` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
+| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:431` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
 
 ## The ratchet
 

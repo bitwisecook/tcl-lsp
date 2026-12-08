@@ -212,6 +212,13 @@ option's `-callback-taint-inputs {%P %S}` or the positional \
 `callback_taint_inputs {{INDEX {%A %K}}}` table.",
     ),
     (
+        "plus_append_args",
+        "Script positions where a leading `+` means \"append to the script \
+already bound\" rather than part of the script, as in Tk's \
+`bind tag sequence +script`. The body check (W105) then reads the script \
+after the `+`. In SpecTcl, add `-plus-appends` to the position's `arg` row.",
+    ),
+    (
         "return_type",
         "The kind of value `[cmd …]` produces: string, integer, double, \
 boolean, list, dict, byte array, object handle, or channel. `llength` \

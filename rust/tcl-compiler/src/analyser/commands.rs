@@ -37,6 +37,7 @@ use crate::parsing::syntax::segment::segments_from_tree;
 use crate::segmenter::SegmentedCommand;
 use crate::signature_scan::command_prefix::CommandPrefixWords;
 
+use super::diagnostics::BodyPosition;
 use super::state::Analyser;
 use super::types::{CodeFix, Severity};
 
@@ -2905,8 +2906,7 @@ impl Analyser {
         let control_owner = self.written_control_owner(cmd_tok, body_cmd, spec_traits);
         self.bind_clause_loop_variables(plan.as_ref(), args, arg_tokens, scope_path);
         for idx in body_indices.into_iter().filter(|_| valid_irules_event) {
-            if let (Some(body_text), Some(body_tok)) = (args.get(idx), arg_tokens.get(idx).copied())
-            {
+            if let (Some(_), Some(body_tok)) = (args.get(idx), arg_tokens.get(idx).copied()) {
                 let (conditional, control_flow) = body_depths(plan.as_ref(), idx, spec_traits);
                 if conditional {
                     self.conditional_depth += 1;
@@ -2923,7 +2923,11 @@ impl Analyser {
                     self.set_event_control_body(control_owner.filter(|_| capture_body), body_tok);
                 self.dispatch_one_body_argument(
                     cmd_name,
-                    body_text,
+                    BodyPosition {
+                        command: body_cmd,
+                        args,
+                        index: idx,
+                    },
                     body_tok,
                     is_single_token,
                     scope_path,
@@ -3374,7 +3378,11 @@ impl Analyser {
         // `eval $cmd arg` stays exempt exactly as `eval $cmd` is.
         self.emit_w105_unbraced_body(
             cmd_name,
-            &words[0],
+            BodyPosition {
+                command: cmd_name,
+                args,
+                index: first,
+            },
             *first_tok,
             arg_single.get(first).copied().unwrap_or(false),
         );
@@ -3413,13 +3421,16 @@ impl Analyser {
     fn dispatch_one_body_argument(
         &mut self,
         cmd_name: &str,
-        body_text: &str,
+        body: BodyPosition<'_>,
         body_tok: Token,
         is_single_token: bool,
         scope_path: &[usize],
         body_scope: Option<&'static tcl_registry::scoped::ScopedCommandEnv>,
     ) {
-        self.emit_w105_unbraced_body(cmd_name, body_text, body_tok, is_single_token);
+        let Some(body_text) = body.args.get(body.index).map(String::as_str) else {
+            return;
+        };
+        self.emit_w105_unbraced_body(cmd_name, body, body_tok, is_single_token);
         // A bareword body (`if {$cond} mymod::foo`, `uplevel 1
         // mymod::qux`) is a single, statically-known zero-arg command
         // call — a legitimate alternative form real Tcl accepts
