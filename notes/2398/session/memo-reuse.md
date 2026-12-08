@@ -23,3 +23,5 @@ The candidate put raw formals and bodies in the module-wide binding baseline sha
 The revised compiler suite passed 10,506 tests in 69 harness sections, with six existing ignores. It ran `cargo test -p tcl-compiler --lib`, all 67 integration targets in sequential groups of up to 12 `--test` selectors, and `cargo test -p tcl-compiler --doc`. This kept disk use bounded while including the runtime and real WASM link witnesses.
 
 The revised `cargo test -p tcl-cli` suite passed all 255 tests. The 43-case value transfer harness passed the exact #2398 product regression, C117, and the #2425 interpolation controls together.
+
+At local head `2a87e7011c82ec2c09fd2df4b59b036b00e27509`, `make rust-check` and `make prep-pr` passed, including 30 smoke tests. The PR now points to that head. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/48086466997) and [exact-head review](https://github.com/bitwisecook/tcl-lsp/pull/2775#issuecomment-7520753231) are pending.

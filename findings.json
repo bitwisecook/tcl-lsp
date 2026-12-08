@@ -1083,6 +1083,6 @@
     "key": "P66",
     "status": "fixing",
     "title": "O103 candidate invalidates unrelated LSP procedure analysis",
-    "evidence": "Six existing reuse assertions failed in PR #2775 CI. The local body-shift witness also recomputed two function lattices instead of one. Candidate binding baseline keys carried raw procedure bodies. Current replay borrows the definitions and keeps source-order proof on the CFG. The full local LSP database suite passed all six former failures in 146 passing tests. The regression was confined to the unmerged candidate and revised-head CI is pending. See [memo reuse](notes/2398/session/memo-reuse.md)."
+    "evidence": "Six existing reuse assertions failed in PR #2775 CI. The local body-shift witness also recomputed two function lattices instead of one. Candidate binding baseline keys carried raw procedure bodies. Current replay borrows the definitions and keeps source-order proof on the CFG. The full local LSP database suite passed all six former failures in 146 passing tests. Both push gates passed. The regression was confined to the unmerged candidate and [revised-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/48086466997) is running. See [memo reuse](notes/2398/session/memo-reuse.md)."
   }
 ]
