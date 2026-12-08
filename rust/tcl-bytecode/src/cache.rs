@@ -29,7 +29,7 @@ use tcl_runtime_api::ArtefactIdentityManifest;
 use crate::ModuleAsm;
 
 /// Increment when executable assembly fields or opcodes change shape.
-pub const VERSION: u64 = 1;
+pub const VERSION: u64 = 2;
 const MAGIC: &[u8; 8] = b"TCLVMCOD";
 const MAX_PAYLOAD: usize = 32 * 1024 * 1024;
 

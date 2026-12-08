@@ -217,7 +217,7 @@ fn function_explorer(
             }
         }
 
-        let operand_text = instruction_operand_text(instr, &asm.labels);
+        let operand_text = instruction_operand_text(instr, &asm.labels, asm.encoding);
 
         // Structured jump target (a label operand on a jump / startCommand).
         let mut jump_target = Value::Null;
@@ -268,7 +268,7 @@ fn function_explorer(
             Value::Array(entries)
         });
 
-        let mnemonic = instr.op.mnemonic();
+        let mnemonic = instr.op.encoded_mnemonic(asm.encoding);
         let full_text = if operand_text.is_empty() {
             mnemonic.to_owned()
         } else {
@@ -294,7 +294,7 @@ fn function_explorer(
             "operandText": operand_text,
             "fullText": full_text,
             "offset": instr.offset,
-            "size": instr.op.size(),
+            "size": instr.op.encoded_size(asm.encoding),
             "range": range,
             "sourceLine": source_line,
             "comment": instr.comment,

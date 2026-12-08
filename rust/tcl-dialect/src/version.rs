@@ -853,7 +853,9 @@ impl TclVersion {
 
     /// Whether the bytecode compiler emits only the wide (4-byte operand)
     /// instruction forms, which then drop their width suffix (`invokeStk`,
-    /// `loadScalar`). Measured in `-errorstack` on tclsh 9.1.0.
+    /// `loadScalar`). Tcl 9.1's `tclCompile.h` marks every one-byte form
+    /// `DEPRECATED_OPCODE`; measured in `-errorstack` and
+    /// `tcl::unsupported::disassemble` on tclsh 9.1.0.
     #[must_use]
     pub const fn emits_wide_instructions_only(self) -> bool {
         matches!(self, Self::V9_1)
