@@ -1,0 +1,31 @@
+ByteCode ::top, 6 instructions, 11 bytes, 4 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "p"
+    2: ""
+    3: "set a 1; incr a"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "proc"
+    (2) push1 1	# "p"
+    (4) push1 2	# ""
+    (6) push1 3	# "set a 1; incr a"
+    (8) invokeStk1 4	# proc
+  # exit_2:
+    (10) done
+
+ByteCode ::p, 6 instructions, 18 bytes, 1 literals, 1 variables
+  Literals:
+    0: "1"
+  Local variables:
+    %v0: "a"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "1"
+    (2) storeScalar1 %v0	# var "a"
+    (4) pop
+    (5) startCommand +12 1	# next cmd at pc 17, 1 cmds start here
+    (14) incrScalar1Imm %v0 +1	# var "a"
+  # cmd_end_0:
+  # exit_2:
+    (17) done

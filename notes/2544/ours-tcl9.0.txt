@@ -1,0 +1,51 @@
+ByteCode ::top, 6 instructions, 11 bytes, 4 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "p"
+    2: "x"
+    3: "try {foo $x} on error {m} {return 1} ..."
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "proc"
+    (2) push1 1	# "p"
+    (4) push1 2	# "x"
+    (6) push1 3	# "try {foo $x} on error {m} {return 1} ..."
+    (8) invokeStk1 4	# proc
+  # exit_2:
+    (10) done
+
+ByteCode ::p, 16 instructions, 31 bytes, 11 literals, 2 variables
+  Literals:
+    0: "try"
+    1: "foo $x"
+    2: "on"
+    3: "error"
+    4: "m"
+    5: "return 1"
+    6: "break"
+    7: ""
+    8: "return 2"
+    9: "continue"
+    10: "return 3"
+  Local variables:
+    %v0: "x"
+    %v1: "m"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "try"
+    (2) push1 1	# "foo $x"
+    (4) push1 2	# "on"
+    (6) push1 3	# "error"
+    (8) push1 4	# "m"
+    (10) push1 5	# "return 1"
+    (12) push1 2	# "on"
+    (14) push1 6	# "break"
+    (16) push1 7	# ""
+    (18) push1 8	# "return 2"
+    (20) push1 2	# "on"
+    (22) push1 9	# "continue"
+    (24) push1 7	# ""
+    (26) push1 10	# "return 3"
+    (28) invokeStk1 14	# try
+  # exit_2:
+    (30) done

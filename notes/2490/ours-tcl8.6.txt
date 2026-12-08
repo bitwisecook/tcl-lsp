@@ -1,0 +1,81 @@
+ByteCode ::top, 18 instructions, 33 bytes, 9 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "a"
+    2: "x"
+    3: " puts [expr {1+$x}] "
+    4: "b"
+    5: ""
+    6: " list [expr {1/0}] "
+    7: "d"
+    8: " puts [expr {1/0}] "
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "proc"
+    (2) push1 1	# "a"
+    (4) push1 2	# "x"
+    (6) push1 3	# " puts [expr {1+$x}] "
+    (8) invokeStk1 4	# proc
+    (10) pop
+    (11) push1 0	# "proc"
+    (13) push1 4	# "b"
+    (15) push1 5	# ""
+    (17) push1 6	# " list [expr {1/0}] "
+    (19) invokeStk1 4	# proc
+  # cmd_end_0:
+    (21) pop
+    (22) push1 0	# "proc"
+    (24) push1 7	# "d"
+    (26) push1 5	# ""
+    (28) push1 8	# " puts [expr {1/0}] "
+    (30) invokeStk1 4	# proc
+  # cmd_end_1:
+  # exit_2:
+    (32) done
+
+ByteCode ::a, 6 instructions, 11 bytes, 3 literals, 1 variables
+  Literals:
+    0: "puts"
+    1: "expr"
+    2: "{1+$x}"
+  Local variables:
+    %v0: "x"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "puts"
+    (2) push1 1	# "expr"
+    (4) push1 2	# "{1+$x}"
+    (6) invokeStk1 2
+    (8) invokeStk1 2	# puts
+  # exit_2:
+    (10) done
+
+ByteCode ::b, 6 instructions, 11 bytes, 3 literals, 0 variables
+  Literals:
+    0: "list"
+    1: "expr"
+    2: "1/0"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "list"
+    (2) push1 1	# "expr"
+    (4) push1 2	# "1/0"
+    (6) invokeStk1 2
+    (8) invokeStk1 2	# list
+  # exit_2:
+    (10) done
+
+ByteCode ::d, 6 instructions, 11 bytes, 3 literals, 0 variables
+  Literals:
+    0: "puts"
+    1: "expr"
+    2: "1/0"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "puts"
+    (2) push1 1	# "expr"
+    (4) push1 2	# "1/0"
+    (6) invokeStk1 2
+    (8) invokeStk1 2	# puts
+  # exit_2:
+    (10) done

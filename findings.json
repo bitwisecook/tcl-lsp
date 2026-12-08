@@ -1126,5 +1126,17 @@
     "status": "investigating",
     "title": "Renaming a class-object method ignores the class's own self methods",
     "evidence": "Found by the group 4 #2599 review, source inspection only. The object-method rename collision check (rust/tcl-lsp-core/src/rename.rs near the object_methods lookup) reads only `object_methods[key]`, not the same object's `ClassDef::class_methods` (`self method`). Renaming an objdefine method on class C to the name of a `self method` on C could silently replace a method. Needs a product witness."
+  },
+  {
+    "key": "C126",
+    "status": "reproduced",
+    "title": "Tcl 9.1 advances every jump past nops; the tcl9.1 profile keeps 9.0's targets",
+    "evidence": "Found under #2542 (group 3). `proc c {x} {while {$x} {}}`: tclsh 9.0.5 `jumpTrue1 -6` lands on the blanked body nops at pc 2; tclsh 9.1.0 `jumpTrue -6` at pc 17 lands on `loadScalar` at pc 11, past the six nops. Cause: `AdvanceJumps` (tclOptimize.c) follows nops and unconditional jumps only on its four-byte path; the one-byte path re-hashes the same offset and stops at once, so 8.6–9.0 short jumps keep nop targets while 9.1, which has only four-byte jumps, advances them. The width fix lays 9.1 out wide but does not thread jumps. Owner: a jump-advance pass keyed on the release's encoding, beside layout. Evidence: notes/2542/compile-shape.md."
+  },
+  {
+    "key": "C127",
+    "status": "reproduced",
+    "title": "Tcl 9.1 compiles no empty for next clause; the tcl9.1 profile blanks it",
+    "evidence": "Found under #2542 (group 3). `proc c {x} {for {} {$x} {} {}}`: tclsh 9.1.0 has six nops for the empty body and none for the empty next clause; tclsh 9.0.5 has three for each, and our tcl9.1 output has six for each. `TclCompileForCmd` in 9.1.0 wraps the next clause in `if (!TclIsEmptyToken(nextTokenPtr))`; 9.0.5 always compiles it. Owner: the `for` lowering's empty-clause placeholder (cfg_lower.rs `push_empty_clause` for the step block), gated on a release fact. Evidence: notes/2542/compile-shape.md."
   }
 ]

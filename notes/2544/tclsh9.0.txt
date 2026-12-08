@@ -1,0 +1,133 @@
+ByteCode 0x55b4d912f720, refCt 1, epoch 21, interp 0x55b4d90b4350 (epoch 21)
+  Source "try {foo $x} on error {m} {return 1} on break {} {retur..."
+  File "/tmp/claude-0/s/915944574514/scratchpad/repro/p2544.tcl" Line 1
+  Cmds 5, src 85, inst 306, litObjs 9, aux 0, stkDepth 4, code/src 0.00
+  Proc 0x55b4d912d990, refCt 1, args 1, compiled locals 4
+      slot 0, scalar, arg, "x"
+      slot 1, scalar, "m"
+      slot 2, scalar, temp
+      slot 3, scalar, temp
+  Exception ranges 4, depth 1:
+      0: level 0, catch, pc 5-10, catch 17
+      1: level 0, catch, pc 47-68, catch 75
+      2: level 0, catch, pc 136-157, catch 164
+      3: level 0, catch, pc 225-246, catch 253
+  Commands 5:
+      1: pc 0-304, src 0-84        2: pc 5-10, src 5-10
+      3: pc 47-68, src 27-34        4: pc 136-157, src 50-57
+      5: pc 225-246, src 76-83
+  Command 1: "try {foo $x} on error {m} {return 1} on break {} {retur..."
+    (0) beginCatch4 0 
+  Command 2: "foo $x..."
+    (5) push1 0 	# "foo"
+    (7) loadScalar1 %v0 	# var "x"
+    (9) invokeStk1 2 
+    (11) endCatch 
+    (12) jump4 +293 	# pc 305
+    (17) pushReturnCode 
+    (18) pushResult 
+    (19) pushReturnOpts 
+    (20) endCatch 
+    (21) storeScalar1 %v3 	# temp var 3
+    (23) pop 
+    (24) storeScalar1 %v2 	# temp var 2
+    (26) pop 
+    (27) dup 
+    (28) push1 1 	# "1"
+    (30) eq 
+    (31) jumpFalse4 +90 	# pc 121
+    (36) pop 
+    (37) loadScalar1 %v2 	# temp var 2
+    (39) storeScalar1 %v1 	# var "m"
+    (41) pop 
+    (42) beginCatch4 1 
+  Command 3: "return 1..."
+    (47) startCommand +22 1 	# next cmd at pc 69, 1 cmds start here
+    (56) push1 1 	# "1"
+    (58) push1 2 	# ""
+    (60) returnImm +0 1 
+    (69) endCatch 
+    (70) jump4 +235 	# pc 305
+    (75) pushResult 
+    (76) pushReturnOpts 
+    (77) pushReturnCode 
+    (78) endCatch 
+    (79) push1 1 	# "1"
+    (81) eq 
+    (82) jumpFalse1 +28 	# pc 110
+    (84) loadScalar1 %v3 	# temp var 3
+    (86) reverse 2 
+    (91) storeScalar1 %v3 	# temp var 3
+    (93) pop 
+    (94) push1 3 	# "-during"
+    (96) reverse 2 
+    (101) dictSet 1 %v3 	# temp var 3
+    (110) reverse 2 
+    (115) returnStk 
+    (116) jump4 +189 	# pc 305
+    (121) dup 
+    (122) push1 4 	# "3"
+    (124) eq 
+    (125) jumpFalse4 +85 	# pc 210
+    (130) pop 
+    (131) beginCatch4 2 
+  Command 4: "return 2..."
+    (136) startCommand +22 1 	# next cmd at pc 158, 1 cmds start here
+    (145) push1 5 	# "2"
+    (147) push1 6 	# ""
+    (149) returnImm +0 1 
+    (158) endCatch 
+    (159) jump4 +146 	# pc 305
+    (164) pushResult 
+    (165) pushReturnOpts 
+    (166) pushReturnCode 
+    (167) endCatch 
+    (168) push1 1 	# "1"
+    (170) eq 
+    (171) jumpFalse1 +28 	# pc 199
+    (173) loadScalar1 %v3 	# temp var 3
+    (175) reverse 2 
+    (180) storeScalar1 %v3 	# temp var 3
+    (182) pop 
+    (183) push1 3 	# "-during"
+    (185) reverse 2 
+    (190) dictSet 1 %v3 	# temp var 3
+    (199) reverse 2 
+    (204) returnStk 
+    (205) jump4 +100 	# pc 305
+    (210) dup 
+    (211) push1 7 	# "4"
+    (213) eq 
+    (214) jumpFalse4 +85 	# pc 299
+    (219) pop 
+    (220) beginCatch4 3 
+  Command 5: "return 3..."
+    (225) startCommand +22 1 	# next cmd at pc 247, 1 cmds start here
+    (234) push1 4 	# "3"
+    (236) push1 8 	# ""
+    (238) returnImm +0 1 
+    (247) endCatch 
+    (248) jump4 +57 	# pc 305
+    (253) pushResult 
+    (254) pushReturnOpts 
+    (255) pushReturnCode 
+    (256) endCatch 
+    (257) push1 1 	# "1"
+    (259) eq 
+    (260) jumpFalse1 +28 	# pc 288
+    (262) loadScalar1 %v3 	# temp var 3
+    (264) reverse 2 
+    (269) storeScalar1 %v3 	# temp var 3
+    (271) pop 
+    (272) push1 3 	# "-during"
+    (274) reverse 2 
+    (279) dictSet 1 %v3 	# temp var 3
+    (288) reverse 2 
+    (293) returnStk 
+    (294) jump4 +11 	# pc 305
+    (299) pop 
+    (300) loadScalar1 %v3 	# temp var 3
+    (302) loadScalar1 %v2 	# temp var 2
+    (304) returnStk 
+    (305) done 
+

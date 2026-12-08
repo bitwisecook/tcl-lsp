@@ -904,8 +904,8 @@
     "note": "Overlaps #2547 test cache isolation. Isolated child test already wrote into the user cache, but the report’s concurrent tier-count and directory-removal races still need exact repros."
   },
   "2542": {
-    "status": "other chat",
-    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). Exact fresh tcl dis Tcl 9.1 uses push1, storeScalar1 and incrScalar1Imm, and is byte-identical to the Tcl 9.0 listing. Shared bytecode layout and display ownership tracked with #2545/C26. Full acceptance covers short opcodes, wide jump offsets, increment forms and six-nop empty for, with 8.4–9.0 unchanged. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3)."
+    "status": "fixing",
+    "note": "Owner: group 3 agent. Reproduced on fresh origin/rust d7c1f7b7: tcl dis --dialect tcl9.1 prints push1/storeScalar1/incrScalar1Imm, identical to 9.0. Fix in progress on claude/beautiful-fermat-1r7ndj: OperandEncoding owned by tcl-bytecode layout and display, from the existing emits_wide_instructions_only fact. CLI regression against captured tclsh 9.0.5/9.1.0 listings was red, now green. 9.1 compile-shape gaps split out as C126/C127. Evidence notes/2542/."
   },
   "2294": {
     "status": "verified complete",
