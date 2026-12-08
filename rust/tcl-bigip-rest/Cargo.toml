@@ -36,5 +36,11 @@ sha2 = "0.11"
 thiserror = "2"
 ureq = "3"
 
+[target.'cfg(unix)'.dependencies]
+redb = "5"
+ring = "0.17"
+rustix = { version = "1", features = ["fs", "process"] }
+zeroize = "1"
+
 [lints]
 workspace = true

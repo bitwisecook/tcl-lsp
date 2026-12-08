@@ -19,6 +19,8 @@
 //! Plans and coordinates application changes across BIG-IP authorities.
 
 mod coordinator;
+#[cfg(unix)]
+mod journal;
 mod plan;
 mod retirement;
 
@@ -30,3 +32,6 @@ pub use plan::{
 pub use retirement::{
     Retirement, RetirementCandidate, RetirementInventory, RetirementObject, SweepResult,
 };
+
+#[cfg(unix)]
+pub use journal::{DurableJournal, JournalError};

@@ -1234,7 +1234,8 @@ to inspect iRule timing and replay completed captures.
 [Read-only profiling](docs/design/f5/bigip-irule-profiler-v1.md#use-the-read-only-profiler)
 
 Use `f5-query estate-plan` to preview a multi-appliance BIG-IP deployment
-from a JSON manifest. [Estate planning](docs/design/f5/bigip-estate-operations.md#use-the-estate-planner)
+from a JSON manifest. The estate library can recover encrypted local
+checkpoints across coordinator restarts. [Estate planning](docs/design/f5/bigip-estate-operations.md#use-the-estate-planner)
 
 The native CLI uses the shared iControl REST library for live BIG-IP
 fetch, pull and push. [REST architecture](docs/design/f5/bigip-rest-workspace-sync.md)

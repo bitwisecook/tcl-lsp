@@ -61,7 +61,10 @@ An incomplete UCS transfer is reported as a fetch error.
 Run `f5-query estate-plan path/to/estate.json`. The output orders the
 changes from backend pools and listeners to DNS publication and reports
 objects blocked by incomplete observations or unverified ownership. The
-command works offline. [Estate plan example](../../design/f5/examples/checkout-estate.json)
+command works offline. The estate library provides an encrypted local
+journal for coordinator recovery on Unix.
+[Estate plan example](../../design/f5/examples/checkout-estate.json) ·
+[Journal requirements](../../design/f5/bigip-estate-operations.md#journal-operation-and-recovery)
 
 ### Observe iRule performance
 

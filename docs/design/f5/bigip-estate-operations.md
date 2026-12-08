@@ -59,16 +59,16 @@ objects, failed reads and unverified absence stay unknown. Preview output
 contains object identities, dependencies and actions. Deployed and desired
 configuration values are kept out of the preview output.
 
-`Coordinator` runs the resulting plan against a `Backend` and
-`JournalStore`. It checkpoints the baseline and intent, checks writer
-qualification, rereads dependencies before DNS publication, and restores
-owned changes in reverse order. A lost response is reconciled from observed
-state without resending the uncertain operation. The journal store contract
-requires durable checkpoints and exclusive coordination for all affected
-authorities. A native mutation backend and production journal store still
-need qualification against the cooperative fencing contract. The checked retirement service
-re-evaluates incoming references against a fresh complete inventory and
-persists intent before submitting a deletion.
+On Unix, `DurableJournal::open` opens or resumes a plan using a caller-owned
+private directory and a 32-byte key from the caller's secret store. It
+runs the `Coordinator` against a qualified backend, encrypts the full
+checkpoint, and commits it atomically with claims on the plan's authorities.
+Those claims survive a coordinator restart and block overlapping plans
+until the active plan completes or finishes rollback. Separate processes
+must share the same local database and use stable authority IDs. A native
+mutation backend still needs lab qualification. The checked retirement
+service re-evaluates incoming references against a fresh complete inventory
+and persists intent before submitting a deletion.
 [Estate API](../../../rust/tcl-bigip-rest/src/estate.rs) ·
 [Appliance API](../../../rust/tcl-bigip-rest/src/appliance.rs)
 
@@ -223,6 +223,24 @@ preconditions failed to protect a competing write at commit. Treat
 cross-authority apply and its inverse writes as unqualified until each
 required operation has its own evidence.
 [REST discovery and transaction evidence](bigip-rest-workspace-sync.md#big-ip-211-rest-discovery-evidence)
+
+### Journal operation and recovery
+
+The `estate-journal.redb` file is a local coordinator store on Unix.
+Provision a private directory on a local filesystem. Each active process
+opens the database exclusively. Replicas must not point separate local
+databases at the same authority. The store uses authenticated
+encryption for checkpoint contents and commits them with the authority
+claims in one durable database transaction. It retains terminal records
+by application and revision so future recovery can use the original
+plan and evidence. A caller must reuse the exact plan and key to resume.
+
+After a checkpoint failure, close and reopen the database to determine
+the last durable state before proceeding. Checkpoint contents can include
+deployed rule text and sensitive before-images, so restrict access to
+the directory, encryption key and backups. Key rotation and multi-host
+journal replication are separate deployment concerns.
+[Journal implementation](../../../rust/tcl-bigip-rest/src/estate/journal.rs)
 
 ## Retire unused objects
 

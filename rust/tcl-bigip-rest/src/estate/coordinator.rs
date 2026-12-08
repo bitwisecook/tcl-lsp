@@ -135,6 +135,10 @@ impl Journal {
         Ok(Self::new(next))
     }
 
+    pub(super) fn matches_plan(&self, plan: &Plan) -> bool {
+        self.manifest == plan.manifest && self.steps.len() == plan.steps.len()
+    }
+
     #[must_use]
     pub fn mode(&self) -> Mode {
         self.mode
@@ -273,7 +277,7 @@ impl<'a, B: Backend, S: JournalStore> Coordinator<'a, B, S> {
     }
 
     fn validate(&self, journal: &Journal) -> Result<(), Error> {
-        if journal.manifest != self.plan.manifest || journal.steps.len() != self.plan.steps.len() {
+        if !journal.matches_plan(self.plan) {
             return Err(Error::InvalidJournal);
         }
         Ok(())
