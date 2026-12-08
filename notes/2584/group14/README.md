@@ -63,3 +63,10 @@ make prep-pr                    -> prep-pr exit 0 (smoke: 14 passed)
 The first rust-check attempt failed only on rustfmt of the new e2e assert. `cargo fmt -p tcl-lsp-server` fixed it, and both gates were re-run from a clean start.
 
 PR: https://github.com/bitwisecook/tcl-lsp/pull/2799 (head 6d028715).
+
+## Merge (2026-12-08)
+
+Codex review of 6d02871: completed with no findings and no inline comments. CI on 6d02871: 32 success, 17 skipped.
+The user asked for merge when ready after the Codex check. Auto-merge (merge commit) merged PR #2799 at
+2026-12-08T22:47:00Z as a44291bb. `git merge-base --is-ancestor 6d02871 origin/rust` succeeds (origin/rust a44291bb).
+Issue #2584 closed (completed) at 22:47:02Z.
