@@ -52,3 +52,5 @@ TCL_LSP_REQUIRE_TCLSH=1 cargo test -p tcl-cli --test value_transfers_cli opt_pre
 The JSON receipts record the CLI SHA-256 and full output. The full CLI suite and the push gates are pending.
 
 The complete final `cargo test -p tcl-cli` run passed 254 tests, including both #2398 product regressions. A final product build and settled LSP probes are running before `make rust-check` and `make prep-pr`.
+
+`make rust-check` passed after correcting Clippy’s redundant-field and function-length findings. The extraction stays in the binding owner and preserves the tested operations. Workspace Clippy, offline X.509 checks, standalone runtime Clippy, shared-owner checks and generated-file drift checks all passed. A fresh product rebuild and `make prep-pr` are running.
