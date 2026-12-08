@@ -1,0 +1,7 @@
+Branch codex/completion-owner-2733-166b8926
+Base 8799c2e3235dd15111ab0c26bbbb6cb230f2f8a5
+Head 97149b95d01b885ec86fc99b422b6f2b095aa93c
+PR https://github.com/bitwisecook/tcl-lsp/pull/2770
+Local fmt, strict Clippy, full touched-crate suites, rust-check and prep-pr passed.
+All 30 targeted Cargo smoke tests passed, with no failures or ignores.
+GitHub CI and review pending. The subscription endpoint returned HTTP 404.

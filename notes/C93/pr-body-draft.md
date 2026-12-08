@@ -16,7 +16,7 @@ The first baseline completion run failed the six new positive tests, with 86 pas
 
 Two full server runs caught a first response returning global suggestions and an immediate second response returning the correct pair. The test harness waits for the final startup folding request, after the workspace scan and diagnostic reschedule. A deterministic test also cancels the first cold completion read with actual Salsa PendingWrite. That test fails on the 19 global items before the fix and passes after retrying a pending write once for the same current document. Its next warm request returns the same pair without executing file analysis again. Ordinary Tcl procedure bodies, Tcl root control bodies and array indices are confirmed gaps. The issue stays open.
 
-The four complete touched-crate suites passed with 10,509 compiler, 3,714 LSP core, 146 LSP database and 2,431 LSP server tests. Strict workspace Clippy passed.
+The four complete touched-crate suites passed with 10,509 compiler, 3,714 LSP core, 146 LSP database and 2,431 LSP server tests. Strict workspace Clippy, `make rust-check`, and `make prep-pr` passed. The targeted Cargo smoke manifest passed all 30 tests.
 
 ## Commands
 
