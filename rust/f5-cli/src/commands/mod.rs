@@ -26,6 +26,7 @@ pub mod diff;
 pub mod emit;
 pub mod enrich_pcapng;
 pub mod enrich_wireshark;
+pub mod estate_plan;
 pub mod explain;
 pub mod explain_flow;
 pub mod extract;

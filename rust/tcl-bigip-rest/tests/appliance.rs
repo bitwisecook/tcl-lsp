@@ -801,3 +801,5 @@ fn failed_transaction_retains_failure_reason() {
         Some("first command refused")
     );
 }
+
+mod estate_cases;

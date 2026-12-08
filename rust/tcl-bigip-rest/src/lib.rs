@@ -20,6 +20,8 @@
 
 pub mod api;
 pub mod appliance;
+pub mod estate;
+pub mod lifecycle;
 pub mod transport;
 
 mod response;

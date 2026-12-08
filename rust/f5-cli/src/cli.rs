@@ -547,6 +547,12 @@ pub enum Command {
         format: FormatArgs,
     },
 
+    /// Preview a BIG-IP estate deployment from a JSON manifest.
+    EstatePlan {
+        /// Manifest and optional observed state.
+        manifest: PathBuf,
+    },
+
     /// Pull SCF or UCS from a live BIG-IP device (REST or SSH).
     // Help strings are clap-visible plain text (the env-var names carry
     // underscores), so no Markdown backticks.

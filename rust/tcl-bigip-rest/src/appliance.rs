@@ -254,6 +254,50 @@ impl<T: Transport> Appliance<T> {
         self.read(ATTACHMENTS, path)
     }
 
+    /// Observe verified LTM projections for an estate preview. Ownership and
+    /// full-object restoration require independent inventory evidence.
+    ///
+    /// # Errors
+    /// Returns REST or device-identity errors. Unqualified kinds are unknown.
+    pub fn estate_observation(
+        &self,
+        expected_writer: &str,
+        object: &crate::lifecycle::ObjectId,
+    ) -> Result<crate::lifecycle::Observation, Error> {
+        use crate::lifecycle::{Kind, Observation};
+        if !matches!(object.kind, Kind::Rule | Kind::Virtual) {
+            return Ok(Observation::Unknown);
+        }
+        let identity = self
+            .identity
+            .as_ref()
+            .filter(|identity| identity.member == expected_writer)
+            .ok_or_else(|| Error::WrongDevice(object.name.clone()))?;
+        if self.api.device_identity()? != *identity || !object.qualified_in_partition() {
+            return Err(Error::WrongDevice(object.name.clone()));
+        }
+        let resource = match object.kind {
+            Kind::Rule => RULE,
+            Kind::Virtual => ATTACHMENTS,
+            _ => return Ok(Observation::Unknown),
+        };
+        let snapshot: Snapshot<Value> = self.read(resource, &object.name)?;
+        if self.api.device_identity()? != *identity {
+            return Err(Error::WrongDevice(object.name.clone()));
+        }
+        Ok(snapshot
+            .generation
+            .map_or(Observation::Unknown, |generation| Observation::Present {
+                revision: format!(
+                    "{}:{}:{}:{generation}",
+                    identity.member, identity.version, identity.build
+                ),
+                owner: None,
+                value: json!({ (resource.field): snapshot.value }),
+                restorable: false,
+            }))
+    }
+
     /// Ensure an existing rule has the desired source without rewriting an
     /// already matching rule. The snapshot is the caller's edit baseline.
     ///

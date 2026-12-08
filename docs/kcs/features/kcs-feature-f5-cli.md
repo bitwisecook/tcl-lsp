@@ -56,6 +56,13 @@ bytes were sent, including a connect-phase timeout. REST archive
 creation is disabled pending qualification of acknowledgement and cleanup.
 An incomplete UCS transfer is reported as a fetch error.
 
+### Preview a BIG-IP estate deployment
+
+Run `f5-query estate-plan path/to/estate.json`. The output orders the
+changes from backend pools and listeners to DNS publication and reports
+objects blocked by incomplete observations or unverified ownership. The
+command works offline. [Estate plan example](../../design/f5/examples/checkout-estate.json)
+
 ### Analyse
 
 | Verb | Purpose |

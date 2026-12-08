@@ -40,6 +40,38 @@ affected observations first.
 [Object reference graph](../../../rust/tcl-bigip/src/graph.rs) ·
 [Report model](../../../rust/bigip-report-gen/rust/src/model.rs)
 
+## Use the estate planner
+
+Run `f5-query estate-plan docs/design/f5/examples/checkout-estate.json` for
+a JSON preview of dependency order, activation, predicted actions and
+per-object blockers. The input contains a `manifest` and an optional
+`observed` list of object IDs and observations. The example uses synthetic
+observations and deployment values. Treat an omitted observation as unknown.
+The payload describes desired state for a backend adapter. Each adapter
+must validate that payload against the explicit manifest references before
+qualification. [Example input](examples/checkout-estate.json)
+
+The `tcl-bigip-rest::estate` library validates the manifest and uses the
+same planner for offline snapshots and observations refreshed through
+`Plan::observe_appliances`. Native refresh currently has qualified
+projections for rule source and virtual rule attachments. Unqualified
+objects, failed reads and unverified absence stay unknown. Preview output
+contains object identities, dependencies and actions. Deployed and desired
+configuration values are kept out of the preview output.
+
+`Coordinator` runs the resulting plan against a `Backend` and
+`JournalStore`. It checkpoints the baseline and intent, checks writer
+qualification, rereads dependencies before DNS publication, and restores
+owned changes in reverse order. A lost response is reconciled from observed
+state without resending the uncertain operation. The journal store contract
+requires durable checkpoints and exclusive coordination for all affected
+authorities. A native mutation backend and production journal store still
+require an approved write-safety model. The checked retirement service
+re-evaluates incoming references against a fresh complete inventory and
+persists intent before submitting a deletion.
+[Estate API](../../../rust/tcl-bigip-rest/src/estate.rs) ·
+[Appliance API](../../../rust/tcl-bigip-rest/src/appliance.rs)
+
 ## Publish an FQDN
 
 The first estate operation is a declarative **Publish Application** plan.

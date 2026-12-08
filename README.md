@@ -1229,6 +1229,9 @@ See [KCS: Proc arg traits](docs/kcs/kcs-qa-when-is-a-proc-parameter-treated-as-a
 
 ## F5 BIG-IP
 
+Use `f5-query estate-plan` to preview a multi-appliance BIG-IP deployment
+from a JSON manifest. [Estate planning](docs/design/f5/bigip-estate-operations.md#use-the-estate-planner)
+
 The native CLI uses the shared iControl REST library for live BIG-IP
 fetch, pull and push. [REST architecture](docs/design/f5/bigip-rest-workspace-sync.md)
 
