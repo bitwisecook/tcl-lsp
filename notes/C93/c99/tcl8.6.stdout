@@ -1,0 +1,5 @@
+direct=yes
+quoted=yes
+nested=yes
+escaped=escaped
+order=command command command
