@@ -463,9 +463,9 @@
   },
   {
     "key": "C45",
-    "status": "PR open",
+    "status": "fixed",
     "title": "Other interp subcommands reject valid descendant paths",
-    "evidence": "The #2273 sibling controls show slaves, recursionlimit and hidden reject a valid nested TclVM interpreter path on all five releases. children also fails on Tcl 8.6–9.1, where C Tcl accepts it and Tcl 8.4–8.5 correctly reject it as unavailable. Candidate will reuse the shared path resolver. Owner: group 2 agent, carried with #2273 (same resolver). Fresh d7c1f7b7 also shows marktrusted on a missing path succeeding silently where all five releases raise could not find interpreter. Fixed with #2273 in PR #2784."
+    "evidence": "The #2273 sibling controls show slaves, recursionlimit and hidden reject a valid nested TclVM interpreter path on all five releases. children also fails on Tcl 8.6–9.1, where C Tcl accepts it and Tcl 8.4–8.5 correctly reject it as unavailable. Candidate will reuse the shared path resolver. Owner: group 2 agent, carried with #2273 (same resolver). Fresh d7c1f7b7 also shows marktrusted on a missing path succeeding silently where all five releases raise could not find interpreter. Fixed with #2273 in PR #2784. Fixed with #2273 in PR #2784, merged into rust as 3c09b7e0ac."
   },
   {
     "key": "C46",
