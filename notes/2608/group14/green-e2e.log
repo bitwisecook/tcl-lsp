@@ -1,0 +1,27 @@
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-version v0.1.0 (/home/user/tcl-lsp/rust/tcl-version)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-hooks)
+   Compiling tcl-diagram v0.1.0 (/home/user/tcl-lsp/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+   Compiling f5-xc v0.1.0 (/home/user/tcl-lsp/rust/f5-xc)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-db)
+   Compiling tcl-explorer v0.1.0 (/home/user/tcl-lsp/rust/tcl-explorer)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 01s
+     Running tests/e2e.rs (/home/user/tcl-lsp/target/debug/build/tcl-lsp-server/d24cb940e19c7c7a/out/e2e-d24cb940e19c7c7a)
+
+running 5 tests
+test issue1362_configurable_property_accessors::property_accessors_draw_no_w308 ... ok
+test issue1362_configurable_property_accessors::configure_word_is_a_method_token ... ok
+test issue1362_configurable_property_accessors::unknown_method_on_a_configurable_class_still_draws_w308 ... ok
+test issue1362_configurable_property_accessors::a_configure_that_runs_first_draws_no_w127_2608 ... ok
+test issue1362_configurable_property_accessors::a_configure_the_support_mixin_shadows_still_draws_w127_2608 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1773 filtered out; finished in 1.28s
+

@@ -1,0 +1,72 @@
+   Compiling tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+   Compiling x509-parser v0.18.1
+   Compiling tcl-cache v0.1.0 (/home/user/tcl-lsp/rust/tcl-cache)
+   Compiling parking_lot_core v0.9.12
+   Compiling parking_lot v0.12.5
+   Compiling either v1.19.0
+   Compiling rayon v1.12.0
+   Compiling temp-env v0.3.6
+   Compiling tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/tcl-lsp/rust/tcl-vm)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-hooks)
+   Compiling tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 43s
+     Running unittests src/lib.rs (/home/user/tcl-lsp/target/debug/build/tcl-compiler/303c58bfe40ad624/out/tcl_compiler-303c58bfe40ad624)
+
+running 8 tests
+test analyser::diagnostics::oo_property_tests::no_property_check_where_configurable_does_not_exist ... ok
+test analyser::diagnostics::oo_property_tests::a_written_configure_behind_the_support_mixin_is_still_judged ... FAILED
+test analyser::diagnostics::oo_property_tests::inherited_mixed_in_and_later_defined_properties_count ... ok
+test analyser::diagnostics::oo_property_tests::options_apply_to_the_name_before_them ... ok
+test analyser::diagnostics::oo_property_tests::guards_abstain ... ok
+test analyser::diagnostics::oo_property_tests::undeclared_property_is_reported ... ok
+test analyser::diagnostics::oo_property_tests::prefixes_resolve_like_the_interpreter ... ok
+test analyser::diagnostics::oo_property_tests::read_only_and_write_only_properties ... ok
+
+failures:
+
+---- analyser::diagnostics::oo_property_tests::a_written_configure_behind_the_support_mixin_is_still_judged stdout ----
+
+thread 'analyser::diagnostics::oo_property_tests::a_written_configure_behind_the_support_mixin_is_still_judged' (5840) panicked at rust/tcl-compiler/src/analyser/diagnostics/oo_property_tests.rs:62:9:
+tcl9.0: expected [("W127", 3, 14, "must be -a"), ("W127", 6, 14, "must be -a"), ("W127", 9, 14, "must be -a")], got []
+oo::configurable create W { property a; method configure args { return c } }
+set w [W new]
+$w configure -zz 1
+oo::configurable create S { superclass W; method configure args { return s } }
+set s [S new]
+$s configure -zz 1
+oo::class create P { superclass W; method configure args { return p } }
+set p [P new]
+$p configure -zz 1
+
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: tcl_compiler::analyser::diagnostics::oo_property_tests::assert_on
+             at ./src/analyser/diagnostics/oo_property_tests.rs:62:9
+   3: tcl_compiler::analyser::diagnostics::oo_property_tests::a_written_configure_behind_the_support_mixin_is_still_judged
+             at ./src/analyser/diagnostics/oo_property_tests.rs:228:5
+   4: tcl_compiler::analyser::diagnostics::oo_property_tests::a_written_configure_behind_the_support_mixin_is_still_judged::{closure#0}
+             at ./src/analyser/diagnostics/oo_property_tests.rs:213:66
+   5: <tcl_compiler::analyser::diagnostics::oo_property_tests::a_written_configure_behind_the_support_mixin_is_still_judged::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   6: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    analyser::diagnostics::oo_property_tests::a_written_configure_behind_the_support_mixin_is_still_judged
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 6989 filtered out; finished in 0.43s
+
+error: test failed, to rerun pass `-p tcl-compiler --lib`

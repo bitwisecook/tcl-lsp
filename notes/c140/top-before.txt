@@ -1,0 +1,17 @@
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-08T23:11:36Z  STALE (newest source rust/tcl-compiler/src/analyser/commands.rs 2026-12-08T23:20:44Z)
+WARNING: /home/user/tcl-lsp/target/debug/tcl (mtime 2026-12-08T23:11:36Z) is older than rust/tcl-compiler/src/analyser/commands.rs (2026-12-08T23:20:44Z) — rebuild before trusting its answers
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --show-suppressed /home/user/tracker/notes/c140/top.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+filters  codes=['W105', 'W101', 'W301'] severities=any
+
+FILE                                   DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+/home/user/tracker/notes/c140/top.tcl  auto     5:10        4:9         error     W105  Code block argument to 'if' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c140/top.tcl  auto     6:13        5:12        error     W105  Code block argument to 'while' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c140/top.tcl  auto     9:22        8:21        warning   W301  uplevel with an unbraced script argument may cause double substitution. Use braces: uplevel 1 {...}
+/home/user/tracker/notes/c140/top.tcl  auto     11:17       10:16       warning   W101  eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+/home/user/tracker/notes/c140/top.tcl  auto     12:23       11:22       warning   W101  eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+/home/user/tracker/notes/c140/top.tcl  auto     13:19       12:18       warning   W101  eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+
+FILE                                   DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/c140/top.tcl  auto     1         9            1           6
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)

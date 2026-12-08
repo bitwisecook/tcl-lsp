@@ -1227,13 +1227,13 @@
     "key": "C139",
     "status": "reproduced",
     "title": "tcl-spectcl cache test fails in the full lib run on rust",
-    "evidence": "Found under #2288 (group 1). `cargo test -p tcl-spectcl --lib` on clean origin/rust d7c1f7b7 (separate worktree and target dir) fails `cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust` at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`), 248 passed 1 failed on two consecutive runs; it passes alone and with only `cache::` tests, so shared cache state across tests is the likely cause. Not fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged)."
+    "evidence": "Found under #2288 (group 1). `cargo test -p tcl-spectcl --lib` on clean origin/rust d7c1f7b7 (separate worktree and target dir) fails `cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust` at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`), 248 passed 1 failed on two consecutive runs; it passes alone and with only `cache::` tests, so shared cache state across tests is the likely cause. Not fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause found — core_surfaces, discovery and loader::reference tests load packs without cache::REDIRECT_LOCK and write bundled-pack entries into the redirected directory; fix (shared cache::cache_guard) committed 3823b442, 5 parallel lib runs 250/250 (notes/c139/evidence.md). Gates and PR pending."
   },
   {
     "key": "C140",
     "status": "reproduced",
     "title": "W105 is not reported for an unbraced body inside a command substitution",
-    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged)."
+    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause — dispatch_nested_segment never emits W105; fix emits it at the generic body positions with top-level hook parity; failing tests then green, tcl-compiler and tcl-lsp-server suites exit 0, rewrite check on 5 pinned releases (notes/c140/evidence.md). Hook-family gap split to C180. Gates and PR pending."
   },
   {
     "key": "C141",
@@ -1444,5 +1444,29 @@
     "status": "open",
     "title": "tclvm reads a command argument that starts ${name}( as an element of a variable named {name}",
     "evidence": "Found by group 2 while probing #2342 (notes/2342/codex-p2.tcl). `set n a; puts [list ${n}(z)]` fails in tclvm on every release with `can't read \"{n}(z)\": no such element in array`; pinned tclsh 8.4.20-9.1.0 print `a(z)`. `$n\\(z)` as an argument likewise reads a variable named `n\\(z)`. `set r ${n}(z)`, `list x${n}(z)`, `\"${n}(z)\"` and `list ${n}` are right, so a word classifier takes a word that begins with a braced or backslash-ended variable reference for one whole element reference. git bisect (first-parent, origin/rust a44291bb28) puts the first bad commit at 5750174e83 (#888, Rust backend/compiler C-parity), so it is long-standing, not a recent regression. Root cause (compiler codegen, not analysis): `CodegenCtx::emit_cmd_word`, rust/tcl-compiler/src/codegen/cmd_subst.rs:1087, strips the `$` from a word that is not exactly one `${...}` and loads it as an element whenever the rest has a `name(key)` shape (`split_array_ref`), without checking the name is a bare variable name, so `${n}(z)` loads `{n}(z)` and `$n\\(z)` loads `n\\(z)`. Reached by whole-word `[cmd ...]` arguments since #888 added `try_emit_whole_cmd_subst` (statements.rs:881); a trial guard (`!rest.starts_with('{') && !rest.contains('\\\\')`) made every case match C. Same on all five releases. Repros in notes/2342/README.md. Also: `puts [string length $n(z)]` with scalar n says `no such element in array` where C says `variable isn't array` (LOAD_ARRAY_STK path)."
+  },
+  {
+    "key": "C177",
+    "status": "filed",
+    "title": "A read-modify-write of a computed-key element in a command substitution does not read the array; O126 deletes the live element store",
+    "evidence": "Found by group 7 while drafting #2268. `proc p {k} { set a(x) 1; puts [incr a($k)] }; p x` prints 2 on tclsh 8.4.20-9.1.0 and 1 after `tcl opt --profile full` (O126 removes `set a(x) 1`); `set r [lappend a($k) y]` likewise. The substitution's variable effects go through embedded_subst_extras -> variable_write_effects_from_commands -> variable_write_projection, which treats the computed-key target as InvocationWord::Dynamic (opaque barrier, no read). Filed as #2822 (notes in group 7 scratch, repro rnew/incr-computed.tcl). Owner: unassigned."
+  },
+  {
+    "key": "C178",
+    "status": "filed",
+    "title": "Taint does not follow a same-frame alias (upvar 0, global link, root-frame ::x)",
+    "evidence": "Found by group 7 while validating #2305. `set x clean; set ::x [gets stdin]; eval $x` at the top level, `upvar 0 x y; set y [gets stdin]; eval $x` and `global g; set ::g [gets stdin]; eval $g` in a proc draw W101 but no T100, on 79857da25 and with the #2305 fix; `eval $::x` (same spelling) does draw T100. Taint follows SSA names and joins nothing across an alias. Filed as #2823. Owner: unassigned."
+  },
+  {
+    "key": "C179",
+    "status": "reproduced",
+    "title": "`! [HTTP::uri] contains \"/admin\"` is not flagged although TMM negates the URI first and raises",
+    "evidence": "Found by group 15 on #2165. BIG-IP 21.1 TMM groups a prefix `!`/`not` tighter than a word comparison: `! \"abc\" contains \"z\"` raises `can't use non-numeric string as operand of \"!\"` (bigip-21-question-answers `evidence/tcl/bigip-bq-expr-prefix-before-word-comparison.md`). So `if {! [HTTP::uri] contains \"/admin\"} {...}`, a common shape, errors at run time for every non-numeric URI. Fresh `tcl diag --dialect f5-irules` (wt-2151 build of rust 0f9271d8) on group 15's `notes/2165/prefix.irul` reports only IRULE3102 and IRULE5001 for it; no diagnostic says the `!` applies to the URI string. The compiler's grouping is right (it folds `! 1 starts_with \"\"` to 1); what is missing is a warning that a boolean prefix operator's operand is a string-valued getter. Owner: unassigned (2026-12-08)."
+  },
+  {
+    "key": "C180",
+    "status": "reproduced",
+    "title": "W105 never fires for an unbraced body of proc, namespace eval, foreach, switch, catch, apply or oo::define",
+    "evidence": "Found under C140 (group 1). `tcl diag --code W105` on notes/c140/hooks.tcl (fresh, C140 branch): `proc p {} \"puts $x\"`, `namespace eval ns \"puts $x\"`, `foreach i $x \"puts $i\"`, `switch $x a \"puts $x\"`, `catch \"puts $x\"`, `apply [list {} \"puts $x\"]`, `oo::define C \"...; puts $x\"` draw no W105 at top level or inside `[...]`; `uplevel 1` and `interp eval {}` do. Their analyser hooks own the body walk and never call emit_w105_unbraced_body. C140 keeps nested parity with top level, so it does not change this. Whether a definition-time proc body should warn is a policy question. Not fixed."
   }
 ]

@@ -1,0 +1,47 @@
+   Compiling tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/home/user/tcl-lsp/rust/tcl-bytecode)
+   Compiling tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/tcl-lsp/rust/tcl-vm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 46.55s
+     Running tests/cross_version_command_surface_e2e.rs (target/debug/build/tcl-vm/7eaa0d5d43428eab/out/cross_version_command_surface_e2e-7eaa0d5d43428eab)
+
+running 1 test
+test a_module_compiled_for_tk_states_tk_and_runs_under_a_tk_pin ... FAILED
+
+failures:
+
+---- a_module_compiled_for_tk_states_tk_and_runs_under_a_tk_pin stdout ----
+
+thread 'a_module_compiled_for_tk_states_tk_and_runs_under_a_tk_pin' (2312) panicked at rust/tcl-vm/tests/cross_version_command_surface_e2e.rs:1963:5:
+assertion `left == right` failed
+  left: ("tcl", "9.0")
+ right: ("tk", "8.6")
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:452:17
+   3: core::panicking::assert_failed::<(&str, &str), (&str, &str)>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: a_module_compiled_for_tk_states_tk_and_runs_under_a_tk_pin
+             at ./tests/cross_version_command_surface_e2e.rs:1963:5
+   5: cross_version_command_surface_e2e::a_module_compiled_for_tk_states_tk_and_runs_under_a_tk_pin::{closure#0}
+             at ./tests/cross_version_command_surface_e2e.rs:1957:64
+   6: <cross_version_command_surface_e2e::a_module_compiled_for_tk_states_tk_and_runs_under_a_tk_pin::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    a_module_compiled_for_tk_states_tk_and_runs_under_a_tk_pin
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.18s
+
+error: test failed, to rerun pass `-p tcl-vm --test cross_version_command_surface_e2e`
