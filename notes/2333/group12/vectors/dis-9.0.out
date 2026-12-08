@@ -1,0 +1,51 @@
+ByteCode 0x55eb65b85720, refCt 1, epoch 21, interp 0x55eb65ac7350 (epoch 21)
+  Source "string is integer $v"
+  Cmds 1, src 20, inst 23, litObjs 2, aux 0, stkDepth 3, code/src 0.00
+  Proc 0x55eb65b4efd0, refCt 1, args 1, compiled locals 1
+      slot 0, scalar, arg, "v"
+  Commands 1:
+      1: pc 0-21, src 0-19
+  Command 1: "string is integer $v"
+    (0) loadScalar1 %v0 	# var "v"
+    (2) dup 
+    (3) numericType 
+    (4) dup 
+    (5) jumpTrue1 +8 	# pc 13
+    (7) pop 
+    (8) push1 0 	# ""
+    (10) streq 
+    (11) jump1 +11 	# pc 22
+    (13) reverse 2 
+    (18) pop 
+    (19) push1 1 	# "3"
+    (21) le 
+    (22) done 
+
+ByteCode 0x55eb65b84f20, refCt 1, epoch 21, interp 0x55eb65ac7350 (epoch 21)
+  Source "string is integer -strict $v"
+  Cmds 1, src 28, inst 10, litObjs 1, aux 0, stkDepth 2, code/src 0.00
+  Proc 0x55eb65b67b60, refCt 1, args 1, compiled locals 1
+      slot 0, scalar, arg, "v"
+  Commands 1:
+      1: pc 0-8, src 0-27
+  Command 1: "string is integer -strict $v"
+    (0) loadScalar1 %v0 	# var "v"
+    (2) numericType 
+    (3) dup 
+    (4) jumpFalse1 +5 	# pc 9
+    (6) push1 0 	# "3"
+    (8) le 
+    (9) done 
+
+2147483647 1 1 1
+4294967295 1 1 1
+4294967296 1 1 1
+-4294967295 1 1 1
+9223372036854775807 1 1 1
+18446744073709551615 1 1 1
+18446744073709551616 1 1 1
+0x7fffffff 1 1 1
+{ 12 } 1 1 1
+12x 0 0 0
+{} 1 1 0
+exit 0

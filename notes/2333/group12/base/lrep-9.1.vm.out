@@ -1,0 +1,14 @@
+{{a b c} 5 6 x} 0 {a b c x} NONE
+{{a b c} 3 3 x} 0 {a b c x} NONE
+{{a b c} 2 2 x} 0 {a b x} NONE
+{{a b c} 3 5} 0 {a b c} NONE
+{{a b c} 4 4} 0 {a b c} NONE
+{{} 0 0 x} 0 x NONE
+{{} 1 1 x} 0 x NONE
+{{} 0 0} 0 {} NONE
+{{a b c} end+1 end+1 x} 0 {a b c x} NONE
+{{a b c} -1 -1 x} 0 {x a b c} NONE
+{{a b c} 5 4 x} 0 {a b c x} NONE
+{{a b c} 2 1 x} 0 {a b x c} NONE
+{{a b c} 3 2 x} 0 {a b c x} NONE
+{{a b c} end end x} 0 {a b x} NONE

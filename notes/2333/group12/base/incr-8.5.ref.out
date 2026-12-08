@@ -1,0 +1,4 @@
+1 {expected integer but got "1.5"} NONE 0
+0 1 NONE 1
+1 {expected integer but got "abc"} {TCL VALUE NUMBER} 0
+1 {expected integer but got "2.5"} NONE 0

@@ -129,3 +129,16 @@ issue names:
 
 The issue gives 8.6's message for 8.4 and 8.5 as well; measured, those two
 say `as non-long integer`.
+
+## Delivery
+
+Commit 7e6d4e5a1d on claude/great-wozniak-qjg1pn-2127 (off rust ad097fb368),
+PR https://github.com/bitwisecook/tcl-lsp/pull/2813. Final gates on that tree:
+
+```
+cargo test -p tcl-vm --test release_number_semantics_e2e --test opcode_c_parity   # 89 + 16 passed
+make rust-check   # exit 0 (first attempt failed on a stale tcl-syntax check artifact
+                  #  reused from a target dir moved in from another worktree; touching
+                  #  the changed files forced the rebuild; see P67 note on moved targets)
+make prep-pr      # exit 0
+```

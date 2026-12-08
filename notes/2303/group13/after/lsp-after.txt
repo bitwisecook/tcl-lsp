@@ -1,0 +1,6 @@
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T22:50:03Z  fresh (newest source rust/tcl-spectcl/src/discovery.rs 2026-12-08T22:35:45Z)
+root     /tmp/claude-0/s/176655956270/scratchpad/after-2303/proj
+file     main.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE      LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+main.tcl  2:9         1:8         error     E003  Too many arguments for 'dep::hi': expected at most 0, got 1
