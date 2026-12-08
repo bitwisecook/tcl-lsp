@@ -1234,5 +1234,11 @@
     "status": "reproduced",
     "title": "W105 is not reported for an unbraced body inside a command substitution",
     "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13)."
+  },
+  {
+    "key": "C141",
+    "status": "open",
+    "title": "runtime/rust has no 8.4 double range rule",
+    "evidence": "Found while fixing the Codex review on #2795 (#2484). Under 8.4, tclsh 8.4.20 refuses a subnormal double read from a string (`set x 1e-310; expr {$x*1}` -> can't use floating-point value as operand of \"*\"); run_script prints 1e-310. tclvm applies the rule (number::is_out_of_range_double / double_read_rejects_range_error). The subnormal rows of double_string_reread_precision are tclvm-only for this reason."
   }
 ]
