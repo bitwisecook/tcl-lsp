@@ -427,6 +427,31 @@ pub fn discover_in(store: &dyn SourceStore, options: &DiscoveryOptions) -> Vec<P
         );
     }
 
+    // A pack below an installed package's link keeps the link's spelling
+    // ([`pack_path`]). Any other rule that reaches the same file, such as a
+    // `tclLsp.specPacks` entry naming it, canonicalises into the package
+    // store. Give it the link's spelling too, as a copied install would, so
+    // the pass below sees one file.
+    let linked: HashMap<PathBuf, PathBuf> = found
+        .iter()
+        .filter(|file| file.origin == Origin::BesideManifest)
+        .filter_map(|file| {
+            let identity = normalise(&file.path);
+            (identity != file.path).then(|| (identity, file.path.clone()))
+        })
+        .collect();
+    if !linked.is_empty() {
+        found = found
+            .into_iter()
+            .map(|mut file| {
+                if let Some(spelling) = linked.get(&file.path) {
+                    file.path.clone_from(spelling);
+                }
+                file
+            })
+            .collect();
+    }
+
     // One entry per path: the set is already ordered by (tier, path, origin),
     // so the first sighting of a path is its best tier.
     let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
@@ -1330,6 +1355,56 @@ mod tests {
             std::fs::remove_dir_all(&root).ok();
             std::fs::remove_dir_all(&store).ok();
         }
+    }
+
+    /// A `tclLsp.specPacks` entry naming a pack inside an installed package's
+    /// link names the file the link already reaches: it is discovered once,
+    /// under the link's spelling, exactly as with a copied install.
+    #[cfg(unix)]
+    #[test]
+    fn a_configured_entry_naming_a_linked_pack_is_the_same_pack() {
+        use std::os::unix::fs::symlink;
+        let root = tmpdir("installed-link-configured");
+        let store = tmpdir("installed-link-configured-store");
+        installed_workspace(&root, &[]);
+        write(
+            &root.join("tclpkg.lock"),
+            &lockfile_text(&[("json", &[], false)]),
+        );
+        let manifest = "package json\nversion 1.0.0\n";
+        let tree = store.join("tree");
+        write(&tree.join("tclpkg.tcl"), manifest);
+        write(&tree.join("json.tclspec"), "speclib json 1 {}\n");
+        std::fs::create_dir_all(root.join("lib")).unwrap();
+        let installed = root.join("lib/json-1.0.0");
+        symlink(&tree, &installed).unwrap();
+        let discover_configured = || {
+            discover(&DiscoveryOptions {
+                workspace_roots: vec![root.clone()],
+                configured: vec![PathBuf::from("lib/json-1.0.0/json.tclspec")],
+                skip_user_tier: true,
+                bundled_dir: Some(root.join("no-such-bundled")),
+                ..DiscoveryOptions::default()
+            })
+        };
+
+        let linked = discover_configured();
+        let json: Vec<&PackFile> = linked
+            .iter()
+            .filter(|pack| pack.path.ends_with("json.tclspec"))
+            .collect();
+        assert_eq!(json.len(), 1, "one file, one pack: {linked:#?}");
+        assert_eq!(
+            json[0].path,
+            normalise(&root.join("lib")).join("json-1.0.0/json.tclspec")
+        );
+
+        std::fs::remove_file(&installed).unwrap();
+        write(&installed.join("tclpkg.tcl"), manifest);
+        write(&installed.join("json.tclspec"), "speclib json 1 {}\n");
+        assert_eq!(discover_configured(), linked, "a copy and a link agree");
+        std::fs::remove_dir_all(&root).ok();
+        std::fs::remove_dir_all(&store).ok();
     }
 
     /// Only a link directly inside a `lib` beside a lockfile is followed, and

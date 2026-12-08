@@ -585,7 +585,8 @@ message. See [W139](../../kcs/codes/kcs-diagnostic-w139-retired-at-resolved-vers
   once, so a link back up the tree or a second link to the same package adds
   nothing. Its packs are reported under the canonical `lib` directory joined
   with the link's name, the path a copied install has, so they keep their
-  project and their tier.
+  project and their tier. A `tclLsp.specPacks` entry naming one of those
+  files reaches the same file, and it is reported once, under that path.
 - **A package names its packs with a `spec` directive.** A manifest that says
   `spec { packs {rules.tclspec vendor/more.tclspec} tier direct }` names the
   `.tclspec` files it ships, as paths relative to the manifest and inside the
