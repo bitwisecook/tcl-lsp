@@ -24,33 +24,61 @@ MCP
 The MCP server defaults to JSON-RPC 2.0 over stdio. The same tools are
 available to authenticated clients over Streamable HTTP.
 
-| Tool | Description |
-|------|-------------|
-| `analyze` | Full analysis: diagnostics (the analyser, the compiler checks, and the source-style pass), symbols, events, event metadata; `disable` / `enable` turn codes off or back on |
-| `validate` | Categorised validation report; `disable` / `enable` turn codes off or back on |
-| `review` | Security-focused analysis; `disable` / `enable` turn codes off or back on |
-| `find-legacy` | Detect legacy patterns eligible for modernisation; `disable` / `enable` turn codes off or back on |
-| `optimize` | Optimisation suggestions and rewritten source |
-| `unminify_error` | Translate minified Tcl/iRule errors using a symbol map |
-| `hover` | Hover information at a position |
-| `complete` | Completions at a position |
-| `goto_definition` | Find symbol definition |
-| `find_references` | Find all symbol references |
-| `symbols` | Document symbol hierarchy |
-| `code_actions` | Quick fixes for a range |
-| `format_source` | Format source code |
-| `rename` | Rename a symbol |
-| `event_info` | iRules event metadata |
-| `command_info` | Command registry lookup |
-| `event_order` | Events in firing order |
-| `diagram` | Control flow diagram data |
-| `call_graph` | Proc call graph |
-| `symbol_graph` | Symbol relationship graph |
-| `dataflow_graph` | Data-flow and taint graph |
-| `xc_translate` | iRule to F5 XC translation |
-| `tk_layout` | Tk widget tree extraction |
-| `set_dialect` | Set active Tcl dialect |
-| `help` | Feature catalogue |
+| Tool | Description | Arguments |
+|------|-------------|-----------|
+| `index_status` | Saved Tcl workspace and library indexes and their sizes (native builds only) |  |
+| `call_graph` | Proc call graph with call sites, roots, and leaves | `source`*, `dialect` |
+| `symbol_graph` | Scope, definition, and reference graph | `source`*, `dialect` |
+| `dataflow_graph` | Data-flow and taint graph | `source`*, `dialect` |
+| `def_use_chains` | SSA def-use chains and memory-SSA aliases, optionally for one variable | `source`*, `dialect`, `variable` |
+| `memory_aliases` | Memory-SSA alias sets (`upvar`/`global`/`variable`) with reasons | `source`*, `dialect` |
+| `diagram` | Control flow diagram data | `source`*, `dialect` |
+| `detect_dialect` | Detect the dialect from source and an optional file name | `source`*, `filename` |
+| `event_order` | Events in firing order | `source`* |
+| `format_source` | Format source code | `source`*, `dialect`, `indent_size`, `indent_style`, `max_line_length` |
+| `optimize` | Optimisation suggestions and rewritten source | `source`*, `dialect`, `profile`, `disable`, `enable` |
+| `compile_wasm` | Compile source to a WebAssembly module | `source`*, `dialect` |
+| `inline_variable` | Inline a single-use variable | `source`*, `line`*, `character`*, `dialect` |
+| `if_to_switch` | Convert an if/elseif chain on one variable to `switch` | `source`*, `line`*, `character`*, `dialect` |
+| `switch_to_dict` | Convert a `switch` whose arms set one variable to a dict lookup | `source`*, `line`*, `character`*, `dialect` |
+| `brace_expr` | Brace an unbraced `expr` argument | `source`*, `line`*, `character`*, `dialect` |
+| `analyze` | Full analysis: diagnostics (the analyser, the compiler checks, and the source-style pass), symbols, events, event metadata; `disable` / `enable` turn codes off or back on | `source`*, `dialect`, `disable`, `enable` |
+| `validate` | Categorised validation report; `disable` / `enable` turn codes off or back on | `source`*, `dialect`, `disable`, `enable` |
+| `review` | Security-focused analysis; `disable` / `enable` turn codes off or back on | `source`*, `dialect`, `disable`, `enable` |
+| `find-legacy` | Detect legacy patterns eligible for modernisation; `disable` / `enable` turn codes off or back on | `source`*, `dialect`, `disable`, `enable` |
+| `event_info` | iRules event metadata | `event_name`* |
+| `command_info` | Command registry lookup | `command_name`*, `bigip_version` |
+| `symbols` | Document symbol hierarchy | `source`*, `dialect` |
+| `hover` | Hover information at a position | `source`*, `line`*, `character`*, `dialect` |
+| `complete` | Completions at a position | `source`*, `line`*, `character`*, `dialect` |
+| `goto_definition` | Find symbol definition | `source`*, `line`*, `character`*, `dialect` |
+| `find_references` | Find all symbol references | `source`*, `line`*, `character`*, `dialect` |
+| `rename` | Rename a symbol | `source`*, `line`*, `character`*, `new_name`*, `dialect` |
+| `code_actions` | Quick fixes for a range | `source`*, `start_line`*, `start_character`*, `end_line`*, `end_character`*, `dialect`, `disable`, `enable` |
+| `extract_variable` | Extract a selected expression into a `set` binding | `source`*, `start_line`*, `start_character`*, `end_line`*, `end_character`*, `var_name` |
+| `extract_datagroup` | Extract an if/switch over literals into an iRules data-group lookup | `source`*, `line`*, `character`*, `dg_name` |
+| `refactor` | List the refactorings available at a selection | `source`*, `start_line`*, `start_character`*, `end_line`*, `end_character`*, `dialect` |
+| `generate_docstring` | Generate a docstring stub for a named proc | `source`*, `proc_name`*, `style`, `decoration`, `dialect` |
+| `read_proc_docs` | Structured docs for every proc: parameters, docstring, inferred traits | `source`*, `dialect` |
+| `update_docstrings` | Insert docstring stubs above every undocumented proc | `source`*, `style`, `decoration`, `dialect` |
+| `unminify_error` | Translate minified Tcl/iRule errors using a symbol map | `error_message`*, `symbol_map`*, `minified_source`, `original_source` |
+| `set_dialect` | Set active Tcl dialect | `dialect`* |
+| `fakecmp_which_tmm` | Which TMM a connection tuple maps to | `tmm_count`*, `src_addr`*, `src_port`*, `dst_addr`*, `dst_port`* |
+| `fakecmp_suggest_sources` | Client address and port pairs that reach each TMM | `tmm_count`*, `count`, `dst_addr`, `dst_port` |
+| `irule_with_context` | Bundle each iRule in a BIG-IP config with the objects it references | `config_text`, `config_paths`, `rule_path`, `format`, `transitive` |
+| `help` | Feature catalogue | `topic`, `dialect`, `limit` |
+| `xc_translate` | iRule to F5 XC translation | `source`*, `output_format` |
+| `explain_flow` | Narrate a captured session (pcap) against a BIG-IP config | `pcap_path`*, `config_text`, `config_paths`, `use_tshark`, `keylog_path`, `tshark_filter`, `max_event_body_lines`, `simulate` |
+| `tk_layout` | Tk widget tree extraction | `source`*, `dialect` |
+| `irule_cfg_paths` | Control-flow paths through an iRule, for test planning | `source`* |
+| `suggest_datagroup_extractions` | Find if/switch patterns that can move to data-groups | `source`* |
+| `generate_irule_test` | Generate an iRule test script with CFG paths and multi-TMM detection | `source`* |
+| `spectcl_check` | Validate a SpecTcl pack in the deterministic sandbox; `tier` and `trust` preview how it would install, and the `provenance` result reports what they resolve to | `source`*, `dialect`, `tier`, `trust` |
+| `spectcl_expand` | Expand a SpecTcl pack to its canonical straight-line form | `source`* |
+| `spec_import` | Derive command version ranges from local release snapshots | `snapshots`*, `dialect`, `package`, `complete_history` |
+
+Arguments marked `*` are required. Every `dialect` argument takes a name from
+the [selectable environment catalogue](../../generated/environments.md).
 
 A fresh session uses Tcl 8.6 when the call and source supply no dialect.
 Use `set_dialect` to change the session's fallback.

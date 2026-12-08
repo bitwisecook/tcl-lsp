@@ -24,7 +24,13 @@
 //! (overrides, section→category, conversion labels, prefix rules) are carried
 //! here — they are AI-generator-specific, not core-registry data. Emitted with
 //! stock `serde_json` 2-space pretty-printing.
+//!
+//! The same gate holds the MCP KCS note's tool table to the `TOOLS` catalogue
+//! in `rust/tcl-mcp/src/tools.rs`, the list `tools/list` serves: one row per
+//! tool, and each row's arguments as the catalogue declares them. The
+//! descriptions are authored, so a stale table is reported, not rewritten.
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::process::ExitCode;
 
@@ -43,6 +49,11 @@ const MCP_DIAGNOSTICS_JSON: &str = "rust/tcl-mcp/diagnostics.json";
 /// environments so `/help` and the status bar name every dialect the server
 /// accepts.
 const VSCODE_DIALECT_CATALOG: &str = "editors/vscode/src/chat/dialectCatalog.ts";
+
+/// The MCP tool catalogue, and the KCS note whose tool table lists it.
+const MCP_TOOLS_RS: &str = "rust/tcl-mcp/src/tools.rs";
+const MCP_KCS_NOTE: &str = "docs/kcs/features/kcs-feature-mcp-server.md";
+const MCP_KCS_TABLE_HEADER: &str = "| Tool | Description | Arguments |";
 
 /// AI prompt/skill templates: `(template, output)` relative paths.
 const AI_TEMPLATES: &[(&str, &str)] = &[
@@ -524,6 +535,210 @@ fn artifacts() -> Result<Vec<(String, String)>> {
     Ok(out)
 }
 
+/// One catalogue tool: its name and its arguments cell, each argument
+/// backquoted in declaration order and a required one suffixed `*`.
+#[derive(Debug, PartialEq, Eq)]
+struct McpTool {
+    name: String,
+    arguments: String,
+}
+
+fn string_literal(expr: &syn::Expr) -> Option<String> {
+    match expr {
+        syn::Expr::Lit(syn::ExprLit {
+            lit: syn::Lit::Str(text),
+            ..
+        }) => Some(text.value()),
+        _ => None,
+    }
+}
+
+fn array_elements(expr: &syn::Expr) -> Option<Vec<&syn::Expr>> {
+    match expr {
+        syn::Expr::Reference(reference) => array_elements(&reference.expr),
+        syn::Expr::Array(array) => Some(array.elems.iter().collect()),
+        _ => None,
+    }
+}
+
+/// The tools `TOOLS` in `tools.rs` declares, in catalogue order. A name or
+/// argument is a string literal or a module-level constant naming one; any
+/// other shape is an error, so the gate never silently skips a tool.
+fn mcp_catalogue(source: &str) -> Result<Vec<McpTool>> {
+    let file = syn::parse_file(source).context("parsing the MCP tool catalogue")?;
+    let consts: HashMap<String, &syn::Expr> = file
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            syn::Item::Const(item) => Some((item.ident.to_string(), &*item.expr)),
+            _ => None,
+        })
+        .collect();
+    let text = |expr: &syn::Expr| -> Option<String> {
+        string_literal(expr).or_else(|| match expr {
+            syn::Expr::Path(path) => {
+                string_literal(consts.get(&path.path.get_ident()?.to_string())?)
+            }
+            _ => None,
+        })
+    };
+    let param_name = |expr: &syn::Expr| -> Option<String> {
+        let tuple = match expr {
+            syn::Expr::Path(path) => *consts.get(&path.path.get_ident()?.to_string())?,
+            other => other,
+        };
+        match tuple {
+            syn::Expr::Tuple(tuple) => text(tuple.elems.first()?),
+            _ => None,
+        }
+    };
+    let tools = consts
+        .get("TOOLS")
+        .and_then(|expr| array_elements(expr))
+        .context("tools.rs has no `const TOOLS: &[ToolDef] = &[…]`")?;
+    tools
+        .into_iter()
+        .map(|tool| {
+            let syn::Expr::Struct(tool) = tool else {
+                anyhow::bail!("a TOOLS entry is not a `ToolDef {{ … }}` literal");
+            };
+            let field = |name: &str| {
+                tool.fields
+                    .iter()
+                    .find(
+                        |field| matches!(&field.member, syn::Member::Named(ident) if ident == name),
+                    )
+                    .map(|field| &field.expr)
+                    .with_context(|| format!("a ToolDef has no `{name}` field"))
+            };
+            let name = text(field("name")?).context("a ToolDef name is not a string")?;
+            let required = array_elements(field("required")?)
+                .with_context(|| format!("{name}: `required` is not an array"))?
+                .into_iter()
+                .map(|expr| {
+                    text(expr).with_context(|| format!("{name}: a required name is not a string"))
+                })
+                .collect::<Result<Vec<_>>>()?;
+            let params = array_elements(field("params")?)
+                .with_context(|| format!("{name}: `params` is not an array"))?
+                .into_iter()
+                .map(|expr| {
+                    param_name(expr)
+                        .with_context(|| format!("{name}: a parameter has no resolvable name"))
+                })
+                .collect::<Result<Vec<_>>>()?;
+            if let Some(missing) = required.iter().find(|argument| !params.contains(argument)) {
+                anyhow::bail!("{name}: required `{missing}` is not one of its params");
+            }
+            let arguments = params
+                .iter()
+                .map(|argument| {
+                    let marker = if required.contains(argument) { "*" } else { "" };
+                    format!("`{argument}`{marker}")
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            Ok(McpTool { name, arguments })
+        })
+        .collect()
+}
+
+/// The note's tool table: whether its header is [`MCP_KCS_TABLE_HEADER`],
+/// and its rows, up to the first line that is not a table row. A row without
+/// an arguments cell reads as declaring none.
+fn mcp_kcs_table(note: &str) -> Result<(bool, Vec<McpTool>)> {
+    let mut lines = note
+        .lines()
+        .skip_while(|line| !line.starts_with("| Tool | Description |"));
+    let header = lines
+        .next()
+        .with_context(|| format!("{MCP_KCS_NOTE} has no `| Tool | Description |` table"))?;
+    let rows = lines
+        .skip(1)
+        .take_while(|line| line.starts_with('|'))
+        .map(|line| {
+            let cells: Vec<&str> = line
+                .trim()
+                .trim_matches('|')
+                .split(" | ")
+                .map(str::trim)
+                .collect();
+            let (name, arguments) = match cells[..] {
+                [name, _] => (name, ""),
+                [name, _, arguments] => (name, arguments),
+                _ => anyhow::bail!("{MCP_KCS_NOTE}: tool row is not three cells: {line}"),
+            };
+            let name = name
+                .strip_prefix('`')
+                .and_then(|name| name.strip_suffix('`'))
+                .with_context(|| format!("{MCP_KCS_NOTE}: tool name is not backquoted: {line}"))?;
+            Ok(McpTool {
+                name: name.to_owned(),
+                arguments: arguments.to_owned(),
+            })
+        })
+        .collect::<Result<_>>()?;
+    Ok((header.trim_end() == MCP_KCS_TABLE_HEADER, rows))
+}
+
+/// Every way the note's table differs from the catalogue.
+fn mcp_tool_table_drift(catalogue: &[McpTool], table: &[McpTool]) -> Vec<String> {
+    let shown = |arguments: &str| {
+        if arguments.is_empty() {
+            "none".to_owned()
+        } else {
+            arguments.to_owned()
+        }
+    };
+    let mut drift = Vec::new();
+    let mut seen = HashMap::new();
+    for row in table {
+        if seen.insert(row.name.as_str(), row).is_some() {
+            drift.push(format!("`{}` has more than one row", row.name));
+        }
+    }
+    for tool in catalogue {
+        match seen.remove(tool.name.as_str()) {
+            None => drift.push(format!(
+                "`{}` has no row; its arguments are {}",
+                tool.name,
+                shown(&tool.arguments)
+            )),
+            Some(row) if row.arguments != tool.arguments => drift.push(format!(
+                "`{}` lists arguments {}; the catalogue declares {}",
+                tool.name,
+                shown(&row.arguments),
+                shown(&tool.arguments)
+            )),
+            Some(_) => {}
+        }
+    }
+    let mut extra: Vec<&str> = seen.into_keys().collect();
+    extra.sort_unstable();
+    drift.extend(
+        extra
+            .into_iter()
+            .map(|name| format!("`{name}` is not in the catalogue")),
+    );
+    drift
+}
+
+fn mcp_kcs_drift() -> Result<Vec<String>> {
+    let read = |rel: &str| {
+        let path = repo_root().join(rel);
+        std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))
+    };
+    let (header, table) = mcp_kcs_table(&read(MCP_KCS_NOTE)?)?;
+    let mut drift = mcp_tool_table_drift(&mcp_catalogue(&read(MCP_TOOLS_RS)?)?, &table);
+    if !header {
+        drift.insert(
+            0,
+            format!("the table header is not `{MCP_KCS_TABLE_HEADER}`"),
+        );
+    }
+    Ok(drift)
+}
+
 /// Write (or, with `check`, verify) the shared catalogues and prompt/skill files.
 pub fn run(check: bool) -> Result<ExitCode> {
     let root = repo_root();
@@ -550,8 +765,20 @@ pub fn run(check: bool) -> Result<ExitCode> {
         }
         return Ok(ExitCode::from(1));
     }
+    let tool_drift = mcp_kcs_drift()?;
+    if !tool_drift.is_empty() {
+        eprintln!(
+            "{MCP_KCS_NOTE}'s tool table has drifted from {MCP_TOOLS_RS}'s TOOLS — edit the note:"
+        );
+        for line in &tool_drift {
+            eprintln!("  - {line}");
+        }
+        return Ok(ExitCode::from(1));
+    }
     if check {
-        eprintln!("OK: MCP/AI diagnostic catalogues and prompt files are in sync.");
+        eprintln!(
+            "OK: MCP/AI diagnostic catalogues, prompt files and the MCP KCS tool table are in sync."
+        );
     }
     Ok(ExitCode::SUCCESS)
 }
@@ -597,6 +824,80 @@ mod tests {
                 .expect("Claude prompt-copy artifact");
             assert_eq!(copy, canonical, "{copy_path} must match {canonical_path}");
         }
+    }
+
+    #[test]
+    fn mcp_kcs_tool_table_matches_the_catalogue() {
+        assert_eq!(
+            mcp_kcs_drift().expect("read the MCP catalogue and note"),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn mcp_catalogue_resolves_constant_names_and_parameters() {
+        let source = r#"
+            const NAMED_TOOL: &str = "named";
+            const KEY_PARAM: &str = "key";
+            const SRC: Param = ("source", "string", "Source");
+            const KEY: Param = (KEY_PARAM, "string", "Key");
+            const TOOLS: &[ToolDef] = &[
+                #[cfg(not(target_family = "wasm"))]
+                ToolDef { name: "bare", description: "d", params: &[], required: &[], handler: h },
+                ToolDef {
+                    name: NAMED_TOOL,
+                    description: "d",
+                    params: &[SRC, KEY, ("limit", "integer", "Limit")],
+                    required: &["source", KEY_PARAM],
+                    handler: h,
+                },
+            ];
+        "#;
+        assert_eq!(
+            mcp_catalogue(source).expect("parse"),
+            [
+                McpTool {
+                    name: "bare".into(),
+                    arguments: String::new()
+                },
+                McpTool {
+                    name: "named".into(),
+                    arguments: "`source`*, `key`*, `limit`".into()
+                },
+            ]
+        );
+        assert!(mcp_catalogue("const TOOLS: &[ToolDef] = &[ToolDef { name: other() }];").is_err());
+        let typo = r#"const TOOLS: &[ToolDef] = &[ToolDef {
+            name: "t", params: &[("source", "string", "s")], required: &["sourc"], handler: h,
+        }];"#;
+        assert!(mcp_catalogue(typo).is_err());
+    }
+
+    #[test]
+    fn mcp_tool_table_drift_names_missing_extra_duplicate_and_stale_rows() {
+        let tool = |name: &str, arguments: &str| McpTool {
+            name: name.into(),
+            arguments: arguments.into(),
+        };
+        let note =
+            "| Tool | Description |\n|---|---|\n| `kept` | K |\n| `gone` | G \\| H |\n\nAfter.\n";
+        let (header, table) = mcp_kcs_table(note).expect("table");
+        assert!(!header);
+        assert_eq!(table, [tool("kept", ""), tool("gone", "")]);
+        let catalogue = [tool("kept", "`source`*"), tool("new", "")];
+        let duplicated = [tool("new", ""), tool("new", "")];
+        assert_eq!(
+            mcp_tool_table_drift(&catalogue, &table),
+            [
+                "`kept` lists arguments none; the catalogue declares `source`*",
+                "`new` has no row; its arguments are none",
+                "`gone` is not in the catalogue",
+            ]
+        );
+        assert_eq!(
+            mcp_tool_table_drift(&catalogue[1..], &duplicated),
+            ["`new` has more than one row"]
+        );
     }
 
     #[test]
