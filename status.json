@@ -1413,7 +1413,7 @@
   },
   "2427": {
     "status": "other chat",
-    "note": "Fresh CLI and LSP omit T100 for the mixed calls, emit it for the late-only control and stay quiet for early-only. Pinned Tcl/Tk exercises both paths. Shared interprocedural receiver lookup chooses one state at the earliest call. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
+    "note": "Fresh CLI and LSP omit T100 for the mixed calls, emit it for the late-only control and stay quiet for early-only. Pinned Tcl/Tk exercises both paths. Shared interprocedural receiver lookup chooses one state at the earliest call. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2427): reproduced on rust 79857da2; cause is the single earliest-run horizon in global_instance_classes_with/EagerInvocations; planned fix joins receiver states over every run."
   },
   "2430": {
     "status": "fixing",
@@ -1461,7 +1461,7 @@
   },
   "2451": {
     "status": "other chat",
-    "note": "Statement form narrows W102 for a proven switch, while assignment and return substitution forms stay unnarrowed in fresh CLI/LSP. Pinned Tcl validates the distinct substitution flags. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
+    "note": "Statement form narrows W102 for a proven switch, while assignment and return substitution forms stay unnarrowed in fresh CLI/LSP. Pinned Tcl validates the distinct substitution flags. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2451): reproduced on rust 79857da2 for set/return/puts/if hosts; template_plans_in plans only statement-level calls though SSA already reads the proven switch at the host."
   },
   "2452": {
     "status": "other chat",
@@ -1469,7 +1469,7 @@
   },
   "2453": {
     "status": "other chat",
-    "note": "Literal pack option emits W147 and W152; proof via a variable loses both in fresh CLI and LSP. Independent Tcl core glob variable control emits W147. Registry option relations should consume the shared resolved words. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
+    "note": "Literal pack option emits W147 and W152; proof via a variable loses both in fresh CLI and LSP. Independent Tcl core glob variable control emits W147. Registry option relations should consume the shared resolved words. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2453): reproduces as filed, but the option relations do read a proven word once the callbacks are defined; the loss comes from DeferredWrites::any (undefined deferred callback makes every variable mutable everywhere). Needs a re-scope shared with groups 6/7, not an option-path patch."
   },
   "2454": {
     "status": "verified complete",
