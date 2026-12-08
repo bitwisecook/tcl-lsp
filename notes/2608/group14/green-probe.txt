@@ -1,0 +1,26 @@
+== exact
+2 diagnostic(s) (settled publishDiagnostics)
+FILE   LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+t.tcl  6:27        5:26        warning   W127  Unknown property '-zz' for class '::T'; must be -size
+t.tcl  7:14        6:13        warning   W127  Unknown property '-zz' for class '::T'; must be -size
+== same
+2 diagnostic(s) (settled publishDiagnostics)
+FILE   LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+t.tcl  6:27        5:26        warning   W127  Unknown property '-zz' for class '::T'; must be -size
+t.tcl  7:14        6:13        warning   W127  Unknown property '-zz' for class '::T'; must be -size
+== sub
+2 diagnostic(s) (settled publishDiagnostics)
+FILE   LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+t.tcl  6:27        5:26        warning   W127  Unknown property '-zz' for class '::T'; must be -size
+t.tcl  7:14        6:13        warning   W127  Unknown property '-zz' for class '::T'; must be -size
+== plain
+2 diagnostic(s) (settled publishDiagnostics)
+FILE   LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+t.tcl  6:27        5:26        warning   W127  Unknown property '-zz' for class '::T'; must be -size
+t.tcl  7:14        6:13        warning   W127  Unknown property '-zz' for class '::T'; must be -size
+== mixed
+0 diagnostic(s) (settled publishDiagnostics)
+== replaced
+0 diagnostic(s) (settled publishDiagnostics)
+== cleared
+0 diagnostic(s) (settled publishDiagnostics)

@@ -77,3 +77,18 @@ The diag path's realm is `CommandBindingRealm::none()`, so an `interp alias {} f
 still read by spelling there, as every nested word taint already is; not widened here.
 
 `cargo-deny` failed on df1e6157 for the serde yank (C170), not this change; one PR comment says so.
+
+### Review fix evidence (pushed 32ffff92, then the test fix below)
+
+- Red: `review-red-cli.log` (fresh binary from `taint.rs` of df1e6157): both repros report W103 and no T100;
+  `review-red-test.log`: `cli::diag_trusts_a_normalised_open_path_from_8_5` fails at `tcl8.5 T100` for the
+  replaced-`file` source. `shadowed-file-oracle.log`: tclsh 8.4–9.1 each start a pipeline (`pid` lists 1
+  process) when the script reads `|cat >/dev/null`.
+- Green (fresh `tcl` 23:27:23Z, `tcl-lsp-server` 23:26:29Z): `shadowed-file.tcl` reports T100 at 1-based 3:1
+  in CLI and settled LSP (CLI also W103 3:13); the CLI test passes.
+- The first namespace repro and unit-test case read `[gets stdin]` inline. T100 reports a tainted *variable*, so
+  that form had no T100 before #2555 either. The repro now uses `set raw [gets stdin]`; fresh CLI then reports
+  T100 + W103 with the namespace `proc file`, and nothing on tcl8.6 without it. The unit-test case was corrected
+  in a follow-up commit (the first was already pushed).
+- First compile of the fix failed (`map_or_else(CommandBindingRealm::none, …)` fixed the closure's return to
+  `'static`); replaced with a `match` before the push.

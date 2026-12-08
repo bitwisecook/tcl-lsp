@@ -1,0 +1,16 @@
+== base run 1
+early.brp (opened before pack load) dialect=tcl8.6    diag v=1 ["0:7 W002 'lseq' is disabled in the active dialect profile (available ", "0:7 W123 Unknown command 'lseq'; did you mean 'lset'?"]
+early-directive.tcl (opened before pack load) dialect=tcl8.6    diag v=1 ["1:7 W002 'lseq' is disabled in the active dialect profile (available ", "1:7 W123 Unknown command 'lseq'; did you mean 'lset'?"]
+late.brp (opened after pack load)  dialect=bugrepro  diag v=1 []
+early.brp (after an edit, v2)      dialect=bugrepro  diag v=2 []
+early-directive.tcl (after an edit, v2) dialect=bugrepro  diag v=2 []
+early.brp (closed and reopened, v3) dialect=bugrepro  diag v=3 []
+early-directive.tcl (closed and reopened, v3) dialect=bugrepro  diag v=3 []
+== base run 2
+early.brp (opened before pack load) dialect=tcl8.6    diag v=1 ["0:7 W002 'lseq' is disabled in the active dialect profile (available ", "0:7 W123 Unknown command 'lseq'; did you mean 'lset'?"]
+early-directive.tcl (opened before pack load) dialect=tcl8.6    diag v=1 ["1:7 W002 'lseq' is disabled in the active dialect profile (available ", "1:7 W123 Unknown command 'lseq'; did you mean 'lset'?"]
+late.brp (opened after pack load)  dialect=bugrepro  diag v=1 []
+early.brp (after an edit, v2)      dialect=bugrepro  diag v=2 []
+early-directive.tcl (after an edit, v2) dialect=bugrepro  diag v=2 []
+early.brp (closed and reopened, v3) dialect=bugrepro  diag v=3 []
+early-directive.tcl (closed and reopened, v3) dialect=bugrepro  diag v=3 []

@@ -1227,13 +1227,13 @@
     "key": "C139",
     "status": "reproduced",
     "title": "tcl-spectcl cache test fails in the full lib run on rust",
-    "evidence": "Found under #2288 (group 1). `cargo test -p tcl-spectcl --lib` on clean origin/rust d7c1f7b7 (separate worktree and target dir) fails `cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust` at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`), 248 passed 1 failed on two consecutive runs; it passes alone and with only `cache::` tests, so shared cache state across tests is the likely cause. Not fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged)."
+    "evidence": "Found under #2288 (group 1). `cargo test -p tcl-spectcl --lib` on clean origin/rust d7c1f7b7 (separate worktree and target dir) fails `cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust` at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`), 248 passed 1 failed on two consecutive runs; it passes alone and with only `cache::` tests, so shared cache state across tests is the likely cause. Not fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause found — core_surfaces, discovery and loader::reference tests load packs without cache::REDIRECT_LOCK and write bundled-pack entries into the redirected directory; fix (shared cache::cache_guard) committed 3823b442, 5 parallel lib runs 250/250 (notes/c139/evidence.md). Gates and PR pending."
   },
   {
     "key": "C140",
     "status": "reproduced",
     "title": "W105 is not reported for an unbraced body inside a command substitution",
-    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged)."
+    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause — dispatch_nested_segment never emits W105; fix emits it at the generic body positions with top-level hook parity; failing tests then green, tcl-compiler and tcl-lsp-server suites exit 0, rewrite check on 5 pinned releases (notes/c140/evidence.md). Hook-family gap split to C180. Gates and PR pending."
   },
   {
     "key": "C141",
@@ -1407,7 +1407,7 @@
     "key": "C170",
     "status": "PR open",
     "title": "serde 1.0.229 yanked: cargo-deny (a required rust check) fails on every PR",
-    "evidence": "Found by group 10 on PR #2812 (cargo-deny job 147876478506, 2026-12-08 22:55Z): error[yanked] for serde, serde_core and serde_derive 1.0.229. crates.io lists 1.0.229 yanked and 1.0.230 published 22:29Z; #2801's cargo-deny passed at 22:02Z, before the yank. All 12 tracked Cargo.lock files on rust a44291bb pin 1.0.229. Branch claude/charming-cerf-i5ca62 (89e6ac7f) moves each lock to 1.0.230 for those three crates only (36 version lines and checksums) via `cargo update --manifest-path <m> -p serde@1.0.229 --precise 1.0.230`; `cargo metadata --locked` resolves for every lock. Opening its PR was refused by this session's permission classifier (not an issue PR); the owner was asked to open it or allow it. Until rust moves the locks, cargo-deny fails on every new PR head."
+    "evidence": "Found by group 10 on PR #2812 (cargo-deny job 147876478506, 2026-12-08 22:55Z): error[yanked] for serde, serde_core and serde_derive 1.0.229. crates.io lists 1.0.229 yanked and 1.0.230 published 22:29Z; #2801's cargo-deny passed at 22:02Z, before the yank. All 12 tracked Cargo.lock files on rust a44291bb pin 1.0.229. Branch claude/charming-cerf-i5ca62 (89e6ac7f) moves each lock to 1.0.230 for those three crates only (36 version lines and checksums) via `cargo update --manifest-path <m> -p serde@1.0.229 --precise 1.0.230`; `cargo metadata --locked` resolves for every lock. Opening its PR was refused by this session's permission classifier (not an issue PR); the owner was asked to open it or allow it. Until rust moves the locks, cargo-deny fails on every new PR head. Superseded: bitwisecook/tcl-lsp#2821 (claude/serde-yank 33478198, opened 23:05Z by another chat) makes the same 12-lock change and passes cargo-deny; the comments on #2812 and #2824 now point at it, and the group 10 branch is not opened as a PR. Group 10 PRs merge rust once #2821 lands."
   },
   {
     "key": "C171",
@@ -1456,5 +1456,17 @@
     "status": "filed",
     "title": "Taint does not follow a same-frame alias (upvar 0, global link, root-frame ::x)",
     "evidence": "Found by group 7 while validating #2305. `set x clean; set ::x [gets stdin]; eval $x` at the top level, `upvar 0 x y; set y [gets stdin]; eval $x` and `global g; set ::g [gets stdin]; eval $g` in a proc draw W101 but no T100, on 79857da25 and with the #2305 fix; `eval $::x` (same spelling) does draw T100. Taint follows SSA names and joins nothing across an alias. Filed as #2823. Owner: unassigned."
+  },
+  {
+    "key": "C179",
+    "status": "reproduced",
+    "title": "`! [HTTP::uri] contains \"/admin\"` is not flagged although TMM negates the URI first and raises",
+    "evidence": "Found by group 15 on #2165. BIG-IP 21.1 TMM groups a prefix `!`/`not` tighter than a word comparison: `! \"abc\" contains \"z\"` raises `can't use non-numeric string as operand of \"!\"` (bigip-21-question-answers `evidence/tcl/bigip-bq-expr-prefix-before-word-comparison.md`). So `if {! [HTTP::uri] contains \"/admin\"} {...}`, a common shape, errors at run time for every non-numeric URI. Fresh `tcl diag --dialect f5-irules` (wt-2151 build of rust 0f9271d8) on group 15's `notes/2165/prefix.irul` reports only IRULE3102 and IRULE5001 for it; no diagnostic says the `!` applies to the URI string. The compiler's grouping is right (it folds `! 1 starts_with \"\"` to 1); what is missing is a warning that a boolean prefix operator's operand is a string-valued getter. Owner: unassigned (2026-12-08)."
+  },
+  {
+    "key": "C180",
+    "status": "reproduced",
+    "title": "W105 never fires for an unbraced body of proc, namespace eval, foreach, switch, catch, apply or oo::define",
+    "evidence": "Found under C140 (group 1). `tcl diag --code W105` on notes/c140/hooks.tcl (fresh, C140 branch): `proc p {} \"puts $x\"`, `namespace eval ns \"puts $x\"`, `foreach i $x \"puts $i\"`, `switch $x a \"puts $x\"`, `catch \"puts $x\"`, `apply [list {} \"puts $x\"]`, `oo::define C \"...; puts $x\"` draw no W105 at top level or inside `[...]`; `uplevel 1` and `interp eval {}` do. Their analyser hooks own the body walk and never call emit_w105_unbraced_body. C140 keeps nested parity with top level, so it does not change this. Whether a definition-time proc body should warn is a policy question. Not fixed."
   }
 ]
