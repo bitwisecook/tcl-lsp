@@ -45,6 +45,8 @@ pub struct Stats {
     pub error_text_mismatch: u64,
     /// subject-timeout findings.
     pub timeout: u64,
+    /// Runs with a reference process terminated by signal.
+    pub reference_crashes: u64,
     /// Runs skipped (reference timeout / backend unavailable).
     pub skipped: u64,
     /// New findings recorded this campaign.
@@ -135,6 +137,7 @@ impl Campaign<'_> {
         match verdict {
             Verdict::Match => stats.matched += 1,
             Verdict::Skipped => stats.skipped += 1,
+            Verdict::ReferenceCrash => stats.reference_crashes += 1,
             Verdict::StdoutMismatch => stats.stdout_mismatch += 1,
             Verdict::StatusMismatch => stats.status_mismatch += 1,
             Verdict::ErrorTextMismatch => stats.error_text_mismatch += 1,
