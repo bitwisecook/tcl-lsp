@@ -384,6 +384,8 @@ struct W210ChainCtx<'a> {
     killed_element: bool,
     links: &'a same_frame_links::ReadFacts,
     link_only: bool,
+    /// Report only the reads the rung holds the element unbound at.
+    element_point: bool,
 }
 
 impl Analyser {
@@ -1421,7 +1423,7 @@ file; this call falls through to the 'unknown' handler."
         // stays inline).
         let mut w210_min: std::collections::HashMap<String, tcl_lexer::Span> =
             std::collections::HashMap::new();
-        let array_defaults = std::cell::OnceCell::new();
+        let array_defaults = ArrayDefaults::new(fu, self.registry.clone());
         let links = self.same_frame_link_reads(fu, ir_proc, params, ctx);
 
         for chain in fu.def_use.chains.values() {
@@ -1431,12 +1433,8 @@ file; this call falls through to the 'unknown' handler."
             // undef at their reads too — all flow through the same
             // suppression + emission logic below.
             let (var, version) = &chain.key;
-            let element_unbound = unbound_element_base(fu, var, *version).is_some_and(|base| {
-                array_defaults
-                    .get_or_init(|| arrays_with_possible_defaults(fu, self.registry.as_deref()))
-                    .as_ref()
-                    .is_some_and(|names| !names.contains(base))
-            });
+            let element_unbound = unbound_element_base(fu, var, *version)
+                .is_some_and(|base| array_defaults.none_for(base));
             let explicit_kill = ctx.supp.killed.contains(&chain.key);
             let link_read = links.tracks(var);
             let killed = explicit_kill || element_unbound;
@@ -1473,12 +1471,15 @@ file; this call falls through to the 'unknown' handler."
             // defined, aliased, or a parameter anywhere in the function
             // stays silent: which elements a dynamic write / whole-array
             // command created is not statically knowable. An element
-            // proven absent at its new version overrides this exemption.
-            // Policy sets are base-keyed.
-            if !link_read
+            // proven absent at its new version overrides this exemption,
+            // and so does a literal element the rung holds unbound where it
+            // is read: the rung clobbers every element a whole-array or
+            // computed write may make, so an element it holds unbound no
+            // write made (#2374). Policy sets are base-keyed.
+            let element_point = !link_read
                 && !element_unbound
-                && array_base_may_be_defined(fu, var, params, ctx, explicit_kill)
-            {
+                && array_base_may_be_defined(fu, var, params, ctx, explicit_kill);
+            if element_point && !array_defaults.literal_element(var) {
                 continue;
             }
             // A fully-qualified read (`$::myVar`, `$ns::var`) explicitly
@@ -1527,6 +1528,7 @@ file; this call falls through to the 'unknown' handler."
                     killed_element: element_unbound,
                     links: &links,
                     link_only: link_only || (!killed && ctx.scope_aliases.contains(var)),
+                    element_point,
                 },
                 &mut w210_min,
             );
@@ -1678,7 +1680,14 @@ file; this call falls through to the 'unknown' handler."
             if ctx.link_only && linked != Some(Existence::Unbound) {
                 continue;
             }
-            if ctx.killed_element
+            if ctx.element_point
+                && (may_define_at(fu, use_site, var)
+                    || reportable_link_or_place(fu, use_site, var, linked)
+                        != Some(Existence::Unbound))
+            {
+                continue;
+            }
+            if (ctx.killed_element || ctx.element_point)
                 && reads_only_array_base(
                     stmt_opt,
                     var,
@@ -3327,6 +3336,28 @@ fn is_existence_query_word(
     })
 }
 
+/// Whether the statement at `site` may define `name`: a whole-array or
+/// computed-key write fans a may-definition to every element the function
+/// names, and reads each one's prior version for liveness alone.
+fn may_define_at(
+    fu: &crate::compilation_unit::FunctionUnit,
+    site: &crate::def_use::UseSite,
+    name: &str,
+) -> bool {
+    let (Some(block), Some(symbol), Ok(index)) = (
+        fu.cfg.block_id(&site.block),
+        fu.ssa.var_symbol(name),
+        usize::try_from(site.statement_index),
+    ) else {
+        return false;
+    };
+    fu.ssa
+        .blocks
+        .get(&block)
+        .and_then(|block| block.statements.get(index))
+        .is_some_and(|statement| statement.may_defs.contains(&symbol))
+}
+
 fn unbound_element_base<'a>(
     fu: &crate::compilation_unit::FunctionUnit,
     name: &'a str,
@@ -3372,6 +3403,42 @@ fn array_base_may_be_defined(
 
 /// Arrays whose absent elements may have a fallback. An unnameable target
 /// widens the answer to every array in the frame.
+/// The arrays of a function whose elements an `array default` may supply
+/// ([`arrays_with_possible_defaults`]), found on first use.
+struct ArrayDefaults<'a> {
+    fu: &'a crate::compilation_unit::FunctionUnit,
+    registry: Option<std::sync::Arc<tcl_registry::CommandRegistry>>,
+    names: std::cell::OnceCell<Option<HashSet<String>>>,
+}
+
+impl<'a> ArrayDefaults<'a> {
+    fn new(
+        fu: &'a crate::compilation_unit::FunctionUnit,
+        registry: Option<std::sync::Arc<tcl_registry::CommandRegistry>>,
+    ) -> Self {
+        Self {
+            fu,
+            registry,
+            names: std::cell::OnceCell::new(),
+        }
+    }
+
+    /// Whether no `array default` can supply an element of `base`.
+    fn none_for(&self, base: &str) -> bool {
+        self.names
+            .get_or_init(|| arrays_with_possible_defaults(self.fu, self.registry.as_deref()))
+            .as_ref()
+            .is_some_and(|names| !names.contains(base))
+    }
+
+    /// Whether `var` is a literal element — no `$`, `[` or `\` in its index —
+    /// of an array no `array default` can fill.
+    fn literal_element(&self, var: &str) -> bool {
+        crate::naming::split_element_ref(var)
+            .is_some_and(|(base, index)| !index.contains(['$', '[', '\\']) && self.none_for(base))
+    }
+}
+
 fn arrays_with_possible_defaults(
     fu: &crate::compilation_unit::FunctionUnit,
     registry: Option<&tcl_registry::CommandRegistry>,

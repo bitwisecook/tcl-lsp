@@ -218,6 +218,22 @@ Once a proc contains such a write, no local in it can be proved unset, so
 `W210` goes silent for the whole proc. Spell the name out to get the check
 back.
 
+## Each array element is set on its own
+
+Setting one element of an array does not set another:
+
+```tcl
+proc p {} {
+    set a(k) 1
+    puts $a(j)          ;# W210 — only a(k) was set
+}
+```
+
+An element a whole-array write (`array set a $pairs`), a computed one
+(`set a($n) 1`), a linked array (`upvar`, `global`), an `array default` or a
+call the analyser cannot see may have made is not flagged, nor is a read
+whose element is itself computed (`$a($n)`).
+
 ## A procedure you call can set your variables
 
 Tcl lets a procedure write its **caller's** variables, so a variable nothing in
