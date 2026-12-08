@@ -59,3 +59,21 @@ clears `PATH_NORMALISED` (`shape_unproven`) and stamps only `PATH_JOINED`.
   `pipe_free_channel_path` are Copy); both fixed by amendment, neither changes behaviour. Third run passed (7m23s).
 - `make prep-pr` passed (3m37s), clean tree.
 - Pushed `claude/group10-2555` at df1e6157 (base rust 0f9271d8); PR #2812 into rust.
+
+## Review on PR #2812 (Codex P2, comment 4848853607)
+
+The T100 filter (`taint.rs` `channel_path_is_pipe_free`) asked the registry for the transform of the nested head by
+its spelling, so `proc file {sub path} {return $path}; set raw [gets stdin]; open [file normalize $raw] w` lost
+T100 though the user proc passes the tainted path through. W103's adapter already resolves the head through the
+document realm (Rebound → spec ""), so only T100 was wrong.
+
+Fix (local commit c7ea033d on the PR branch, to be pushed as a new commit): `SinkCall` carries `NestedHeads`
+(the calling namespace's shadowed builtins, the realm the statement scan holds, and the call's offset); the
+transform asks `NestedHeads::resolve` first and declines a head a user proc shadows or the realm rebinds; the
+branch-condition sink path has no resolution and declines. Tests: `release_diagnostic_reports::
+normalised_file_path_2555` (global and namespace `proc file` keep T100) and `cli.rs::
+diag_trusts_a_normalised_open_path_from_8_5` (a replaced `file` keeps W103 and T100 on all five releases).
+The diag path's realm is `CommandBindingRealm::none()`, so an `interp alias {} file {} myproc` without a proc is
+still read by spelling there, as every nested word taint already is; not widened here.
+
+`cargo-deny` failed on df1e6157 for the serde yank (C166), not this change; one PR comment says so.
