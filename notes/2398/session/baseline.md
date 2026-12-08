@@ -60,3 +60,5 @@ The second `cargo build -p tcl-cli -p tcl-lsp-server`, after the lint refactor, 
 `make prep-pr` completed code generation, formatting, frontend checks and all 30 smoke tests. GitHub PR #2775 targets `rust` with one commit at `bc73e1513e6a8dace651674825b87074a85f478e`. CI, review, and merge are pending.
 
 The active worktree rebuilt `bc73e1513e6a8dace651674825b87074a85f478e` after `prep-pr` regenerated assets. The committed CLI produced the original output, empty stderr, normal exit and empty result on every pinned release. The two `--require-fresh` settled LSP probes and the CLI diagnostic probe passed. The committed binary hashes and raw probe JSON are alongside this note. The [PR](https://github.com/bitwisecook/tcl-lsp/pull/2775) is awaiting its exact-head code review and [CI run](https://github.com/bitwisecook/tcl-lsp/actions/runs/48073132537).
+
+The [GitHub code review](https://github.com/bitwisecook/tcl-lsp/pull/2775#issuecomment-7518847583) completed for the exact PR head with no findings. Review-thread and review APIs returned no entries. The post-commit `cargo test -p tcl-compiler --lib command_binding::tests` passed 76 tests. CI is still running.
