@@ -1,0 +1,31 @@
+   Compiling tcl-syntax v0.1.0 (/home/user/wt-2484/rust/tcl-syntax)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/wt-2484/rust/tcl-cmd-core)
+   Compiling tcl-regex v0.1.0 (/home/user/wt-2484/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/wt-2484/rust/tcl-registry)
+   Compiling tcl-runtime v0.1.0 (/home/user/wt-2484/runtime/rust)
+warning: constant `RELEASES` is never used
+  --> tests/zz_scratch_2484.rs:86:7
+   |
+86 | const RELEASES: [TclVersion; 5] = [
+   |       ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `tcl-runtime` (test "zz_scratch_2484") generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 32.62s
+     Running tests/tclsh_parity.rs (/home/user/wt-2484/target-runtime/debug/build/tcl-runtime/f1aa8ff9f64844b3/out/tclsh_parity-f1aa8ff9f64844b3)
+
+running 1 test
+test the_runtime_reads_each_script_as_each_tclsh_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.64s
+
+     Running tests/zz_scratch_2484.rs (/home/user/wt-2484/target-runtime/debug/build/tcl-runtime/910f4f12bda1c0ff/out/zz_scratch_2484-910f4f12bda1c0ff)
+
+running 1 test
+SCRATCH File => "0:9.99988867183e-321\n0:9.99988867183e-321\n0:9.99988867183e-321\n0:1e-310\ninvalid command name \"tcl::unsupported::representation\"\n    while executing\n\"tcl::unsupported::representation $v\"\n    invoked from within\n\"puts [tcl::unsupported::representation $v]\"\n    (file \"parity.tcl\" line 10)\n"
+SCRATCH Stdin => "0:9.99988867183e-321\n0:9.99988867183e-321\n0:9.99988867183e-321\n0:1e-310\n--- stderr\ninvalid command name \"tcl::unsupported::representation\"\n"
+test scratch ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+

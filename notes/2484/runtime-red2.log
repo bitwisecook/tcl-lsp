@@ -1,0 +1,81 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling typenum v1.20.1
+   Compiling cfg-if v1.0.5
+   Compiling tcl-dialect v0.1.0 (/home/user/wt-2484/rust/tcl-dialect)
+   Compiling serde_core v1.0.229
+   Compiling const-oid v0.10.3
+   Compiling thiserror v2.0.21
+   Compiling syn v3.0.10
+   Compiling serde v1.0.229
+   Compiling libm v0.2.16
+   Compiling hybrid-array v0.4.15
+   Compiling bitflags v2.13.2
+   Compiling jiff-core v1.1.0
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling tcl-core-types v0.1.0 (/home/user/wt-2484/rust/tcl-core-types)
+   Compiling jiff v1.1.0
+   Compiling digest v0.11.3
+   Compiling cpufeatures v0.3.1
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling tcl-lexer v0.1.0 (/home/user/wt-2484/rust/tcl-lexer)
+   Compiling tinyvec v1.13.3
+   Compiling libc v0.2.191
+   Compiling cfg_aliases v0.2.2
+   Compiling nix v0.32.0
+   Compiling tcl-platform v0.1.0 (/home/user/wt-2484/rust/tcl-platform)
+   Compiling unicode-normalization v0.1.26
+   Compiling tcl-syntax v0.1.0 (/home/user/wt-2484/rust/tcl-syntax)
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.3
+   Compiling md-5 v0.11.0
+   Compiling unicode-segmentation v1.13.3 (/home/user/wt-2484/rust/vendor/unicode-segmentation)
+   Compiling crc32fast v1.5.6
+   Compiling simd-adler32 v0.3.10
+   Compiling adler2 v2.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling tcl-runtime-api v0.1.0 (/home/user/wt-2484/rust/tcl-runtime-api)
+   Compiling rustc-hash v2.1.4
+   Compiling smallvec v1.16.6
+   Compiling tcl-runtime v0.1.0 (/home/user/wt-2484/runtime/rust)
+   Compiling flate2 v1.1.11
+   Compiling tcl-cmd-core v0.1.0 (/home/user/wt-2484/rust/tcl-cmd-core)
+   Compiling tcl-engine-api v0.1.0 (/home/user/wt-2484/rust/tcl-engine-api)
+   Compiling tcl-test-support v0.1.0 (/home/user/wt-2484/rust/tcl-test-support)
+   Compiling tcl-host-native v0.1.0 (/home/user/wt-2484/rust/tcl-host-native)
+   Compiling tcl-regex v0.1.0 (/home/user/wt-2484/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/wt-2484/rust/tcl-registry)
+    Finished `test` profile [unoptimized] target(s) in 40.34s
+     Running tests/tclsh_parity.rs (/home/user/wt-2484/target-runtime/debug/build/tcl-runtime/f1aa8ff9f64844b3/out/tclsh_parity-f1aa8ff9f64844b3)
+
+running 1 test
+test the_runtime_reads_each_script_as_each_tclsh_does ... FAILED
+
+failures:
+
+---- the_runtime_reads_each_script_as_each_tclsh_does stdout ----
+
+thread 'the_runtime_reads_each_script_as_each_tclsh_does' (6771) panicked at tests/tclsh_parity.rs:194:17:
+assertion `left == right` failed: double_string_reread on V8_4 from File
+  left: "1\n0\n0\n0.33333333333300003\n0.333333333333\nnone 1/0.33333333333333331\nconcat 1/0.33333333333333331\nlist 1/0.33333333333333331\nlistString 1/0.33333333333333331\npass 1/0.33333333333333331\nmeasure 0/0.33333333333300003\nalias 0/0.33333333333300003\nlength 0/0.33333333333300003\nindex 0/0.33333333333300003\nrange 0/0.33333333333300003\nfirst 0/0.33333333333300003\nlast 0/0.33333333333300003\nreplace 0/0.33333333333300003\nmap 0/0.33333333333300003\nmapEmpty 1/0.33333333333333331\nequal 1/0.33333333333333331\ncompare 1/0.33333333333333331\ntoupper 1/0.33333333333333331\ntrim 1/0.33333333333333331\nregsub 0/0.33333333333300003\nformat 1/0.33333333333333331\nlindex 0/0.33333333333300003\nllength 0/0.33333333333300003\njoin 0/0.33333333333300003\nlappend 0/0.33333333333300003\nsplit 1/0.33333333333333331\nintegral 1 2.0\nlarge 0 3.3333333333299999e+19\nsubnormal [] [expr {$v+0}] 0 9.99988867183e-321\nsubnormal [] [expr {$v}] 0 9.99988867183e-321\nsubnormal [] [expr {double($v)}] 0 9.99988867183e-321\nsubnormal [] [expr {$v == 0}] 0 0\nsubnormal [] [expr {-$v}] 0 -9.99988867183e-321\nsubnormal [] [if {$v} {set a 1} else {set a 2}] 0 1\nsubnormal [string length $v] [expr {$v+0}] 0 9.99988867183e-321\nsubnormal [string length $v] [expr {$v}] 0 9.99988867183e-321\nsubnormal [string length $v] [expr {double($v)}] 0 9.99988867183e-321\nsubnormal [string length $v] [expr {$v == 0}] 0 0\nsubnormal [string length $v] [expr {-$v}] 0 -9.99988867183e-321\nsubnormal [string length $v] [if {$v} {set a 1} else {set a 2}] 0 1\nsubnormal [llength $v] [expr {$v+0}] 0 9.99988867183e-321\nsubnormal [llength $v] [expr {$v}] 0 9.99988867183e-321\nsubnormal [llength $v] [expr {double($v)}] 0 9.99988867183e-321\nsubnormal [llength $v] [expr {$v == 0}] 0 0\nsubnormal [llength $v] [expr {-$v}] 0 -9.99988867183e-321\nsubnormal [llength $v] [if {$v} {set a 1} else {set a 2}] 0 1\n"
+ right: "1\n0\n0\n0.33333333333300003\n0.333333333333\nnone 1/0.33333333333333331\nconcat 1/0.33333333333333331\nlist 1/0.33333333333333331\nlistString 1/0.33333333333333331\npass 1/0.33333333333333331\nmeasure 0/0.33333333333300003\nalias 0/0.33333333333300003\nlength 0/0.33333333333300003\nindex 0/0.33333333333300003\nrange 0/0.33333333333300003\nfirst 0/0.33333333333300003\nlast 0/0.33333333333300003\nreplace 0/0.33333333333300003\nmap 0/0.33333333333300003\nmapEmpty 1/0.33333333333333331\nequal 1/0.33333333333333331\ncompare 1/0.33333333333333331\ntoupper 1/0.33333333333333331\ntrim 1/0.33333333333333331\nregsub 0/0.33333333333300003\nformat 1/0.33333333333333331\nlindex 0/0.33333333333300003\nllength 0/0.33333333333300003\njoin 0/0.33333333333300003\nlappend 0/0.33333333333300003\nsplit 1/0.33333333333333331\nintegral 1 2.0\nlarge 0 3.3333333333299999e+19\nsubnormal [] [expr {$v+0}] 0 9.99988867183e-321\nsubnormal [] [expr {$v}] 0 9.99988867183e-321\nsubnormal [] [expr {double($v)}] 0 9.99988867183e-321\nsubnormal [] [expr {$v == 0}] 0 0\nsubnormal [] [expr {-$v}] 0 -9.99988867183e-321\nsubnormal [] [if {$v} {set a 1} else {set a 2}] 0 1\nsubnormal [string length $v] [expr {$v+0}] 1 can't use floating-point value as operand of \"+\"\nsubnormal [string length $v] [expr {$v}] 0 9.99988867183e-321\nsubnormal [string length $v] [expr {double($v)}] 1 argument to math function didn't have numeric value\nsubnormal [string length $v] [expr {$v == 0}] 0 0\nsubnormal [string length $v] [expr {-$v}] 1 can't use floating-point value as operand of \"-\"\nsubnormal [string length $v] [if {$v} {set a 1} else {set a 2}] 0 1\nsubnormal [llength $v] [expr {$v+0}] 1 can't use floating-point value as operand of \"+\"\nsubnormal [llength $v] [expr {$v}] 0 9.99988867183e-321\nsubnormal [llength $v] [expr {double($v)}] 1 argument to math function didn't have numeric value\nsubnormal [llength $v] [expr {$v == 0}] 0 0\nsubnormal [llength $v] [expr {-$v}] 1 can't use floating-point value as operand of \"-\"\nsubnormal [llength $v] [if {$v} {set a 1} else {set a 2}] 0 1\n"
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<alloc::string::String, alloc::string::String>
+   4: tclsh_parity::the_runtime_reads_each_script_as_each_tclsh_does
+   5: tclsh_parity::the_runtime_reads_each_script_as_each_tclsh_does::{closure#0}
+   6: <tclsh_parity::the_runtime_reads_each_script_as_each_tclsh_does::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    the_runtime_reads_each_script_as_each_tclsh_does
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+error: test failed, to rerun pass `--test tclsh_parity`

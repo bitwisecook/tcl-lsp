@@ -1,0 +1,17 @@
+    Blocking waiting for file lock on package cache
+   Compiling tcl-syntax v0.1.0 (/home/user/wt-2484/rust/tcl-syntax)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/wt-2484/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/home/user/wt-2484/rust/tcl-bytecode)
+   Compiling tcl-regex v0.1.0 (/home/user/wt-2484/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/wt-2484/rust/tcl-registry)
+   Compiling tcl-vm v0.1.0 (/home/user/wt-2484/rust/tcl-vm)
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-2484/rust/tcl-compiler)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 07s
+     Running tests/tclsh_parity_e2e.rs (target/debug/build/tcl-vm/0bbea0bd33db1374/out/tclsh_parity_e2e-0bbea0bd33db1374)
+
+running 2 tests
+test the_expectations_match_each_tclsh ... ok
+test the_vm_reads_each_script_as_each_tclsh_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.34s
+
