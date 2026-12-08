@@ -2682,15 +2682,6 @@ fn visit_string_interpolation_cmd_subs(
         else {
             continue;
         };
-        if interpolation_extends_variable(
-            ctx.source,
-            parts,
-            index,
-            body_start + range.start,
-            prefix,
-        ) {
-            continue;
-        }
         let Some(result) = fold_builtin_cmd_subst_raw(
             registry,
             &ctx.command_mutations,
@@ -2706,6 +2697,11 @@ fn visit_string_interpolation_cmd_subs(
                 .bytes()
                 .any(|byte| matches!(byte, b'$' | b'[' | b']' | b'\\' | b'"'))
             || escape_would_absorb(escape_prefix, &result, config, ctx.dialect)
+            || !splice_keeps_variables(
+                inside,
+                &format!("{out}{prefix}{result}{}", &inside[range.end..]),
+                config,
+            )
         {
             continue;
         }
@@ -2831,40 +2827,24 @@ fn interpolation_escape_prefix<'a>(
 }
 
 /// Removing a bracket can extend a bare variable name or give a literal
-/// dollar a name. Braced names and closed indices already have a delimiter.
-fn interpolation_extends_variable(
-    source: &str,
-    parts: &[WordPart],
-    index: usize,
-    command_start: usize,
-    prefix: &str,
-) -> bool {
-    if prefix.ends_with('$') || prefix.ends_with("$:") {
-        return true;
+/// dollar a name, so the spliced word must carry exactly the variable
+/// references and parse errors of the original.
+fn splice_keeps_variables(original: &str, spliced: &str, config: tcl_lexer::LexerConfig) -> bool {
+    fn references(text: &str, config: tcl_lexer::LexerConfig) -> Vec<(bool, &str)> {
+        use tcl_lexer::word_parts::{SubstFlags, WordPart, decompose_spanned};
+        decompose_spanned(text.as_bytes(), SubstFlags::default(), config)
+            .into_iter()
+            .filter_map(|part| {
+                let variable = match part.part {
+                    WordPart::Variable(_) => true,
+                    WordPart::ParseError(_) => false,
+                    WordPart::Text(_) | WordPart::Command(_) => return None,
+                };
+                Some((variable, text.get(part.start..part.end)?))
+            })
+            .collect()
     }
-    // A single colon is literal here, but another colon can join it to a
-    // preceding bare variable name as a namespace separator.
-    let (before, end) = if prefix.ends_with(':')
-        && index.checked_sub(1).is_some_and(|previous| {
-            matches!(
-                &parts[previous],
-                WordPart::Text { text, .. } if text == ":"
-            )
-        }) {
-        (index.checked_sub(2), command_start - 1)
-    } else {
-        (index.checked_sub(1), command_start)
-    };
-    before.is_some_and(|previous| {
-        matches!(
-            &parts[previous],
-            WordPart::Variable { source: site, .. }
-                if site.span.end() as usize == end
-                    && source.get(site.span.as_range()).is_some_and(|raw| {
-                        !raw.starts_with("${") && !raw.ends_with(')')
-                    })
-        )
-    })
+    references(original, config) == references(spliced, config)
 }
 
 fn visit_simple_var_word(
