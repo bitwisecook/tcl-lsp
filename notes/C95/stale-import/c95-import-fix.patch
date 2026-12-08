@@ -1,0 +1,18 @@
+--- a/runtime/rust/src/interp.rs
++++ b/runtime/rust/src/interp.rs
+@@ -11159,12 +11159,13 @@
+         code
+     }
+
+-    /// The `invalid command name "X"` error (the resolver miss; `unknown` later).
++    /// The terminal `invalid command name` error for an unresolved command or import.
+     pub(crate) fn invalid_command(&mut self, name: &[u8]) -> Code {
+         let mut msg = b"invalid command name \"".to_vec();
+         msg.extend_from_slice(name);
+         msg.push(b'"');
+-        self.error(&msg)
++        let error_code = error_code_list(&[b"TCL", b"LOOKUP", b"COMMAND", name]);
++        self.error_with_code(&msg, &error_code)
+     }
+
+     /// C's `Tcl_FindCommand` + `TCL_LEAVE_ERR_MSG` miss (`unknown command "X"`,

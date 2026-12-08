@@ -1,0 +1,2 @@
+initial 0 ok
+stale 1 {invalid command name "::import_ns::original"} {TCL LOOKUP COMMAND ::import_ns::original}
