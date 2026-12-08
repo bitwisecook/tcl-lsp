@@ -1,0 +1,54 @@
+## 2311 standalone
+8.4 sa-fix: stdout=same stderr=same status=same
+8.5 sa-fix: stdout=same stderr=same status=same
+8.6 sa-fix: stdout=same stderr=same status=same
+9.0 sa-fix: stdout=same stderr=same status=same
+9.1 sa-fix: stdout=same stderr=same status=same
+## 2311 wasm before
+8.4 wasm-base: report=DIFF status=0
+8.5 wasm-base: report=DIFF status=0
+8.6 wasm-base: report=DIFF status=0
+9.0 wasm-base: report=DIFF status=0
+9.1 wasm-base: report=DIFF status=0
+## 2311 wasm after
+8.4 wasm-fix: report=DIFF status=0
+8.5 wasm-fix: report=same
+8.6 wasm-fix: report=same
+9.0 wasm-fix: report=same
+9.1 wasm-fix: report=same
+## 2311-controls standalone
+8.4 sa-fix: stdout=same stderr=same status=same
+8.5 sa-fix: stdout=same stderr=same status=same
+8.6 sa-fix: stdout=same stderr=same status=same
+9.0 sa-fix: stdout=same stderr=same status=same
+9.1 sa-fix: stdout=same stderr=same status=same
+## 2311-controls wasm before
+8.4 wasm-base: report=DIFF status=1
+8.5 wasm-base: report=DIFF status=1
+8.6 wasm-base: report=DIFF status=1
+9.0 wasm-base: report=DIFF status=1
+9.1 wasm-base: report=DIFF status=1
+## 2311-controls wasm after
+8.4 wasm-fix: report=DIFF status=1
+8.5 wasm-fix: report=DIFF status=1
+8.6 wasm-fix: report=DIFF status=1
+9.0 wasm-fix: report=DIFF status=1
+9.1 wasm-fix: report=DIFF status=1
+## upvar_frame_scope standalone
+8.4 sa-fix: stdout=same stderr=same status=same
+8.5 sa-fix: stdout=same stderr=same status=same
+8.6 sa-fix: stdout=same stderr=same status=same
+9.0 sa-fix: stdout=same stderr=same status=same
+9.1 sa-fix: stdout=same stderr=same status=same
+## upvar_frame_scope wasm before
+8.4 wasm-base: report=DIFF status=1
+8.5 wasm-base: report=DIFF status=1
+8.6 wasm-base: report=DIFF status=1
+9.0 wasm-base: report=DIFF status=1
+9.1 wasm-base: report=DIFF status=1
+## upvar_frame_scope wasm after
+8.4 wasm-fix: report=DIFF status=1
+8.5 wasm-fix: report=DIFF status=1
+8.6 wasm-fix: report=DIFF status=1
+9.0 wasm-fix: report=DIFF status=1
+9.1 wasm-fix: report=DIFF status=1
