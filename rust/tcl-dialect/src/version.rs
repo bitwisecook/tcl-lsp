@@ -890,6 +890,14 @@ impl TclVersion {
         !matches!(self, Self::V8_4)
     }
 
+    /// Whether a failed `package ifneeded` loader names its package and
+    /// selected version in `errorInfo`. Tcl 8.4 uses the generic
+    /// `("package ifneeded" script)` frame; 8.5 and later include both.
+    #[must_use]
+    pub const fn has_named_package_loader_error_frame(self) -> bool {
+        !matches!(self, Self::V8_4)
+    }
+
     /// The `errorCode` words a `package` diagnostic sets on this release, or
     /// `None` where C leaves `errorCode` at `NONE`. Measured on tclsh 8.4.20
     /// through 9.1.0: the `TCL PACKAGE` and `TCL VALUE VERSION…` families
@@ -1574,6 +1582,33 @@ pub fn version_satisfies_for(version: &str, requirement: &str, release: TclVersi
         return false;
     };
     satisfies_internal(&have.segments, requirement, allow_plus_suffix)
+}
+
+/// Whether a package version returned by an `ifneeded` loader is accepted
+/// for the selected loader and original request under a pinned Tcl release.
+///
+/// Tcl 8.4 accepts any provided version that satisfies the request (or any
+/// version for an unconstrained request). From 8.5, the loader must provide
+/// the version that was selected, even when another version would satisfy the
+/// original request.
+#[must_use]
+pub fn package_loader_version_matches_for(
+    provided: &str,
+    selected: &str,
+    requirement: Option<&str>,
+    exact: bool,
+    release: TclVersion,
+) -> bool {
+    if release.has_package_requirement_ranges() {
+        return compare_versions_for(provided, selected, release) == core::cmp::Ordering::Equal;
+    }
+    let Some(requirement) = requirement else {
+        return true;
+    };
+    if exact {
+        return version_matches_exact_for(provided, requirement, release);
+    }
+    version_satisfies_for(provided, requirement, release)
 }
 
 /// Check exact package-version equality using a pinned Tcl release's grammar.

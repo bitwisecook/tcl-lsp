@@ -23,8 +23,9 @@ use std::cmp::Ordering;
 
 use tcl_dialect::{
     PackageDiagnostic, PackagePrefer, compare_versions_for as cmp_version,
-    select_package_version_exact_for, select_package_version_for, validate_requirement_for,
-    validate_version_for, version_matches_exact_for, version_satisfies_for as vsatisfies,
+    package_loader_version_matches_for, select_package_version_exact_for,
+    select_package_version_for, validate_requirement_for, validate_version_for,
+    version_matches_exact_for, version_satisfies_for as vsatisfies,
 };
 use tcl_runtime_api::{Code, Completion, FatalTail};
 
@@ -507,9 +508,15 @@ pub(crate) fn finish_phase(
 ) -> RequireStep {
     match state.phase {
         RequirePhase::Unknown => after_unknown(vm, state, completion),
-        RequirePhase::Loader { ref version, token } => {
-            RequireStep::Done(after_loader(vm, &state.name, version, token, completion))
-        }
+        RequirePhase::Loader { ref version, token } => RequireStep::Done(after_loader(
+            vm,
+            &state.name,
+            version,
+            token,
+            state.requested.first().map(String::as_str),
+            state.exact,
+            completion,
+        )),
     }
 }
 
@@ -786,7 +793,10 @@ fn bad_return_code(
 
 fn append_loader_error_frame(vm: &mut Vm, message: &str, loader: Option<(&str, &str)>) {
     let frame = match loader {
-        Some((name, version)) => format!("\n    (\"package ifneeded {name} {version}\" script)"),
+        Some((name, version)) if vm.runtime_version().has_named_package_loader_error_frame() => {
+            format!("\n    (\"package ifneeded {name} {version}\" script)")
+        }
+        Some(_) => "\n    (\"package ifneeded\" script)".to_owned(),
         None => "\n    (\"package unknown\" script)".to_owned(),
     };
     vm.seed_error_info_frame(message, &frame);
@@ -802,21 +812,29 @@ fn start_loader(vm: &mut Vm, mut state: RequireState, loader: SelectedLoader) ->
     enter_phase(vm, state, &loader.script)
 }
 
-/// `SelectPackageFinal`: the loader must have provided exactly the version it
-/// was selected for. Any failure forgets what it provided and names the
-/// loader in `errorInfo`.
+/// Validate the selected loader's provided version for this Tcl release.
+/// A failure clears the provided version and adds the release's loader frame
+/// to `errorInfo`.
 fn after_loader(
     vm: &mut Vm,
     name: &str,
     version: &str,
     token: PackageLoadToken,
+    requirement: Option<&str>,
+    exact: bool,
     completion: Completion<Value>,
 ) -> Completion<Value> {
     vm.end_package_loading(token);
     let failure = match completion.code {
         Code::Ok => match vm.package_version(name).map(str::to_owned) {
             Some(provided)
-                if cmp_version(&provided, version, vm.runtime_version()) == Ordering::Equal =>
+                if package_loader_version_matches_for(
+                    &provided,
+                    version,
+                    requirement,
+                    exact,
+                    vm.runtime_version(),
+                ) =>
             {
                 return ok(Value::string(provided));
             }

@@ -27,12 +27,14 @@
 //! tclsh 9.0. The core `tcl`/`Tcl` packages are pre-provided at interp start
 //! (as C does before sourcing `init.tcl`).
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use tcl_dialect::{
-    compare_versions_for, package_unknown_requirements, select_package_version_exact_for,
-    select_package_version_for, validate_requirement_for, validate_version_for,
-    version_matches_exact_for, version_satisfies_for, PackageDiagnostic, PackagePrefer, TclVersion,
+    compare_versions_for, package_loader_version_matches_for, package_unknown_requirements,
+    select_package_version_exact_for, select_package_version_for, validate_requirement_for,
+    validate_version_for, version_matches_exact_for, version_satisfies_for, PackageDiagnostic,
+    PackagePrefer, TclVersion,
 };
 
 use crate::interp::{obj_bytes, Code, Interp};
@@ -292,9 +294,16 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
     }
     for attempt in 0..2 {
         if let Some(version) = best_ifneeded(interp, &name, exact, &requirements) {
-            let script = interp.packages.borrow().ifneeded[&(name.clone(), version)].clone();
-            if interp.eval_uplevel(0, &script) == Code::Error {
+            let validate_loader =
+                attempt == 0 || !interp.packages.borrow().provided.contains_key(&name);
+            let key = (name.clone(), version);
+            let script = interp.packages.borrow().ifneeded[&key].clone();
+            let code = interp.eval_uplevel(0, &script);
+            if code == Code::Error {
                 return Code::Error;
+            }
+            if code == Code::Ok && validate_loader {
+                return finish_ifneeded(interp, &name, &key.1, exact, &requirements);
             }
             if let Some(Ok(version)) = check_provided(interp, &name, exact, &requirements) {
                 interp.set_result_bytes(&version);
@@ -322,6 +331,88 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
     message.extend_from_slice(&name);
     append_requirements(&mut message, exact, &requirements, release);
     package_error(interp, &message, PackageDiagnostic::Unfound)
+}
+
+/// Complete a successful `package ifneeded` script under release policy.
+fn finish_ifneeded(
+    interp: &mut Interp,
+    name: &[u8],
+    selected: &[u8],
+    exact: bool,
+    requirements: &[Vec<u8>],
+) -> Code {
+    let release = interp.runtime_version();
+    let provided = interp.packages.borrow().provided.get(name).cloned();
+    let Some(provided) = provided else {
+        let mut message = b"attempt to provide package ".to_vec();
+        message.extend_from_slice(name);
+        message.push(b' ');
+        message.extend_from_slice(selected);
+        message.extend_from_slice(b" failed: no version of package ");
+        message.extend_from_slice(name);
+        message.extend_from_slice(b" provided");
+        return package_loader_error(
+            interp,
+            name,
+            selected,
+            &message,
+            PackageDiagnostic::Unprovided,
+        );
+    };
+    // 8.4 permits at most one requirement; later releases compare only the
+    // selected version. `version_text` borrows validated ASCII spellings.
+    let requirement = requirements.first().map(|r| version_text(r));
+    if !package_loader_version_matches_for(
+        &version_text(&provided),
+        &version_text(selected),
+        requirement.as_deref(),
+        exact,
+        release,
+    ) {
+        let mut message = b"attempt to provide package ".to_vec();
+        message.extend_from_slice(name);
+        message.push(b' ');
+        message.extend_from_slice(selected);
+        message.extend_from_slice(b" failed: package ");
+        message.extend_from_slice(name);
+        message.push(b' ');
+        message.extend_from_slice(&provided);
+        message.extend_from_slice(b" provided instead");
+        interp.packages.borrow_mut().provided.remove(name);
+        return package_loader_error(
+            interp,
+            name,
+            selected,
+            &message,
+            PackageDiagnostic::WrongProvide,
+        );
+    }
+    interp.set_result_bytes(&provided);
+    Code::Ok
+}
+
+/// Report a successful loader's provide failure and append Tcl's loader frame.
+fn package_loader_error(
+    interp: &mut Interp,
+    name: &[u8],
+    selected: &[u8],
+    message: &[u8],
+    diagnostic: PackageDiagnostic,
+) -> Code {
+    let code = package_error(interp, message, diagnostic);
+    let mut frame = b"\"package ifneeded".to_vec();
+    if interp
+        .runtime_version()
+        .has_named_package_loader_error_frame()
+    {
+        frame.push(b' ');
+        frame.extend_from_slice(name);
+        frame.push(b' ');
+        frame.extend_from_slice(selected);
+    }
+    frame.extend_from_slice(b"\" script");
+    interp.append_frame_noline(&frame);
+    code
 }
 
 /// C's `AddRequirementsToResult`: each requirement after a space, an exact
@@ -368,7 +459,7 @@ fn best_ifneeded(
         .filter(|(candidate_name, _)| candidate_name.as_slice() == name)
         .map(|(_, version)| version.clone())
         .collect();
-    let versions: Vec<String> = candidates
+    let versions: Vec<Cow<'_, str>> = candidates
         .iter()
         .map(|version| version_text(version))
         .collect();
@@ -376,11 +467,14 @@ fn best_ifneeded(
     let selected = if exact {
         select_package_version_exact_for(&versions, &version_text(&requirements[0]), release)
     } else {
-        let requirements: Vec<String> = requirements
+        let requirements: Vec<Cow<'_, str>> = requirements
             .iter()
             .map(|requirement| version_text(requirement))
             .collect();
-        let requirements: Vec<&str> = requirements.iter().map(String::as_str).collect();
+        let requirements: Vec<&str> = requirements
+            .iter()
+            .map(|requirement| requirement.as_ref())
+            .collect();
         // `package prefer` is not implemented here, so preserve Tcl's initial
         // preference: stable providers win when one satisfies the request.
         select_package_version_for(&versions, &requirements, PackagePrefer::Stable, release)
@@ -554,8 +648,8 @@ fn vcompare_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-fn version_text(bytes: &[u8]) -> String {
-    String::from_utf8_lossy(bytes).into_owned()
+fn version_text(bytes: &[u8]) -> Cow<'_, str> {
+    String::from_utf8_lossy(bytes)
 }
 
 fn valid_version(bytes: &[u8], release: TclVersion) -> bool {
@@ -891,6 +985,167 @@ mod tests {
                     "1 {multi 2.0 3.0}"
                 };
                 assert_eq!(run(i, multiple), expected.as_bytes(), "{version:?}");
+            });
+        }
+    }
+
+    fn mismatch_result(selected: &str, provided: &str, marker: &str, error_code: &str) -> String {
+        format!(
+            "1 {{attempt to provide package witness {selected} failed: package witness {provided} provided instead}} {{}} {marker} {error_code}"
+        )
+    }
+
+    #[test]
+    fn package_require_validates_selected_loader_version_per_release() {
+        const ORDINARY: &[u8] = b"package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
+        const REQUIREMENT_COMPATIBLE: &[u8] = b"package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 2.1 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness 2.0} result]; list $rc $result [package provide witness] $marker $errorCode";
+        const REQUIREMENT_INCOMPATIBLE: &[u8] = b"package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.1 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness 3.0} result]; list $rc $result [package provide witness] $marker $errorCode";
+        const EXACT_SELECTED: &[u8] = b"package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require -exact witness 3.0} result]; list $rc $result [package provide witness] $marker $errorCode";
+        const EXACT_MATCH: &[u8] = b"package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 3.0}; set rc [catch {package require -exact witness 3.0} result]; list $rc $result [package provide witness] $marker $errorCode";
+        const EXACT_UNSELECTED: &[u8] = b"package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 3.0}; set rc [catch {package require -exact witness 2.0} result]; list $rc $result [package provide witness] $marker $errorCode";
+        const NO_PROVIDE: &[u8] = b"package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes}; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
+
+        for release in TclVersion::ALL {
+            let modern = !matches!(release, TclVersion::V8_4 | TclVersion::V8_5);
+            let mismatch_code = if modern {
+                "{TCL PACKAGE WRONGPROVIDE}"
+            } else {
+                "NONE"
+            };
+            let unfound_code = if modern {
+                "{TCL PACKAGE UNFOUND}"
+            } else {
+                "NONE"
+            };
+            let unprovided_code = if modern {
+                "{TCL PACKAGE UNPROVIDED}"
+            } else {
+                "NONE"
+            };
+
+            let check = |script: &[u8], expected: &str, label: &str| {
+                leak_free(|interp| {
+                    interp.set_runtime_version(release);
+                    assert_eq!(
+                        run(interp, script),
+                        expected.as_bytes(),
+                        "{label} {release:?}"
+                    );
+                });
+            };
+            if release == TclVersion::V8_4 {
+                check(ORDINARY, "0 2.0 2.0 yes NONE", "ordinary");
+                check(REQUIREMENT_COMPATIBLE, "0 2.0 2.0 yes NONE", "compatible");
+            } else {
+                check(
+                    ORDINARY,
+                    &mismatch_result("3.0", "2.0", "yes", mismatch_code),
+                    "ordinary",
+                );
+                check(
+                    REQUIREMENT_COMPATIBLE,
+                    &mismatch_result("2.1", "2.0", "yes", mismatch_code),
+                    "compatible",
+                );
+            }
+            check(
+                REQUIREMENT_INCOMPATIBLE,
+                &mismatch_result("3.1", "2.0", "yes", mismatch_code),
+                "incompatible",
+            );
+            check(
+                EXACT_SELECTED,
+                &mismatch_result("3.0", "2.0", "yes", mismatch_code),
+                "selected exact",
+            );
+            check(EXACT_MATCH, "0 3.0 3.0 yes NONE", "exact success");
+            let exact_unfound = if release == TclVersion::V8_4 {
+                format!("1 {{can't find package witness 2.0}} {{}} no {unfound_code}")
+            } else {
+                format!("1 {{can't find package witness exactly 2.0}} {{}} no {unfound_code}")
+            };
+            check(EXACT_UNSELECTED, &exact_unfound, "unselected exact");
+            let no_provide = format!("1 {{attempt to provide package witness 3.0 failed: no version of package witness provided}} {{}} yes {unprovided_code}");
+            check(NO_PROVIDE, &no_provide, "no provide");
+        }
+    }
+
+    #[test]
+    fn package_require_validates_callback_registered_loader_without_direct_provide() {
+        const WRONG: &[u8] = b"proc discover {name args} {package ifneeded $name 3.0 {set ::marker yes; package provide witness 2.0}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
+        const MATCH: &[u8] = b"proc discover {name args} {package ifneeded $name 3.0 {set ::marker yes; package provide witness 3.0}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
+        const NO_PROVIDE: &[u8] = b"proc discover {name args} {package ifneeded $name 3.0 {set ::marker yes}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
+
+        for release in TclVersion::ALL {
+            let wrong = if release == TclVersion::V8_4 {
+                "0 2.0 2.0 yes NONE"
+            } else if matches!(release, TclVersion::V8_5) {
+                "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes NONE"
+            } else {
+                "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}"
+            };
+            let no_provide = if matches!(release, TclVersion::V8_4 | TclVersion::V8_5) {
+                "1 {attempt to provide package witness 3.0 failed: no version of package witness provided} {} yes NONE"
+            } else {
+                "1 {attempt to provide package witness 3.0 failed: no version of package witness provided} {} yes {TCL PACKAGE UNPROVIDED}"
+            };
+            for (label, script, expected) in [
+                ("wrong", WRONG, wrong),
+                ("match", MATCH, "0 3.0 3.0 yes NONE"),
+                ("no provide", NO_PROVIDE, no_provide),
+            ] {
+                leak_free(|i| {
+                    i.set_runtime_version(release);
+                    assert_eq!(run(i, script), expected.as_bytes(), "{release:?}: {label}");
+                });
+            }
+        }
+    }
+
+    fn retry_row(message: &str, error_code: &str, unnamed: &str, named: &str) -> String {
+        tcl_syntax::list::join_list([
+            "1", message, "", "1", error_code, "1", unnamed, named, "1", message, "", "1",
+            error_code, "1", unnamed, named, "2",
+        ])
+    }
+
+    #[test]
+    fn package_require_failure_keeps_loader_for_retry_and_records_frame() {
+        const SCRIPT: &[u8] = include_bytes!("../tests/fixtures/c88_loader_retry.tcl");
+
+        for release in TclVersion::ALL {
+            let structured = release >= TclVersion::V8_6;
+            let code = if structured {
+                "TCL PACKAGE WRONGPROVIDE"
+            } else {
+                "NONE"
+            };
+            let unprovided = if structured {
+                "TCL PACKAGE UNPROVIDED"
+            } else {
+                "NONE"
+            };
+            let (unnamed, named) = if release == TclVersion::V8_4 {
+                ("1", "0")
+            } else {
+                ("0", "1")
+            };
+            let wrong = retry_row(
+                "attempt to provide package witness 3.0 failed: package witness 2.0 provided instead",
+                code,
+                unnamed,
+                named,
+            );
+            let absent = retry_row(
+                "attempt to provide package absent 3.0 failed: no version of package absent provided",
+                unprovided,
+                unnamed,
+                named,
+            );
+            let expected = tcl_syntax::list::join_list([wrong, absent]);
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                assert_eq!(run(i, SCRIPT), expected.as_bytes(), "{release:?}");
             });
         }
     }
