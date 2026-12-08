@@ -141,7 +141,12 @@ suite("Error Recovery (contract)", () => {
   test("C6: well-formed code is not flagged", async () => {
     await activate(docUri);
     const editor = vscode.window.activeTextEditor!;
-    const diags = await setContentAndWait(editor, docUri, "set x [foo bar]\nputs hi\n");
+    const diags = await setContentAndWait(
+      editor,
+      docUri,
+      "set x [foo bar]\nputs hi\n",
+      (d) => !hasRecoveryError(d),
+    );
     assert.ok(
       !hasRecoveryError(diags),
       `well-formed flagged a recovery error: [${diags.map(codeOf)}]`,
@@ -277,13 +282,23 @@ suite("Error Recovery (contract)", () => {
     await activate(docUri);
     const editor = vscode.window.activeTextEditor!;
 
-    let diags = await setContentAndWait(editor, docUri, "set x [foo bar]\nputs hi\n");
+    let diags = await setContentAndWait(
+      editor,
+      docUri,
+      "set x [foo bar]\nputs hi\n",
+      (d) => !hasRecoveryError(d),
+    );
     assert.ok(!hasRecoveryError(diags), `clean start flagged: [${diags.map(codeOf)}]`);
 
     diags = await setContentAndWait(editor, docUri, "set x [foo bar\nputs hi\n", hasRecoveryError);
     assert.ok(hasRecoveryError(diags), `break not flagged: [${diags.map(codeOf)}]`);
 
-    diags = await setContentAndWait(editor, docUri, "set x [foo bar]\nputs hi\n");
+    diags = await setContentAndWait(
+      editor,
+      docUri,
+      "set x [foo bar]\nputs hi\n",
+      (d) => !hasRecoveryError(d),
+    );
     assert.ok(!hasRecoveryError(diags), `fix did not clear: [${diags.map(codeOf)}]`);
   });
 });
