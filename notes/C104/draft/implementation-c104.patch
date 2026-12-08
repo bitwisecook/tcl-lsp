@@ -1,0 +1,150 @@
+--- a/runtime/rust/src/interp.rs
++++ b/runtime/rust/src/interp.rs
+@@ -487,7 +487,6 @@
+     cmd_frames: Vec<CmdFrame>,
+     current_ns: NsId,
+     recursion_depth: usize,
+-    script_stack: Vec<Vec<u8>>,
+     return_code: Code,
+     return_level: usize,
+     return_options: Vec<(Vec<u8>, Vec<u8>)>,
+@@ -511,7 +510,6 @@
+             cmd_frames: Vec::new(),
+             current_ns: ns,
+             recursion_depth: 0,
+-            script_stack: Vec::new(),
+             return_code: Code::Ok,
+             return_level: 1,
+             return_options: Vec::new(),
+@@ -1005,7 +1003,7 @@
+     /// The package database (`package provide`/`require`/`ifneeded`/`unknown`).
+     pub(crate) packages: RefCell<crate::cmd_package::PackageState>,
+     /// The `source` script stack (`info script` — the file being sourced).
+-    script_stack: RefCell<Vec<Vec<u8>>>,
++    script_filename: RefCell<crate::expr::Owned>,
+     /// Open channels (`open`/`read`/`gets`/`puts`/`close`).
+     pub(crate) channels: RefCell<crate::cmd_chan::ChannelTable>,
+     /// Pending `return -code`/`-level` state (`TclUpdateReturnInfo`): the code to
+@@ -1499,7 +1497,7 @@
+             packages: RefCell::new(crate::cmd_package::PackageState::with_core(
+                 DEFAULT_RUNTIME_VERSION,
+             )),
+-            script_stack: RefCell::new(Vec::new()),
++            script_filename: RefCell::new(crate::expr::Owned::retain(result)),
+             channels: RefCell::new(crate::cmd_chan::ChannelTable::new(
+                 DEFAULT_RUNTIME_VERSION,
+                 system_encoding,
+@@ -3662,7 +3660,9 @@
+         project: impl FnOnce(&mut Self, Code) -> T,
+     ) -> T {
+         self.clear_return_options();
+-        self.script_stack.borrow_mut().push(name.to_vec());
++        let previous_filename = self
++            .script_filename
++            .replace(crate::expr::Owned::fresh(new_string(name)));
+         // A `source`d file is its own `info frame` level: `type source` + the
+         // file path, inheriting the enclosing proc/level. Its commands are
+         // numbered by the file's own lines (base 0, the file *is* the script).
+@@ -3672,7 +3672,7 @@
+         frame.line_base = 0;
+         self.next_evaluation.set(Some(evaluation));
+         let code = self.eval_framed_unpublished(script, frame);
+-        self.script_stack.borrow_mut().pop();
++        self.script_filename.replace(previous_filename);
+         // An error a `return` settles to names no file, as C's `else if`.
+         let raised = code == Code::Error;
+         let code = self.settle_return(code);
+@@ -3688,8 +3688,8 @@
+         projected
+     }
+
+-    /// `source`: evaluate `script` as a sourced file named `name`, tracking it on
+-    /// the script stack (`info script`). A top-level `return` ends the file (the
++    /// `source`: evaluate `script` as a sourced file named `name` (`info script`).
++    /// A top-level `return` ends the file (the
+     /// return boundary maps `return` → Ok); other codes propagate.
+     ///
+     /// Each command is compiled, as the `source` command's script is, but
+@@ -3780,33 +3780,22 @@
+         )
+     }
+
+-    /// `info script` — the file currently being sourced (empty at top level).
+-    pub(crate) fn current_script(&self) -> Vec<u8> {
+-        self.script_stack
++    /// The retained filename object for `info script`.
++    pub(crate) fn current_script(&self) -> *mut TclObj {
++        self.script_filename.borrow().as_ptr()
++    }
++
++    /// Replace the object returned by `info script`.
++    pub(crate) fn set_current_script(&self, name: *mut TclObj) {
++        self.script_filename.replace(crate::expr::Owned::retain(name));
++    }
++
++    /// The command frame's physical source file for a definition body.
++    pub(crate) fn current_source_file(&self) -> Option<Rc<[u8]>> {
++        self.cmd_frames
+             .borrow()
+             .last()
+-            .cloned()
+-            .unwrap_or_default()
+-    }
+-
+-    /// `info script filename` — set the current script name (C's
+-    /// `iPtr->scriptFile`), replacing the innermost entry (or seeding one at the
+-    /// top level).
+-    pub(crate) fn set_current_script(&self, name: &[u8]) {
+-        let mut s = self.script_stack.borrow_mut();
+-        match s.last_mut() {
+-            Some(last) => *last = name.to_vec(),
+-            None => s.push(name.to_vec()),
+-        }
+-    }
+-
+-    /// The file currently being sourced, as a shared handle (`None` at the top
+-    /// level) — for stamping a definition/method body's source provenance.
+-    pub(crate) fn current_source_file(&self) -> Option<Rc<[u8]>> {
+-        self.script_stack
+-            .borrow()
+-            .last()
+-            .map(|f| Rc::from(f.as_slice()))
++            .and_then(|frame| frame.file.clone())
+     }
+
+     /// Evaluate a TclOO definition body. With `src = Some((file, line_base))`
+@@ -6842,14 +6831,13 @@
+     /// coroutine handoff installs the resuming side's context: a single swap is
+     /// its own inverse, so resume (caller→coro) and yield (coro→caller) each
+     /// call it once. The shared *definitions* (namespaces, commands, classes,
+-    /// channels, the result object) are not swapped — coroutines share them.
++    /// channels, the result object, and the script filename) are shared.
+     pub(crate) fn swap_coro_ctx(&self, ctx: &mut CoroContext) {
+         {
+             let mut f = self.frames.borrow_mut();
+             std::mem::swap(&mut *f, &mut ctx.frames);
+         }
+         std::mem::swap(&mut *self.cmd_frames.borrow_mut(), &mut ctx.cmd_frames);
+-        std::mem::swap(&mut *self.script_stack.borrow_mut(), &mut ctx.script_stack);
+         std::mem::swap(&mut *self.arg_lines.borrow_mut(), &mut ctx.arg_lines);
+         std::mem::swap(&mut *self.exc.borrow_mut(), &mut ctx.exc);
+         std::mem::swap(&mut *self.error_stack.borrow_mut(), &mut ctx.error_stack);
+--- a/runtime/rust/src/cmd_info.rs
++++ b/runtime/rust/src/cmd_info.rs
+@@ -233,13 +233,9 @@
+                 return interp.wrong_args(b"info script ?filename?");
+             }
+             if argv.len() == 3 {
+-                // Set the current script name and return it (C's `info script F`).
+-                let name = obj_bytes(argv[2]);
+-                interp.set_current_script(&name);
+-                interp.set_result_bytes(&name);
+-            } else {
+-                interp.set_result_bytes(&interp.current_script());
+-            }
++                interp.set_current_script(argv[2]);
++            }
++            interp.set_result(interp.current_script());
+             Code::Ok
+         }
+         b"nameofexecutable" => {

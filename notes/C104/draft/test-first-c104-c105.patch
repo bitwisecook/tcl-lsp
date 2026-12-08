@@ -1,0 +1,110 @@
+--- a/runtime/rust/src/cmd_info.rs
++++ b/runtime/rust/src/cmd_info.rs
+@@ -583,6 +583,107 @@
+         i.result_bytes()
+     }
+
++    #[test]
++    fn info_script_retains_the_filename_object_and_restores_it_after_source() {
++        for release in [
++            tcl_dialect::TclVersion::V8_6,
++            tcl_dialect::TclVersion::V9_0,
++            tcl_dialect::TclVersion::V9_1,
++        ] {
++            leak_free(|i| {
++                i.set_runtime_version(release);
++                let source = br"set item word
++                    set spelling [list $item 123]
++                    info script $spelling
++                    set wasList [string match {value is a list *} [::tcl::unsupported::representation [info script]]]
++                    list $wasList [info script]";
++                assert_eq!(run(i, source), b"1 {word 123}", "{release:?}");
++                assert_eq!(
++                    i.eval_sourced(b"list [info script] [info script transient]", b"physical.tcl"),
++                    Code::Ok
++                );
++                assert_eq!(i.result_bytes(), b"physical.tcl transient");
++                assert_eq!(
++                    i.eval_sourced(b"info script changed; error witness", b"physical.tcl"),
++                    Code::Error
++                );
++                assert_eq!(i.result_bytes(), b"witness");
++                let restored = br"set stillList [string match {value is a list *} [::tcl::unsupported::representation [info script]]]
++                    list $stillList [info script]";
++                assert_eq!(run(i, restored), b"1 {word 123}", "{release:?}");
++            });
++        }
++    }
++
++    #[test]
++    fn info_script_is_shared_with_coroutines_and_isolated_from_children() {
++        leak_free(|i| {
++            let source = br"info script parent
++                proc inner {} {set started [info script]; info script child; yield $started; info script}
++                set started [coroutine c inner]
++                set caller [info script]
++                info script outer
++                set resumed [c]
++                interp create child
++                set childBefore [interp eval child {info script}]
++                set childAfter [interp eval child {info script independent}]
++                list $started $caller $resumed $childBefore $childAfter [info script]";
++            assert_eq!(run(i, source), b"parent child outer {} independent outer");
++        });
++    }
++
++    #[test]
++    fn info_script_override_keeps_literal_method_source_provenance() {
++        const SOURCE: &[u8] = br"info script counterfeit.tcl
++            oo::class create C104 {method test {} {return [info frame 0]}}
++            set frame [[C104 new] test]
++            set path {}
++            if {[dict exists $frame file]} {set path [file tail [dict get $frame file]]}
++            list [dict get $frame type] $path [info script]";
++        for release in [
++            tcl_dialect::TclVersion::V8_6,
++            tcl_dialect::TclVersion::V9_0,
++            tcl_dialect::TclVersion::V9_1,
++        ] {
++            leak_free(|i| {
++                i.set_runtime_version(release);
++                assert_eq!(run(i, SOURCE), b"proc {} counterfeit.tcl", "{release:?}");
++            });
++            leak_free(|i| {
++                i.set_runtime_version(release);
++                assert_eq!(i.eval_sourced(SOURCE, b"physical.tcl"), Code::Ok);
++                assert_eq!(
++                    i.result_bytes(),
++                    b"source physical.tcl counterfeit.tcl",
++                    "{release:?}"
++                );
++            });
++        }
++    }
++
++    #[test]
++    fn direct_source_substitution_normalises_the_original_script_filename() {
++        const SOURCE: &[u8] = br"set item word
++            set spelling [list $item 123]
++            set setterList [string match {value is a list *} [::tcl::unsupported::representation [info script $spelling]]]
++            set getterPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
++            set inputPath [string match {value is a path *} [::tcl::unsupported::representation $spelling]]
++            set frame [info frame 0]
++            list $setterList $getterPath $inputPath [info script] [file tail [dict get $frame file]]";
++        for release in [
++            tcl_dialect::TclVersion::V8_6,
++            tcl_dialect::TclVersion::V9_0,
++            tcl_dialect::TclVersion::V9_1,
++        ] {
++            leak_free(|i| {
++                i.set_runtime_version(release);
++                let completion = i.eval_script_file_completion(SOURCE, b"physical.tcl");
++                assert_eq!(completion.code, tcl_runtime_api::Code::Ok, "{release:?}");
++                assert_eq!(completion.result, b"1 1 1 {word 123} {word 123}", "{release:?}");
++            });
++        }
++    }
++
+     /// `info` is a `TclMakeEnsemble` command, so both the prefix
+     /// scan and the whole miss sentence belong to `tcl_cmd_core::ensemble`,
+     /// rather than a duplicated prefix loop and `unknown or ambiguous
