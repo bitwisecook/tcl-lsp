@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**271 of 414 issues assigned here verified complete.** 38 issues are assigned to another chat, and 1 issue is excluded by request. The audit has added 159 findings.
+**272 of 414 issues assigned here verified complete.** 38 issues are assigned to another chat, and 1 issue is excluded by request. The audit has added 159 findings.
 
 0 issues have no individual review yet. 125 issues assigned here were open at the latest GitHub check.
 
@@ -18,12 +18,12 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 
 | Status | Issues |
 | --- | ---: |
-| verified complete | 271 |
+| verified complete | 272 |
 | partly fixed | 46 |
 | other chat | 38 |
 | reproduced | 36 |
 | fixing | 34 |
-| investigating | 15 |
+| investigating | 14 |
 | rearchitecting | 4 |
 | needs appliance | 2 |
 | performance bad | 2 |
@@ -460,7 +460,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [verified complete] [#2352](https://github.com/bitwisecook/tcl-lsp/issues/2352) A literal forwarded into `[expr {$m …}]` inside a quoted word is inlined as a bareword: `puts "e=[expr {$m eq {}}]"` stops running — Exact quoted expression preserves e=0 on all five C releases, including 8.6 with each dependent rewrite disabled. Shared lexer-owned interpolation and operand-span forwarding in merged #2256 produce safe edits. Closed completed and labeled bug/compiler.
 - [investigating] [#2353](https://github.com/bitwisecook/tcl-lsp/issues/2353) cshim: `Tcl_GetIntFromObj` accepts `-4294967295` to `-2147483649` where C Tcl reports `integer value too large to represent` — Pinned Tcl 9.0.4 directly linked C ABI rejects all three values below INT_MIN and accepts unsigned-range controls. Merged #2463 corrects cshim and regression tests; matching locally built ABI execution still pending. GitHub is already closed completed, with bug and wasm-runtime labels. The shared fix merged at 1064f17bc. Independent direct C Tcl 9.0.4 and 9.0.5 ABI oracles agree. Terra staged a revision-matched native shim test run to finish verification. See notes/cshim-2353-2355.
 - [verified complete] [#2354](https://github.com/bitwisecook/tcl-lsp/issues/2354) runtime: the boolean reader trims surrounding whitespace, so `if {"yes "} {}` is accepted where C Tcl says `expected boolean value but got "yes "` — The fresh standalone runtime matches pinned C Tcl on seven padded and unpadded boolean and numeric controls across all five releases. Merged 1064f17bc passes the original text to the shared boolean reader while preserving numeric whitespace. Closed completed and labelled bug/runtime. Replays recorded in runtime-proof-review.
-- [investigating] [#2355](https://github.com/bitwisecook/tcl-lsp/issues/2355) cshim: `Tcl_NumUtfChars` and `Tcl_UtfNcmp` do not decode malformed bytes as C Tcl does (naked trail bytes, cut-short and overlong sequences) — Merged #2465 routes both adapters through shared tcl-syntax UTF. Pinned C ABI returns exact code points and shared Rust tests pass. Supplemental standalone adapter passes, revision-matched native cshim execution remains pending. GitHub is already closed completed, with bug and wasm-runtime labels. The shared fix merged at 1890e99cf. Independent direct C Tcl 9.0.4 and 9.0.5 ABI oracles agree. Terra staged a revision-matched native shim test run to finish verification. See notes/cshim-2353-2355.
+- [verified complete] [#2355](https://github.com/bitwisecook/tcl-lsp/issues/2355) cshim: `Tcl_NumUtfChars` and `Tcl_UtfNcmp` do not decode malformed bytes as C Tcl does (naked trail bytes, cut-short and overlong sequences) — Fresh native shim tests on rust 210dfb2a6 exercise the exported Tcl_NumUtfChars and Tcl_UtfNcmp against the exact malformed count and comparison values, including 8235 and 8267. Normal and modified-NUL controls pass. Direct pinned C Tcl 9.0.4 and 9.0.5 ABI output agrees and the shared UTF owner in tcl-syntax serves both adapters. Merge 1890e99cf is on rust and GitHub is closed completed with bug and wasm-runtime. See notes/cshim-2353-2355/current.
 - [investigating] [#2356](https://github.com/bitwisecook/tcl-lsp/issues/2356) An iRules `when` handler's binding walk runs in `::when` while its binding sites are recorded in `::`, so every command in the handler looks unbound — Frozen public IR has no unknown calls for exact event and unknown-command control does. Internal handler body still appears recorded in caller namespace while root consumes ::when. Need discriminating proof of shared binding state. No TMOS interpreter. Fresh CLI flow and unknown-command controls pass. The reported internal binding-namespace mismatch is still visible in the source ownership and has not been ruled out by the product outputs. The issue concerns static analysis, so TMOS access is unnecessary for that proof. A focused owner test is staged for the mismatch and an ordinary procedure with the same spelling. A fix needs the execution namespace carried through the CFG and per-procedure cache; an analyser-only fallback would leave an internal disagreement.
 - [verified complete] [#2357](https://github.com/bitwisecook/tcl-lsp/issues/2357) `return -level 0 -code …` is lowered as a procedure exit, so the statements after it are deleted and `try` handlers for its code are skipped — Exact level-zero continuation and positive-level/break variants preserve output on Tcl 8.5–9.1. Try handlers preserve both explicit completion codes on Tcl 8.6–9.1. Shared registry completion decoding 3d36d2bf6 merged via #2457. Closed completed and labeled bug/compiler.
 - [verified complete] [#2358](https://github.com/bitwisecook/tcl-lsp/issues/2358) `tcl opt` reports O100 rewrites inside a quoted word that it does not apply, so the count and the source disagree — Quoted original now remains unchanged with no footer and prints 5 2 on all five pinned Tcl releases. Bare control applies exactly two O100 edits and preserves 5 then 2. Shared applied-edit reporting is merged via 171fb40cb (#2567). Closed completed and labeled bug/compiler.

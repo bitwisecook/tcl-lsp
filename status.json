@@ -480,8 +480,8 @@
     "note": "Exact divide-by-zero result and safe arithmetic control preserve status and stdout on Tcl 8.4–9.1. Shared compiler raised-statement fact prevents removing a still-failing substitution. Owning 7f1d9c8ba merged. Closed completed and labeled bug/compiler."
   },
   "2355": {
-    "status": "investigating",
-    "note": "Merged #2465 routes both adapters through shared tcl-syntax UTF. Pinned C ABI returns exact code points and shared Rust tests pass. Supplemental standalone adapter passes, revision-matched native cshim execution remains pending. GitHub is already closed completed, with bug and wasm-runtime labels. The shared fix merged at 1890e99cf. Independent direct C Tcl 9.0.4 and 9.0.5 ABI oracles agree. Terra staged a revision-matched native shim test run to finish verification. See notes/cshim-2353-2355."
+    "status": "verified complete",
+    "note": "Fresh native shim tests on rust 210dfb2a6 exercise the exported Tcl_NumUtfChars and Tcl_UtfNcmp against the exact malformed count and comparison values, including 8235 and 8267. Normal and modified-NUL controls pass. Direct pinned C Tcl 9.0.4 and 9.0.5 ABI output agrees and the shared UTF owner in tcl-syntax serves both adapters. Merge 1890e99cf is on rust and GitHub is closed completed with bug and wasm-runtime. See notes/cshim-2353-2355/current."
   },
   "2388": {
     "status": "verified complete",

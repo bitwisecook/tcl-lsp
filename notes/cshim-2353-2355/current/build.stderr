@@ -1,0 +1,5 @@
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp/rust/tcl-vm)
+   Compiling tcl-cshim v0.1.0 (/workspace/tcl-lsp/rust/tcl-cshim)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp/rust/tcl-spec-hooks)
+    Finished `test` profile [optimized] target(s) in 32.87s
