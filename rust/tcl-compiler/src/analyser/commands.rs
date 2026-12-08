@@ -504,12 +504,9 @@ impl Analyser {
         // `self.source`, but a runaway `"` / `{` only swallows to the body's
         // own end.
         let region_end = base_offset as usize + body_text.len();
-        let capture_substitutions = self.capture_event_substitutions
-            && self.body_depth == 1
-            && self
-                .original_event_bodies
-                .binary_search_by_key(&body_tok.span.start(), |span| span.start())
-                .is_ok_and(|idx| self.original_event_bodies[idx] == body_tok.span)
+        let original_event_body = self.is_original_event_body(body_tok);
+        let control_body_owners = self.event_control_body_owners(body_tok);
+        let capture_substitutions = (original_event_body || control_body_owners.is_some())
             && self.source.get(base_offset as usize..region_end) == Some(body_text);
         let body_commands = crate::segmenter::segment_commands_with_offset_and_config(
             body_text,
@@ -587,17 +584,31 @@ impl Analyser {
             // forgotten.  The returned count is added to ``cmd_idx``
             // so we skip past the consumed orphans.
             let consumed = self.recover_missing_open_brace(&mut cmd, &body_commands, cmd_idx);
-            let unchanged = capture_substitutions
-                && !self.original_event_bodies.is_empty()
-                && cmd_ref
-                    .all_tokens
-                    .iter()
-                    .any(|token| token.kind == TokenType::Cmd)
-                && &cmd == cmd_ref;
-            self.process_body_command(&cmd, scope_path, unchanged.then_some(region_end));
+            let unchanged =
+                capture_substitutions && !self.original_event_bodies.is_empty() && &cmd == cmd_ref;
+            self.process_body_command(
+                &cmd,
+                scope_path,
+                unchanged.then_some(region_end),
+                control_body_owners.as_ref(),
+            );
             cmd_idx += 1 + consumed;
         }
         self.body_depth -= 1;
+    }
+
+    fn is_original_event_body(&self, body: Token) -> bool {
+        self.capture_event_substitutions
+            && self.body_depth == 1
+            && self
+                .original_event_bodies
+                .binary_search_by_key(&body.span.start(), |span| span.start())
+                .is_ok_and(|idx| self.original_event_bodies[idx] == body.span)
+    }
+
+    fn event_control_body_owners(&self, body: Token) -> Option<Arc<[tcl_lexer::Span]>> {
+        let (body_span, owners) = self.event_control_body.as_ref()?;
+        (body.span == *body_span).then(|| Arc::clone(owners))
     }
 
     fn process_body_command(
@@ -605,6 +616,7 @@ impl Analyser {
         cmd: &crate::segmenter::SegmentedCommand,
         scope_path: &[usize],
         event_region_end: Option<usize>,
+        control_body_owners: Option<&Arc<[tcl_lexer::Span]>>,
     ) {
         // ``# noqa`` directives in the preceding-comment
         // attribute to this command's line range — same
@@ -616,6 +628,10 @@ impl Analyser {
                 &mut self.result.suppressed_lines,
             );
         }
+        let previous_owner = self.event_control_owner.take();
+        if event_region_end.is_some() {
+            self.event_control_owner = super::scope::written_control_head(&self.source, cmd);
+        }
         self.process_command(
             &cmd.texts,
             &cmd.argv,
@@ -623,12 +639,18 @@ impl Analyser {
             cmd.expand_word.as_deref().unwrap_or(&[]),
             scope_path,
         );
+        self.event_control_owner = previous_owner;
         self.emit_w216_brace_then_paren(cmd);
         // Record every `$var` substitution in arg positions so
         // `VarDef.references` carries the read spans the LSP
         // providers consume.
         let event_region_end = event_region_end.filter(|_| !self.original_event_bodies.is_empty());
-        self.record_arg_var_reads_with_event_capture(cmd, scope_path, event_region_end);
+        self.record_arg_var_reads_with_event_capture(
+            cmd,
+            scope_path,
+            event_region_end,
+            control_body_owners,
+        );
     }
 
     /// Analyse one registry-declared control-flow body while recording that
@@ -1501,7 +1523,14 @@ impl Analyser {
         // For `when EVENT { body }` the iRules dialect spec
         // marks arg 1 as BODY; set `current_event` for the body
         // walk so race-detection diagnostics see the event name.
-        self.dispatch_body_arguments(&descriptor_name, args, arg_tokens, arg_single, scope_path);
+        self.dispatch_body_arguments(
+            &descriptor_name,
+            args,
+            arg_tokens,
+            arg_single,
+            cmd_tok,
+            scope_path,
+        );
     }
 
     /// Resolve the [`AnalyserHookId`] for a command head through the shared
@@ -2595,6 +2624,7 @@ impl Analyser {
         args: &[String],
         arg_tokens: &[Token],
         arg_single: &[bool],
+        cmd_tok: Token,
         scope_path: &[usize],
     ) {
         // Current namespace for the imported-command fallback below: the
@@ -2700,28 +2730,8 @@ impl Analyser {
         // and body per iteration, an `if` body only when selected — and from
         // the command's traits for every other body (`when`, `eval`, …).
         let plan = self.clause_plan_in_context(registry, body_cmd, &body_args);
-        // Every `LoopVarList` operand a clause fills binds per clause, not
-        // through the flat role table `handle_var_binding_command` reads —
-        // `clause_grammar.rs`'s own module doc: a repeating clause's var-list
-        // is "bound per clause …, which the flat `LoopVarList` role … cannot
-        // say" (D2.22 keeps the slot out of the flat projection). For `try`'s
-        // `on` / `trap` handler variables, and a pack grammar with no `arg`
-        // rows, this is the only binding; a command whose static table states
-        // the same list a second time (`dict for`, `dict map`, `array for`)
-        // was bound by the binder already, and binding it again here is
-        // idempotent (`define_var`'s same-span re-definition). Bound before
-        // any body below walks, matching the retired `handle_try_command`.
-        if let Some(plan) = plan.as_ref() {
-            for clause in &plan.clauses {
-                for list_idx in clause.operands(tcl_registry::arg_role::ArgRole::LoopVarList) {
-                    if let (Some(text), Some(tok)) =
-                        (args.get(list_idx), arg_tokens.get(list_idx).copied())
-                    {
-                        self.define_vars_from_list(text, tok, scope_path);
-                    }
-                }
-            }
-        }
+        let control_owner = self.written_control_owner(cmd_tok, body_cmd, spec_traits);
+        self.bind_clause_loop_variables(plan.as_ref(), args, arg_tokens, scope_path);
         for idx in body_indices.into_iter().filter(|_| valid_irules_event) {
             if let (Some(body_text), Some(body_tok)) = (args.get(idx), arg_tokens.get(idx).copied())
             {
@@ -2733,6 +2743,12 @@ impl Analyser {
                     self.control_flow_body_depth += 1;
                 }
                 let is_single_token = arg_single.get(idx).copied().unwrap_or(false);
+                let capture_body = control_flow
+                    && is_single_token
+                    && body_scope.is_none()
+                    && scope_path.is_empty();
+                let previous_control_body =
+                    self.set_event_control_body(control_owner.filter(|_| capture_body), body_tok);
                 self.dispatch_one_body_argument(
                     cmd_name,
                     body_text,
@@ -2741,6 +2757,7 @@ impl Analyser {
                     scope_path,
                     body_scope,
                 );
+                self.event_control_body = previous_control_body;
                 if conditional {
                     self.conditional_depth -= 1;
                 }
@@ -2752,6 +2769,74 @@ impl Analyser {
         if entered_event {
             self.current_event = prev_event;
         }
+    }
+
+    fn bind_clause_loop_variables(
+        &mut self,
+        plan: Option<&tcl_registry::ClausePlan>,
+        args: &[String],
+        arg_tokens: &[Token],
+        scope_path: &[usize],
+    ) {
+        // Every `LoopVarList` operand a clause fills binds per clause, not
+        // through the flat role table `handle_var_binding_command` reads —
+        // `clause_grammar.rs`'s own module doc: a repeating clause's var-list
+        // is "bound per clause …, which the flat `LoopVarList` role … cannot
+        // say" (D2.22 keeps the slot out of the flat projection). For `try`'s
+        // `on` / `trap` handler variables, and a pack grammar with no `arg`
+        // rows, this is the only binding; a command whose static table states
+        // the same list a second time (`dict for`, `dict map`, `array for`)
+        // was bound by the binder already, and binding it again here is
+        // idempotent (`define_var`'s same-span re-definition). Bound before
+        // any body below walks, matching the retired `handle_try_command`.
+        if let Some(plan) = plan {
+            for clause in &plan.clauses {
+                for list_idx in clause.operands(tcl_registry::arg_role::ArgRole::LoopVarList) {
+                    if let (Some(text), Some(tok)) =
+                        (args.get(list_idx), arg_tokens.get(list_idx).copied())
+                    {
+                        self.define_vars_from_list(text, tok, scope_path);
+                    }
+                }
+            }
+        }
+    }
+
+    fn written_control_owner(
+        &self,
+        cmd_tok: Token,
+        body_cmd: &str,
+        traits: tcl_registry::Traits,
+    ) -> Option<tcl_lexer::Span> {
+        self.event_control_owner.filter(|owner| {
+            *owner == cmd_tok.span
+                && self.source.get(owner.as_range()) == Some(body_cmd)
+                && traits.contains(tcl_registry::Traits::CONTROL_FLOW)
+        })
+    }
+
+    fn set_event_control_body(
+        &mut self,
+        owner: Option<tcl_lexer::Span>,
+        body: Token,
+    ) -> Option<(tcl_lexer::Span, Arc<[tcl_lexer::Span]>)> {
+        let body_owner = owner
+            .filter(|_| {
+                body.kind == TokenType::Str
+                    && body.content_offset == 1
+                    && self.source.as_bytes().get(body.span.end() as usize) == Some(&b'}')
+            })
+            .map(|owner| {
+                let parents = self
+                    .event_control_body
+                    .as_ref()
+                    .map(|(_, owners)| owners.as_ref());
+                (
+                    body.span,
+                    super::scope::extend_control_body_owners(parents, owner),
+                )
+            });
+        std::mem::replace(&mut self.event_control_body, body_owner)
     }
 
     /// The scoped command environment `body_cmd`'s spec declares for its
@@ -2938,7 +3023,8 @@ impl Analyser {
             && let Some((inner, start)) = super::scope::inner_of(&self.source, *fragment)
         {
             let mut sites = Vec::new();
-            let children = super::scope::segment_event_substitution(inner, start, cfg, &mut sites);
+            let children =
+                super::scope::segment_event_substitution(inner, start, cfg, None, &mut sites);
             if children
                 .iter()
                 .any(|command| unfinished_event_binding_is_unknown(registry, command, None))

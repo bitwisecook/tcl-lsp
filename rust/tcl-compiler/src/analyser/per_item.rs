@@ -364,7 +364,7 @@ impl Analyser {
 
         // Setup, mirroring `analyse` (gated by the corpus `per_item ==
         // analyse` test).
-        let mut commands = self.per_item_setup(source, dialect);
+        let (mut commands, original_command_count) = self.per_item_setup(source, dialect);
 
         // Error recovery → fall back to full `analyse` (its ghost-recovery /
         // partial-command handling is not reproduced on the per-item path).
@@ -393,7 +393,7 @@ impl Analyser {
         self.pending_bareword_dispatch_sites = Some(Vec::new());
         self.defer_proc_bodies = true;
         self.pack_definer_seen = false;
-        self.walk_commands_top_level(&commands, false);
+        self.walk_commands_top_level(&commands, false, original_command_count);
         self.defer_proc_bodies = false;
         if file_env_pushed {
             self.body_scope_stack.pop();
@@ -487,7 +487,7 @@ impl Analyser {
         &mut self,
         source: &str,
         dialect: &str,
-    ) -> Vec<crate::segmenter::SegmentedCommand> {
+    ) -> (Vec<crate::segmenter::SegmentedCommand>, usize) {
         use std::collections::HashSet;
 
         self.source = source.to_string();
@@ -568,7 +568,11 @@ impl Analyser {
             );
             self.original_event_bodies = self.event_body_spans(&commands, &realm);
         }
-        crate::segmenter::recover_segmented_commands(source, commands, &known, config)
+        let original_command_count = commands.len();
+        (
+            crate::segmenter::recover_segmented_commands(source, commands, &known, config),
+            original_command_count,
+        )
     }
 
     /// Pass 2 of per-item analysis: analyse each deferred proc/method body in

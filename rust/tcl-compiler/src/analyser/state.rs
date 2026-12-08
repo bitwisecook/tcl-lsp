@@ -408,6 +408,8 @@ fn shift_span(span: Span, delta: u32) -> Span {
 pub struct Analyser {
     pub(super) capture_event_substitutions: bool,
     pub(super) original_event_bodies: Vec<tcl_lexer::Span>,
+    pub(super) event_control_owner: Option<tcl_lexer::Span>,
+    pub(super) event_control_body: Option<(tcl_lexer::Span, Arc<[tcl_lexer::Span]>)>,
     /// Public accumulator returned by [`Analyser::analyse`].
     pub result: AnalysisResult,
     /// Path through ``result.global_scope`` to the currently-active
@@ -1710,6 +1712,8 @@ impl Analyser {
             result: AnalysisResult::default(),
             capture_event_substitutions: false,
             original_event_bodies: Vec::new(),
+            event_control_owner: None,
+            event_control_body: None,
             current_scope_path: Vec::new(),
             source: String::new(),
             profile: tcl_dialect::DialectProfile::plain_tcl(),
@@ -2317,6 +2321,7 @@ impl Analyser {
         // iteration in ``process_command``) reuse it.
         self.registry = Some(self.profile_registry());
         let commands = self.prepare_document_commands(source);
+        let original_command_count = commands.len();
         // Precompute the iRules file-profile stack (no-op off f5-irules) so
         // the per-command IRULE1001 hint can consult it without recomputing.
         self.compute_irules_file_profiles();
@@ -2367,7 +2372,7 @@ impl Analyser {
             self.seed_scope_path = base;
         }
         let file_env_pushed = self.seed_file_scope_env(source);
-        self.walk_commands_top_level(&commands, ghost_recovery_applied);
+        self.walk_commands_top_level(&commands, ghost_recovery_applied, original_command_count);
         if file_env_pushed {
             self.body_scope_stack.pop();
         }
@@ -2445,7 +2450,7 @@ impl Analyser {
         segments
     }
 
-    /// Opt in to collecting written substitution geometry in iRules event bodies.
+    /// Opt in to collecting written substitution geometry for completion.
     #[must_use]
     pub fn with_event_substitution_commands(mut self) -> Self {
         self.capture_event_substitutions = true;
@@ -2461,7 +2466,13 @@ impl Analyser {
         &mut self,
         commands: &[crate::segmenter::SegmentedCommand],
         ghost_recovery_applied: bool,
+        original_command_count: usize,
     ) {
+        let capture_root_substitutions = self.capture_event_substitutions
+            && !self.profile.is_irules()
+            && !ghost_recovery_applied
+            && self.seed_scope_path.is_empty()
+            && self.body_scope_stack.is_empty();
         self.record_path_constant_candidates(commands);
         let total = commands.len();
         let mut cmd_idx: usize = 0;
@@ -2526,7 +2537,16 @@ impl Analyser {
                 &base_path,
             );
             self.emit_w216_brace_then_paren(&cmd);
-            self.record_arg_var_reads(&cmd, &base_path);
+            // Scan-to-next recovery marks the original tail partial and
+            // appends new segments. Only the unchanged prefix is eligible.
+            let written_root =
+                capture_root_substitutions && cmd_idx < original_command_count && &cmd == cmd_ref;
+            self.record_arg_var_reads_with_event_capture(
+                &cmd,
+                &base_path,
+                written_root.then_some(self.source.len()),
+                None,
+            );
             cmd_idx += 1 + consumed;
         }
     }

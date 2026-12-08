@@ -23,6 +23,7 @@
 //! the records it owns as it walks.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::Arc;
 
 use tcl_lexer::{Span, Token};
 
@@ -2165,11 +2166,11 @@ pub struct LoadTarget {
     pub prefix: Option<String>,
 }
 
-/// A literal command head and first argument in an original event substitution.
+/// A literal command head and first argument in a written substitution.
 ///
 /// The insertion end includes trailing whitespace up to the command terminator.
 /// The head span records spelling, independently of runtime command binding.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EventSubstitutionCommand {
     /// The explicitly written command head.
     pub head: Span,
@@ -2177,6 +2178,8 @@ pub struct EventSubstitutionCommand {
     pub first_argument: Option<Span>,
     /// The final cursor position assigned to this command.
     pub insertion_end: u32,
+    /// Written control-flow heads enclosing this substitution, outermost first.
+    pub control_body_owners: Option<Arc<[Span]>>,
 }
 
 /// Complete analysis result for a single document.
