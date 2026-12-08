@@ -36,6 +36,7 @@ pub mod grep;
 pub mod irule;
 pub mod merge;
 pub mod pcap_remap;
+pub mod profile;
 pub mod pull;
 pub mod push;
 pub mod query;

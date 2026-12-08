@@ -1,0 +1,159 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+use std::time::Duration;
+
+use serde_json::Value;
+use tcl_bigip_rest::{
+    api::{Api, DeviceIdentity},
+    profile::{Counter, RecordOrder, ReplayScope, TimingSample, replay},
+};
+
+use super::{Script, Step, answered};
+
+const API_CAPTURE: &str = include_str!(
+    "../../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/API-roles-20261208T130715Z.txt"
+);
+const REPLAY_CAPTURE: &str = include_str!(
+    "../../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PERF-3-vm-profile-20261208T103406Z.p1_sw.first.records.txt"
+);
+const RULE: &str = "/Common/__tcl_lsp_probe_fu21_api_rule";
+const STATS: &str = "/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_api_rule/stats";
+const CONNECTIONS: &str = "/mgmt/tm/sys/connection?options=cs-server-port,19960,all-properties";
+
+fn evidence(kind: &str, index: usize) -> Value {
+    API_CAPTURE
+        .lines()
+        .filter_map(|line| {
+            let line = line.trim();
+            line.starts_with('{')
+                .then(|| serde_json::from_str::<Value>(line).ok())
+                .flatten()
+        })
+        .filter(|row| row.get("kind").and_then(Value::as_str) == Some(kind))
+        .nth(index)
+        .unwrap()
+}
+
+#[test]
+fn timing_preserves_zero_missing_and_large_counters_and_checks_baselines() {
+    let before = evidence("tm:ltm:rule:rulestats", 0);
+    let mut after = evidence("tm:ltm:rule:rulestats", 1);
+    let fields = after["entries"]
+        .as_object_mut()
+        .unwrap()
+        .values_mut()
+        .next()
+        .unwrap()["nestedStats"]["entries"]
+        .as_object_mut()
+        .unwrap();
+    fields.remove("aborts");
+    fields.get_mut("totalExecutions").unwrap()["value"] =
+        serde_json::json!(9_007_199_254_740_993_u64);
+    let script = Script::new([
+        Step::json("GET", STATS, &before),
+        Step::json("GET", STATS, &after),
+    ]);
+    let api = Api::new(&script);
+    let device = DeviceIdentity {
+        member: "lab".into(),
+        version: "21.1.0.1".into(),
+        build: "0.0.26".into(),
+    };
+    let before = TimingSample {
+        device: device.clone(),
+        timing: api.rule_timing(RULE).unwrap(),
+    };
+    let mut after = TimingSample {
+        device,
+        timing: api.rule_timing(RULE).unwrap(),
+    };
+    assert_eq!(before.timing.events[0].aborts, Some(Counter(0)));
+    assert_eq!(after.timing.events[0].aborts, None);
+    assert_eq!(
+        serde_json::to_value(&after).unwrap()["timing"]["events"][0]["executions"],
+        "9007199254740993"
+    );
+    let interval = Duration::from_secs(5);
+    assert_eq!(
+        after.execution_deltas(&before, interval)[0].elapsed_nanoseconds,
+        Counter(5_000_000_000)
+    );
+    assert_eq!(before.execution_deltas(&after, interval).len(), 0);
+    after.timing.generation = Some(Counter(0));
+    assert_eq!(after.execution_deltas(&before, interval).len(), 0);
+    assert_eq!(script.0.borrow().len(), 0);
+}
+
+#[test]
+fn stats_decode_connections_and_keep_role_denials_typed() {
+    let body = evidence("tm:sys:connection:connectionstats", 0);
+    let script = Script::new([
+        Step::json("GET", CONNECTIONS, &body),
+        answered(
+            "GET",
+            STATS,
+            401,
+            &serde_json::json!({"code":401,"message":"user doesn't have access to show ltm rule","apiError":1}),
+        ),
+    ]);
+    let api = Api::new(&script);
+    let snapshot = api.connections(19960).unwrap();
+    assert_eq!(snapshot.connections[0].client_side.server_port, Some(19960));
+    assert_eq!(snapshot.connections[0].server_side.server_port, Some(19990));
+    assert_eq!(
+        snapshot.connections[0].client_side.bytes_in,
+        Some(Counter(2512))
+    );
+    assert_eq!(
+        api.rule_timing(RULE).unwrap_err().class(),
+        Some(tcl_bigip_rest::api::Class::Denied)
+    );
+}
+
+#[test]
+fn replay_counts_completed_scoped_frames_in_either_delivery_order() {
+    let scope = ReplayScope {
+        virtual_path: "/Common/__tcl_lsp_probe_fu21_p3_vs",
+        rule: "/Common/__tcl_lsp_probe_fu21_p3_p1_sw",
+        event: "HTTP_REQUEST",
+    };
+    let result = replay(REPLAY_CAPTURE, &scope, RecordOrder::OldestFirst);
+    assert_eq!(result.incomplete_events, 0);
+    assert_eq!(result.command_stacks.len(), 1);
+    assert_eq!(result.command_stacks[0].stack.last().unwrap(), "HTTP::path");
+    assert_eq!(result.command_stacks[0].count, Counter(1));
+    assert!(
+        result
+            .opcode_stacks
+            .iter()
+            .any(|row| row.stack.last().unwrap() == "push1" && row.count == Counter(3))
+    );
+    let newest = REPLAY_CAPTURE.lines().rev().collect::<Vec<_>>().join("\n");
+    let reverse = replay(&newest, &scope, RecordOrder::NewestFirst);
+    assert_eq!(reverse.command_stacks[0].count, Counter(1));
+    let incomplete = REPLAY_CAPTURE
+        .lines()
+        .take(7)
+        .collect::<Vec<_>>()
+        .join("\n");
+    let result = replay(&incomplete, &scope, RecordOrder::OldestFirst);
+    assert_eq!(result.incomplete_events, 1);
+    assert_eq!(result.command_stacks.len(), 0);
+    assert_eq!(result.opcode_stacks.len(), 0);
+}

@@ -63,6 +63,14 @@ changes from backend pools and listeners to DNS publication and reports
 objects blocked by incomplete observations or unverified ownership. The
 command works offline. [Estate plan example](../../design/f5/examples/checkout-estate.json)
 
+### Observe iRule performance
+
+Use `f5-query profile timing /Common/example --host bigip.example.net` to
+read event counters. Use `profile replay --file` with a virtual, rule and
+event to inspect a completed capture. The desktop VS Code command
+**Open BIG-IP Profiler** displays these observations using `f5-query`
+on PATH. [Profiler usage](../../design/f5/bigip-irule-profiler-v1.md#use-the-read-only-profiler)
+
 ### Analyse
 
 | Verb | Purpose |

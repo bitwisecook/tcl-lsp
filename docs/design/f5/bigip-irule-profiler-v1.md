@@ -27,6 +27,38 @@ deployment and attachment mutation belong to a separate workflow. The role
 probe verified list replacement and restoration, and concurrent-write
 protection remains open. [PERF-3 instruction and delivery evidence](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#perf-3-vm-instruction-profiling-2026-12-08)
 
+## Use the read-only profiler
+
+Run `f5-query profile timing /Common/example --host bigip.example.net`
+for one cumulative sample. Add `--samples 12` to poll every five seconds.
+A series verifies the responding appliance before and after each sample.
+`profile connections 443` reads connection tuples for the client-side
+listener port, with packet and byte counters. It does not report
+request or response latency.
+
+Use `f5-query profile replay --file capture.txt --virtual-path /Common/vs
+--rule /Common/example --event HTTP_REQUEST` for a completed capture.
+Raw files are oldest first by default. Pass `--newest-first` for a saved
+LTM log snapshot, or replace `--file` with `--since` and an absolute UTC
+timestamp to read existing records from a device. Each reply is a
+schema-versioned JSON line. Replay reports opaque raw time fields, counts
+from reconstructable groups, and incomplete or unattributed records.
+
+In desktop VS Code run **Open BIG-IP Profiler**. The panel uses a build of
+`f5-query` with the `profile` command on PATH. It reads CLI credentials
+through the existing host-side credential resolver, displays timing trends,
+connection tuples, VM command and opcode flame graphs, and frame stepping.
+When a saved source file exactly matches the deployed revision, VS Code
+can annotate unique event symbols with execution count and average cycles.
+The overlay clears on local edits or when the source or revision no longer
+matches. Managed capture creation, resets, packet latency, per-line costs,
+and dynamic branch attribution remain gated by the evidence described
+below.
+[REST observations](../../../rust/tcl-bigip-rest/src/profile.rs) ·
+[Profiler panel](../../../editors/vscode/src/bigipProfiler.ts)
+
+![Opcode counts and frame stepping in the BIG-IP Profiler](images/bigip-profiler-replay.png)
+
 ## Editor workflow
 
 1. Open **iRule Profiler**, choose a device and virtual, then select an

@@ -258,3 +258,29 @@ fn unknown_transport_rejected_by_clap() {
     let (_out, _err, code) = run(&["fetch", "--host", "h", "--transport", "bogus"], &[]);
     assert_eq!(code, 2, "clap rejects an unknown transport");
 }
+
+#[test]
+fn profiler_replays_a_capture_without_credentials() {
+    let capture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PERF-3-vm-profile-20261208T103406Z.p1_sw.first.records.txt",
+    );
+    let (out, err, code) = run(
+        &[
+            "profile",
+            "replay",
+            "--file",
+            capture.to_str().unwrap(),
+            "--virtual-path",
+            "/Common/__tcl_lsp_probe_fu21_p3_vs",
+            "--rule",
+            "/Common/__tcl_lsp_probe_fu21_p3_p1_sw",
+            "--event",
+            "HTTP_REQUEST",
+        ],
+        &[],
+    );
+    assert_eq!(code, 0, "{err}");
+    let result: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(result["schema_version"], 1);
+    assert_eq!(result["data"]["command_stacks"][0]["count"], "1");
+}

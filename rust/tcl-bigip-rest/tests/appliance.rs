@@ -803,3 +803,5 @@ fn failed_transaction_retains_failure_reason() {
 }
 
 mod estate_cases;
+
+mod profile_cases;

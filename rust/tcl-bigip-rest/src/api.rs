@@ -126,6 +126,48 @@ impl<T: Transport> Api<T> {
             .ok_or_else(|| Error::Response("system version is missing".into()))
     }
 
+    /// Read legacy per-event timing counters without resetting them.
+    ///
+    /// # Errors
+    /// Returns transport, role, or stats response errors.
+    pub fn rule_timing(&self, rule: &str) -> Result<crate::profile::RuleTiming, Error> {
+        const RULES: &str = "/mgmt/tm/ltm/rule";
+        let path = format!("{}/stats", object_path(RULES, rule));
+        let response = self.stats(&path, crate::profile::RULE_STATS_KIND, |value| {
+            value
+                .get("selfLink")
+                .and_then(Value::as_str)
+                .and_then(|link| self.transport.page_path(link).ok())
+                .is_some_and(|link| link.split('?').next() == Some(path.as_str()))
+        })?;
+        crate::profile::decode_timing(response.body(), rule, api_warning(&response))
+            .ok_or_else(|| Error::Response(format!("unexpected rule timing rows for {rule}")))
+    }
+
+    /// Read a connection snapshot filtered by the client-side server port.
+    ///
+    /// # Errors
+    /// Returns transport, role, or connection response errors.
+    pub fn connections(&self, port: u16) -> Result<crate::profile::ConnectionSnapshot, Error> {
+        let path = format!("/mgmt/tm/sys/connection?options=cs-server-port,{port},all-properties");
+        let response = self.stats(&path, crate::profile::CONNECTION_STATS_KIND, |_| true)?;
+        crate::profile::decode_connections(response.body(), port, api_warning(&response))
+            .ok_or_else(|| Error::Response("unexpected connection statistics rows".into()))
+    }
+
+    fn stats(
+        &self,
+        path: &str,
+        kind: &str,
+        matches: impl FnOnce(&Value) -> bool,
+    ) -> Result<Response<Value>, Error> {
+        self.json(Method::GET, path, None, HeaderMap::new(), |value| {
+            value.get("kind").and_then(Value::as_str) == Some(kind)
+                && value.get("entries").is_some_and(Value::is_object)
+                && matches(value)
+        })
+    }
+
     /// Read or write one object and check its identity.
     ///
     /// # Errors
@@ -550,7 +592,16 @@ impl FileRange {
     }
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+fn api_warning(response: &Response<Value>) -> Option<String> {
+    response
+        .headers()
+        .get("x-f5-api-status")?
+        .to_str()
+        .ok()
+        .map(str::to_owned)
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
 pub struct DeviceIdentity {
     pub member: String,
     pub version: String,

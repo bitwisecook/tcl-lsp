@@ -254,6 +254,29 @@ impl<T: Transport> Appliance<T> {
         self.read(ATTACHMENTS, path)
     }
 
+    /// Sample timing on the appliance that opened this session.
+    ///
+    /// # Errors
+    /// Returns an error if identity or the timing response cannot be checked.
+    pub fn profile_timing(&self, rule: &str) -> Result<crate::profile::TimingSample, Error> {
+        validate_path(rule)?;
+        let device = self
+            .identity
+            .as_ref()
+            .ok_or_else(|| Error::WrongDevice(rule.into()))?;
+        if self.api.device_identity()? != *device {
+            return Err(Error::WrongDevice(rule.into()));
+        }
+        let timing = self.api.rule_timing(rule)?;
+        if self.api.device_identity()? != *device {
+            return Err(Error::WrongDevice(rule.into()));
+        }
+        Ok(crate::profile::TimingSample {
+            device: device.clone(),
+            timing,
+        })
+    }
+
     /// Observe verified LTM projections for an estate preview. Ownership and
     /// full-object restoration require independent inventory evidence.
     ///

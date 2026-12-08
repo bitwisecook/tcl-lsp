@@ -1,0 +1,396 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare function acquireVsCodeApi(): { postMessage(message: { action: string }): void };
+
+interface CountStack {
+  stack: string[];
+  count: string;
+}
+
+interface TraceFrame {
+  frame: string;
+  subject: string;
+  first_line: number;
+  last_line: number | null;
+  flow: string;
+  tmm: string;
+}
+
+interface TimingRow {
+  event: string;
+  priority: string | null;
+  executions: string | null;
+  min_cycles: string | null;
+  avg_cycles: string | null;
+  max_cycles: string | null;
+}
+
+interface TimingObservation {
+  timing: { events: TimingRow[] };
+  execution_deltas: {
+    event: string;
+    priority: string | null;
+    executions: string;
+    elapsed_nanoseconds: string;
+  }[];
+}
+
+interface ReplayObservation {
+  command_stacks: CountStack[];
+  opcode_stacks: CountStack[];
+  frames: TraceFrame[];
+  incomplete_events: number;
+  malformed_lines: number[];
+  unattributed_records: number;
+  capture_notices: number[];
+}
+
+interface ConnectionLeg {
+  client_address: string | null;
+  client_port: number | null;
+  server_address: string | null;
+  server_port: number | null;
+  bytes_in: string | null;
+  bytes_out: string | null;
+}
+
+interface ConnectionObservation {
+  connections: { client_side: ConnectionLeg; server_side: ConnectionLeg }[];
+}
+
+type Observation =
+  | { kind: "timing"; data: TimingObservation }
+  | { kind: "replay"; data: ReplayObservation }
+  | { kind: "connections"; data: ConnectionObservation };
+
+function runProfiler(): void {
+  const vscode = acquireVsCodeApi();
+  const status = document.getElementById("status")!;
+  const content = document.getElementById("content")!;
+  let latest: Observation | undefined;
+  let unit: "command_stacks" | "opcode_stacks" = "command_stacks";
+  let frameIndex = 0;
+  const rates = new Map<string, number[]>();
+  const show = (value: string | number | null) => (value === null ? "—" : String(value));
+
+  function table(headers: string[], rows: string[][]): HTMLTableElement {
+    const table = document.createElement("table");
+    const header = table.createTHead().insertRow();
+    for (const value of headers) {
+      const cell = document.createElement("th");
+      cell.textContent = value;
+      cell.scope = "col";
+      header.append(cell);
+    }
+    const body = table.createTBody();
+    for (const values of rows) {
+      const row = body.insertRow();
+      for (const value of values) {
+        row.insertCell().textContent = value;
+      }
+    }
+    return table;
+  }
+
+  function button(label: string, action: () => void): HTMLButtonElement {
+    const control = document.createElement("button");
+    control.type = "button";
+    control.textContent = label;
+    control.onclick = action;
+    return control;
+  }
+
+  function paragraph(text: string): void {
+    const line = document.createElement("p");
+    line.textContent = text;
+    content.append(line);
+  }
+
+  function sparkline(points: number[]): SVGSVGElement {
+    const namespace = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(namespace, "svg");
+    svg.setAttribute("viewBox", "0 0 120 34");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Executions per second over the latest samples");
+    const path = document.createElementNS(namespace, "polyline");
+    const max = Math.max(1, ...points);
+    path.setAttribute(
+      "points",
+      points
+        .map(
+          (point, index) =>
+            `${2 + (116 * index) / Math.max(1, points.length - 1)},${32 - (30 * point) / max}`,
+        )
+        .join(" "),
+    );
+    svg.append(path);
+    return svg;
+  }
+
+  function renderTiming(data: TimingObservation): void {
+    const output = table(
+      [
+        "Event",
+        "Priority",
+        "Executions",
+        "Min cycles",
+        "Average cycles",
+        "Max cycles",
+        "Executions/s",
+      ],
+      data.timing.events.map((row) => {
+        const points = rates.get(JSON.stringify([row.event, row.priority])) ?? [];
+        return [
+          row.event,
+          show(row.priority),
+          show(row.executions),
+          show(row.min_cycles),
+          show(row.avg_cycles),
+          show(row.max_cycles),
+          points.at(-1)?.toFixed(2) ?? "—",
+        ];
+      }),
+    );
+    for (const [index, row] of data.timing.events.entries()) {
+      const points = rates.get(JSON.stringify([row.event, row.priority]));
+      if (points && points.length > 1) {
+        output.tBodies[0].rows[index].lastElementChild?.append(sparkline(points));
+      }
+    }
+    content.append(output);
+  }
+
+  interface Node {
+    label: string;
+    count: bigint;
+    children: Map<string, Node>;
+  }
+
+  function flameGraph(stacks: CountStack[]): HTMLElement {
+    const root: Node = { label: "", count: 0n, children: new Map() };
+    for (const row of stacks) {
+      if (!/^[0-9]+$/.test(row.count) || row.stack.length > 256) {
+        continue;
+      }
+      const count = BigInt(row.count);
+      root.count += count;
+      let node = root;
+      for (const label of row.stack) {
+        let child = node.children.get(label);
+        if (!child) {
+          child = { label, count: 0n, children: new Map() };
+          node.children.set(label, child);
+        }
+        child.count += count;
+        node = child;
+      }
+    }
+    const graph = document.createElement("section");
+    graph.className = "flame";
+    graph.setAttribute("aria-label", "Stack counts by frame");
+    if (root.count === 0n) {
+      graph.textContent = "No complete stacks in this capture.";
+      return graph;
+    }
+    const rows: HTMLDivElement[] = [];
+    const percent = (value: bigint) => Number((value * 100000n) / root.count) / 1000;
+    function draw(parent: Node, depth: number, offset: bigint): void {
+      for (const node of parent.children.values()) {
+        if (!rows[depth]) {
+          const row = document.createElement("div");
+          row.className = "flame-row";
+          rows.push(row);
+        }
+        const cell = document.createElement("div");
+        cell.className = "flame-cell";
+        cell.style.left = `${percent(offset)}%`;
+        cell.style.width = `${percent(node.count)}%`;
+        cell.style.setProperty("--depth", String(depth % 4));
+        cell.title = `${node.label} · ${node.count} occurrences`;
+        cell.textContent = `${node.label} · ${node.count}`;
+        rows[depth].append(cell);
+        draw(node, depth + 1, offset);
+        offset += node.count;
+      }
+    }
+    draw(root, 0, 0n);
+    graph.append(...rows);
+    return graph;
+  }
+
+  function renderReplay(data: ReplayObservation): void {
+    const selector = document.createElement("div");
+    for (const [kind, label] of [
+      ["command_stacks", "VM commands"],
+      ["opcode_stacks", "Opcodes"],
+    ] as const) {
+      const control = button(label, () => {
+        unit = kind;
+        render();
+      });
+      control.setAttribute("aria-pressed", String(unit === kind));
+      selector.append(control);
+    }
+    content.append(selector, flameGraph(data[unit]));
+    paragraph(
+      `${data.incomplete_events} incomplete events · ${data.malformed_lines.length} malformed records · ${data.unattributed_records} unattributed records · ${data.capture_notices.length} capture notices`,
+    );
+    const frames = [...data.frames].sort((a, b) => a.first_line - b.first_line);
+    const frame = frames[frameIndex];
+    if (frame) {
+      const controls = document.createElement("div");
+      const prev = button("Previous record", () => {
+        frameIndex--;
+        render();
+      });
+      const next = button("Next record", () => {
+        frameIndex++;
+        render();
+      });
+      prev.disabled = frameIndex === 0;
+      next.disabled = frameIndex === frames.length - 1;
+      controls.append(prev, next);
+      content.append(controls);
+      content.append(
+        table(
+          ["Frame", "Subject", "Input lines", "TMM", "Flow"],
+          [
+            [
+              frame.frame,
+              frame.subject,
+              `${frame.first_line} → ${show(frame.last_line)}`,
+              frame.tmm,
+              frame.flow,
+            ],
+          ],
+        ),
+      );
+    }
+  }
+
+  function renderConnections(data: ConnectionObservation): void {
+    if (!data.connections.length) {
+      paragraph("No connections observed on this port.");
+      return;
+    }
+    const endpoint = (address: string | null, port: number | null) =>
+      address === null ? "—" : `${address.includes(":") ? `[${address}]` : address}:${show(port)}`;
+    const counters = (leg: ConnectionLeg) =>
+      `${show(leg.bytes_in)} in · ${show(leg.bytes_out)} out`;
+    content.append(
+      table(
+        [
+          "Client",
+          "BIG-IP listener",
+          "BIG-IP server-side source",
+          "Backend",
+          "Client-side bytes",
+          "Server-side bytes",
+        ],
+        data.connections.map(({ client_side: front, server_side: back }) => [
+          endpoint(front.client_address, front.client_port),
+          endpoint(front.server_address, front.server_port),
+          endpoint(back.client_address, back.client_port),
+          endpoint(back.server_address, back.server_port),
+          counters(front),
+          counters(back),
+        ]),
+      ),
+    );
+  }
+
+  function render(): void {
+    content.replaceChildren();
+    if (latest?.kind === "timing") {
+      renderTiming(latest.data);
+    } else if (latest?.kind === "replay") {
+      renderReplay(latest.data);
+    } else if (latest?.kind === "connections") {
+      renderConnections(latest.data);
+    }
+  }
+
+  for (const control of document.querySelectorAll<HTMLButtonElement>("[data-action]")) {
+    control.onclick = () => vscode.postMessage({ action: control.dataset.action ?? "" });
+  }
+  window.addEventListener(
+    "message",
+    (event: MessageEvent<{ reset?: boolean; status?: string; observation?: Observation }>) => {
+      const { reset, status: state, observation } = event.data;
+      if (reset) {
+        latest = undefined;
+        frameIndex = 0;
+        rates.clear();
+        render();
+      }
+      if (state) {
+        status.textContent = state;
+      }
+      if (observation?.kind === "timing") {
+        const updated = new Set<string>();
+        for (const delta of observation.data.execution_deltas) {
+          const key = JSON.stringify([delta.event, delta.priority]);
+          const points = rates.get(key) ?? [];
+          updated.add(key);
+          points.push((Number(delta.executions) * 1e9) / Number(delta.elapsed_nanoseconds));
+          rates.set(key, points.slice(-60));
+        }
+        for (const key of rates.keys()) {
+          if (!updated.has(key)) {
+            rates.delete(key);
+          }
+        }
+      }
+      if (observation) {
+        latest = observation;
+        render();
+      }
+    },
+  );
+}
+
+export function profilerHtml(nonce: string): string {
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIG-IP Profiler</title>
+<style>
+  body { margin: 20px; font-family: var(--vscode-font-family); color: var(--vscode-foreground); }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--vscode-panel-border); }
+  button { margin-right: 4px; padding: 5px 9px; color: var(--vscode-button-foreground); background: var(--vscode-button-background); border: 1px solid var(--vscode-button-border, transparent); }
+  button:disabled { opacity: .5; }
+  button[aria-pressed="true"], button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
+  table { width: 100%; margin-top: 12px; border-collapse: collapse; }
+  th, td { padding: 7px; text-align: left; border-bottom: 1px solid var(--vscode-panel-border); }
+  td { font-variant-numeric: tabular-nums; }
+  svg { display: inline-block; vertical-align: middle; width: 120px; height: 34px; padding-left: 8px; }
+  polyline { fill: none; stroke: var(--vscode-charts-blue); stroke-width: 2; }
+  .flame { margin: 12px 0; }
+  .flame-row { position: relative; height: 26px; }
+  .flame-cell { position: absolute; box-sizing: border-box; height: 24px; padding: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--vscode-panel-border); background-color: hsl(calc(31 + var(--depth) * 18) 68% 63%); color: #201509; }
+</style></head>
+<body><nav aria-label="Profiler views">
+<button data-action="timing">Observe timing</button>
+<button data-action="connections">Read connections</button>
+<button data-action="replay">Open trace</button>
+<button data-action="stop">Stop</button>
+</nav><p id="status" role="status">Choose an observation or open a captured trace.</p><main id="content"></main>
+<script nonce="${nonce}">(${runProfiler.toString()})();</script></body></html>`;
+}
