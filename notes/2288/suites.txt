@@ -1,0 +1,171 @@
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test analyser::bounds_checks::tests::w241_constant_true_no_exit ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test analyser::bounds_checks::tests::w241_declines_a_variable_body_and_an_exiting_for_init ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test analyser::bounds_checks::tests::w241_substitutions_can_exit_the_loop ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test analyser::diagnostics::fp::rbs::fp_rbs_15_while1_break_in_opaque_switch_exits_loop ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test analyser::diagnostics::tests::fp_rbs_15_all_exiting_opaque_switch_is_a_terminator ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test analyser::diagnostics::tests::fp_rbs_16_dead_loop_exit_phi_operand_not_read_before_set ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test cfg_builder::tests::empty_script_produces_entry_exit ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test cfg_builder::tests::proc_exit_host_barriers_terminate_direct_and_opaque_switch_forms ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test cfg_builder::tests::opaque_host_barriers_match_calls_for_every_registry_proc_exit_command ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test compilation_unit::tests::complexity_guard_flags_byte_huge_proc ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test irules_checks::tests::irule4004_counts_writes_in_complexity_guarded_events ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test shimmer::graph::tests::loop_body_blocks_excludes_preheader_and_exit ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test slot_allocation::tests::the_backward_fixpoint_sweeps_exit_first ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test ssa::tests::complexity_guard_skips_oversized_ssa ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 6995 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 107.82s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 533 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.27s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 274 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.74s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 167 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.56s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 119 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:     Running tests/complexity_guard.rs (target/debug/build/tcl-compiler/77f96e53db2cebd9/out/complexity_guard-77f96e53db2cebd9)
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 109 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 8.44s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.43s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.93s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.13s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 71 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.37s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 72 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test dynamic_lindex_out_of_range::break_exit_does_not_apply_loop_guard_silent ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.22s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.07s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test an_exit_reaches_no_finally ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 118 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.79s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 67 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 100 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.22s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 27.61s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.13s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test compilation_unit_build::analysable_functions_excludes_complexity_guarded ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.69s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 68 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 368 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 126 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test a_statement_that_certainly_raises_ends_the_exit_reading ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test an_exit_runs_no_finally ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 175 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 197.05s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 70 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.35s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.32s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-compiler.log:test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-lsp-server.log:test exit_watchdog::tests::a_session_over_raised_before_the_wait_is_still_seen ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-lsp-server.log:test exit_watchdog::tests::eof_reader_signals_only_on_the_zero_byte_read ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-lsp-server.log:test exit_watchdog::tests::observe_request_tracks_exit_without_shutdown ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-lsp-server.log:test exit_watchdog::tests::observe_request_tracks_shutdown_then_exit ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-lsp-server.log:test exit_watchdog::tests::repeated_eof_reads_signal_only_once ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-lsp-server.log:test result: ok. 659 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.36s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-lsp-server.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-lsp-server.log:test code_actions::test_w123_no_harmful_exit_replacement_for_dict_ensemble_bare_exists ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-lsp-server.log:test issue2021_exit_watchdog::eof_mid_scan_without_shutdown_forces_exit_within_grace ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-lsp-server.log:test issue2021_exit_watchdog::shutdown_then_exit_mid_scan_forces_clean_exit_within_grace ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-lsp-server.log:test result: ok. 1769 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 700.55s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-lsp-server.log:test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.37s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-lsp-server.log:test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-lsp-server.log:test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-lsp-server.log:test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: FAILED. 249 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.39s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 281.18s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.16s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.40s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.75s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.63s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.12s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.40s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 39 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.15s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.67s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.60s
+/tmp/claude-0/s/828964382260/scratchpad/suite2-tcl-spectcl.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test registry::tests::exact_return_options_and_process_exit_are_registry_owned ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test registry::tests::exit_status_completion_follows_the_release_specific_tcl_oracle ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result_stability::tests::only_referential_results_need_no_world_version_in_the_value_key ... ok
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 1078 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.32s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.14s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.33s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 105 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.24s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.54s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.10s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-registry.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-spec-studio.log:test result: ok. 243 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.15s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-spec-studio.log:test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-spec-studio.log:test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-spec-studio.log:test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.16s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-spec-studio.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-spec-studio.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.53s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-spec-studio.log:test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-spec-studio.log:test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-spec-studio.log:test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.92s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-spec-studio.log:test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.35s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-spec-studio.log:test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/s/828964382260/scratchpad/suite-tcl-spec-studio.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/s/828964382260/scratchpad/suite-wasm.log:test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+/tmp/claude-0/s/828964382260/scratchpad/suite-wasm.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

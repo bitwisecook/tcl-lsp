@@ -1,0 +1,115 @@
+server   /home/user/wt-2599/target/debug/tcl-lsp-server  mtime 2026-12-08T20:26:53Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-08T20:23:26Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/a
+file     a.tcl  (positionEncoding utf-16)
+server   /home/user/wt-2599/target/debug/tcl-lsp-server  mtime 2026-12-08T20:26:53Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-08T20:23:26Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/a
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 4:27 (0-based, given; 1-based 5:28) on 'make'
+status   OK
+declaration included: None
+3 location(s)
+FILE   START0  END0   DECL  TEXT
+a.tcl  2:36    2:40         'make'
+a.tcl  4:27    4:31         'make'
+a.tcl  11:29   11:33        'make'
+server   /home/user/wt-2599/target/debug/tcl-lsp-server  mtime 2026-12-08T20:26:53Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-08T20:23:26Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/a
+file     a.tcl  (positionEncoding utf-16)
+status   OK
+5 lens(es); titles only count after codeLens/resolve
+FILE   START0  END0  TEXT    UNRESOLVED  RESOLVED        COUNT  REFS(excl decl)  AGREE
+a.tcl  1:21    1:22  'C'     None        '2 references'  2      2                yes
+a.tcl  2:15    2:17  'go'    None        '1 reference'   1      1                yes
+a.tcl  4:27    4:31  'make'  None        '2 references'  2      2                yes
+a.tcl  7:21    7:22  'C'     None        '2 references'  2      2                yes
+a.tcl  8:27    8:31  'make'  None        '1 reference'   1      1                yes
+server   /home/user/wt-2599/target/debug/tcl-lsp-server  mtime 2026-12-08T20:26:53Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-08T20:23:26Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/a
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 2:37 (0-based, given; 1-based 3:38) on 'make'
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  4:27    4:31        'make'
+server   /home/user/wt-2599/target/debug/tcl-lsp-server  mtime 2026-12-08T20:26:53Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-08T20:23:26Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/a
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 11:30 (0-based, given; 1-based 12:31) on 'make'
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  4:27    4:31        'make'
+server   /home/user/wt-2599/target/debug/tcl-lsp-server  mtime 2026-12-08T20:26:53Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-08T20:23:26Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/a
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 13:18 (0-based, given; 1-based 14:19) on 'make'
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  8:27    8:31        'make'
+server   /home/user/wt-2599/target/debug/tcl-lsp-server  mtime 2026-12-08T20:26:53Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-08T20:23:26Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/a
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 4:27 (0-based, given; 1-based 5:28) on 'make'
+status   OK
+prepareRename: {"file": "a.tcl", "line0": 4, "col0": 27, "end_line0": 4, "end_col0": 31, "text": "make"}
+3 location(s)
+FILE   START0  END0   DECL  TEXT
+a.tcl  2:36    2:40         'make' -> 'build'
+a.tcl  4:27    4:31         'make' -> 'build'
+a.tcl  11:29   11:33        'make' -> 'build'
+server   /home/user/wt-2599/target/debug/tcl-lsp-server  mtime 2026-12-08T20:26:53Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-08T20:23:26Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/b
+file     b.tcl  (positionEncoding utf-16)
+position line0:col0 4:11 (0-based, given; 1-based 5:12) on 'make'
+status   OK
+declaration included: None
+4 location(s)
+FILE   START0  END0   DECL  TEXT
+b.tcl  1:32    1:36         'make'
+b.tcl  4:11    4:15         'make'
+b.tcl  9:29    9:33         'make'
+b.tcl  14:8    14:12        'make'
+server   /home/user/wt-2599/target/debug/tcl-lsp-server  mtime 2026-12-08T20:26:53Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-08T20:23:26Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/b
+file     b.tcl  (positionEncoding utf-16)
+status   OK
+4 lens(es); titles only count after codeLens/resolve
+FILE   START0  END0  TEXT    UNRESOLVED  RESOLVED        COUNT  REFS(excl decl)  AGREE
+b.tcl  0:17    0:18  'C'     None        '4 references'  4      4                yes
+b.tcl  1:11    1:13  'go'    None        '2 references'  2      2                yes
+b.tcl  4:11    4:15  'make'  None        '3 references'  3      3                yes
+b.tcl  6:17    6:18  'D'     None        '1 reference'   1      1                yes
+server   /home/user/wt-2599/target/debug/tcl-lsp-server  mtime 2026-12-08T20:26:53Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-08T20:23:26Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/b
+file     b.tcl  (positionEncoding utf-16)
+position line0:col0 14:30 (0-based, given; 1-based 15:31) on ''
+0 location(s)
+server   /home/user/wt-2599/target/debug/tcl-lsp-server  mtime 2026-12-08T20:26:53Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-08T20:23:26Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/b
+file     b.tcl  (positionEncoding utf-16)
+position line0:col0 12:37 (0-based, given; 1-based 13:38) on 'make'
+0 location(s)
+server   /home/user/wt-2599/target/debug/tcl-lsp-server  mtime 2026-12-08T20:26:53Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-08T20:23:26Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/b
+file     b.tcl  (positionEncoding utf-16)
+position line0:col0 9:30 (0-based, given; 1-based 10:31) on 'make'
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+b.tcl  4:11    4:15        'make'
+server   /home/user/wt-2599/target/debug/tcl-lsp-server  mtime 2026-12-08T20:26:53Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-08T20:23:26Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/b
+file     b.tcl  (positionEncoding utf-16)
+position line0:col0 14:9 (0-based, given; 1-based 15:10) on 'make'
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+b.tcl  4:11    4:15        'make'
+server   /home/user/wt-2599/target/debug/tcl-lsp-server  mtime 2026-12-08T20:26:53Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-08T20:23:26Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/b
+file     b.tcl  (positionEncoding utf-16)
+position line0:col0 4:11 (0-based, given; 1-based 5:12) on 'make'
+status   OK
+prepareRename: {"file": "b.tcl", "line0": 4, "col0": 11, "end_line0": 4, "end_col0": 15, "text": "make"}
+4 location(s)
+FILE   START0  END0   DECL  TEXT
+b.tcl  1:32    1:36         'make' -> 'build'
+b.tcl  4:11    4:15         'make' -> 'build'
+b.tcl  9:29    9:33         'make' -> 'build'
+b.tcl  14:8    14:12        'make' -> 'build'

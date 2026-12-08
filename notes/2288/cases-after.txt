@@ -1,0 +1,29 @@
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-08T19:13:29Z  fresh (newest source rust/tcl-spectcl/src/loader.rs 2026-12-08T18:37:48Z)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T19:13:29Z  fresh (newest source rust/tcl-spectcl/src/loader.rs 2026-12-08T18:37:48Z)
+cases    /home/user/tracker/notes/2288/c13-cases.toml
+
+PASS  eval-plus-builder-draws-w105 [tcl8.4]  diag codes [W105@2:6]
+PASS  eval-plus-builder-draws-w105 [tcl8.4]  oracle 'can\'t read "secret"'
+PASS  eval-plus-builder-draws-w105 [tcl8.5]  diag codes [W105@2:6]
+PASS  eval-plus-builder-draws-w105 [tcl8.5]  oracle 'can\'t read "secret"'
+PASS  eval-plus-builder-draws-w105 [tcl8.6]  diag codes [W105@2:6]
+PASS  eval-plus-builder-draws-w105 [tcl8.6]  oracle 'can\'t read "secret"'
+PASS  eval-plus-builder-draws-w105 [tcl9.0]  diag codes [W105@2:6]
+PASS  eval-plus-builder-draws-w105 [tcl9.0]  oracle 'can\'t read "secret"'
+PASS  eval-plus-builder-draws-w105 [tcl9.1]  diag codes [W105@2:6]
+PASS  eval-plus-builder-draws-w105 [tcl9.1]  oracle 'can\'t read "secret"'
+PASS  eval-plus-builder-draws-w105  lsp diagnostics settled publish
+PASS  eval-builder-control-clean [tcl8.6]  diag absent [W105]
+PASS  eval-builder-control-clean [tcl8.6]  oracle 'ok'
+PASS  eval-builder-control-clean [tcl9.0]  diag absent [W105]
+PASS  eval-builder-control-clean [tcl9.0]  oracle 'ok'
+PASS  eval-builder-control-clean  lsp diagnostics settled publish
+PASS  eval-quoted-composite-control [tcl8.6]  diag codes [W105@3:6, W105@4:6]
+PASS  eval-quoted-composite-control [tcl9.0]  diag codes [W105@3:6, W105@4:6]
+PASS  tk-bind-plus-clean [tcl8.6]  diag absent [W105]
+PASS  tk-bind-plus-clean [tcl9.0]  diag absent [W105]
+PASS  tk-bind-plus-clean  lsp diagnostics settled publish
+PASS  tk-bind-interpolated-control [tcl8.6]  diag codes [W105@2:32]
+PASS  tk-bind-interpolated-control [tcl9.0]  diag codes [W105@2:32]
+
+summary: 23 check(s) in 5 case(s): 23 passed, 0 failed

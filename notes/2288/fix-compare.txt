@@ -1,0 +1,10 @@
+tclsh8.4 fix-orig exit=1 stdout=[] stderr=[can't read "secret": no such variable] result=can't read "secret": no such variable
+tclsh8.4 fix-applied exit=1 stdout=[] stderr=[invalid command name "+puts $secret"] result=invalid command name "+puts $secret"
+tclsh8.5 fix-orig exit=1 stdout=[] stderr=[can't read "secret": no such variable] result=can't read "secret": no such variable
+tclsh8.5 fix-applied exit=1 stdout=[] stderr=[invalid command name "+puts $secret"] result=invalid command name "+puts $secret"
+tclsh8.6 fix-orig exit=1 stdout=[] stderr=[can't read "secret": no such variable] result=can't read "secret": no such variable
+tclsh8.6 fix-applied exit=1 stdout=[] stderr=[invalid command name "+puts $secret"] result=invalid command name "+puts $secret"
+tclsh9.0 fix-orig exit=1 stdout=[] stderr=[can't read "secret": no such variable] result=can't read "secret": no such variable
+tclsh9.0 fix-applied exit=1 stdout=[] stderr=[invalid command name "+puts $secret"] result=invalid command name "+puts $secret"
+tclsh9.1 fix-orig exit=1 stdout=[] stderr=[can't read "secret": no such variable] result=can't read "secret": no such variable
+tclsh9.1 fix-applied exit=1 stdout=[] stderr=[invalid command name "+puts $secret"] result=invalid command name "+puts $secret"
