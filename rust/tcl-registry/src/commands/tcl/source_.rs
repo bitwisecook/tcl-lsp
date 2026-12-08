@@ -60,7 +60,8 @@
 //! own specs).
 
 use crate::prelude::*;
-use tcl_dialect::model::SpecSurface;
+use tcl_cmd_core::{CmdError, prefix::OptionTable};
+use tcl_dialect::model::{Family, SpecSurface, SurfaceQuery};
 
 // Tcl 8.4's SYNOPSIS documents `source -rsrc resourceName ?fileName?` and
 // `source -rsrcid resourceId ?fileName?` alongside the plain `source
@@ -127,6 +128,83 @@ const OPTION_RELATIONS: &[OptionRelation] = &[OptionRelation {
     ])
 }];
 
+const SURFACE: Option<&[SpecSurface]> = Some(SpecSurface::ALL_TCL);
+const OPTIONS: &[OptionSpec] = &[
+    OptionSpec {
+        name: "-encoding",
+        value: OptionValue::value("encodingName"),
+        detail: "The character encoding of fileName's contents. Added in Tcl 8.5 — Tcl 8.4's source has no -encoding option. When omitted, Tcl 8.5 and 8.6 assume the platform's system encoding (see encoding system); Tcl 9.0 and 9.1 instead always assume utf-8.",
+        surface: Some(SpecSurface::TCL85_PLUS),
+        aliases: &[],
+        lifecycle: Lifecycle::UNSPECIFIED,
+        // Tcl's source parser requires the complete option
+        // spelling; even the otherwise unique `-enc` is an
+        // invalid option (tclsh 8.5/8.6/9.0).
+        min_abbrev: Some(9),
+        effect: None,
+    },
+    OptionSpec {
+        name: "-nopkg",
+        value: OptionValue::flag(),
+        detail: "Source the file without package initialisation. Added in Tcl 9.0; unavailable in Tcl 8.x.",
+        surface: Some(SpecSurface::TCL90_PLUS),
+        aliases: &[],
+        lifecycle: Lifecycle::UNSPECIFIED,
+        // Likewise, Tcl 9 rejects `-nop` and accepts only the
+        // complete `-nopkg` spelling.
+        min_abbrev: Some(6),
+        effect: None,
+    },
+];
+
+/// Word positions after the command name in a valid `source` invocation.
+pub struct SourceArgs {
+    /// The file name word.
+    pub file: usize,
+    /// The explicit encoding name word, if supplied.
+    pub encoding: Option<usize>,
+}
+
+/// Validate the release's source invocation. The option word is requested
+/// only for a valid option-bearing arity.
+///
+/// # Errors
+/// The arity is invalid for this release or the flag is not an exact match.
+pub fn parse_source_args(
+    version: TclVersion,
+    argc: usize,
+    flag: impl FnOnce() -> Vec<u8>,
+) -> Result<SourceArgs, CmdError> {
+    if argc == 1 {
+        return Ok(SourceArgs {
+            file: 0,
+            encoding: None,
+        });
+    }
+    let usage = match version {
+        TclVersion::V8_4 => "source fileName",
+        TclVersion::V8_5 | TclVersion::V8_6 => "source ?-encoding name? fileName",
+        TclVersion::V9_0 | TclVersion::V9_1 => "source ?-encoding encoding? fileName",
+    };
+    let encoding = match argc {
+        2 => None,
+        3 => Some(1),
+        _ => return Err(CmdError::wrong_args(usage)),
+    };
+    let dialect = Some(SurfaceQuery::core(Family::Tcl, version.version_string()));
+    // Tcl selects a single option table by the number of supplied words.
+    let Some(option) = OPTIONS.iter().find(|option| {
+        option.takes_value() == encoding.is_some() && option.supports_dialect(dialect, SURFACE)
+    }) else {
+        return Err(CmdError::wrong_args(usage));
+    };
+    OptionTable::exact_only("option", &[option.name]).index_of_in(&flag(), version)?;
+    Ok(SourceArgs {
+        file: argc - 1,
+        encoding,
+    })
+}
+
 /// Command spec for `source`.
 pub fn spec() -> CommandSpec {
     CommandSpec {
@@ -141,7 +219,7 @@ pub fn spec() -> CommandSpec {
         // iRules, the same `ALL_TCL` convention `open`/`cd` rely on. Adding an
         // iRules row here would re-admit `source` under `f5-irules`, the exact
         // trap this omission avoids; there is no separate disable list.
-        surface: Some(SpecSurface::ALL_TCL),
+        surface: SURFACE,
         traits: Traits::NOT_PROC_FACTORY
             | Traits::BYTE_COMPILED
             | Traits::LANGUAGE_KEYWORD
@@ -188,11 +266,8 @@ pub fn spec() -> CommandSpec {
         // `-nopkg fileName` and `-encoding encodingName fileName` are
         // separate forms; combining the options is rejected by the Tcl 9
         // parser. Every accepted modern shape still has exactly
-        // one fileName positional word; this project's bytecode-VM
-        // `cmd_source` (`tcl-vm/src/command.rs`) implements that contract and
-        // rejects a second file name, so
-        // `source somefile.tcl otherfile.tcl` is just as invalid as
-        // `source -encoding` alone. The registry's arity checker skips a
+        // one fileName positional word. Both runtimes validate the form
+        // with `parse_source_args`. The registry's arity checker skips a
         // recognised *leading* options (`-encoding` and Tcl 9's `-nopkg`,
         // declared below) together with any value word before
         // counting positionals, so both accepted shapes reduce to this
@@ -207,35 +282,7 @@ pub fn spec() -> CommandSpec {
         arity: Arity::exact(1),
         return_type: Some(TclType::String),
         side_effects: SIDE_EFFECTS,
-        options: const {
-            &[
-                OptionSpec {
-                    name: "-encoding",
-                    value: OptionValue::value("encodingName"),
-                    detail: "The character encoding of fileName's contents. Added in Tcl 8.5 — Tcl 8.4's source has no -encoding option. When omitted, Tcl 8.5 and 8.6 assume the platform's system encoding (see encoding system); Tcl 9.0 and 9.1 instead always assume utf-8.",
-                    surface: Some(SpecSurface::TCL85_PLUS),
-                    aliases: &[],
-                    lifecycle: Lifecycle::UNSPECIFIED,
-                    // Tcl's source parser requires the complete option
-                    // spelling; even the otherwise unique `-enc` is an
-                    // invalid option (tclsh 8.5/8.6/9.0).
-                    min_abbrev: Some(9),
-                    effect: None,
-                },
-                OptionSpec {
-                    name: "-nopkg",
-                    value: OptionValue::flag(),
-                    detail: "Source the file without package initialisation. Added in Tcl 9.0; unavailable in Tcl 8.x.",
-                    surface: Some(SpecSurface::TCL90_PLUS),
-                    aliases: &[],
-                    lifecycle: Lifecycle::UNSPECIFIED,
-                    // Likewise, Tcl 9 rejects `-nop` and accepts only the
-                    // complete `-nopkg` spelling.
-                    min_abbrev: Some(6),
-                    effect: None,
-                },
-            ]
-        },
+        options: OPTIONS,
         option_relations: OPTION_RELATIONS,
         hover: Some(HoverSnippet {
             summary: "Evaluate a file or resource as a Tcl script.",

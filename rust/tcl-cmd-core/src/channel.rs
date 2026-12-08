@@ -26,10 +26,11 @@
 
 use tcl_dialect::TclVersion;
 use tcl_platform::SystemEncoding;
+use tcl_syntax::text::TclText;
 
 use crate::CmdError;
 
-/// Tcl's structured POSIX identity for an output conversion failure.
+/// Tcl's structured POSIX identity for a channel conversion failure.
 pub const EILSEQ_ERROR_CODE: &str =
     "POSIX EILSEQ {invalid or incomplete multibyte or wide character}";
 
@@ -99,7 +100,231 @@ pub fn resolve_system_encoding(value: &str) -> Result<SystemEncoding, CmdError> 
     }
 }
 
-/// The text a script file's bytes are under `encoding`, for `source`.
+fn resolve_channel_encoding(version: TclVersion, value: &str) -> Result<ChannelEncoding, CmdError> {
+    match value {
+        "" | "binary" if version < TclVersion::V9_0 => Ok(ChannelEncoding::Tcl8Binary),
+        "" | "binary" => Err(CmdError::new(format!(
+            "unknown encoding \"{value}\": No longer supported.\n\tplease use either \"-translation binary\" or \"-encoding iso8859-1\""
+        ))),
+        _ => resolve_system_encoding(value).map(ChannelEncoding::from_system),
+    }
+}
+
+/// Decoded input for Tcl's script evaluator. Ordinary UTF-8 borrows the
+/// original file buffer, while converted Tcl text can retain isolated surrogates.
+pub enum SourceText<'a> {
+    Borrowed(&'a str),
+    Converted(TclText),
+}
+
+impl SourceText<'_> {
+    #[must_use]
+    pub fn as_bytes(&self) -> &[u8] {
+        match self {
+            Self::Borrowed(text) => text.as_bytes(),
+            Self::Converted(text) => text.as_bytes(),
+        }
+    }
+
+    /// Pass the source to an evaluator that requires Unicode scalar text.
+    /// UTF-8 is borrowed. Only isolated Tcl surrogate units need a projection.
+    pub fn with_unicode<R>(&self, evaluate: impl FnOnce(&str) -> R) -> R {
+        match self {
+            Self::Borrowed(text) => evaluate(text),
+            Self::Converted(text) => match text.as_utf8() {
+                Some(text) => evaluate(text),
+                None => evaluate(&text.to_unicode()),
+            },
+        }
+    }
+}
+
+/// Decode a source channel, including its text-mode EOF marker, BOM and
+/// newline handling. Tcl 8 uses its permissive conversion profile and defaults
+/// to the system encoding. Tcl 9 uses strict conversion and defaults to UTF-8.
+///
+/// # Errors
+/// The encoding is unknown or strict conversion fails before the EOF marker.
+pub fn decode_source_text<'a>(
+    bytes: &'a [u8],
+    path: &str,
+    version: TclVersion,
+    system_encoding: SystemEncoding,
+    explicit: Option<&str>,
+) -> Result<SourceText<'a>, CmdError> {
+    let encoding = match explicit {
+        Some(name) => match resolve_channel_encoding(version, name)? {
+            ChannelEncoding::Utf8 => SystemEncoding::Utf8,
+            ChannelEncoding::Ascii => SystemEncoding::Ascii,
+            ChannelEncoding::Unicode => SystemEncoding::Unicode,
+            ChannelEncoding::Iso88591 | ChannelEncoding::Tcl8Binary => SystemEncoding::Iso88591,
+        },
+        None if version < TclVersion::V9_0 => system_encoding,
+        None => SystemEncoding::Utf8,
+    };
+    let strip_bom = matches!(encoding, SystemEncoding::Utf8 | SystemEncoding::Unicode);
+    let scan = scan_source(bytes, encoding, version);
+    if !scan.needs_conversion
+        && let Ok(text) = std::str::from_utf8(scan.bytes)
+    {
+        let text = if strip_bom {
+            text.strip_prefix('\u{feff}').unwrap_or(text)
+        } else {
+            text
+        };
+        return Ok(if scan.has_cr {
+            SourceText::Converted(TclText::utf8(normalise_utf8_newlines(text)))
+        } else {
+            SourceText::Borrowed(text)
+        });
+    }
+
+    let profile = if version < TclVersion::V9_0 {
+        EncodingProfile::Tcl8
+    } else {
+        EncodingProfile::Strict
+    };
+    let converted = crate::encoding::convert_text_from(scan.bytes, encoding, version, profile);
+    if converted.failure.is_some() {
+        return Err(CmdError::with_error_code(
+            format!("couldn't read file \"{path}\": {EILSEQ_REASON}"),
+            EILSEQ_ERROR_CODE,
+        ));
+    }
+    Ok(SourceText::Converted(normalise_converted_source(
+        converted.value,
+        strip_bom,
+    )))
+}
+
+struct SourceScan<'a> {
+    bytes: &'a [u8],
+    has_cr: bool,
+    needs_conversion: bool,
+}
+
+fn scan_source(bytes: &[u8], encoding: SystemEncoding, version: TclVersion) -> SourceScan<'_> {
+    const CHUNK_BYTES: usize = 256;
+    if encoding == SystemEncoding::Unicode {
+        let end = bytes
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .position(|&unit| u16::from_ne_bytes(unit) == 0x1a)
+            .map_or(bytes.len(), |index| index * 2);
+        return SourceScan {
+            bytes: &bytes[..end],
+            has_cr: false,
+            needs_conversion: true,
+        };
+    }
+
+    let mut end = bytes.len();
+    let mut has_cr = false;
+    // Check nearby chunks so EOF and CR searches share the same cache lines.
+    // The byte membership checks can scan multiple bytes per instruction.
+    for (index, chunk) in bytes.chunks(CHUNK_BYTES).enumerate() {
+        if chunk.contains(&0x1a) {
+            let local_end = chunk
+                .iter()
+                .position(|&byte| byte == 0x1a)
+                .unwrap_or(chunk.len());
+            end = index * CHUNK_BYTES + local_end;
+            has_cr |= chunk[..local_end].contains(&b'\r');
+            break;
+        }
+        has_cr |= chunk.contains(&b'\r');
+    }
+    let bytes = &bytes[..end];
+    let needs_conversion = match encoding {
+        SystemEncoding::Utf8 => {
+            version < TclVersion::V8_6 && bytes.iter().any(|&byte| byte >= 0xf0)
+        }
+        SystemEncoding::Iso88591 | SystemEncoding::Ascii => !bytes.is_ascii(),
+        SystemEncoding::Unicode => true,
+    };
+    SourceScan {
+        bytes,
+        has_cr,
+        needs_conversion,
+    }
+}
+
+fn normalise_source_lines<T: ?Sized>(
+    mut rest: &T,
+    next: impl Fn(&T) -> Option<(&T, &T)>,
+    mut write: impl FnMut(&T, bool),
+) {
+    while let Some((line, tail)) = next(rest) {
+        write(line, true);
+        rest = tail;
+    }
+    write(rest, false);
+}
+
+fn normalise_utf8_newlines(text: &str) -> String {
+    let mut normalised = String::with_capacity(text.len());
+    normalise_source_lines(
+        text,
+        |text| {
+            let (line, tail) = text.split_once('\r')?;
+            Some((line, tail.strip_prefix('\n').unwrap_or(tail)))
+        },
+        |chunk, newline| {
+            normalised.push_str(chunk);
+            if newline {
+                normalised.push('\n');
+            }
+        },
+    );
+    normalised
+}
+
+fn normalise_converted_source(text: TclText, strip_bom: bool) -> TclText {
+    if let Some(original) = text.as_utf8() {
+        let script = if strip_bom {
+            original.strip_prefix('\u{feff}').unwrap_or(original)
+        } else {
+            original
+        };
+        if script.contains('\r') {
+            TclText::utf8(normalise_utf8_newlines(script))
+        } else if script.len() == original.len() {
+            text
+        } else {
+            TclText::utf8(script)
+        }
+    } else {
+        let original = text.as_bytes();
+        let script = if strip_bom {
+            original.strip_prefix(b"\xef\xbb\xbf").unwrap_or(original)
+        } else {
+            original
+        };
+        if script.len() == original.len() && !script.contains(&b'\r') {
+            return text;
+        }
+        let mut normalised = Vec::with_capacity(script.len());
+        normalise_source_lines(
+            script,
+            |bytes| {
+                let index = bytes.iter().position(|&byte| byte == b'\r')?;
+                let (line, tail) = bytes.split_at(index);
+                let tail = &tail[1..];
+                Some((line, tail.strip_prefix(b"\n").unwrap_or(tail)))
+            },
+            |chunk, newline| {
+                normalised.extend_from_slice(chunk);
+                if newline {
+                    normalised.push(b'\n');
+                }
+            },
+        );
+        TclText::from_bytes(normalised)
+    }
+}
+
+/// Decode bytes leniently under the specified system encoding.
 ///
 /// UTF-8 is read leniently, an invalid byte becoming U+FFFD; ISO-8859-1 maps
 /// each byte to the scalar of the same value; ASCII keeps the low seven bits'
@@ -370,24 +595,7 @@ impl ChannelConfig {
     /// # Errors
     /// An unknown encoding, including Tcl 9's removed empty/`binary` spellings.
     pub fn set_encoding(&mut self, version: TclVersion, value: &str) -> Result<(), CmdError> {
-        self.encoding = match value {
-            "utf-8" => ChannelEncoding::Utf8,
-            "iso8859-1" => ChannelEncoding::Iso88591,
-            "ascii" => ChannelEncoding::Ascii,
-            "unicode" => ChannelEncoding::Unicode,
-            "" | "binary" if version < TclVersion::V9_0 => ChannelEncoding::Tcl8Binary,
-            "" | "binary" => {
-                return Err(CmdError::new(format!(
-                    "unknown encoding \"{value}\": No longer supported.\n\tplease use either \"-translation binary\" or \"-encoding iso8859-1\""
-                )));
-            }
-            _ => {
-                return Err(CmdError::with_error_code(
-                    format!("unknown encoding \"{value}\""),
-                    tcl_syntax::list::join_list(["TCL", "LOOKUP", "ENCODING", value]),
-                ));
-            }
-        };
+        self.encoding = resolve_channel_encoding(version, value)?;
         Ok(())
     }
 
@@ -867,6 +1075,79 @@ pub fn channel_output_error(name: &str, error: CmdError) -> CmdError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn source_uses_the_release_utf8_character_model() {
+        let source = "set value {𝄞}";
+        for version in [TclVersion::V8_4, TclVersion::V8_5] {
+            let text = decode_source_text(
+                source.as_bytes(),
+                "source.tcl",
+                version,
+                SystemEncoding::Utf8,
+                None,
+            )
+            .unwrap();
+            assert_eq!(
+                text.as_bytes(),
+                "set value {ð\u{9d}\u{84}\u{9e}}".as_bytes()
+            );
+        }
+        for version in [TclVersion::V8_6, TclVersion::V9_0] {
+            let text = decode_source_text(
+                source.as_bytes(),
+                "source.tcl",
+                version,
+                SystemEncoding::Utf8,
+                None,
+            )
+            .unwrap();
+            let SourceText::Borrowed(value) = text else {
+                panic!("valid UTF-8 should reuse the source buffer");
+            };
+            assert_eq!(value.as_ptr(), source.as_ptr());
+            assert_eq!(value.len(), source.len());
+        }
+    }
+
+    #[test]
+    fn source_utf16_validates_only_units_before_the_eof_marker() {
+        let check = |bytes: &[u8], version| {
+            decode_source_text(
+                bytes,
+                "source.tcl",
+                version,
+                SystemEncoding::Utf8,
+                Some("unicode"),
+            )
+            .map(|text| text.as_bytes().to_vec())
+        };
+        for (invalid, permissive) in [
+            (
+                0xd800_u16.to_ne_bytes().to_vec(),
+                b"\xed\xa0\x80".as_slice(),
+            ),
+            (vec![0x08], "\u{fffd}".as_bytes()),
+        ] {
+            let prefix = u16::from(b'a').to_ne_bytes();
+            let before_eof = [prefix.as_slice(), &invalid].concat();
+            assert_eq!(
+                check(&before_eof, TclVersion::V8_6).unwrap(),
+                [b"a", permissive].concat()
+            );
+            assert_eq!(
+                check(&before_eof, TclVersion::V9_0)
+                    .unwrap_err()
+                    .error_code(),
+                Some(EILSEQ_ERROR_CODE)
+            );
+            let marker = 0x1a_u16.to_ne_bytes();
+            let after_eof = [prefix.as_slice(), &marker, &invalid].concat();
+            for version in [TclVersion::V8_6, TclVersion::V9_0] {
+                assert_eq!(check(&after_eof, version).unwrap(), b"a");
+            }
+        }
+    }
 
     #[test]
     fn a_files_bytes_decode_under_the_encoding_it_is_read_as() {

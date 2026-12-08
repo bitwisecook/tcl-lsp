@@ -165,6 +165,7 @@ mod seek_;
 mod set_;
 mod socket_;
 mod source_;
+pub use source_::{SourceArgs, parse_source_args};
 mod split_;
 mod string_;
 pub use string_::string_is_member_type;
