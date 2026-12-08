@@ -338,7 +338,10 @@ pub(crate) fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // `read` and then `write`. A read trace that *errors* leaves
     // the fetch NULL, which C counts as 0 — so the error is swallowed here too,
     // exactly as `lappend` does.
-    let cur = interp.read_for_update(&base, elem.as_deref());
+    let cur = match interp.read_for_incr(&base, elem.as_deref()) {
+        Ok(cur) => cur,
+        Err(code) => return code,
+    };
     let one = obj::new_wide_int_obj(1);
     let amount = if argv.len() == 3 { argv[2] } else { one };
 
@@ -378,7 +381,11 @@ pub(crate) fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return c;
     }
 
-    let cur = match read_cell(interp, &base, &elem) {
+    let cur = match interp.read_for_incr(&base, elem.as_deref()) {
+        Ok(cur) => cur.map(obj_bytes),
+        Err(code) => return code,
+    };
+    let cur = match cur {
         Some(bytes) => match parse_i64(&bytes) {
             Some(n) => n,
             None => return not_integer(interp, &bytes),
@@ -408,21 +415,6 @@ pub(crate) fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(()) => Code::Ok,
         Err(e) => var_error(interp, &name, e),
     }
-}
-
-/// The tower-less `incr`'s current-value read, through the **same**
-/// read-trace chokepoint the tower build uses.
-///
-/// C's `TclPtrIncrObjVar` fetches with `TclPtrGetVarIdx`, so `incr x` on a
-/// read-traced `x` fires `read` and then `write`, and a read trace that
-/// errors leaves the fetch NULL — which C counts as 0 (pinned in
-/// `tests/trace_semantics.rs`). Reaching for `var_get`/`var_get_elem`
-/// directly instead would skip the read entirely: `incr` and an array
-/// element would fire only their `write`.
-#[cfg(not(have_tommath))]
-fn read_cell(interp: &mut Interp, base: &[u8], elem: &Option<Vec<u8>>) -> Option<Vec<u8>> {
-    let obj = interp.read_for_update(base, elem.as_deref())?;
-    Some(obj_bytes(obj))
 }
 
 /// The canonical `expected integer but got "…"` for the no-tower `incr`
