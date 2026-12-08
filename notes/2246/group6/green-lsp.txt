@@ -1,0 +1,7 @@
+orig settled [('W210', 'line0:col0=2:0', "Variable 'a' is read before it is set")] server mtime 2026-12-08T21:26:32Z stale False
+proc settled [('W210', 'line0:col0=3:4', "Variable 'a' is read before it is set")] server mtime 2026-12-08T21:26:32Z stale False
+set-before settled [] server mtime 2026-12-08T21:26:32Z stale False
+nounset settled [] server mtime 2026-12-08T21:26:32Z stale False
+test-cases/3 settled [('W210', 'line0:col0=3:4', "Variable 'v' is read before it is set")] server mtime 2026-12-08T21:26:32Z stale False
+test-cases/4 settled [] server mtime 2026-12-08T21:26:32Z stale False
+test-cases/5 settled [] server mtime 2026-12-08T21:26:32Z stale False

@@ -1,0 +1,10 @@
+== o1.tcl: opt identical
+== o2.tcl: opt identical
+== o3.tcl: opt identical
+   MISMATCH 8.5 opt-base: orig=[invalid command name "try"|    while executing|"try {|        dict with d {set a 5; set d {q 1}; error boom}|    } on error {m} {|        puts "handler d=$d"|    }"|    (procedure "p" line 3)|    invoked from within|"p"|    (file "o3.tcl" line 10)|exit=1|] opt=[invalid command name "try"|    while executing|"try {|        dict with d {set a 5; set d {q 1}; error boom}|    } on error {m} {|        puts "handler d=$d"|    }"|    (procedure "p" line 3)|    invoked from within|"p"|    (file "o3.opt-base.tcl" line 10)|exit=1|]
+   MISMATCH 8.5 opt-new: orig=[invalid command name "try"|    while executing|"try {|        dict with d {set a 5; set d {q 1}; error boom}|    } on error {m} {|        puts "handler d=$d"|    }"|    (procedure "p" line 3)|    invoked from within|"p"|    (file "o3.tcl" line 10)|exit=1|] opt=[invalid command name "try"|    while executing|"try {|        dict with d {set a 5; set d {q 1}; error boom}|    } on error {m} {|        puts "handler d=$d"|    }"|    (procedure "p" line 3)|    invoked from within|"p"|    (file "o3.opt-new.tcl" line 10)|exit=1|]
+== o4.tcl: opt identical
+== o5.tcl: opt identical
+== o6.tcl: opt identical
+== o7.tcl: opt identical
+== o8.tcl: opt identical

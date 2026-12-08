@@ -588,8 +588,8 @@
     "note": "Both cross-file command instances and fully qualified alias forms produce two method references, agreeing with lens and rename. Explicitly exported variants preserve runtime after applying rename on Tcl 8.6/9.0. Shared LSP workspace receiver facts merged in #2591. Closed completed and labels checked."
   },
   "2589": {
-    "status": "other chat",
-    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Fresh LSP exact Tcl8.6 and Tcl9.0 drafts count only the two previously working sites. The [list [self] ...] callback positions and Tcl9 helper positions still missing. Reopened. Shared command-prefix method reference evidence remains incomplete."
+    "status": "reproduced",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Fresh LSP exact Tcl8.6 and Tcl9.0 drafts count only the two previously working sites. The [list [self] ...] callback positions and Tcl9 helper positions still missing. Reopened. Shared command-prefix method reference evidence remains incomplete. Group 14: fresh 8.6/9.0 LSP; uppercase list-built forms fail in tclsh 8.6.18/9.0.5/9.1.0 (unexported), exported control counts them. Remaining: 9.0 callback/mymethod value stored or returned without a slot is missed in references and definition. See notes/2589/group14."
   },
   "2590": {
     "status": "verified complete",
@@ -836,8 +836,8 @@
     "note": "Exact cross-file export was verified. All 12 spread/block member cases have agreeing resolved lenses and correct references and edits, with identical stdout, stderr and status after rename on Tcl 8.6 and 9.0. Same-name Other is untouched. Shared LSP-core class-body matching and registry method roles in a74c44117 are merged. GitHub completed with bug,lsp."
   },
   "2596": {
-    "status": "other chat",
-    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Fresh LSP credits same-file next and nextto to Base, preserves constructor chaining, and passes the exact cross-file Shape repro. Renaming either override misses a direct [Kid new] greet dispatch, and Tcl 8.6 and 9.0 both raise after the edit. The issue stays open while shared receiver resolution and the cross-file extended case are checked."
+    "status": "blocked",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Fresh LSP credits same-file next and nextto to Base, preserves constructor chaining, and passes the exact cross-file Shape repro. Renaming either override misses a direct [Kid new] greet dispatch, and Tcl 8.6 and 9.0 both raise after the edit. The issue stays open while shared receiver resolution and the cross-file extended case are checked. Group 14: the remaining miss is the constructor-substitution receiver ([Kid new] greet, also without next). Same Cmd-receiver branch as group 4's #2599; waiting for that merge. See notes/2596/group14."
   },
   "2597": {
     "status": "verified complete",
@@ -856,16 +856,16 @@
     "note": "Fresh LSP returns six references and rename edits for the class arguments and three matching lens/reference sites in the cross-file control. Original and renamed class introspection print 1 m 1 on Tcl 8.6 and 9.0. Shared registry argument roles and compiler substitution indexing in 74c432ea7 are merged. GitHub completed with bug,lsp,registry."
   },
   "2608": {
-    "status": "other chat",
-    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Exact unknown option produces W127 in fresh CLI and LSP and errors in Tcl 9.0. Inherited, mixed-in, per-object and cross-file controls checked. Real Tcl keeps the generated accessor ahead of a same-class configure declaration, so the current method-target abstention hides an invalid property error. A mixin override really does replace the generated accessor. See C7."
+    "status": "reproduced",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Exact unknown option produces W127 in fresh CLI and LSP and errors in Tcl 9.0. Inherited, mixed-in, per-object and cross-file controls checked. Real Tcl keeps the generated accessor ahead of a same-class configure declaration, so the current method-target abstention hides an invalid property error. A mixin override really does replace the generated accessor. See C7. Group 14: tclsh 9.0.5/9.1.0 raise bad property for same-class, configurable-subclass and plain-subclass configure overrides; fresh tcl diag gives no W127 for all three. Mixin, replaced-slot and cleared-slot controls run and stay silent. See notes/2608/group14."
   },
   "2610": {
     "status": "verified complete",
     "note": "Fresh LSP verified the original rows, chan event, namespace context, loopback socket and Tk button callback. All rename comparisons preserved stdout, stderr and status on Tcl 8.6.18 and 9.0.4, with Tk 8.6.16 and 9.0.1 for the button. The shared compiler records registry-declared script callbacks in e14e27f44 on rust. GitHub confirms completed with bug,compiler,lsp."
   },
   "2611": {
-    "status": "other chat",
-    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Shared analyser table 26a5f59d0 is merged. Fresh LSP references, lens, definition and differential rename pass for literal export, *, -command, -subcommands and unique prefix. Renaming work to job with namespace export wo* still produces a program that fails on Tcl 8.6 and 9.0. See C6."
+    "status": "reproduced",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Shared analyser table 26a5f59d0 is merged. Fresh LSP references, lens, definition and differential rename pass for literal export, *, -command, -subcommands and unique prefix. Renaming work to job with namespace export wo* still produces a program that fails on Tcl 8.6 and 9.0. See C6. Group 14: fresh LSP rename work->job with namespace export wo* still edits only proc and dispatch (C6). See notes/2611/group14."
   },
   "2188": {
     "status": "verified complete",
@@ -992,8 +992,8 @@
     "note": "Top-level complete foreach error and proc-local plain EI exactly match all pinned Tcl releases, with additionally matching dynamic, nested, lmap and dict-for controls. Registry-gated loop provenance in CFG and codegen consumed at unwind, merged ca698d87c (#2477). Closed completed with bug/tclvm."
   },
   "2246": {
-    "status": "other chat",
-    "note": "Shared compiler still emits no W210 for the original dict unset between literal write and dict with in fresh CLI and settled LSP. Tcl 8.6/9.0 both raise for a. No-unset control prints 1 and stays clean. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
+    "status": "fixing",
+    "note": "Shared compiler still emits no W210 for the original dict unset between literal write and dict with in fresh CLI and settled LSP. Tcl 8.6/9.0 both raise for a. No-unset control prints 1 and stays clean. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT). Group 6 (rust 79857da2): reproduced on fresh CLI 8.5–9.1 and settled LSP; the same name-level fallback also gives false W210 after `dict set` before `dict with`/`dict update` (pinned Tcl runs them). Root: SCCP widens the earlier versions of the name a barrier itself defines. Fix on claude/group6-2246: those versions keep their values and the fallback is removed; red then green CLI and LSP regressions; 24 shapes agree with tclsh. See notes/2246/group6."
   },
   "2247": {
     "status": "verified complete",
@@ -1292,8 +1292,8 @@
     "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Minimum-wide and neighbouring integer rows match TclVM on all five releases with startup global read guarded. Exact 8.4 startup globals are separately missing. Standalone runtime numeric parity needs a matched build. Native shared release fix merged 8c2138282. The standalone obj writer still uses its full-width formatter, and supplemental unpinned runner reproduces the reported legacy spelling gap."
   },
   "2489": {
-    "status": "PR open",
-    "note": "Pinned Tcl reports line 4 on the identical second command and line 5 for the third. Frozen TclVM repeatedly reports the first occurrence line 3. First occurrence and successful controls match all five. Merged context stamping still leaves VM EVAL_STK using first-match text search when the exact token is absent. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08 fresh tclvm: notes/2489/repro.tcl reports (procedure \"s\" line 3) where all five pinned releases report line 4; rest of stderr and exit status match. 2026-12-08: plan notes/2489/owner-plan.md (issue script takes subst_word's text search, a third site besides EVAL_STK and the codegen stamp); implementing on claude/issue-2489 from 8fb9a54cea. 2026-12-08: implemented, commit 50c50ef64e on claude/issue-2489 (bumps tcl_bytecode::cache::VERSION to 2 for the new Instruction field). script_errors red/green (notes/2489/red.log, green.log); tcl-compiler 10522, tcl-vm 1748, tcl-vm-cli 39 passed; gates running. 2026-12-08: rust-check 0, prep-pr 0 (rerun alone after ENOSPC); 50c50ef64e pushed; PR #2796; Codex no findings."
+    "status": "fixed",
+    "note": "Pinned Tcl reports line 4 on the identical second command and line 5 for the third. Frozen TclVM repeatedly reports the first occurrence line 3. First occurrence and successful controls match all five. Merged context stamping still leaves VM EVAL_STK using first-match text search when the exact token is absent. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08 fresh tclvm: notes/2489/repro.tcl reports (procedure \"s\" line 3) where all five pinned releases report line 4; rest of stderr and exit status match. 2026-12-08: plan notes/2489/owner-plan.md (issue script takes subst_word's text search, a third site besides EVAL_STK and the codegen stamp); implementing on claude/issue-2489 from 8fb9a54cea. 2026-12-08: implemented, commit 50c50ef64e on claude/issue-2489 (bumps tcl_bytecode::cache::VERSION to 2 for the new Instruction field). script_errors red/green (notes/2489/red.log, green.log); tcl-compiler 10522, tcl-vm 1748, tcl-vm-cli 39 passed; gates running. 2026-12-08: rust-check 0, prep-pr 0 (rerun alone after ENOSPC); 50c50ef64e pushed; PR #2796; Codex no findings. 2026-12-08: PR #2796 merged into rust as 0f9271d89a; 50c50ef64e is an ancestor of origin/rust; issue closed (completed)."
   },
   "2490": {
     "status": "fixing",
@@ -1424,8 +1424,8 @@
     "note": "Merged #2567 restores exact foreach seeding and pass-through under all five Tcl releases. While residual loops forever. Explorer shows no body may-write in frozen-loop barrier, leaving SCCP stale l#0. Shared projection candidate under review. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2390": {
-    "status": "other chat",
-    "note": "Fresh optimiser still folds away the reported callee unset-variable read, changing the Tcl error to foo. Merged de1eac1cb covers proven raises and explicitly documents the unset-read gap. Division controls in progress. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "status": "fixing",
+    "note": "Fresh optimiser still folds away the reported callee unset-variable read, changing the Tcl error to foo. Merged de1eac1cb covers proven raises and explicitly documents the unset-read gap. Division controls in progress. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. Group 8 (2026-12-08): reproduced on fresh rust 79857da2 CLI — unset read, incr of a non-integer argument, a raising no-def callee call, string index bad index, unbound reads in a condition/nested substitution/expr all fold under O103 on 8.4.20–9.1.0 (division repros already match). Fix in progress on claude/adoring-planck-olsw6e-2390: RunCompletion::unproven gives the exit-reading run a per-statement normal-completion proof with the existence rung. Regression red then green. New finding C147. See notes/2390/group8."
   },
   "2389": {
     "status": "verified complete",

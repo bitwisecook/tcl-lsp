@@ -1,0 +1,8 @@
+red-cli.log:thread 'diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs' (14251) panicked at rust/tcl-cli/tests/cli.rs:1922:5:
+red-cli.log:  left: []
+red-cli.log: right: [3]
+red-cli.log:test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 95 filtered out; finished in 1.67s
+red-lsp.log:thread 'diagnostics::dict_body_binds_the_keys_its_dictionary_holds_when_it_runs' (15302) panicked at rust/tcl-lsp-server/tests/e2e/diagnostics.rs:5850:9:
+red-lsp.log:  left: {}
+red-lsp.log: right: {2}
+red-lsp.log:test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1776 filtered out; finished in 0.45s
