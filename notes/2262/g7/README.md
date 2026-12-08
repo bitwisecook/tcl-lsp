@@ -63,3 +63,21 @@ value yet (`puts [incr n]`, `switch -- [incr n]`, `if {[incr n]}` and `while` co
 - `make prep-pr`: exit 0, no formatting or codegen changes; re-run after rebasing on ad097fb36 (#2795, codegen and
   tcl-vm only): exit 0.
 - Commit 27bbc9d1b, branch `claude/group7-2262`, PR https://github.com/bitwisecook/tcl-lsp/pull/2808.
+
+## Corpus differences (complete, 2118 files; ci-profile base 79857da25+rust vs 27bbc9d1b)
+
+`corpus.py bin/tcl-ci-base-2262 bin/tcl-ci-fix-2262` over tmp/tcl{8.4.20,8.5.19,8.6.18,9.0.5,9.1.0}/tests and tmp/tcllib-2.0, `tcl diag --json` and `tcl opt --profile full`. Nine files differ (8 diag, 1 opt); each was reduced and checked:
+
+| file | difference | verdict |
+|---|---|---|
+| tcllib math/geometry.tcl | 12 W210 removed (lines 423 473 507 862 1109) | false positives fixed: `foreach {Bx By} [lassign $polyline Ax Ay]` binds Ax/Ay in the list word (#2262's class) |
+| tcllib math/geometry_ext.tcl | 18 W210 removed (507 645 729 813 932 933 966) | same: nested `lassign` in foreach list words |
+| tcllib pt/pt_peg_from_peg.tcl | W210 `startexpr` removed (249) | same: `foreach def [lsort ... [lassign $args startexpr]]` |
+| tcllib page/util_norm_peg.tcl | W210 `n` removed (102) | `$q query tree ... over n {...}`: computed head now records its caller-frame barrier like any statement word |
+| tcllib nettool/nettool.tcl | W210 `result` column 10 -> 3 (1235) | parity: the statement form `set l [dump]; foreach {iface info} $l {...}` reports column 3 on both binaries (nettool-stmt.tcl) |
+| tcllib page/compiler_peg_mecpu.tcl | O119 lassign packing of `set count 0; set runs 0; set hasdead 1` no longer offered | parity: with `set l [$g nodes]` as a statement neither binary packs (o119-stmt.tcl vs o119-foreach.tcl); the computed-head barrier now applies to the list word |
+| tcllib transfer/tqueue.tcl | W210 `code`, `command`, `res` removed (157-158) | parity: `foreach {type ref o} [$queue get] break` has a computed head; written `set l [$queue get]; foreach ... $l break` neither binary reports them (tqueue-stmt.tcl) |
+| tcllib struct/graphops.tcl | W210 `BFSGraph`/`BFSTree` moved from the loop body (1895, 1897) to the returns (1904, 1906) | parity: `set l [$G nodes -adj $v]; foreach x $l` reports 1904/1906 on both binaries (graphops-stmt.tcl) |
+| tcllib fumagic/filetypes.tcl | base `diag` timed out at 300 s under 4-way CPU contention | noise: rerun alone, base 364 s, fix 253 s, both exit 1, `diag --json` output byte-identical (1659976 bytes) |
+
+No new diagnostic was added and no rewrite was added anywhere.
