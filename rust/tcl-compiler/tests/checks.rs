@@ -801,11 +801,10 @@ mod catch_ignore {
     }
 }
 
-// W303 — ReDoS (catastrophic-backtracking regex shapes).
+// W303 — structural matching-cost candidates.
 //
-// Pure static heuristic over the pattern literal: nested quantifiers
-// `(a+)+`/`(a*)*` and overlapping alternation `(a|a)+`. `switch -glob` patterns
-// are NOT regexes → never checked.
+// The parser identifies nested variable repeats and overlapping repeated
+// alternatives. Only regex operands participate.
 mod redos {
     use super::*;
 
@@ -813,7 +812,7 @@ mod redos {
     fn nested_quantifier_fires() {
         let ds = of_code("regexp {(a+)+} $input", D, "W303");
         assert_eq!(ds.len(), 1);
-        assert!(ds[0].0.to_lowercase().contains("backtracking"));
+        assert!(ds[0].0.contains("matching cost"));
     }
 
     #[test]

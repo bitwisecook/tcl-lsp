@@ -23,6 +23,10 @@ pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "LB::reselect",
         surface: Some(SpecSurface::IRULES),
+        irules_pool_selection: Some(crate::events::IrulesPoolSelection::Reselect {
+            pool_selector: "pool",
+            member_selector: "member",
+        }),
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {
             summary: "Advance to the next available node in a pool.",

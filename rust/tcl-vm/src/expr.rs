@@ -914,8 +914,7 @@ pub fn unary(op: UnaryOp, v: &Value) -> Result<Value, TclError> {
 /// order `Op::from_binop` codegen pushes them in).
 ///
 /// One home for the dialect operator semantics, shared by the `IRULE_*` opcodes
-/// and available to any tree-walking consumer that gains dialect support (the
-/// shared walker routes them to `ExprOps::binary_other`). The string tests reuse
+/// and the dynamic expression evaluator. The string tests reuse
 /// the same helpers the equivalent core commands do — `string match`'s glob
 /// matcher, the `regexp` ARE engine, and this module's string comparison — so
 /// the dialect operators cannot drift from `[string match]` / `[regexp]` /
@@ -937,30 +936,11 @@ pub(crate) fn irule_binary(op: BinOp, left: &Value, right: &Value) -> Result<Val
         Contains => subject.contains(&*operand),
         StartsWith => subject.starts_with(&*operand),
         EndsWith => subject.ends_with(&*operand),
-        // `equals` is the word spelling of `eq`: always a string
-        // comparison. The bare `matches` shares that answer, but not for
-        // the same reason, and the difference is deliberately recorded
-        // rather than hidden behind the shared arm: only the operator's
-        // *presence* is measured
-        // (`docs/design/f5/bigip-irule-parser-measurements.md` §4a
-        // `e_matches`: `expr {"abc" matches "abc"}` → `1`), and that cell
-        // is an exact-equality case, so equality is the one reading the
-        // evidence actually exercises. §12 carries the discriminating
-        // re-probe; until it runs the compiler deliberately refuses to
-        // constant-fold `matches` (`tcl_compiler::tcl_expr_eval`), so no
-        // unmeasured semantics is ever baked into a rewrite.
-        StrEquals | Matches => compare(BinOp::StrEq, left, right)?,
-        // Case-sensitive `string match` / `regexp` — the dialect operators have
-        // no `-nocase` form.
-        MatchesGlob => tcl_syntax::glob::string_match(&operand, &subject),
-        // iRules embeds Tcl 8.4, whose ARE has no `\z`.
-        MatchesRegex => crate::cmd_regexp::regexp_matches(
-            &operand,
-            &subject,
-            false,
-            tcl_dialect::TclVersion::V8_4,
-        )
-        .map_err(TclError::new)?,
+        StrEquals => compare(BinOp::StrEq, left, right)?,
+        Matches | MatchesGlob => tcl_syntax::glob::string_match(&operand, &subject),
+        MatchesRegex => {
+            crate::cmd_regexp::irules_regexp_matches(&operand, &subject).map_err(TclError::new)?
+        }
         _ => return Err(TclError::new("unsupported operator")),
     };
     Ok(Value::bool(truth))
@@ -1126,6 +1106,10 @@ impl ExprOps for ExprEval<'_> {
             Code::Error => Err(call_error(&c)),
             code => Err(TclError::with_code(c.result.to_str().to_string(), code)),
         }
+    }
+
+    fn binary_other(&mut self, op: BinOp, l: Value, r: Value) -> Result<Value, TclError> {
+        irule_binary(op, &l, &r)
     }
 
     fn arith(&mut self, op: BinOp, l: Value, r: Value) -> Result<Value, TclError> {

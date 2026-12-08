@@ -28,10 +28,10 @@ namespace eval ::state::table {
         variable primary {}
         variable mirrors {}
         variable peer {}
-        variable now 0
+        variable extra_ms 0
+        variable clock_origin [_replay_clock]
         variable revision 0
     }
-    reset
 
     proc live_ids {} {
         variable live
@@ -43,12 +43,27 @@ namespace eval ::state::table {
         set group $name
     }
 
+    proc _replay_clock {} {
+        if {[info exists ::tmm::timer_replay::now_ms]} {
+            return [::tmm::timer_replay::now]
+        }
+        return 0
+    }
+
+    proc _now_ms {} {
+        variable clock_origin
+        variable extra_ms
+        return [expr {[_replay_clock] - $clock_origin + $extra_ms}]
+    }
+
+    reset
+
     proc advance {seconds} {
-        variable now
+        variable extra_ms
         if {![string is integer -strict $seconds] || $seconds < 0} {
             error "SessionDB time must advance by a non-negative number of seconds"
         }
-        incr now $seconds
+        incr extra_ms [expr {1000 * $seconds}]
     }
 
     # The test hash is a stable fallback. A topology fixture may supply its
@@ -154,10 +169,10 @@ namespace eval ::state::table {
     # Record fields are value, idle timeout, lifetime, last access, creation
     # time, placement hash and revision. -1 means indefinite.
     proc _expired {record} {
-        variable now
+        set now [_now_ms]
         lassign $record value timeout lifetime accessed created
-        return [expr {($timeout >= 0 && $now - $accessed >= $timeout) ||
-                      ($lifetime >= 0 && $now - $created >= $lifetime)}]
+        return [expr {($timeout >= 0 && $now - $accessed >= 1000 * $timeout) ||
+                      ($lifetime >= 0 && $now - $created >= 1000 * $lifetime)}]
     }
 
     proc _install {id record owner ids primaries replicas} {
@@ -174,9 +189,9 @@ namespace eval ::state::table {
         foreach store [list $primary $mirrors] {
             dict for {slot record} $store {
                 lassign $slot holder id
-                if {[lsearch -exact $ids $holder] < 0} { continue }
-                if {![dict exists $survivors $id] ||
-                    [lindex $record 6] > [lindex [dict get $survivors $id] 6]} {
+                if {[lsearch -exact $ids $holder] >= 0 &&
+                    (![dict exists $survivors $id] ||
+                     [lindex $record 6] > [lindex [dict get $survivors $id] 6])} {
                     dict set survivors $id $record
                 }
             }
@@ -187,9 +202,10 @@ namespace eval ::state::table {
     proc _place {records ids map primaries replicas} {
         upvar 1 $primaries primary $replicas mirrors
         dict for {id record} $records {
-            if {[_expired $record]} { continue }
-            set owner [_owner [lindex $record 5] $ids $map]
-            if {$owner ne ""} { _install $id $record $owner $ids primary mirrors }
+            if {![_expired $record]} {
+                set owner [_owner [lindex $record 5] $ids $map]
+                if {$owner ne ""} { _install $id $record $owner $ids primary mirrors }
+            }
         }
     }
 
@@ -311,7 +327,7 @@ namespace eval ::state::table {
     }
 
     proc _touch {record} {
-        variable now
+        set now [_now_ms]
         lset record 3 $now
         return $record
     }
@@ -325,7 +341,7 @@ namespace eval ::state::table {
     }
 
     proc _new_record {hash} {
-        variable now
+        set now [_now_ms]
         return [list "" 180 -1 $now $now $hash 0]
     }
 
@@ -362,18 +378,21 @@ namespace eval ::state::table {
     }
 
     proc _timer {field id owner record words flags} {
-        variable now
+        set now [_now_ms]
         if {$record eq ""} { return "" }
         set index [expr {$field eq "timeout" ? 1 : 2}]
         set duration [lindex $record $index]
         set anchor [lindex $record [expr {$index + 2}]]
         set remaining [dict exists $flags -remaining]
-        if {$remaining && $duration != -1} { set duration [expr {$duration - ($now - $anchor)}] }
+        set elapsed [expr {$now - $anchor}]
+        if {$remaining && $duration != -1} {
+            set duration [expr {(1000 * $duration - $elapsed) / 1000}]
+        }
         if {[llength $words] == 2} {
             set value [_duration [lindex $words 1]]
             if {$value != 0 && (!$remaining || $duration < 0 || ($value > 0 && $value < $duration))} {
                 set duration $value
-                if {$remaining && $value > 0} { set value [expr {$value + ($now - $anchor)}] }
+                if {$remaining && $value > 0} { set value [expr {$value + $elapsed / 1000}] }
                 lset record $index $value
                 _put $id $record $owner
             }

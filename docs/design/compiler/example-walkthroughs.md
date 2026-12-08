@@ -3271,7 +3271,7 @@ precedence as their symbolic counterparts:
 | `starts_with` | `eq` (prefix) | (14, 15) |
 | `ends_with` | `eq` (suffix) | (14, 15) |
 | `contains` | `eq` (substring) | (14, 15) |
-| `matches_glob` | glob match | (14, 15) |
+| `matches` / `matches_glob` | glob match | (14, 15) |
 | `matches_regex` | regexp | (14, 15) |
 | `and` / `or` | `&&` / `\|\|` | (6,7) / (4,5) |
 

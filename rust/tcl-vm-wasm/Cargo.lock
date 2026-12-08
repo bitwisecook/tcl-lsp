@@ -429,6 +429,7 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
+ "tcl-regex",
  "tcl-registry",
  "tcl-runtime-api",
  "tcl-syntax",

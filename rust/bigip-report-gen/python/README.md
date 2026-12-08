@@ -89,6 +89,14 @@ f5-report device.ucs --json -o model.json           # raw report model
 python -m f5report samples/bigip/bigip.conf -o out.html
 ```
 
+Run `f5-report-web` and open `http://127.0.0.1:8080` to use the local builder.
+With a reverse proxy, repeat `--allow-host HOST[:PORT]` for forwarded host
+names and `--allow-origin URL` for browser origins such as an HTTPS public
+URL. The web server listens on loopback by default. Put authentication and
+TLS at the proxy if users reach the builder remotely. Host and Origin checks
+validate request routing and browser origins. They do not authenticate users.
+Ctrl-C and SIGTERM stop accepting requests and let active requests finish.
+
 As a library — the query engine is right there:
 
 ```python

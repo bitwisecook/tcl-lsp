@@ -39,6 +39,17 @@ unknownCmd $arg
 
 The analyser reports **`W123`** on `unknownCmd`.
 
+In `expr {unlisted_function(1)}`, W123 highlights `unlisted_function`
+when the analyser cannot resolve it as an expression function. For a
+BIG-IP 21.1.0.1 target, the diagnostic cites the observed rule-load
+failure and the separate follow-up where caught calls loaded and failed
+at evaluation. The same target also flags the tested functions that the
+appliance could not evaluate, including `sin` and `sqrt`. [BIG-IP parser measurements](../../design/f5/bigip-irule-parser-measurements.md#rejected-by-irules-legal-in-stock-tcl) · [BIG-IP 21 follow-up results](https://github.com/bitwisecook/tcl-lsp/blob/3083007c59d68874f7b43e0e50b68c11749fbc65/docs/design/f5/bigip-21-follow-up-results.md#load-2-math-function-lookup-vs-evaluation)
+
+For a `gtm rule` targeting that release, W123 uses the function observations
+from GTM `DNS_REQUEST` and `LB_SELECTED`. The GTM probe loaded successfully
+and reported `sin` as unavailable at evaluation. [GTM appliance observations](https://github.com/bitwisecook/tcl-lsp/blob/bigip-21-analysis-probes/docs/design/f5/bigip-21-follow-up-results.md#scope-1-addendum--gtm-vocabulary-on-a-real-gtm-listener-slot-1)
+
 A proc, class, `rename` target, or `interp alias` that was renamed or
 deleted away, with no later re-establishment under the same name, is also
 unresolved — calling it fails `invalid command name` at runtime just like

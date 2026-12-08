@@ -53,6 +53,8 @@
 //!   error itself is an option relation the analyser reports, not a branch
 //!   here.
 
+use tcl_cmd_core::regex::RegexFlags;
+use tcl_dialect::TclVersion;
 use tcl_dialect::model::{SpecSurface, SurfaceQuery, surface_admits};
 
 use crate::abbrev::PrefixMatching;
@@ -309,6 +311,8 @@ pub struct OptionEffectScope<'r> {
 /// The option-effect answer for one call.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OptionEffects {
+    /// Canonical names of the options consumed by the walk, in call order.
+    options: Vec<&'static str>,
     /// The resolved state of each axis value the command's families cover,
     /// in the order the families declare them.
     pub axes: Vec<(EffectAxis, bool)>,
@@ -330,6 +334,21 @@ pub struct OptionEffects {
 }
 
 impl OptionEffects {
+    /// Compilation flags for a resolved regular expression operand. The
+    /// option table has already checked availability and canonicalized names.
+    #[must_use]
+    pub fn regex_flags(&self, version: TclVersion) -> RegexFlags {
+        let mut flags = RegexFlags::for_release(version);
+        if self.complete {
+            flags.nocase = self.options.contains(&"-nocase");
+            flags.expanded = self.options.contains(&"-expanded");
+            let line = self.options.contains(&"-line");
+            flags.linestop = line || self.options.contains(&"-linestop");
+            flags.lineanchor = line || self.options.contains(&"-lineanchor");
+        }
+        flags
+    }
+
     /// The state of one axis value, or `None` when no family covers it.
     #[must_use]
     pub fn value(&self, axis: EffectAxis) -> Option<bool> {
@@ -488,6 +507,7 @@ pub(crate) fn option_effects_over(
         })
         .collect();
     let mut walk = Walk::new(&families, &options);
+    let mut seen = Vec::new();
     let spellings: Vec<&str> = (0..args.len())
         .map(|index| args.literal_at(index).unwrap_or_default())
         .collect();
@@ -524,6 +544,7 @@ pub(crate) fn option_effects_over(
         };
         let consumed = option.value_word_count(&spellings, pos);
         pos += 1 + consumed;
+        seen.push(option.name);
         let Some(effect) = option.effect else {
             continue;
         };
@@ -539,7 +560,9 @@ pub(crate) fn option_effects_over(
             OptionEffectKind::Disables(axis) => walk.apply(effect.family, axis, false),
         }
     };
-    walk.finish(readable, pos)
+    let mut result = walk.finish(readable, pos);
+    result.options = seen;
+    result
 }
 
 /// The substitution kinds a substituting command performs for one call: the
@@ -693,6 +716,7 @@ impl<'f> Walk<'f> {
             }
         }
         OptionEffects {
+            options: Vec::new(),
             axes,
             shifts: self.shifts,
             complete,

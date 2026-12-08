@@ -24,6 +24,7 @@
 use std::rc::Rc;
 
 use tcl_cmd_core::irules::{self, Output};
+use tcl_registry::value_transfer::{EvalRoute, NativeEvalId, SemanticsDeclaration};
 use tcl_vm::{Code, Completion, NativeCommand, Value, Vm};
 
 /// The mock procedure name `::itest::cmd::_mock_proc_name` gives an iRules
@@ -41,6 +42,7 @@ fn mock_name(command: &str) -> String {
 struct PureFunction {
     command: &'static str,
     mock: String,
+    unmodelled_handler: Option<&'static str>,
 }
 
 impl NativeCommand for PureFunction {
@@ -53,7 +55,13 @@ impl NativeCommand for PureFunction {
             Ok(Output::Bytes(bytes)) => {
                 Value::string(bytes.iter().copied().map(char::from).collect::<String>())
             }
-            Err(irules::Unmodelled) => return self.stub(vm, args),
+            Err(irules::Unmodelled) => {
+                return if let Some(handler) = self.unmodelled_handler {
+                    vm.invoke_command(handler, args)
+                } else {
+                    self.stub(vm, args)
+                };
+            }
         };
         Completion::new(Code::Ok, value, Value::empty())
     }
@@ -117,10 +125,22 @@ fn lookup(args: &[Value]) -> Value {
 /// Register pure functions under their mock names before `::orch::init`.
 pub(crate) fn register(vm: &mut Vm) {
     vm.register_native_command("::itest::cmd::cmd_llookup", Rc::new(ListLookup));
+    let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     for &command in irules::COMMANDS {
         let mock = mock_name(command);
         let name = format!("::itest::cmd::{mock}");
-        vm.register_native_command(&name, Rc::new(PureFunction { command, mock }));
+        let versioned_query = registry.get(command).is_some_and(|spec| {
+            matches!(spec.semantics, SemanticsDeclaration::Declared(semantics)
+                if matches!(semantics.route(), EvalRoute::Direct { id: NativeEvalId::UriQuery }))
+        });
+        vm.register_native_command(
+            &name,
+            Rc::new(PureFunction {
+                command,
+                mock,
+                unmodelled_handler: versioned_query.then_some("::itest::cmd::_uri_query_on_21_1"),
+            }),
+        );
     }
 }
 

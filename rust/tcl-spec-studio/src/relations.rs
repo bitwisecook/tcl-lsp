@@ -316,6 +316,7 @@ pub const CLUSTERS: &[Cluster] = &[
             "side_switch_target",
             "event_handler_priority",
             "irules_top_level_effect",
+            "irules_pool_selection",
             "excluded_events",
         ],
     },

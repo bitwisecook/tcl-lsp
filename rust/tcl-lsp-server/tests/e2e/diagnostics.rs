@@ -154,6 +154,1037 @@ fn diag_range(d: &Value) -> ((i64, i64), (i64, i64)) {
 }
 
 #[test]
+fn e208_marks_the_invalid_regex_fragment_in_utf16() {
+    let src = r#"regexp {é😀hello(abc} input
+regexp "before\[after" input
+regexp {prefix[[:bogus:]]} input
+regexp {prefixa{256}} input
+regexp {prefix[z-a]} input
+switch -regexp -- input {
+    "prefix\x5b" {puts found}
+}
+regexp {prefix\
+    before(} input
+"#;
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let diags = lsp.open_ready(&uri, src);
+    let invalid = with_code(&diags, "E208");
+    let mut actual: Vec<_> = invalid.iter().map(diag_range).collect();
+    actual.sort_unstable();
+    let expected: Vec<_> = ["(", r"\[", "bogus", "256", "z-a", r"\x5b", "("]
+        .into_iter()
+        .zip([0_i64, 1, 2, 3, 4, 6, 9])
+        .map(|(fragment, line)| {
+            let text = src.lines().nth(usize::try_from(line).unwrap()).unwrap();
+            let at = text.find(fragment).unwrap();
+            let start = i64::try_from(text[..at].encode_utf16().count()).unwrap();
+            let end = start + i64::try_from(fragment.encode_utf16().count()).unwrap();
+            ((line, start), (line, end))
+        })
+        .collect();
+    assert_eq!(actual, expected, "{diags:?}");
+}
+
+#[test]
+fn w316_marks_only_wildcard_separators_and_the_ipv6_class() {
+    let source = r"when HTTP_REQUEST {
+    if {[HTTP::host] matches_regex {^api.example\.com$}} { return }
+    set v4 [regexp {^192.0\.2.1$} value]
+    set v6 [regexp {^[2001:db8::1]$} value]
+    set good4 [regexp {^192\.0\.2\.1$} value]
+    set good6 [regexp {^\[2001:db8::1\]$} value]
+    set plain [regexp {^api.example.com$} value]
+}";
+    let mut lsp = Lsp::irules();
+    let uri = unique_uri("irule");
+    let diagnostics = lsp.open_ready(&uri, source);
+    let mut ranges: Vec<_> = with_code(&diagnostics, "W316")
+        .iter()
+        .map(diag_range)
+        .collect();
+    ranges.sort_unstable();
+    let expected: Vec<_> = [
+        (1_i64, "api.", 3, 1),
+        (2, "192.", 3, 1),
+        (2, "2.1", 1, 1),
+        (3, "[2001:db8::1]", 0, 13),
+    ]
+    .into_iter()
+    .map(|(line, needle, offset, width)| {
+        let text = source.lines().nth(usize::try_from(line).unwrap()).unwrap();
+        let start = i64::try_from(text.find(needle).unwrap()).unwrap() + offset;
+        ((line, start), (line, start + width))
+    })
+    .collect();
+    assert_eq!(ranges, expected, "{diagnostics:?}");
+}
+
+#[test]
+fn w316_grouped_ipv4_octets_keep_utf16_ranges_in_embedded_bigip_rules() {
+    let source = r"#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/route {
+    when HTTP_REQUEST {
+        set note {😀}; if {[IP::client_addr] matches_regex {^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?).(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?).(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$}} {}
+    }
+}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let timeout = std::time::Duration::from_secs(30);
+    lsp.open_document_lang(&uri, source, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let mut ranges: Vec<_> = with_code(&diagnostics, "W316")
+        .iter()
+        .map(diag_range)
+        .collect();
+    ranges.sort_unstable();
+    assert_eq!(
+        ranges,
+        vec![((3, 99), (3, 100)), ((3, 178), (3, 179))],
+        "{diagnostics:?}"
+    );
+
+    let fixed = source.replace(r"?).(", r"?)\.(");
+    lsp.replace_document(&uri, 2, &fixed);
+    let revised = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert!(!has_code(&revised, "W316"), "{revised:?}");
+}
+
+#[test]
+fn w316_repeated_grouped_ipv4_octet_keeps_utf16_range_in_embedded_bigip_rule() {
+    let source = r"#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/route {
+    when HTTP_REQUEST {
+        set note {😀}; if {[IP::client_addr] matches_regex {^(?:(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?).){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$}} {}
+    }
+}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let timeout = std::time::Duration::from_secs(30);
+    lsp.open_document_lang(&uri, source, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let ranges: Vec<_> = with_code(&diagnostics, "W316")
+        .iter()
+        .map(diag_range)
+        .collect();
+    assert_eq!(ranges, vec![((3, 102), (3, 103))], "{diagnostics:?}");
+
+    let fixed = source.replace(r"?).){3}", r"?)\.){3}");
+    lsp.replace_document(&uri, 2, &fixed);
+    let revised = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert!(!has_code(&revised, "W316"), "{revised:?}");
+}
+
+#[test]
+fn w316_uses_the_hostname_reaching_a_ternary_arm() {
+    let source = r"#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/ternary_hostname {
+    when HTTP_REQUEST {
+        set host [HTTP::host]
+        set note {😀}; if {$flag ? [set host 1] : [regexp {^api.example.com$} $host]} {return}
+    }
+}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let timeout = scaled_timeout(Duration::from_secs(30));
+    lsp.open_document_lang(&uri, source, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let mut findings = with_code(&diagnostics, "W316");
+    findings.sort_unstable_by_key(diag_range);
+    let line = source.lines().nth(4).unwrap();
+    let expected: Vec<_> = line
+        .match_indices('.')
+        .map(|(byte, _)| {
+            let start = i64::try_from(line[..byte].encode_utf16().count()).unwrap();
+            ((4, start), (4, start + 1))
+        })
+        .collect();
+    let actual: Vec<_> = findings.iter().map(diag_range).collect();
+    assert_eq!(actual, expected, "{diagnostics:?}");
+
+    let corrected = source.replace("^api.example.com$", r"^api\.example\.com$");
+    lsp.replace_document(&uri, 2, &corrected);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert!(
+        with_code(&diagnostics, "W316").is_empty(),
+        "{diagnostics:?}"
+    );
+}
+
+#[test]
+fn w316_optional_trailing_authority_wildcards_keep_utf16_ranges() {
+    let source = r"#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/route {
+    when HTTP_REQUEST {
+        set note {😀}; if {[HTTP::host] matches_regex {^api\.example\.test.?$}} {return}
+        set authority [HTTP::header Host]
+        set note {😀}; if {[regexp {^api\.example\.test(?:.)?$} $authority]} {return}
+    }
+}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let timeout = std::time::Duration::from_secs(30);
+    lsp.open_document_lang(&uri, source, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let mut ranges: Vec<_> = with_code(&diagnostics, "W316")
+        .iter()
+        .map(diag_range)
+        .collect();
+    ranges.sort_unstable();
+    let expected: Vec<_> = [(3, ".?$"), (5, ".)?$")]
+        .into_iter()
+        .map(|(line, fragment)| {
+            let text = source.lines().nth(line).unwrap();
+            let byte = text.find(fragment).unwrap();
+            let start = i64::try_from(text[..byte].encode_utf16().count()).unwrap();
+            let line = i64::try_from(line).unwrap();
+            ((line, start), (line, start + 1))
+        })
+        .collect();
+    assert_eq!(ranges, expected, "{diagnostics:?}");
+
+    let fixed = source.replace(".?$", r"\.?$").replace(".)?$", r"\.)?$");
+    lsp.replace_document(&uri, 2, &fixed);
+    let revised = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert!(!has_code(&revised, "W316"), "{revised:?}");
+}
+
+#[test]
+fn w316_authority_ports_keep_ranges_in_embedded_bigip_rules() {
+    let source = "#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/route {
+    when HTTP_REQUEST {
+        set authority [HTTP::header Host]
+        set note {😀}; if {$authority matches_regex {^[2001:db8::1]:8080$}} {}
+        regexp {^api.example\\.test:443$} $authority
+        regexp {^api.example.test:[[:alnum:]]+$} $authority
+        set note {😀}; if {$authority matches_regex {^[2001:db8::1](?::[0-9]{1,5})?$}} {}
+        if {[regexp {^api.example\\.test(:443)?$} $authority]} {}
+        set note {😀}; if {$flag && [regexp {^[2001\\u003adb8::1](?::443)?$} $authority]} {}
+        set note {😀}; if {$authority matches_regex {^api\\.example\\.test.(?::443)?$}} {}
+        set note {😀}; if {[regexp {^api.example\\.test:443$} $authority] && [set authority 1]} {}
+    }
+}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let timeout = std::time::Duration::from_secs(30);
+    lsp.open_document_lang(&uri, source, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let mut ranges: Vec<_> = with_code(&diagnostics, "W316")
+        .iter()
+        .map(diag_range)
+        .collect();
+    ranges.sort_unstable();
+    let expected: Vec<_> = [
+        (4, "[2001:db8::1]", 0, 13),
+        (5, "api.", 3, 1),
+        (7, "[2001:db8::1]", 0, 13),
+        (8, "api.", 3, 1),
+        (9, "[2001\\u003adb8::1]", 0, 18),
+        (10, "test.", 4, 1),
+        (11, "api.", 3, 1),
+    ]
+    .into_iter()
+    .map(|(line, fragment, offset, width)| {
+        let text = source.lines().nth(line).unwrap();
+        let byte = text.find(fragment).unwrap() + offset;
+        let column = i64::try_from(text[..byte].encode_utf16().count()).unwrap();
+        let line = i64::try_from(line).unwrap();
+        ((line, column), (line, column + width))
+    })
+    .collect();
+    assert_eq!(ranges, expected, "{diagnostics:?}");
+
+    let hostname = source.replace("[HTTP::header Host]", "[URI::host $target]");
+    lsp.replace_document(&uri, 2, &hostname);
+    let revised = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert!(!has_code(&revised, "W316"), "{revised:?}");
+}
+
+#[test]
+fn w303_marks_the_nested_quantifiers_inside_the_pattern() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let escaped = r#"regexp "\x28a+\x29+" text"#;
+    let union = "set note {😀}; regexp {prefix(p|qr|pqr)+?suffix} text";
+    let control = "regexp {prefix(p|qr|pq)+?suffix} text";
+    let source = format!("regexp {{prefix(a+)+suffix}} text\n{escaped}\n{union}\n{control}\n");
+    let diagnostics = lsp.open_ready(&uri, &source);
+    let findings = with_code(&diagnostics, "W303");
+    let start = i64::try_from(source.find("+)+").unwrap()).unwrap();
+    let escaped_start = i64::try_from(escaped.find(r"+\x29+").unwrap()).unwrap();
+    let repeated = "(p|qr|pqr)+?";
+    let union_byte = union.find(repeated).unwrap();
+    let union_start = i64::try_from(union[..union_byte].encode_utf16().count()).unwrap();
+    let union_width = i64::try_from(repeated.len()).unwrap();
+    let mut ranges: Vec<_> = findings.iter().map(diag_range).collect();
+    ranges.sort_unstable();
+    assert_eq!(
+        ranges,
+        [
+            ((0, start), (0, start + 3)),
+            ((1, escaped_start), (1, escaped_start + 6)),
+            ((2, union_start), (2, union_start + union_width)),
+        ],
+        "{diagnostics:?}"
+    );
+}
+
+#[test]
+fn irule3103_marks_the_normalized_path_used_as_query_input() {
+    let source = "when HTTP_REQUEST {\n    set note {😀}; set mode [URI::query [HTTP::path -normalized] mode]\n}\n";
+    let mut lsp = Lsp::irules();
+    let uri = unique_uri("irule");
+    let diagnostics = lsp.open_ready(&uri, source);
+    let subject = "[HTTP::path -normalized]";
+    let line = source.lines().nth(1).unwrap();
+    let offset = line.find(subject).unwrap();
+    let start = i64::try_from(line[..offset].encode_utf16().count()).unwrap();
+    let end = start + i64::try_from(subject.len()).unwrap();
+    let findings = with_code(&diagnostics, "IRULE3103");
+    assert_eq!(findings.len(), 1, "{diagnostics:?}");
+    assert_eq!(diag_range(&findings[0]), ((1, start), (1, end)));
+    assert!(
+        findings[0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("[HTTP::uri -normalized]")
+    );
+
+    lsp.replace_document(&uri, 2, &source.replace(subject, "[HTTP::uri -normalized]"));
+    let revised = lsp.await_diagnostics_version(&uri, Some(2), Duration::from_secs(30));
+    assert!(!has_code(&revised, "IRULE3103"), "{revised:?}");
+}
+
+#[test]
+fn irule3103_marks_a_saved_path_after_agreeing_branches() {
+    let source = r"when HTTP_REQUEST {
+    set saved [HTTP::path -normalized]
+    if {$flag} {set candidate $saved} else {set candidate [HTTP::path -normalized]}
+    HTTP::uri /changed?mode=new
+    set note {😀}; set mode [URI::query ${candidate} mode]
+}";
+    let subject = "${candidate}";
+    let mut lsp = Lsp::irules();
+    let uri = unique_uri("irule");
+    let diagnostics = lsp.open_ready(&uri, source);
+    let findings = with_code(&diagnostics, "IRULE3103");
+    assert_eq!(findings.len(), 1, "{diagnostics:?}");
+    let line = source.lines().nth(4).unwrap();
+    let byte = line.find(subject).unwrap();
+    let start = i64::try_from(line[..byte].encode_utf16().count()).unwrap();
+    let end = start + i64::try_from(subject.len()).unwrap();
+    assert_eq!(diag_range(&findings[0]), ((4, start), (4, end)));
+    assert!(message(&findings[0]).contains("alongside the original getter"));
+
+    let mixed = source.replace(
+        "set candidate [HTTP::path -normalized]",
+        "set candidate [HTTP::uri -normalized]",
+    );
+    lsp.replace_document(&uri, 2, &mixed);
+    let revised = lsp.await_diagnostics_version(&uri, Some(2), Duration::from_secs(30));
+    assert!(!has_code(&revised, "IRULE3103"), "{revised:?}");
+}
+
+#[test]
+fn irule3103_marks_an_inline_path_inside_an_embedded_condition() {
+    let source = "ltm rule /Common/inline_query {\n    when HTTP_REQUEST {\n        set note {😀}; if {[URI::query [HTTP::path -normalized] mode] eq {}} {return}\n    }\n}\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let timeout = scaled_timeout(Duration::from_secs(30));
+    lsp.open_document_lang(&uri, source, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let findings = with_code(&diagnostics, "IRULE3103");
+    assert_eq!(findings.len(), 1, "{diagnostics:?}");
+    let subject = "[HTTP::path -normalized]";
+    let line = source.lines().nth(2).unwrap();
+    let byte = line.find(subject).unwrap();
+    let start = i64::try_from(line[..byte].encode_utf16().count()).unwrap();
+    let end = start + i64::try_from(subject.len()).unwrap();
+    assert_eq!(diag_range(&findings[0]), ((2, start), (2, end)));
+
+    let skipped = source.replace("{[URI::query", "{(0 && [HTTP::uri]) && [URI::query");
+    lsp.replace_document(&uri, 2, &skipped);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert!(!has_code(&diagnostics, "IRULE3103"), "{diagnostics:?}");
+}
+
+#[test]
+fn irule3103_marks_a_saved_path_in_an_embedded_expression_assignment() {
+    let source = r"#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/assignment {
+    when HTTP_REQUEST {
+        set saved [HTTP::path -normalized]
+        set note {😀}; set saved [::expr {[URI::query ${saved} mode] eq {}}]
+    }
+}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let timeout = scaled_timeout(Duration::from_secs(30));
+    lsp.open_document_lang(&uri, source, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let findings = with_code(&diagnostics, "IRULE3103");
+    let subject = "${saved}";
+    let line = source.lines().nth(4).unwrap();
+    let offset = line.find(subject).unwrap();
+    let start = i64::try_from(line[..offset].encode_utf16().count()).unwrap();
+    let end = start + i64::try_from(subject.len()).unwrap();
+    assert_eq!(findings.len(), 1, "{diagnostics:?}");
+    assert_eq!(diag_range(&findings[0]), ((4, start), (4, end)));
+
+    let shifted = format!("# next revision\n{source}");
+    lsp.replace_document(&uri, 2, &shifted);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    let findings = with_code(&diagnostics, "IRULE3103");
+    assert_eq!(findings.len(), 1, "{diagnostics:?}");
+    assert_eq!(diag_range(&findings[0]), ((5, start), (5, end)));
+
+    let changed = source.replace("{[URI::query", "{[set saved /changed] ne {} && [URI::query");
+    lsp.replace_document(&uri, 3, &changed);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(3), timeout);
+    assert!(!has_code(&diagnostics, "IRULE3103"), "{diagnostics:?}");
+}
+
+#[test]
+fn irule3103_marks_saved_paths_inside_lists_in_an_embedded_rule() {
+    let source = r"#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/query_list {
+    when HTTP_REQUEST {
+        set saved [HTTP::path -normalized]
+        set note {😀}; set row [::list mode [URI::query ${saved} mode]]
+        set note {😀}; set whole [list query [URI::query $saved]]
+        set changed [list [set saved /new?mode=test] [URI::query $saved mode]]
+    }
+}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    lsp.open_document_lang(&uri, source, "tcl-bigip", 1);
+    let diagnostics =
+        lsp.await_diagnostics_version(&uri, Some(1), scaled_timeout(Duration::from_secs(30)));
+    let mut findings = with_code(&diagnostics, "IRULE3103");
+    findings.sort_unstable_by_key(diag_range);
+    let expected = [
+        (4, "${saved}", "[HTTP::uri -normalized]"),
+        (5, "$saved", "[HTTP::query -normalized]"),
+    ];
+    assert_eq!(findings.len(), expected.len(), "{diagnostics:?}");
+    for (finding, (line, subject, accessor)) in findings.iter().zip(expected) {
+        let text = source.lines().nth(line).unwrap();
+        let byte = text.find(subject).unwrap();
+        let start = i64::try_from(text[..byte].encode_utf16().count()).unwrap();
+        let end = start + i64::try_from(subject.encode_utf16().count()).unwrap();
+        let line = i64::try_from(line).unwrap();
+        assert_eq!(diag_range(finding), ((line, start), (line, end)));
+        assert!(message(finding).contains(accessor), "{finding:?}");
+    }
+}
+
+#[test]
+fn irule3103_marks_a_saved_path_in_an_embedded_braced_condition() {
+    let source = r"#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/query_condition {
+    when HTTP_REQUEST {
+        set saved [HTTP::path -normalized]
+        set note {😀}; if {$flag && [URI::query ${saved} mode] eq {}} {return}
+    }
+}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let timeout = scaled_timeout(Duration::from_secs(30));
+    lsp.open_document_lang(&uri, source, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let findings = with_code(&diagnostics, "IRULE3103");
+    assert_eq!(findings.len(), 1, "{diagnostics:?}");
+    let subject = "${saved}";
+    let line = source.lines().nth(4).unwrap();
+    let byte = line.find(subject).unwrap();
+    let start = i64::try_from(line[..byte].encode_utf16().count()).unwrap();
+    let end = start + i64::try_from(subject.len()).unwrap();
+    assert_eq!(diag_range(&findings[0]), ((4, start), (4, end)));
+    assert!(message(&findings[0]).contains("[HTTP::uri -normalized]"));
+
+    let revised = source.replace("$flag &&", "0 &&");
+    lsp.replace_document(&uri, 2, &revised);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert!(!has_code(&diagnostics, "IRULE3103"), "{diagnostics:?}");
+}
+
+#[test]
+fn irule3103_respects_unbound_proc_locals_before_embedded_conditions() {
+    let source = r"#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/query_condition {
+    proc unbound {} {
+        set saved [HTTP::path -normalized]
+        set note {😀}; if {$missing && [URI::query $saved mode] eq {}} {return}
+    }
+    proc bound {flag} {
+        set saved [HTTP::path -normalized]
+        set note {😀}; if {$flag && [URI::query ${saved} mode] eq {}} {return}
+    }
+    when HTTP_REQUEST {
+        set saved [HTTP::path -normalized]
+        set note {😀}; if {$missing && [URI::query $saved mode] eq {}} {return}
+    }
+}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let timeout = scaled_timeout(Duration::from_secs(30));
+    lsp.open_document_lang(&uri, source, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let mut ranges: Vec<_> = with_code(&diagnostics, "IRULE3103")
+        .iter()
+        .map(diag_range)
+        .collect();
+    ranges.sort_unstable();
+    let expected: Vec<_> = [(8, "${saved}"), (12, "$saved")]
+        .into_iter()
+        .map(|(line, subject)| {
+            let text = source.lines().nth(line).unwrap();
+            let byte = text.find(subject).unwrap();
+            let start = i64::try_from(text[..byte].encode_utf16().count()).unwrap();
+            let end = start + i64::try_from(subject.len()).unwrap();
+            let line = i64::try_from(line).unwrap();
+            ((line, start), (line, end))
+        })
+        .collect();
+    assert_eq!(ranges, expected, "{diagnostics:?}");
+}
+
+#[test]
+fn irule3103_respects_unbound_proc_assignment_rhs_in_embedded_rule() {
+    let source = r"#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/query_assignment {
+    proc unbound {} {
+        set saved [HTTP::path -normalized]
+        set note {😀}; set missing [expr {$missing && [URI::query $saved mode] eq {}}]
+    }
+    proc bound {flag} {
+        set saved [HTTP::path -normalized]
+        set note {😀}; set result [expr {$flag && [URI::query ${saved} mode] eq {}}]
+    }
+    when HTTP_REQUEST {
+        set saved [HTTP::path -normalized]
+        set note {😀}; set result [expr {$missing && [URI::query $saved mode] eq {}}]
+    }
+}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let timeout = scaled_timeout(Duration::from_secs(30));
+    lsp.open_document_lang(&uri, source, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let mut ranges: Vec<_> = with_code(&diagnostics, "IRULE3103")
+        .iter()
+        .map(diag_range)
+        .collect();
+    ranges.sort_unstable();
+    let expected: Vec<_> = [(8, "${saved}"), (12, "$saved")]
+        .into_iter()
+        .map(|(line, subject)| {
+            let text = source.lines().nth(line).unwrap();
+            let byte = text.find(subject).unwrap();
+            let start = i64::try_from(text[..byte].encode_utf16().count()).unwrap();
+            let end = start + i64::try_from(subject.len()).unwrap();
+            let line = i64::try_from(line).unwrap();
+            ((line, start), (line, end))
+        })
+        .collect();
+    assert_eq!(ranges, expected, "{diagnostics:?}");
+}
+
+#[test]
+fn irule3103_respects_unbound_proc_locals_before_inline_queries() {
+    let source = r"#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/inline_query {
+    proc unbound {} {
+        set note {😀}; if {$missing && [URI::query [HTTP::path -normalized] mode] eq {}} {return}
+    }
+    proc reachable {flag} {
+        set note {😀}; set result [expr {$flag ? [URI::query [HTTP::path -normalized] mode] : {}}]
+    }
+    when HTTP_REQUEST {
+        set note {😀}; if {$missing && [URI::query [HTTP::path -normalized] mode] eq {}} {return}
+    }
+}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let timeout = scaled_timeout(Duration::from_secs(30));
+    lsp.open_document_lang(&uri, source, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let mut ranges: Vec<_> = with_code(&diagnostics, "IRULE3103")
+        .iter()
+        .map(diag_range)
+        .collect();
+    ranges.sort_unstable();
+    let subject = "[HTTP::path -normalized]";
+    let expected: Vec<_> = [6, 9]
+        .into_iter()
+        .map(|line| {
+            let text = source.lines().nth(line).unwrap();
+            let byte = text.find(subject).unwrap();
+            let start = i64::try_from(text[..byte].encode_utf16().count()).unwrap();
+            let end = start + i64::try_from(subject.len()).unwrap();
+            let line = i64::try_from(line).unwrap();
+            ((line, start), (line, end))
+        })
+        .collect();
+    assert_eq!(ranges, expected, "{diagnostics:?}");
+}
+
+#[test]
+fn irule3103_glob_query_punctuation_controls_keep_exact_range() {
+    let source = r"#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/globs {
+    when HTTP_REQUEST {
+        if {[HTTP::uri] matches_glob {[/&]*}} {return}
+        if {[HTTP::uri] matches_glob {/sample\?mode=*}} {return}
+        set note {😀}; if {[HTTP::uri] matches_glob {/api/*}} {return}
+        set note {😀}; if {[HTTP::uri] matches_glob {/files/[0-9]*}} {return}
+        set note {😀}; if {[HTTP::uri] matches_glob {/files/[9-0]*}} {return}
+    }
+}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let timeout = scaled_timeout(Duration::from_secs(30));
+    lsp.open_document_lang(&uri, source, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let mut ranges: Vec<_> = with_code(&diagnostics, "IRULE3103")
+        .iter()
+        .map(diag_range)
+        .collect();
+    ranges.sort_unstable();
+    let subject = "[HTTP::uri]";
+    let expected: Vec<_> = [5, 6, 7]
+        .into_iter()
+        .map(|line| {
+            let text = source.lines().nth(line).unwrap();
+            let byte = text.find(subject).unwrap();
+            let start = i64::try_from(text[..byte].encode_utf16().count()).unwrap();
+            let end = start + i64::try_from(subject.len()).unwrap();
+            let line = i64::try_from(line).unwrap();
+            ((line, start), (line, end))
+        })
+        .collect();
+    assert_eq!(ranges, expected, "{diagnostics:?}");
+}
+
+#[test]
+fn irule3103_tracks_the_bigip_release_in_embedded_rules() {
+    let old = "#TMSH-VERSION: 12.0.0
+ltm rule /Common/query {
+    when HTTP_REQUEST {
+        set normalized [URI::query [HTTP::path -normalized] mode]
+        set raw [URI::query [HTTP::path] mode]
+    }
+}
+";
+    let newer = old.replace("12.0.0", "12.1.0");
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let timeout = scaled_timeout(Duration::from_secs(30));
+    lsp.open_document_lang(&uri, old, "tcl-bigip", 1);
+
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    assert_eq!(on_line(&diagnostics, "IRULE3103"), BTreeSet::from([4]));
+    lsp.replace_document(&uri, 2, &newer);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert_eq!(on_line(&diagnostics, "IRULE3103"), BTreeSet::from([3, 4]));
+    lsp.replace_document(&uri, 3, old);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(3), timeout);
+    assert_eq!(on_line(&diagnostics, "IRULE3103"), BTreeSet::from([4]));
+}
+
+#[test]
+fn irule2101_marks_the_matching_feature_inside_the_pattern() {
+    let source = r#"when HTTP_REQUEST {
+    set first [regexp {😀prefix(?=ab)ab} input]
+    set second [regexp "(a)\\1" input]
+    set negative [regexp {prefix(?!ab)} input]
+}
+when RULE_INIT {
+    regexp {prefix(?=ab)ab} input
+}"#;
+    let mut lsp = Lsp::irules();
+    let uri = unique_uri("irule");
+    let diagnostics = lsp.open_ready(&uri, source);
+    let mut actual: Vec<_> = with_code(&diagnostics, "IRULE2101")
+        .iter()
+        .map(diag_range)
+        .collect();
+    actual.sort_unstable();
+    let expected = [(1_i64, "(?="), (2, r"\\1"), (3, "(?!")].map(|(line, fragment)| {
+        let text = source.lines().nth(usize::try_from(line).unwrap()).unwrap();
+        let at = text.find(fragment).unwrap();
+        let start = i64::try_from(text[..at].encode_utf16().count()).unwrap();
+        let end = start + i64::try_from(fragment.len()).unwrap();
+        ((line, start), (line, end))
+    });
+    assert_eq!(actual, expected, "{diagnostics:?}");
+}
+
+#[test]
+fn w317_marks_each_missing_replacement_capture() {
+    let source = r#"regsub {(a)} input {😀\2 & \0 \1 \& \\8 \39}
+regsub -- {(?:a)} input "\\1"
+regsub {(a)|(b)} input {\2}
+regsub {(a} input {\2}
+"#;
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let diagnostics = lsp.open_ready(&uri, source);
+    let mut actual: Vec<_> = with_code(&diagnostics, "W317")
+        .iter()
+        .map(diag_range)
+        .collect();
+    actual.sort_unstable();
+    let expected = [(0_i64, r"\2"), (0, r"\3"), (1, r"\\1")].map(|(line, fragment)| {
+        let text = source.lines().nth(usize::try_from(line).unwrap()).unwrap();
+        let at = text.find(fragment).unwrap();
+        let start = i64::try_from(text[..at].encode_utf16().count()).unwrap();
+        let end = start + i64::try_from(fragment.len()).unwrap();
+        ((line, start), (line, end))
+    });
+    assert_eq!(actual, expected, "{diagnostics:?}");
+}
+
+#[test]
+fn irule_advisory_links_to_vendor_and_highlights_the_selector() {
+    let source = "when MR_INGRESS {\n    MR::message route\n    MR::message clone\n}";
+    let mut lsp = Lsp::irules();
+    let uri = unique_uri("irule");
+    let diagnostics = lsp.open_ready(&uri, source);
+    let findings = with_code(&diagnostics, "IRULE2005");
+    let [finding] = findings.as_slice() else {
+        panic!("expected only the route form: {diagnostics:?}");
+    };
+    assert_eq!(diag_range(finding), ((1, 16), (1, 21)));
+    assert_eq!(
+        finding["codeDescription"]["href"],
+        "https://my.f5.com/manage/s/article/K000163940"
+    );
+}
+
+#[test]
+fn bigip_projects_regex_and_model_ranges_to_the_config_buffer() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let src = "ltm rule /Common/first {\n\
+        when CLIENT_ACCEPTED { set text café }\n\
+    }\n\
+    ltm rule /Common/second {\n\
+        when CLIENT_ACCEPTED {\n\
+            set found [regexp {😀before(} input]\n\
+            pool /Common/absent\n\
+        }\n\
+    }\n\
+    gtm rule /Common/dns {\n\
+        when DNS_REQUEST { set found [regexp {before[} input] }\n\
+    }\n";
+    let timeout = std::time::Duration::from_secs(30);
+    lsp.open_document_lang(&uri, src, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    for (code, line, fragment) in [
+        ("E208", 5, "("),
+        ("E208", 10, "[}"),
+        ("BIGIP6002", 6, "/Common/absent"),
+    ] {
+        let text = src.lines().nth(usize::try_from(line).unwrap()).unwrap();
+        let at = text.find(fragment).unwrap();
+        let start = i64::try_from(text[..at].encode_utf16().count()).unwrap();
+        let width = if code == "E208" {
+            1
+        } else {
+            i64::try_from(fragment.len()).unwrap()
+        };
+        assert!(
+            with_code(&diagnostics, code)
+                .iter()
+                .any(|found| diag_range(found) == ((line, start), (line, start + width))),
+            "{diagnostics:?}"
+        );
+    }
+    let fixed = src
+        .replace("before(", "before")
+        .replace("before[", "before")
+        + "ltm pool /Common/absent { }\n";
+    lsp.replace_document(&uri, 2, &fixed);
+    let revised = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert!(!has_code(&revised, "E208"), "{revised:?}");
+    assert!(!has_code(&revised, "BIGIP6002"), "{revised:?}");
+}
+
+#[test]
+fn bigip_embedded_rules_use_the_configured_version() {
+    let mut lsp = Lsp::with_config(serde_json::json!({ "bigipVersion": "15.1.0" }));
+    let uri = unique_uri("scf");
+    let src = "#TMSH-VERSION: 21.1.0.1\n\
+        ltm rule /Common/versioned {\n\
+            when HTTP_REQUEST { HTTP2::header :path }\n\
+        }\n";
+    lsp.open_document_lang(&uri, src, "tcl-bigip", 1);
+    let diagnostics =
+        lsp.await_diagnostics_version(&uri, Some(1), std::time::Duration::from_secs(30));
+    assert!(
+        with_code(&diagnostics, "W135").iter().any(|finding| {
+            message(finding).contains("HTTP2::header") && message(finding).contains("16.1.0")
+        }),
+        "{diagnostics:?}"
+    );
+}
+
+#[test]
+fn embedded_gtm_qname_regex_keeps_exact_editor_ranges() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let src = "#TMSH-VERSION: 21.1.0.1
+gtm rule /Common/dns {
+    when DNS_REQUEST {
+        set note {😀}; if {[DNS::question name] matches_regex {^api.example.com$}} {}
+        set qname [DNS::question name]
+        set note {😀}; if {![regexp -nocase -- {^api.example.com$} [string tolower $qname]]} {}
+        set value [expr {sin(0.0)}]
+    }
+}
+";
+    let timeout = std::time::Duration::from_secs(30);
+    lsp.open_document_lang(&uri, src, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let found = with_code(&diagnostics, "W316");
+    let expected: Vec<_> = [3, 5]
+        .into_iter()
+        .flat_map(|index| {
+            let line = src.lines().nth(index).unwrap();
+            line.match_indices('.').map(move |(byte, _)| {
+                let start = i64::try_from(line[..byte].encode_utf16().count()).unwrap();
+                let index = i64::try_from(index).unwrap();
+                ((index, start), (index, start + 1))
+            })
+        })
+        .collect();
+    let mut ranges: Vec<_> = found.iter().map(diag_range).collect();
+    ranges.sort_unstable();
+    assert_eq!(ranges, expected, "{diagnostics:?}");
+    assert!(with_code(&diagnostics, "W123").iter().any(|finding| {
+        message(finding).contains("A GTM probe") && message(finding).contains("DNS_REQUEST")
+    }));
+
+    let ltm = src.replace("gtm rule", "ltm rule");
+    lsp.replace_document(&uri, 2, &ltm);
+    let revised = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert!(!has_code(&revised, "W316"), "{revised:?}");
+    assert!(
+        with_code(&revised, "W123")
+            .iter()
+            .all(|finding| { !message(finding).contains("A GTM probe") })
+    );
+}
+
+#[test]
+fn bigip_normalization_advice_requires_the_option_on_the_configured_release() {
+    let src = "ltm rule /Common/routes {
+    when HTTP_REQUEST {
+        set path [HTTP::path]
+        set query [HTTP::query -normalized]
+        HTTP::uri -raw-route
+    }
+}
+";
+    for (version, count) in [("12.0.0", 0), ("12.1.0", 1)] {
+        let mut lsp = Lsp::with_config(serde_json::json!({ "bigipVersion": version }));
+        let uri = unique_uri("scf");
+        lsp.open_document_lang(&uri, src, "tcl-bigip", 1);
+        let diagnostics =
+            lsp.await_diagnostics_version(&uri, Some(1), std::time::Duration::from_secs(30));
+        let advice = with_code(&diagnostics, "IRULE3102");
+        assert_eq!(advice.len(), count, "{version} {diagnostics:?}");
+        if let [finding] = advice.as_slice() {
+            assert_eq!(diag_range(finding), ((2, 18), (2, 28)));
+        }
+    }
+}
+
+#[test]
+fn bigip_decoded_path_comparison_advice_keeps_utf16_range() {
+    let source = "#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/routes {
+    when HTTP_REQUEST {
+        set note {😀}; if {[URI::decode [HTTP::path]] eq {/api/health}} {return}
+    }
+}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let timeout = std::time::Duration::from_secs(30);
+    lsp.open_document_lang(&uri, source, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let advice = with_code(&diagnostics, "IRULE3102");
+    assert_eq!(advice.len(), 1, "{diagnostics:?}");
+    assert_eq!(diag_range(&advice[0]), ((3, 41), (3, 51)));
+    assert!(
+        message(&advice[0]).contains("decoding kept dot segments"),
+        "{diagnostics:?}"
+    );
+    assert!(
+        message(&advice[0]).contains("21.1.0.1 build 0.0.26"),
+        "{diagnostics:?}"
+    );
+
+    let fixed = source.replace("HTTP::path]", "HTTP::path -normalized]");
+    lsp.replace_document(&uri, 2, &fixed);
+    let revised = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert!(!has_code(&revised, "IRULE3102"), "{revised:?}");
+}
+
+#[test]
+fn bigip_response_commitment_uses_attachment_order_and_projects_the_header() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let src = "#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/respond {
+    when HTTP_REQUEST priority 500 {
+        HTTP::respond 200 content ok
+        return
+    }
+}
+ltm rule /Common/read {
+    when HTTP_REQUEST priority 500 {
+        set café [HTTP::header X-Probe]
+    }
+}
+ltm virtual /Common/http-virtual {
+    ip-protocol tcp
+    profiles { /Common/tcp { } /Common/http { } }
+    rules { /Common/respond /Common/read }
+}
+";
+    let timeout = std::time::Duration::from_secs(30);
+    lsp.open_document_lang(&uri, src, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let found = with_code(&diagnostics, "BIGIP6040");
+    assert_eq!(found.len(), 1, "{diagnostics:?}");
+    assert_eq!(diag_range(&found[0]), ((9, 18), (9, 30)));
+    assert_eq!(found[0]["severity"], 2);
+    assert!(message(&found[0]).contains("/Common/respond"));
+
+    let reversed = src.replace(
+        "/Common/respond /Common/read",
+        "/Common/read /Common/respond",
+    );
+    lsp.replace_document(&uri, 2, &reversed);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert!(!has_code(&diagnostics, "BIGIP6040"), "{diagnostics:?}");
+
+    let older = src.replace("21.1.0.1", "21.1.0.0");
+    lsp.replace_document(&uri, 3, &older);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(3), timeout);
+    assert!(!has_code(&diagnostics, "BIGIP6040"), "{diagnostics:?}");
+
+    let redirect = src
+        .replace(
+            "HTTP::respond 200 content ok",
+            "HTTP::redirect http://lab.example.test/redir",
+        )
+        .replace("HTTP::header X-Probe", "HTTP::uri");
+    lsp.replace_document(&uri, 4, &redirect);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(4), timeout);
+    let found = with_code(&diagnostics, "BIGIP6040");
+    assert_eq!(found.len(), 1, "{diagnostics:?}");
+    assert_eq!(diag_range(&found[0]), ((9, 18), (9, 27)));
+}
+
+#[test]
+fn bigip_timer_diagnostics_project_the_measured_getters() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let src = r#"#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/timer {
+    when HTTP_REQUEST {
+        set note {😀}; after 50 { log local0. [HTTP::header value "X-Mark"] [HTTP::uri] }
+    }
+}
+ltm virtual /Common/timer-virtual {
+    ip-protocol tcp
+    profiles { /Common/http { } /Common/tcp { } }
+    rules { /Common/timer }
+}
+"#;
+    let timeout = std::time::Duration::from_secs(30);
+    lsp.open_document_lang(&uri, src, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let found = with_code(&diagnostics, "BIGIP6041");
+    let mut ranges: Vec<_> = found.iter().map(diag_range).collect();
+    ranges.sort_unstable();
+    let line = src.lines().nth(3).unwrap();
+    let expected = [r#"HTTP::header value "X-Mark""#, "HTTP::uri"].map(|getter| {
+        let offset = line.find(getter).unwrap();
+        let start = i64::try_from(line[..offset].encode_utf16().count()).unwrap();
+        (
+            (3, start),
+            (3, start + i64::try_from(getter.len()).unwrap()),
+        )
+    });
+    assert_eq!(ranges, expected, "{diagnostics:?}");
+
+    lsp.replace_document(&uri, 2, &src.replace("21.1.0.1", "21.1.0.2"));
+    let revised = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert!(!has_code(&revised, "BIGIP6041"), "{revised:?}");
+}
+
+#[test]
+fn bigip_request_collection_reports_the_later_collector() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let src = "#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/collect_four {
+    when HTTP_REQUEST priority 100 {
+        HTTP::collect 4
+    }
+}
+ltm rule /Common/collect_two {
+    when HTTP_REQUEST priority 900 {
+        HTTP::collect 2
+    }
+}
+ltm virtual /Common/v {
+    ip-protocol tcp
+    profiles { /Common/tcp { } /Common/http { } }
+    rules { /Common/collect_two /Common/collect_four }
+}
+";
+    let timeout = std::time::Duration::from_secs(30);
+    lsp.open_document_lang(&uri, src, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let found = with_code(&diagnostics, "BIGIP6042");
+    assert_eq!(found.len(), 1, "{diagnostics:?}");
+    assert_eq!(diag_range(&found[0]), ((8, 8), (8, 21)));
+    assert_eq!(found[0]["severity"], 2);
+    assert!(message(&found[0]).contains("'/Common/collect_four' (line 4)"));
+
+    let caught = src.replace(
+        "HTTP::collect 2",
+        "set code [catch {HTTP::collect 2} result]",
+    );
+    lsp.replace_document(&uri, 2, &caught);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    let found = with_code(&diagnostics, "BIGIP6042");
+    assert_eq!(found.len(), 1, "{diagnostics:?}");
+    assert_eq!(diag_range(&found[0]), ((8, 25), (8, 38)));
+    assert_eq!(found[0]["severity"], 4);
+    assert!(message(&found[0]).contains("four-byte collection stays pending"));
+}
+
+#[test]
 fn e004_bare_if_names_the_invoked_command_and_anchors_on_it() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
@@ -498,6 +1529,41 @@ fn source_tcl9_rejects_combined_encoding_and_nopkg_end_to_end() {
     let conflicts = with_code(&diags, "W147");
     assert_eq!(conflicts.len(), 1, "expected one W147: {diags:?}");
     assert!(message(&conflicts[0]).contains("cannot be used together"));
+}
+
+#[test]
+fn table_keys_rejects_count_with_notouch_in_either_order() {
+    let source = r"#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/table_counts {
+    when HTTP_REQUEST {
+        set note {😀}; table keys -subtable sessions -count -notouch
+        catch {table keys -subtable sessions -notouch -count}
+        table keys -subtable sessions -count
+        table keys -notouch -subtable sessions
+        table keys -subtable -notouch -count
+        llength [table keys -subtable sessions]
+    }
+}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    lsp.open_document_lang(&uri, source, "tcl-bigip", 1);
+    let diags =
+        lsp.await_diagnostics_version(&uri, Some(1), scaled_timeout(Duration::from_secs(30)));
+    let mut ranges: Vec<_> = with_code(&diags, "W147").iter().map(diag_range).collect();
+    ranges.sort_unstable();
+    let expected: Vec<_> = [(3, "-count -notouch"), (4, "-notouch -count")]
+        .into_iter()
+        .map(|(line, options)| {
+            let text = source.lines().nth(line).unwrap();
+            let offset = text.find(options).unwrap();
+            let start = i64::try_from(text[..offset].encode_utf16().count()).unwrap();
+            let end = start + i64::try_from(options.len()).unwrap();
+            let line = i64::try_from(line).unwrap();
+            ((line, start), (line, end))
+        })
+        .collect();
+    assert_eq!(ranges, expected, "{diags:?}");
 }
 
 #[test]
@@ -5339,4 +6405,56 @@ fn w212_still_published_for_a_directly_written_looped_name() {
         has_code(&diags, "W212"),
         "a written `$` in a name position is still W212: {diags:?}"
     );
+}
+
+#[test]
+fn bigip_saved_request_retry_reports_possible_unbounded_reentry() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("scf");
+    let src = "#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/retry {
+    when HTTP_REQUEST { set saved [HTTP::request] }
+    when HTTP_RESPONSE {
+        HTTP::retry $saved
+    }
+}
+ltm virtual /Common/v {
+    ip-protocol tcp
+    profiles { /Common/tcp { } /Common/http { } }
+    rules { /Common/retry }
+}
+";
+    let timeout = std::time::Duration::from_secs(30);
+    lsp.open_document_lang(&uri, src, "tcl-bigip", 1);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let found = with_code(&diagnostics, "BIGIP6044");
+    assert_eq!(found.len(), 1, "{diagnostics:?}");
+    assert_eq!(diag_range(&found[0]), ((4, 8), (4, 19)));
+    assert_eq!(found[0]["severity"], 4);
+    assert!(message(&found[0]).contains("without an in-rule limit"));
+
+    let bounded = src.replace(
+        "HTTP::retry $saved",
+        "if {$retries < 1} { incr retries; HTTP::retry $saved }",
+    );
+    lsp.replace_document(&uri, 2, &bounded);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert!(!has_code(&diagnostics, "BIGIP6044"), "{diagnostics:?}");
+
+    let reset = src
+        .replace(
+            "set saved [HTTP::request]",
+            "set retries 0; set saved [HTTP::request]",
+        )
+        .replace(
+            "HTTP::retry $saved",
+            "if {$retries == 0} { incr retries; HTTP::retry $saved }",
+        );
+    lsp.replace_document(&uri, 3, &reset);
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(3), timeout);
+    let found = with_code(&diagnostics, "BIGIP6044");
+    assert_eq!(found.len(), 1, "{diagnostics:?}");
+    let column = i64::try_from(reset.lines().nth(2).unwrap().find("retries").unwrap()).unwrap();
+    assert_eq!(diag_range(&found[0]), ((2, column), (2, column + 7)));
+    assert_eq!(found[0]["severity"], 4);
 }

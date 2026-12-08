@@ -47,11 +47,25 @@ const IRULES_DIALECT: &str = "f5-irules";
 /// The dialect an MCP session starts on.
 const DEFAULT_DIALECT: &str = tcl_dialect::model::DEFAULT_ENVIRONMENT_ID;
 
-/// Process-wide session dialect — the detection default set by `set_dialect`,
-/// held in a `_session_dialect` module global.
-fn session_dialect() -> &'static std::sync::Mutex<String> {
-    static SESSION: std::sync::OnceLock<std::sync::Mutex<String>> = std::sync::OnceLock::new();
-    SESSION.get_or_init(|| std::sync::Mutex::new(DEFAULT_DIALECT.to_owned()))
+type SessionDialect = std::sync::Arc<std::sync::Mutex<String>>;
+
+tokio::task_local! {
+    static SESSION_DIALECT: SessionDialect;
+}
+
+pub(crate) fn new_session_dialect() -> SessionDialect {
+    SessionDialect::new(std::sync::Mutex::new(DEFAULT_DIALECT.to_owned()))
+}
+
+pub(crate) fn with_session_dialect<R>(dialect: SessionDialect, dispatch: impl FnOnce() -> R) -> R {
+    SESSION_DIALECT.sync_scope(dialect, dispatch)
+}
+
+fn session_dialect() -> SessionDialect {
+    SESSION_DIALECT.try_with(Clone::clone).unwrap_or_else(|_| {
+        static DEFAULT: std::sync::OnceLock<SessionDialect> = std::sync::OnceLock::new();
+        DEFAULT.get_or_init(new_session_dialect).clone()
+    })
 }
 
 /// The dialect to use: an explicit non-empty `dialect` argument, else detected
@@ -113,7 +127,8 @@ fn set_dialect(args: &Value) -> Value {
         });
     };
     let resolved = profile.name.to_owned();
-    let mut guard = session_dialect().lock().expect("session dialect lock");
+    let session = session_dialect();
+    let mut guard = session.lock().expect("session dialect lock");
     let previous = std::mem::replace(&mut *guard, resolved.clone());
     let changed = previous != resolved;
     json!({
@@ -313,7 +328,9 @@ fn analyse_under(source: &str, dialect: &str, inputs: &PolicyInputs) -> Analysed
             file_path: None,
             dialect: profile,
             registry: &registry,
+            bigip_version: None,
             pack_overlay: tcl_spectcl::bundled::packs().key,
+            defer_file_suppressions: false,
             external_call_sites: None,
             workspace: None,
         },
@@ -1749,6 +1766,11 @@ const DECORATION: Param = (
     "Add '# ....' rule lines above/below the stub",
 );
 
+const ANALYZE_TOOL: &str = "analyze";
+const VALIDATE_TOOL: &str = "validate";
+const REVIEW_TOOL: &str = "review";
+const FIND_LEGACY_TOOL: &str = "find-legacy";
+
 const TOOLS: &[ToolDef] = &[
     #[cfg(not(target_family = "wasm"))]
     ToolDef {
@@ -1905,7 +1927,7 @@ const TOOLS: &[ToolDef] = &[
         handler: brace_expr,
     },
     ToolDef {
-        name: "analyze",
+        name: ANALYZE_TOOL,
         description: "Full analysis: diagnostics (+category), document symbols, detected events, and event firing order. \
                       Diagnostics are the source's shown set, including the compiler checks (S1xx, T1xx, \
                       IRULE1xxx–5xxx) and the source-style pass (W111, W112, W115, W118) — inline `# noqa`, \
@@ -1917,7 +1939,7 @@ const TOOLS: &[ToolDef] = &[
         handler: analyze,
     },
     ToolDef {
-        name: "validate",
+        name: VALIDATE_TOOL,
         description: "Diagnostics grouped by category (security, taint, thread-safety, control-flow, performance, style, …), \
                       from the source's shown set, including the compiler checks (S1xx, T1xx, IRULE1xxx–5xxx) and \
                       the source-style pass (W111, W112, W115, W118) (directives, the global config.ini and \
@@ -1928,7 +1950,7 @@ const TOOLS: &[ToolDef] = &[
         handler: validate,
     },
     ToolDef {
-        name: "review",
+        name: REVIEW_TOOL,
         description: "Security, taint, and thread-safety diagnostics for a focused review, from the source's shown set, \
                       including the compiler checks (S1xx, T1xx, IRULE1xxx–5xxx) and the source-style pass (W111, \
                       W112, W115, W118) (directives, the global config.ini and disable/enable apply); and a \
@@ -1938,7 +1960,7 @@ const TOOLS: &[ToolDef] = &[
         handler: review,
     },
     ToolDef {
-        name: "find-legacy",
+        name: FIND_LEGACY_TOOL,
         description: "Auto-convertible legacy patterns with a modernisation hint per finding, from the source's shown set, \
                       including the compiler checks (S1xx, T1xx, IRULE1xxx–5xxx) and the source-style pass (W111, \
                       W112, W115, W118) (directives, the global config.ini and disable/enable apply); and a \
@@ -2400,6 +2422,85 @@ pub fn tool_schemas() -> Vec<(&'static str, &'static str, Value)> {
         .iter()
         .map(|t| (t.name, t.description, input_schema(t)))
         .collect()
+}
+
+pub fn has_structured_diagnostics(tool: &str) -> bool {
+    matches!(
+        tool,
+        ANALYZE_TOOL | VALIDATE_TOOL | REVIEW_TOOL | FIND_LEGACY_TOOL
+    )
+}
+
+/// The wire contract shared by the text and structured diagnostics results.
+pub fn diagnostic_output_schema(tool: &str) -> Option<Map<String, Value>> {
+    if !has_structured_diagnostics(tool) {
+        return None;
+    }
+    let string = json!({ "type": "string" });
+    let count = json!({ "type": "integer", "minimum": 0 });
+    let list = |of: &str| json!({ "type": "array", "items": { "$ref": format!("#/$defs/{of}") } });
+    let diagnostic_list = list("diagnostic");
+    let mut properties = match tool {
+        ANALYZE_TOOL => json!({
+            "diagnostic_count": count, "diagnostics": diagnostic_list,
+            "symbols": list("symbol"), "events": list("event"), "event_order": list("orderedEvent")
+        }),
+        VALIDATE_TOOL => json!({
+            "total": count,
+            "categories": {
+                "type": "object",
+                "additionalProperties": {
+                    "type": "object", "required": ["label", "items"],
+                    "properties": { "label": string, "items": diagnostic_list }
+                }
+            }
+        }),
+        REVIEW_TOOL => json!({
+            "total": count, "security": diagnostic_list, "taint": diagnostic_list,
+            "thread_safety": diagnostic_list
+        }),
+        FIND_LEGACY_TOOL => json!({
+            "total": count, "patterns": list("legacyDiagnostic")
+        }),
+        _ => unreachable!("diagnostics schema catalogue"),
+    };
+    properties["suppressed"] = list("suppressed");
+    let required: Vec<_> = properties.as_object()?.keys().collect();
+    let schema = json!({
+        "type": "object",
+        "required": required,
+        "properties": properties,
+        "$defs": {
+            "Position": { "type": "object", "required": ["line", "character"],
+                "properties": { "line": count, "character": count } },
+            "Range": { "type": "object", "required": ["start", "end"],
+                "properties": { "start": {"$ref": "#/$defs/Position"}, "end": {"$ref": "#/$defs/Position"} } },
+            "fix": { "type": "object", "required": ["range", "new_text", "description"],
+                "properties": { "range": {"$ref": "#/$defs/Range"}, "new_text": string, "description": string } },
+            "diagnostic": { "type": "object", "required": ["code", "severity", "message", "range", "category"],
+                "properties": { "code": string, "severity": string, "message": string,
+                    "range": {"$ref": "#/$defs/Range"}, "category": string, "fixes": list("fix") } },
+            "legacyDiagnostic": { "allOf": [
+                {"$ref": "#/$defs/diagnostic"},
+                {"type": "object", "required": ["conversion"], "properties": {"conversion": string}}
+            ] },
+            "suppressed": { "type": "object", "required": ["range", "reason", "message"],
+                "oneOf": [{ "required": ["code"] }, { "required": ["producer", "codes"] }],
+                "properties": { "code": string, "reason": string, "producer": string,
+                    "codes": { "type": "array", "items": string },
+                    "range": { "anyOf": [{"$ref": "#/$defs/Range"}, {"type": "null"}] },
+                    "message": { "type": ["string", "null"] } } },
+            "symbol": { "type": "object", "required": ["name", "kind", "range", "selection_range", "children"],
+                "properties": { "name": string, "kind": string, "detail": string,
+                    "range": {"$ref": "#/$defs/Range"}, "selection_range": {"$ref": "#/$defs/Range"},
+                    "children": list("symbol") } },
+            "event": { "type": "object", "required": ["name", "line"],
+                "properties": { "name": string, "line": count } },
+            "orderedEvent": { "type": "object", "required": ["index", "name", "multiplicity"],
+                "properties": { "index": count, "name": string, "multiplicity": string } }
+        }
+    });
+    schema.as_object().cloned()
 }
 
 /// Run a tool by name against its JSON `arguments`, returning the raw JSON

@@ -353,9 +353,9 @@ See `example_multi_tmm_test.tcl` for tests that check both outcomes.
 and named subtables route by the subtable name, so all keys in that subtable
 have the same owner. A stored record belongs to one traffic group and keeps
 its idle timeout, last access, lifetime and creation time as ownership changes.
-The emulator clock starts at zero. `::orch::sessiondb_advance seconds` advances
-it without sleeping. Normal reads refresh idle time, and `-notouch` and
-`keys -count` preserve it.
+The SessionDB clock starts at zero and advances with `::orch::step_time ms`.
+`::orch::sessiondb_advance seconds` advances SessionDB expiry alone.
+Normal reads refresh idle time. Both `-notouch` and `keys -count` preserve it.
 
 The default selector applies a deterministic 32-bit test hash to the UTF-8
 placement bytes and uses modulo over sorted live TMM IDs. The appliance's

@@ -105,6 +105,19 @@ pub struct Diagnostic {
     /// Suggested fixes (zero or more).  Empty when no
     /// emitter-supplied fix is available.
     pub fixes: Vec<CodeFix>,
+    /// Vendor metadata when the finding refers to a published F5 advisory.
+    pub irules_advisory: Option<Box<IrulesAdvisoryFinding>>,
+}
+
+/// The advisory and the evidence available for the configured appliance build.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IrulesAdvisoryFinding {
+    /// The registry's vendor advisory record.
+    pub advisory: &'static tcl_registry::irules_advisories::IrulesAdvisory,
+    /// Applicability of the advisory to the configured release.
+    pub applicability: tcl_registry::irules_advisories::Applicability,
+    /// The configured version string, if one was supplied.
+    pub target_version: Option<String>,
 }
 
 impl Diagnostic {
@@ -122,6 +135,7 @@ impl Diagnostic {
             message: message.into(),
             severity,
             fixes: Vec::new(),
+            irules_advisory: None,
         }
     }
 
@@ -2253,6 +2267,9 @@ pub struct AnalysisResult {
     /// matches the [`SignatureCommandInvocation`] shape from
     /// `signature_scan` so cross-feature consumers see one type).
     pub command_invocations: Vec<SignatureCommandInvocation>,
+    /// Braced command heads that follow a command with a missing body.
+    /// Keyed by the unexpanded head span so name resolution can keep valid calls.
+    pub detached_braced_body_candidates: HashMap<Span, Span>,
     /// Package require records.
     pub package_requires: Vec<SignaturePackageRequire>,
     /// Package provide records (``package provide NAME ?VERSION?``).

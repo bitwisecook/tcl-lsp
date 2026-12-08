@@ -66,13 +66,56 @@ mod ast;
 pub mod cmd_core;
 pub mod defs;
 mod exec;
+mod inspect;
 mod nfa;
 mod parser;
 
 pub use defs::Err as ErrorCode;
-pub use exec::{ExecLimits, ExecOutcome, ExecStop, MATCH_FUEL, Span};
+pub use exec::{ExecLimits, ExecOutcome, ExecStop, ExecWork, MATCH_FUEL, Span};
+pub use inspect::{
+    Anchor, AtomKind, BracketLiteralMember, CaptureParticipation, ContradictoryAnchor,
+    EditorComponent, EditorComponentKind, LinearChoiceElement, LinearElement, LinearOptionalSuffix,
+    LinearTerm, LiteralBranch, LiteralRequirement, Repetition, RepetitionRisk, RepetitionRiskKind,
+    SyntaxFacts,
+};
 
 use ast::Node;
+
+/// A compile diagnostic in the exact units supplied to the parser.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CompileError {
+    /// The same error code as the runtime compile API reports.
+    pub code: ErrorCode,
+    /// The offending syntax in parser input units, or an empty span at EOF.
+    pub span: Span,
+}
+
+/// Components recorded by the parser, including before the first syntax error.
+#[derive(Debug)]
+pub struct EditorInspection {
+    pub components: Vec<EditorComponent>,
+    pub error: Option<CompileError>,
+}
+
+/// A located regex feature that carries meaning beyond its spelling.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SyntaxFeatureKind {
+    /// A bare wildcard dot. Escaped dots and dots within a class are excluded.
+    Wildcard,
+    /// A bracket expression, including its delimiters.
+    CharacterClass,
+    /// A resolved reference to an earlier capture.
+    Backreference,
+    /// The opening token of a positive or negative lookahead.
+    Lookahead,
+}
+
+/// A feature and its half-open span in the indexed units supplied to the parser.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SyntaxFeature {
+    pub kind: SyntaxFeatureKind,
+    pub span: Span,
+}
 
 /// One of the `re_info` bits the engine reports about a compiled pattern
 /// (`testregexp -about`). The discriminants are the Tcl `REG_U*` bit values.
@@ -191,7 +234,15 @@ impl Regex {
     /// # Errors
     /// The first [`ErrorCode`] encountered, matching Tcl's behaviour.
     pub fn compile(pattern: &[u32], cflags: i32) -> Result<Regex, ErrorCode> {
-        let c = parser::compile(pattern, cflags)?;
+        Self::compile_located(pattern, cflags).map_err(|error| error.code)
+    }
+
+    /// Compile while retaining the location of the first error.
+    ///
+    /// # Errors
+    /// The first compile error and its location in the supplied input units.
+    pub fn compile_located(pattern: &[u32], cflags: i32) -> Result<Regex, CompileError> {
+        let c = parser::compile(pattern, cflags, None)?;
         let has_backref = contains_backref(&c.root);
         Ok(Regex {
             root: c.root,
@@ -200,6 +251,56 @@ impl Regex {
             cflags: c.cflags,
             has_backref,
         })
+    }
+
+    /// Inspect a pattern using the same grammar and flags as compilation.
+    ///
+    /// # Errors
+    /// The first compile error and its location in the supplied input units.
+    pub fn inspect(pattern: &[u32], cflags: i32) -> Result<SyntaxFacts, CompileError> {
+        let mut inspection = inspect::Inspection {
+            collect_bracket_literals: true,
+            ..inspect::Inspection::default()
+        };
+        let compiled = parser::compile(pattern, cflags, Some(&mut inspection))?;
+        inspection
+            .empty_alternatives
+            .sort_unstable_by_key(|span| span.start);
+        inspection.empty_alternatives.dedup();
+        Ok(SyntaxFacts {
+            features: inspection.features,
+            capture_count: compiled.nsub,
+            info: Info(compiled.info),
+            root: compiled.root,
+            atoms: inspection.atoms,
+            flags: compiled.cflags,
+            empty_alternatives: inspection.empty_alternatives,
+        })
+    }
+
+    /// Return parsed editor components, retaining constructs recognized before
+    /// an incomplete or malformed suffix. Spans are half-open regex input-unit
+    /// ranges. Validity remains the result of [`Regex::inspect`].
+    #[must_use]
+    pub fn inspect_editor(pattern: &[u32], cflags: i32) -> Vec<EditorComponent> {
+        Self::inspect_editor_with_error(pattern, cflags).components
+    }
+
+    /// Collect located editor components and the first compile error in one pass.
+    #[must_use]
+    pub fn inspect_editor_with_error(pattern: &[u32], cflags: i32) -> EditorInspection {
+        let mut inspection = inspect::Inspection::default();
+        let error = parser::compile(pattern, cflags, Some(&mut inspection)).err();
+        inspection
+            .editor_components
+            .sort_unstable_by_key(|item| item.span.start);
+        inspection
+            .editor_components
+            .dedup_by(|a, b| a.kind == b.kind && a.span == b.span);
+        EditorInspection {
+            components: inspection.editor_components,
+            error,
+        }
     }
 
     /// Compile from a `&str` pattern.
@@ -262,6 +363,21 @@ impl Regex {
         eflags: i32,
         limits: &ExecLimits<'_>,
     ) -> (ExecOutcome, u64) {
+        let (outcome, work) = self.exec_profiled(subject, from, eflags, limits);
+        (outcome, work.total())
+    }
+
+    /// Run a bounded search and attribute budget charges to matching phases.
+    /// A stopped search reports the fuel charged up to its stop. These charges
+    /// describe this engine, including when used by the Tcl VM and simulator.
+    #[must_use]
+    pub fn exec_profiled(
+        &self,
+        subject: &[u32],
+        from: usize,
+        eflags: i32,
+        limits: &ExecLimits<'_>,
+    ) -> (ExecOutcome, ExecWork) {
         let prefer_shortest = self.info & defs::REG_USHORTEST != 0;
         let mut m = exec::Matcher::new(subject, self.cflags, eflags, prefer_shortest, limits);
         let outcome = if self.has_backref {
@@ -269,7 +385,7 @@ impl Regex {
         } else {
             m.search(&self.root, self.nsub, from)
         };
-        (outcome, m.spent())
+        (outcome, m.work(self.has_backref))
     }
 
     /// The bytes the compiled pattern holds on the heap, estimated from its
@@ -284,7 +400,7 @@ impl Regex {
 fn node_bytes(node: &Node) -> usize {
     let own = std::mem::size_of::<Node>();
     match node {
-        Node::Empty | Node::Anchor(_) | Node::Backref { .. } => 0,
+        Node::Empty | Node::Anchor(..) | Node::Backref { .. } => 0,
         Node::Set(set) => {
             set.ranges.capacity() * std::mem::size_of::<(defs::Chr, defs::Chr)>()
                 + set.classes.capacity() * std::mem::size_of::<ast::ClassKind>()
@@ -301,7 +417,7 @@ fn node_bytes(node: &Node) -> usize {
 fn contains_backref(node: &Node) -> bool {
     match node {
         Node::Backref { .. } => true,
-        Node::Empty | Node::Set(_) | Node::Anchor(_) => false,
+        Node::Empty | Node::Set(_) | Node::Anchor(..) => false,
         Node::Look { sub, .. } | Node::Capture { sub, .. } | Node::Repeat { sub, .. } => {
             contains_backref(sub)
         }

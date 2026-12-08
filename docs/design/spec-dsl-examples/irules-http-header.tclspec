@@ -91,7 +91,12 @@ command HTTP::header {
         mutator
     }
 
-    subcommand value  { arity 1 ; detail {Get first header value.} ;   synopsis {HTTP::header value <name>} }
+    subcommand value {
+        arity 1
+        traits {READS_HTTP_HEADER_VALUE}
+        detail {Get the last value for the named header.}
+        synopsis {HTTP::header value <name>}
+    }
     subcommand values { arity 1 ; detail {Get all values for header.} ; synopsis {HTTP::header values <name>} }
 }
 

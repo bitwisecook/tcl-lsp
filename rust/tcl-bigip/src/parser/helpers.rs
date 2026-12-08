@@ -211,10 +211,18 @@ fn scan_property_value(bytes: &[u8], length: usize, mut pos: usize) -> (usize, u
 /// each value's span relative to the body.
 #[must_use]
 pub fn parse_properties_with_spans(body: &str) -> Vec<(String, Property)> {
+    let mut props = Vec::new();
+    for property in parse_property_occurrences(body) {
+        insert_prop(&mut props, property);
+    }
+    props
+}
+
+/// Every top-level property in source order, including duplicate keys.
+pub(crate) fn parse_property_occurrences(body: &str) -> Vec<Property> {
     let bytes = body.as_bytes();
     let length = bytes.len();
-    // Preserve insertion order with last-wins semantics on duplicate keys.
-    let mut props: Vec<(String, Property)> = Vec::new();
+    let mut props = Vec::new();
     let mut pos = 0;
 
     while pos < length {
@@ -248,29 +256,23 @@ pub fn parse_properties_with_spans(body: &str) -> Vec<(String, Property)> {
         }
 
         if pos >= length || bytes[pos] == b'\n' {
-            insert_prop(
-                &mut props,
-                Property {
-                    key,
-                    value: String::new(),
-                    value_start: None,
-                    value_end: None,
-                },
-            );
+            props.push(Property {
+                key,
+                value: String::new(),
+                value_start: None,
+                value_end: None,
+            });
             continue;
         }
 
         let (val_start, val_end, new_pos) = scan_property_value(bytes, length, pos);
         pos = new_pos;
-        insert_prop(
-            &mut props,
-            Property {
-                key,
-                value: body[val_start..val_end].trim().to_owned(),
-                value_start: Some(val_start),
-                value_end: Some(val_end),
-            },
-        );
+        props.push(Property {
+            key,
+            value: body[val_start..val_end].trim().to_owned(),
+            value_start: Some(val_start),
+            value_end: Some(val_end),
+        });
     }
 
     props
@@ -591,6 +593,29 @@ pub fn tokenise_header(header: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn property_occurrences_preserve_duplicates_without_changing_last_wins() {
+        let body = "type ip\nrecords { /a { data x } }\ntype string\n";
+        let properties = parse_property_occurrences(body);
+        assert_eq!(
+            properties
+                .iter()
+                .filter(|property| property.key == "type")
+                .count(),
+            2
+        );
+        let folded = parse_properties_with_spans(body);
+        assert_eq!(
+            folded
+                .iter()
+                .find(|(key, _)| key == "type")
+                .unwrap()
+                .1
+                .value,
+            "string"
+        );
+    }
 
     #[test]
     fn extracts_nested_blocks() {

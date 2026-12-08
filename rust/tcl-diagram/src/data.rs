@@ -33,8 +33,7 @@ use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::expr_ast::{ExprNode, render_expr};
 use tcl_compiler::interprocedural::{namespace_parts_from_proc, resolve_internal_call};
 use tcl_compiler::ir::{
-    CommandTokens, HandlerMatch, Procedure, Script, Statement, SwitchArm, TryHandler,
-    when_event_name,
+    CommandTokens, HandlerMatch, Procedure, Script, Statement, TryHandler, when_event_name,
 };
 use tcl_compiler::realm::{CommandBindingRealm, RealmBinding, document_realm_bindings};
 use tcl_compiler::registry_invocation::effective_command_arguments;
@@ -59,6 +58,7 @@ struct DiagramContext<'a> {
     procedure_names: &'a HashSet<String>,
     identities: &'a CommandBindingRealm,
     registry: &'a CommandRegistry,
+    lexer_config: tcl_lexer::LexerConfig,
 }
 
 /// A statically-known Tcl completion carried by the diagram JSON contract.
@@ -367,16 +367,39 @@ fn is_procedure_call(
 
 /// Build the `switch` flow-node dict from its subject, arms and default body.
 fn walk_switch(
-    subject: &str,
-    arms: &[SwitchArm],
-    default_body: Option<&Script>,
+    stmt: &Statement,
     caller_qname: &str,
     context: &DiagramContext<'_>,
     depth: usize,
-) -> Value {
+) -> Option<Value> {
+    let Statement::Switch {
+        subject,
+        subject_braced,
+        arms,
+        default_body,
+        mode,
+        nocase,
+        patterns_braced,
+        ..
+    } = stmt
+    else {
+        return None;
+    };
     let mut serialised_arms: Vec<Value> = Vec::new();
     let mut fallthrough_patterns: Vec<String> = Vec::new();
+    let mut values = Vec::new();
     for arm in arms {
+        values.push(if *patterns_braced {
+            Some(arm.pattern.clone())
+        } else {
+            tcl_compiler::regex_source::PatternSource::from_literal_word(
+                0,
+                &arm.pattern,
+                arm.pattern_braced,
+                context.lexer_config,
+            )
+            .map(|(value, _)| value.into_owned())
+        });
         if arm.fallthrough {
             fallthrough_patterns.push(arm.pattern.clone());
             continue;
@@ -391,17 +414,24 @@ fn walk_switch(
         } else {
             patterns[0].clone()
         };
-        serialised_arms.push(json!({ "pattern": pattern, "body": body }));
+        serialised_arms.push(json!({
+            "pattern": pattern,
+            "pattern_values": std::mem::take(&mut values),
+            "body": body,
+        }));
     }
     if let Some(body) = default_body {
         let body = walk_script(body, caller_qname, context, depth + 1);
-        serialised_arms.push(json!({ "pattern": "default", "body": body }));
+        serialised_arms.push(json!({ "pattern": "default", "default": true, "body": body }));
     }
-    json!({
+    Some(json!({
         "kind": "switch",
         "subject": truncate(subject, 80),
+        "subject_braced": subject_braced,
+        "mode": mode.as_str(),
+        "nocase": nocase,
         "arms": serialised_arms,
-    })
+    }))
 }
 
 /// Build the `try` flow-node dict from its body, handlers and finally body.
@@ -641,19 +671,7 @@ fn walk_statement(
     }
 
     match stmt {
-        Statement::Switch {
-            subject,
-            arms,
-            default_body,
-            ..
-        } => Some(walk_switch(
-            subject,
-            arms,
-            default_body.as_ref(),
-            caller_qname,
-            context,
-            depth,
-        )),
+        Statement::Switch { .. } => walk_switch(stmt, caller_qname, context, depth),
 
         Statement::If {
             clauses, else_body, ..
@@ -811,6 +829,7 @@ pub fn diagram_data_for_dialect(
         procedure_names: &procedure_names,
         identities: &identities,
         registry,
+        lexer_config: tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
     };
 
     let event_registry = EventRegistry::build();

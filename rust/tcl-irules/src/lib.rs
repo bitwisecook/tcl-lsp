@@ -45,6 +45,10 @@ pub use walker::{
 };
 mod event_handlers;
 pub use event_handlers::{IrulesEventHandler, extract_irules_event_handlers};
+pub mod pool_reselection;
+pub mod response_commitment;
+pub mod retry_reentry;
+pub mod timer_context;
 
 mod executable;
 pub use executable::{
@@ -242,25 +246,26 @@ fn resolve_class_refs(args: &[&str]) -> Vec<(usize, Vec<&'static str>)> {
         return Vec::new();
     };
     let sub = sub0.to_ascii_lowercase();
+    let predicate_group = |offset| {
+        let operand = args
+            .iter()
+            .enumerate()
+            .skip(1)
+            .find(|(_, word)| !word.starts_with('-'))
+            .map(|(index, _)| index)?;
+        let operator = args.get(operand + 1)?;
+        (operand + 2 < args.len() && is_class_operator(&operator.to_ascii_lowercase()))
+            .then_some(operand + offset)
+    };
     match sub.as_str() {
-        "match" | "search" => {
-            let mut idx = 1;
-            while idx < args.len() && args[idx].starts_with('-') {
-                idx += 1;
-            }
-            if idx < args.len() && args[idx] == "--" {
-                idx += 1;
-            }
-            idx += 1; // skip the ITEM argument
-            if idx >= args.len() || !is_class_operator(&args[idx].to_ascii_lowercase()) {
-                return Vec::new();
-            }
-            idx += 1; // skip the operator
-            if idx < args.len() {
-                return vec![(idx, dg)];
-            }
-            Vec::new()
-        }
+        "match" => predicate_group(2)
+            .map(|index| (index, dg))
+            .into_iter()
+            .collect(),
+        "search" => predicate_group(0)
+            .map(|index| (index, dg))
+            .into_iter()
+            .collect(),
         "lookup" => {
             let mut idx = 1;
             if idx < args.len() && args[idx] == "--" {

@@ -23,7 +23,10 @@
 //! VM). Gated behind the `cmd-core` feature so the engine stays dependency-free
 //! by default.
 
-use crate::{ExecLimits, ExecOutcome, ExecStop, InfoFlag, Regex, defs};
+use crate::{
+    CompileError, EditorInspection, ExecLimits, ExecOutcome, ExecStop, InfoFlag, Regex,
+    SyntaxFacts, defs,
+};
 use tcl_cmd_core::regex::{
     EngineIdentity, MatchLimits, PrecisionDecline, RegMatch, RegexEngine, RegexFlags,
     RegexpPrecision,
@@ -32,17 +35,30 @@ use tcl_cmd_core::regex::{
 /// The ARE engine as the shared plumbing's provider.
 pub struct AreEngine;
 
-impl RegexEngine for AreEngine {
-    type Regex = Regex;
-
-    fn compile(pattern: &[u8], flags: RegexFlags) -> Result<Regex, Vec<u8>> {
-        let text = core::str::from_utf8(pattern)
-            .map_err(|_| b"invalid UTF-8 in regular expression".to_vec())?;
-        let cps: Vec<u32> = text.chars().map(u32::from).collect();
-        Self::compile_units(&cps, flags)
+impl AreEngine {
+    /// Compile a pattern in the caller's indexed units, returning a located error.
+    ///
+    /// # Errors
+    /// The first compile error under these flags.
+    pub fn compile_located(pattern: &[u32], flags: RegexFlags) -> Result<Regex, CompileError> {
+        Regex::compile_located(pattern, Self::compile_flags(flags))
     }
 
-    fn compile_units(pattern: &[u32], flags: RegexFlags) -> Result<Regex, Vec<u8>> {
+    /// Inspect the pattern with the command adapter's effective compile flags.
+    ///
+    /// # Errors
+    /// The first compile error under these flags.
+    pub fn inspect(pattern: &[u32], flags: RegexFlags) -> Result<SyntaxFacts, CompileError> {
+        Regex::inspect(pattern, Self::compile_flags(flags))
+    }
+
+    /// Inspect editor components under the command adapter's effective flags.
+    #[must_use]
+    pub fn inspect_editor(pattern: &[u32], flags: RegexFlags) -> EditorInspection {
+        Regex::inspect_editor_with_error(pattern, Self::compile_flags(flags))
+    }
+
+    fn compile_flags(flags: RegexFlags) -> i32 {
         let mut cflags = defs::REG_ADVANCED;
         if flags.nocase {
             cflags |= defs::REG_ICASE;
@@ -59,7 +75,22 @@ impl RegexEngine for AreEngine {
         if flags.z_anchor {
             cflags |= defs::REG_ZANCHOR;
         }
-        Regex::compile(pattern, cflags).map_err(|e| e.message().as_bytes().to_vec())
+        cflags
+    }
+}
+
+impl RegexEngine for AreEngine {
+    type Regex = Regex;
+
+    fn compile(pattern: &[u8], flags: RegexFlags) -> Result<Regex, Vec<u8>> {
+        let text = core::str::from_utf8(pattern)
+            .map_err(|_| b"invalid UTF-8 in regular expression".to_vec())?;
+        let cps: Vec<u32> = text.chars().map(u32::from).collect();
+        Self::compile_units(&cps, flags)
+    }
+
+    fn compile_units(pattern: &[u32], flags: RegexFlags) -> Result<Regex, Vec<u8>> {
+        Self::compile_located(pattern, flags).map_err(|e| e.code.message().as_bytes().to_vec())
     }
 
     fn nsub(re: &Regex) -> usize {

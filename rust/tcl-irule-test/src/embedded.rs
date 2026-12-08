@@ -45,6 +45,8 @@ const BUNDLE: &[(&str, &str)] = &[
     bundled!("state_layers.tcl"),
     bundled!("sessiondb.tcl"),
     bundled!("tmm_shim.tcl"),
+    bundled!("regex_compat.tcl"),
+    bundled!("timer_replay.tcl"),
     bundled!("expr_ops.tcl"),
     bundled!("profiler.tcl"),
     bundled!("command_mocks.tcl"),

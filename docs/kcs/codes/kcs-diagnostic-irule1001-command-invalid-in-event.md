@@ -35,8 +35,19 @@ when RULE_INIT {
 }
 ```
 
-The analyser reports **`IRULE1001`** on `HTTP::respond`: `RULE_INIT` runs once
-at rule load, with no connection and no HTTP profile.
+The analyser reports **`IRULE1001`** on `HTTP::respond`. `RULE_INIT` runs
+during rule initialisation, before there is an HTTP connection.
+
+On BIG-IP 21.1.0.1 build 0.0.26, `RULE_INIT` ran on all four TMMs when the
+unattached lab rule loaded. The tested HTTP calls loaded with warnings and
+failed on evaluation. The tested `TCP::collect 4` and `TCP::payload` calls
+loaded without warnings and failed on evaluation. With an explicit
+21.1.0.1 target, the diagnostic reports both outcomes for the measured forms.
+
+For a `gtm rule` on that release, the diagnostic also identifies a
+`DNS::question name` call in `LB_SELECTED`. The measured rule loaded and the
+call failed during evaluation. `DNS::rrname` returned the query name in the
+same event. [GTM appliance observations](https://github.com/bitwisecook/tcl-lsp/blob/bigip-21-analysis-probes/docs/design/f5/bigip-21-follow-up-results.md#scope-1-addendum--gtm-vocabulary-on-a-real-gtm-listener-slot-1)
 
 ## Fix
 
@@ -56,4 +67,5 @@ Add `# noqa: IRULE1001` on the line **above** the offending command.
 
 - [KCS codes index](README.md)
 - [Diagnostics feature](../features/kcs-feature-diagnostics.md)
+- [STATE-7 appliance observations](https://github.com/bitwisecook/tcl-lsp/blob/3083007c59d68874f7b43e0e50b68c11749fbc65/docs/design/f5/bigip-21-follow-up-results.md#state-7--rule_init-execution-vs-rule-loading)
 - Related codes: `IRULE1002`, `IRULE1003`

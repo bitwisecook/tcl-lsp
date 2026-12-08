@@ -141,8 +141,9 @@ const SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "value",
+        traits: Traits::READS_HTTP_HEADER_VALUE,
         arity: Arity::exact(1),
-        detail: "Get first header value.",
+        detail: "Get the last value for the named header.",
         synopsis: "HTTP::header value <name>",
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
         ..SubCommand::DEFAULT

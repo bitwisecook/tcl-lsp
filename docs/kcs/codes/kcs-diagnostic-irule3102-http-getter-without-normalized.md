@@ -19,11 +19,13 @@ Why does the analyser flag `HTTP::path`, `HTTP::uri`, or `HTTP::query` used with
 
 Non-normalised values allow URL evasion attacks using double-encoding, dot-dot sequences, or null bytes.
 
+The option is available from BIG-IP 12.1.0. Match the representation your routing and access checks expect. Retain the original value where a log needs the request spelling. The analyser allows a raw getter used as the complete message of a local log. It also allows a procedure to assign the getter to a local scalar, pass the scalar as the complete message of one or more local logs, and finish with an empty `return`. The proof requires the procedure body to contain only those commands and the bindings to be known. Event variables can persist across a connection, so saving a getter in an event still draws the warning. The separate `IRULE3003` check continues to report tainted log messages. [F5 HTTP::uri](https://clouddocs.f5.com/api/irules/HTTP__uri.html) · [F5 HTTP::path](https://clouddocs.f5.com/api/irules/HTTP__path.html) · [F5 HTTP::query](https://clouddocs.f5.com/api/irules/HTTP__query.html)
+
 ## Symptoms
 
-- A yellow squiggle appears under the getter call, with the message "Use
-  'HTTP::path -normalized' for canonicalized request data; non-normalized values
-  may allow URL evasion patterns."
+- A yellow squiggle appears under the getter call. The message identifies the
+  original request representation and suggests `-normalized` when routing or
+  access checks expect canonical request data.
 
 ## Example that triggers it
 

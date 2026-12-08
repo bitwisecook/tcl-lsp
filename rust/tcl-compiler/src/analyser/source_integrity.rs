@@ -47,3 +47,49 @@ pub fn bidi_control_diagnostics(source: &str) -> Vec<Diagnostic> {
         })
         .collect()
 }
+
+/// Flag the first character beyond the conservative source-size threshold.
+pub(super) fn irule_source_size_diagnostic(source: &str) -> Option<Diagnostic> {
+    const MAX_RULE_BYTES: usize = 65_520;
+    if source.len() <= MAX_RULE_BYTES {
+        return None;
+    }
+    // The first excess byte can fall inside a multibyte character. Highlight
+    // that complete character, using the original buffer's byte offsets.
+    let mut offset = MAX_RULE_BYTES;
+    while !source.is_char_boundary(offset) {
+        offset -= 1;
+    }
+    let ch = source[offset..].chars().next()?;
+    let start = u32::try_from(offset).ok()?;
+    let end = u32::try_from(offset + ch.len_utf8()).ok()?;
+    Some(Diagnostic::new(
+        DiagCode::Irule2201,
+        Span::new(start, end),
+        format!(
+            "iRule source exceeds {MAX_RULE_BYTES} UTF-8 bytes and may exceed the BIG-IP storage limit after loading"
+        ),
+        Severity::Warning,
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::irule_source_size_diagnostic;
+    use tcl_lexer::Span;
+
+    #[test]
+    fn size_marks_the_character_containing_the_first_excess_byte() {
+        assert!(irule_source_size_diagnostic(&"a".repeat(65_520)).is_none());
+        let ascii = format!("{}a", "a".repeat(65_520));
+        assert_eq!(
+            irule_source_size_diagnostic(&ascii).unwrap().span,
+            Span::new(65_520, 65_521)
+        );
+        let unicode = format!("{}😀", "a".repeat(65_519));
+        assert_eq!(
+            irule_source_size_diagnostic(&unicode).unwrap().span,
+            Span::new(65_519, 65_523)
+        );
+    }
+}

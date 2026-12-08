@@ -16,6 +16,8 @@ tcl-lsp CLI, Claude skill, MCP
 ```sh
 tcl opt src/ -o build/optimised.tcl
 tcl diag src/ mypkg --package-path ./vendor/tcl
+tcl diag bigip.conf --format sarif
+tcl diag --dialect f5-bigip custom.conf --show-suppressed
 tcl lint src/ mypkg --package-path ./vendor/tcl
 tcl validate src/
 tcl validate src/ --json
@@ -72,6 +74,13 @@ validation failed: 2 error(s)
 
 `validate` reports error-severity diagnostics only and exits 1 when it finds
 any, which is the shape a CI step wants.
+
+`diag`, `lint`, and `validate` read `.scf` files and canonical BIG-IP
+configuration names such as `bigip.conf`. Use `--dialect f5-bigip` for an
+explicitly named configuration with another filename or for inline input.
+The report includes model findings and embedded iRule findings at their
+locations in the configuration. The `#TMSH-VERSION` header selects the target
+release. Directives in an embedded rule apply to that rule's source diagnostics.
 
 ![Unified Tcl verb CLI](../../screenshots/30-tcl-verb-cli.png)
 
