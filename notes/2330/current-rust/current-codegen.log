@@ -1,0 +1,74 @@
+==> Generating editor catalogs (cargo xtask)
+cd /workspace/tcl-lsp/ && cargo xtask gen-editor-catalogs
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp/rust/tcl-cmd-core)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp/rust/tcl-vm)
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp/runtime/rust)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp/rust/tcl-spec-hooks)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/workspace/tcl-lsp/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp/rust/tcl-spectcl)
+   Compiling tcl-spec-studio v0.1.0 (/workspace/tcl-lsp/rust/tcl-spec-studio)
+   Compiling tcl-cli-support v0.1.0 (/workspace/tcl-lsp/rust/tcl-cli-support)
+   Compiling xtask v0.1.0 (/workspace/tcl-lsp/rust/xtask)
+    Finished `dev` profile [unoptimized] target(s) in 1m 49s
+     Running `target/debug/xtask gen-editor-catalogs`
+==> Generating Zed tree-sitter highlight queries (cargo xtask)
+cd /workspace/tcl-lsp/ && cargo xtask gen-zed-queries
+    Finished `dev` profile [unoptimized] target(s) in 0.48s
+     Running `target/debug/xtask gen-zed-queries`
+  tcl      169 commands (5 control, 42 keyword, 122 builtin)
+  expect   202 commands (5 control, 42 keyword, 155 builtin)
+  iapps    210 commands (5 control, 42 keyword, 163 builtin)
+  irules  1021 commands (1 control, 10 keyword, 1010 builtin)
+==> Generating iRule-test data (cargo xtask)
+cd /workspace/tcl-lsp/ && cargo xtask gen-irule-test-data
+    Finished `dev` profile [unoptimized] target(s) in 0.27s
+     Running `target/debug/xtask gen-irule-test-data`
+==> Generating the bundled-pack environment seed (cargo xtask)
+cd /workspace/tcl-lsp/ && cargo xtask gen-bundled-environments
+    Finished `dev` profile [unoptimized] target(s) in 0.21s
+     Running `target/debug/xtask gen-bundled-environments`
+  6 bundled environment block(s) across 8 pack(s)
+==> Generating editor dialect projections (cargo xtask)
+cd /workspace/tcl-lsp/ && cargo xtask gen-editor-dialects
+    Finished `dev` profile [unoptimized] target(s) in 0.38s
+     Running `target/debug/xtask gen-editor-dialects`
+  21 selectable environments
+==> Generating editor language and extension lists (cargo xtask)
+cd /workspace/tcl-lsp/ && cargo xtask gen-editor-extensions
+    Finished `dev` profile [unoptimized] target(s) in 0.24s
+     Running `target/debug/xtask gen-editor-extensions`
+gen-editor-extensions: 21 languages, 26 extensions
+==> Generating editor configuration regions (cargo xtask)
+cd /workspace/tcl-lsp/ && cargo xtask gen-editor-configs
+    Finished `dev` profile [unoptimized] target(s) in 0.25s
+     Running `target/debug/xtask gen-editor-configs`
+==> Generating environment documentation and the prompt manifest (cargo xtask)
+cd /workspace/tcl-lsp/ && cargo xtask gen-environment-docs
+    Finished `dev` profile [unoptimized] target(s) in 0.23s
+     Running `target/debug/xtask gen-environment-docs`
+==> Generating TextMate keyword grammars (cargo xtask)
+cd /workspace/tcl-lsp/ && cargo xtask gen-tmlanguage-keywords
+    Finished `dev` profile [unoptimized] target(s) in 0.30s
+     Running `target/debug/xtask gen-tmlanguage-keywords`
+  tcl-family   181 commands (24 control, 32 other-keyword, 125 builtin)
+==> Generating editor settings + AI files (cargo xtask, from the Rust registries)
+cd /workspace/tcl-lsp/ && cargo xtask gen-editor-settings
+    Finished `dev` profile [unoptimized] target(s) in 0.22s
+     Running `target/debug/xtask gen-editor-settings`
+cd /workspace/tcl-lsp/ && cargo xtask gen-vscode-package
+    Finished `dev` profile [unoptimized] target(s) in 0.44s
+     Running `target/debug/xtask gen-vscode-package`
+cd /workspace/tcl-lsp/ && cargo xtask gen-jetbrains-catalog
+    Finished `dev` profile [unoptimized] target(s) in 0.25s
+     Running `target/debug/xtask gen-jetbrains-catalog`
+cd /workspace/tcl-lsp/ && cargo xtask gen-ai-diagnostics
+    Finished `dev` profile [unoptimized] target(s) in 0.22s
+     Running `target/debug/xtask gen-ai-diagnostics`
