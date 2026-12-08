@@ -226,6 +226,9 @@ fn big_pow(x: &BigInt, y: &BigInt) -> Result<Value, TclError> {
 }
 
 fn to_num(v: &Value) -> Result<Num, TclError> {
+    if let Some(f) = v.double_rep() {
+        return Ok(Num::Dbl(f));
+    }
     if let Ok(n) = v.as_int() {
         return Ok(Num::Int(n));
     }
@@ -253,6 +256,11 @@ fn to_num(v: &Value) -> Result<Num, TclError> {
 /// is a domain error (a NaN is not a usable result, only `isnan`'s input); and
 /// anything non-numeric (`expr {1 ? "big" : "x"}`) passes through unchanged.
 pub(crate) fn cvt_to_numeric(v: Value) -> Result<Value, TclError> {
+    // A computed double is read as it is, never printed (`expr` reads a
+    // typed operand without its string).
+    if let Some(d) = v.double_rep() {
+        return double_result(d);
+    }
     // 8.4's conversion fails on a double `strtod` reports out of range, so
     // the value stays the string it was (`expr {"1e999"}` is `1e999`).
     if wraps_wide_integers()
@@ -289,6 +297,9 @@ pub(crate) fn cvt_to_numeric(v: Value) -> Result<Value, TclError> {
 /// (`cannot use non-numeric string "x" as left operand of "+"`). `side` is
 /// `"left"` / `"right"`.
 fn to_num_operand(v: &Value, side: errors::OperandSide, op: BinOp) -> Result<Num, TclError> {
+    if let Some(f) = v.double_rep() {
+        return Ok(Num::Dbl(f));
+    }
     if let Ok(n) = v.as_int() {
         return Ok(Num::Int(n));
     }
@@ -570,6 +581,9 @@ fn wraps_wide_integers() -> bool {
 /// is no number, except that a subnormal one is still described as a
 /// floating-point value.
 fn classic_operand(v: &Value, side: errors::OperandSide, op: &str) -> Result<Num, TclError> {
+    if let Some(f) = v.double_rep() {
+        return Ok(Num::Dbl(f));
+    }
     if let Ok(n) = v.as_int() {
         return Ok(Num::Int(n));
     }
@@ -756,6 +770,9 @@ enum CmpNum {
 
 /// Classify a comparison operand, or `None` for a non-numeric value.
 fn cmp_num_of(v: &Value) -> Option<CmpNum> {
+    if let Some(d) = v.double_rep() {
+        return Some(CmpNum::Dbl(d));
+    }
     if let Ok(n) = v.as_int() {
         return Some(CmpNum::Int(i128::from(n)));
     }

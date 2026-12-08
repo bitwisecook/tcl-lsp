@@ -172,11 +172,18 @@ impl CodegenCtx<'_> {
         }
         let idx = self.literals.intern(value);
         let op = if idx < 256 { Op::PUSH1 } else { Op::PUSH4 };
-        self.emit_comment(
+        let push = self.emit_comment(
             op,
             vec![Operand::Imm(bytecode_imm(idx))],
             &format!("\"{}\"", esc(value, 40)),
         );
+        // Where a word substituted at run time starts, until a caller holding
+        // its source site says exactly.
+        if value.contains('[') && !self.command_span_text().is_empty() {
+            self.instructions[push].substitution_line = self
+                .statement_line_of(value)
+                .unwrap_or_else(|| self.span_line());
+        }
     }
 
     /// Push a *verbatim* literal — a braced / constant word that the VM must

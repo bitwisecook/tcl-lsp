@@ -230,6 +230,42 @@ pub fn print_double(f: f64) -> String {
     format_double_with(f, ambient::print())
 }
 
+/// What a double's printed digits read back as once C has converted the
+/// double to a string ([`double_read_back`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum DoubleReadBack {
+    /// Another double than the one printed.
+    Double(f64),
+    /// No double at all: digits 8.4's `strtod` reads as a range error (a
+    /// subnormal, [`NumberSyntax::double_read_rejects_range_error`]), so the
+    /// value stays the string and each numeric read refuses it.
+    Text,
+}
+
+/// What a value holding `f` reads as once C has converted it to a string,
+/// where that differs from `f`: the conversion frees the double, so the next
+/// numeric read parses `printed`, the string `Tcl_PrintDouble` gave it. Only
+/// a release with `tcl_precision` ([`NumberSyntax::precision_variable`], 8.4
+/// to 8.6) prints digits that may not read back. Measured on tclsh 8.4.20:
+/// after `string length $v`, `format %.17g $v` of a computed `1.0/3` is
+/// `0.33333333333300003`, and `expr {$v+0}` of a computed `1e-300*1e-20`
+/// is `can't use floating-point value as operand of "+"`.
+#[must_use]
+pub fn double_read_back(f: f64, printed: &[u8]) -> Option<DoubleReadBack> {
+    let syntax = ambient::get();
+    syntax.precision_variable()?;
+    let printed = std::str::from_utf8(printed).ok()?;
+    if syntax.double_read_rejects_range_error() && is_out_of_range_double(printed, syntax) {
+        return Some(DoubleReadBack::Text);
+    }
+    match parse_whole(printed) {
+        Some(Number::Double(read)) if read.to_bits() != f.to_bits() => {
+            Some(DoubleReadBack::Double(read))
+        }
+        _ => None,
+    }
+}
+
 /// The precision `text` sets through `tcl_precision` under `syntax`, or
 /// `None` when `TclPrecTraceProc` refuses it: a base-10 `strtoul` read on
 /// 8.4 (leading space and a sign allowed, nothing after the digits) and a
@@ -1699,8 +1735,9 @@ mod tests {
 #[cfg(test)]
 mod dialect_tests {
     use super::{
-        Number, NumberSyntax, Numbers, ParseFlags, is_expr_number, is_out_of_range_double, parse,
-        parse_whole_with, runtime_syntax, set_runtime_syntax,
+        DoubleReadBack, Number, NumberSyntax, Numbers, ParseFlags, double_read_back,
+        is_expr_number, is_out_of_range_double, parse, parse_whole_with, runtime_syntax,
+        set_runtime_syntax,
     };
     use tcl_dialect::TclVersion;
 
@@ -1945,6 +1982,34 @@ mod dialect_tests {
         assert_eq!(Numbers::Runtime.parse_wide("010"), Some(8));
         set_runtime_syntax(NumberSyntax::Tcl90);
         assert_eq!(Numbers::Runtime.parse_wide("010"), Some(10));
+        set_runtime_syntax(restore);
+    }
+
+    /// A double reads back from printed digits that lost it only where the
+    /// release prints such digits (#2484).
+    #[test]
+    fn a_double_reads_back_from_its_printed_digits() {
+        let third = 1.0 / 3.0;
+        let lost = Some(DoubleReadBack::Double(0.333_333_333_333));
+        let restore = runtime_syntax();
+        set_runtime_syntax(NumberSyntax::Tcl84);
+        assert_eq!(double_read_back(third, b"0.333333333333"), lost);
+        assert_eq!(double_read_back(2.0, b"2.0"), None);
+        assert_eq!(double_read_back(f64::NAN, b"NaN"), None);
+        let tiny = 1e-300 * 1e-20;
+        assert_eq!(
+            double_read_back(tiny, b"9.99988867183e-321"),
+            Some(DoubleReadBack::Text)
+        );
+        set_runtime_syntax(NumberSyntax::Tcl85);
+        assert_eq!(double_read_back(third, b"0.3333333333333333"), None);
+        assert_eq!(double_read_back(third, b"0.333333333333"), lost);
+        assert_ne!(
+            double_read_back(tiny, b"9.99988867183e-321"),
+            Some(DoubleReadBack::Text)
+        );
+        set_runtime_syntax(NumberSyntax::Tcl90);
+        assert_eq!(double_read_back(third, b"0.333333333333"), None);
         set_runtime_syntax(restore);
     }
 

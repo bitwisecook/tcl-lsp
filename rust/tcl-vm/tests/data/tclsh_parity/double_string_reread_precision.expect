@@ -1,0 +1,310 @@
+==== 8.4 file ====
+concat 1/0.33333333333333331
+length 0/0.33333333333300003
+index 0/0.33333333333300003
+regsub 0/0.33333333333300003
+lindex 0/0.33333333333300003
+foreach 0/0.33333333333300003
+join 0/0.33333333333300003
+printed at 17 1
+0.333333333333
+printed at 12 0 0.333333333333
+read at 12, printed at 17 0.33333333333333331
+1
+subnormal [] [expr {$v+0}] 0 9.99988867183e-321
+subnormal [] [expr {$v}] 0 9.99988867183e-321
+subnormal [] [expr {double($v)}] 0 9.99988867183e-321
+subnormal [] [expr {$v == 0}] 0 0
+subnormal [] [expr {-$v}] 0 -9.99988867183e-321
+subnormal [] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [string length $v] [expr {$v+0}] 1 can't use floating-point value as operand of "+"
+subnormal [string length $v] [expr {$v}] 0 9.99988867183e-321
+subnormal [string length $v] [expr {double($v)}] 1 argument to math function didn't have numeric value
+subnormal [string length $v] [expr {$v == 0}] 0 0
+subnormal [string length $v] [expr {-$v}] 1 can't use floating-point value as operand of "-"
+subnormal [string length $v] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [llength $v] [expr {$v+0}] 1 can't use floating-point value as operand of "+"
+subnormal [llength $v] [expr {$v}] 0 9.99988867183e-321
+subnormal [llength $v] [expr {double($v)}] 1 argument to math function didn't have numeric value
+subnormal [llength $v] [expr {$v == 0}] 0 0
+subnormal [llength $v] [expr {-$v}] 1 can't use floating-point value as operand of "-"
+subnormal [llength $v] [if {$v} {set a 1} else {set a 2}] 0 1
+==== 8.4 stdin ====
+concat 1/0.33333333333333331
+length 0/0.33333333333300003
+index 0/0.33333333333300003
+regsub 0/0.33333333333300003
+lindex 0/0.33333333333300003
+foreach 0/0.33333333333300003
+join 0/0.33333333333300003
+printed at 17 1
+0.333333333333
+printed at 12 0 0.333333333333
+read at 12, printed at 17 0.33333333333333331
+1
+subnormal [] [expr {$v+0}] 0 9.99988867183e-321
+subnormal [] [expr {$v}] 0 9.99988867183e-321
+subnormal [] [expr {double($v)}] 0 9.99988867183e-321
+subnormal [] [expr {$v == 0}] 0 0
+subnormal [] [expr {-$v}] 0 -9.99988867183e-321
+subnormal [] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [string length $v] [expr {$v+0}] 1 can't use floating-point value as operand of "+"
+subnormal [string length $v] [expr {$v}] 0 9.99988867183e-321
+subnormal [string length $v] [expr {double($v)}] 1 argument to math function didn't have numeric value
+subnormal [string length $v] [expr {$v == 0}] 0 0
+subnormal [string length $v] [expr {-$v}] 1 can't use floating-point value as operand of "-"
+subnormal [string length $v] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [llength $v] [expr {$v+0}] 1 can't use floating-point value as operand of "+"
+subnormal [llength $v] [expr {$v}] 0 9.99988867183e-321
+subnormal [llength $v] [expr {double($v)}] 1 argument to math function didn't have numeric value
+subnormal [llength $v] [expr {$v == 0}] 0 0
+subnormal [llength $v] [expr {-$v}] 1 can't use floating-point value as operand of "-"
+subnormal [llength $v] [if {$v} {set a 1} else {set a 2}] 0 1
+==== 8.5 file ====
+concat 1/0.33333333333333331
+length 0/0.33333333333300003
+index 0/0.33333333333300003
+regsub 0/0.33333333333300003
+lindex 0/0.33333333333300003
+foreach 0/0.33333333333300003
+join 0/0.33333333333300003
+printed at 17 1
+0.333333333333
+printed at 12 0 0.333333333333
+read at 12, printed at 17 0.33333333333333331
+1
+subnormal [] [expr {$v+0}] 0 9.99988867183e-321
+subnormal [] [expr {$v}] 0 9.99988867183e-321
+subnormal [] [expr {double($v)}] 0 9.99988867183e-321
+subnormal [] [expr {$v == 0}] 0 0
+subnormal [] [expr {-$v}] 0 -9.99988867183e-321
+subnormal [] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [string length $v] [expr {$v+0}] 0 9.99988867183e-321
+subnormal [string length $v] [expr {$v}] 0 9.99988867183e-321
+subnormal [string length $v] [expr {double($v)}] 0 9.99988867183e-321
+subnormal [string length $v] [expr {$v == 0}] 0 0
+subnormal [string length $v] [expr {-$v}] 0 -9.99988867183e-321
+subnormal [string length $v] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [llength $v] [expr {$v+0}] 0 9.99988867183e-321
+subnormal [llength $v] [expr {$v}] 0 9.99988867183e-321
+subnormal [llength $v] [expr {double($v)}] 0 9.99988867183e-321
+subnormal [llength $v] [expr {$v == 0}] 0 0
+subnormal [llength $v] [expr {-$v}] 0 -9.99988867183e-321
+subnormal [llength $v] [if {$v} {set a 1} else {set a 2}] 0 1
+==== 8.5 stdin ====
+concat 1/0.33333333333333331
+length 0/0.33333333333300003
+index 0/0.33333333333300003
+regsub 0/0.33333333333300003
+lindex 0/0.33333333333300003
+foreach 0/0.33333333333300003
+join 0/0.33333333333300003
+printed at 17 1
+0.333333333333
+printed at 12 0 0.333333333333
+read at 12, printed at 17 0.33333333333333331
+1
+subnormal [] [expr {$v+0}] 0 9.99988867183e-321
+subnormal [] [expr {$v}] 0 9.99988867183e-321
+subnormal [] [expr {double($v)}] 0 9.99988867183e-321
+subnormal [] [expr {$v == 0}] 0 0
+subnormal [] [expr {-$v}] 0 -9.99988867183e-321
+subnormal [] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [string length $v] [expr {$v+0}] 0 9.99988867183e-321
+subnormal [string length $v] [expr {$v}] 0 9.99988867183e-321
+subnormal [string length $v] [expr {double($v)}] 0 9.99988867183e-321
+subnormal [string length $v] [expr {$v == 0}] 0 0
+subnormal [string length $v] [expr {-$v}] 0 -9.99988867183e-321
+subnormal [string length $v] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [llength $v] [expr {$v+0}] 0 9.99988867183e-321
+subnormal [llength $v] [expr {$v}] 0 9.99988867183e-321
+subnormal [llength $v] [expr {double($v)}] 0 9.99988867183e-321
+subnormal [llength $v] [expr {$v == 0}] 0 0
+subnormal [llength $v] [expr {-$v}] 0 -9.99988867183e-321
+subnormal [llength $v] [if {$v} {set a 1} else {set a 2}] 0 1
+==== 8.6 file ====
+concat 1/0.33333333333333331
+length 0/0.33333333333300003
+index 0/0.33333333333300003
+regsub 0/0.33333333333300003
+lindex 0/0.33333333333300003
+foreach 0/0.33333333333300003
+join 0/0.33333333333300003
+printed at 17 1
+0.333333333333
+printed at 12 0 0.333333333333
+read at 12, printed at 17 0.33333333333333331
+1
+subnormal [] [expr {$v+0}] 0 9.99988867183e-321
+subnormal [] [expr {$v}] 0 9.99988867183e-321
+subnormal [] [expr {double($v)}] 0 9.99988867183e-321
+subnormal [] [expr {$v == 0}] 0 0
+subnormal [] [expr {-$v}] 0 -9.99988867183e-321
+subnormal [] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [string length $v] [expr {$v+0}] 0 9.99988867183e-321
+subnormal [string length $v] [expr {$v}] 0 9.99988867183e-321
+subnormal [string length $v] [expr {double($v)}] 0 9.99988867183e-321
+subnormal [string length $v] [expr {$v == 0}] 0 0
+subnormal [string length $v] [expr {-$v}] 0 -9.99988867183e-321
+subnormal [string length $v] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [llength $v] [expr {$v+0}] 0 9.99988867183e-321
+subnormal [llength $v] [expr {$v}] 0 9.99988867183e-321
+subnormal [llength $v] [expr {double($v)}] 0 9.99988867183e-321
+subnormal [llength $v] [expr {$v == 0}] 0 0
+subnormal [llength $v] [expr {-$v}] 0 -9.99988867183e-321
+subnormal [llength $v] [if {$v} {set a 1} else {set a 2}] 0 1
+==== 8.6 stdin ====
+concat 1/0.33333333333333331
+length 0/0.33333333333300003
+index 0/0.33333333333300003
+regsub 0/0.33333333333300003
+lindex 0/0.33333333333300003
+foreach 0/0.33333333333300003
+join 0/0.33333333333300003
+printed at 17 1
+0.333333333333
+printed at 12 0 0.333333333333
+read at 12, printed at 17 0.33333333333333331
+1
+subnormal [] [expr {$v+0}] 0 9.99988867183e-321
+subnormal [] [expr {$v}] 0 9.99988867183e-321
+subnormal [] [expr {double($v)}] 0 9.99988867183e-321
+subnormal [] [expr {$v == 0}] 0 0
+subnormal [] [expr {-$v}] 0 -9.99988867183e-321
+subnormal [] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [string length $v] [expr {$v+0}] 0 9.99988867183e-321
+subnormal [string length $v] [expr {$v}] 0 9.99988867183e-321
+subnormal [string length $v] [expr {double($v)}] 0 9.99988867183e-321
+subnormal [string length $v] [expr {$v == 0}] 0 0
+subnormal [string length $v] [expr {-$v}] 0 -9.99988867183e-321
+subnormal [string length $v] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [llength $v] [expr {$v+0}] 0 9.99988867183e-321
+subnormal [llength $v] [expr {$v}] 0 9.99988867183e-321
+subnormal [llength $v] [expr {double($v)}] 0 9.99988867183e-321
+subnormal [llength $v] [expr {$v == 0}] 0 0
+subnormal [llength $v] [expr {-$v}] 0 -9.99988867183e-321
+subnormal [llength $v] [if {$v} {set a 1} else {set a 2}] 0 1
+==== 9.0 file ====
+concat 1/0.33333333333333331
+length 1/0.33333333333333331
+index 1/0.33333333333333331
+regsub 1/0.33333333333333331
+lindex 1/0.33333333333333331
+foreach 1/0.33333333333333331
+join 1/0.33333333333333331
+printed at 17 1
+0.3333333333333333
+printed at 12 1 0.3333333333333333
+read at 12, printed at 17 0.3333333333333333
+1
+subnormal [] [expr {$v+0}] 0 1e-320
+subnormal [] [expr {$v}] 0 1e-320
+subnormal [] [expr {double($v)}] 0 1e-320
+subnormal [] [expr {$v == 0}] 0 0
+subnormal [] [expr {-$v}] 0 -1e-320
+subnormal [] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [string length $v] [expr {$v+0}] 0 1e-320
+subnormal [string length $v] [expr {$v}] 0 1e-320
+subnormal [string length $v] [expr {double($v)}] 0 1e-320
+subnormal [string length $v] [expr {$v == 0}] 0 0
+subnormal [string length $v] [expr {-$v}] 0 -1e-320
+subnormal [string length $v] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [llength $v] [expr {$v+0}] 0 1e-320
+subnormal [llength $v] [expr {$v}] 0 1e-320
+subnormal [llength $v] [expr {double($v)}] 0 1e-320
+subnormal [llength $v] [expr {$v == 0}] 0 0
+subnormal [llength $v] [expr {-$v}] 0 -1e-320
+subnormal [llength $v] [if {$v} {set a 1} else {set a 2}] 0 1
+==== 9.0 stdin ====
+concat 1/0.33333333333333331
+length 1/0.33333333333333331
+index 1/0.33333333333333331
+regsub 1/0.33333333333333331
+lindex 1/0.33333333333333331
+foreach 1/0.33333333333333331
+join 1/0.33333333333333331
+printed at 17 1
+0.3333333333333333
+printed at 12 1 0.3333333333333333
+read at 12, printed at 17 0.3333333333333333
+1
+subnormal [] [expr {$v+0}] 0 1e-320
+subnormal [] [expr {$v}] 0 1e-320
+subnormal [] [expr {double($v)}] 0 1e-320
+subnormal [] [expr {$v == 0}] 0 0
+subnormal [] [expr {-$v}] 0 -1e-320
+subnormal [] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [string length $v] [expr {$v+0}] 0 1e-320
+subnormal [string length $v] [expr {$v}] 0 1e-320
+subnormal [string length $v] [expr {double($v)}] 0 1e-320
+subnormal [string length $v] [expr {$v == 0}] 0 0
+subnormal [string length $v] [expr {-$v}] 0 -1e-320
+subnormal [string length $v] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [llength $v] [expr {$v+0}] 0 1e-320
+subnormal [llength $v] [expr {$v}] 0 1e-320
+subnormal [llength $v] [expr {double($v)}] 0 1e-320
+subnormal [llength $v] [expr {$v == 0}] 0 0
+subnormal [llength $v] [expr {-$v}] 0 -1e-320
+subnormal [llength $v] [if {$v} {set a 1} else {set a 2}] 0 1
+==== 9.1 file ====
+concat 1/0.33333333333333331
+length 1/0.33333333333333331
+index 1/0.33333333333333331
+regsub 1/0.33333333333333331
+lindex 1/0.33333333333333331
+foreach 1/0.33333333333333331
+join 1/0.33333333333333331
+printed at 17 1
+0.3333333333333333
+printed at 12 1 0.3333333333333333
+read at 12, printed at 17 0.3333333333333333
+1
+subnormal [] [expr {$v+0}] 0 1e-320
+subnormal [] [expr {$v}] 0 1e-320
+subnormal [] [expr {double($v)}] 0 1e-320
+subnormal [] [expr {$v == 0}] 0 0
+subnormal [] [expr {-$v}] 0 -1e-320
+subnormal [] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [string length $v] [expr {$v+0}] 0 1e-320
+subnormal [string length $v] [expr {$v}] 0 1e-320
+subnormal [string length $v] [expr {double($v)}] 0 1e-320
+subnormal [string length $v] [expr {$v == 0}] 0 0
+subnormal [string length $v] [expr {-$v}] 0 -1e-320
+subnormal [string length $v] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [llength $v] [expr {$v+0}] 0 1e-320
+subnormal [llength $v] [expr {$v}] 0 1e-320
+subnormal [llength $v] [expr {double($v)}] 0 1e-320
+subnormal [llength $v] [expr {$v == 0}] 0 0
+subnormal [llength $v] [expr {-$v}] 0 -1e-320
+subnormal [llength $v] [if {$v} {set a 1} else {set a 2}] 0 1
+==== 9.1 stdin ====
+concat 1/0.33333333333333331
+length 1/0.33333333333333331
+index 1/0.33333333333333331
+regsub 1/0.33333333333333331
+lindex 1/0.33333333333333331
+foreach 1/0.33333333333333331
+join 1/0.33333333333333331
+printed at 17 1
+0.3333333333333333
+printed at 12 1 0.3333333333333333
+read at 12, printed at 17 0.3333333333333333
+1
+subnormal [] [expr {$v+0}] 0 1e-320
+subnormal [] [expr {$v}] 0 1e-320
+subnormal [] [expr {double($v)}] 0 1e-320
+subnormal [] [expr {$v == 0}] 0 0
+subnormal [] [expr {-$v}] 0 -1e-320
+subnormal [] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [string length $v] [expr {$v+0}] 0 1e-320
+subnormal [string length $v] [expr {$v}] 0 1e-320
+subnormal [string length $v] [expr {double($v)}] 0 1e-320
+subnormal [string length $v] [expr {$v == 0}] 0 0
+subnormal [string length $v] [expr {-$v}] 0 -1e-320
+subnormal [string length $v] [if {$v} {set a 1} else {set a 2}] 0 1
+subnormal [llength $v] [expr {$v+0}] 0 1e-320
+subnormal [llength $v] [expr {$v}] 0 1e-320
+subnormal [llength $v] [expr {double($v)}] 0 1e-320
+subnormal [llength $v] [expr {$v == 0}] 0 0
+subnormal [llength $v] [expr {-$v}] 0 -1e-320
+subnormal [llength $v] [if {$v} {set a 1} else {set a 2}] 0 1
