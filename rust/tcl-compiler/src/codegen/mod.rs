@@ -923,6 +923,7 @@ impl<'r> CodegenCtx<'r> {
         start: usize,
         spelling: &str,
         tokens: Option<&crate::ir::CommandTokens>,
+        site: Option<Span>,
     ) {
         let Some(inner) = spelling
             .strip_prefix('[')
@@ -938,15 +939,20 @@ impl<'r> CodegenCtx<'r> {
             return;
         }
         let statement = self.command_span_text();
-        let before = statement
-            .find(spelling)
-            .map_or(0, |at| statement[..at].matches('\n').count())
-            + inner[..inner.len() - text.len()].matches('\n').count();
+        let leading =
+            u32::try_from(inner[..inner.len() - text.len()].matches('\n').count()).unwrap_or(0);
+        let start_line = site.map_or_else(
+            || {
+                self.statement_line_of(spelling)
+                    .unwrap_or_else(|| self.span_line())
+            },
+            |site| self.source_line(site),
+        );
         let line = tokens
             .and_then(|tokens| tokens.argv.first())
             .map(|word| self.source_line(*word))
             .filter(|&line| line != 0)
-            .unwrap_or_else(|| self.span_line() + u32::try_from(before).unwrap_or(0));
+            .unwrap_or(start_line + leading);
         // Evaluated directly, each substitution is a script of its own that
         // the enclosing one logs again as the error leaves it.
         let direct = self.direct_statement_error_info();
@@ -974,6 +980,16 @@ impl<'r> CodegenCtx<'r> {
                 }
             }
         }
+    }
+
+    /// The line the first copy of `spelling` in the statement being emitted
+    /// starts on: the estimate for a substitution emitted without its source
+    /// site. `None` when the statement does not hold it.
+    pub(crate) fn statement_line_of(&self, spelling: &str) -> Option<u32> {
+        let statement = self.command_span_text();
+        let at = statement.find(spelling)?;
+        let before = u32::try_from(statement[..at].matches('\n').count()).unwrap_or(0);
+        Some(self.span_line() + before)
     }
 
     /// Whether the statement being emitted is one the release evaluates

@@ -509,20 +509,15 @@ pub fn subst_word(
     word: &str,
     vm: &mut Vm,
     evaluation: CommandEvaluation,
-    statement: Option<(&str, u32)>,
+    word_line: Option<u32>,
 ) -> Result<Value, TclError> {
     let b = word.as_bytes();
     let n = b.len();
-    // The line a substitution at `offset` in the word starts on, within the
-    // statement (its text and first line) holding the word.
+    // The line a substitution at `offset` in the word starts on, from the
+    // line the word starts on.
     let line_at = |offset: usize| {
-        statement.map(|(text, line)| {
-            let before = text
-                .find(word)
-                .map_or(0, |at| text[..at].matches('\n').count())
-                + word[..offset].matches('\n').count();
-            line + u32::try_from(before).unwrap_or(0)
-        })
+        word_line
+            .map(|line| line + u32::try_from(word[..offset].matches('\n').count()).unwrap_or(0))
     };
 
     // A whole-word braced literal suppresses all substitution: strip the outer

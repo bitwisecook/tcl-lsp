@@ -3455,9 +3455,8 @@ impl Vm {
                 } else if verbatim {
                     f.stack.push(Value::string(raw));
                 } else {
-                    let statement = Some((instr.source_cmd_text.as_str(), instr.source_line))
-                        .filter(|(text, line)| !text.is_empty() && *line != 0);
-                    match crate::subst::subst_word(raw, self, instr.evaluation, statement) {
+                    let word_line = Some(instr.substitution_line).filter(|line| *line != 0);
+                    match crate::subst::subst_word(raw, self, instr.evaluation, word_line) {
                         Ok(v) => f.stack.push(v),
                         // A `break`/`continue`/`return` carried out of a `[…]`
                         // substitution propagates with its own code (an enclosing
@@ -5621,17 +5620,9 @@ impl Vm {
                 // is delivered to this frame by `unwind` exactly as the old inline
                 // push/`Tick::Return` did.
                 let script = pop(f).to_str().to_string();
-                // A command substitution's script: where in the statement it
-                // starts, which `errorLine` counts from.
-                let line_base =
-                    instr
-                        .source_cmd_text
-                        .find(&format!("[{script}]"))
-                        .map_or(0, |at| {
-                            let before = instr.source_cmd_text[..at].matches('\n').count();
-                            (instr.source_line + u32::try_from(before).unwrap_or(0))
-                                .saturating_sub(1)
-                        });
+                // A command substitution's script: `errorLine` counts from the
+                // line before the one its `[` is on.
+                let line_base = instr.substitution_line.saturating_sub(1);
                 match self.compile_script_cached(&script) {
                     Ok(script) => {
                         self.pending.script_line_base = line_base;

@@ -182,6 +182,12 @@ Argument positions that carry a *callback* — a command prefix the command will
 
 A callback is a *reference* to code, not code itself — that is why it is not simply a Body role.
 
+### `plus_append_args` — `+script` append arguments
+
+*command and subcommand* — Argument indices whose script may begin with `+` to append to the existing script (Tk `bind`; W105).
+
+Script positions where a leading `+` means "append to the script already bound" rather than part of the script, as in Tk's `bind tag sequence +script`. The body check (W105) then reads the script after the `+`. In SpecTcl, add `-plus-appends` to the position's `arg` row.
+
 ### `assigns_variable_at` — Assigns variable at
 
 *command only* — Legacy shorthand: the single argument index naming a variable the command writes.
