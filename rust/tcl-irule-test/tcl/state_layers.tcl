@@ -15,6 +15,8 @@
 # The orchestrator resets per-request state between HTTP transactions
 # while preserving connection-scoped state.
 
+source [file join [file dirname [info script]] sessiondb.tcl]
+
 namespace eval ::state {
 
     # ── Connection layer (L4) ─────────────────────────────────────────
@@ -611,134 +613,6 @@ namespace eval ::state {
                 set node_addr [string range $member 0 [expr {$colon - 1}]]
                 set node_port [string range $member [expr {$colon + 1}] end]
             }
-        }
-    }
-
-    # ── Table command state ───────────────────────────────────────────
-    #
-    # Simulates the session table (table command).
-    # Persistent across connection boundaries.
-
-    namespace eval table {
-        # table_name -> {key -> {value timeout lifetime ?inserted touched?}}
-        variable tables
-        array set tables {}
-
-        proc reset {} {
-            variable tables
-            array unset tables
-        }
-
-        proc set_entry {subtable key value {timeout 0} {lifetime 0}} {
-            variable tables
-            if {![info exists tables($subtable)]} {
-                set tables($subtable) [dict create]
-            }
-            set entry [list $value $timeout $lifetime]
-            if {[measured_scope] && [string is integer -strict $timeout] && $timeout > 0 &&
-                [string is integer -strict $lifetime] && $lifetime > 0} {
-                set now [::tmm::timer_replay::now]
-                lappend entry $now $now
-            }
-            dict set tables($subtable) $key $entry
-        }
-
-        proc measured_scope {} {
-            return [expr {[info exists ::tmm::timer_replay::now_ms] &&
-                [::tmm::timer_replay::measured_scope]}]
-        }
-
-        proc _entry {subtable key} {
-            variable tables
-            if {![info exists tables($subtable)] || ![dict exists $tables($subtable) $key]} {
-                return {}
-            }
-            set entry [dict get $tables($subtable) $key]
-            if {[llength $entry] == 5 && [measured_scope]} {
-                set now [::tmm::timer_replay::now]
-                if {[_expires_at $entry 1] <= $now || [_expires_at $entry 2] <= $now} {
-                    dict unset tables($subtable) $key
-                    return {}
-                }
-            }
-            return $entry
-        }
-
-        proc _expires_at {entry dimension} {
-            set timestamp_index [expr {$dimension == 1 ? 4 : 3}]
-            return [expr {[lindex $entry $timestamp_index] + 1000 * [lindex $entry $dimension]}]
-        }
-
-        proc get_entry {subtable key} {
-            return [lindex [_entry $subtable $key] 0]
-        }
-
-        proc delete_entry {subtable key} {
-            variable tables
-            if {[info exists tables($subtable)] &&
-                [dict exists $tables($subtable) $key]} {
-                dict unset tables($subtable) $key
-            }
-        }
-
-        proc delete_subtable {subtable} {
-            variable tables
-            unset -nocomplain tables($subtable)
-        }
-
-        proc lookup {subtable key {touch 1}} {
-            variable tables
-            set entry [_entry $subtable $key]
-            if {$touch && [llength $entry] == 5 && [measured_scope]} {
-                lset entry 4 [::tmm::timer_replay::now]
-                dict set tables($subtable) $key $entry
-            }
-            return [lindex $entry 0]
-        }
-
-        proc duration {subtable key dimension remaining} {
-            set entry [_entry $subtable $key]
-            if {[llength $entry] != 5} { return "" }
-            if {!$remaining} { return [lindex $entry $dimension] }
-            return [expr {([_expires_at $entry $dimension] - [::tmm::timer_replay::now]) / 1000}]
-        }
-
-        proc keys {subtable args} {
-            variable tables
-            if {![info exists tables($subtable)]} {
-                return {}
-            }
-            set all_keys [dict keys $tables($subtable)]
-            if {[measured_scope]} {
-                set live_keys {}
-                foreach key $all_keys {
-                    if {[_entry $subtable $key] ne ""} { lappend live_keys $key }
-                }
-                set all_keys $live_keys
-            }
-            if {[llength $args] > 0} {
-                # Filter by pattern
-                set pattern [lindex $args 0]
-                set filtered {}
-                foreach k $all_keys {
-                    if {[string match $pattern $k]} {
-                        lappend filtered $k
-                    }
-                }
-                return $filtered
-            }
-            return $all_keys
-        }
-
-        proc incr_entry {subtable key {amount 1}} {
-            variable tables
-            set current [get_entry $subtable $key]
-            if {$current eq ""} {
-                set current 0
-            }
-            set new_val [expr {$current + $amount}]
-            set_entry $subtable $key $new_val
-            return $new_val
         }
     }
 

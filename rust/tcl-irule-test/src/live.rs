@@ -1006,6 +1006,13 @@ mod tests {
         );
     }
 
+    #[test]
+    fn sessiondb_placement_expiry_and_failover() {
+        let mut session = LiveSession::embedded().expect("session");
+        let script = include_str!("../tests/fixtures/sessiondb.tcl");
+        assert_eq!(session.eval(script).expect("SessionDB scenarios"), "passed");
+    }
+
     /// The two `-tmm_select` scenarios, in the only order that keeps them
     /// independent: `configure_tests` writes `_test_tmm_select_mode`, which is
     /// exactly the value `reset` restores, so the "unconfigured default"

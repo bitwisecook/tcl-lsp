@@ -253,6 +253,8 @@ feeds, and the `f5` CLI.
 - [bigip-registry-architecture.md](f5/bigip-registry-architecture.md) — the
   registry contract for BIG-IP object kinds and value specs (parse / project
   / render / references), and source-range fidelity.
+- [bigip-tmm-bytecode.md](f5/bigip-tmm-bytecode.md) — native opcode IDs,
+  operand layout, and instruction stream encoding for BIG-IP TMM.
 - [bigip-vex.md](f5/bigip-vex.md) — advisory rules, configuration evidence,
   and CycloneDX export.
 - [f5-cli-architecture.md](f5/f5-cli-architecture.md) — verb registry,

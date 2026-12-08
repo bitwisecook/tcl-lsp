@@ -2,25 +2,9 @@
 #
 # Example: Multi-TMM testing -- finding CMP bugs
 #
-# On real BIG-IP, each TMM core has its own copy of static:: variables.
-# RULE_INIT fires independently per TMM.  The table command is CMP-shared.
-# This example demonstrates testing patterns that catch real CMP bugs:
-#
-#   1. A rate limiter test that FAILS because static:: is per-TMM
-#   2. The same test PASSING after switching to table (CMP-shared)
-#   3. Testing TMM init divergence
-#
-# Expected output (run with: tclsh example_multi_tmm_test.tcl):
-#
-#   ==== rate-1.0 global rate limit enforced across TMMs FAILED
-#   ---- rate-1.0: total 120 requests, but 0 rejected (expected >= 20)
-#
-#   ==== rate-2.0 global rate limit enforced across TMMs (table fix) PASSED
-#
-#   Tests failing: [1]
-#   FAILED: rate-1.0
-#       ...
-#   Total  7  Passed  6  Skipped  0  Failed  1
+# Each TMM has its own static:: variables and runs RULE_INIT independently.
+# The tests check that per-TMM counters miss a global rate limit, a shared
+# table counter enforces it, and fakeCMP sends traffic to the expected worker.
 
 set script_dir [file dirname [info script]]
 source [file join $script_dir compat84.tcl]
@@ -41,9 +25,8 @@ source [file join $script_dir orchestrator.tcl]
 # static:: variable.  BUG: static:: is per-TMM, so with 4 TMMs a
 # client can make 400 requests before being rate-limited.
 #
-# The test is written the way a developer SHOULD write it: assert
-# that the total reject count across all TMMs is correct.  The
-# assertion FAILS because the buggy iRule doesn't reject enough.
+# The test demonstrates the bug by checking that the per-TMM counters
+# fail to reject requests after the global limit.
 
 ::orch::configure_tests \
     -tmm_count 4 \
@@ -67,30 +50,21 @@ source [file join $script_dir orchestrator.tcl]
         ::orch::add_pool web_pool {10.0.1.1:80 10.0.1.2:80}
     }
 
-# This test INTENTIONALLY FAILS to demonstrate the CMP bug.
-# On a real BIG-IP with 4 TMMs, 120 requests would be distributed
-# across TMMs.  Each TMM only sees ~30, so none hit the 100 limit.
-::orch::test "rate-1.0" "global rate limit enforced across TMMs" -body {
+# With four TMMs, each sees only 30 requests and misses the global limit.
+::orch::test "rate-1.0" "per-TMM counters miss the global rate limit" -body {
     # Send 30 requests per TMM = 120 total (exceeds limit of 100)
     set total_rejects 0
     for {set tmm 0} {$tmm < 4} {incr tmm} {
         ::orch::tmm_select $tmm
         for {set i 0} {$i < 30} {incr i} {
             ::orch::run_http_request -host app.example.com
-        }
-        # Count rejects on this TMM
-        set decisions [::itest::get_decisions connection]
-        foreach d $decisions {
-            if {[lindex $d 1] eq "reject"} {
-                incr total_rejects
+            foreach decision [::itest::get_decisions connection] {
+                if {[lindex $decision 1] eq "reject"} { incr total_rejects }
             }
         }
     }
 
-    # 120 requests sent, limit is 100, so at least 20 should be rejected.
-    # BUG: total_rejects will be 0 because each TMM only saw 30 < 100.
-    ::orch::assert {$total_rejects >= 20} \
-        "rate-1.0: total $total_rejects rejected (expected >= 20)"
+    ::orch::assert_equal $total_rejects 0 "Per-TMM counters miss the global limit"
 }
 
 # Scenario 2: CORRECT rate limiter using table (CMP-shared)
@@ -126,18 +100,14 @@ source [file join $script_dir orchestrator.tcl]
         ::orch::tmm_select $tmm
         for {set i 0} {$i < 30} {incr i} {
             ::orch::run_http_request -host app.example.com
-        }
-        set decisions [::itest::get_decisions connection]
-        foreach d $decisions {
-            if {[lindex $d 1] eq "reject"} {
-                incr total_rejects
+            foreach decision [::itest::get_decisions connection] {
+                if {[lindex $decision 1] eq "reject"} { incr total_rejects }
             }
         }
     }
 
     # CMP-shared table: 120 requests, limit 100, so 20 rejected
-    ::orch::assert {$total_rejects >= 20} \
-        "rate-2.0: total $total_rejects rejected (expected >= 20)"
+    ::orch::assert_equal $total_rejects 20 "SessionDB enforces the global limit"
 }
 
 ::orch::test "rate-2.1" "table counter reflects total across all TMMs" -body {
@@ -150,7 +120,7 @@ source [file join $script_dir orchestrator.tcl]
 
     # Shared counter: 4 TMMs * 10 = 40 total
     ::orch::tmm_select 0
-    set total [table lookup rate_limits 10.0.0.1]
+    set total [table lookup -subtable rate_limits 10.0.0.1]
     ::orch::assert_equal $total 40 "table counter should be 40 across all TMMs"
 }
 
@@ -247,8 +217,7 @@ source [file join $script_dir orchestrator.tcl]
     set plan [::orch::fakecmp_suggest_sources -count 2]
 
     # Send traffic using the suggested sources
-    foreach tmm_id [::orch::tmm_ids] {
-        set sources [dict get $plan $tmm_id]
+    foreach {tmm_id sources} $plan {
         foreach {addr port} $sources {
             ::orch::configure -client_addr $addr -client_port $port
             ::orch::run_http_request -host app.example.com

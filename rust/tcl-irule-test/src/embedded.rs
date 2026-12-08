@@ -43,6 +43,7 @@ macro_rules! bundled {
 const BUNDLE: &[(&str, &str)] = &[
     bundled!("compat84.tcl"),
     bundled!("state_layers.tcl"),
+    bundled!("sessiondb.tcl"),
     bundled!("tmm_shim.tcl"),
     bundled!("regex_compat.tcl"),
     bundled!("timer_replay.tcl"),

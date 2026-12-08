@@ -229,7 +229,9 @@ impl Value {
         self.to_text().to_unicode()
     }
 
-    pub(crate) fn to_text(&self) -> TclText {
+    /// The Tcl string representation, preserving its bytes.
+    #[must_use]
+    pub fn to_text(&self) -> TclText {
         self.text_at_depth(0).0
     }
 
@@ -468,9 +470,18 @@ impl Value {
         Ok(items)
     }
 
+    /// The elements if this object already holds a list representation.
+    #[must_use]
+    pub fn existing_list(&self) -> Option<Rc<Vec<Value>>> {
+        match &*self.0.intrep.borrow() {
+            IntRep::List(items) | IntRep::ParsedList(items) => Some(Rc::clone(items)),
+            _ => None,
+        }
+    }
+
     fn list_rep(&self) -> Result<Rc<Vec<Value>>, TclError> {
-        if let IntRep::List(items) | IntRep::ParsedList(items) = &*self.0.intrep.borrow() {
-            return Ok(Rc::clone(items));
+        if let Some(items) = self.existing_list() {
+            return Ok(items);
         }
         let dict = match &*self.0.intrep.borrow() {
             IntRep::Dict(dict) => Some(Rc::clone(dict)),
@@ -534,7 +545,7 @@ impl Value {
     /// does: the bytecode replaces a list rep, so a canonical list is no longer
     /// one and a later evaluation of the same value compiles it too.
     pub(crate) fn compile_as_script(&self) {
-        self.forget_canonical_list();
+        self.forget_list_rep();
     }
 
     /// The string as C's character-indexed reads take it (`Tcl_GetCharLength`,
@@ -545,7 +556,7 @@ impl Value {
     }
 
     pub(crate) fn to_char_text(&self) -> TclText {
-        self.forget_canonical_list();
+        self.forget_list_rep();
         self.0.string_typed.set(true);
         self.to_text()
     }
@@ -554,7 +565,7 @@ impl Value {
     /// to its compiled regexp type (`Tcl_GetRegExpFromObj`): a canonical list
     /// is no longer one, nor is the value a string.
     pub(crate) fn to_pattern_str(&self) -> Rc<str> {
-        self.forget_canonical_list();
+        self.forget_list_rep();
         self.0.string_typed.set(false);
         self.to_str()
     }
@@ -573,17 +584,20 @@ impl Value {
         self.is_string_typed() || matches!(&*self.0.intrep.borrow(), IntRep::Str)
     }
 
-    /// Keep the list a canonical list holds, read from the string it renders
-    /// to, as it would be once C replaces the list rep.
-    fn forget_canonical_list(&self) {
-        if !self.is_canonical_list() {
+    /// Replace a list representation after a string, regexp or script read.
+    fn forget_list_rep(&self) {
+        let Some(items) = self.existing_list() else {
             return;
-        }
-        let _ = self.to_str();
+        };
+        let _ = self.to_text();
         let mut intrep = self.0.intrep.borrow_mut();
-        if let IntRep::List(items) = &*intrep {
-            *intrep = IntRep::ParsedList(Rc::clone(items));
-        }
+        *intrep = if self.0.string.borrow().is_some() {
+            IntRep::Str
+        } else {
+            // Keep the elements if rendering hit the depth limit and could
+            // not cache a complete string.
+            IntRep::ParsedList(items)
+        };
     }
 
     /// Canonical key/value pairs, shimmering a string/list value to a native

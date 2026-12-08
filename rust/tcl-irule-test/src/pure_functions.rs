@@ -16,12 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The pure iRules functions in the simulator: each registered as a host
-//! command over its shared core (`tcl_cmd_core::irules::call`), the one the
-//! registry's direct route runs, under the mock name
-//! `::itest::cmd::register_all` looks for — so it takes the place of the
-//! generated stub that returns the empty string. An input the core does not
-//! model (one outside F5's published reference) falls back to that stub.
+//! Pure iRules functions registered as native simulator commands. Text-based
+//! functions share their implementation with the registry's direct route
+//! through `tcl_cmd_core::irules::call`. The `llookup` mock uses Tcl objects
+//! because the lookup depends on their internal representations.
 
 use std::rc::Rc;
 
@@ -87,9 +85,46 @@ impl PureFunction {
     }
 }
 
-/// Register every pure function the shared cores run, under its mock name,
-/// before `::orch::init` registers the commands.
+/// Look up a key using the existing Tcl list objects and return the matched
+/// value object directly when there is only one.
+struct ListLookup;
+
+impl NativeCommand for ListLookup {
+    fn invoke(&self, _vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+        Completion::new(Code::Ok, lookup(args), Value::empty())
+    }
+}
+
+fn lookup(args: &[Value]) -> Value {
+    let [multimap, key] = args else {
+        return Value::empty();
+    };
+    let Some(pairs) = multimap.existing_list() else {
+        return Value::empty();
+    };
+    let key = key.to_text();
+    let mut matches = Vec::new();
+    for pair in pairs.iter() {
+        let Some(pair) = pair.existing_list() else {
+            return Value::empty();
+        };
+        let [pair_key, value] = pair.as_slice() else {
+            return Value::empty();
+        };
+        if pair_key.to_text().as_bytes() == key.as_bytes() {
+            matches.push(value.clone());
+        }
+    }
+    match matches.as_slice() {
+        [] => Value::empty(),
+        [value] => value.clone(),
+        _ => Value::list(matches),
+    }
+}
+
+/// Register pure functions under their mock names before `::orch::init`.
 pub(crate) fn register(vm: &mut Vm) {
+    vm.register_native_command("::itest::cmd::cmd_llookup", Rc::new(ListLookup));
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     for &command in irules::COMMANDS {
         let mock = mock_name(command);
@@ -481,6 +516,67 @@ mod tests {
             .join("tcl")
             .canonicalize()
             .expect("orchestrator tcl dir")
+    }
+
+    #[test]
+    fn llookup_checks_list_representations_and_preserves_match_objects() {
+        let mut session = LiveSession::new(&lib_dir()).expect("session");
+        for (script, expected) in [
+            ("llookup", ""),
+            ("llookup [list] key", ""),
+            ("llookup [list [list key value]] key extra", ""),
+            ("llookup {{key value}} key", ""),
+            ("llookup [list {key value}] key", ""),
+            ("llookup [list [list key {two words}]] key", "two words"),
+            ("llookup [list [list key [list a b]]] key", "a b"),
+            (
+                "llookup [list [list key {two words}] [list other ignored] [list key last]] key",
+                "{two words} last",
+            ),
+            ("llookup [list [list key value] {other bad}] key", ""),
+            (
+                "llookup [list [list key value] [list other bad extra]] key",
+                "",
+            ),
+            ("llookup [list [list Key value]] key", ""),
+            ("llookup [list [list 01 value]] 1", ""),
+            (
+                "set pair {key parsed}; llength $pair; llookup [list $pair] key",
+                "parsed",
+            ),
+            (
+                "set map {{key raw}}; llength $map; llength [lindex $map 0]; llookup $map key",
+                "raw",
+            ),
+            (
+                "set map [list [list key [list child value]]]; llookup [list [llookup $map key]] child",
+                "value",
+            ),
+            (
+                "set map [list [list key value]]; string length $map; llookup $map key",
+                "",
+            ),
+        ] {
+            assert_eq!(session.eval(script).expect(script), expected, "{script}");
+        }
+        session.eval("::itest::profiler::enable").unwrap();
+        assert_eq!(
+            session
+                .eval("llookup [list [list key {two words}]] key")
+                .unwrap(),
+            "two words"
+        );
+        session
+            .load_irule(
+                "when CLIENT_ACCEPTED {
+                    set mmap [list [list key {two words}]]
+                    if {[llookup $mmap key] eq {two words}} { log local0. matched }
+                }",
+            )
+            .unwrap();
+        session.fire_event("CLIENT_ACCEPTED").unwrap();
+        let logs = session.logs().unwrap();
+        assert!(logs.contains("matched"), "{logs}");
     }
 
     /// The registry's route for the call under the iRules profile: its

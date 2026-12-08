@@ -204,6 +204,7 @@ namespace eval ::orch {
     # Core event firing
 
     proc fire {event_name args} {
+        _tmm_ensure_worker
         # Set up state for the event if provided
         # ({*} is 8.5+ syntax; the harness compiles under the TMM's 8.4
         # grammar, so expand via eval as compat84.tcl prescribes.)
@@ -221,6 +222,7 @@ namespace eval ::orch {
 
     # Fire a specific sequence of events (full user control)
     proc fire_sequence {events} {
+        _tmm_ensure_worker
         set results [list]
         foreach event $events {
             if {![_event_gated $event]} {
@@ -775,6 +777,8 @@ namespace eval ::orch {
         variable _tmm_select_mode
         if {[_tmm_enabled] && $_tmm_select_mode eq "auto"} {
             _fakecmp_auto_select
+        } else {
+            _tmm_ensure_worker
         }
 
         set chain [_select_chain]
@@ -853,6 +857,9 @@ namespace eval ::orch {
 
             if {$event eq "RULE_INIT"} {
                 set _init_done 1
+                variable _tmm_current
+                variable _tmm_init_done
+                lset _tmm_init_done $_tmm_current 1
             }
 
             # Auto-LB: set up server-side state after LB_SELECTED
@@ -1540,18 +1547,13 @@ namespace eval ::orch {
         ::itest::clear_irule
 
         # Reset multi-TMM state
-        variable _tmm_count
-        variable _tmm_current
         variable _tmm_select_mode
         variable _test_tmm_select_mode
         # Restore the configured default (which defaults to "manual") rather
         # than force "manual", so a configured `-tmm_select auto` survives the
         # per-test reset that ::orch::test runs before every body.
         set _tmm_select_mode $_test_tmm_select_mode
-        if {$_tmm_count > 1} {
-            set _tmm_current 0
-            _tmm_init_slots
-        }
+        _tmm_init_slots
     }
 
     # Test runner -- tcltest-style named test cases
@@ -1606,10 +1608,11 @@ namespace eval ::orch {
                 constraints    { variable _test_constraints; set _test_constraints $val }
                 tmm_count      {
                     variable _tmm_count
-                    set _tmm_count $val
-                    if {$_tmm_count > 1} {
-                        _tmm_init_slots
+                    if {![string is integer -strict $val] || $val < 0} {
+                        error "TMM count must be a non-negative integer"
                     }
+                    set _tmm_count $val
+                    _tmm_init_slots
                 }
                 tmm_select     {
                     variable _tmm_select_mode
@@ -1823,8 +1826,8 @@ namespace eval ::orch {
 
     variable _tmm_count      0       ;# 0 = single-TMM mode (default)
     variable _tmm_current    0       ;# currently active TMM index
-    variable _tmm_statics    [list]  ;# list of dicts: tmm_id -> {varname value ...}
-    variable _tmm_init_done  [list]  ;# list of booleans: has RULE_INIT fired?
+    variable _tmm_statics    [list {}]  ;# list of dicts: tmm_id -> {varname value ...}
+    variable _tmm_init_done  {0}  ;# list of booleans: has RULE_INIT fired?
 
     proc _tmm_enabled {} {
         variable _tmm_count
@@ -1833,24 +1836,31 @@ namespace eval ::orch {
 
     proc _tmm_init_slots {} {
         variable _tmm_count
-        variable _tmm_statics
-        variable _tmm_init_done
-
-        set _tmm_statics [list]
-        set _tmm_init_done [list]
-        for {set i 0} {$i < $_tmm_count} {incr i} {
-            lappend _tmm_statics [dict create]
+        variable _tmm_current 0
+        variable _tmm_statics {}
+        variable _tmm_init_done {}
+        set ids {}
+        for {set i 0} {$i < ($_tmm_count > 0 ? $_tmm_count : 1)} {incr i} {
+            lappend ids $i
+            lappend _tmm_statics {}
             lappend _tmm_init_done 0
         }
+        ::state::table::membership $ids {}
+    }
+
+    proc _tmm_ensure_worker {} {
+        variable _tmm_current
+        set ids [tmm_ids]
+        if {[llength $ids] == 0} { error "no live TMMs" }
+        if {$_tmm_current eq ""} { tmm_select [lindex $ids 0] }
     }
 
     # Save current ::static:: namespace into the current TMM slot
     proc _tmm_save_statics {} {
-        variable _tmm_count
         variable _tmm_current
         variable _tmm_statics
 
-        if {$_tmm_count < 2} return
+        if {$_tmm_current eq ""} return
 
         set snapshot [dict create]
         foreach var [::tmm::_orig_info vars ::static::*] {
@@ -1889,14 +1899,11 @@ namespace eval ::orch {
     # Select which TMM handles the next connection.
     # Saves the current TMM's statics and restores the target TMM's.
     proc tmm_select {tmm_id} {
-        variable _tmm_count
         variable _tmm_current
 
-        if {$_tmm_count < 2} {
-            error "tmm_select requires -tmm_count >= 2 in configure_tests"
-        }
-        if {$tmm_id < 0 || $tmm_id >= $_tmm_count} {
-            error "TMM $tmm_id out of range (0..[expr {$_tmm_count - 1}])"
+        set tmm_id [_tmm_slot $tmm_id]
+        if {[lsearch -exact [tmm_ids] $tmm_id] < 0} {
+            error "TMM $tmm_id is not live"
         }
 
         # Save current TMM state
@@ -1932,51 +1939,85 @@ namespace eval ::orch {
 
     # Read a static variable from a specific TMM without switching to it.
     proc tmm_get_static {tmm_id varname} {
-        variable _tmm_count
         variable _tmm_current
         variable _tmm_statics
 
-        if {$_tmm_count < 2} {
-            # Single-TMM mode: just read from ::static::
+        if {[lsearch -exact [tmm_ids] $tmm_id] < 0} { return "" }
+        if {$tmm_id eq $_tmm_current} {
             if {[::tmm::_orig_info exists ::static::$varname]} {
                 return [set ::static::$varname]
             }
             return ""
         }
-
-        # If it's the current TMM, read live
-        if {$tmm_id == $_tmm_current} {
-            if {[::tmm::_orig_info exists ::static::$varname]} {
-                return [set ::static::$varname]
-            }
-            return ""
-        }
-
-        # Otherwise read from snapshot
         set snapshot [lindex $_tmm_statics $tmm_id]
         if {[dict exists $snapshot $varname]} {
-            set val [dict get $snapshot $varname]
-            set type [lindex $val 0]
-            set data [lindex $val 1]
-            if {$type eq "scalar"} {
-                return $data
-            } else {
-                return $data  ;# return array as list for inspection
-            }
+            return [lindex [dict get $snapshot $varname] 1]
         }
         return ""
     }
 
-    # List all TMM IDs
     proc tmm_ids {} {
-        variable _tmm_count
-        if {$_tmm_count < 2} { return {0} }
-        set ids [list]
-        for {set i 0} {$i < $_tmm_count} {incr i} {
-            lappend ids $i
-        }
-        return $ids
+        return [::state::table::live_ids]
     }
+
+    proc _tmm_slot {id} {
+        variable _tmm_count
+        if {![string is integer -strict $id] || $id < 0 || $id >= ($_tmm_count > 0 ? $_tmm_count : 1)} {
+            error "TMM $id is outside the configured slots"
+        }
+        return [expr {int($id)}]
+    }
+
+    # Supplying several IDs models simultaneous loss before any re-replication.
+    # A supplied DAG table describes the new membership.
+    proc tmm_down {failed {dag {}}} {
+        variable _tmm_current
+        variable _tmm_statics
+        variable _tmm_init_done
+        if {[llength $failed] == 0} { error "tmm_down requires a TMM ID" }
+        set ids [tmm_ids]
+        set removed {}
+        foreach id $failed {
+            set id [_tmm_slot $id]
+            set index [lsearch -exact $ids $id]
+            if {$index < 0} { error "TMM $id is not live" }
+            set ids [lreplace $ids $index $index]
+            lappend removed $id
+        }
+        ::state::table::membership $ids $dag
+        foreach id $removed {
+            lset _tmm_statics $id {}
+            lset _tmm_init_done $id 0
+        }
+        if {[lsearch -exact $removed $_tmm_current] >= 0} {
+            _tmm_restore_statics $_tmm_current
+            set _tmm_current ""
+            variable _connection_active 0
+            variable _init_done 0
+            ::state::reset_connection_state
+            ::itest::reset_decisions
+        }
+    }
+
+    proc tmm_up {id {dag {}}} {
+        set id [_tmm_slot $id]
+        set ids [tmm_ids]
+        if {[lsearch -exact $ids $id] >= 0} { error "TMM $id is already live" }
+        lappend ids $id
+        ::state::table::membership $ids $dag
+    }
+
+    proc sessiondb_owner {key args} {
+        if {[llength $args] > 1} { error "usage: sessiondb_owner key ?subtable?" }
+        return [::state::table::owner $args $key]
+    }
+
+    proc sessiondb_placement {{dag {}}} { ::state::table::placement $dag }
+    proc sessiondb_hash {prefix} { ::state::table::hash_command $prefix }
+    proc sessiondb_scope {group} { ::state::table::scope $group }
+    proc sessiondb_mirror {mode {replicas {}}} { ::state::table::mirror_policy $mode $replicas }
+    proc sessiondb_failover {} { ::state::table::failover }
+    proc sessiondb_advance {seconds} { ::state::table::advance $seconds }
 
     # Get the current TMM ID
     proc tmm_current {} {
@@ -2038,7 +2079,8 @@ namespace eval ::orch {
     # fakeCMP hash: deterministic TMM from connection 4-tuple.
     # NOT the real BIG-IP CMP algorithm -- a test-only simulation.
     proc _fakecmp_hash {src_addr src_port dst_addr dst_port} {
-        variable _tmm_count
+        set ids [tmm_ids]
+        if {[llength $ids] == 0} { return "" }
         # FNV-1a-inspired hash: combine all 4-tuple elements into a
         # deterministic integer, then mod by TMM count.  Uses XOR + multiply
         # for good avalanche (small input changes → large hash changes).
@@ -2053,7 +2095,7 @@ namespace eval ::orch {
         }
         set hash [expr {(($hash ^ ($dst_port & 0xFF)) * 0x01000193) & 0x7FFFFFFF}]
         set hash [expr {(($hash ^ (($dst_port >> 8) & 0xFF)) * 0x01000193) & 0x7FFFFFFF}]
-        return [expr {$hash % $_tmm_count}]
+        return [lindex $ids [expr {$hash % [llength $ids]}]]
     }
 
     # Auto-select TMM from current connection config.
@@ -2063,6 +2105,7 @@ namespace eval ::orch {
         set tmm_id [_fakecmp_hash \
             $config(client_addr) $config(client_port) \
             $config(local_addr) $config(local_port)]
+        if {$tmm_id eq ""} { error "no live TMMs" }
         tmm_select $tmm_id
     }
 
@@ -2077,10 +2120,8 @@ namespace eval ::orch {
     # Returns: integer TMM ID (0 .. tmm_count-1)
     proc fakecmp_which_tmm {args} {
         variable config
-        variable _tmm_count
-        if {$_tmm_count < 2} {
-            return 0
-        }
+        set ids [tmm_ids]
+        if {[llength $ids] <= 1} { return [lindex $ids 0] }
         if {[llength $args] == 4} {
             return [_fakecmp_hash \
                 [lindex $args 0] [lindex $args 1] \
@@ -2105,10 +2146,8 @@ namespace eval ::orch {
     # Each TMM gets at least -count (default 1) source tuples.
     # The search scans 10.0.0.1-10.0.0.254 with ports 10001+.
     proc fakecmp_suggest_sources {args} {
-        variable _tmm_count
-        if {$_tmm_count < 2} {
-            return [dict create 0 {10.0.0.1 10001}]
-        }
+        set ids [tmm_ids]
+        if {[llength $ids] == 0} { return {} }
 
         # Parse options
         variable config
@@ -2125,10 +2164,10 @@ namespace eval ::orch {
 
         # Collect sources for each TMM
         set result [dict create]
-        for {set t 0} {$t < $_tmm_count} {incr t} {
+        foreach t $ids {
             dict set result $t [list]
         }
-        set need [expr {$_tmm_count * $count}]
+        set need [expr {[llength $ids] * $count}]
         set found 0
 
         for {set octet 1} {$octet <= 254 && $found < $need} {incr octet} {
@@ -2154,12 +2193,12 @@ namespace eval ::orch {
     #   puts [::orch::fakecmp_plan]
     #   puts [::orch::fakecmp_plan -count 2]
     proc fakecmp_plan {args} {
-        variable _tmm_count
+        set ids [tmm_ids]
         # ({*} is 8.5+ syntax; the harness compiles under 8.4 — eval-expand.)
         set plan [eval fakecmp_suggest_sources $args]
         set lines [list]
-        lappend lines "fakeCMP distribution plan ($_tmm_count TMMs):"
-        for {set t 0} {$t < $_tmm_count} {incr t} {
+        lappend lines "fakeCMP distribution plan ([llength $ids] TMMs):"
+        foreach t $ids {
             set sources [dict get $plan $t]
             set pairs [list]
             foreach {addr port} $sources {

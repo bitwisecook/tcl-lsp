@@ -1735,6 +1735,25 @@ See also: [Codegen internals](design/compiler/codegen-internals.md)
 and [Codegen module map](design/compiler/codegen-module-map.md).
 KCS tag: `codegen`.
 
+### iRules multimap
+
+A Tcl list of two-element lists, each holding a key and a value. Repeated keys
+are allowed. The iRules `llookup` command reads the existing list
+representations on both levels. See [Testing `llookup`](kcs/kcs-howto-test-irules-llookup.md).
+
+### SessionDB
+
+The session database that backs the iRules `table` command. An entry is
+scoped to a traffic group and belongs to one TMM. A named subtable shares
+one owner for all its keys. See the
+[SessionDB simulation contract](design/contracts/irule-test-framework.md#sessiondb-placement-and-failure).
+
+### TMM instruction encoding
+
+The byte IDs and inline operand layouts used by BIG-IP's Traffic Management
+Microkernel (TMM) for compiled iRules. Tcl LSP selects the encoding by BIG-IP
+build. See the [TMM instruction encoding](design/f5/bigip-tmm-bytecode.md).
+
 ### Codegen optimisation pass
 
 One of the twelve individually selectable semantic/AOT transformations the
