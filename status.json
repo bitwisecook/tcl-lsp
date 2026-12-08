@@ -73,7 +73,7 @@
   },
   "2555": {
     "status": "fixing",
-    "note": "The reported W103 is gone. The same correct program still gets T100 from the shared compiler check. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10: W103 already gone on rust; T100 on line 8 is the same false pipeline. Fix shares W103's proof (normalised base + literal components, not 8.4) with the T100 open sink; branch claude/group10-2555 (notes/2555)."
+    "note": "The reported W103 is gone. The same correct program still gets T100 from the shared compiler check. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10: W103 already gone on rust; T100 on line 8 is the same false pipeline. Fix shares W103's proof (normalised base + literal components, not 8.4) with the T100 open sink; branch claude/group10-2555 (notes/2555). Red/green through tcl diag and settled LSP on fresh build of 2ae4873f; suites running (notes/2555)."
   },
   "2559": {
     "status": "out of scope",
