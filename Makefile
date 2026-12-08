@@ -813,6 +813,10 @@ test-ext: ## Run VS Code extension integration tests (single-root + multi-root);
 		"$(MAKE)" rust-server; \
 		export TCL_LSP_SERVER_BIN="$(ROOT)target/$(PROFILE)/tcl-lsp-server"; \
 	fi; \
+	if [ -z "$${TCL_REPORT_TEST_CLI:-}" ]; then \
+		"$(MAKE)" rust-tcl; \
+		export TCL_REPORT_TEST_CLI="$(ROOT)target/$(PROFILE)/tcl"; \
+	fi; \
 	"$(MAKE)" compile ensure-vscode-test-deps; \
 	echo "==> Running VS Code extension tests (native server: $${TCL_LSP_SERVER_BIN})"; \
 	if [[ "$$(uname -s)" == "Linux" && -z "$${DISPLAY:-}" ]]; then \
@@ -838,6 +842,10 @@ test-ext: ## Run VS Code extension integration tests (single-root + multi-root);
 # remains unpartitioned for local use.
 test-ext-partition:
 	@set -eu; test -n "$${TCL_LSP_TEST_PARTITION:-}" || { echo "TCL_LSP_TEST_PARTITION must be INDEX/COUNT" >&2; exit 2; }; \
+	if [ -z "$${TCL_REPORT_TEST_CLI:-}" ]; then \
+		$(MAKE) rust-tcl; \
+		export TCL_REPORT_TEST_CLI="$(ROOT)target/$(PROFILE)/tcl"; \
+	fi; \
 	$(MAKE) compile ensure-vscode-test-deps; \
 	cd "$(EXT_DIR)" && "$(NPM)" run copy-canonical && "$(NPM)" run bundle; \
 	if [[ "$$(uname -s)" == "Linux" && -z "$${DISPLAY:-}" ]]; then \

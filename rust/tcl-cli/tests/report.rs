@@ -240,6 +240,67 @@ fn assert_package_edges(bundle: &Value) {
 }
 
 #[test]
+fn replay_keeps_the_identity_of_an_outside_autoload_target() {
+    const INDEX: &str = "# Tcl autoload index file, version 2.0\n";
+    let scratch = Scratch::new("outside-autoload");
+    let outside = scratch.dir.join("outside");
+    scratch.write(
+        "outside/tclIndex",
+        format!(
+            "{INDEX}set auto_index(external_probe) [list source [file join $dir external.tcl]]\n"
+        ),
+    );
+    scratch.write("outside/external.tcl", "proc external_probe {} {}\n");
+    scratch.write(
+        "ws/main.tcl",
+        format!(
+            "lappend auto_path {{{}}}\nexternal_probe\n",
+            outside.display()
+        ),
+    );
+    let (_, bundle) = scratch.report(&["main.tcl"]);
+    let external = edge(&bundle, "autoLoad", "external_probe");
+    assert_eq!(external["reason"], "outsideWorkspace");
+    scratch.assert_replays();
+    assert_eq!(external["target"], "external.tcl");
+    assert_eq!(external["targetBase"], "tclIndex");
+    assert_eq!(
+        bundle["loadTree"]["nodes"].as_array().expect("nodes").len(),
+        1
+    );
+
+    scratch.write(
+        "outside/alternate/external.tcl",
+        "proc external_probe {} {}\n",
+    );
+    scratch.write(
+        "outside/tclIndex",
+        format!("{INDEX}set auto_index(external_probe) [list source [file join $dir alternate external.tcl]]\n"),
+    );
+    let (code, diff) = scratch.replay(&scratch.dir.join("report.md"));
+    assert_eq!(code, 1, "{diff}");
+    assert!(
+        diff.contains("\"target\": \"alternate/external.tcl\""),
+        "{diff}"
+    );
+}
+
+/// A `source` of an absolute path outside the workspace names the same file
+/// from any replay root.
+#[test]
+fn replay_keeps_the_identity_of_an_absolute_outside_source() {
+    let scratch = Scratch::new("outside-source");
+    let target = scratch.write("outside/external.tcl", "proc external_probe {} {}\n");
+    let written = target.display().to_string();
+    scratch.write("ws/main.tcl", format!("source {written}\nexternal_probe\n"));
+    let (_, bundle) = scratch.report(&["main.tcl"]);
+    let external = edge(&bundle, "source", &written);
+    assert_eq!(external["reason"], "outsideWorkspace");
+    assert_eq!(external["targetBase"], "written");
+    scratch.assert_replays();
+}
+
+#[test]
 fn every_edge_of_the_load_tree_is_recorded_and_replays() {
     let scratch = Scratch::new("edges");
     every_edge(&scratch);
@@ -527,6 +588,20 @@ fn minimise_reports_the_reduced_file_instead() {
     assert_eq!(verb[0]["source"], main["text"], "{verb:#}");
     assert_eq!(verb[0]["reduced_lines"], minimized["reducedLines"]);
     scratch.assert_replays();
+}
+
+/// The CLI host diagnoses the file it opens, as an editor does, so the index
+/// section says so rather than racing the debounced publish.
+#[test]
+fn a_file_report_describes_a_diagnosed_revision() {
+    let scratch = Scratch::new("diagnosed");
+    scratch.write("ws/main.tcl", "puts hello\n");
+    let (_, bundle) = scratch.report(&["main.tcl"]);
+    assert_eq!(
+        bundle["index"]["diagnosticsOrigin"], "liveSession",
+        "{bundle:#}"
+    );
+    assert_eq!(bundle["index"]["restoredDiagnosticsForRevision"], false);
 }
 
 #[test]
