@@ -1,0 +1,70 @@
+   Compiling tcl-dialect v0.1.0 (/home/user/tcl-lsp/rust/tcl-dialect)
+   Compiling tcl-core-types v0.1.0 (/home/user/tcl-lsp/rust/tcl-core-types)
+   Compiling tcl-platform v0.1.0 (/home/user/tcl-lsp/rust/tcl-platform)
+   Compiling unicode-segmentation v1.13.3 (/home/user/tcl-lsp/rust/vendor/unicode-segmentation)
+   Compiling tcl-userdirs v0.1.0 (/home/user/tcl-lsp/rust/tcl-userdirs)
+   Compiling tcl-cache v0.1.0 (/home/user/tcl-lsp/rust/tcl-cache)
+   Compiling tcl-host-native v0.1.0 (/home/user/tcl-lsp/rust/tcl-host-native)
+   Compiling tcl-engine-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-api)
+   Compiling tcl-version v0.1.0 (/home/user/tcl-lsp/rust/tcl-version)
+   Compiling tcl-sandbox v0.1.0 (/home/user/tcl-lsp/rust/tcl-sandbox)
+   Compiling tcl-cli v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli)
+   Compiling tcl-lexer v0.1.0 (/home/user/tcl-lsp/rust/tcl-lexer)
+   Compiling tcl-runtime-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-runtime-api)
+   Compiling tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+   Compiling tcl-test-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-test-support)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/home/user/tcl-lsp/rust/tcl-bytecode)
+   Compiling tcl-pkg-model v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg-model)
+   Compiling tcl-pkg v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg)
+   Compiling tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/tcl-lsp/rust/tcl-vm)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-hooks)
+   Compiling tcl-diagram v0.1.0 (/home/user/tcl-lsp/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+   Compiling f5-xc v0.1.0 (/home/user/tcl-lsp/rust/f5-xc)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-db)
+   Compiling tcl-spec-studio v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/home/user/tcl-lsp/rust/tcl-explorer)
+   Compiling tcl-cli-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli-support)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 36s
+     Running tests/value_transfers_cli.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/b870c38db1461de7/out/value_transfers_cli-b870c38db1461de7)
+
+running 1 test
+test opt_folds_no_call_whose_callee_may_raise_before_its_return ... FAILED
+
+failures:
+
+---- opt_folds_no_call_whose_callee_may_raise_before_its_return stdout ----
+
+thread 'opt_folds_no_call_whose_callee_may_raise_before_its_return' (20361) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:1902:5:
+assertion `left == right` failed: tclsh8.4:
+proc p {} {set y $undefined; return foo}
+puts [p]
+
+---
+proc p {} {set y $undefined; return foo}
+puts foo
+
+
+  left: Some((false, ""))
+ right: Some((true, "foo\n"))
+stack backtrace:
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    opt_folds_no_call_whose_callee_may_raise_before_its_return
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 43 filtered out; finished in 1.82s
+
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli`
