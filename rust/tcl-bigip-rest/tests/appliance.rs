@@ -294,7 +294,7 @@ fn attachment_recheck_uses_the_ordered_list_and_sends_only_rules() {
 }
 
 #[test]
-fn a_completed_commit_with_mismatched_readback_is_uncertain() {
+fn a_completed_commit_with_mismatched_readback_is_superseded() {
     let script = Script::new([
         current("old", 1, "\"before\""),
         current("old", 1, "\"before\""),
@@ -308,10 +308,7 @@ fn a_completed_commit_with_mismatched_readback_is_uncertain() {
     let baseline = appliance.rule_source(RULE).unwrap();
     assert!(matches!(
         appliance.ensure_rule_source(&baseline, "new", wait()),
-        Err(Error::Uncertain {
-            id: TransactionId(42),
-            ..
-        })
+        Ok(Outcome::Superseded(TransactionId(42)))
     ));
     assert!(script.0.borrow().is_empty());
 }

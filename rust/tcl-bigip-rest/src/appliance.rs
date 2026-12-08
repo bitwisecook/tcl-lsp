@@ -172,6 +172,8 @@ pub enum Outcome {
     Unchanged,
     /// The transaction completed and the readback matched.
     Applied(TransactionId),
+    /// A completed transaction was followed by a different observed value.
+    Superseded(TransactionId),
     /// Readback matched after a submission whose terminal status was unavailable.
     Reconciled(TransactionId),
 }
@@ -440,6 +442,13 @@ impl<T: Transport> Appliance<T> {
                     Outcome::Reconciled(id)
                 },
             );
+        }
+        if readback.is_ok()
+            && status
+                .as_ref()
+                .is_ok_and(|transaction| transaction.state == TransactionState::Completed)
+        {
+            return Ok(Outcome::Superseded(id));
         }
         let detail = match readback {
             Ok(_) => "desired value was not observed after submission".to_owned(),
