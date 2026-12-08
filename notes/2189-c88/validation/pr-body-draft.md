@@ -14,6 +14,8 @@ The standalone success path reuses the existing selected key without copying its
 
 The fresh baseline captures 3 native and 32 standalone mismatches across the 50 selection rows. The candidate eliminates all 35. Both products also match stdout, stderr and exit for the five retry and error-frame rows. The unmodified Tcl 9.0.5 upstream `package.test` has the same 381 passes, eight upstream skips and 14 case failures before and after. C Tcl has 395 passes, eight skips and zero failures. The exact failing case set is unchanged.
 
+The complete touched-crate suites passed with 207 dialect, 1,744 TclVM, 39 TclVM CLI and 1,025 standalone runtime tests.
+
 ## Commands
 
 ```sh
