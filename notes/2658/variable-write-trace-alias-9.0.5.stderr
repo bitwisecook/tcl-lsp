@@ -1,0 +1,7 @@
+can't read "target": no such variable
+    while executing
+"list [set alias 7] [puts "setter returned"] $target"
+    (procedure "p" line 4)
+    invoked from within
+"p"
+    (file "/tmp/tcl-since-225/2658/sol-local-review/variable-write-trace-alias.tcl" line 10)

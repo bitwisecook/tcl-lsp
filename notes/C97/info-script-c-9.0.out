@@ -1,0 +1,3 @@
+outer /tmp/tcl-since-225/2330/info-script-boundary.tcl
+café
+after /tmp/tcl-since-225/2330/info-script-boundary.tcl 0 {}

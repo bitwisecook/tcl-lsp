@@ -1,0 +1,5 @@
+puts [list before [info script]]
+puts [list override [info script virtual.tcl]]
+puts [list after [info script]]
+set code [catch {info script a b} message]
+puts [list arity $code $message]

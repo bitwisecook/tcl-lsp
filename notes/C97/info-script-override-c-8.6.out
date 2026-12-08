@@ -1,0 +1,4 @@
+before /tmp/tcl-since-225/2330/info-script-override.tcl
+override virtual.tcl
+after virtual.tcl
+arity 1 {wrong # args: should be "info script ?filename?"}
