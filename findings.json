@@ -886,5 +886,17 @@
     "status": "investigating",
     "title": "Standalone word lowering revalidates the whole script for each quoted word",
     "evidence": "The #2330 parser review found parse_script_with_config first validates the complete byte slice for the SourceMap. Each quoted word then calls from_utf8 on the same complete slice in build_word before checking the closer. Reuse the existing SourceMap string for quoted_word_close. Measure fixed quoted-word size with increasing command count, and preserve the delimited-word errors."
+  },
+  {
+    "key": "C95",
+    "status": "reproduced",
+    "title": "The standalone resolver drops the structured unknown-command error",
+    "evidence": "The #2330 non-Unicode BOM control correctly preserves the first decoded bytes and dispatches ï»¿set. Pinned Tcl 8.6.18 and 9.0.5 return TCL LOOKUP COMMAND with the exact decoded name, as TclVM does. Standalone returns NONE. A plain mystery_command call reproduces the same defect on fresh rust and the candidate. The standalone Interp::invalid_command fallback assembles the message without a code. Verify at the shared command error owner and preserve the release gate and raw Tcl command spelling. See notes/2330/current-rust/error-codes."
+  },
+  {
+    "key": "C96",
+    "status": "reproduced",
+    "title": "Sourced missing files lose the POSIX error code",
+    "evidence": "On pinned Tcl 8.6.18 and 9.0.5, source first reports the missing file and POSIX ENOENT even if the requested encoding is unknown. The fresh rust standalone product reports the correct message with NONE, and TclVM checks the unknown encoding before reading. The #2330 candidate moves both to file-first and yields the correct message with NONE in both products. The shared host-file error owner needs to supply ENOENT without rechecking the file or duplicating errno mapping. See notes/2330/current-rust/error-codes."
   }
 ]
