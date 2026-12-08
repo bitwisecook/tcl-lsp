@@ -831,7 +831,7 @@
     "key": "P53",
     "status": "performance test",
     "title": "Source decoder candidate repeats scans of unchanged input",
-    "evidence": "The #2330 shared decoder draft checks EOF, validates UTF-8, and checks CR separately, with an additional Tcl 8.4 and 8.5 high-byte scan. The revised draft combines the metadata scan while preserving borrowing and uses the existing UTF-8 validator once in the decoder. Compare warmed source loads with valid and malformed inputs before taking the change. Converted Rc-backed text still requires owned bytes. No timing result yet. A later typed draft passes the validated UTF-8 borrow through the runtime boundary and retains converted TclText. An isolated 192 MiB scan comparison measured the 1 MiB ASCII workload at 249 ms scalar, 205 ms separate and 61 ms in cache-local chunks. For the UTF-8 workload it measured 403, 370 and 253 ms respectively. At 1 MiB the CRLF case took 636, 384 and 427 ms, so report source load impact separately. These are elapsed microbenchmarks, with no product timing claim. Captured in notes/2330/typed-decoder."
+    "evidence": "The #2330 shared decoder draft checks EOF, validates UTF-8, and checks CR separately, with an additional Tcl 8.4 and 8.5 high-byte scan. The revised draft combines the metadata scan while preserving borrowing and uses the existing UTF-8 validator once in the decoder. Compare warmed source loads with valid and malformed inputs before taking the change. Converted Rc-backed text still requires owned bytes. No timing result yet. A later typed draft passes the validated UTF-8 borrow through the runtime boundary and retains converted TclText. An isolated 192 MiB scan comparison measured the 1 MiB ASCII workload at 249 ms scalar, 205 ms separate and 61 ms in cache-local chunks. For the UTF-8 workload it measured 403, 370 and 253 ms respectively. At 1 MiB the CRLF case took 636, 384 and 427 ms, so report source load impact separately. These are elapsed microbenchmarks, with no product timing claim. Captured in notes/2330/typed-decoder. Luna confirmed the VM passes this borrow to compilation and retains the original bytes for persistent artifact identity. The standalone byte-oriented evaluator still validates it again in parse_script_with_config. Guard the borrow with pointer equality, and measure the full source path. A typed parser entry can reuse the validated text."
   },
   {
     "key": "C90",
@@ -874,5 +874,17 @@
     "status": "investigating",
     "title": "Completion syntax retrieval allocates through a Salsa accumulator",
     "evidence": "The deterministic #2733 test proves zero tracked re-executions and Arc reuse on warm requests. Salsa 0.28.7 still fetches the root memo again and uses a temporary reference list, stack and visited set. When no dependency has an accumulator, it stops at that root. If expanded to registries where SpecTcl hooks run, it may traverse the input query graph. Benchmark the current constant work and carry the syntax directly in the existing bounded memo before broadening its use."
+  },
+  {
+    "key": "C94",
+    "status": "investigating",
+    "title": "The standalone script parser rejects Tcl 8.6 source text with isolated surrogates",
+    "evidence": "Found during independent #2330 review. Pinned Tcl 8.6.18 decodes wide-surrogate.tcl and evaluates its set, preserving the bytes ed a0 80 in the returned Tcl value. Tcl 9.0.5 errors with POSIX EILSEQ. The shared decoder candidate retains the bytes for 8.6. The standalone evaluator still uses a UTF-8-only parse entry, which returns an empty command list for extended TclText. TclVM projects extended input to Unicode at its compiler boundary. Run both product controls after the candidate build and address lossless script ingress with #2177 where required. See notes/2330."
+  },
+  {
+    "key": "P57",
+    "status": "investigating",
+    "title": "Standalone word lowering revalidates the whole script for each quoted word",
+    "evidence": "The #2330 parser review found parse_script_with_config first validates the complete byte slice for the SourceMap. Each quoted word then calls from_utf8 on the same complete slice in build_word before checking the closer. Reuse the existing SourceMap string for quoted_word_close. Measure fixed quoted-word size with increasing command count, and preserve the delimited-word errors."
   }
 ]
