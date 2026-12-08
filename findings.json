@@ -1270,5 +1270,11 @@
     "status": "reproduced",
     "title": "Registry marks only tcltest::test as namespace-exported",
     "evidence": "Found by group 4 during #2287. `namespace eval ::tcltest {namespace export}` lists 41 commands on pinned 8.4.20, 8.5.19 and 8.6.18 and 40 on 9.0.5 and 9.1.0 (no bytestring), including testConstraint and cleanupTests (notes/2287/group4/exports.tcl, exp-*.txt). The registry sets is_namespace_exported only on tcltest::test, so a glob `namespace import ::tcltest::*` or `::tcltest::test*` binds no other tcltest command in the realm. The fix is registry data (is_namespace_exported on the other exported tcltest specs, release-gated for bytestring); it widens imports for every glob-importing document, so it is kept out of #2287. Owner: group 4 agent."
+  },
+  {
+    "key": "C149",
+    "status": "reproduced",
+    "title": "O124 removes an iRules proc still reached by `call` inside a command substitution",
+    "evidence": "Found by group 15 while checking #2356. Fresh rust 79857da2 (+ unrelated #2413 trait): `proc echo {a} { return $a }` with `log local0. [call echo [HTTP::uri]]` in HTTP_REQUEST; `tcl opt --profile full --dialect f5-irules` comments the proc out as O124 'not called from any event' and keeps the call. The same call in a `set v [call echo ...]` statement keeps the proc. Owner: O124's call-site inventory. See notes/2356/README.md and repro/d2, d4."
   }
 ]
