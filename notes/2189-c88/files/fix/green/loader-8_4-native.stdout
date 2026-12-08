@@ -1,0 +1,5 @@
+self 0 1.0 1.0 1.0 {}
+reregister 0 1.0 1.0 {2.0 1.0} {package provide Again 2.0}
+nested 0 1.0 1.0 1.0 1.0 1.0 1.0
+prefix 0 1.0 1.0 1.0 1.0
+noprovision 1 {attempt to provide package NoProvide 1.0 failed: no version of package NoProvide provided} {}

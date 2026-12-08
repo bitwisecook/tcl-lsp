@@ -1,0 +1,4 @@
+loaded 1.0
+files 1 {bad option "files": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies}
+forget 0 {}
+forgotten 1 {bad option "files": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies}

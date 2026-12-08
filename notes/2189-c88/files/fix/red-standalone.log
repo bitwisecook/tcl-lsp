@@ -1,0 +1,83 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling typenum v1.20.1
+   Compiling cfg-if v1.0.5
+   Compiling tcl-dialect v0.1.0 (/home/user/wt-c102/rust/tcl-dialect)
+   Compiling thiserror v2.0.21
+   Compiling serde_core v1.0.229
+   Compiling const-oid v0.10.3
+   Compiling hybrid-array v0.4.15
+   Compiling syn v3.0.10
+   Compiling jiff-core v1.1.0
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling serde v1.0.229
+   Compiling digest v0.11.3
+   Compiling bitflags v2.13.2
+   Compiling libm v0.2.16
+   Compiling tcl-core-types v0.1.0 (/home/user/wt-c102/rust/tcl-core-types)
+   Compiling jiff v1.1.0
+   Compiling cpufeatures v0.3.1
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling tcl-lexer v0.1.0 (/home/user/wt-c102/rust/tcl-lexer)
+   Compiling libc v0.2.191
+   Compiling cfg_aliases v0.2.2
+   Compiling tinyvec v1.13.3
+   Compiling unicode-normalization v0.1.26
+   Compiling tcl-platform v0.1.0 (/home/user/wt-c102/rust/tcl-platform)
+   Compiling tcl-syntax v0.1.0 (/home/user/wt-c102/rust/tcl-syntax)
+   Compiling nix v0.32.0
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.3
+   Compiling md-5 v0.11.0
+   Compiling unicode-segmentation v1.13.3 (/home/user/wt-c102/rust/vendor/unicode-segmentation)
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling tcl-runtime-api v0.1.0 (/home/user/wt-c102/rust/tcl-runtime-api)
+   Compiling simd-adler32 v0.3.10
+   Compiling miniz_oxide v0.9.1
+   Compiling tcl-cmd-core v0.1.0 (/home/user/wt-c102/rust/tcl-cmd-core)
+   Compiling rustc-hash v2.1.4
+   Compiling smallvec v1.16.6
+   Compiling tcl-runtime v0.1.0 (/home/user/wt-c102/runtime/rust)
+   Compiling flate2 v1.1.11
+   Compiling tcl-test-support v0.1.0 (/home/user/wt-c102/rust/tcl-test-support)
+   Compiling tcl-engine-api v0.1.0 (/home/user/wt-c102/rust/tcl-engine-api)
+   Compiling tcl-host-native v0.1.0 (/home/user/wt-c102/rust/tcl-host-native)
+   Compiling tcl-regex v0.1.0 (/home/user/wt-c102/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/wt-c102/rust/tcl-registry)
+    Finished `test` profile [unoptimized] target(s) in 35.94s
+     Running unittests src/lib.rs (/home/user/wt-c102/target/debug/build/tcl-runtime/fd592c51a984745b/out/tcl_runtime-fd592c51a984745b)
+
+running 1 test
+test cmd_package::tests::package_files_matches_pinned_tcl_releases ... FAILED
+
+failures:
+
+---- cmd_package::tests::package_files_matches_pinned_tcl_releases stdout ----
+
+thread 'cmd_package::tests::package_files_matches_pinned_tcl_releases' (21831) panicked at src/cmd_package.rs:872:17:
+assertion `left == right` failed: V9_0
+  left: (Ok, "available 1 {package files is not supported by this runtime} NONE")
+ right: (Ok, "available 0 {} NONE\n{index 0 1.0 NONE} {index.tcl idx-provider.tcl}\n{nested 0 1.0 NONE} {cases.tcl again.tcl outer.tcl again.tcl} {cases.tcl inner.tcl} 2\n{broken 1 {broken provider} NONE} {cases.tcl broken.tcl}\n{retry 1 {broken provider} NONE} {cases.tcl broken.tcl cases.tcl broken.tcl}\n1 cases.tcl\n{nopkg 0 1.0 NONE} {cases.tcl again.tcl} {nopkg.tcl nopkg-inner.tcl}\n{encoding 1 {unknown encoding \"nosuchenc\"} {TCL LOOKUP ENCODING nosuchenc}} {cases.tcl inner.tcl}\n{self 0 1.0 NONE} again.tcl\n{direct 0 {} NONE} {provided 0 1.0 NONE} {}\ntoplevel {} 6\n{forget 0 {} NONE} {} {} {cases.tcl inner.tcl}\nreregister {cases.tcl inner.tcl}\n{arity0 1 {wrong # args: should be \"package files package\"} {TCL WRONGARGS}} {arity2 1 {wrong # args: should be \"package files package\"} {TCL WRONGARGS}}")
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<(tcl_runtime::interp::Code, alloc::string::String), (tcl_runtime::interp::Code, alloc::string::String)>
+   4: tcl_runtime::cmd_package::tests::package_files_matches_pinned_tcl_releases::{closure#0}
+   5: tcl_runtime::cmd_package::tests::leak_free::<tcl_runtime::cmd_package::tests::package_files_matches_pinned_tcl_releases::{closure#0}>
+   6: tcl_runtime::cmd_package::tests::package_files_matches_pinned_tcl_releases
+   7: tcl_runtime::cmd_package::tests::package_files_matches_pinned_tcl_releases::{closure#0}
+   8: <tcl_runtime::cmd_package::tests::package_files_matches_pinned_tcl_releases::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    cmd_package::tests::package_files_matches_pinned_tcl_releases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 778 filtered out; finished in 0.40s
+
+error: test failed, to rerun pass `--lib`

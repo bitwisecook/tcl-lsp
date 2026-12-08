@@ -32,3 +32,17 @@ so it cannot serve as C's names stack. A separate owner stack is needed.
 
 baseline/: rust+C101 binaries. TclVM answers `{}` for every package.
 Standalone reports `files` unsupported. All other witness rows already match C.
+
+## Fix receipts (branch claude/package-files-2189-c102, commit f461d680, stacked on C101 76523d6e)
+
+- red-standalone.log / red-vm.log: `package_files_matches_pinned_tcl_releases`
+  before the fix. 8.x passes. On 9.0 standalone reports `files` unsupported
+  and TclVM answers `{}` for every package.
+- green-*.log: the same tests after the fix.
+- full-tcl-registry/vm/runtime.log: full suites, 1464, 1747 and 1027 passed, 0 failed.
+- green/: fresh binaries against pinned tclsh on all five releases. Standalone
+  matches every fixture, including the archived files.tcl. TclVM matches the C102
+  witness, but the archived files.tcl lacks `files.tcl`. That fixture registers the
+  loader from tclsh's main script, and TclVM's main-file `info script` is empty
+  (C97), so it has no registering file to record. The loader.tcl rows are the
+  unchanged C79 `versions` mismatch.

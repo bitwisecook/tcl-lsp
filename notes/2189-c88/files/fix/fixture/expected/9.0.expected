@@ -1,0 +1,14 @@
+available 0 {} NONE
+{index 0 1.0 NONE} {index.tcl idx-provider.tcl}
+{nested 0 1.0 NONE} {cases.tcl again.tcl outer.tcl again.tcl} {cases.tcl inner.tcl} 2
+{broken 1 {broken provider} NONE} {cases.tcl broken.tcl}
+{retry 1 {broken provider} NONE} {cases.tcl broken.tcl cases.tcl broken.tcl}
+1 cases.tcl
+{nopkg 0 1.0 NONE} {cases.tcl again.tcl} {nopkg.tcl nopkg-inner.tcl}
+{encoding 1 {unknown encoding "nosuchenc"} {TCL LOOKUP ENCODING nosuchenc}} {cases.tcl inner.tcl}
+{self 0 1.0 NONE} again.tcl
+{direct 0 {} NONE} {provided 0 1.0 NONE} {}
+toplevel {} 6
+{forget 0 {} NONE} {} {} {cases.tcl inner.tcl}
+reregister {cases.tcl inner.tcl}
+{arity0 1 {wrong # args: should be "package files package"} {TCL WRONGARGS}} {arity2 1 {wrong # args: should be "package files package"} {TCL WRONGARGS}}
