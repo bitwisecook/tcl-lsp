@@ -185,11 +185,17 @@ a trusted source, mark the proposed step non-reversible in the preview.
 | GTM wide IP and pool | Writable record and pool/server bindings, with qualified DNS ordering and sync semantics. Non-reversible until those restore forms are qualified. |
 | ASM or Advanced WAF | Opaque policy identity and versioned policy export with required secrets and attachment state. Non-reversible until import, async apply and sync are qualified. |
 
-The tested build provided no commit-time fence. Live apply, compensation
-and checked sweep remain disabled. The user must choose cooperative
-fencing, an authority lease on the designated writer, or explicit
-detect-only mode. Each requires its own qualification before estate
-routines may write.
+Cooperative fencing is the selected model. The coordinator derives the
+same fence identity for competing operations against one authoritative
+resource revision. A creation requires a verified lifecycle epoch for an
+absent object. A present revision, a verified absence epoch and an
+unversioned 404 are distinct. Qualified live adapters must put the
+ordered fence creation and mutation in the same transaction, check both
+queue acknowledgements, retain the fence while its baseline can be used
+again, and independently verify the outcome. Participating coordinators
+must share the same designated writer and revision source. Live apply,
+compensation and sweep remain disabled until this behaviour is demonstrated
+on the target build and resource kind.
 [Write safety options](bigip-rest-workspace-sync.md#write-safety)
 
 Use the before-image to restore updated objects and verified absence to

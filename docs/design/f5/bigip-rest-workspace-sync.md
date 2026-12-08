@@ -232,14 +232,25 @@ operations. [Current CLI write path](../../../rust/f5-cli/src/commands/remote/ob
 The observed 21.1 transactions honoured neither `If-Match` nor
 `generation` at commit. A completed transaction followed by a different
 readback is `Superseded`. Treat it as a lost-update signal and retain the
-observed state for reconciliation. Live source saves, compensation and
-checked sweep remain disabled pending the user's choice.
+observed state for reconciliation. Cooperative fencing is the selected
+approach. Live source saves, compensation and checked sweep stay disabled
+until the native fence is qualified.
 
 | Option | Protection and qualification |
 | --- | --- |
 | Cooperative fencing | Create a unique fence for the baseline in the same transaction. Capture that duplicate creation rolls back the entire transaction and qualify create privileges on the fence kind. It covers participating writers. GUI and tmsh changes can still race. |
 | Lease per configuration authority | Coordinate on the designated writer. Acquire and renew one authority lease per coordinator operation and stop on loss. Administrators using other interfaces may still change the same object. |
 | Explicit detect-only mode | Obtain consent to the race, recheck before submission, compare readback and show superseded or uncertain outcomes. Never silently overwrite or compensate after a conflicting readback. |
+
+Cooperating writers derive the same fence name from the authority, object
+identity and verified baseline revision. The application owner, intended
+payload and writer process are excluded so competing operations collide.
+Queue creation before the mutation, commit both together and retain the
+fence while that baseline remains usable. Verified absence can prove
+readback, but creating an object safely requires an authoritative epoch
+that advances on deletion and recreation. A plain 404 or a capture
+timestamp provides no such epoch. External GUI and tmsh writers remain
+outside the fence.
 
 ### Device identity and certificate pinning
 

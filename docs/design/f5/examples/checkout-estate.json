@@ -143,7 +143,8 @@
         "name": "/Common/checkout-backend"
       },
       "observation": {
-        "state": "absent"
+        "state": "versioned_absent",
+        "revision": "fixture/absence/0"
       }
     }
   ]

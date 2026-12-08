@@ -409,18 +409,45 @@ impl<T: Transport> Api<T> {
         method: Method,
         path: &str,
         payload: &Value,
-        mut headers: HeaderMap,
+        headers: HeaderMap,
     ) -> Result<(), Error> {
+        self.enqueue_with_receipt(transaction, method, path, payload, headers)
+            .map(|_| ())
+    }
+
+    /// Queue a command and retain the appliance's order acknowledgement.
+    ///
+    /// # Errors
+    /// Returns transport or appliance errors if the queued command cannot be verified.
+    pub fn enqueue_with_receipt(
+        &self,
+        transaction: TransactionId,
+        method: Method,
+        path: &str,
+        payload: &Value,
+        mut headers: HeaderMap,
+    ) -> Result<QueuedCommand, Error> {
         headers.insert(
             "x-f5-rest-coordination-id",
             HeaderValue::from(transaction.0),
         );
-        self.json(method, path, Some(payload), headers, |value| {
+        let response = self.json(method, path, Some(payload), headers, |value| {
             value.get("evalOrder").and_then(Value::as_u64).is_some()
                 && value.get("commandId").and_then(Value::as_u64).is_some()
                 && value.get("body").is_some_and(Value::is_object)
         })?;
-        Ok(())
+        let body = response.body();
+        let evaluation_order = body["evalOrder"]
+            .as_u64()
+            .ok_or_else(|| Error::Response("queued command order is missing".into()))?;
+        let command_id = body["commandId"]
+            .as_u64()
+            .ok_or_else(|| Error::Response("queued command identifier is missing".into()))?;
+        Ok(QueuedCommand {
+            transaction,
+            evaluation_order,
+            command_id,
+        })
     }
 
     /// Submit the transaction for validation and commit.
@@ -695,6 +722,13 @@ const TRANSACTIONS: &str = "/mgmt/tm/transaction";
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
 #[serde(transparent)]
 pub struct TransactionId(pub u64);
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct QueuedCommand {
+    pub transaction: TransactionId,
+    pub evaluation_order: u64,
+    pub command_id: u64,
+}
 
 impl TransactionId {
     fn path(self) -> String {

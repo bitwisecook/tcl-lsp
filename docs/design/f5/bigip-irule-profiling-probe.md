@@ -384,6 +384,25 @@ independent readback where applicable. These are open evidence items.
 - [ ] Record `sys/version`, local `cm/device` identity under supported
   roles, and the same reads through each enrolled HA peer.
 
+## Qualify cooperative transaction fencing
+
+- [ ] Use independent clients on the same designated writer to read the
+  same object revision and queue the same fence creation followed by
+  different writes. Commit concurrently.
+  Record queued order, both terminal results, and independent readback of
+  the fence and protected object.
+- [ ] Force a later operation to fail after queueing a new fence. Verify
+  that both the fence and every earlier change roll back. Verify the
+  success case retains the fence. Record the exact REST payload, kind and
+  least role that can create and observe it.
+- [ ] Capture a monotonic authoritative epoch across create, delete and
+  recreate with verified absence before both creates. Prove a stale
+  creator cannot reuse an earlier absence baseline and document when
+  old fences can be retired.
+- [ ] Capture a disconnected commit and an HA writer change. Reconcile
+  using independent fence and object readbacks and verify that normal
+  device-group sync preserves the fence.
+
 ## Evidence bundle and completion
 
 For each run retain a manifest with the probe ID, date, versions, identity

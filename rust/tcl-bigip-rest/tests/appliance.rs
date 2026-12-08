@@ -499,16 +499,28 @@ fn protocol_can_queue_two_operations_under_one_lab_transaction() {
     let api = Api::new(&script);
     let id = api.begin().unwrap();
     assert_eq!(id, TransactionId(ID));
-    api.enqueue(id, Method::PATCH, RULE_PATH, &rule, HeaderMap::new())
+    let first = api
+        .enqueue_with_receipt(id, Method::PATCH, RULE_PATH, &rule, HeaderMap::new())
         .unwrap();
-    api.enqueue(
-        id,
-        Method::PATCH,
-        VIRTUAL,
-        &virtual_update,
-        HeaderMap::new(),
-    )
-    .unwrap();
+    let second = api
+        .enqueue_with_receipt(
+            id,
+            Method::PATCH,
+            VIRTUAL,
+            &virtual_update,
+            HeaderMap::new(),
+        )
+        .unwrap();
+    assert_eq!(first.evaluation_order, 1);
+    assert_eq!(second.command_id, 2);
+    assert_eq!(
+        tcl_bigip_rest::lifecycle::CooperativeFence::check_queue_order(first, second),
+        Ok(())
+    );
+    assert_eq!(
+        tcl_bigip_rest::lifecycle::CooperativeFence::check_queue_order(second, first),
+        Err(tcl_bigip_rest::lifecycle::FenceError::UnverifiedOrder)
+    );
     assert_eq!(api.commit(id).unwrap().state, TransactionState::Completed);
     assert_eq!(
         api.transaction_state(id).unwrap().state,

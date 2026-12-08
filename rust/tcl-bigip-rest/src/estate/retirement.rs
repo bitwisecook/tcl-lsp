@@ -124,7 +124,9 @@ impl Retirement {
     ) -> Result<SweepResult, String> {
         let object = &candidate.object;
         match backend.observe(authority, object) {
-            Ok(Observation::Absent) => return Ok(SweepResult::AlreadyAbsent),
+            Ok(observed) if observed.is_absent() && observed.usable() => {
+                return Ok(SweepResult::AlreadyAbsent);
+            }
             Ok(observed) if observed == candidate.expected => {}
             _ => return Ok(SweepResult::Refused),
         }
@@ -137,7 +139,7 @@ impl Retirement {
             owner: &candidate.owner,
             change: Change::Delete,
         };
-        if backend.qualify(authority, change).is_err() {
+        if change.cooperative_fence().is_err() || backend.qualify(authority, change).is_err() {
             return Ok(SweepResult::Refused);
         }
         persist_intent(candidate)?;
@@ -145,7 +147,10 @@ impl Retirement {
             return Ok(SweepResult::Refused);
         }
         Ok(
-            if backend.observe(authority, object).ok() == Some(Observation::Absent) {
+            if backend
+                .observe(authority, object)
+                .is_ok_and(|observed| observed.is_absent() && observed.usable())
+            {
                 SweepResult::Removed
             } else {
                 SweepResult::Uncertain

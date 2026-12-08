@@ -110,6 +110,12 @@ fn manifest() -> Manifest {
     }
 }
 
+fn absent(revision: impl Into<String>) -> Observation {
+    Observation::VersionedAbsent {
+        revision: revision.into(),
+    }
+}
+
 #[derive(Default)]
 struct Fixture {
     values: BTreeMap<ObjectId, Observation>,
@@ -120,6 +126,7 @@ struct Fixture {
     fail_drain: bool,
     fail_at_barrier: Option<ObjectId>,
     verified: BTreeSet<ObjectId>,
+    committed_fences: BTreeSet<String>,
 }
 
 impl Backend for Fixture {
@@ -131,7 +138,7 @@ impl Backend for Fixture {
             .values
             .get(object)
             .cloned()
-            .unwrap_or(Observation::Absent))
+            .unwrap_or_else(|| absent("0")))
     }
 
     fn qualify(&mut self, _: &Authority, _: CheckedChange<'_>) -> Result<(), String> {
@@ -139,6 +146,10 @@ impl Backend for Fixture {
     }
 
     fn write(&mut self, authority: &Authority, change: CheckedChange<'_>) -> WriteResult {
+        let fence = change.cooperative_fence().unwrap();
+        if self.committed_fences.contains(fence.name()) {
+            return WriteResult::Refused("duplicate fence".into());
+        }
         assert_eq!(
             &self.observe(authority, change.object).unwrap(),
             change.expected
@@ -163,13 +174,27 @@ impl Backend for Fixture {
             }
             Change::Restore(before) => {
                 self.writes.push((change.object.clone(), true));
-                before.clone()
+                match before {
+                    Observation::Present {
+                        owner,
+                        value,
+                        restorable,
+                        ..
+                    } => Observation::Present {
+                        revision: self.writes.len().to_string(),
+                        owner: owner.clone(),
+                        value: value.clone(),
+                        restorable: *restorable,
+                    },
+                    _ => absent(self.writes.len().to_string()),
+                }
             }
             Change::Delete => {
                 self.writes.push((change.object.clone(), true));
-                Observation::Absent
+                absent(self.writes.len().to_string())
             }
         };
+        self.committed_fences.insert(fence.name().into());
         self.values.insert(change.object.clone(), next);
         result
     }
@@ -428,12 +453,7 @@ fn estate_rechecks_site_health_at_publication_and_reverses_safe_work() {
     assert!(matches!(result, Err(Error::ApplyFailed { pending, .. }) if pending.is_empty()));
     assert_eq!(journal.mode(), Mode::RolledBack);
     assert!(!backend.writes.iter().any(|(id, _)| id == &publication));
-    assert!(
-        backend
-            .values
-            .values()
-            .all(|observation| *observation == Observation::Absent)
-    );
+    assert!(backend.values.values().all(Observation::is_absent));
 }
 
 #[test]
@@ -445,7 +465,7 @@ fn an_unknown_site_blocks_publication_in_the_preview() {
     let mut observed = plan
         .steps()
         .iter()
-        .map(|step| (step.object.id.clone(), Observation::Absent))
+        .map(|step| (step.object.id.clone(), absent("0")))
         .collect::<BTreeMap<_, _>>();
     observed.remove(&west);
     let steps = plan.preview(&observed);
@@ -453,4 +473,67 @@ fn an_unknown_site_blocks_publication_in_the_preview() {
     assert!(publication.activation);
     assert_eq!(publication.action, PreviewAction::Blocked);
     assert_eq!(publication.reason, Some("a dependency is blocked"));
+}
+
+#[test]
+fn same_baseline_contenders_share_one_fence_without_using_their_desired_state() {
+    let source = manifest();
+    let target = &source.objects[0].id;
+    let authority = &source.authorities[&target.authority];
+    let baseline = absent("epoch-12");
+    let first = json!({"value": "a"});
+    let second = json!({"value": "b"});
+    let first_change = CheckedChange {
+        object: target,
+        expected: &baseline,
+        owner: "checkout",
+        change: Change::Ensure(&first),
+    };
+    let second_change = CheckedChange {
+        object: target,
+        expected: &baseline,
+        owner: "other-plan",
+        change: Change::Ensure(&second),
+    };
+    assert_eq!(
+        first_change.cooperative_fence().unwrap(),
+        second_change.cooperative_fence().unwrap()
+    );
+    let mut backend = Fixture {
+        values: BTreeMap::from([(target.clone(), baseline.clone())]),
+        ..Fixture::default()
+    };
+    assert_eq!(backend.write(authority, first_change), WriteResult::Applied);
+    assert_eq!(
+        backend.write(authority, second_change),
+        WriteResult::Refused("duplicate fence".into())
+    );
+    assert_eq!(backend.writes.len(), 1);
+    let next = absent("epoch-13");
+    assert_ne!(
+        first_change.cooperative_fence().unwrap(),
+        CheckedChange {
+            expected: &next,
+            ..first_change
+        }
+        .cooperative_fence()
+        .unwrap()
+    );
+}
+
+#[test]
+fn create_requires_an_authoritative_absence_epoch() {
+    let plan = Plan::build(manifest()).unwrap();
+    let target = plan.steps()[0].object.id.clone();
+    let mut journal = Journal::new(&plan);
+    let mut backend = Fixture {
+        values: BTreeMap::from([(target, Observation::Absent)]),
+        ..Fixture::default()
+    };
+    let mut store = Store::default();
+    let result = Coordinator::new(&plan, &mut backend, &mut store).apply(&mut journal);
+    assert!(
+        matches!(result, Err(Error::ApplyFailed { cause, .. }) if cause.to_string().contains("absence epoch"))
+    );
+    assert_eq!(backend.writes.len(), 0);
 }

@@ -18,6 +18,10 @@
 
 //! Guardrails shared by estate apply, compensation and retirement.
 
+mod fence;
+
+pub use fence::{CooperativeFence, FenceError};
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -64,6 +68,11 @@ impl ObjectId {
 pub enum Observation {
     /// Absence independently verified by the authority's supported mechanism.
     Absent,
+    /// Absence with an authoritative lifecycle revision that advances on
+    /// recreation and deletion. An inventory timestamp is only freshness.
+    VersionedAbsent {
+        revision: String,
+    },
     Present {
         revision: String,
         owner: Option<String>,
@@ -74,6 +83,11 @@ pub enum Observation {
 }
 
 impl Observation {
+    #[must_use]
+    pub fn is_absent(&self) -> bool {
+        matches!(self, Self::Absent | Self::VersionedAbsent { .. })
+    }
+
     pub(crate) fn matches(&self, desired: &Value) -> bool {
         matches!(self, Self::Present { value, .. } if value == desired)
     }
@@ -84,7 +98,9 @@ impl Observation {
 
     pub(crate) fn usable(&self) -> bool {
         match self {
-            Self::Present { revision, .. } => !revision.trim().is_empty(),
+            Self::Present { revision, .. } | Self::VersionedAbsent { revision } => {
+                !revision.trim().is_empty()
+            }
             Self::Absent => true,
             Self::Unknown => false,
         }
@@ -93,7 +109,7 @@ impl Observation {
     pub(crate) fn reversible(&self, owner: &str) -> bool {
         self.usable()
             && match self {
-                Self::Absent => true,
+                Self::Absent | Self::VersionedAbsent { .. } => true,
                 Self::Present { restorable, .. } => *restorable && self.owned_by(owner),
                 Self::Unknown => false,
             }
@@ -101,7 +117,7 @@ impl Observation {
 
     pub(crate) fn same_object(&self, other: &Self) -> bool {
         match (self, other) {
-            (Self::Absent, Self::Absent) => true,
+            (left, right) if left.is_absent() && right.is_absent() => true,
             (
                 Self::Present { value, owner, .. },
                 Self::Present {

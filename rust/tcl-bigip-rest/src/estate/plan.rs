@@ -21,7 +21,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::lifecycle::{Kind, ObjectId, Observation};
+use crate::lifecycle::{Change, CheckedChange, Kind, ObjectId, Observation};
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -135,12 +135,19 @@ impl Plan {
                         if !step.object.borrowed
                             && observation.reversible(&self.manifest.application) =>
                     {
-                        let action = if *observation == Observation::Absent {
-                            PreviewAction::Create
-                        } else {
-                            PreviewAction::Update
+                        let change = CheckedChange {
+                            object: &step.object.id,
+                            expected: observation,
+                            owner: &self.manifest.application,
+                            change: Change::Ensure(&step.object.desired),
                         };
-                        (action, None)
+                        if change.cooperative_fence().is_err() {
+                            (PreviewAction::Blocked, Some("baseline has no revision or absence epoch for cooperative fencing"))
+                        } else if observation.is_absent() {
+                            (PreviewAction::Create, None)
+                        } else {
+                            (PreviewAction::Update, None)
+                        }
                     }
                     None | Some(Observation::Unknown) => (
                         PreviewAction::Blocked,

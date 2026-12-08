@@ -33,10 +33,12 @@ pub trait Backend {
 
     /// # Errors
     /// Returns an error unless both this change and its required inverse
-    /// are supported with commit-time protection on the designated writer.
+    /// are supported on the designated writer. Verify that ordered fence
+    /// creation and the protected mutation commit atomically on this build.
     fn qualify(&mut self, authority: &Authority, change: CheckedChange<'_>) -> Result<(), String>;
 
-    /// Submit once, enforcing the expected observation at commit time.
+    /// Queue the fence creation before this mutation in the same transaction.
+    /// Submit once, enforcing the baseline and retaining the committed fence.
     fn write(&mut self, authority: &Authority, change: CheckedChange<'_>) -> WriteResult;
 
     /// # Errors
@@ -408,12 +410,15 @@ impl<'a, B: Backend, S: JournalStore> Coordinator<'a, B, S> {
                 ));
             }
         };
-        let operation = if before == Observation::Absent {
+        let operation = if before.is_absent() {
             Change::Delete
         } else {
             Change::Restore(&before)
         };
         let change = self.change(step, &after, operation);
+        change
+            .cooperative_fence()
+            .map_err(|error| blocked(step, error.to_string()))?;
         self.backend
             .qualify(self.authority(step), change)
             .map_err(|why| blocked(step, why))?;
@@ -478,6 +483,9 @@ impl<'a, B: Backend, S: JournalStore> Coordinator<'a, B, S> {
             ));
         }
         let change = self.change(step, before, Change::Ensure(&step.object.desired));
+        change
+            .cooperative_fence()
+            .map_err(|error| blocked(step, error.to_string()))?;
         self.backend
             .qualify(self.authority(step), change)
             .map_err(|why| blocked(step, why))
