@@ -574,6 +574,25 @@ impl<'a> DocumentCommandSurface<'a> {
         }
     }
 
+    /// Whether the script at argument `index` of `name` may begin with `+` to
+    /// append ([`CommandRegistry::plus_appends_script`]) — nearest wins.
+    ///
+    /// A declaration states no such position, so a command the document
+    /// declares treats a leading `+` as ordinary script text.
+    ///
+    /// [`CommandRegistry::plus_appends_script`]: crate::registry::CommandRegistry::plus_appends_script
+    #[must_use]
+    pub fn plus_appends_script(
+        &self,
+        name: &str,
+        args: &[&str],
+        index: usize,
+        query: Option<SurfaceQuery<'_>>,
+    ) -> bool {
+        self.declaration(name).is_none()
+            && self.commands.plus_appends_script(name, args, index, query)
+    }
+
     /// The behavioural traits of `name` over the whole surface — nearest
     /// wins, under the security floor.
     ///
