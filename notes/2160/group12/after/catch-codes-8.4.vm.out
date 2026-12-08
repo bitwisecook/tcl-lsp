@@ -1,0 +1,2 @@
+{{set x [break]} 0 {}} {{set x [continue]} 0 {}} {{list [break]} 0 {{}}} {{list [continue]} 0 {{}}} {{list x[break]y} 3 {}} {{list x[continue]y} 4 {}} {{list [eval break]} 3 {}} {{list [catch {break}]} 0 3} {{list [catch {continue}]} 0 4}
+1 2 3 4

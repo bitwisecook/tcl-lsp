@@ -555,7 +555,7 @@
     "key": "C54",
     "status": "reproduced",
     "title": "Native VM drops break or continue inside a word substitution",
-    "evidence": "The #2160 control found `list [break]` and `list [continue]` return success outside a loop while pinned Tcl errors. Inside a loop, exit/continue is also lost and VM prints 1 2 3 4 where C Tcl prints 1 3. No preceding-loop control reproduces, so stale loop context is not the root cause. Investigate command-substitution completion shared with other retained scripts. Luna reproduced lost codes through exact TclVM set/list substitutions across all five pinned C releases. The isolated loop diverges on all five as well. Mixed word, eval-mediated and nested catch controls agree. Existing-binary receipts and the 8.4-compatible unrun test-first draft are in notes/2160/c54-completion. The shared inline bytecode completion path has another faulty route beyond its targetless list specialisation. Owner: group 12 agent (2026-12-08)."
+    "evidence": "The #2160 control found `list [break]` and `list [continue]` return success outside a loop while pinned Tcl errors. Inside a loop, exit/continue is also lost and VM prints 1 2 3 4 where C Tcl prints 1 3. No preceding-loop control reproduces, so stale loop context is not the root cause. Investigate command-substitution completion shared with other retained scripts. Luna reproduced lost codes through exact TclVM set/list substitutions across all five pinned C releases. The isolated loop diverges on all five as well. Mixed word, eval-mediated and nested catch controls agree. Existing-binary receipts and the 8.4-compatible unrun test-first draft are in notes/2160/c54-completion. The shared inline bytecode completion path has another faulty route beyond its targetless list specialisation. Owner: group 12 agent (2026-12-08). Group 12 (2026-12-08): unchanged by the #2160 emitter fix (PR #2809); notes/2160/group12 before/after catch-codes, caught-in-loop, inline-loop and after-loop a5 still DIFF on every release."
   },
   {
     "key": "C55",
@@ -609,7 +609,7 @@
     "key": "C61",
     "status": "reproduced",
     "title": "Tcl 8.4 standalone arithmetic promotes classic wrapping integer results",
-    "evidence": "Pinned Tcl 8.4 and frozen products disagree on wrapping add, subtract, multiply, unary negation and incr at the wide limits. The existing VM classic numeric paths match the measured controls. Use the same release policy and shared arithmetic semantics in the standalone adapter. See runtime-proof-review/c60."
+    "evidence": "Pinned Tcl 8.4 and frozen products disagree on wrapping add, subtract, multiply, unary negation and incr at the wide limits. The existing VM classic numeric paths match the measured controls. Use the same release policy and shared arithmetic semantics in the standalone adapter. See runtime-proof-review/c60. Group 9's #2485 PR wraps unary negation of INT64_MIN under 8.4 in runtime/rust `bignum::neg` (the issue's literal `-9223372036854775808` row); add, subtract, multiply, mathop and incr still promote (witness: `expr {-9223372036854775807 - 2}` is -9223372036854775809 where tclsh 8.4.20 prints 9223372036854775807)."
   },
   {
     "key": "C62",
@@ -1360,5 +1360,23 @@
     "status": "reproduced",
     "title": "string repeat constant fold reads a leading-zero count as decimal on Tcl 8.5/8.6",
     "evidence": "Found by group 12 during #2127. tcl-registry fold_repeat (rust/tcl-registry/src/commands/tcl/string_.rs) parses the count with Rust usize parse after a Unicode trim and is registered release-invariantly. Fresh tclvm 79857da256 and ad097fb368 under --tcl-version 8.5 and 8.6: top-level `puts [string length [string repeat a 010]]` prints 10 and `{ 010 }` prints 10, where pinned tclsh 8.5.19 and 8.6.18 print 8 (octal); the same call inside a proc prints 8 in the VM. 8.4.20 and 9.x match (8, and 10 on 9.x). The fold must abstain on a count whose reading is release-dependent (leading zero, non-ASCII space) or read it under the target release. Receipts: notes/2127/group12/fold.tcl, before/fold-*, after/fold-*. Owner: group 12 agent (2026-12-08)."
+  },
+  {
+    "key": "C163",
+    "status": "reproduced",
+    "title": "Tcl 8.4/8.5 errorInfo procedure line names the enclosing foreach, not the failing command, in a body with an inlined loop and if-continue",
+    "evidence": "notes/2160/group12/einfo4.tcl: an error from `lmap` on proc line 5, inside a foreach body that also holds `if {$a == 1} continue` and an inner foreach. tclsh 8.4.20 and 8.5.19 report `(procedure \"t4\" line 5)`; the VM reports line 3 (the foreach) on both, and line 3 / line 1 in controls.tcl on 8.4 / 8.5. einfo5.tcl (only the lmap in the foreach) and 8.6 match. Unchanged by the #2160 fix (notes/2160/group12/before vs after). Owner: group 12 agent (2026-12-08)."
+  },
+  {
+    "key": "C164",
+    "status": "reproduced",
+    "title": "TclVM drops the uplevel/eval body frames when the script's first command fails to parse",
+    "evidence": "Found by group 11 on #2172 (for groups 2/12, tcl-vm). notes/2172/group11/vm-empty-prefix.tcl: `catch {uplevel #0 {set y \"a\"b}}` and `catch {eval {set y \"a\"b}}` leave -errorinfo at `extra characters after close-quote | while executing | \"set y \"a\"b\"`; C 8.6.18, 9.0.5 and 9.1.0 add `(\"uplevel\" body line 1) | invoked from within | \"uplevel #0 $script\"` (and the eval equivalents). With any command before the malformed one (`set p 1; set y \"a\"b`) and for a proc body, the VM matches C. tclvm built from rust ad097fb3 and from the #2172 candidate print the same (out-vm-empty-prefix/vm-base-9.0 = vm-fix1-9.0); the standalone runtime matches C. The #2172 tclsh_parity vector prefixes every row with `set p 1; ` for this reason. Owner: groups 2/12 (tcl-vm); filed by group 11 agent (2026-12-08)."
+  },
+  {
+    "key": "C165",
+    "status": "reproduced",
+    "title": "tclvm keeps a held integer through string length and string index, which C converts to a string",
+    "evidence": "Found by group 9 during #2485 (rust ad097fb368). Tcl 8.4.20 and 8.5.19 convert a value to the string type for `string length` and `string index` (and `llength` to a list), dropping the integer rep, so a computed INT64_MIN read afterwards is its `-8` spelling: `format \"%d %x\" $m $m` prints `-8 fffffffffffffff8` and `expr {$m == -8}` is 1. tclvm keeps IntRep::Int through `string length` and `string index` (it drops it for `llength`), so it reads -2^63: 8.4 prints `-9223372036854775808 8000000000000000` and 0. Only the garbled INT64_MIN makes the difference visible. Witness notes/2485/probe/e.tcl with tclsh and tclvm outputs. Representation tracking is tcl-vm runtime semantics (groups 2/12), not fixed by #2485."
   }
 ]

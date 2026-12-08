@@ -113,3 +113,19 @@ wherever C 8.4 completes. Remaining DIFF rows:
 - 8.5/8.6 `fold`: new finding — the registry constant fold of `string
   repeat` reads `010` as decimal (top-level `string repeat a 010` is 10
   characters; C 8 and VM inside a proc 8).
+
+## The issue's own row, per release
+
+`report.tcl` (`string repeat ab 100000000000`), under `LIMIT_KB=2097152`,
+fresh tclvm (22:09 build) vs C, `named-releases/` for the two releases the
+issue names:
+
+| release | C and VM (same) |
+|---|---|
+| 8.4.20 | `integer value too large to represent as non-long integer`, NONE |
+| 8.5.19 | the same, `ARITH IOVERFLOW {integer value too large to represent as non-long integer}` |
+| 8.6.18 | `integer value too large to represent`, `ARITH IOVERFLOW {…}` |
+| 9.0.4, 9.0.5, 9.1b0, 9.1.0 | `string size overflow: unable to alloc 200000000000 bytes`, `TCL MEMORY` |
+
+The issue gives 8.6's message for 8.4 and 8.5 as well; measured, those two
+say `as non-long integer`.
