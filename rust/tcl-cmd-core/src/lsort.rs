@@ -295,10 +295,15 @@ pub fn prepare<O: ValueOps>(
     }
     // Validate real keys up front (Tcl errors on the first non-number); the
     // integer ones were read as they were extracted.
-    if mode == SortMode::Real
-        && let Some((_, k)) = items.iter().find(|(_, k)| sort::parse_real(k).is_none())
-    {
-        return Err(not_real(k));
+    if mode == SortMode::Real {
+        for (_, k) in &items {
+            if let Some(error) = sort::real_range_error(k, release.number_syntax()) {
+                return Err(error.into());
+            }
+            if sort::parse_real(k).is_none() {
+                return Err(not_real(k));
+            }
+        }
     }
     items.sort_by(|a, b| {
         let ord = sort::key_compare(mode, nocase, &a.1, &b.1);

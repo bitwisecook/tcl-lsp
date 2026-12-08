@@ -31,6 +31,8 @@
 
 use core::cmp::Ordering;
 
+use tcl_syntax::value::ValueError;
+
 use crate::string::{self, utf8_char_at};
 
 /// A non-command comparison mode for `lsort`/`lsearch`.
@@ -80,6 +82,16 @@ pub fn parse_wide(b: &[u8]) -> Option<i128> {
 #[must_use]
 pub fn parse_real(b: &[u8]) -> Option<f64> {
     core::str::from_utf8(b).ok()?.trim().parse::<f64>().ok()
+}
+
+/// The error `syntax`'s double read raises for a `-real` key or pattern it
+/// refuses for its range: 8.4's `floating-point value too large to
+/// represent` ([`tcl_syntax::number::refused_range_double`]). `None` for any
+/// other.
+#[must_use]
+pub fn real_range_error(b: &[u8], syntax: tcl_dialect::NumberSyntax) -> Option<ValueError> {
+    let text = core::str::from_utf8(b).ok()?;
+    tcl_syntax::number::refused_range_double(text, syntax).map(ValueError::float_range)
 }
 
 /// Dictionary comparison (`lsort -dictionary`): case-insensitive, with embedded

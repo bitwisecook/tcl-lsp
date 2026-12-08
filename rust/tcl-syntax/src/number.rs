@@ -484,6 +484,29 @@ pub fn is_out_of_range_double(s: &str, syntax: NumberSyntax) -> bool {
         .is_some_and(|p| p.out_of_range && s.as_bytes()[p.end..].iter().all(|&c| is_ws(c)))
 }
 
+/// The double `syntax`'s `Tcl_GetDoubleFromObj` refuses `text` for, read
+/// whole: a decimal spelling outside the double range (see
+/// [`Parsed::out_of_range`]) under a grammar that refuses one
+/// ([`NumberSyntax::double_read_rejects_range_error`], 8.4). The value is the
+/// one `strtod` rounded to, which names the error
+/// ([`crate::expr::errors::float_range_error`]). `None` for any text the read
+/// takes or refuses for another reason.
+#[must_use]
+pub fn refused_range_double(text: &str, syntax: NumberSyntax) -> Option<f64> {
+    if !syntax.double_read_rejects_range_error() {
+        return None;
+    }
+    let parsed = parse(text, ParseFlags::for_syntax(syntax))?;
+    match parsed.number {
+        Number::Double(value)
+            if parsed.out_of_range && text.as_bytes()[parsed.end..].iter().all(|&c| is_ws(c)) =>
+        {
+            Some(value)
+        }
+        _ => None,
+    }
+}
+
 /// Format an `f64` as Tcl's canonical double string, byte-for-byte with
 /// `Tcl_PrintDouble` (`tclStrToD.c`): `NaN`, `Inf`/`-Inf`, signed zero
 /// (`0.0`/`-0.0`), and otherwise the shortest decimal that round-trips, laid out
@@ -1736,8 +1759,8 @@ mod tests {
 mod dialect_tests {
     use super::{
         DoubleReadBack, Number, NumberSyntax, Numbers, ParseFlags, double_read_back,
-        is_expr_number, is_out_of_range_double, parse, parse_whole_with, runtime_syntax,
-        set_runtime_syntax,
+        is_expr_number, is_out_of_range_double, parse, parse_whole_with, refused_range_double,
+        runtime_syntax, set_runtime_syntax,
     };
     use tcl_dialect::TclVersion;
 
@@ -2114,6 +2137,23 @@ mod dialect_tests {
             );
         }
         assert!(is_out_of_range_double(" 1e400 ", syntax));
+    }
+
+    /// Only 8.4's double read refuses a range spelling, and it names the
+    /// error by what `strtod` rounded to (#2483).
+    #[test]
+    fn only_tcl_8_4_refuses_a_range_spelling_as_a_double() {
+        let refused = |text| refused_range_double(text, NumberSyntax::Tcl84);
+        assert_eq!(refused("1e400"), Some(f64::INFINITY));
+        assert_eq!(refused(" -1e400 "), Some(f64::NEG_INFINITY));
+        assert_eq!(refused("1e-400"), Some(0.0));
+        assert!(refused("1e-320").is_some_and(|value| value > 0.0 && value < 1e-310));
+        for kept in ["1e300", "0.5", "0e999", "1e400x", "abc", "0x10", "Inf"] {
+            assert_eq!(refused(kept), None, "{kept}");
+        }
+        for syntax in [NumberSyntax::Tcl85, NumberSyntax::Tcl90] {
+            assert_eq!(refused_range_double("1e400", syntax), None, "{syntax:?}");
+        }
     }
 
     #[test]
