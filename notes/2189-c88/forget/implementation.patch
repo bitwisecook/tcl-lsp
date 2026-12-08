@@ -1,0 +1,376 @@
+diff --git a/runtime/rust/src/cmd_package.rs b/runtime/rust/src/cmd_package.rs
+index 9790ed6..7b090fa 100644
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -46,7 +46,7 @@ pub struct PackageState {
+     /// `package provide` — package name → version.
+     provided: BTreeMap<Vec<u8>, Vec<u8>>,
+     /// `package ifneeded` — (name, version) → load script.
+-    ifneeded: BTreeMap<(Vec<u8>, Vec<u8>), Vec<u8>>,
++    ifneeded: BTreeMap<Vec<u8>, BTreeMap<Vec<u8>, Vec<u8>>>,
+     /// `package unknown` — the handler command prefix.
+     unknown: Vec<u8>,
+ }
+@@ -82,16 +82,15 @@ impl PackageState {
+         for stale in TclVersion::ALL {
+             for core in stale.core_provided_packages() {
+                 self.provided.remove(core.name.as_bytes());
+-                self.ifneeded
+-                    .retain(|(name, _), _| name != core.name.as_bytes());
++                self.ifneeded.remove(core.name.as_bytes());
+             }
+         }
+         for core in version.core_provided_packages() {
+             let (name, provided) = (core.name.as_bytes(), core.version.as_bytes());
+             self.provided.insert(name.to_vec(), provided.to_vec());
+             if core.ifneeded_stub {
+-                self.ifneeded.insert(
+-                    (name.to_vec(), provided.to_vec()),
++                self.ifneeded.entry(name.to_vec()).or_default().insert(
++                    provided.to_vec(),
+                     b"# Already present, OK?".to_vec(),
+                 );
+             }
+@@ -104,61 +103,41 @@ pub fn install(interp: &mut Interp) {
+     interp.register_builtin(b"package", package_cmd);
+ }
+
+-/// `package`'s subcommand words, in C table order (`pkgOptions[]`,
+-/// `tclPkg.c`). C resolves them with `Tcl_GetIndexFromObj(…, "option", 0)`,
+-/// so `n` resolves to `names` while `v` and `pr` are ambiguous, and the empty
+-/// word — a prefix of every entry — is `ambiguous option ""`.
+-///
+-/// As with `interp`, the table names only what this runtime
+-/// dispatches: C also carries `files` (9.0), `forget`, and `prefer`, which
+-/// need a package loader and a preference latch this runtime has none of.
+-/// tclsh 9.0.4, for contrast:
+-///   package x -> bad option "x": must be files, forget, ifneeded, names,
+-///                prefer, present, provide, require, unknown, vcompare,
+-///                versions, or vsatisfies
+-const PACKAGE_OPTIONS: &[&[u8]] = &[
+-    b"ifneeded",
+-    b"names",
+-    b"present",
+-    b"provide",
+-    b"require",
+-    b"unknown",
+-    b"vcompare",
+-    b"versions",
+-    b"vsatisfies",
+-];
+-
++/// Resolve subcommands from the registry's once-cached release surface.
+ fn package_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+     if argv.len() < 2 {
+         return interp.wrong_args(b"package subcommand ?arg ...?");
+     }
++    let options = tcl_registry::commands::tcl::package_subcommand_names(interp.runtime_version());
+     let word = obj_bytes(argv[1]);
+-    let sub = match tcl_cmd_core::prefix::OptionTable::abbreviating("option", PACKAGE_OPTIONS)
++    let sub = match tcl_cmd_core::prefix::OptionTable::abbreviating("option", options)
+         .index_of(&word)
+     {
+-        Ok(i) => PACKAGE_OPTIONS[i],
++        Ok(i) => options[i],
+         Err(message) => {
+-            let code =
+-                crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"INDEX", b"option", &word]);
++            let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"INDEX", b"option", &word]);
+             return interp.error_with_code(&message, &code);
+         }
+     };
+     match sub {
+-        b"provide" => provide(interp, argv),
+-        b"require" => require(interp, argv),
+-        b"present" => present(interp, argv),
+-        b"ifneeded" => ifneeded(interp, argv),
+-        b"unknown" => unknown(interp, argv),
+-        b"names" => names(interp, argv),
+-        b"versions" => versions(interp, argv),
+-        b"vsatisfies" => vsatisfies_cmd(interp, argv),
+-        b"vcompare" => vcompare_cmd(interp, argv),
+-        // Unreachable: every name in `PACKAGE_OPTIONS` has an arm above.
++        "provide" => provide(interp, argv),
++        "require" => require(interp, argv),
++        "present" => present(interp, argv),
++        "ifneeded" => ifneeded(interp, argv),
++        "unknown" => unknown(interp, argv),
++        "names" => names(interp, argv),
++        "versions" => versions(interp, argv),
++        "vsatisfies" => vsatisfies_cmd(interp, argv),
++        "vcompare" => vcompare_cmd(interp, argv),
++        // This standalone runtime has no package file provenance or preference latch.
++        "files" => interp.set_error(b"package files is not supported by this runtime"),
++        "prefer" => interp.set_error(b"package prefer is not supported by this runtime"),
++        "forget" => forget(interp, argv),
+         other => {
+             let mut m = b"bad option \"".to_vec();
+-            m.extend_from_slice(other);
++            m.extend_from_slice(other.as_bytes());
+             m.extend_from_slice(b"\": must be ");
+-            m.extend_from_slice(&tcl_cmd_core::prefix::choice_list_bytes(PACKAGE_OPTIONS));
++            m.extend_from_slice(tcl_cmd_core::prefix::choice_list(options).as_bytes());
+             interp.set_error(&m)
+         }
+     }
+@@ -296,14 +275,13 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
+         if let Some(version) = best_ifneeded(interp, &name, exact, &requirements) {
+             let validate_loader =
+                 attempt == 0 || !interp.packages.borrow().provided.contains_key(&name);
+-            let key = (name.clone(), version);
+-            let script = interp.packages.borrow().ifneeded[&key].clone();
++            let script = interp.packages.borrow().ifneeded[&name][&version].clone();
+             let code = interp.eval_uplevel(0, &script);
+             if code == Code::Error {
+                 return Code::Error;
+             }
+             if code == Code::Ok && validate_loader {
+-                return finish_ifneeded(interp, &name, &key.1, exact, &requirements);
++                return finish_ifneeded(interp, &name, &version, exact, &requirements);
+             }
+             if let Some(Ok(version)) = check_provided(interp, &name, exact, &requirements) {
+                 interp.set_result_bytes(&version);
+@@ -451,14 +429,8 @@ fn best_ifneeded(
+     exact: bool,
+     requirements: &[Vec<u8>],
+ ) -> Option<Vec<u8>> {
+-    let candidates: Vec<Vec<u8>> = interp
+-        .packages
+-        .borrow()
+-        .ifneeded
+-        .keys()
+-        .filter(|(candidate_name, _)| candidate_name.as_slice() == name)
+-        .map(|(_, version)| version.clone())
+-        .collect();
++    let packages = interp.packages.borrow();
++    let candidates: Vec<&[u8]> = packages.ifneeded.get(name)?.keys().map(Vec::as_slice).collect();
+     let versions: Vec<Cow<'_, str>> = candidates
+         .iter()
+         .map(|version| version_text(version))
+@@ -479,7 +451,7 @@ fn best_ifneeded(
+         // preference: stable providers win when one satisfies the request.
+         select_package_version_for(&versions, &requirements, PackagePrefer::Stable, release)
+     }?;
+-    Some(candidates[selected].clone())
++    Some(candidates[selected].to_vec())
+ }
+
+ /// If `name` is provided and satisfies the requirements, `Some(Ok(version))`; if
+@@ -526,30 +498,36 @@ fn ifneeded(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+     if argv.len() < 4 || argv.len() > 5 {
+         return interp.wrong_args(b"package ifneeded package version ?script?");
+     }
+-    let key = (obj_bytes(argv[2]), obj_bytes(argv[3]));
+-    if !valid_version(&key.1, interp.runtime_version()) {
+-        return invalid_version(interp, &key.1);
++    let name = obj_bytes(argv[2]);
++    let version = obj_bytes(argv[3]);
++    if !valid_version(&version, interp.runtime_version()) {
++        return invalid_version(interp, &version);
+     }
+     if argv.len() == 5 {
+-        interp
+-            .packages
+-            .borrow_mut()
+-            .ifneeded
+-            .insert(key, obj_bytes(argv[4]));
++        interp.packages.borrow_mut().ifneeded.entry(name).or_default()
++            .insert(version, obj_bytes(argv[4]));
+         interp.set_result_bytes(b"");
+     } else {
+-        let script = interp
+-            .packages
+-            .borrow()
+-            .ifneeded
+-            .get(&key)
+-            .cloned()
+-            .unwrap_or_default();
++        let script = interp.packages.borrow().ifneeded.get(&name)
++            .and_then(|versions| versions.get(&version))
++            .cloned().unwrap_or_default();
+         interp.set_result_bytes(&script);
+     }
+     Code::Ok
+ }
+
++/// `package forget ?package ...?` removes both provided and loader records.
++fn forget(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
++    let mut packages = interp.packages.borrow_mut();
++    for name in &argv[2..] {
++        let name = obj_bytes(*name);
++        packages.provided.remove(&name);
++        packages.ifneeded.remove(&name);
++    }
++    interp.set_result_bytes(b"");
++    Code::Ok
++}
++
+ /// `package unknown ?command?`.
+ fn unknown(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+     match argv.len() {
+@@ -574,9 +552,7 @@ fn names(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+     }
+     let mut set: std::collections::BTreeSet<Vec<u8>> =
+         interp.packages.borrow().provided.keys().cloned().collect();
+-    for (n, _) in interp.packages.borrow().ifneeded.keys() {
+-        set.insert(n.clone());
+-    }
++    set.extend(interp.packages.borrow().ifneeded.keys().cloned());
+     let objs: Vec<*mut TclObj> = set.iter().map(|n| crate::interp::new_string(n)).collect();
+     interp.set_result(crate::list::new_list_obj(&objs));
+     Code::Ok
+@@ -588,14 +564,9 @@ fn versions(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+         return interp.wrong_args(b"package versions package");
+     }
+     let name = obj_bytes(argv[2]);
+-    let vers: Vec<*mut TclObj> = interp
+-        .packages
+-        .borrow()
+-        .ifneeded
+-        .keys()
+-        .filter(|(n, _)| *n == name)
+-        .map(|(_, v)| crate::interp::new_string(v))
+-        .collect();
++    let vers: Vec<*mut TclObj> = interp.packages.borrow().ifneeded.get(&name)
++        .into_iter().flat_map(BTreeMap::keys)
++        .map(|version| crate::interp::new_string(version)).collect();
+     interp.set_result(crate::list::new_list_obj(&vers));
+     Code::Ok
+ }
+@@ -738,8 +709,8 @@ mod tests {
+     ///   package n  -> the names list
+     #[test]
+     fn package_option_word_resolves_like_tcl_get_index_from_obj() {
+-        const MUST: &str = "must be ifneeded, names, present, provide, require, unknown, \
+-                            vcompare, versions, or vsatisfies";
++        const MUST: &str = "must be files, forget, ifneeded, names, prefer, present, provide, \
++                            require, unknown, vcompare, versions, or vsatisfies";
+         leak_free(|i| {
+             let err = |i: &mut Interp, script: &[u8]| {
+                 assert_eq!(i.eval_str(script), Code::Error, "expected an error");
+@@ -760,6 +731,8 @@ mod tests {
+                 run(i, b"llength [lsearch -all -exact [package n] foo]"),
+                 b"1"
+             );
++            assert!(err(i, b"package files foo").contains("package files is not supported"));
++            assert!(err(i, b"package prefer stable").contains("package prefer is not supported"));
+             // C's lookup error code travels with the message.
+             assert_eq!(
+                 run(i, b"catch {package x} e opts; dict get $opts -errorcode"),
+diff --git a/rust/tcl-registry/src/commands/tcl/mod.rs b/rust/tcl-registry/src/commands/tcl/mod.rs
+index 17fc703..f53428b 100644
+--- a/rust/tcl-registry/src/commands/tcl/mod.rs
++++ b/rust/tcl-registry/src/commands/tcl/mod.rs
+@@ -214,6 +214,40 @@ mod zlib;
+
+ use crate::spec::CommandSpec;
+
++/// The release-filtered package subcommand words, in Tcl's declaration order.
++///
++/// The package command handlers share this cached view so dispatch and its
++/// `must be` list use the catalogue's per-release subcommand surface.
++#[must_use]
++pub fn package_subcommand_names(version: tcl_dialect::TclVersion) -> &'static [&'static str] {
++    use std::sync::OnceLock;
++
++    static NAMES: OnceLock<[Vec<&'static str>; 5]> = OnceLock::new();
++    let names = NAMES.get_or_init(|| {
++        tcl_dialect::TclVersion::ALL.map(|release| {
++            package_::spec()
++                .subcommand_table(
++                    Some(tcl_dialect::model::SurfaceQuery::core(
++                        tcl_dialect::model::Family::Tcl,
++                        release.version_string(),
++                    )),
++                    None,
++                    None,
++                )
++                .names()
++                .collect()
++        })
++    });
++    let index = match version {
++        tcl_dialect::TclVersion::V8_4 => 0,
++        tcl_dialect::TclVersion::V8_5 => 1,
++        tcl_dialect::TclVersion::V8_6 => 2,
++        tcl_dialect::TclVersion::V9_0 => 3,
++        tcl_dialect::TclVersion::V9_1 => 4,
++    };
++    names[index].as_slice()
++}
++
+ /// Return all Tcl core command specifications.
+ // Flat declarative `vec![spec(), ...]` — splitting hurts
+ // readability for a one-shot table.
+diff --git a/rust/tcl-vm/src/cmd_package.rs b/rust/tcl-vm/src/cmd_package.rs
+index c103372..e3a7ead 100644
+--- a/rust/tcl-vm/src/cmd_package.rs
++++ b/rust/tcl-vm/src/cmd_package.rs
+@@ -64,66 +64,11 @@ pub(crate) fn provide_core_packages(vm: &mut Vm) {
+     }
+ }
+
+-/// `package`'s subcommand words, in C table order (`pkgOptions[]`,
+-/// `tclPkg.c`). C resolves them with `Tcl_GetIndexFromObj(…, "option", 0)`,
+-/// so `n` resolves to `names` while `v` and `pr` are ambiguous, and the empty
+-/// word — a prefix of every entry — is `ambiguous option ""`. 9.0 added
+-/// `files` at the head of the table.
+-const PACKAGE_OPTIONS_8X: &[&str] = &[
+-    "forget",
+-    "ifneeded",
+-    "names",
+-    "prefer",
+-    "present",
+-    "provide",
+-    "require",
+-    "unknown",
+-    "vcompare",
+-    "versions",
+-    "vsatisfies",
+-];
+-
+-/// [`PACKAGE_OPTIONS_8X`] as 8.4 spells it: `prefer` is TIP 268, which 8.5
+-/// brought in (tclsh8.4.20: `bad option "prefer": must be forget, ifneeded,
+-/// names, present, provide, …`).
+-const PACKAGE_OPTIONS_8_4: &[&str] = &[
+-    "forget",
+-    "ifneeded",
+-    "names",
+-    "present",
+-    "provide",
+-    "require",
+-    "unknown",
+-    "vcompare",
+-    "versions",
+-    "vsatisfies",
+-];
+-
+-/// [`PACKAGE_OPTIONS_8X`] as 9.0 spells it.
+-const PACKAGE_OPTIONS_9X: &[&str] = &[
+-    "files",
+-    "forget",
+-    "ifneeded",
+-    "names",
+-    "prefer",
+-    "present",
+-    "provide",
+-    "require",
+-    "unknown",
+-    "vcompare",
+-    "versions",
+-    "vsatisfies",
+-];
+-
+ fn cmd_package(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+     let Some((sub, rest)) = args.split_first() else {
+         return err("wrong # args: should be \"package option ?arg ...?\"");
+     };
+-    let options = match vm.runtime_version() {
+-        tcl_dialect::TclVersion::V8_4 => PACKAGE_OPTIONS_8_4,
+-        tcl_dialect::TclVersion::V8_5 | tcl_dialect::TclVersion::V8_6 => PACKAGE_OPTIONS_8X,
+-        _ => PACKAGE_OPTIONS_9X,
+-    };
++    let options = tcl_registry::commands::tcl::package_subcommand_names(vm.runtime_version());
+     let word = sub.to_str();
+     let sub = match tcl_cmd_core::prefix::OptionTable::abbreviating("option", options)
+         .index_of(word.as_bytes())
