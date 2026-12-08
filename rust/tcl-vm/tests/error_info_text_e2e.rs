@@ -198,6 +198,21 @@ list [ei b1] [ei b2]";
     assert_releases(&FROM_8_5, src, &expected("invoked from within"));
 }
 
+/// Only an integer dividend folds to the error: `1.0/0` is `Inf` from 8.5
+/// (8.4 raises `divide by zero` for it too, when it runs).
+#[test]
+fn a_floating_point_division_by_zero_is_not_folded_to_an_error() {
+    let src = r"proc p {} { set x [expr {1.0/0}]; return $x }
+proc q {} { list [expr {1.0/0}] }
+list [catch p m] $m [catch q m] $m";
+    assert_releases(
+        &[TclVersion::V8_4],
+        src,
+        "1 {divide by zero} 1 {divide by zero}",
+    );
+    assert_releases(&FROM_8_5, src, "0 Inf 0 Inf");
+}
+
 /// Commands in inline-compiled bodies follow the same rule.
 #[test]
 fn error_info_inline_body_command_keeps_trailing_whitespace() {

@@ -44,10 +44,15 @@ use super::{CodegenCtx, Op, Operand, bytecode_imm};
 /// fully constant expression that would raise a known error at runtime.
 #[must_use]
 pub fn detect_const_expr_error(node: &ExprNode) -> Option<(String, String)> {
+    // Only an integer dividend divides by zero: `1.0/0` is `Inf` and `1.0%0`
+    // a floating-point operand error, so anything but decimal digits is left
+    // to run.
     if let ExprNode::Binary { op, left, right } = node
         && matches!(op, BinOp::Div | BinOp::Mod)
-        && let (ExprNode::Literal { .. }, ExprNode::Literal { text: rv, .. }) =
+        && let (ExprNode::Literal { text: lv, .. }, ExprNode::Literal { text: rv, .. }) =
             (left.as_ref(), right.as_ref())
+        && !lv.is_empty()
+        && lv.bytes().all(|byte| byte.is_ascii_digit())
         && rv == "0"
     {
         return Some((
