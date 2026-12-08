@@ -1,0 +1,8 @@
+== /tmp/claude-0/s/176655956270/scratchpad/bin-79857da2/tcl
+1
+diagnostics=1 across 1 input(s)
+[('I230', 4)]
+== /home/user/tcl-lsp/target/debug/tcl
+0
+diagnostics=1 across 1 input(s)
+[('I230', 4)]

@@ -1,0 +1,56 @@
+$ for v in 8.4 8.5 8.6 9.0 9.1; do tclsh$v nsrules.tcl; done
+== 8.4
+proc-missing: rc=1 can't create procedure "ip::version": unknown namespace
+ns-after-proc-fail: rc=0 0
+rename-creates: rc=0 1
+alias-creates: rc=0 1
+eval-ancestors: rc=0 1
+relative-in-eval: rc=1 can't create procedure "r::s": unknown namespace
+delete-then-proc: rc=1 can't create procedure "::d::x": unknown namespace
+mathfunc: rc=1 can't create procedure "::tcl::mathfunc::myf": unknown namesp
+oo-helpers: rc=0 0
+tcl-dict: rc=0 0
+== 8.5
+proc-missing: rc=1 can't create procedure "ip::version": unknown namespace
+ns-after-proc-fail: rc=0 0
+rename-creates: rc=0 1
+alias-creates: rc=0 1
+eval-ancestors: rc=0 1
+relative-in-eval: rc=1 can't create procedure "r::s": unknown namespace
+delete-then-proc: rc=1 can't create procedure "::d::x": unknown namespace
+mathfunc: rc=0 1
+oo-helpers: rc=0 0
+tcl-dict: rc=0 1
+== 8.6
+proc-missing: rc=1 can't create procedure "ip::version": unknown namespace
+ns-after-proc-fail: rc=0 0
+rename-creates: rc=0 1
+alias-creates: rc=0 1
+eval-ancestors: rc=0 1
+relative-in-eval: rc=1 can't create procedure "r::s": unknown namespace
+delete-then-proc: rc=1 can't create procedure "::d::x": unknown namespace
+mathfunc: rc=0 1
+oo-helpers: rc=0 1
+tcl-dict: rc=0 1
+== 9.0
+proc-missing: rc=1 can't create procedure "ip::version": unknown namespace
+ns-after-proc-fail: rc=0 0
+rename-creates: rc=0 1
+alias-creates: rc=0 1
+eval-ancestors: rc=0 1
+relative-in-eval: rc=1 can't create procedure "r::s": unknown namespace
+delete-then-proc: rc=1 can't create procedure "::d::x": unknown namespace
+mathfunc: rc=0 1
+oo-helpers: rc=0 1
+tcl-dict: rc=0 1
+== 9.1
+proc-missing: rc=1 can't create procedure "ip::version": unknown namespace
+ns-after-proc-fail: rc=0 0
+rename-creates: rc=0 1
+alias-creates: rc=0 1
+eval-ancestors: rc=0 1
+relative-in-eval: rc=1 can't create procedure "r::s": unknown namespace
+delete-then-proc: rc=1 can't create procedure "::d::x": unknown namespace
+mathfunc: rc=0 1
+oo-helpers: rc=0 1
+tcl-dict: rc=0 1

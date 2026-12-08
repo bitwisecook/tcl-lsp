@@ -1,0 +1,64 @@
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "my var": no such variable> <NONE>
+1 <can't read "a": variable is array> <NONE>
+1 <can't read "a(z)": no such element in array> <NONE>
+1 <can't read "s(k)": variable isn't array> <NONE>
+1 <can't read "nosuch(k)": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "a(z)": no such element in array> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't set "a": variable is array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't unset "nosuch": no such variable> <NONE>
+1 <can't unset "a(z)": no such variable> <NONE>
+1 <can't unset "s(k)": no such variable> <NONE>
+1 <can't unset "nosuch(k)": no such variable> <NONE>
+1 <can't set "a": variable is array> <NONE>
+1 <can't set "a": variable is array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't read "::nons::v": no such variable> <NONE>
+1 <can't set "::nons::v": parent namespace doesn't exist> <NONE>
+1 <can't set "::nons::v(k)": parent namespace doesn't exist> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "q": variable is array> <NONE>
+1 <can't read "q(z)": no such element in array> <NONE>
+1 <can't set "q": variable is array> <NONE>
+1 <can't read "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't read "q(k)": variable isn't array> <NONE>
+1 <can't read "nosuch(k)": no such variable> <NONE>
+1 <can't unset "nosuch": no such variable> <NONE>
+1 <can't unset "q(z)": no such variable> <NONE>
+1 <can't unset "q(k)": no such variable> <NONE>
+1 <can't unset "nosuch(k)": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "q": no such variable> <NONE>
+1 <can't read "g": no such variable> <NONE>
+1 <can't read "g": no such variable> <NONE>
+1 <can't read "::nons::v": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't set "arr(k)": variable isn't array> <NONE>
+1 <can't set "my x(k)": variable isn't array> <NONE>
+1 <can't set "s": variable isn't array> <NONE>
+1 <can't set "s": variable isn't array> <NONE>
+1 <can't set "q": variable isn't array> <NONE>
+0 <1> <NONE>
+0 <x> <NONE>
+1 <can't read "tv": STOP> <TCL READ VARNAME>
+0 <1> <NONE>
+0 <x> <NONE>
+0 <1> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "b(z)": no such element in array> <NONE>
+1 <can't unset "c": no such variable> <NONE>
+0 <2> <NONE>
+0 <3> <NONE>
+1 <invalid command name "const"> <NONE>

@@ -1,0 +1,61 @@
+# #2555 — false W103 / T100 on `open [file join [file normalize …] name]`
+
+Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Branch `claude/group10-2555` from `origin/rust` 0f9271d8.
+
+## Baseline (fresh debug build of rust 79857da2 + the #2382 folding change, which does not touch this path)
+
+```
+python3 .claude/skills/tcl-probe/tcl_probe.py diag --require-fresh --show-suppressed exact.tcl
+binary   target/debug/tcl  mtime 2026-12-08T21:26:56Z  fresh
+exact.tcl  auto  7:12  6:11  warning  W313  file mkdir with normalised path ($targetdir) — verify it stays within the intended directory …
+exact.tcl  auto  8:1   7:0   warning  T100  Tainted variable $targetdir flows into open; possible code injection
+```
+
+The reported W103 is already gone (`refine_w103_paths`). T100 reports the same impossible pipeline on line 8.
+W313 on line 7 is expected (the issue accepts it).
+
+## Oracle (`oracle.log`)
+
+- `exact.tcl` runs and writes `grill/foo_bar.txt` (`foo bar`) on 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0.
+- `tilde.tcl` with `HOME='|echo pwned'`: 8.4 `file normalize ~` → `|echo pwned` (pipe-capable);
+  8.5/8.6 → `/cwd/|echo pwned`; 9.0/9.1 → `/cwd/~`. `file normalize ""` → `""` everywhere.
+- `join.tcl`: `file join [file normalize ""] "|echo hi"` → `|echo hi` and `file join "|echo hi" out.txt` →
+  `|echo hi/out.txt` on every release, so the base must be normalised and the later components literal.
+
+## Cause and owner
+
+W103's proof (`refine_w103_paths`, security.rs) was private to the analyser. The taint engine's T100 sink filter
+for `open` (`emit_sink_warnings`, taint.rs) had no equivalent, and the lattice cannot express it: `file join`
+clears `PATH_NORMALISED` (`shape_unproven`) and stamps only `PATH_JOINED`.
+
+## Fix (branch claude/group10-2555, commit 2ae4873f on rust 0f9271d8)
+
+- `tcl_registry::taint::opens_command_pipeline`: the registry gate W103 used inline (OPENS_CHANNEL and not
+  TAINT_SOURCE), now shared.
+- `value_shapes::pipe_free_channel_path`: the W103 proof (a `file normalize` word, `$var` holding one, or a
+  `file join` of such a base with literal `[A-Za-z0-9_.-]` components; nothing on 8.4), parameterised by how a caller
+  reads a `[cmd …]` transform and a normalised variable.
+- `refine_w103_paths` calls it with the analyser's head identities and reaching assignment (behaviour unchanged).
+- `emit_sink_warnings` skips T100 for a pipeline opener whose fileName is proven pipe-free, reading a normalised
+  variable from the taint lattice (`PATH_NORMALISED` on the use's version).
+- KCS: T100 page explains the `open` case; W103 links T100.
+
+## Red / green
+
+- Red with the four product files at rust 0f9271d8 and the new tests (`red-cli.log`):
+  `cli::diag_trusts_a_normalised_open_path_from_8_5` fails `tcl8.5 T100 … ["T100 Tainted variable $d flows into open; possible code injection"]`;
+  `red-unit.log`: `normalised_file_path_2555` and `tcl84_keeps_open_warning_after_normalisation_2555` fail on T100.
+- Green with the fix (`green.log`): unit 18 passed, CLI test passed.
+- Fresh CLI probe (binary mtime 22:05:43Z): exact.tcl → only W313 7:12. Settled LSP (`tcl_probe.py lsp --require-fresh
+  --settle diagnostics`): exact.tcl → only W313 7:12 (0-based 6:11); `tcl84.tcl` (`# tcl-dialect: tcl8.4`) keeps T100
+  3:1 and W103 3:13.
+
+## Gates and PR
+
+- `cargo test -p tcl-registry` 1469 passed (1m03s), `-p tcl-compiler` 10522 passed (5m20s), `-p tcl-cli` 349 passed
+  (13m09s), one at a time (`/tmp/test-*-group10-2555.log`).
+- `make rust-check` first failed on `cargo fmt` (a stray comment line at the top of security.rs from the edit, and
+  three long lines) and then on clippy `needless_borrows_for_generic_args` (the two closures passed to
+  `pipe_free_channel_path` are Copy); both fixed by amendment, neither changes behaviour. Third run passed (7m23s).
+- `make prep-pr` passed (3m37s), clean tree.
+- Pushed `claude/group10-2555` at df1e6157 (base rust 0f9271d8); PR #2812 into rust.

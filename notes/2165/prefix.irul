@@ -1,0 +1,11 @@
+when RULE_INIT {
+    set a [expr {! 1 starts_with ""}]
+    set b [expr {not 1 starts_with ""}]
+    set c [expr {! ("abc" contains "z")}]
+    log local0. "$a $b $c"
+}
+when HTTP_REQUEST {
+    if {! [HTTP::uri] contains "/admin"} {
+        log local0. "not admin"
+    }
+}

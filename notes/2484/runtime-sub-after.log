@@ -1,0 +1,2 @@
+SCRATCH File => "0:9.99988867183e-321\n0:9.99988867183e-321\n0:9.99988867183e-321\n0:1e-310\ninvalid command name \"tcl::unsupported::representation\"\n    while executing\n\"tcl::unsupported::representation $v\"\n    invoked from within\n\"puts [tcl::unsupported::representation $v]\"\n    (file \"parity.tcl\" line 10)\n"
+SCRATCH Stdin => "0:9.99988867183e-321\n0:9.99988867183e-321\n0:9.99988867183e-321\n0:1e-310\n--- stderr\ninvalid command name \"tcl::unsupported::representation\"\n"

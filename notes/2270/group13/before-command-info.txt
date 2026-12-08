@@ -1,0 +1,10 @@
+unscoped tcl8.6 found True False None
+scoped tcl8.6 found True True None
+ineligible tcl9.0 found True False None
+polite tcl8.6 found True False None
+== unscoped profile-less: False
+diagnostics=0 across 1 input(s)
+unscoped diag []
+== scoped profile-less: True
+diagnostics=1 across 1 input(s)
+scoped diag [('E002', "Too few arguments for 'lindex': expected at least 7, got 2")]

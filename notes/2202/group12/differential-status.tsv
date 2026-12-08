@@ -1,0 +1,14 @@
+8.4	nearby	ref=0	vm=0	stdout=same	stderr=same
+8.5	nearby	ref=0	vm=0	stdout=same	stderr=same
+8.6	nearby	ref=0	vm=0	stdout=same	stderr=same
+9.0	nearby	ref=0	vm=0	stdout=same	stderr=same
+9.1	nearby	ref=0	vm=0	stdout=same	stderr=same
+8.4	crash	ref=1	vm=1	stdout=same	stderr=same
+8.5	crash	ref=1	vm=1	stdout=same	stderr=same
+8.6	crash	ref=1	vm=1	stdout=same	stderr=same
+9.0	crash	ref=139	vm=0	stdout=DIFF	stderr=same
+9.1	crash	ref=139	vm=0	stdout=DIFF	stderr=same
+9.0.4	crash	ref=139	vm=0	stdout=DIFF	stderr=same
+9.1b0	crash	ref=139	vm=0	stdout=DIFF	stderr=same
+9.0.4	nearby	ref=0	vm=0	stdout=same	stderr=same
+9.1b0	nearby	ref=0	vm=0	stdout=same	stderr=same

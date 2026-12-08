@@ -1,0 +1,4 @@
+blocks 2
+members {/Common/10.0.5.1 /Common/10.0.5.2}
+fields snat /Common/sp_out
+vs /Common/vs_http /Common/sp_out

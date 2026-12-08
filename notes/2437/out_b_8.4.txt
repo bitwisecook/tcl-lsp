@@ -1,0 +1,14 @@
+lrepeat 0 a => ERROR: invalid command name "lrepeat"
+lrepeat 3 => ERROR: invalid command name "lrepeat"
+lrepeat 010 a (len) => ERROR: invalid command name "lrepeat"
+lrepeat -1 a => ERROR: invalid command name "lrepeat"
+lreverse {} => ERROR: invalid command name "lreverse"
+lreverse {c b a} => ERROR: invalid command name "lreverse"
+concat a {b c} => <a b c>
+concat { a } {b } => <a b>
+join {{a b} c} => <a b c>
+join {a b c} {} => <abc>
+lrange {a b c d e f g h i j k l} 010 end => <i j k l>
+lsort {c b a} => <a b c>
+string repeat a 3 => <aaa>
+string repeat a 010 (len) => <8>

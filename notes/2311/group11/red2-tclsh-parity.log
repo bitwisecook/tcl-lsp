@@ -1,0 +1,31 @@
+    Finished `test` profile [unoptimized] target(s) in 0.03s
+     Running tests/tclsh_parity.rs (/home/user/tcl-lsp/target/debug/build/tcl-runtime/128ff396ede9cdd5/out/tclsh_parity-128ff396ede9cdd5)
+
+running 1 test
+test the_runtime_reads_each_script_as_each_tclsh_does ... FAILED
+
+failures:
+
+---- the_runtime_reads_each_script_as_each_tclsh_does stdout ----
+
+thread 'the_runtime_reads_each_script_as_each_tclsh_does' (13997) panicked at tests/tclsh_parity.rs:194:17:
+assertion `left == right` failed: upvar_frame_scope on V8_4 from File
+  left: "world\n{world seen} global {names seen}\nglobal globe {world seen} {names seen}\nlocal seen\n0 root\nworld seen\ncaller-qualified\n1 0\nnsy\nworld seen\n0 root\n1 0\nG G\nG\nG\n1 {can't access \"rel::q\": parent namespace doesn't exist}\n1 {can't read \"alias\": no such variable} 0\n1 {can't set \"rel::new\": parent namespace doesn't exist} 0\n0 W rootrel 1\n0 F 1 0\n1 {can't read \"rel::a(k)\": no such variable}\n1 {can't read \"rel::sub::q\": no such variable}\n0 1\n1 {can't read \"rel::q\": no such variable}\n0 {}\n1 {can't access \"rel::q\": parent namespace doesn't exist}\n1 {can't unset \"rel::q\": no such variable} 1\n"
+ right: "world\n{world seen} global {names seen}\nglobal globe {world seen} {names seen}\nlocal seen\n0 root\nworld seen\ncaller-qualified\n1 0\nnsy\nworld seen\n0 root\n1 0\nG G\nG\nG\n0 rootrel\n0 rootrel 0\n1 {can't set \"rel::new\": parent namespace doesn't exist} 0\n0 W W 0\n0 F 1 0\n0 ak\n0 subq\n1 1\n0 W\n0 k\n0 W\n0 {} 0\n"
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<alloc::string::String, alloc::string::String>
+   4: tclsh_parity::the_runtime_reads_each_script_as_each_tclsh_does
+   5: tclsh_parity::the_runtime_reads_each_script_as_each_tclsh_does::{closure#0}
+   6: <tclsh_parity::the_runtime_reads_each_script_as_each_tclsh_does::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    the_runtime_reads_each_script_as_each_tclsh_does
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.32s
+
+error: test failed, to rerun pass `--test tclsh_parity`

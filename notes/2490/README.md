@@ -92,7 +92,7 @@ tclsh 8.5.19, 8.6.18, 9.0.5 instruction for instruction (pcs included):
   (9.0, top level): `foreach i {1 2} {if {$i == 1} {r}; puts [expr {1+1}]}`
   printed `R` once; tclsh 9.0.5 prints `R R`. The replay at the new nested
   marker ends the top-level loop. The `set y [expr …]` form already fails
-  this way on base bb9e91a8 (C138, VM). The new inline-word arm is now
+  this way on base bb9e91a8 (C166, VM). The new inline-word arm is now
   limited to procedure bodies (`is_proc`), where proc, eval-in-proc and the
   top-level case all match tclsh 9.0.5.
 - `expanded_invoke_e2e` / `tcltest_load` (2): no pinned source tree in the

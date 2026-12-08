@@ -33,7 +33,7 @@
     "key": "C3",
     "status": "reproduced",
     "title": "Same-command alias write from the #2658 review",
-    "evidence": "The analyser can report W210 when an earlier substitution in the command writes through a known alias. Review found the existing nested recovery can retain ordered reads before it discards positions. An exact nested binding still requires source-backed origin and a conservative completeness check; keep W213 independent. Staged the exact CLI regression and both warning controls. The pinned interpreters print 7 7 for the safe case and error for the controls. A proc-local replacement of set makes the later read fail on pinned Tcl 8.6 and 9.0. Document binding facts alone cannot rule that out. The existing nested-recovery owner needs to retain exact read positions and command completion before W210 can use a local proof. Sol isolated an optional source-word observation seam in the existing recovery pass. It could prove ordered reads and normal-completion writes through a direct same-frame link without a second parse or change to general W210 state. Added guards for mixed read order, read in a setter RHS, other frames and rebindings. Pinned Tcl and existing CLI agree on the invalid controls. No production fix yet. An opt-in observer has been drafted inside ir_helpers. It records original word spans and dispatch ordering during the existing recovery and defaults off. Its staged tests count one parse per bracket interior and verify the getter, setter and later read order, including protected/expanded/unclosed guards. Test execution and W210 integration remain pending. On rust 234fe399f the existing segmentation observer can expose CST word geometry without a second parse. The existing replay still lacks source-word positions and normal-write evidence. A conservative initial path can use whole-module binding trust for the root-procedure fixture, pending a fresh product assertion, with an optional source-backed observation and W210-only proof. See notes/2658/current-owner-contract.md. A pinned variable write trace control prints setter returned, then both Tcl 8.6.18 and 9.0.5 error when target is read. The current recovery design must decline variable traces as well as command execution traces. The archived product emits W210 on this control, pending fresh validation during the fix. See notes/2658/variable-write-trace-alias.tcl. Rechecked rust 8799c2e32. The existing retained-IR trace scan misses trace operations in bracket substitution and takes raw arguments for prefixed aliases. Empty trace facts alone therefore cannot prove a trace-free module. The source-aware invocation/binding traversal can record typed trace presence during its existing pass. Add nested trace and prefixed alias negatives before suppressing W210."
+    "evidence": "The analyser can report W210 when an earlier substitution in the command writes through a known alias. Review found the existing nested recovery can retain ordered reads before it discards positions. An exact nested binding still requires source-backed origin and a conservative completeness check; keep W213 independent. Staged the exact CLI regression and both warning controls. The pinned interpreters print 7 7 for the safe case and error for the controls. A proc-local replacement of set makes the later read fail on pinned Tcl 8.6 and 9.0. Document binding facts alone cannot rule that out. The existing nested-recovery owner needs to retain exact read positions and command completion before W210 can use a local proof. Sol isolated an optional source-word observation seam in the existing recovery pass. It could prove ordered reads and normal-completion writes through a direct same-frame link without a second parse or change to general W210 state. Added guards for mixed read order, read in a setter RHS, other frames and rebindings. Pinned Tcl and existing CLI agree on the invalid controls. No production fix yet. An opt-in observer has been drafted inside ir_helpers. It records original word spans and dispatch ordering during the existing recovery and defaults off. Its staged tests count one parse per bracket interior and verify the getter, setter and later read order, including protected/expanded/unclosed guards. Test execution and W210 integration remain pending. On rust 234fe399f the existing segmentation observer can expose CST word geometry without a second parse. The existing replay still lacks source-word positions and normal-write evidence. A conservative initial path can use whole-module binding trust for the root-procedure fixture, pending a fresh product assertion, with an optional source-backed observation and W210-only proof. See notes/2658/current-owner-contract.md. A pinned variable write trace control prints setter returned, then both Tcl 8.6.18 and 9.0.5 error when target is read. The current recovery design must decline variable traces as well as command execution traces. The archived product emits W210 on this control, pending fresh validation during the fix. See notes/2658/variable-write-trace-alias.tcl. Rechecked rust 8799c2e32. The existing retained-IR trace scan misses trace operations in bracket substitution and takes raw arguments for prefixed aliases. Empty trace facts alone therefore cannot prove a trace-free module. The source-aware invocation/binding traversal can record typed trace presence during its existing pass. Add nested trace and prefixed alias negatives before suppressing W210. Owner: group 6 agent (2026-12-08)."
   },
   {
     "key": "C4",
@@ -57,7 +57,7 @@
     "key": "C5",
     "status": "reproduced",
     "title": "The full #2290 source still reports both undefined reads",
-    "evidence": "Exact historical source at d1b9c601 shows W210 for data and type at lines 364 and 501. The previously merged simplified existence-guard control does not cover the full report. A focused five-release interpreter fixture confirms both logical patterns and four unsafe mutations. Use existing shared CFG/SCCP facts for reaching Boolean predicates and branch coverage. See notes/2290/relational. Tcl 9.0.5 executes both sites cleanly in the unchanged historical source with built Tclmeasure 0.9, real argparse 0.61 and Tcllib 2.0. The trace confirms all three selected C commands. Tcl 8.6 cannot compile that revision's Tcl 9 C APIs. See notes/2290/full. Sol found the existing SCCP proof in 3db291fbc1. The #2561 test changes only reduced cases. The exact full-source CFG also has opaque FromTo caller-frame effects and nested computed-call barriers. Need sound caller effects and evaluation order before extending W210. The old binary was refused by tcl-probe freshness. The freshly built CLI and settled LSP reproduce both warnings at 1-based 364:13 and 501:9 under Tcl 8.6 and 9.0. Reduced positives stay clean and all four genuinely undefined controls warn. See notes/2290/fresh."
+    "evidence": "Exact historical source at d1b9c601 shows W210 for data and type at lines 364 and 501. The previously merged simplified existence-guard control does not cover the full report. A focused five-release interpreter fixture confirms both logical patterns and four unsafe mutations. Use existing shared CFG/SCCP facts for reaching Boolean predicates and branch coverage. See notes/2290/relational. Tcl 9.0.5 executes both sites cleanly in the unchanged historical source with built Tclmeasure 0.9, real argparse 0.61 and Tcllib 2.0. The trace confirms all three selected C commands. Tcl 8.6 cannot compile that revision's Tcl 9 C APIs. See notes/2290/full. Sol found the existing SCCP proof in 3db291fbc1. The #2561 test changes only reduced cases. The exact full-source CFG also has opaque FromTo caller-frame effects and nested computed-call barriers. Need sound caller effects and evaluation order before extending W210. The old binary was refused by tcl-probe freshness. The freshly built CLI and settled LSP reproduce both warnings at 1-based 364:13 and 501:9 under Tcl 8.6 and 9.0. Reduced positives stay clean and all four genuinely undefined controls warn. See notes/2290/fresh. Owner: group 6 agent (2026-12-08)."
   },
   {
     "key": "P6",
@@ -99,13 +99,13 @@
     "key": "C8",
     "status": "reproduced",
     "title": "Missing interpreter warning is silenced by an uncalled creator",
-    "evidence": "The #2289 analyser records every name seen in any procedure’s literal creation. In a standalone witness New is never invoked; both real Tcl versions raise could not find interpreter, but fresh CLI emits no W140 even with suppressed rows shown. Track call effects at the statement that can execute them."
+    "evidence": "The #2289 analyser records every name seen in any procedure’s literal creation. In a standalone witness New is never invoked; both real Tcl versions raise could not find interpreter, but fresh CLI emits no W140 even with suppressed rows shown. Track call effects at the statement that can execute them. Owner: group 12 agent (2026-12-08)."
   },
   {
     "key": "C9",
     "status": "reproduced",
     "title": "tcltest setup bindings are lost inside a nested catch in the test body",
-    "evidence": "The #2286 MpfitClassTest-9 snippet still emits W210 for pdata in settled LSP. Direct body expressions using a setup variable work and a missing variable still warns. Compare nested-body context with the registry-driven setup/body sequencing."
+    "evidence": "The #2286 MpfitClassTest-9 snippet still emits W210 for pdata in settled LSP. Direct body expressions using a setup variable work and a missing variable still warns. Compare nested-body context with the registry-driven setup/body sequencing. Owner: group 6 agent (2026-12-08)."
   },
   {
     "key": "P10",
@@ -117,7 +117,7 @@
     "key": "C10",
     "status": "reproduced",
     "title": "Losing the helper-created variable still silences W210",
-    "evidence": "The #2576 ldset helper can be made to take only opts. Later return $msg errors on Tcl 8.6 and 9.0, while fresh CLI and settled LSP stay silent. Check the call effect and lexical confidence at the shared compiler layer."
+    "evidence": "The #2576 ldset helper can be made to take only opts. Later return $msg errors on Tcl 8.6 and 9.0, while fresh CLI and settled LSP stay silent. Check the call effect and lexical confidence at the shared compiler layer. Owner: group 6 agent (2026-12-08)."
   },
   {
     "key": "P11",
@@ -157,9 +157,9 @@
   },
   {
     "key": "C13",
-    "status": "other chat",
+    "status": "PR open",
     "title": "Tk additive binding syntax suppresses W105 for eval",
-    "evidence": "The #2288 plus-prefix exemption runs for every script role. Tcl 8.6 and 9.0 treat eval +[build] as a normal script and attempt a second substitution; both raise an undefined-variable error. Fresh CLI emits W101 but no W105. Restrict the exemption using registry-declared script syntax. Luna confirmed that the bind registry row declares the body role and timing and has no additive script syntax descriptor. Use a per-position syntax descriptor through the existing invocation surface only for a leading plus. Preserve native and SpecTcl parity. Regular bodies need no extra lookup. See notes/2288/registry-owner.md. 2026-12-08: carved off with #2288 to a separate agent. Owner: group 1 agent. 2026-12-08 group 1: reproduced on fresh d7c1f7b7 — eval +[build] draws W101 but no W105 in CLI (8.4–9.1) and settled LSP; pinned C Tcl 8.4.20–9.1.0 substitutes again; Tk 8.6.18/9.0.5 under xvfb append for bind, canvas bind, text tag bind but not ttk::treeview tag bind. Registry fix in progress (notes/2288/c13-evidence.md)."
+    "evidence": "The #2288 plus-prefix exemption runs for every script role. Tcl 8.6 and 9.0 treat eval +[build] as a normal script and attempt a second substitution; both raise an undefined-variable error. Fresh CLI emits W101 but no W105. Restrict the exemption using registry-declared script syntax. Luna confirmed that the bind registry row declares the body role and timing and has no additive script syntax descriptor. Use a per-position syntax descriptor through the existing invocation surface only for a leading plus. Preserve native and SpecTcl parity. Regular bodies need no extra lookup. See notes/2288/registry-owner.md. 2026-12-08: carved off with #2288 to a separate agent. Owner: group 1 agent. 2026-12-08 group 1: reproduced on fresh d7c1f7b7 — eval +[build] draws W101 but no W105 in CLI (8.4–9.1) and settled LSP; pinned C Tcl 8.4.20–9.1.0 substitutes again; Tk 8.6.18/9.0.5 under xvfb append for bind, canvas bind, text tag bind but not ttk::treeview tag bind. Registry fix in progress (notes/2288/c13-evidence.md). PR https://github.com/bitwisecook/tcl-lsp/pull/2794 (one commit 5764c609 on rust 4f103c7d; Fixes #2288): registry plus_append_args (bind, canvas bind, text tag bind; treeview undeclared per Tk oracle), W105 consults it only for a +-prefixed single command substitution, SpecTcl arg N -plus-appends (vocabulary 2.3) with studio/docs parity; probe cases 23/23, crate suites, rust-check and prep-pr green; W105 fix span corrected (C138). Pending review, CI, merge ancestry and issue closure."
   },
   {
     "key": "C14",
@@ -189,7 +189,7 @@
     "key": "C15",
     "status": "reproduced",
     "title": "Imported tcltest still warns about catch output set in a substitution",
-    "evidence": "The #2117 screenshot puts catch inside the right-hand side of set. The shared script binding scan handles top-level and plain nested bodies, but misses that substitution. Both original spellings pass under Tcl 8.6 and 9.0. Only the imported form emits W210 for err in fresh CLI and LSP. The settled LSP regression is staged with both reported spellings and early-read controls. The existing nested walker has spanful reads but no ordered matching write evidence. An existence-only recursive suppression hides a real early read. The compiler ownership analysis is in notes/2117/nested-catch-owner.md."
+    "evidence": "The #2117 screenshot puts catch inside the right-hand side of set. The shared script binding scan handles top-level and plain nested bodies, but misses that substitution. Both original spellings pass under Tcl 8.6 and 9.0. Only the imported form emits W210 for err in fresh CLI and LSP. The settled LSP regression is staged with both reported spellings and early-read controls. The existing nested walker has spanful reads but no ordered matching write evidence. An existence-only recursive suppression hides a real early read. The compiler ownership analysis is in notes/2117/nested-catch-owner.md. Owner: group 6 agent (2026-12-08)."
   },
   {
     "key": "P18",
@@ -201,7 +201,7 @@
     "key": "C16",
     "status": "reproduced",
     "title": "Qualified tcltest drops reads before a local catch output is defined",
-    "evidence": "The #2117 audit inserted a read of err before the catch. Both real interpreters fail the qualified test. Fresh CLI reports the early read for the imported form, but not for the qualified form. Preserve the guard when fixing C15 and investigate test-body dataflow in the shared compiler. The settled LSP regression is staged with both reported spellings and early-read controls. The existing nested walker has spanful reads but no ordered matching write evidence. An existence-only recursive suppression hides a real early read. The compiler ownership analysis is in notes/2117/nested-catch-owner.md."
+    "evidence": "The #2117 audit inserted a read of err before the catch. Both real interpreters fail the qualified test. Fresh CLI reports the early read for the imported form, but not for the qualified form. Preserve the guard when fixing C15 and investigate test-body dataflow in the shared compiler. The settled LSP regression is staged with both reported spellings and early-read controls. The existing nested walker has spanful reads but no ordered matching write evidence. An existence-only recursive suppression hides a real early read. The compiler ownership analysis is in notes/2117/nested-catch-owner.md. Owner: group 6 agent (2026-12-08)."
   },
   {
     "key": "C17",
@@ -423,7 +423,7 @@
     "key": "C39",
     "status": "reproduced",
     "title": "An undefined phi input ignores an unseen call that may bind the name",
-    "evidence": "The #2335 finite witness prints 7 then 1 on pinned C Tcl when external foo binds g. Fresh settled LSP reproduces the original warning and fresh CLI the finite one. Scope-aware unseen-call suppression must flow into the shared CFG/SSA result."
+    "evidence": "The #2335 finite witness prints 7 then 1 on pinned C Tcl when external foo binds g. Fresh settled LSP reproduces the original warning and fresh CLI the finite one. Scope-aware unseen-call suppression must flow into the shared CFG/SSA result. Owner: group 6 agent (2026-12-08)."
   },
   {
     "key": "C40",
@@ -537,13 +537,13 @@
     "key": "P37",
     "status": "fixing",
     "title": "Differential backend incorrectly reports a timeout when a healthy child fills its output pipe",
-    "evidence": "The #2202 harness smoke runs a child that writes 262144 bytes immediately, but run_backend reports Timeout after two seconds because both pipes are drained only after try_wait observes exit. Capture must drain concurrently or use existing seekable output without repeated polling copies. Keep stdout, stderr, statuses and timeout semantics. Isolated Unix candidate drains both pipes in bounded reads. Two new baseline failures, all 15 direct harness tests green. Matched large output captured 524289 bytes in 22 ms vs baseline 2 s timeout. Short-run medians 7.91→4.45 and 7.39→4.61 ms. Full Cargo gates and portable non-Unix path remain pending. Windows needs cancellable I/O. The current standard-library and Tokio process pipe wrappers cannot cancel a blocking read on an inherited descendant handle. Portability and regression guards are recorded in p37/portable-review.md."
+    "evidence": "The #2202 harness smoke runs a child that writes 262144 bytes immediately, but run_backend reports Timeout after two seconds because both pipes are drained only after try_wait observes exit. Capture must drain concurrently or use existing seekable output without repeated polling copies. Keep stdout, stderr, statuses and timeout semantics. Isolated Unix candidate drains both pipes in bounded reads. Two new baseline failures, all 15 direct harness tests green. Matched large output captured 524289 bytes in 22 ms vs baseline 2 s timeout. Short-run medians 7.91→4.45 and 7.39→4.61 ms. Full Cargo gates and portable non-Unix path remain pending. Windows needs cancellable I/O. The current standard-library and Tokio process pipe wrappers cannot cancel a blocking read on an inherited descendant handle. Portability and regression guards are recorded in p37/portable-review.md. Owner: group 12 agent (2026-12-08)."
   },
   {
     "key": "P38",
     "status": "performance test",
     "title": "SCF load spends most time compiling source before the parser runs",
-    "evidence": "The #2160 staged Tcl 8.5 reproduction with source and await marker takes around five seconds before the marker under the frozen debug VM, then 0.25 s for the two block scans and lookup. Pinned C Tcl takes around 0.02/0.006 s with matching output. Measure matched release builds and repeated loads before isolating scanner versus compile owner."
+    "evidence": "The #2160 staged Tcl 8.5 reproduction with source and await marker takes around five seconds before the marker under the frozen debug VM, then 0.25 s for the two block scans and lookup. Pinned C Tcl takes around 0.02/0.006 s with matching output. Measure matched release builds and repeated loads before isolating scanner versus compile owner. Owner: group 12 agent (2026-12-08)."
   },
   {
     "key": "P39",
@@ -555,13 +555,13 @@
     "key": "C54",
     "status": "reproduced",
     "title": "Native VM drops break or continue inside a word substitution",
-    "evidence": "The #2160 control found `list [break]` and `list [continue]` return success outside a loop while pinned Tcl errors. Inside a loop, exit/continue is also lost and VM prints 1 2 3 4 where C Tcl prints 1 3. No preceding-loop control reproduces, so stale loop context is not the root cause. Investigate command-substitution completion shared with other retained scripts. Luna reproduced lost codes through exact TclVM set/list substitutions across all five pinned C releases. The isolated loop diverges on all five as well. Mixed word, eval-mediated and nested catch controls agree. Existing-binary receipts and the 8.4-compatible unrun test-first draft are in notes/2160/c54-completion. The shared inline bytecode completion path has another faulty route beyond its targetless list specialisation."
+    "evidence": "The #2160 control found `list [break]` and `list [continue]` return success outside a loop while pinned Tcl errors. Inside a loop, exit/continue is also lost and VM prints 1 2 3 4 where C Tcl prints 1 3. No preceding-loop control reproduces, so stale loop context is not the root cause. Investigate command-substitution completion shared with other retained scripts. Luna reproduced lost codes through exact TclVM set/list substitutions across all five pinned C releases. The isolated loop diverges on all five as well. Mixed word, eval-mediated and nested catch controls agree. Existing-binary receipts and the 8.4-compatible unrun test-first draft are in notes/2160/c54-completion. The shared inline bytecode completion path has another faulty route beyond its targetless list specialisation. Owner: group 12 agent (2026-12-08). Group 12 (2026-12-08): unchanged by the #2160 emitter fix (PR #2809); notes/2160/group12 before/after catch-codes, caught-in-loop, inline-loop and after-loop a5 still DIFF on every release."
   },
   {
     "key": "C55",
-    "status": "investigating",
+    "status": "fixing",
     "title": "Compiled string repeat bypasses the shared value-size and count checks",
-    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner."
+    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner. Owner: group 12 agent (2026-12-08). Group 12: test-first and fix in /home/user/wt/2127 (rust ad097fb368). Op::STR_REPEAT now runs the shared string::repeat_in, so a malformed count is refused (was read as 0) and the wrapped product abc x 6148914691236517206 is refused as 9.x max size (str::repeat panicked with capacity overflow). The release-blind cmd_string.rs pre-charge is gone; the core charges the same value-size limit through admit_value_bytes. See notes/2127/group12."
   },
   {
     "key": "P40",
@@ -609,7 +609,7 @@
     "key": "C61",
     "status": "reproduced",
     "title": "Tcl 8.4 standalone arithmetic promotes classic wrapping integer results",
-    "evidence": "Pinned Tcl 8.4 and frozen products disagree on wrapping add, subtract, multiply, unary negation and incr at the wide limits. The existing VM classic numeric paths match the measured controls. Use the same release policy and shared arithmetic semantics in the standalone adapter. See runtime-proof-review/c60."
+    "evidence": "Pinned Tcl 8.4 and frozen products disagree on wrapping add, subtract, multiply, unary negation and incr at the wide limits. The existing VM classic numeric paths match the measured controls. Use the same release policy and shared arithmetic semantics in the standalone adapter. See runtime-proof-review/c60. Group 9's #2485 PR wraps unary negation of INT64_MIN under 8.4 in runtime/rust `bignum::neg` (the issue's literal `-9223372036854775808` row); add, subtract, multiply, mathop and incr still promote (witness: `expr {-9223372036854775807 - 2}` is -9223372036854775809 where tclsh 8.4.20 prints 9223372036854775807)."
   },
   {
     "key": "C62",
@@ -1123,9 +1123,9 @@
   },
   {
     "key": "C137",
-    "status": "investigating",
+    "status": "reproduced",
     "title": "Renaming a class-object method ignores the class's own self methods",
-    "evidence": "Found by the group 4 #2599 review, source inspection only. The object-method rename collision check (rust/tcl-lsp-core/src/rename.rs near the object_methods lookup) reads only `object_methods[key]`, not the same object's `ClassDef::class_methods` (`self method`). Renaming an objdefine method on class C to the name of a `self method` on C could silently replace a method. Needs a product witness. Renumbered from a concurrent key collision with group 2."
+    "evidence": "Found by the group 4 #2599 review, source inspection only. The object-method rename collision check (rust/tcl-lsp-core/src/rename.rs near the object_methods lookup) reads only `object_methods[key]`, not the same object's `ClassDef::class_methods` (`self method`). Renaming an objdefine method on class C to the name of a `self method` on C could silently replace a method. Needs a product witness. Renumbered from a concurrent key collision with group 2. Reproduced 2026-12-08 on rust d7c1f7b7 and the #2599 build: renaming objdefine `build` to `make` beside `self method make` returns two edits and changes 8.6/9.0/9.1 output from self/obj to obj/obj. Pre-existing, separate from #2599. notes/2599/group4/c137."
   },
   {
     "key": "C126",
@@ -1200,13 +1200,13 @@
     "evidence": "Found while gating #2247 on rust f4335bdd2 + 9e8c3c789. `cargo test -p tcl-lsp-server` failed once: issue2559_index_persistence::a_reopened_tab_restores_complete_diagnostics_and_live_index_facts asserted no 'index: diagnostics restored' notification (issue2559_index_persistence.rs:207). Three isolated runs of all 34 issue2559 tests passed. The machine was loaded (4 cores, corpus run in parallel). Belongs to the excluded #2559 work; recorded for its owner, not fixed here."
   },
   {
-    "key": "C135",
+    "key": "C144",
     "status": "open",
     "title": "runtime/rust ignores tcl_precision",
     "evidence": "Found while fixing #2484 (notes/2484/owner-plan.md section 6). Under 8.4, `set tcl_precision 17; puts [expr {1.0/3}]` prints 0.333333333333 in run_script; tclsh 8.4.20 to 8.6.18 print 17 digits. The double_string_reread_precision parity vector is in runtime.skip for this reason. tclvm already honours tcl_precision."
   },
   {
-    "key": "C136",
+    "key": "C145",
     "status": "open",
     "title": "runtime/rust foreach does not convert its list value",
     "evidence": "Found while fixing #2484. runtime/rust cmd_control.rs foreach splits the value's bytes without converting the object to a list, so a double survives `foreach` where C 8.4 to 8.6 then read it back from its printed digits (`set v [expr {1.0/3}]; foreach x $v {}; expr {$v*3==1}` gives 0 on tclsh 8.4.20 and 1 in run_script). tclvm matches. Covered by the tclvm-only double_string_reread_precision vector."
@@ -1219,6 +1219,168 @@
   },
   {
     "key": "C138",
+    "status": "PR open",
+    "title": "W105 brace-wrap fix drops the closing bracket of a composite word's trailing command substitution",
+    "evidence": "Found under #2288/C13 (group 1). A bare composite body ending in a command substitution (`eval +[build]`, `eval +$x[list puts hi]`, `eval a[list puts hi]`, `eval $x[build]`) gets the fix `eval {+[build]}]`: the word's representative token ends where its last fragment's token does and a CMD token leaves its `]` out, and the edit text used the normalised word (`$x` → `${x}`). Every pinned release (8.4.20–9.1.0) rejects the result with `extra characters after close-brace` (notes/2288/fix-compare-before-span-fix.txt). The composite controls drew W105 before C13, so this predates it; C13 newly offers the fix on `eval +[build]`. Fixed in the #2288 product commit: the W105 edit widens through the lexer word decomposition and braces the written text; LSP-applied fix now parses on all five releases (notes/2288/fix-compare.txt). Owner: group 1 agent. PR https://github.com/bitwisecook/tcl-lsp/pull/2794."
+  },
+  {
+    "key": "C139",
+    "status": "reproduced",
+    "title": "tcl-spectcl cache test fails in the full lib run on rust",
+    "evidence": "Found under #2288 (group 1). `cargo test -p tcl-spectcl --lib` on clean origin/rust d7c1f7b7 (separate worktree and target dir) fails `cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust` at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`), 248 passed 1 failed on two consecutive runs; it passes alone and with only `cache::` tests, so shared cache state across tests is the likely cause. Not fixed here (outside C13)."
+  },
+  {
+    "key": "C140",
+    "status": "reproduced",
+    "title": "W105 is not reported for an unbraced body inside a command substitution",
+    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13)."
+  },
+  {
+    "key": "C141",
+    "status": "reproduced",
+    "title": "iRules cross-event flow misses reads in a branch condition",
+    "evidence": "Found by group 15 while checking #2413. Fresh rust 79857da2: a value CLIENT_ACCEPTED writes and SERVER_CONNECTED reads only in `if {$mode == 1}` draws W211, W210 and W220, and `tcl opt --profile full --dialect f5-irules` deletes both writes (O126, O109). The same program reading `$mode` in a `log` statement keeps both writes and reports none of them. `connection_scope::build_connection_scope` documents that it skips branch-condition reads. Owner: connection_scope event summaries. See notes/2413/README.md."
+  },
+  {
+    "key": "C142",
+    "status": "reproduced",
+    "title": "Standalone interp invokehidden accepts -namespace under Tcl 8.4",
+    "evidence": "Found by group 11 during #2311. Pinned Tcl 8.4.20 rejects `$child invokehidden -namespace ::ns upvar 0 v link` with `bad option \"-namespace\": must be -global or --`; 8.5.19 through 9.1.0 accept it and print scoped. The fresh standalone build at rust 79857da2 accepts the option under --tcl-version 8.4 and prints scoped. Release-gate the option in the runtime's invokehidden option parser from the existing option registry. See notes/C142."
+  },
+  {
+    "key": "C143",
+    "status": "fixing",
+    "title": "runtime/rust has no 8.4 double range rule",
+    "evidence": "Found while fixing the Codex review on #2795 (#2484). Under 8.4, tclsh 8.4.20 refuses a subnormal double read from a string (`set x 1e-310; expr {$x*1}` -> can't use floating-point value as operand of \"*\"); run_script prints 1e-310. tclvm applies the rule (number::is_out_of_range_double / double_read_rejects_range_error). The subnormal rows of double_string_reread_precision are tclvm-only for this reason. Group 9 (#2483, branch claude/group9-2483): runtime/rust now applies the shared tcl_syntax::number::refused_range_double in its tower read, double read and operand description; the 8.4 probe matches tclsh 8.4.20."
+  },
+  {
+    "key": "C146",
+    "status": "reproduced",
+    "title": "lsort -real and lsearch -real parse keys with Rust's float grammar",
+    "evidence": "Found by group 9 while scoping #2483. tcl-cmd-core sort::parse_real (sort.rs:81) is `str::parse::<f64>`, shared by lsort -real (lsort.rs:299, sort.rs:180) and lsearch -real (lsearch.rs:340, 489-490). Fresh tclvm (rust 79857da2) rejects keys every release reads as doubles: `lsort -real {0x10 2}` raises expected floating-point number but got \"0x10\" on 8.4-9.1 where tclsh prints `2 0x10`; `0o17` fails on 8.6+, `1_0` on 9.0+. It also accepts 8.4's out-of-range `1e400` (#2483). The contract row 'sort numeric parsing' requires NumberSyntax per release. Fix with #2483 through the shared release double read. Group 9 left this out of the #2483 fix: the engines' double read must first take bignum and NaN spellings (C157), or -real keys like 99999999999999999999 would regress."
+  },
+  {
+    "key": "C147",
+    "status": "reproduced",
+    "title": "O100 caller-uniform seeding reads a quoted argument's raw spelling instead of its value",
+    "evidence": "Found by the group 8 agent while scoping #2390 (rust 79857da2 + #2390 draft; seeding code untouched). `proc p {a} {puts [string length $a]}; p \"\\{\"` prints 1 under tclsh 8.6.18/9.0.5; `tcl opt --profile full` rewrites the body to `puts 2` (O129 after the seed), printing 2. `puts [p \"a\\tb\"]` prints 3 then 6; `proc p {a} {lindex $a 0; return foo}; puts [p \"\\{\"]` becomes `lindex {\"\\{\"} 0` and stops raising. The seed takes the quoted word's spelling, escapes and quotes included, where #2386's fix decodes braced spellings. Owner: the caller-uniform seed (compilation_unit.rs encode_param_constants / lifted_argument_values). Queued with #2386 (group 8). Repros: notes/2390/group8/o100q3.tcl, o100q4.tcl, adj2.tcl."
+  },
+  {
+    "key": "C148",
+    "status": "reproduced",
+    "title": "Registry marks only tcltest::test as namespace-exported",
+    "evidence": "Found by group 4 during #2287. `namespace eval ::tcltest {namespace export}` lists 41 commands on pinned 8.4.20, 8.5.19 and 8.6.18 and 40 on 9.0.5 and 9.1.0 (no bytestring), including testConstraint and cleanupTests (notes/2287/group4/exports.tcl, exp-*.txt). The registry sets is_namespace_exported only on tcltest::test, so a glob `namespace import ::tcltest::*` or `::tcltest::test*` binds no other tcltest command in the realm. The fix is registry data (is_namespace_exported on the other exported tcltest specs, release-gated for bytestring); it widens imports for every glob-importing document, so it is kept out of #2287. Owner: group 4 agent."
+  },
+  {
+    "key": "C149",
+    "status": "reproduced",
+    "title": "O124 removes an iRules proc still reached by `call` inside a command substitution",
+    "evidence": "Found by group 15 while checking #2356. Fresh rust 79857da2 (+ unrelated #2413 trait): `proc echo {a} { return $a }` with `log local0. [call echo [HTTP::uri]]` in HTTP_REQUEST; `tcl opt --profile full --dialect f5-irules` comments the proc out as O124 'not called from any event' and keeps the call. The same call in a `set v [call echo ...]` statement keeps the proc. Owner: O124's call-site inventory. See notes/2356/README.md and repro/d2, d4."
+  },
+  {
+    "key": "C150",
+    "status": "reproduced",
+    "title": "TclVM lacks the Tcl 8.x global alternate path for relative qualified variable names",
+    "evidence": "Found by group 11 during #2311. C 8.4.20-8.6.18 resolve a relative qualified name (`rel::q` from ::x) from the context path, then from ::, and create only in the context path; 9.0.5/9.1.0 drop the alternate path (TIP 278). tclvm at rust 79857da2 gives the 9.x answer in 10 of 12 rows under 8.4-8.6 (upvar 1/0, set, info exists, array names, unset, proc read). The standalone runtime is fixed with #2311 (shared vars::qualified_home owner, runtime/rust/tests/qualified_var_release.rs checks all five live tclsh). VM owner: groups 2/12. See notes/C150."
+  },
+  {
+    "key": "C151",
+    "status": "reproduced",
+    "title": "upvar of a variable to itself is not rejected with C's message (standalone and TclVM)",
+    "evidence": "Found by group 11 during #2311 review. C 8.4.20-9.1.0 raise `can't upvar from variable to itself` for `upvar 0 gx gx` at the global level, `upvar 0 z z` in namespace eval and `upvar 0 a a` in a proc. Standalone run_script at 79857da2 (and with the #2311 fix) accepts all three silently; tclvm raises `variable \"gx\" already exists`. See notes/C151."
+  },
+  {
+    "key": "C152",
+    "status": "reproduced",
+    "title": "incr of a name in a missing namespace reports can't set and NONE where C reports can't read and TCL LOOKUP VARNAME",
+    "evidence": "Found by group 11 during #2311. `incr nosuchns::cnt`: C 8.5.19-9.1.0 say `can't read \"nosuchns::cnt\": parent namespace doesn't exist` (8.6+ with -errorcode {TCL LOOKUP VARNAME nosuchns::cnt}); standalone and tclvm at 79857da2 say `can't set ...` with NONE. `set nosuchns::cnt 1` also lacks the 8.6+ TCL LOOKUP VARNAME code in both engines. 8.4.20 matches. See notes/C152."
+  },
+  {
+    "key": "C153",
+    "status": "reproduced",
+    "title": "Explicit 8.5/8.6 profiles fold an octal repeat count as decimal",
+    "evidence": "Found by group 10 while researching #2437. tcl opt --dialect tcl8.5 and tcl8.6 --profile full fold `llength [lrepeat 010 a]` and `string length [string repeat a 010]` to 10; tclsh 8.5.19 and 8.6.18 print 8 (notes/C153/octal.tcl). Research also reports `lrepeat 0 a` folded to {} under 8.5, where tclsh 8.5 raises (not yet rechecked). Cause per research: const_fold.rs repeat folds parse the count with a plain decimal parse, ignoring the release. Related to group 9's #2431 release-axis work; not taken by group 10."
+  },
+  {
+    "key": "C154",
+    "status": "reproduced",
+    "title": "Interval W230 reads a braced literal as a substitution",
+    "evidence": "Group 10 (while researching #2387). notes/C154/w_interval_braced_fp.tcl: `puts {[lindex $l $i]}` after a loop leaving i=5 draws W230 at 3:1 (fresh CLI, rust 79857da2 + #2382 folding change); tclsh 8.4.20 and 9.1.0 print the literal text. interval_bounds.rs parses flat argument text (parse_index_sub / statement_candidates) and cannot tell a braced word from a substitution. Owner candidate: list the candidates through word_subst::lifted_calls as #2387's follow-up proposes. Group 10 area."
+  },
+  {
+    "key": "C155",
+    "status": "reproduced",
+    "title": "Interval W230 ignores an earlier word's write in the same command",
+    "evidence": "Group 10 (while researching #2387). notes/C155/w_proven_order2.tcl: `set i 5; lappend out [set i 0] [lindex $l $i]` draws W230 `index $i is 5` at 3:1; tclsh 8.4.20 and 9.1.0 print `0 a`. interval_bounds.rs reads the statement's uses without the written_before rule value_transfer.rs already applies. Same owner as C154. Group 10 area."
+  },
+  {
+    "key": "P68",
+    "status": "performance test",
+    "title": "TclOO method-reference scans re-segment method bodies on every request",
+    "evidence": "References, code-lens resolve, definition and rename for a TclOO method call scan_my_method_region, stored_callback_is_consumed and command_prefix_target_in_region (tcl-lsp-core references.rs). These re-segment each method body and every nested substitution region per request instead of reading retained analysis. This predates group 14. The #2589 fix adds one registry resolve_invocation per visited command to recognise callback/mymethod builders, with no extra segmentation. Measure lens resolve on a class with many large method bodies, and consider recording builder and dispatch sites during analysis."
+  },
+  {
+    "key": "C156",
+    "status": "reproduced",
+    "title": "binary format f writes Inf where tclsh 8.4-8.6 clamp to FLT_MAX",
+    "evidence": "Found by group 9 while sweeping #2483. `binary scan [binary format f $v] H* h` for 1e300, -1e300, 3.5e38: tclsh 8.4.20 (1e300 alone), 8.5.19 and 8.6.18 write ffff7f7f / ffff7fff (+/-FLT_MAX); 9.0.5 and 9.1.0 write 0000807f / 000080ff (+/-Inf). tclvm and runtime/rust (rust 79857da256) write Inf on every release. Release fact for the shared binary owner (tcl-cmd-core binary.rs float_bytes). Witness: notes/2483/sweep.tcl."
+  },
+  {
+    "key": "C157",
+    "status": "reproduced",
+    "title": "The engines' double read refuses bignum spellings and misreports NaN",
+    "evidence": "Found by group 9 while scoping #2483 (rust 79857da256, tclvm and runtime/rust alike). `format %g 99999999999999999999` and `format %g 0x10000000000000000` raise `expected floating-point number but got ...` on 8.4-9.1, where tclsh prints 1e+20 and 1.84467e+19. `format %g NaN`: tclsh 8.4.20 prints nan; 8.5.19 raises `floating point value is Not a Number` (no code); 8.6.18-9.1.0 add `TCL VALUE DOUBLE NAN`. Both engines raise `expected floating-point number but got \"NaN\"`. `lsort -real {NaN 1}` sorts in both engines where 8.5+ raise the NaN error. tclsh 8.4 reads `format %g 017` as 17 (strtod decimal) where both engines print 15. Owner: ValueOps::as_double in each engine through the shared number reader. Blocks C146: routing -real keys through the engine read would regress bignum keys until this lands."
+  },
+  {
+    "key": "C158",
+    "status": "reproduced",
+    "title": "Numeric read errors carry the wrong -errorcode or message",
+    "evidence": "Found by group 9 sweeping #2483 (notes/2483/sweep.tcl, tclvm rust 79857da256 against tclsh 9.0.5): `format %d 0.5`, `format %x 1e300` and `lsort -integer {0.5 1}` give `TCL VALUE NUMBER` where tclsh gives `TCL VALUE INTEGER`; `binary format d abc` and `expr {bool(abc)}` leave errorCode NONE where tclsh sets `TCL VALUE NUMBER`; `expr {isqrt(-1e400)}` raises `integer value too large to represent` where tclsh raises `square root of negative argument` (ARITH DOMAIN). runtime/rust: `expr {double(abc)}` says `expected number but got \"abc\"` where tclsh says `expected floating-point number`; at 8.5 `max(abc,1)`/`min(abc,1)` likewise, with a code tclsh 8.5 does not set."
+  },
+  {
+    "key": "C159",
+    "status": "reproduced",
+    "title": "runtime/rust returns a variable-only expression's spelling, not its number",
+    "evidence": "Found by group 9 sweeping #2483. `set x 1e300; expr {$x}` gives 1e300 in runtime/rust (rust 79857da256) on 8.4-9.1; tclsh gives 1e+300. 1e400 gives 1e400 (tclsh 8.5+ Inf), 1e-400 gives 1e-400 (tclsh 8.5+ 0.0). tclvm matches. The runtime misses INST_TRY_CVT_TO_NUMERIC for a lone operand."
+  },
+  {
+    "key": "C160",
+    "status": "reproduced",
+    "title": "tclvm 8.4/8.5 word the missing binary encode subcommand as an ensemble",
+    "evidence": "Found by group 9 while probing #2483. `binary encode hex x` under --tcl-version 8.4 or 8.5 raises `unknown or ambiguous subcommand \"encode\": must be format, or scan` where tclsh 8.4.20 and 8.5.19 raise `bad option \"encode\": must be format or scan`. Option-word owner (tcl-cmd-core prefix.rs / registry subcommand surface)."
+  },
+  {
+    "key": "C161",
+    "status": "reproduced",
+    "title": "tcl-vm cross_version_vars_e2e oracle depends on the host locale",
+    "evidence": "Found by group 9 running the tcl-vm suite for #2430. With LANG/LC_ALL unset (C locale), 5 tests in rust/tcl-vm/tests/cross_version_vars_e2e.rs fail at line 113: tclsh 8.4-8.6 read the piped script in the system encoding (iso8859-1), so `string length {é...}` counts bytes. `LANG=C.UTF-8 LC_ALL=C.UTF-8 cargo test -p tcl-vm --test cross_version_vars_e2e` passes 43/43. tclsh_output does not pin the child's locale, unlike tcl-vm-cli's run() which sets LC_ALL=C.UTF-8. Source-encoding axis of #2129."
+  },
+  {
+    "key": "C162",
+    "status": "reproduced",
+    "title": "string repeat constant fold reads a leading-zero count as decimal on Tcl 8.5/8.6",
+    "evidence": "Found by group 12 during #2127. tcl-registry fold_repeat (rust/tcl-registry/src/commands/tcl/string_.rs) parses the count with Rust usize parse after a Unicode trim and is registered release-invariantly. Fresh tclvm 79857da256 and ad097fb368 under --tcl-version 8.5 and 8.6: top-level `puts [string length [string repeat a 010]]` prints 10 and `{ 010 }` prints 10, where pinned tclsh 8.5.19 and 8.6.18 print 8 (octal); the same call inside a proc prints 8 in the VM. 8.4.20 and 9.x match (8, and 10 on 9.x). The fold must abstain on a count whose reading is release-dependent (leading zero, non-ASCII space) or read it under the target release. Receipts: notes/2127/group12/fold.tcl, before/fold-*, after/fold-*. Owner: group 12 agent (2026-12-08)."
+  },
+  {
+    "key": "C163",
+    "status": "reproduced",
+    "title": "Tcl 8.4/8.5 errorInfo procedure line names the enclosing foreach, not the failing command, in a body with an inlined loop and if-continue",
+    "evidence": "notes/2160/group12/einfo4.tcl: an error from `lmap` on proc line 5, inside a foreach body that also holds `if {$a == 1} continue` and an inner foreach. tclsh 8.4.20 and 8.5.19 report `(procedure \"t4\" line 5)`; the VM reports line 3 (the foreach) on both, and line 3 / line 1 in controls.tcl on 8.4 / 8.5. einfo5.tcl (only the lmap in the foreach) and 8.6 match. Unchanged by the #2160 fix (notes/2160/group12/before vs after). Owner: group 12 agent (2026-12-08)."
+  },
+  {
+    "key": "C164",
+    "status": "reproduced",
+    "title": "TclVM drops the uplevel/eval body frames when the script's first command fails to parse",
+    "evidence": "Found by group 11 on #2172 (for groups 2/12, tcl-vm). notes/2172/group11/vm-empty-prefix.tcl: `catch {uplevel #0 {set y \"a\"b}}` and `catch {eval {set y \"a\"b}}` leave -errorinfo at `extra characters after close-quote | while executing | \"set y \"a\"b\"`; C 8.6.18, 9.0.5 and 9.1.0 add `(\"uplevel\" body line 1) | invoked from within | \"uplevel #0 $script\"` (and the eval equivalents). With any command before the malformed one (`set p 1; set y \"a\"b`) and for a proc body, the VM matches C. tclvm built from rust ad097fb3 and from the #2172 candidate print the same (out-vm-empty-prefix/vm-base-9.0 = vm-fix1-9.0); the standalone runtime matches C. The #2172 tclsh_parity vector prefixes every row with `set p 1; ` for this reason. Owner: groups 2/12 (tcl-vm); filed by group 11 agent (2026-12-08)."
+  },
+  {
+    "key": "C165",
+    "status": "reproduced",
+    "title": "tclvm keeps a held integer through string length and string index, which C converts to a string",
+    "evidence": "Found by group 9 during #2485 (rust ad097fb368). Tcl 8.4.20 and 8.5.19 convert a value to the string type for `string length` and `string index` (and `llength` to a list), dropping the integer rep, so a computed INT64_MIN read afterwards is its `-8` spelling: `format \"%d %x\" $m $m` prints `-8 fffffffffffffff8` and `expr {$m == -8}` is 1. tclvm keeps IntRep::Int through `string length` and `string index` (it drops it for `llength`), so it reads -2^63: 8.4 prints `-9223372036854775808 8000000000000000` and 0. Only the garbled INT64_MIN makes the difference visible. Witness notes/2485/probe/e.tcl with tclsh and tclvm outputs. Representation tracking is tcl-vm runtime semantics (groups 2/12), not fixed by #2485."
+  },
+  {
+    "key": "C166",
     "status": "open",
     "title": "Top-level replay at a nested startCommand inside foreach ends the loop",
     "evidence": "Found during #2490. tclvm --tcl-version 9.0 on a script file: `proc r {} {rename expr _o; proc expr args {return R}}; foreach i {1 2} {if {$i == 1} {r}; set y [expr {1+1}]; puts y=$y}; puts done` prints `y=R done`; tclsh 8.5.19/8.6.18/9.0.5 print `y=R y=R done`. Pre-existing on origin/rust bb9e91a8 (the `set` form already carries a nested startCommand). Same script inside a proc, or inside `eval` in a proc, matches tclsh. VM runtime semantics (replay of a nested marker in top-level bytecode), outside group 3. #2490 keeps `puts [expr {...}]` as an invoke at top level so it does not inherit the bug; pinned by tcl-vm release_running_bytecode_e2e."

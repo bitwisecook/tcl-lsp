@@ -1,0 +1,21 @@
+read-missing: {can't read "nosuch": no such variable} {TCL LOOKUP VARNAME nosuch}
+read-missing-subst: {can't read "nosuch": no such variable} {TCL LOOKUP VARNAME nosuch}
+read-array-as-scalar: {can't read "a": variable is array} {TCL READ VARNAME}
+read-missing-elem: {can't read "a(z)": no such element in array} {TCL READ VARNAME}
+read-elem-of-scalar: {can't read "s(k)": variable isn't array} {TCL LOOKUP VARNAME s}
+read-elem-of-missing: {can't read "nosuch(k)": no such variable} {TCL LOOKUP VARNAME nosuch}
+write-scalar-to-array: {can't set "a": variable is array} {TCL WRITE VARNAME}
+write-elem-to-scalar: {can't set "s(k)": variable isn't array} {TCL LOOKUP VARNAME s}
+unset-missing: {can't unset "nosuch": no such variable} {TCL LOOKUP VARNAME nosuch}
+unset-missing-elem: {can't unset "a(z)": no such element in array} {TCL LOOKUP ELEMENT z}
+unset-elem-of-scalar: {can't unset "s(k)": variable isn't array} {TCL LOOKUP VARNAME s}
+incr-array: {can't set "a": variable is array} {TCL WRITE VARNAME}
+append-array: {can't set "a": variable is array} {TCL WRITE VARNAME}
+lappend-elem-scalar: {can't set "s(k)": variable isn't array} {TCL LOOKUP VARNAME s}
+ns-missing: {can't read "::nons::v": no such variable} {TCL LOOKUP VARNAME ::nons::v}
+ns-write-missing: {can't set "::nons::v": parent namespace doesn't exist} {TCL LOOKUP VARNAME ::nons::v}
+proc-read-missing: {can't read "nosuch": no such variable} {TCL READ VARNAME}
+proc-read-array: {can't read "q": variable is array} {TCL READ VARNAME}
+proc-write-scalar-to-array: {can't set "q": variable is array} {TCL WRITE VARNAME}
+proc-unset-missing: {can't unset "nosuch": no such variable} {TCL UNSET VARNAME}
+proc-elem-of-scalar: {can't read "q(k)": variable isn't array} {TCL LOOKUP VARNAME}

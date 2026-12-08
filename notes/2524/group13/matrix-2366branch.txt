@@ -1,0 +1,14 @@
+[-frame own] proc: diag=['I230'] opt_keeps_other=0
+[-frame own] top: diag=['I230'] opt_keeps_other=0
+[-frame none] proc: diag=['I230'] opt_keeps_other=0
+[-frame none] top: diag=['I230'] opt_keeps_other=0
+[-frame own -pure] proc: diag=['I230'] opt_keeps_other=0
+[-frame own -pure] top: diag=['I230'] opt_keeps_other=0
+[-frame none -pure] proc: diag=['I230'] opt_keeps_other=0
+[-frame none -pure] top: diag=['I230'] opt_keeps_other=0
+[-pure] proc: diag=[] opt_keeps_other=1
+[-pure] top: diag=[] opt_keeps_other=1
+[] proc: diag=['W112'] opt_keeps_other=1
+[] top: diag=['W112'] opt_keeps_other=1
+[-frame caller] proc: diag=[] opt_keeps_other=1
+[-frame caller] top: diag=[] opt_keeps_other=1

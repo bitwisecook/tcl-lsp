@@ -1,0 +1,7 @@
+thread 'issue2589_callback_builders::only_mymethod_names_the_method_in_86_with_ooutil' (9207) panicked at rust/tcl-lsp-server/tests/e2e/issue2589_callback_builders.rs:106:5:
+  left: {(5, 25)}
+ right: {(5, 25), (11, 25)}
+thread 'issue2589_callback_builders::returned_and_unconsumed_builders_are_method_references_in_90' (9208) panicked at rust/tcl-lsp-server/tests/e2e/issue2589_callback_builders.rs:62:5:
+  left: {(4, 27), (5, 25)}
+ right: {(4, 27), (5, 25), (7, 26), (11, 25)}
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1776 filtered out; finished in 2.36s
