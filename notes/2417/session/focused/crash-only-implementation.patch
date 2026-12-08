@@ -1,0 +1,183 @@
+diff --git a/rust/tcl-compiler/src/compilation_unit.rs b/rust/tcl-compiler/src/compilation_unit.rs
+index 7f38639de..12463a1dd 100644
+--- a/rust/tcl-compiler/src/compilation_unit.rs
++++ b/rust/tcl-compiler/src/compilation_unit.rs
+@@ -1259,6 +1259,17 @@ impl FunctionUnit {
+
+ // Module-level compilation unit
+
++/// A function unit's role in its containing compilation unit.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub enum FunctionUnitIdentity<'a> {
++    /// The document's top-level script, independently of any procedure name.
++    TopLevel,
++    /// A named procedure in the interprocedural solve.
++    Procedure(&'a str),
++    /// A method, synthetic body, or unit from a different compilation.
++    Other,
++}
++
+ /// Complete compilation artefacts for a source document.
+ ///
+ /// Built once, consumed many times across the diagnostics cycle.
+@@ -2522,6 +2533,26 @@ impl CompilationUnit {
+         self
+     }
+
++    /// Identify an owned unit without treating a procedure called `::top` as
++    /// the document's top-level script.
++    #[must_use]
++    pub fn function_unit_identity<'a>(
++        &'a self,
++        unit: &'a FunctionUnit,
++    ) -> FunctionUnitIdentity<'a> {
++        if std::ptr::eq(unit, &self.top_level) {
++            FunctionUnitIdentity::TopLevel
++        } else if self
++            .procedures
++            .get(&unit.name)
++            .is_some_and(|procedure| std::ptr::eq(unit, procedure))
++        {
++            FunctionUnitIdentity::Procedure(&unit.name)
++        } else {
++            FunctionUnitIdentity::Other
++        }
++    }
++
+     /// Return the function unit for a qualified name, searching
+     /// top-level + procedures.
+     #[must_use]
+diff --git a/rust/tcl-compiler/src/compiler_checks.rs b/rust/tcl-compiler/src/compiler_checks.rs
+index 9518ce402..647a905b3 100644
+--- a/rust/tcl-compiler/src/compiler_checks.rs
++++ b/rust/tcl-compiler/src/compiler_checks.rs
+@@ -462,7 +462,9 @@ pub fn push_taint_and_module_checks(
+     // body — is still checked; see its doc comment.
+     for fu in cu.analysable_body_function_units() {
+         let taints = crate::taint::apply_module_variable_traces(
+-            solved.taints_for(&fu.name, &fu.taints).clone(),
++            solved
++                .taints_for(cu.function_unit_identity(fu), &fu.taints)
++                .clone(),
+             &fu.ssa,
+             module_traces,
+         );
+diff --git a/rust/tcl-compiler/src/taint.rs b/rust/tcl-compiler/src/taint.rs
+index 93de5cc6c..0190bffec 100644
+--- a/rust/tcl-compiler/src/taint.rs
++++ b/rust/tcl-compiler/src/taint.rs
+@@ -2841,7 +2841,9 @@ fn find_taint_warnings_for_cu_base_with_external_variable_seeds(
+     for fu in cu.analysable_body_function_units() {
+         let exec = &fu.sccp.executable_blocks;
+         let taints = apply_module_variable_traces(
+-            solved.taints_for(&fu.name, &fu.taints).clone(),
++            solved
++                .taints_for(cu.function_unit_identity(fu), &fu.taints)
++                .clone(),
+             &fu.ssa,
+             module_traces,
+         );
+diff --git a/rust/tcl-compiler/src/taint_interproc.rs b/rust/tcl-compiler/src/taint_interproc.rs
+index 1003250c4..7591c5a7f 100644
+--- a/rust/tcl-compiler/src/taint_interproc.rs
++++ b/rust/tcl-compiler/src/taint_interproc.rs
+@@ -766,18 +766,21 @@ pub struct InterprocTaintResult {
+ }
+
+ impl InterprocTaintResult {
+-    /// The solved taints for `name`, falling back to `fallback` (the bare
+-    /// per-function taints) when the function was not part of the solve.
++    /// Solved taints for the specified unit, or its own taints when the
++    /// interprocedural solve does not include that unit.
+     #[must_use]
+     pub fn taints_for<'a>(
+         &'a self,
+-        name: &str,
++        identity: crate::compilation_unit::FunctionUnitIdentity<'_>,
+         fallback: &'a HashMap<ValueKey, TaintLattice>,
+     ) -> &'a HashMap<ValueKey, TaintLattice> {
+-        if name == "::top" {
+-            return &self.top_taints;
++        match identity {
++            crate::compilation_unit::FunctionUnitIdentity::TopLevel => &self.top_taints,
++            crate::compilation_unit::FunctionUnitIdentity::Procedure(name) => {
++                self.proc_taints.get(name).unwrap_or(fallback)
++            }
++            crate::compilation_unit::FunctionUnitIdentity::Other => fallback,
+         }
+-        self.proc_taints.get(name).unwrap_or(fallback)
+     }
+ }
+
+@@ -1260,6 +1263,46 @@ mod tests {
+         crate::taint::find_taint_warnings_for_cu(&cu, &reg, None)
+     }
+
++    #[test]
++    fn top_level_and_named_top_have_distinct_taint_units() {
++        use crate::compilation_unit::FunctionUnitIdentity;
++        let registry = CommandRegistry::build_default();
++        let cu = CompilationUnit::build_for("set g 1\nproc top {} {}\n", &registry, false);
++        let procedure = cu.procedures.get("::top").expect("named procedure");
++        assert_eq!(
++            cu.function_unit_identity(&cu.top_level),
++            FunctionUnitIdentity::TopLevel
++        );
++        assert_eq!(
++            cu.function_unit_identity(procedure),
++            FunctionUnitIdentity::Procedure("::top")
++        );
++        let detached = procedure.clone();
++        assert_eq!(
++            cu.function_unit_identity(&detached),
++            FunctionUnitIdentity::Other
++        );
++        let solved = InterprocTaintResult {
++            top_taints: HashMap::new(),
++            proc_taints: HashMap::from([("::top".to_owned(), HashMap::new())]),
++        };
++        assert!(std::ptr::eq(
++            solved.taints_for(
++                cu.function_unit_identity(&cu.top_level),
++                &cu.top_level.taints
++            ),
++            &solved.top_taints,
++        ));
++        assert!(std::ptr::eq(
++            solved.taints_for(cu.function_unit_identity(procedure), &procedure.taints),
++            &solved.proc_taints["::top"],
++        ));
++        assert!(std::ptr::eq(
++            solved.taints_for(cu.function_unit_identity(&detached), &detached.taints),
++            detached.taints.as_ref(),
++        ));
++    }
++
+     #[test]
+     fn taint_basis_lattice_matches_expected_colours() {
+         // Mutation guard for the basis-name -> lattice mapping: pins each
+diff --git a/rust/tcl-lsp-core/src/graphs.rs b/rust/tcl-lsp-core/src/graphs.rs
+index 5fe5101de..98751398c 100644
+--- a/rust/tcl-lsp-core/src/graphs.rs
++++ b/rust/tcl-lsp-core/src/graphs.rs
+@@ -835,7 +835,10 @@ pub fn dataflow_graph(
+     let mut taint_warnings: Vec<Value> = Vec::new();
+     collect_taint_warnings(
+         &cu.top_level,
+-        solved.taints_for(&cu.top_level.name, &cu.top_level.taints),
++        solved.taints_for(
++            cu.function_unit_identity(&cu.top_level),
++            &cu.top_level.taints,
++        ),
+         taint_ctx,
+         &mut taint_warnings,
+     );
+@@ -843,7 +846,7 @@ pub fn dataflow_graph(
+         let fu = &cu.procedures[*qname];
+         collect_taint_warnings(
+             fu,
+-            solved.taints_for(&fu.name, &fu.taints),
++            solved.taints_for(cu.function_unit_identity(fu), &fu.taints),
+             taint_ctx,
+             &mut taint_warnings,
+         );

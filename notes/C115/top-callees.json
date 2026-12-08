@@ -1,0 +1,21 @@
+[
+  {
+    "name": "::other",
+    "positions": [
+      {
+        "index": "0",
+        "verdict": "not uniform"
+      }
+    ],
+    "argCounts": [
+      "1"
+    ]
+  },
+  {
+    "name": "::top",
+    "positions": [],
+    "argCounts": [
+      "0"
+    ]
+  }
+]

@@ -1,0 +1,5 @@
+# Script caller facts collide with a procedure named top
+
+The explorer reports caller-literal evidence collected by the compiler's shared unit-scope scan. For `top.tcl`, the captured `tcl explore FILE --json --dialect tcl8.6` output omits `::helper` and marks the first argument of `::other` nonuniform. Renaming the procedure to `top2` restores uniform `A` and `B` for the corresponding helpers. The captured binary predates verification of the dedicated fix. Both fixtures exit zero, print `A` and `B` on separate lines, and leave stderr empty under C Tcl 8.6.18 and 9.0.5.
+
+`collect_module_scope_var_facts` inserts the script under the synthetic `::top` key and then overwrites that slot with facts from the real procedure. The scan uses those facts for the script's variable-built command. The affected layer is `rust/tcl-compiler/src/unit_scope.rs`, shared by the local and project caller scans. Carry a typed caller identity with each CFG and keep command resolution context separate so the scans and the fact table agree without another walk or copied scope names. The evidence here demonstrates wrong caller metadata.

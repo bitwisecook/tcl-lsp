@@ -1,0 +1,3 @@
+script 0 0
+global ::top 1
+namespace ::stats::top 1

@@ -1,0 +1,33 @@
+[
+  {
+    "name": "::helper",
+    "positions": [
+      {
+        "index": "0",
+        "verdict": "uniform literal \"A\""
+      }
+    ],
+    "argCounts": [
+      "1"
+    ]
+  },
+  {
+    "name": "::other",
+    "positions": [
+      {
+        "index": "0",
+        "verdict": "uniform literal \"B\""
+      }
+    ],
+    "argCounts": [
+      "1"
+    ]
+  },
+  {
+    "name": "::top2",
+    "positions": [],
+    "argCounts": [
+      "0"
+    ]
+  }
+]

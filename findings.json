@@ -1054,5 +1054,11 @@
     "status": "performance test",
     "title": "User procedure named top loses catch bytecode specialisation",
     "evidence": "Sol traced the synthetic-script identity to CFG checks that compare the display name. Both pinned Tcl 8.6.18 and 9.0.5 print `A A` for identical top and control procedures. The available CLI disassembly invokes catch generically in top and inlines it in control. The separate #2417 taint lookup fix will leave CFG semantics independent. Capture fresh equivalent disassembly and a paired cost before changing CFG ownership. See notes/2417/current-review."
+  },
+  {
+    "key": "C115",
+    "status": "reproduced",
+    "title": "Procedure named top overwrites script dispatch facts",
+    "evidence": "Both Tcl 8.6.18 and 9.0.5 return A and B from the two expected commands with exit zero. The captured explorer omits ::helper and marks ::other nonuniform when the user procedure is named top. Renaming it to top2 restores both uniform call arguments. The shared unit-scope fact table keys the script and procedure under the same name. Fresh verification of a typed caller-identity fix is pending. See notes/C115."
   }
 ]
