@@ -1139,6 +1139,7 @@ impl<'r> CodegenCtx<'r> {
     pub fn into_function_asm(self, name: String) -> FunctionAsm {
         // Convert label_positions (instruction indices) to byte offsets.
         // Before layout, labels map to instruction indices.
+        let encoding = self.operand_encoding();
         let labels = self.label_positions.into_iter().collect();
         FunctionAsm {
             name,
@@ -1154,6 +1155,7 @@ impl<'r> CodegenCtx<'r> {
             command_bindings: self.command_binding_requirements.into_iter().collect(),
             procedure_bindings: Vec::new(),
             site_claims: self.site_claim_requirements.into_iter().collect(),
+            encoding,
         }
     }
 }

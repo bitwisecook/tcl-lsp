@@ -90,10 +90,11 @@ impl CodegenCtx<'_> {
         }
     }
 
-    /// Replace `push1 N; pop` with `nop; nop; nop`.
+    /// Replace `push1 N; pop` with a `nop` per byte they took (3, or 6
+    /// under Tcl 9.1's 5-byte `push`).
     ///
     /// tclsh constant-folds `expr` commands that aren't the script's
-    /// last statement into 3 nops.  Skip pairs inside a `startCommand`
+    /// last statement into those nops.  Skip pairs inside a `startCommand`
     /// wrapper — tclsh keeps those so the epoch check spans a real
     /// instruction sequence.
     pub fn fold_const_push_pop_nops(&mut self) {
@@ -118,17 +119,18 @@ impl CodegenCtx<'_> {
                 && !self.instructions[i].no_fold
                 && !after_start_cmd
             {
-                self.instructions[i] = Instruction::new(Op::NOP, vec![]);
-                self.instructions[i + 1] = Instruction::new(Op::NOP, vec![]);
-                self.instructions
-                    .insert(i + 2, Instruction::new(Op::NOP, vec![]));
+                let blanked = self.blanked_push_pop_len();
+                self.instructions.splice(
+                    i..i + 2,
+                    std::iter::repeat_with(|| Instruction::new(Op::NOP, vec![])).take(blanked),
+                );
                 // Shift labels past the insertion point.
                 for pos in self.label_positions.values_mut() {
                     if *pos > i + 1 {
-                        *pos += 1;
+                        *pos += blanked - 2;
                     }
                 }
-                i += 3;
+                i += blanked;
             } else {
                 i += 1;
             }

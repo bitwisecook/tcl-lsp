@@ -418,3 +418,93 @@ fn compwasm_dash_o_writes_stdout() {
     let out = run_tcl(&["compwasm", "--source", "set x 1\n", "-o", "-"]);
     assert_eq!(&out[0..4], b"\0asm", "stdout payload is not a wasm module");
 }
+
+/// Each procedure's instructions in `listing`, as `(pc) mnemonic operands`
+/// with comments dropped: `tcl dis` output, or a `tests/fixtures/operand_width`
+/// capture whose `proc NAME` lines head each body.
+fn procedure_instructions(listing: &str) -> Vec<(String, Vec<String>)> {
+    let mut bodies: Vec<(String, Vec<String>)> = Vec::new();
+    for line in listing.lines() {
+        let header = line
+            .strip_prefix("proc ")
+            .or_else(|| line.strip_prefix("ByteCode ::"))
+            .map(|rest| rest.split(',').next().unwrap_or(rest));
+        if let Some(name) = header {
+            bodies.push((name.to_owned(), Vec::new()));
+        } else if let Some(text) = line.trim_start().strip_prefix('(')
+            && let Some((_, body)) = bodies.last_mut()
+        {
+            let text = text.split('#').next().unwrap_or(text).trim_end();
+            body.push(format!("({text}"));
+        }
+    }
+    bodies.retain(|(name, _)| name != "top");
+    bodies
+}
+
+/// Tcl 9.1 emits only the four-byte operand forms (`DEPRECATED_OPCODE` in
+/// its `tclCompile.h`): `push1`, `storeScalar1`, `jumpTrue1` and the rest
+/// become `push`, `storeScalar`, `jumpTrue`, with 9.1's own `incrScalar`,
+/// `incrScalarImm`, `incrArray` and `incrArrayImm`. Tcl 9.0 keeps the short
+/// forms. Each body here compiles to the same instructions on both
+/// releases, so the listings differ only in width, and `tcl dis` must
+/// print each release's own, byte offsets included (#2542).
+#[test]
+fn dis_lays_out_each_release_operand_width_as_tclsh_does() {
+    let fixtures =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/operand_width");
+    let bodies = fixtures.join("bodies.tcl");
+    for release in ["9.0", "9.1"] {
+        let captured = std::fs::read_to_string(fixtures.join(format!("tclsh{release}.txt")))
+            .expect("captured listing");
+        let ours = String::from_utf8(run_tcl(&[
+            "dis",
+            "--dialect",
+            &format!("tcl{release}"),
+            bodies.to_str().expect("utf-8 path"),
+        ]))
+        .expect("utf-8");
+        assert_eq!(
+            procedure_instructions(&ours),
+            procedure_instructions(&captured),
+            "tcl dis --dialect tcl{release} against tclsh {release}"
+        );
+    }
+}
+
+/// An empty `for` start is a discarded `push ""; pop` the optimiser blanks to
+/// one `nop` per byte: three on Tcl 9.0, six on 9.1, whose `push` is five
+/// bytes. tclsh 9.0.5 and 9.1.0 both lay out `for {} {$x} {incr x -1}
+/// {incr x -1}` from those `nop`s to the jump to its test (#2542).
+#[test]
+fn dis_blanks_an_empty_for_start_one_nop_per_byte() {
+    let source = "proc p {x} {for {} {$x} {incr x -1} {incr x -1}}\n";
+    for (release, start) in [
+        ("9.0", "(0) nop (1) nop (2) nop (3) jump1"),
+        (
+            "9.1",
+            "(0) nop (1) nop (2) nop (3) nop (4) nop (5) nop (6) jump",
+        ),
+    ] {
+        let ours = String::from_utf8(run_tcl(&[
+            "dis",
+            "--dialect",
+            &format!("tcl{release}"),
+            "--source",
+            source,
+        ]))
+        .expect("utf-8");
+        let body = procedure_instructions(&ours)
+            .into_iter()
+            .find(|(name, _)| name == "p")
+            .expect("p disassembled")
+            .1;
+        let leading = start.matches('(').count();
+        let mnemonics: Vec<&str> = body
+            .iter()
+            .take(leading)
+            .flat_map(|text| text.split_whitespace().take(2))
+            .collect();
+        assert_eq!(mnemonics.join(" "), start, "tcl{release}: {body:?}");
+    }
+}

@@ -1,0 +1,94 @@
+# tclsh 9.0.5
+proc b01
+(0) incrScalar1Imm %v0 +1
+(3) done
+proc b02
+(0) loadScalar1 %v0
+(2) incrScalar1 %v0
+(4) done
+proc b03
+(0) push1 0
+(2) appendScalar1 %v0
+(4) done
+proc b04
+(0) push1 0
+(2) lappendScalar1 %v0
+(4) done
+proc b05
+(0) push1 0
+(2) push1 1
+(4) storeArray1 %v0
+(6) done
+proc b06
+(0) push1 0
+(2) incrArray1Imm %v0 +1
+(5) done
+proc b07
+(0) loadScalar1 %v0
+(2) loadScalar1 %v0
+(4) incrArray1 %v1
+(6) done
+proc b08
+(0) push1 0
+(2) loadScalar1 %v0
+(4) appendArray1 %v1
+(6) done
+proc b09
+(0) push1 0
+(2) loadScalar1 %v0
+(4) lappendArray1 %v1
+(6) done
+proc b10
+(0) push1 0
+(2) loadScalar1 %v0
+(4) invokeStk1 2
+(6) done
+proc b12
+(0) jump1 +7
+(2) push1 0
+(4) invokeStk1 1
+(6) pop
+(7) loadScalar1 %v0
+(9) nop
+(10) jumpTrue1 -8
+(12) push1 1
+(14) done
+proc b13
+(0) loadScalar1 %v0
+(2) storeScalar1 %v1
+(4) done
+proc b14
+(0) push1 0
+(2) loadArray1 %v1
+(4) done
+proc b15
+(0) push1 0
+(2) storeScalar1 %v0
+(4) done
+proc c01
+(0) jump1 +6
+(2) incrScalar1Imm %v0 -1
+(5) pop
+(6) loadScalar1 %v0
+(8) nop
+(9) jumpTrue1 -7
+(11) push1 0
+(13) done
+proc c03
+(0) push1 0
+(2) push1 1
+(4) nsupvar %v1
+(9) pop
+(10) push1 2
+(12) done
+proc c04
+(0) push1 0
+(2) push1 1
+(4) upvar %v1
+(9) pop
+(10) push1 2
+(12) done
+proc c06
+(0) unsetScalar 1 %v0
+(6) push1 0
+(8) done

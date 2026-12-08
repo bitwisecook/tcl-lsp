@@ -114,6 +114,33 @@ pub fn str_class_name(id: u8) -> Option<&'static str> {
     })
 }
 
+/// The operand widths a release's compiler emits, which fix each
+/// instruction's size and the name its disassembly gives it.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
+pub enum OperandEncoding {
+    /// The one-byte operand forms wherever an operand fits (Tcl 8.4–9.0).
+    #[default]
+    Narrow,
+    /// The four-byte operand forms only, named without a width suffix
+    /// (Tcl 9.1, whose `tclCompile.h` marks every one-byte form
+    /// `DEPRECATED_OPCODE`).
+    Wide,
+}
+
+impl OperandEncoding {
+    /// The encoding `release`'s compiler emits.
+    #[must_use]
+    pub const fn for_release(release: tcl_dialect::TclVersion) -> Self {
+        if release.emits_wide_instructions_only() {
+            Self::Wide
+        } else {
+            Self::Narrow
+        }
+    }
+}
+
 /// Tcl 9.0.2 bytecode instruction opcodes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[allow(non_camel_case_types, missing_docs)]
@@ -962,6 +989,49 @@ impl Op {
         )
     }
 
+    /// Instruction size in bytes under `encoding`. Wide, each one-byte
+    /// operand form takes its four-byte twin's size: Tcl 9.1's `push`,
+    /// `invokeStk`, `jump*`, `loadScalar`/`storeScalar`, the array, `append`
+    /// and `lappend` forms, `tailcall` and `tclooNext*` are 5 bytes, and its
+    /// `incrScalarImm`/`incrArrayImm` 6 (`tclCompile.c` `tclInstructionTable`).
+    #[must_use]
+    pub const fn encoded_size(self, encoding: OperandEncoding) -> u8 {
+        if matches!(encoding, OperandEncoding::Narrow) {
+            return self.size();
+        }
+        match self {
+            Self::PUSH1
+            | Self::LOAD_SCALAR1
+            | Self::STORE_SCALAR1
+            | Self::INCR_SCALAR1
+            | Self::INVOKE_STK1
+            | Self::JUMP1
+            | Self::JUMP_TRUE1
+            | Self::JUMP_FALSE1
+            | Self::APPEND_SCALAR1
+            | Self::LAPPEND_SCALAR1
+            | Self::APPEND_ARRAY1
+            | Self::LAPPEND_ARRAY1
+            | Self::STORE_ARRAY1
+            | Self::LOAD_ARRAY1
+            | Self::INCR_ARRAY1
+            | Self::TAILCALL
+            | Self::TCLOO_NEXT
+            | Self::TCLOO_NEXT_CLASS => 5,
+            Self::INCR_SCALAR1_IMM | Self::INCR_ARRAY1_IMM => 6,
+            other => other.size(),
+        }
+    }
+
+    /// Disassembly mnemonic under `encoding`.
+    #[must_use]
+    pub const fn encoded_mnemonic(self, encoding: OperandEncoding) -> &'static str {
+        match encoding {
+            OperandEncoding::Narrow => self.mnemonic(),
+            OperandEncoding::Wide => self.wide_mnemonic(),
+        }
+    }
+
     /// Instruction size in bytes (opcode + operands).
     ///
     /// Opcodes are grouped by size class. The single-byte class (the largest)
@@ -1676,6 +1746,9 @@ pub struct FunctionAsm {
     /// stamp among the pack facts the VM holds. Empty for a function no pack
     /// fact reached, which admits on its bindings alone.
     pub site_claims: Vec<tcl_runtime_api::SiteClaim>,
+    /// The operand widths the instructions were laid out in: what each one's
+    /// size and name are, and so every byte offset.
+    pub encoding: OperandEncoding,
 }
 
 impl FunctionAsm {

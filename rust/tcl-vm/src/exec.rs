@@ -7099,7 +7099,7 @@ impl Vm {
                 "can't incr \"{name}\": variable is a constant"
             )));
         }
-        let cur = self.read_for_update(name);
+        let cur = self.read_for_incr(name)?;
         let inc = Value::int(amount);
         let next = tcl_syntax::value::ValueOps::int_add(self, cur.as_ref(), &inc)
             .map_err(|e| self.cmd_error(e.into()))?;

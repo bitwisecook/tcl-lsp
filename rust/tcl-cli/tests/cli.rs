@@ -1883,6 +1883,60 @@ fn tcl_diag_rows(tag: &str, text: &str) -> Vec<(String, u64)> {
         .collect()
 }
 
+/// `::tcl::dict::with` reads its dictionary as `dict with` does; only the
+/// private-namespace hint tells the spellings apart (#2247).
+#[test]
+fn diag_dict_with_counts_its_dictionary_as_used() {
+    for (head, private_call) in [("::tcl::dict::with", true), ("dict with", false)] {
+        let source = format!(
+            "proc show {{}} {{\n    set d {{a 1}}\n    {head} d {{puts $a}}\n}}\n\
+             proc unused_control {{}} {{\n    set unused 1\n    return ok\n}}\n"
+        );
+        let rows = tcl_diag_rows("dict-with-unused", &source);
+        let lines = |code: &str| {
+            rows.iter()
+                .filter_map(|(found, line)| (found == code).then_some(*line))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(lines("W211"), [6], "{head}: {rows:?}");
+        if private_call {
+            assert_eq!(lines("W143"), [3], "{head}: {rows:?}");
+        } else {
+            assert!(lines("W143").is_empty(), "{head}: {rows:?}");
+        }
+    }
+}
+
+/// The store a `dict with` or `dict update` reads stays live however the
+/// invocation is spelled. Pinned Tcl 8.5–9.1 run every form; deleting the
+/// store made the optimised script fail with `can't read "d"` (#2247).
+#[test]
+fn opt_keeps_the_dictionary_a_dict_with_reads() {
+    for invocation in [
+        "::tcl::dict::with d {puts $a}",
+        "dict with d {puts $a}",
+        "dict with \"d\" {puts $a}",
+        "dict \"with\" d {puts $a}",
+        "::tcl::dict::with \\d {puts $a}",
+        "dict with d {*}$path {puts $a}",
+        "::tcl::dict::update d a v {incr v}",
+        "dict update d a v {incr v}",
+    ] {
+        let source = format!(
+            "proc show {{path}} {{\n    set d {{a 1}}\n    {invocation}\n    return $d\n}}\nputs [show {{}}]\n"
+        );
+        let out = String::from_utf8(run_tcl(&[
+            "opt",
+            "--dialect",
+            "tcl8.6",
+            "--source",
+            &source,
+        ]))
+        .expect("utf-8 output");
+        assert!(out.contains("set d {a 1}"), "{invocation}: {out}");
+    }
+}
+
 /// Run `tcl diag --json` over one `.sslictcl` document written to a scratch
 /// file (so the dialect routes by extension, not by content signature), and
 /// return its `SSLIC*` rows as `(code, line)` pairs in report order.
