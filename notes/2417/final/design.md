@@ -1,6 +1,6 @@
 # Structural top-level identity (#2417, C115, C116, P65)
 
-PR [#2780](https://github.com/bitwisecook/tcl-lsp/pull/2780) fixes all four. This note records the design and what the work established, for anyone touching function identity again.
+PR [#2780](https://github.com/bitwisecook/tcl-lsp/pull/2780) fixes all four. It merged to `rust` as bd30dcbd1 with every CI job green. This note records the design and what the work established, for anyone touching function identity again.
 
 ## Root cause
 

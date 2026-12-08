@@ -1336,8 +1336,8 @@
     "note": "Exact frozen Explorer shows no twice transfer summary and two unseen-call markers despite the later defined bump summary. Current binding timeline represents earlier snapshots too. Closed work-only candidate absent from rust."
   },
   "2417": {
-    "status": "fixing",
-    "note": "The fix replaces name-based identity with a structural top-level role, like C Tcl's NULL `procPtr`. The script is `cfg::Function.top_level`, keyed by `TOP_LEVEL_KEY` in procedure-name maps. `FunctionUnitIdentity`, `AotFunction` and `CallerScope` replace name matching. Fresh CLI diag, explore and dataflow exit zero on Tcl 8.6 and 9.0 and match a renamed control. The pre-fix baseline exits 101. A multi-file project with source, package require and pkgIndex.tcl matches its renamed control. `dis` shows beginCatch4 and compwasm exports each name once. rust-check and prep-pr pass on the rebased head. [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780) is open with CI running. See [the design record](notes/2417/final/design.md)."
+    "status": "verified complete",
+    "note": "The fix replaces name-based identity with a structural top-level role, like C Tcl's NULL `procPtr`. The script is `cfg::Function.top_level`, keyed by `TOP_LEVEL_KEY` in procedure-name maps. `FunctionUnitIdentity`, `AotFunction` and `CallerScope` replace name matching. Fresh CLI diag, explore and dataflow exit zero on Tcl 8.6 and 9.0 and match a renamed control. The pre-fix baseline exits 101. A multi-file project with source, package require and pkgIndex.tcl matches its renamed control. `dis` shows beginCatch4 and compwasm exports each name once. rust-check and prep-pr pass on the rebased head. Merged bd30dcbd1 via [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780) with every CI job green and no Codex review findings. Closed completed and labeled bug/compiler/cli. See [the design record](notes/2417/final/design.md)."
   },
   "2423": {
     "status": "partly fixed",
