@@ -820,8 +820,8 @@
     "note": "Fresh Tk CLI resolves invalid method for both `$e bogus` and nested `puts [$e bogus]`; valid pinned Tcl/Tk calls succeed. Compiler CFG still inserts an unseen-call marker and opaque frame before exact nested computed receiver. Shared positioned receiver effect is missing."
   },
   "2545": {
-    "status": "other chat",
-    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). Named-body comparison with offsets gives 20/56/57/0 exact matches out of 72 on Tcl 8.5/8.6/9.0/9.1. Tcl 9.1 displays wide encodings while the CLI prints narrow syntax. Strict TclVM stdout, stderr and status match 67/70/70/71/71 of 72 across Tcl 8.4–9.1. Captured all 72 Tcl 8.4 compile-debug traces too. Separate confirmed gaps are tracked as C24–C26. The bytecode gate and remaining differences are open. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3)."
+    "status": "fixing",
+    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). 2026-12-08: capture fix (work 945d9446c reviewed, applies clean to rust; scripts only) committed on claude/beautiful-fermat-1r7ndj-2545: disasm.tcl runs each snippet in the parent interpreter, one per process. Before: 9.0/9.1 references had no proc bodies (72 vs 113). Recount (tcl dis --dialect, 72 snippets): 8.5 19->20, 8.6 55->48 (real: compact pass, C131), 9.0 21->49, 9.1 0->48 with #2542. Gate with captured references not started. Evidence: notes/2545/README.md."
   },
   "2551": {
     "status": "reproduced",
@@ -904,8 +904,8 @@
     "note": "Overlaps #2547 test cache isolation. Isolated child test already wrote into the user cache, but the report’s concurrent tier-count and directory-removal races still need exact repros."
   },
   "2542": {
-    "status": "fixing",
-    "note": "Owner: group 3 agent. Reproduced on fresh origin/rust d7c1f7b7: tcl dis --dialect tcl9.1 prints push1/storeScalar1/incrScalar1Imm, identical to 9.0. Fix in progress on claude/beautiful-fermat-1r7ndj: OperandEncoding owned by tcl-bytecode layout and display, from the existing emits_wide_instructions_only fact. CLI regression against captured tclsh 9.0.5/9.1.0 listings was red, now green. 9.1 compile-shape gaps split out as C126/C127. Evidence notes/2542/. 2026-12-08: before/after tcl dis on 83 files x 8.4-9.1 byte-identical for 8.4-9.0 (8.5 label-comment nondeterminism is pre-existing, C130), 9.1 width/name only (notes/2542/dis-diff.md); tclvm vs tclsh mismatch sets identical before/after on 8.4-9.1 (notes/2542/runtime.md). Suites running."
+    "status": "PR open",
+    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). 2026-12-08: PR https://github.com/bitwisecook/tcl-lsp/pull/2788 (commit on claude/beautiful-fermat-1r7ndj): OperandEncoding stamped on FunctionAsm; layout/jump shortening/nop blanking/display read it. Red then green (tcl-cli compile_verbs vs tclsh 9.0.5/9.1.0 listings). tcl dis 83 files x 8.4-9.1: 8.4-9.0 identical, 9.1 width/names only (notes/2542/dis-diff.md). Runtime mismatch sets identical before/after on 8.4-9.1 (notes/2542/runtime.md). Suites: tcl-bytecode 35, tcl-dialect 206, tcl-explorer 114, tcl-cli 346, tcl-compiler 10514, tcl-vm 1747 (C.UTF-8; 5 tclsh-oracle unicode tests fail under POSIX locale on base too); make rust-check, make prep-pr ok. Awaiting review/CI. Follow-ups C126, C127."
   },
   "2294": {
     "status": "verified complete",
