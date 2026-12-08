@@ -245,7 +245,7 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 _ => return err("wrong # args: should be \"info loaded ?interp? ?prefix?\""),
             };
             if let Some(i) = interp.filter(|i| !i.is_empty()) {
-                return err(format!("could not find interpreter \"{i}\""));
+                return crate::command::interp_not_found(&i);
             }
             let libraries = vm.loaded_libraries();
             match prefix {
@@ -336,7 +336,15 @@ fn info_global(vm: &Vm, rest: &[Value], usage: &str, name: &str) -> Completion<V
         return err(format!("wrong # args: should be \"{usage}\""));
     }
     vm.get_var(&format!("::{name}")).map_or_else(
-        || err(format!("can't read \"{name}\": no such variable")),
+        || {
+            vm.cmd_error(tcl_cmd_core::CmdError::variable(
+                tcl_cmd_core::VarOp::Read,
+                name,
+                None,
+                tcl_cmd_core::VarMiss::NoSuchVariable,
+                tcl_cmd_core::VarLookup::Name,
+            ))
+        },
         ok,
     )
 }

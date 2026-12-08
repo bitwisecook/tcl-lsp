@@ -297,7 +297,7 @@ impl Vm {
     pub fn read_variable(&mut self, name: &str) -> Result<Value, Completion<Value>> {
         match self.read_var_traced(name)? {
             Some(value) => Ok(value),
-            None => Err(crate::interp::err(self.read_miss_msg(name))),
+            None => Err(self.read_miss(name)),
         }
     }
 

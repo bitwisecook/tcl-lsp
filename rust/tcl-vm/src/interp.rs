@@ -35,6 +35,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use tcl_dialect::{PackagePrefer, model::SurfaceQuery};
 
 use tcl_bytecode::{FunctionAsm, ModuleAsm, ProcedureProvenance};
+use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
 use tcl_core_types::RecursionLimit;
 use tcl_platform::Host;
 use tcl_registry::expr_surface::RuntimeExprSurface;
@@ -54,8 +55,8 @@ use tcl_runtime_api::{
 use tcl_syntax::expr::{eval, parser::parse_expr_for_profile};
 
 use crate::command::{
-    BuiltinFn, Command, EnsembleDef, ProcDef, err_with_code, lookup_error, register_builtins,
-    settle_control_options,
+    BuiltinFn, Command, EnsembleDef, ProcDef, completion_from_cmd_error, err_with_code,
+    lookup_error, register_builtins, settle_control_options,
 };
 use crate::compiled::{CompiledUnit, CompilerProvenance};
 use crate::error::TclError;
@@ -2628,8 +2629,8 @@ impl Vm {
         let elems: Vec<String> = if needs_split {
             match tcl_syntax::list::split_list(path) {
                 Ok(e) => e.into_iter().map(std::borrow::Cow::into_owned).collect(),
-                Err(_) => {
-                    return Err(err(format!("could not find interpreter \"{path}\"")));
+                Err(error) => {
+                    return Err(completion_from_cmd_error(CmdError::list(error, path)));
                 }
             }
         } else {
@@ -2642,7 +2643,7 @@ impl Vm {
                 .and_then(|st| st.children.get(name.as_str()).copied());
             match next {
                 Some(c) if self.interp_alive(c) => cur = c,
-                _ => return Err(err(format!("could not find interpreter \"{path}\""))),
+                _ => return Err(crate::command::interp_not_found(path)),
             }
         }
         Ok(cur)
@@ -5999,7 +6000,7 @@ impl Vm {
             }
             "set" if matches!(rest, [_] | [_, _]) => {
                 if !self.interp_alive(id) {
-                    return err(format!("could not find interpreter \"{name}\""));
+                    return crate::command::interp_not_found(name);
                 }
                 self.in_interp(id, |target| crate::command::cmd_set(target, rest))
             }
@@ -6093,7 +6094,7 @@ impl Vm {
         match rest.get(i) {
             Some(cmd) => self
                 .invoke_hidden_by_id(id, &cmd.to_str(), &rest[i + 1..])
-                .unwrap_or_else(|| err(format!("could not find interpreter \"{name}\""))),
+                .unwrap_or_else(|| crate::command::interp_not_found(name)),
             None => err(format!(
                 "wrong # args: should be \"{name} invokehidden ?-namespace ns? \
                  ?-global? ?--? cmd ?arg ..?\""
@@ -6110,7 +6111,7 @@ impl Vm {
     ) -> Completion<Value> {
         let nl = rest.first();
         if !self.interp_alive(id) {
-            return err(format!("could not find interpreter \"{name}\""));
+            return crate::command::interp_not_found(name);
         }
         // C answers a new limit with the word it was given.
         match self.in_interp(id, |vm| vm.recursion_limit_apply(nl)) {
@@ -6135,7 +6136,7 @@ impl Vm {
             }
         };
         if !self.interp_alive(id) {
-            return err(format!("could not find interpreter \"{name}\""));
+            return crate::command::interp_not_found(name);
         }
         match self.in_interp(id, |vm| vm.limit_apply(&ltype, &opts)) {
             Ok(v) => ok(v),
@@ -10356,8 +10357,11 @@ impl Vm {
     /// (set-2.4 / set-4.4); 8.4 drops the callback's errorInfo instead
     /// ([`tcl_dialect::TclVersion::has_var_trace_error_frames`]). From 8.6
     /// the failed access then sets the bare
-    /// `TCL READ|WRITE VARNAME` code (`tclVar.c` 9.0.4:1472, :2073); 8.4 and
-    /// 8.5 keep whatever code the callback left.
+    /// `TCL READ|WRITE VARNAME` code (`tclVar.c` 9.0.4:1472, :2073); 8.5
+    /// keeps whatever code the callback left. 8.4's callback writes its code
+    /// to `::errorCode` as it fails, and the access's fresh error then sets
+    /// `NONE`, so only a command that swallows the failure leaves the
+    /// callback's code there.
     fn var_trace_failure(
         &mut self,
         op: &str,
@@ -10378,12 +10382,22 @@ impl Vm {
         let message = failure.result.to_str().to_string();
         failure.code = Code::Error;
         failure.result = Value::string(format!("can't {verb} \"{name}\": {message}"));
-        if op != "array" && self.runtime_version >= tcl_dialect::TclVersion::V8_6 {
-            let code = if op == "write" {
+        let code = if !self.runtime_version.has_var_trace_error_frames() {
+            if !self.limits.confined_stores {
+                let callback = crate::command::resolved_error_code(&failure, self.runtime_version);
+                self.write_scalar_from(0, "::errorCode", callback);
+            }
+            Some("NONE")
+        } else if op != "array" && self.runtime_version >= tcl_dialect::TclVersion::V8_6 {
+            Some(if op == "write" {
                 "TCL WRITE VARNAME"
             } else {
                 "TCL READ VARNAME"
-            };
+            })
+        } else {
+            None
+        };
+        if let Some(code) = code {
             failure.options = crate::command::with_return_option(
                 &crate::command::completion_options(&failure),
                 "-errorcode",
@@ -11867,8 +11881,9 @@ impl Vm {
 
     /// Validate the namespace portion of a qualified variable write.  Tcl's
     /// `TclGetNamespaceForQualName` rejects a missing parent namespace rather
-    /// than creating it implicitly.
-    fn validate_var_parent(&self, name: &str) -> Result<(), Completion<Value>> {
+    /// than creating it implicitly. `key` is the element word of a write to
+    /// `name(key)`.
+    fn validate_var_parent(&self, name: &str, key: Option<&str>) -> Result<(), Completion<Value>> {
         if !tcl_syntax::naming::is_qualified(name.as_bytes()) {
             return Ok(());
         }
@@ -11893,8 +11908,12 @@ impl Vm {
             .namespace_var_token(self.current_level(), &parent, name.starts_with("::"))
             .is_some_and(|id| self.dying_namespaces.contains(&id));
         if !self.namespace_exists_path(&parent) && !exact_dying_parent {
-            return Err(err(format!(
-                "can't set \"{name}\": parent namespace doesn't exist"
+            return Err(completion_from_cmd_error(CmdError::variable(
+                VarOp::Set,
+                name,
+                key,
+                VarMiss::ParentNamespace,
+                VarLookup::Name,
             )));
         }
         Ok(())
@@ -12018,7 +12037,7 @@ impl Vm {
             return self.set_array_elem(&base, &key, value);
         }
         self.confine_store(name, self.current_level())?;
-        self.validate_var_parent(name)?;
+        self.validate_var_parent(name, None)?;
         if self
             .resolve_var_from(name, self.current_level())
             .filter(|resolved| resolved.elem.is_none())
@@ -12031,10 +12050,22 @@ impl Vm {
             ));
         }
         if self.is_constant(name) {
-            return Err(err(format!("can't set \"{name}\": variable is a constant")));
+            return Err(completion_from_cmd_error(CmdError::variable(
+                VarOp::Set,
+                name,
+                None,
+                VarMiss::Constant,
+                VarLookup::Name,
+            )));
         }
         if self.scalar_write_hits_array(name) {
-            return Err(err(format!("can't set \"{name}\": variable is array")));
+            return Err(completion_from_cmd_error(CmdError::variable(
+                VarOp::Set,
+                name,
+                None,
+                VarMiss::IsArray,
+                VarLookup::Name,
+            )));
         }
         self.write_scalar_raw(name, value);
         if !self.var_trace_may_fire(name) {
@@ -12282,30 +12313,32 @@ impl Vm {
         // or not the variable is there to remove.
         self.confine_unset(name, self.current_level())?;
         if let Some((array, key)) = elem_ref(name) {
-            let miss_reason = complain.then(|| self.array_element_unset_miss_reason(array));
+            let miss = complain
+                .then(|| self.variable_error(VarOp::Unset, array, Some(key), VarLookup::Name));
             let existed = self.array_unset_elem_spelled(array, key);
-            if !existed && let Some(what) = miss_reason {
-                return Err(err_with_code(
-                    format!("can't unset \"{name}\": {what}"),
-                    "TCL UNSET VARNAME",
-                ));
+            if !existed && let Some(miss) = miss {
+                return Err(completion_from_cmd_error(miss));
             }
             return Ok(());
         }
         // A constant cannot be unset; `-nocomplain` leaves it intact (var-26.12).
         if self.is_constant(name) {
             if complain {
-                return Err(err(format!(
-                    "can't unset \"{name}\": variable is a constant"
+                return Err(completion_from_cmd_error(CmdError::variable(
+                    VarOp::Unset,
+                    name,
+                    None,
+                    VarMiss::Constant,
+                    VarLookup::Name,
                 )));
             }
             return Ok(());
         }
-        if !self.unset_var(name) && complain {
-            return Err(err_with_code(
-                format!("can't unset \"{name}\": no such variable"),
-                "TCL UNSET VARNAME",
-            ));
+        let miss = complain.then(|| self.variable_error(VarOp::Unset, name, None, VarLookup::Name));
+        if !self.unset_var(name)
+            && let Some(miss) = miss
+        {
+            return Err(completion_from_cmd_error(miss));
         }
         Ok(())
     }
@@ -12388,38 +12421,86 @@ impl Vm {
             .is_some_and(|cell| matches!(cell.state(), Local::Array(_)))
     }
 
-    /// Classify an array-element unset miss before teardown starts. An unset
-    /// trace may delete or retype the parent array, but Tcl reports the lookup
-    /// failure that selected the original cell rather than the callback's
-    /// replacement state.
-    pub(crate) fn array_element_unset_miss_reason(&self, name: &str) -> &'static str {
-        if self.var_is_array(name) {
-            "no such element in array"
-        } else if self.exists_var(name) {
-            "variable isn't array"
+    /// Why an access of `base` (`key` for an element) by `op` found nothing,
+    /// read from the current state. An unset trace may delete or retype the
+    /// parent array, so an unset classifies its miss before teardown starts.
+    pub(crate) fn variable_miss(&self, op: VarOp, base: &str, key: Option<&str>) -> VarMiss {
+        if let Some(key) = key {
+            if self.var_is_array(base) {
+                if self.element_found(base, key) {
+                    VarMiss::UndefinedElement
+                } else {
+                    VarMiss::NoSuchElement
+                }
+            } else if self.has_var(base) {
+                VarMiss::NotArray
+            } else {
+                VarMiss::NoSuchVariable
+            }
+        } else if op != VarOp::Unset && self.var_is_array(base) {
+            VarMiss::IsArray
+        } else if self.var_found(base) {
+            VarMiss::Undefined
         } else {
-            "no such variable"
+            VarMiss::NoSuchVariable
         }
     }
 
-    /// C's three-way read-miss message (`tclVar.c`): a scalar read of an array
-    /// (`variable is array`), a missing element of an existing array (`no such
-    /// element in array`), an existing scalar accessed with an index (`variable
-    /// isn't array`), or a wholly missing variable (`no such variable`).
-    pub(crate) fn read_miss_msg(&self, name: &str) -> String {
-        let (base, has_idx) = elem_ref(name).map_or((name, false), |(b, _)| (b, true));
-        let what = if self.var_is_array(base) {
-            if has_idx {
-                "no such element in array"
-            } else {
-                "variable is array"
-            }
-        } else if has_idx && self.has_var(base) {
-            "variable isn't array"
-        } else {
-            "no such variable"
+    /// Whether array `base` holds a cell for `key`, defined or not (a traced
+    /// element C's lookup finds).
+    fn element_found(&self, base: &str, key: &str) -> bool {
+        let Some(array) = self
+            .resolve_var_from(base, self.current_level())
+            .and_then(|resolved| resolved.base_id)
+        else {
+            return false;
         };
-        format!("can't read \"{name}\": {what}")
+        matches!(
+            self.var_arena.get(array).map(crate::vars::VarCell::state),
+            Some(Local::Array(elements)) if elements.contains_key(key)
+        )
+    }
+
+    /// Whether `base` is a scalar, which an element access fails to look up.
+    pub(crate) fn scalar_used_as_array(&self, base: &str) -> bool {
+        self.has_var(base) && !self.var_is_array(base)
+    }
+
+    /// Whether a lookup of `name` finds a variable, defined or not: a cell
+    /// bound in the current frame or namespace, or a compiled local of the
+    /// procedure the frame activates, whose slot C's lookup always finds.
+    fn var_found(&self, name: &str) -> bool {
+        self.resolve_var_from(name, self.current_level())
+            .is_some_and(|resolved| resolved.base_id.is_some())
+            || self
+                .frames
+                .last()
+                .and_then(|frame| frame.compiled_body.as_ref())
+                .is_some_and(|body| body.lvt.is_source_local(name))
+    }
+
+    /// The error of a failed access of `base` (`key` for an element) by
+    /// `op`, classified by [`Self::variable_miss`].
+    pub(crate) fn variable_error(
+        &self,
+        op: VarOp,
+        base: &str,
+        key: Option<&str>,
+        lookup: VarLookup,
+    ) -> CmdError {
+        CmdError::variable(op, base, key, self.variable_miss(op, base, key), lookup)
+    }
+
+    /// The error of a failed read of `name`, an element when spelt `a(k)`,
+    /// looked up by name.
+    pub(crate) fn read_miss_error(&self, name: &str) -> CmdError {
+        let (base, key) = elem_ref(name).map_or((name, None), |(base, key)| (base, Some(key)));
+        self.variable_error(VarOp::Read, base, key, VarLookup::Name)
+    }
+
+    /// [`Self::read_miss_error`] as an error completion.
+    pub(crate) fn read_miss(&self, name: &str) -> Completion<Value> {
+        completion_from_cmd_error(self.read_miss_error(name))
     }
 
     /// Ensure `name` is an array (creating an empty one if unset) — `array set
@@ -12441,9 +12522,10 @@ impl Vm {
                     .replace_state(id, Local::Array(VarTable::new()));
             }
             Some(Local::Scalar(_)) => {
-                return Err(err(format!(
-                    "can't array set \"{name}\": variable isn't array"
-                )));
+                return Err(err_with_code(
+                    format!("can't array set \"{name}\": variable isn't array"),
+                    "TCL WRITE ARRAY",
+                ));
             }
             Some(Local::Link(_)) | None => {
                 let _ = self.bind_new_var(&binding, Local::Array(VarTable::new()));
@@ -12612,11 +12694,12 @@ impl Vm {
     /// ending in the `(read trace on "x")` frame while the `incr` succeeds.
     /// Mirror of the runtime's `Interp::read_for_update`.
     pub(crate) fn read_for_update(&mut self, name: &str) -> Option<Value> {
-        if let Ok(value) = self.read_var_traced(name) {
-            value
-        } else {
-            self.publish_swallowed_trace_error();
-            None
+        match self.read_var_traced(name) {
+            Ok(value) => value,
+            Err(failure) => {
+                self.publish_swallowed_trace_error(&failure);
+                None
+            }
         }
     }
 
@@ -12629,13 +12712,16 @@ impl Vm {
     pub(crate) fn read_for_incr(&mut self, name: &str) -> Result<Option<Value>, Completion<Value>> {
         match self.read_var_traced(name) {
             Ok(Some(value)) => Ok(Some(value)),
+            Ok(None) if elem_ref(name).is_some_and(|(base, _)| self.scalar_used_as_array(base)) => {
+                Err(self.read_miss(name))
+            }
             missing if self.incr_creates_absent() => {
-                if missing.is_err() {
-                    self.publish_swallowed_trace_error();
+                if let Err(failure) = missing {
+                    self.publish_swallowed_trace_error(&failure);
                 }
                 Ok(None)
             }
-            Ok(None) => Err(err(self.read_miss_msg(name))),
+            Ok(None) => Err(self.read_miss(name)),
             Err(completion) => Err(completion),
         }
     }
@@ -12662,23 +12748,30 @@ impl Vm {
         name: &str,
         key: &str,
     ) -> Option<Value> {
-        if let Ok(value) = self.read_elem_traced(name, key) {
-            value
-        } else {
-            self.publish_swallowed_trace_error();
-            None
+        match self.read_elem_traced(name, key) {
+            Ok(value) => value,
+            Err(failure) => {
+                self.publish_swallowed_trace_error(&failure);
+                None
+            }
         }
     }
 
-    /// Publish the `errorInfo` a read trace left behind when the
-    /// read-modify-write command that fired it swallowed the error. C mirrors
-    /// `iPtr->errorInfo` into the global as each frame is added
-    /// (`TclLogCommandInfo`), so the chain stays visible even though the
-    /// command went on to succeed; the interp's own accumulator is then reset
-    /// so the next error starts a fresh trace.
-    fn publish_swallowed_trace_error(&mut self) {
+    /// Publish the `errorInfo` and `errorCode` a read trace left behind when
+    /// the read-modify-write command that fired it swallowed the error. C
+    /// mirrors `iPtr->errorInfo` into the global as each frame is added
+    /// (`TclLogCommandInfo`) and the failed access has set its code (`TCL
+    /// READ VARNAME` from 8.6, the callback's own before, which 8.4 wrote as
+    /// the trace failed), so both stay visible even though the command went
+    /// on to succeed; the interp's own accumulator is then reset so the next
+    /// error starts a fresh trace.
+    fn publish_swallowed_trace_error(&mut self, failure: &Completion<Value>) {
         if let Some(info) = self.take_error_info() {
             self.publish_error_info(&info);
+        }
+        if self.runtime_version.has_var_trace_error_frames() && !self.limits.confined_stores {
+            let code = crate::command::resolved_error_code(failure, self.runtime_version);
+            self.write_scalar_from(0, "::errorCode", code);
         }
     }
 
@@ -12715,18 +12808,21 @@ impl Vm {
         value: Value,
     ) -> Result<(), Completion<Value>> {
         self.confine_store(name, start)?;
-        self.validate_var_parent(name)?;
+        self.validate_var_parent(name, Some(key))?;
+        let miss = |miss| {
+            completion_from_cmd_error(CmdError::variable(
+                VarOp::Set,
+                name,
+                Some(key),
+                miss,
+                VarLookup::Name,
+            ))
+        };
         let Some((_, base_id)) = self.ensure_base_var_from(name, start) else {
-            return Err(err(format!(
-                "can't set \"{name}({key})\": no such variable"
-            )));
+            return Err(miss(VarMiss::NoSuchVariable));
         };
         match self.var_arena.get(base_id).map(crate::vars::VarCell::state) {
-            Some(Local::Scalar(_)) => {
-                return Err(err(format!(
-                    "can't set \"{name}({key})\": variable isn't array"
-                )));
-            }
+            Some(Local::Scalar(_)) => return Err(miss(VarMiss::NotArray)),
             Some(Local::Undefined) => {
                 let _ = self
                     .var_arena

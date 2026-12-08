@@ -189,7 +189,7 @@ fn cmd_ledit(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     let n = name.to_str();
     let Some(cur) = vm.var_get(&n) else {
-        return err(vm.read_miss_msg(&n));
+        return vm.read_miss(&n);
     };
     let release = vm.runtime_version();
     let result = match list_core::ledit(vm, &cur, from, to, rest, release) {
@@ -216,7 +216,7 @@ fn cmd_lset(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let value = args.last().expect("args.len() >= 2");
     let indices = &args[1..args.len() - 1];
     let Some(cur) = vm.var_get(&n) else {
-        return err(vm.read_miss_msg(&n));
+        return vm.read_miss(&n);
     };
     let release = vm.runtime_version();
     let new = match list_core::lset(vm, &cur, indices, value.clone(), release) {
@@ -240,7 +240,7 @@ fn cmd_lpop(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     let n = name.to_str();
     let Some(cur) = vm.var_get(&n) else {
-        return err(vm.read_miss_msg(&n));
+        return vm.read_miss(&n);
     };
     let release = vm.runtime_version();
     let (removed, rest) = match list_core::lpop(vm, &cur, indices, release) {

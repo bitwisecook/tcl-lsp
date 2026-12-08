@@ -53,7 +53,7 @@ entry point, or gate moves without this contract being updated.
 | option words / subcommands | `rust/tcl-cmd-core/src/prefix.rs`; `rust/tcl-cmd-core/src/ensemble.rs`; `rust/tcl-registry/src/hover.rs`; `rust/tcl-registry/src/spec.rs` | `OptionTable`; `OptionSpec`; `SubCommand`; `first_positional_index`; `ensemble::EnsembleToken`; `ensemble::InvocationLayout`; `ensemble::invocation_layout`; `ensemble::UNKNOWN_DELETED_MESSAGE`; `ensemble::UNKNOWN_DELETED_ERROR_CODE`; `ensemble::CREATE_OPTIONS`; `ensemble::CONFIG_OPTIONS`; `ensemble::SUBCOMMANDS`; `ensemble::resolve_subcommand`; `ensemble::subcommand_choices`; `ensemble::unknown_subcommand_message`; `ensemble::validate_map_targets` | option surface per release/dialect; ensemble token lifecycle and invocation layout invariant | `xtask-option-registry-drift` |
 | trace argument decoding | `rust/tcl-cmd-core/src/trace.rs` | `TraceKind`; `resolve_option`; `resolve_type`; `parse_ops`; `parse_legacy_variable_ops`; `legacy_ops_letters`; `callback_op_word` | option surface per release (the 8.x-only `variable`/`vdelete`/`vinfo` forms) | none |
 | sort numeric parsing | `rust/tcl-cmd-core/src/sort.rs` | `parse_wide`; `parse_real` | `NumberSyntax` per release | none |
-| command errors | `rust/tcl-cmd-core/src/error.rs` | `CmdError`; `wrong_args`; `bad_choice`; `with_error_details` | invariant | none |
+| command errors | `rust/tcl-cmd-core/src/error.rs` | `CmdError`; `wrong_args`; `bad_choice`; `with_error_details`; `variable`; `interp_not_found`; `VarOp`; `VarMiss`; `VarLookup` | message invariant; each runtime gates the error code by release (`TclVersion::release_error_code`) | none |
 | channel output configuration / encoding | `rust/tcl-platform/src/lib.rs`; `rust/tcl-cmd-core/src/channel.rs`; `rust/tcl-registry/src/commands/tcl/fconfigure_.rs` | `SystemEncoding`; `Host::system_encoding`; `ChannelConfig`; `StandardChannelConfigs`; `OpenAccess`; `resolve_open_access_mode`; `ChannelDirection`; `ChannelEncoding`; `EncodingProfile`; `resolve_profile`; `OutputTranslation`; `resolve_fconfigure_option`; `config_list`; `config_value`; `set_config_value`; `encode_output`; `encode_output_bytes`; `EncodedOutput`; `EILSEQ_ERROR_CODE` | system encoding per host locale and interpreter tree; option availability per dialect profile; open-access validation and profile/binary defaults per Tcl release; mutable direction-specific state per channel | none |
 | `encoding convertfrom` / `convertto` | `rust/tcl-cmd-core/src/encoding.rs` | `parse_convert_args`; `ConvertArgs`; `Direction`; `resolve_encoding`; `convert_from`; `convert_to`; `Converted`; `ConversionFailure`; `text_bytes`; `ByteConversionError` | argument grammar, default profile, UTF-8 reader and stray-byte mapping per Tcl release; conversion profile per call; byte-string policy per release | none |
 | Unicode normalization and grapheme clusters | `rust/tcl-cmd-core/src/unicode.rs` | `normalise`; `grapheme`; `step`; `GraphemeCall` | Tcl 9.1 command surface with Unicode 18 data; the cursor indexes Tcl characters while `index`, `offset`, and `range` accept cluster indices | none |
@@ -788,7 +788,13 @@ the alias whose expression words a later sibling evaluates.
 - `error::CmdError` — the canonical error-message catalogue
   (`wrong_args`, `bad_choice`, …). The runtimes' arity helpers are
   thin adapters: `runtime/rust`'s single `Interp::wrong_args` method
-  and the VM's `interp::err_wrong_args`.
+  and the VM's `interp::err_wrong_args`. `CmdError::variable` owns every
+  failed variable read, write and unset: the message and the error code of
+  the stage that failed (`TCL LOOKUP VARNAME <base>` for a lookup by name,
+  bare for a compiled local slot, `TCL LOOKUP ELEMENT <key>` for an unset of
+  an absent element, `TCL READ|WRITE|UNSET VARNAME` for a variable that was
+  found). The runtime classifies the miss (`VarMiss`); the constructor never
+  inspects state.
 
 ### `tcl-registry` — constant evaluation and value transfers
 

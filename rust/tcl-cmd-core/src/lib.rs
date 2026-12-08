@@ -75,4 +75,4 @@ pub mod unicode;
 pub mod value_size;
 pub mod var;
 
-pub use error::CmdError;
+pub use error::{CmdError, VarLookup, VarMiss, VarOp};

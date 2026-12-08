@@ -43,7 +43,7 @@ use tcl_runtime_api::{
 use tcl_syntax::glob::string_match;
 use tcl_syntax::value::ValueOps;
 
-use crate::error::CmdError;
+use crate::error::{CmdError, VarLookup, VarMiss, VarOp};
 
 /// Dispatch an `array` subcommand handled by the shared core. `rest` is the
 /// arguments after the subcommand (`rest[0]` is the array name). Returns `None`
@@ -228,13 +228,16 @@ where
                 for value in &pinned {
                     ops.unpin_value(value);
                 }
-                let reason = match invalidation {
-                    ArrayInvalidation::Unset => "no such variable",
-                    ArrayInvalidation::Retyped => "no such element in array",
+                let miss = match invalidation {
+                    ArrayInvalidation::Unset => VarMiss::Undefined,
+                    ArrayInvalidation::Retyped => VarMiss::NoSuchElement,
                 };
-                return Err(CmdError::variable_read_missing(
-                    &format!("{name}({k})"),
-                    reason,
+                return Err(CmdError::variable(
+                    VarOp::Read,
+                    &name,
+                    Some(k.as_str()),
+                    miss,
+                    VarLookup::Name,
                 ));
             }
         }
@@ -274,9 +277,12 @@ where
             if ops.array_keys_at(&target).is_some() {
                 ops.unset_command(here, &name)
                     .map_err(|error| match error {
-                        VarUnsetError::IsConstant => CmdError::with_error_code(
-                            format!("can't unset \"{name}\": variable is a constant"),
-                            "TCL UNSET CONST",
+                        VarUnsetError::IsConstant => CmdError::variable(
+                            VarOp::Unset,
+                            &name,
+                            None,
+                            VarMiss::Constant,
+                            VarLookup::Name,
                         ),
                     })?;
             }

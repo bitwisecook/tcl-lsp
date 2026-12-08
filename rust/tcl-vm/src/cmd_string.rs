@@ -371,7 +371,7 @@ fn cmd_append(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return match vm.read_var_traced(&n) {
             Err(c) => c,
             Ok(Some(v)) => ok(v),
-            Ok(None) => err(format!("can't read \"{n}\": no such variable")),
+            Ok(None) => vm.read_miss(&n),
         };
     }
     // The byte-exact concatenation is shared with the WASM runtime via
