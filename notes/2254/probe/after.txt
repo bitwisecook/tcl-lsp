@@ -1,0 +1,126 @@
+### clock.tcl --at '%Y'
+server   /home/user/w2254/target/debug/tcl-lsp-server  mtime 2026-12-08T17:57:36Z  fresh (newest source rust/tcl-lsp-core/src/hover.rs 2026-12-08T17:48:20Z)
+root     /tmp/claude-0/s/989418990118/scratchpad/2254
+file     clock.tcl  (positionEncoding utf-16)
+position line0:col0 1:31 (0-based, --at '%Y' #1; 1-based 2:32) on '%'
+status   OK
+**Clock format string** (strftime-style)
+| Specifier | Meaning |
+|-----------|---------|
+| `%Y` | 4-digit year |
+| `%m` | Month (01–12) |
+| `%d` | Day of month (01–31) |
+exit=0
+### clock_cont.tcl --at '%H'
+server   /home/user/w2254/target/debug/tcl-lsp-server  mtime 2026-12-08T17:57:36Z  fresh (newest source rust/tcl-lsp-core/src/hover.rs 2026-12-08T17:48:20Z)
+root     /tmp/claude-0/s/989418990118/scratchpad/2254
+file     clock_cont.tcl  (positionEncoding utf-16)
+position line0:col0 2:13 (0-based, --at '%H' #1; 1-based 3:14) on '%'
+status   OK
+**Clock format string** (strftime-style)
+| Specifier | Meaning |
+|-----------|---------|
+| `%H` | Hour (00–23) |
+| `%M` | Minute (00–59) |
+exit=0
+### format.tcl --at '%d'
+server   /home/user/w2254/target/debug/tcl-lsp-server  mtime 2026-12-08T17:57:36Z  fresh (newest source rust/tcl-lsp-core/src/hover.rs 2026-12-08T17:48:20Z)
+root     /tmp/claude-0/s/989418990118/scratchpad/2254
+file     format.tcl  (positionEncoding utf-16)
+position line0:col0 0:14 (0-based, --at '%d' #1; 1-based 1:15) on '%'
+status   OK
+**Format string** (sprintf-style)
+| Specifier | Meaning |
+|-----------|---------|
+| `%d` | Signed decimal integer |
+exit=0
+### format_qual.tcl --at '%5'
+server   /home/user/w2254/target/debug/tcl-lsp-server  mtime 2026-12-08T17:57:36Z  fresh (newest source rust/tcl-lsp-core/src/hover.rs 2026-12-08T17:48:20Z)
+root     /tmp/claude-0/s/989418990118/scratchpad/2254
+file     format_qual.tcl  (positionEncoding utf-16)
+position line0:col0 0:16 (0-based, --at '%5' #1; 1-based 1:17) on '%'
+status   OK
+**Format string** (sprintf-style)
+| Specifier | Meaning |
+|-----------|---------|
+| `%5.2f` | Floating-point (fixed notation) |
+exit=0
+### scan.tcl --at '%d'
+server   /home/user/w2254/target/debug/tcl-lsp-server  mtime 2026-12-08T17:57:36Z  fresh (newest source rust/tcl-lsp-core/src/hover.rs 2026-12-08T17:48:20Z)
+root     /tmp/claude-0/s/989418990118/scratchpad/2254
+file     scan.tcl  (positionEncoding utf-16)
+position line0:col0 0:14 (0-based, --at '%d' #1; 1-based 1:15) on '%'
+status   OK
+**Format string** (sprintf-style)
+| Specifier | Meaning |
+|-----------|---------|
+| `%d` | Signed decimal integer |
+| `%s` | String |
+exit=0
+### regexp_qual.tcl --at '^(\w'
+server   /home/user/w2254/target/debug/tcl-lsp-server  mtime 2026-12-08T17:57:36Z  fresh (newest source rust/tcl-lsp-core/src/hover.rs 2026-12-08T17:48:20Z)
+root     /tmp/claude-0/s/989418990118/scratchpad/2254
+file     regexp_qual.tcl  (positionEncoding utf-16)
+position line0:col0 2:16 (0-based, --at '^(\\w' #1; 1-based 3:17) on '^'
+status   OK
+**Regex pattern**
+| Component | Meaning |
+|-----------|---------|
+| `^` | Start of line/string anchor |
+| `(` | Capture group open |
+| `\w` | Word character `[a-zA-Z0-9_]` |
+| `+` | One or more (greedy) |
+| `)` | Group close |
+| `$` | End of line/string anchor |
+exit=0
+### binary.tcl --at 'cI'
+server   /home/user/w2254/target/debug/tcl-lsp-server  mtime 2026-12-08T17:57:36Z  fresh (newest source rust/tcl-lsp-core/src/hover.rs 2026-12-08T17:48:20Z)
+root     /tmp/claude-0/s/989418990118/scratchpad/2254
+file     binary.tcl  (positionEncoding utf-16)
+position line0:col0 1:18 (0-based, --at 'cI' #1; 1-based 2:19) on 'cI'
+status   OK
+**binary scan** — 2 fields, 5 bytes
+```
+      0   1   2   3   4   
+      ┌───┬───────────────┐
+      │byt│     word      │
+      └───┴───────────────┘
+```
+| Spec | Variable | Type | Bytes |
+|------|----------|------|------:|
+exit=0
+### binary.tcl --at 'a4'
+server   /home/user/w2254/target/debug/tcl-lsp-server  mtime 2026-12-08T17:57:36Z  fresh (newest source rust/tcl-lsp-core/src/hover.rs 2026-12-08T17:48:20Z)
+root     /tmp/claude-0/s/989418990118/scratchpad/2254
+file     binary.tcl  (positionEncoding utf-16)
+position line0:col0 2:23 (0-based, --at 'a4' #1; 1-based 3:24) on 'a4'
+status   OK
+**binary format** — 2 fields, 8 bytes
+```
+      0   1   2   3   4   5   6   7   
+      ┌───────────────┬───────────────┐
+      │      val      │       1       │
+      └───────────────┴───────────────┘
+```
+| Spec | Variable | Type | Bytes |
+|------|----------|------|------:|
+exit=0
+### regsub.tcl --at '\1'
+server   /home/user/w2254/target/debug/tcl-lsp-server  mtime 2026-12-08T17:57:36Z  fresh (newest source rust/tcl-lsp-core/src/hover.rs 2026-12-08T17:48:20Z)
+root     /tmp/claude-0/s/989418990118/scratchpad/2254
+file     regsub.tcl  (positionEncoding utf-16)
+position line0:col0 0:31 (0-based, --at '\\1' #1; 1-based 1:32) on '\\'
+status   OK
+**Substitution spec** (regsub)
+| Reference | Meaning |
+|-----------|---------|
+| `\1` | First capture group |
+exit=0
+### control_puts.tcl --at '%Y'
+server   /home/user/w2254/target/debug/tcl-lsp-server  mtime 2026-12-08T17:57:36Z  fresh (newest source rust/tcl-lsp-core/src/hover.rs 2026-12-08T17:48:20Z)
+root     /tmp/claude-0/s/989418990118/scratchpad/2254
+file     control_puts.tcl  (positionEncoding utf-16)
+position line0:col0 0:6 (0-based, --at '%Y' #1; 1-based 1:7) on '%'
+status   NO_HOVER
+(no hover)
+exit=0

@@ -463,9 +463,9 @@
   },
   {
     "key": "C45",
-    "status": "fixing",
+    "status": "PR open",
     "title": "Other interp subcommands reject valid descendant paths",
-    "evidence": "The #2273 sibling controls show slaves, recursionlimit and hidden reject a valid nested TclVM interpreter path on all five releases. children also fails on Tcl 8.6–9.1, where C Tcl accepts it and Tcl 8.4–8.5 correctly reject it as unavailable. Candidate will reuse the shared path resolver. Owner: group 2 agent, carried with #2273 (same resolver). Fresh d7c1f7b7 also shows marktrusted on a missing path succeeding silently where all five releases raise could not find interpreter."
+    "evidence": "The #2273 sibling controls show slaves, recursionlimit and hidden reject a valid nested TclVM interpreter path on all five releases. children also fails on Tcl 8.6–9.1, where C Tcl accepts it and Tcl 8.4–8.5 correctly reject it as unavailable. Candidate will reuse the shared path resolver. Owner: group 2 agent, carried with #2273 (same resolver). Fresh d7c1f7b7 also shows marktrusted on a missing path succeeding silently where all five releases raise could not find interpreter. Fixed with #2273 in PR #2784."
   },
   {
     "key": "C46",
@@ -1138,6 +1138,24 @@
     "status": "reproduced",
     "title": "Tcl 9.1 compiles no empty for next clause; the tcl9.1 profile blanks it",
     "evidence": "Found under #2542 (group 3). `proc c {x} {for {} {$x} {} {}}`: tclsh 9.1.0 has six nops for the empty body and none for the empty next clause; tclsh 9.0.5 has three for each, and our tcl9.1 output has six for each. `TclCompileForCmd` in 9.1.0 wraps the next clause in `if (!TclIsEmptyToken(nextTokenPtr))`; 9.0.5 always compiles it. Owner: the `for` lowering's empty-clause placeholder (cfg_lower.rs `push_empty_clause` for the step block), gated on a release fact. Evidence: notes/2542/compile-shape.md."
+  },
+  {
+    "key": "C123",
+    "status": "reproduced",
+    "title": "WASM runtime interp paths: missing nested paths succeed and create mishandles one-element and malformed paths",
+    "evidence": "Owner: group 2 agent (queued). Native runtime/rust run_script built at rust d7c1f7b7 (runtime untouched by #2273/#2276) against pinned 8.4.20–9.1.0: interp issafe {a z} returns 0 and interp slaves {a z} returns {} where all five C releases raise could not find interpreter; a duplicate nested create reports the whole path (\"a x2\") instead of the leaf (\"x2\"); interp create [list {a b}] names the child a b instead of {a b}; interp create {{a}} collides; interp create \"a \\{\" creates a child instead of raising unmatched open brace in list. Successful nested create/eval/exists/hide/invokehidden/marktrusted rows match. Owner: runtime/rust with_child_path/interp_path (cmd_alias.rs:461) and its create path. notes/2273/wasm-runtime-parity.txt. Found while checking WASM parity for #2273/#2276."
+  },
+  {
+    "key": "C124",
+    "status": "reproduced",
+    "title": "WASM runtime read-trace errors carry TCL READ VARNAME under 8.4 and 8.5",
+    "evidence": "Owner: group 2 agent (queued with #2342). Native runtime/rust run_script at rust d7c1f7b7: set of a variable whose read trace errors reports errorCode TCL READ VARNAME under 8.4 and 8.5, where pinned C 8.4.20/8.5.19 report NONE; 9.0 matches. TclVM matches all three. Owner: runtime Interp::var_trace_error, which does not consult the release error-code gate (tcl-dialect TclVersion::release_error_code). notes/2313/c124-trace-errorcode.tcl."
+  },
+  {
+    "key": "C125",
+    "status": "reproduced",
+    "title": "Both engines leave errorCode unset after incr or lappend swallows a read-trace error",
+    "evidence": "Owner: group 2 agent (queued with #2342). After incr tv succeeds over an erroring read trace, pinned C leaves errorCode NONE (8.5.19) or TCL READ VARNAME (8.6.18, 9.0.5, 9.1.0); fresh tclvm and runtime/rust leave no errorCode. Owners: tcl-vm publish_swallowed_trace_error and runtime read_for_update, which publish errorInfo but not the code. notes/2313/vm-after.txt, runtime-after.txt."
   },
   {
     "key": "C128",

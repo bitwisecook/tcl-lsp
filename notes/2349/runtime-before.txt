@@ -1,0 +1,42 @@
+== 8.4 DIFF  (C exit 0, RT exit 0)
+   1,4c1,4
+   < out: issue: 1 {couldn't set variable "m"} NONE
+   < out: capture-array: 1 {couldn't set variable "m"} NONE
+   < out: elem-of-scalar: 1 {couldn't set variable "s(k)"} NONE
+   < out: indices-array: 1 {couldn't set variable "m"} NONE
+   ---
+   > out: issue: 1 {couldn't set match variable} NONE
+   > out: capture-array: 1 {couldn't set match variable} NONE
+   > out: elem-of-scalar: 1 {couldn't set match variable} NONE
+   > out: indices-array: 1 {couldn't set match variable} NONE
+   8,10c8,10
+   < out: trace-store: 1 {couldn't set variable "tv"} NONE
+   < out: regsub-array: 1 {couldn't set variable "m"} NONE
+   < out: regsub-elem-scalar: 1 {couldn't set variable "s(k)"} NONE
+   ---
+   > out: trace-store: 1 {couldn't set match variable} NONE
+   > out: regsub-array: 1 {can't set "m": variable is array} NONE
+   > out: regsub-elem-scalar: 1 {can't set "s(k)": variable isn't array} NONE
+== 9.0 DIFF  (C exit 0, RT exit 0)
+   1,10c1,10
+   < out: issue: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   < out: capture-array: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   < out: elem-of-scalar: 1 {can't set "s(k)": variable isn't array} {TCL LOOKUP VARNAME s}
+   < out: indices-array: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   < out: nomatch-array: 0 0 {TCL WRITE VARNAME}
+   < out: match-ok: 0 {1 a a} {TCL WRITE VARNAME}
+   < out: nomatch-sub: 0 {1 b {} b} {TCL WRITE VARNAME}
+   < out: trace-store: 1 {can't set "tv": STOP} {TCL WRITE VARNAME}
+   < out: regsub-array: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   < out: regsub-elem-scalar: 1 {can't set "s(k)": variable isn't array} {TCL LOOKUP VARNAME s}
+   ---
+   > out: issue: 1 {couldn't set match variable} NONE
+   > out: capture-array: 1 {couldn't set match variable} NONE
+   > out: elem-of-scalar: 1 {couldn't set match variable} NONE
+   > out: indices-array: 1 {couldn't set match variable} NONE
+   > out: nomatch-array: 0 0 NONE
+   > out: match-ok: 0 {1 a a} NONE
+   > out: nomatch-sub: 0 {1 b {} b} NONE
+   > out: trace-store: 1 {couldn't set match variable} NONE
+   > out: regsub-array: 1 {can't set "m": variable is array} NONE
+   > out: regsub-elem-scalar: 1 {can't set "s(k)": variable isn't array} NONE

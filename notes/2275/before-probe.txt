@@ -1,0 +1,78 @@
+== 9.0 DIFF  (C exit 0, VM exit 0)
+   1,12c1,12
+   < out: issue-alias: 0 foo
+   < out: issue-aliases: 0 foo
+   < out: issue-eval: 0 {x y}
+   < out: interp-alias-describe: 0 list
+   < out: interp-aliases: 0 foo
+   < out: interp-aliases-top: 0 {}
+   < out: child-alias-describe: 0 list
+   < out: child-alias-prefix: 0 bar
+   < out: child-eval-bar: 0 {p q r}
+   < out: child-aliases-2: 0 {bar foo}
+   < out: child-alias-delete: 0 {}
+   < out: child-aliases-3: 0 bar
+   ---
+   > out: issue-alias: 1 {bad option "alias": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: issue-aliases: 1 {bad option "aliases": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: issue-eval: 1 {invalid command name "foo"}
+   > out: interp-alias-describe: 1 {wrong # args: should be "interp alias srcPath srcCmd targetPath targetCmd ?arg ...?"}
+   > out: interp-aliases: 1 {bad option "aliases": must be alias, bgerror, children, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, share, or transfer}
+   > out: interp-aliases-top: 1 {bad option "aliases": must be alias, bgerror, children, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, share, or transfer}
+   > out: child-alias-describe: 1 {bad option "alias": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: child-alias-prefix: 1 {bad option "alias": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: child-eval-bar: 1 {invalid command name "bar"}
+   > out: child-aliases-2: 1 {bad option "aliases": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: child-alias-delete: 1 {bad option "alias": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: child-aliases-3: 1 {bad option "aliases": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   14,18c14,18
+   < out: child-alias-describe-missing: 0 {}
+   < out: child-alias-args: 1 {wrong # args: should be "child alias aliasName ?targetName? ?arg ...?"}
+   < out: child-rename: 0 {}
+   < out: child-aliases-renamed: 0 bar
+   < out: child-baz: 0 {p q s}
+   ---
+   > out: child-alias-describe-missing: 1 {bad option "alias": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: child-alias-args: 1 {bad option "alias": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: child-rename: 1 {can't rename "bar": command doesn't exist}
+   > out: child-aliases-renamed: 1 {bad option "aliases": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: child-baz: 1 {invalid command name "baz"}
+== 8.4 DIFF  (C exit 0, VM exit 0)
+   1,12c1,12
+   < out: issue-alias: 0 foo
+   < out: issue-aliases: 0 foo
+   < out: issue-eval: 0 {x y}
+   < out: interp-alias-describe: 0 list
+   < out: interp-aliases: 0 foo
+   < out: interp-aliases-top: 0 {}
+   < out: child-alias-describe: 0 list
+   < out: child-alias-prefix: 0 bar
+   < out: child-eval-bar: 0 {p q r}
+   < out: child-aliases-2: 0 {bar foo}
+   < out: child-alias-delete: 0 {}
+   < out: child-aliases-3: 0 bar
+   ---
+   > out: issue-alias: 1 {bad option "alias": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: issue-aliases: 1 {bad option "aliases": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: issue-eval: 1 {invalid command name "foo"}
+   > out: interp-alias-describe: 1 {wrong # args: should be "interp alias srcPath srcCmd targetPath targetCmd ?arg ...?"}
+   > out: interp-aliases: 1 {bad option "aliases": must be alias, bgerror, children, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}
+   > out: interp-aliases-top: 1 {bad option "aliases": must be alias, bgerror, children, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}
+   > out: child-alias-describe: 1 {bad option "alias": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: child-alias-prefix: 1 {bad option "alias": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: child-eval-bar: 1 {invalid command name "bar"}
+   > out: child-aliases-2: 1 {bad option "aliases": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: child-alias-delete: 1 {bad option "alias": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: child-aliases-3: 1 {bad option "aliases": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   14,18c14,18
+   < out: child-alias-describe-missing: 0 {}
+   < out: child-alias-args: 1 {wrong # args: should be "child alias aliasName ?targetName? ?args..?"}
+   < out: child-rename: 0 {}
+   < out: child-aliases-renamed: 0 bar
+   < out: child-baz: 0 {p q s}
+   ---
+   > out: child-alias-describe-missing: 1 {bad option "alias": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: child-alias-args: 1 {bad option "alias": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: child-rename: 1 {can't rename "bar": command doesn't exist}
+   > out: child-aliases-renamed: 1 {bad option "aliases": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
+   > out: child-baz: 1 {invalid command name "baz"}

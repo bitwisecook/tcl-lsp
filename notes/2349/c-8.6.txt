@@ -1,0 +1,10 @@
+issue: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+capture-array: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+elem-of-scalar: 1 {can't set "s(k)": variable isn't array} {TCL LOOKUP VARNAME s}
+indices-array: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+nomatch-array: 0 0 {TCL WRITE VARNAME}
+match-ok: 0 {1 a a} {TCL WRITE VARNAME}
+nomatch-sub: 0 {1 b {} b} {TCL WRITE VARNAME}
+trace-store: 1 {can't set "tv": STOP} {TCL WRITE VARNAME}
+regsub-array: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+regsub-elem-scalar: 1 {can't set "s(k)": variable isn't array} {TCL LOOKUP VARNAME s}

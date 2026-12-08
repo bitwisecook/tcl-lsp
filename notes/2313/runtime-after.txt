@@ -1,0 +1,25 @@
+== 8.4 DIFF  (C exit 0, RT exit 0)
+   11c11
+   < out: read-trace: 1 {can't read "tv": STOP} NONE 0
+   ---
+   > out: read-trace: 1 {can't read "tv": STOP} {TCL READ VARNAME} 0
+== 8.5 DIFF  (C exit 0, RT exit 0)
+   11c11
+   < out: read-trace: 0 1 NONE 0
+   ---
+   > out: read-trace: 0 1 - 0
+== 8.6 DIFF  (C exit 0, RT exit 0)
+   11c11
+   < out: read-trace: 0 1 {TCL READ VARNAME} 0
+   ---
+   > out: read-trace: 0 1 - 0
+== 9.0 DIFF  (C exit 0, RT exit 0)
+   11c11
+   < out: read-trace: 0 1 {TCL READ VARNAME} 0
+   ---
+   > out: read-trace: 0 1 - 0
+== 9.1 DIFF  (C exit 0, RT exit 0)
+   11c11
+   < out: read-trace: 0 1 {TCL READ VARNAME} 0
+   ---
+   > out: read-trace: 0 1 - 0

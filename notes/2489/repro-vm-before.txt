@@ -1,0 +1,25 @@
+== 8.4 DIFF  (C exit 1, VM exit 1)
+   7c7
+   < err:     (procedure "s" line 4)
+   ---
+   > err:     (procedure "s" line 3)
+== 8.5 DIFF  (C exit 1, VM exit 1)
+   7c7
+   < err:     (procedure "s" line 4)
+   ---
+   > err:     (procedure "s" line 3)
+== 8.6 DIFF  (C exit 1, VM exit 1)
+   7c7
+   < err:     (procedure "s" line 4)
+   ---
+   > err:     (procedure "s" line 3)
+== 9.0 DIFF  (C exit 1, VM exit 1)
+   7c7
+   < err:     (procedure "s" line 4)
+   ---
+   > err:     (procedure "s" line 3)
+== 9.1 DIFF  (C exit 1, VM exit 1)
+   7c7
+   < err:     (procedure "s" line 4)
+   ---
+   > err:     (procedure "s" line 3)
