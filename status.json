@@ -1545,7 +1545,7 @@
   },
   "2202": {
     "status": "other chat",
-    "note": "Nearby suffix verdicts match frozen VM and pinned Tcl 9.0.4. The completed work-branch runner commit is absent on rust. A benign SIGTERM/exit control confirms the shared harness conflates termination with an ordinary error and files a false subject mismatch. Test-first candidate queued. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status fixing."
+    "note": "Nearby suffix verdicts match frozen VM and pinned Tcl 9.0.4. The completed work-branch runner commit is absent on rust. A benign SIGTERM/exit control confirms the shared harness conflates termination with an ordinary error and files a false subject mismatch. Test-first candidate queued. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status fixing. Group 12: PR open. Fresh rust 79857da2: C 9.0.4, 9.0.5, 9.1b0 and 9.1.0 all SIGSEGV on the report; tclvm matches 8.4-8.6 and the nearby exact-version controls on all seven releases. Harness regression failed first (signal == exit 1). Before the fix a real 9.0.4 crash reference gave 3 subject findings and 2 false matches; after, 5 reference crashes and no findings; a crashing subject stays a finding. Draft reviewed and extended for the three-way classifier. Gates green; PR #2798. See notes/2202/group12."
   },
   "2133": {
     "status": "verified complete",

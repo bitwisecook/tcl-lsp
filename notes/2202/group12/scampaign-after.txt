@@ -1,0 +1,10 @@
+campaign: 5 iterations from seed 1000
+  subject: tclvm (/tmp/claude-0/s/237223846765/scratchpad/2202/subj-crash.sh)
+  reference: tclsh (/root/.local/bin/tclsh9.0)
+  findings: sfindings-after
+  versions: reference Tcl 9.0.5 | subject Tcl 9.0.5
+
+campaign complete:
+  total 5 | matched 0 | skipped 0 | reference crashes 0
+  findings: stdout 0 | status 5 | error-text 0 | timeout 0 (new this run: 5)
+exit=1
