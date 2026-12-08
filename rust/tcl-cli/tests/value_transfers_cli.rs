@@ -1907,6 +1907,122 @@ fn rewrite_behaves_alike(source: &str, series: &str, tclsh: &str) -> String {
     optimised
 }
 
+fn assert_tclsh_output(tclsh: &str, program: &str, expected: &str, context: &str) {
+    let output = run_tclsh_file(Path::new(tclsh), program).expect("run pinned Tcl");
+    assert_eq!(output.exit_code, Some(0), "{context}: {program}");
+    assert!(output.stderr.is_empty(), "{context}: {:?}", output.stderr);
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        expected,
+        "{context}: {program}"
+    );
+}
+
+#[test]
+fn opt_preserves_procedure_binding_at_each_call() {
+    let cases = [
+        (
+            "builtin before and after replacement",
+            "proc p {} { set x [string range foobar 0 2]; return $x }\nputs [p]\nproc string {args} { return SHADOW }\nputs [p]\n",
+            "foo\nSHADOW\n",
+            None,
+        ),
+        (
+            "rooted builtin before and after replacement",
+            "proc p {} {set x [::string range foobar 0 2]; return $x}\nputs [p]\nproc string {args} {return SHADOW}\nputs [p]\n",
+            "foo\nSHADOW\n",
+            None,
+        ),
+        (
+            "global builtin before namespace replacement",
+            "namespace eval ops {proc p {} {set x [string range foobar 0 2]; return $x}}\nputs [ops::p]\nproc ops::string {args} {return SHADOW}\nputs [ops::p]\n",
+            "foo\nSHADOW\n",
+            None,
+        ),
+        (
+            "failed redefinition",
+            "proc p {} {set x [string range foobar 0 2]; return $x}\nputs [catch {proc string {{name x y}} {return SHADOW}}]\nputs [p]\n",
+            "1\nfoo\n",
+            None,
+        ),
+        (
+            "replacement already installed",
+            "proc string {args} {return SHADOW}\nproc p {} {set x [string range foobar 0 2]; return $x}\nputs [p]\nputs [p]\n",
+            "SHADOW\nSHADOW\n",
+            None,
+        ),
+        (
+            "fully qualified noncollision",
+            "namespace eval ops {proc string {args} {return LOCAL}}\nputs [::ops::string range foobar 0 2]\n",
+            "LOCAL\n",
+            Some("puts LOCAL"),
+        ),
+        (
+            "ordinary pure procedure",
+            "proc answer {} {return 42}\nputs [answer]\n",
+            "42\n",
+            Some("puts 42"),
+        ),
+        (
+            "nested call before definition",
+            "proc p {} {set x [answer]; return $x}\nputs [catch {p}]\nproc answer {} {return 42}\nputs [p]\n",
+            "1\n42\n",
+            None,
+        ),
+        (
+            "global procedure before later namespace definition",
+            "proc answer {} {return GLOBAL}\nnamespace eval ops {proc p {} {set x [answer]; return $x}}\nputs [ops::p]\nproc ops::answer {} {return LOCAL}\nputs [ops::p]\n",
+            "GLOBAL\nLOCAL\n",
+            None,
+        ),
+        (
+            "namespace shadow can be absent",
+            "proc answer {} {return GLOBAL}\nnamespace eval ops {proc p {} {set x [answer]; return $x}}\nputs [ops::p]\nif {[pid] < 0} {proc ops::answer {} {return LOCAL}}\nputs [ops::p]\n",
+            "GLOBAL\nGLOBAL\n",
+            None,
+        ),
+        (
+            "namespace shadow can be installed",
+            "proc answer {} {return GLOBAL}\nnamespace eval ops {proc p {} {set x [answer]; return $x}}\nputs [ops::p]\nif {[pid] > 0} {proc ops::answer {} {return LOCAL}}\nputs [ops::p]\n",
+            "GLOBAL\nLOCAL\n",
+            None,
+        ),
+    ];
+    let witnesses = tclshs_from("8.4");
+    for (label, source, expected, required_fold) in cases {
+        for series in RELEASES {
+            let optimised = opt_under(source, series);
+            if let Some(required) = required_fold {
+                assert!(
+                    statements_of(&optimised).contains(required),
+                    "{label} tcl{series}: expected {required}\n{optimised}"
+                );
+            }
+            if let Some((_, tclsh)) = witnesses.iter().find(|(release, _)| *release == series) {
+                for program in [source, optimised.as_str()] {
+                    assert_tclsh_output(tclsh, program, expected, &format!("{label} tcl{series}"));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn opt_preserves_local_registry_command_over_global_procedure() {
+    let source = concat!(
+        "namespace eval ::mathop {proc + args {return SHADOW}}\n",
+        "namespace eval ::tcl {proc proof {} {set v [mathop::+ 40 2]; return $v}}\n",
+        "puts [::tcl::proof]\n",
+    );
+    for (release, tclsh) in tclshs_from("8.4") {
+        let expected = if release == "8.4" { "SHADOW\n" } else { "42\n" };
+        let optimised = opt_under(source, release);
+        for program in [source, optimised.as_str()] {
+            assert_tclsh_output(&tclsh, program, expected, &format!("tcl{release}"));
+        }
+    }
+}
+
 #[test]
 fn opt_preserves_string_replace_bounds_and_release_sensitive_indices() {
     let source = concat!(
