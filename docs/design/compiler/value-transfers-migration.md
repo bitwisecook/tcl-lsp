@@ -162,7 +162,7 @@ and a diagnostic is never that proof.
 | O113, O117, O120 | `branch_folding.rs`, `expr_simplify.rs` | operand types; integer versus float and target rules stay explicit, and W110 is not an edit certificate |
 | O114, O119 | `pattern_recognition.rs` | all-versions `Int` typing |
 | O115 | `branch_folding.rs`, `expr_simplify.rs`, `helpers/expr_simplify.rs`, `propagation.rs` | `trusts("expr")` |
-| O116, O118, O129 | `propagation.rs` `try_o129_fold` | `ConstSubstCtx` over the re-run lattice; presentation gates decide what is spliced |
+| O116, O118, O129 | `propagation.rs` `try_o129_fold`; `visit_string_interpolation_cmd_subs` for a substitution inside a larger word | `ConstSubstCtx` over the re-run lattice; presentation gates decide what is spliced; an embedded substitution's extent comes from the word's retained `WordPart`s, and its splice must leave the word's `word_parts` variable references unchanged |
 | O121–O123 | `tail_call.rs` | none |
 | O124 | `unused_procs.rs` | `ProcSummary::calls`, `has_barrier`; whether a call is reachable is the call-graph axis's question, answered where `ProcSummary::calls` is built and not by any value fact |
 | O125 | `code_sinking.rs` | side-effect-free assignment shapes, the `Incr` node among them |
@@ -214,7 +214,10 @@ has a program for each, with the tool's observed behaviour.
    miscompile of the suggestion. Permission 2 keeps the producer; the
    presentation gates (printable ASCII, size, `is_value_safe_bare_word`,
    `render_propagation_word`) decide what is spliced; binding evidence is
-   re-proven before emission.
+   re-proven before emission. An embedded O129 splice takes its extent from
+   the lexer's word parts, never a bracket count, and is declined when it
+   would change a variable reference or let a preceding escape absorb the
+   result (#2425).
 2. **I230 / I231 + O107 / O108:** a wrong branch decision marks live code
    unreachable, and `executable_blocks` gates taint, shimmer, W210 / W211 /
    W220, and the IRULE flow checks, so a spurious "unreachable" silently

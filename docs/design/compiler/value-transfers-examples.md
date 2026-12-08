@@ -503,6 +503,18 @@ source, so `$h` stays; the `string length` over it is not folded either,
 though every release prints 2. The rule that a known result never
 replaces a writing producer keeps `[incr n]` out of O129.
 
+```tcl
+puts "x[string length {a]b}]y"                 ;# O129 folds to `puts "x3y"`
+proc p {a} {puts "$a:[string toupper :b]"}     ;# nothing: the splice would read `$a::B`
+puts "$[string length abc]"                    ;# nothing: the splice would read `$3`
+```
+
+A substitution inside a larger word is read from the word's lexical parts,
+so the `]` in `{a]b}` does not end it (#2425). The splice is kept only when
+the word's variable references and parse errors, read again through
+`tcl_lexer::word_parts::decompose_spanned`, match the original's. Every
+release prints `x3y`, `A::B` for `p A`, and `$3`.
+
 ### O130 · fold `lappend` chains
 
 ```tcl

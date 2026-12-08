@@ -517,6 +517,11 @@ the alias whose expression words a later sibling evaluates.
   `WordExpr` builder lives in `word_expr.rs` over `decompose_spanned` rather
   than in `ir.rs`'s fragment walk. The segmenter keeps what it owns, command
   and word boundaries; only the within-word breakdown is the owner's.
+  The optimiser's embedded O129 fold is also a consumer: it reads each
+  command substitution from the retained `WordExpr` parts, and it decides
+  whether a splice changes a variable boundary by comparing
+  `decompose_spanned`'s variable references before and after. It does not
+  carry its own `$name` recogniser (#2425).
   `differential_word_expr` asserts that production against a frozen reference
   walk across crafted edge cases, the sample corpus and tcllib, so any
   behaviour difference is enumerated rather than assumed.
