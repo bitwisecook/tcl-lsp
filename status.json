@@ -1061,7 +1061,7 @@
   },
   "2387": {
     "status": "other chat",
-    "note": "Fresh CLI and LSP catch quoted lindex with an ordinary constant. Still miss the original loop-exit index and miss lrange for both shapes. Pinned Tcl output shows the respective bounds cases. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
+    "note": "Fresh CLI and LSP catch quoted lindex with an ordinary constant. Still miss the original loop-exit index and miss lrange for both shapes. Pinned Tcl output shows the respective bounds cases. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2387): three causes on rust 79857da2 — proven_substitution reads the version value not value_at(block) (loop-exit index), pair_slice_empty clamps first to length-1, interval checker whole-word only (C154/C155 false positives found)."
   },
   "2402": {
     "status": "verified complete",
@@ -1073,11 +1073,11 @@
   },
   "2437": {
     "status": "other chat",
-    "note": "Fresh CLI and settled LSP miss W230 on lrange/lreverse/lrepeat/concat/join results. list and split positive controls pass. Optimiser folds the same lrange, confirming the compiler diagnostic value route is losing evidence. Exact lrange typed route and red test drafted using existing admission and shared slice, but other unauthored builders remain. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
+    "note": "Fresh CLI and settled LSP miss W230 on lrange/lreverse/lrepeat/concat/join results. list and split positive controls pass. Optimiser folds the same lrange, confirming the compiler diagnostic value route is losing evidence. Exact lrange typed route and red test drafted using existing admission and shared slice, but other unauthored builders remain. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2437): builders declare ROUTE_UNAUTHORED and the diagnostic lattice folds only declared routes; plan is per-builder routes with release axes; C153 records why not to enable the registry engine."
   },
   "2438": {
     "status": "other chat",
-    "note": "Fresh CLI and settled LSP miss all three inline-command containers across pinned versions. Literal and assigned container controls work. Shared compiler index operand value resolution is the owner. Existing ordered proof only lives in transient invocation evaluation. Candidate needs shared per-word proof publication for no-route hosts, avoiding reparse and preserving lexical mutations. Separate typed list and range red tests drafted. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
+    "note": "Fresh CLI and settled LSP miss all three inline-command containers across pinned versions. Literal and assigned container controls work. Shared compiler index operand value resolution is the owner. Existing ordered proof only lives in transient invocation evaluation. Candidate needs shared per-word proof publication for no-route hosts, avoiding reparse and preserving lexical mutations. Separate typed list and range red tests drafted. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2438): proven re-run never records a [cmd] word and nothing publishes its value; plan folds whole-word substitutions through fold_cmd_subst at the host's uses; shares owner with #2387."
   },
   "2441": {
     "status": "other chat",
