@@ -1,0 +1,46 @@
+{
+  "binary": "/workspace/tcl-lsp/target/debug/bpf-tcl",
+  "cases": [
+    {
+      "case": "while",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "/tmp/tcl-since-225/2378-gate/while.bpftcl:3:1: error[BPF007]: loops are not supported yet \u2014 rewrite the handler without `while`/`for` (bounded loops are a follow-on)\n",
+      "expected_stderr": "/tmp/tcl-since-225/2378-gate/while.bpftcl:3:1: error[BPF007]: loops are not supported yet \u2014 rewrite the handler without `while`/`for` (bounded loops are a follow-on)\n"
+    },
+    {
+      "case": "multiple",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "/tmp/tcl-since-225/2378-gate/multiple.bpftcl:3:1: error[BPF007]: loops are not supported yet \u2014 rewrite the handler without `while`/`for` (bounded loops are a follow-on)\n",
+      "expected_stderr": "/tmp/tcl-since-225/2378-gate/multiple.bpftcl:3:1: error[BPF007]: loops are not supported yet \u2014 rewrite the handler without `while`/`for` (bounded loops are a follow-on)\n"
+    },
+    {
+      "case": "reverse",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "/tmp/tcl-since-225/2378-gate/reverse.bpftcl:3:1: error[BPF007]: loops are not supported yet \u2014 rewrite the handler without `while`/`for` (bounded loops are a follow-on)\n",
+      "expected_stderr": "/tmp/tcl-since-225/2378-gate/reverse.bpftcl:3:1: error[BPF007]: loops are not supported yet \u2014 rewrite the handler without `while`/`for` (bounded loops are a follow-on)\n"
+    },
+    {
+      "case": "nested",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "/tmp/tcl-since-225/2378-gate/nested.bpftcl:3:1: error[BPF007]: loops are not supported yet \u2014 rewrite the handler without `while`/`for` (bounded loops are a follow-on)\n",
+      "expected_stderr": "/tmp/tcl-since-225/2378-gate/nested.bpftcl:3:1: error[BPF007]: loops are not supported yet \u2014 rewrite the handler without `while`/`for` (bounded loops are a follow-on)\n"
+    },
+    {
+      "case": "false-arm",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "/tmp/tcl-since-225/2378-gate/false-arm.bpftcl:4:5: error[BPF007]: loops are not supported yet \u2014 rewrite the handler without `while`/`for` (bounded loops are a follow-on)\n",
+      "expected_stderr": "/tmp/tcl-since-225/2378-gate/false-arm.bpftcl:4:5: error[BPF007]: loops are not supported yet \u2014 rewrite the handler without `while`/`for` (bounded loops are a follow-on)\n"
+    },
+    {
+      "case": "clean",
+      "exit": 0,
+      "stdout": "ok: 1 program(s)\n  when SOCKET_FILTER (priority 100, 1 slots, 8 bytes stack, 1 blocks)\n    event contract: ctx=__sk_buff caps=[pkt-read,map-read,map-write,ctx-read] default=accept output=packet-decision kernel=>=3.19, type-specific attach\n",
+      "stderr": ""
+    }
+  ]
+}

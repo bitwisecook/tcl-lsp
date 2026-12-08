@@ -1,0 +1,8 @@
+when SOCKET_FILTER priority 100 {
+    set n 0
+    if {0} {
+        while {$n < 1} {incr n}
+    }
+    for {set m 0} {$m < 2} {incr m} {incr n}
+    accept
+}
