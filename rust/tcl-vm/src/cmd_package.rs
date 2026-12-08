@@ -67,40 +67,10 @@ pub(crate) fn provide_core_packages(vm: &mut Vm) {
 /// `package`'s subcommand words, in C table order (`pkgOptions[]`,
 /// `tclPkg.c`). C resolves them with `Tcl_GetIndexFromObj(…, "option", 0)`,
 /// so `n` resolves to `names` while `v` and `pr` are ambiguous, and the empty
-/// word — a prefix of every entry — is `ambiguous option ""`. 9.0 added
-/// `files` at the head of the table.
-const PACKAGE_OPTIONS_8X: &[&str] = &[
-    "forget",
-    "ifneeded",
-    "names",
-    "prefer",
-    "present",
-    "provide",
-    "require",
-    "unknown",
-    "vcompare",
-    "versions",
-    "vsatisfies",
-];
-
-/// [`PACKAGE_OPTIONS_8X`] as 8.4 spells it: `prefer` is TIP 268, which 8.5
-/// brought in (tclsh8.4.20: `bad option "prefer": must be forget, ifneeded,
-/// names, present, provide, …`).
-const PACKAGE_OPTIONS_8_4: &[&str] = &[
-    "forget",
-    "ifneeded",
-    "names",
-    "present",
-    "provide",
-    "require",
-    "unknown",
-    "vcompare",
-    "versions",
-    "vsatisfies",
-];
-
-/// [`PACKAGE_OPTIONS_8X`] as 9.0 spells it.
-const PACKAGE_OPTIONS_9X: &[&str] = &[
+/// word — a prefix of every entry — is `ambiguous option ""`. The registry
+/// removes the words the pinned release lacks (`files` before 9.0, `prefer`
+/// before 8.5), which changes both the prefix verdicts and the `must be` list.
+const PACKAGE_OPTIONS: &[&str] = &[
     "files",
     "forget",
     "ifneeded",
@@ -119,11 +89,11 @@ fn cmd_package(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
         return err("wrong # args: should be \"package option ?arg ...?\"");
     };
-    let options = match vm.runtime_version() {
-        tcl_dialect::TclVersion::V8_4 => PACKAGE_OPTIONS_8_4,
-        tcl_dialect::TclVersion::V8_5 | tcl_dialect::TclVersion::V8_6 => PACKAGE_OPTIONS_8X,
-        _ => PACKAGE_OPTIONS_9X,
-    };
+    let options = crate::environment::release_subcommands(
+        vm.runtime_version().dialect_profile_name(),
+        "package",
+        PACKAGE_OPTIONS,
+    );
     let word = sub.to_str();
     let sub = match tcl_cmd_core::prefix::OptionTable::abbreviating("option", options)
         .index_of(word.as_bytes())
