@@ -1,0 +1,50 @@
+index_status	
+call_graph	`source`*, `dialect`
+symbol_graph	`source`*, `dialect`
+dataflow_graph	`source`*, `dialect`
+def_use_chains	`source`*, `dialect`, `variable`
+memory_aliases	`source`*, `dialect`
+diagram	`source`*, `dialect`
+detect_dialect	`source`*, `filename`
+event_order	`source`*
+format_source	`source`*, `dialect`, `indent_size`, `indent_style`, `max_line_length`
+optimize	`source`*, `dialect`, `profile`, `disable`, `enable`
+compile_wasm	`source`*, `dialect`
+inline_variable	`source`*, `line`*, `character`*, `dialect`
+if_to_switch	`source`*, `line`*, `character`*, `dialect`
+switch_to_dict	`source`*, `line`*, `character`*, `dialect`
+brace_expr	`source`*, `line`*, `character`*, `dialect`
+analyze	`source`*, `dialect`, `disable`, `enable`
+validate	`source`*, `dialect`, `disable`, `enable`
+review	`source`*, `dialect`, `disable`, `enable`
+find-legacy	`source`*, `dialect`, `disable`, `enable`
+event_info	`event_name`*
+command_info	`command_name`*, `bigip_version`
+symbols	`source`*, `dialect`
+hover	`source`*, `line`*, `character`*, `dialect`
+complete	`source`*, `line`*, `character`*, `dialect`
+goto_definition	`source`*, `line`*, `character`*, `dialect`
+find_references	`source`*, `line`*, `character`*, `dialect`
+rename	`source`*, `line`*, `character`*, `new_name`*, `dialect`
+code_actions	`source`*, `start_line`*, `start_character`*, `end_line`*, `end_character`*, `dialect`, `disable`, `enable`
+extract_variable	`source`*, `start_line`*, `start_character`*, `end_line`*, `end_character`*, `var_name`
+extract_datagroup	`source`*, `line`*, `character`*, `dg_name`
+refactor	`source`*, `start_line`*, `start_character`*, `end_line`*, `end_character`*, `dialect`
+generate_docstring	`source`*, `proc_name`*, `style`, `decoration`, `dialect`
+read_proc_docs	`source`*, `dialect`
+update_docstrings	`source`*, `style`, `decoration`, `dialect`
+unminify_error	`error_message`*, `symbol_map`*, `minified_source`, `original_source`
+set_dialect	`dialect`*
+fakecmp_which_tmm	`tmm_count`*, `src_addr`*, `src_port`*, `dst_addr`*, `dst_port`*
+fakecmp_suggest_sources	`tmm_count`*, `count`, `dst_addr`, `dst_port`
+irule_with_context	`config_text`, `config_paths`, `rule_path`, `format`, `transitive`
+help	`topic`, `dialect`, `limit`
+xc_translate	`source`*, `output_format`
+explain_flow	`pcap_path`*, `config_text`, `config_paths`, `use_tshark`, `keylog_path`, `tshark_filter`, `max_event_body_lines`, `simulate`
+tk_layout	`source`*, `dialect`
+irule_cfg_paths	`source`*
+suggest_datagroup_extractions	`source`*
+generate_irule_test	`source`*
+spectcl_check	`source`*, `dialect`, `tier`, `trust`
+spectcl_expand	`source`*
+spec_import	`snapshots`*, `dialect`, `package`, `complete_history`

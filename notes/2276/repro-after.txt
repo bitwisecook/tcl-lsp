@@ -1,0 +1,25 @@
+== 8.4 DIFF  (C exit 0, VM exit 0)
+   3c3
+   < out: 1
+   ---
+   > out: 0
+== 8.5 DIFF  (C exit 0, VM exit 0)
+   3c3
+   < out: 1
+   ---
+   > out: 0
+== 8.6 DIFF  (C exit 0, VM exit 0)
+   3c3
+   < out: 1
+   ---
+   > out: 0
+== 9.0 DIFF  (C exit 0, VM exit 0)
+   3c3
+   < out: 1
+   ---
+   > out: 0
+== 9.1 DIFF  (C exit 0, VM exit 0)
+   3c3
+   < out: 1
+   ---
+   > out: 0

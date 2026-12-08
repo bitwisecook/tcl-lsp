@@ -1,0 +1,10 @@
+{a x2} x2 1
+5 5
+{{a b}} {a {{a b}}}
+1 {interpreter named "x2" already exists, cannot create}
+1 {could not find interpreter "q"}
+{a x2 y} y
+{a s} 1
+{sp k} 1
+{} s
+1 {unmatched open brace in list}

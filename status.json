@@ -805,7 +805,7 @@
   },
   "2288": {
     "status": "other chat",
-    "note": "The exact historical source is W105-clean. Fresh CLI and LSP agree on the additive binding and real Tk under Tcl 8.6.18 and 9.0.4 runs both handlers and removes the object. The merged generic W105 exemption applies to every script consumer, including eval where + is not a callback modifier. Keep open until the registry owns this syntax. 2026-12-08: carved off to a separate agent with C13 (notes/handoff/2026-12-08-parallel-groups.md group 1). Owner: group 1 agent."
+    "note": "The exact historical source is W105-clean. Fresh CLI and LSP agree on the additive binding and real Tk under Tcl 8.6.18 and 9.0.4 runs both handlers and removes the object. The merged generic W105 exemption applies to every script consumer, including eval where + is not a callback modifier. Keep open until the registry owns this syntax. 2026-12-08: carved off to a separate agent with C13 (notes/handoff/2026-12-08-parallel-groups.md group 1). Owner: group 1 agent. 2026-12-08 group 1: reproduced on fresh d7c1f7b7 — eval +[build] draws W101 but no W105 in CLI (8.4–9.1) and settled LSP; pinned C Tcl 8.4.20–9.1.0 substitutes again; Tk 8.6.18/9.0.5 under xvfb append for bind, canvas bind, text tag bind but not ttk::treeview tag bind. Registry fix in progress (notes/2288/c13-evidence.md)."
   },
   "2289": {
     "status": "partly fixed",
@@ -1504,8 +1504,8 @@
     "note": "Frozen VM child command still lacks alias/aliases while pinned Tcl reproduces the reported child subcommands. Reopened. Runtime audit matrix under /tmp/tcl-agent-runtime/2275-2349-runtime.log. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM)."
   },
   "2276": {
-    "status": "other chat",
-    "note": "Exact multi-component creation remains a literal child in the frozen VM, differing from the pinned Tcl parent/child hierarchy. Reopened. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM)."
+    "status": "fixing",
+    "note": "Exact multi-component creation remains a literal child in the frozen VM, differing from the pinned Tcl parent/child hierarchy. Reopened. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: regression red then green on all five releases; with the #2273 fix overlaid, the exact repro and 21 controls match pinned C on fresh tclvm (notes/2276). Lands after #2273."
   },
   "2277": {
     "status": "verified complete",
