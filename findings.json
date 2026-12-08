@@ -145,9 +145,9 @@
   },
   {
     "key": "C12",
-    "status": "other chat",
+    "status": "fixing",
     "title": "Class receiver substitutions miss methods installed on the class object",
-    "evidence": "The #2599 [self class] and [info object class $o] calls run methods created by oo::objdefine C on Tcl 8.6 and 9.0. Fresh LSP misses both reference and definition and renames only the declaration. Connect the existing registry-backed class receiver facts to the shared object resolver. Owner: group 4 agent (claimed 2026-12-08)."
+    "evidence": "The #2599 [self class] and [info object class $o] calls run methods created by oo::objdefine C on Tcl 8.6 and 9.0. Fresh LSP misses both reference and definition and renames only the declaration. Connect the existing registry-backed class receiver facts to the shared object resolver. Owner: group 4 agent (claimed 2026-12-08). Group 4: shared class_object_method resolver connects objdefine methods to class-object receivers; see #2599."
   },
   {
     "key": "P14",
@@ -163,9 +163,9 @@
   },
   {
     "key": "C14",
-    "status": "other chat",
+    "status": "fixing",
     "title": "Extract Variable overwrites an existing result cell",
-    "evidence": "The editor action passes the fixed temporary name result to the shared refactoring. The new #2635 witness changes stdout from 3/old to 3/3 after the returned edit on five C Tcl and nine Jim releases. Reuse scoped symbol facts to choose a fresh name or decline if that cannot be established. Owner: group 4 agent (claimed 2026-12-08)."
+    "evidence": "The editor action passes the fixed temporary name result to the shared refactoring. The new #2635 witness changes stdout from 3/old to 3/3 after the returned edit on five C Tcl and nine Jim releases. Reuse scoped symbol facts to choose a fresh name or decline if that cannot be established. Owner: group 4 agent (claimed 2026-12-08). Group 4: shared transformer now picks an unused whole-word name; see #2635."
   },
   {
     "key": "P15",
@@ -265,9 +265,9 @@
   },
   {
     "key": "C23",
-    "status": "other chat",
+    "status": "fixing",
     "title": "C Tcl 8.4 can interpret a bare non-ASCII prefix as a variable",
-    "evidence": "Its Tcl_ParseVarName decodes a Tcl character and tests its low byte; the current dialect grammar applies the Tcl 8.5+ ASCII byte rule. A matched Tcl 8.4 compact rewrite renames the definition of م and leaves a live reference. Verified with the pinned 8.4.20 and later release controls for #2667. Owner: group 4 agent (claimed 2026-12-08)."
+    "evidence": "Its Tcl_ParseVarName decodes a Tcl character and tests its low byte; the current dialect grammar applies the Tcl 8.5+ ASCII byte rule. A matched Tcl 8.4 compact rewrite renames the definition of م and leaves a live reference. Verified with the pinned 8.4.20 and later release controls for #2667. Owner: group 4 agent (claimed 2026-12-08). Group 4: VarSyntax::Tcl84 owner patch applied with lexer, expr lexer and minifier consumers; see #2667."
   },
   {
     "key": "P23",
@@ -1108,5 +1108,23 @@
     "status": "reproduced",
     "title": "TclVM missing-interpreter errors carry NONE instead of TCL LOOKUP INTERP",
     "evidence": "Owner: group 2 agent. Fresh tclvm at rust d7c1f7b7 reports errorCode NONE for could not find interpreter from interp issafe, eval, slaves, delete, marktrusted, hidden, recursionlimit and invokehidden, for direct and nested paths. Pinned C 8.5.19, 8.6.18, 9.0.5 and 9.1.0 report TCL LOOKUP INTERP <path>; 8.4.20 reports NONE and matches. Missing-parent creation reports TCL LOOKUP INTERP <parent> in C (notes/2276/errorcodes.tcl). Shared owner: Vm::resolve_interp_path's error plus the release-aware structured error-code builder. Queue with #2342. Repro notes/2273/c122-interp-lookup-errorcode.tcl."
+  },
+  {
+    "key": "C123",
+    "status": "fixing",
+    "title": "Compact expr minify separates a nameless `$` from its word",
+    "evidence": "Found by group 4 while reproducing #2667. Baseline d7c1f7b7 `tcl minify --compact` rewrites `expr {$م*3}` as `expr {$ م*3}` for every Tcl profile. Tcl 8.4.20 then raises a syntax error where the original returns 6; 8.5.19-9.1.0 still raise invalid character but the caught message text changes. Owner: group 4 agent, folded into the #2667 fix (tokenise_expr keeps a nameless `$` attached). See notes/2667/group4."
+  },
+  {
+    "key": "C124",
+    "status": "investigating",
+    "title": "Expression lexer bare-name loop differs from the shared name scanner",
+    "evidence": "Found by group 4 during #2667, source inspection only. `tcl-lexer/src/expr_lexer.rs` keeps an ASCII loop that stops after one `::` pair and ignores Jim's high-byte rule, while `tcl_core_types::naming::scan_var_name_end_with` consumes a colon run and Jim high bytes. #2667 routes only Tcl 8.4 through the shared scanner. Needs pinned Tcl and Jim witnesses (`$a:::b`, `$café` in expr) before changing other profiles."
+  },
+  {
+    "key": "C125",
+    "status": "investigating",
+    "title": "Renaming a class-object method ignores the class's own self methods",
+    "evidence": "Found by the group 4 #2599 review, source inspection only. The object-method rename collision check (rust/tcl-lsp-core/src/rename.rs near the object_methods lookup) reads only `object_methods[key]`, not the same object's `ClassDef::class_methods` (`self method`). Renaming an objdefine method on class C to the name of a `self method` on C could silently replace a method. Needs a product witness."
   }
 ]

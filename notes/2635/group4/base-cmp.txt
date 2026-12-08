@@ -1,0 +1,5 @@
+8.4.20  MISMATCH orig(exit=0 out=$'3\nold' err='') new(exit=0 out=$'3\n3' err='')
+8.5.19  MISMATCH orig(exit=0 out=$'3\nold' err='') new(exit=0 out=$'3\n3' err='')
+8.6.18  MISMATCH orig(exit=0 out=$'3\nold' err='') new(exit=0 out=$'3\n3' err='')
+9.0.5   MISMATCH orig(exit=0 out=$'3\nold' err='') new(exit=0 out=$'3\n3' err='')
+9.1.0   MISMATCH orig(exit=0 out=$'3\nold' err='') new(exit=0 out=$'3\n3' err='')
