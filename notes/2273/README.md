@@ -50,3 +50,20 @@ differences are not path resolution:
 - WASM parity: runtime/rust already path-resolves the success rows; its divergences are C123 (`wasm-runtime-parity.txt`).
 - Commit aaf44e46e (base d7c1f7b7), branch `claude/interp-nested-paths-2273`, PR #2784. A rebase + force-with-lease
   was refused by the session's permission policy, so the PR head stays on d7c1f7b7 (merges cleanly with f4335bdd2).
+
+## Review follow-up: marktrusted must not expose hidden commands (Codex P2 on #2784)
+
+Codex flagged that `interp marktrusted {}` now reaches the shared trust-clearing
+helper, which exposed every hidden command. Checked against the pinned oracles:
+C Tcl never exposes hidden commands on marktrusted — not for `{}`, an ordinary
+child or a safe child (`file` stays hidden). The VM exposed them for every
+path (the child forms were already wrong before this PR). runtime/rust's
+`Interp::mark_trusted` only clears the flag, so the VM now matches it.
+
+- Script: `marktrusted.tcl`; C output (8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0
+  identical): `marktrusted-c.txt` → `{} 0` / `{} 0` / `0 1 {}`.
+- Red (tclvm built at aaf44e46e): `marktrusted-red.txt` → `concat -1` /
+  `list -1` / `0 0 file`.
+- Fix: `Vm::mark_interp_trusted` clears `is_safe` (with the epoch bump) and no
+  longer exposes. Regression `marktrusted_keeps_hidden_commands_hidden`
+  (safe_interp_e2e, all five releases) red → green.
