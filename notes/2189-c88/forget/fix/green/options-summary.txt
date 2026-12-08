@@ -1,0 +1,13 @@
+options 8.4 native: MATCH (status=same stdout=same stderr=same)
+options 8.4 standalone: MATCH (status=same stdout=same stderr=same)
+options 8.5 native: MATCH (status=same stdout=same stderr=same)
+options 8.5 standalone: MATCH (status=same stdout=same stderr=same)
+options 8.6 native: MATCH (status=same stdout=same stderr=same)
+options 8.6 standalone: MATCH (status=same stdout=same stderr=same)
+options 9.0 native: MATCH (status=same stdout=same stderr=same)
+options 9.0 standalone: MATCH (status=same stdout=same stderr=same)
+options 9.1 native: MATCH (status=same stdout=same stderr=same)
+options 9.1 standalone: MATCH (status=same stdout=same stderr=same)
+sha256 2d50021b1fb8256be0eb5a1655ea93af298a0973070076b85b1b899d3ff63fb0 /home/user/wt-c101/target/debug/tclvm
+sha256 e9e008f104f441a170d42763b57bbf0f730a4fbd6496236c255640f741016fdf /home/user/wt-c101/target/debug/examples/run_script
+sha256 25665b5fefbc9ca9d32cf76100c54de37268ae655f1db597e187a3a94d9ee696 options.tcl

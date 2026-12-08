@@ -1,0 +1,13 @@
+loader 8.4 native: MISMATCH (status=same stdout=DIFF stderr=same)
+loader 8.4 standalone: MATCH (status=same stdout=same stderr=same)
+loader 8.5 native: MISMATCH (status=same stdout=DIFF stderr=same)
+loader 8.5 standalone: MATCH (status=same stdout=same stderr=same)
+loader 8.6 native: MISMATCH (status=same stdout=DIFF stderr=same)
+loader 8.6 standalone: MATCH (status=same stdout=same stderr=same)
+loader 9.0 native: MISMATCH (status=same stdout=DIFF stderr=same)
+loader 9.0 standalone: MATCH (status=same stdout=same stderr=same)
+loader 9.1 native: MISMATCH (status=same stdout=DIFF stderr=same)
+loader 9.1 standalone: MATCH (status=same stdout=same stderr=same)
+sha256 2d50021b1fb8256be0eb5a1655ea93af298a0973070076b85b1b899d3ff63fb0 /home/user/wt-c101/target/debug/tclvm
+sha256 e9e008f104f441a170d42763b57bbf0f730a4fbd6496236c255640f741016fdf /home/user/wt-c101/target/debug/examples/run_script
+sha256 c631f2f911656f9462ed499b129591385a6471a374549239bc9836362d519afa loader.tcl

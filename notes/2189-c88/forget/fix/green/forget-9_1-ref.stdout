@@ -1,0 +1,7 @@
+noop 0 {} 1.0
+forget 0 {}
+remaining {} {} {} {} {} {auditForgetSibling auditKeep}
+require 1 {can't find package auditForget} 1.0 1.0
+reregister 3.0
+short 1 {ambiguous option "f": must be files, forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} 3.0
+unique 0 {} {}

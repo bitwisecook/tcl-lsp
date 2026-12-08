@@ -1,0 +1,18 @@
+{noop 0 {} NONE} 1.0
+forget 0 {} NONE
+remaining {} {} {} {} {} {auditForgetSibling auditKeep}
+{require 1 {can't find package auditForget} {TCL PACKAGE UNFOUND}} 1.0 1.0
+reregister 3.0 3.0
+{f 0 {} NONE} {}
+{fo 0 {} NONE} {}
+{for 0 {} NONE} {}
+{forget 0 {} NONE} {}
+{pre 1 {ambiguous option "pre": must be forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option pre}} 3.0
+{x 1 {bad option "x": must be forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option x}} 3.0
+{{} 1 {ambiguous option "": must be forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option {}}} 3.0
+{self 0 1.0 NONE} 1.0 {}
+{again 0 1.0 NONE} 1.0 {} {package provide Again 2.0}
+{nested 0 1.0 NONE} 1.0 1.0 {} 1.0 1.0
+{prefix 0 1.0 NONE} {} 1.0 1.0
+{noprovide 1 {attempt to provide package NoProvide 1.0 failed: no version of package NoProvide provided} {TCL PACKAGE UNPROVIDED}} {} {}
+{broken 1 broken NONE} {} {}

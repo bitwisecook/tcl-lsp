@@ -1,0 +1,7 @@
+f 0 {} {} {}
+fo 0 {} {} {}
+for 0 {} {} {}
+forget 0 {} {} {}
+pre 0 1.0 {} 1.0
+x 1 {bad option "x": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE 1.0
+{} 1 {ambiguous option "": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE 1.0

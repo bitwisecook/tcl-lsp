@@ -1,0 +1,7 @@
+f 1 {bad option "f": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE 1.0
+fo 1 {bad option "fo": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE 1.0
+for 1 {bad option "for": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE 1.0
+forget 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE 1.0
+pre 0 1.0 {} 1.0
+x 1 {bad option "x": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE 1.0
+{} 1 {ambiguous option "": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE 1.0

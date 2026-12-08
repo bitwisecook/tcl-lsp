@@ -1,0 +1,7 @@
+f 1 {ambiguous option "f": must be files, forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option f} 1.0
+fo 0 {} {} {}
+for 0 {} {} {}
+forget 0 {} {} {}
+pre 1 {ambiguous option "pre": must be files, forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option pre} 1.0
+x 1 {bad option "x": must be files, forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option x} 1.0
+{} 1 {ambiguous option "": must be files, forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option {}} 1.0

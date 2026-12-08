@@ -1,0 +1,67 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling thiserror v2.0.21
+   Compiling typenum v1.20.1
+   Compiling tcl-dialect v0.1.0 (/home/user/wt-c101/rust/tcl-dialect)
+   Compiling autocfg v1.5.1
+   Compiling serde_core v1.0.229
+   Compiling num-traits v0.2.19
+   Compiling syn v3.0.10
+   Compiling hybrid-array v0.4.15
+   Compiling serde v1.0.229
+   Compiling cfg-if v1.0.5
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling tcl-core-types v0.1.0 (/home/user/wt-c101/rust/tcl-core-types)
+   Compiling libm v0.2.16
+   Compiling bitflags v2.13.2
+   Compiling const-oid v0.10.3
+   Compiling num-integer v0.1.47
+   Compiling digest v0.11.3
+   Compiling jiff-core v1.1.0
+   Compiling num-bigint v0.5.1
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling tcl-lexer v0.1.0 (/home/user/wt-c101/rust/tcl-lexer)
+   Compiling jiff v1.1.0
+   Compiling cpufeatures v0.3.1
+   Compiling tinyvec v1.13.3
+   Compiling tcl-syntax v0.1.0 (/home/user/wt-c101/rust/tcl-syntax)
+   Compiling unicode-normalization v0.1.26
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.3
+   Compiling tcl-runtime-api v0.1.0 (/home/user/wt-c101/rust/tcl-runtime-api)
+   Compiling tcl-platform v0.1.0 (/home/user/wt-c101/rust/tcl-platform)
+   Compiling md-5 v0.11.0
+   Compiling unicode-segmentation v1.13.3 (/home/user/wt-c101/rust/vendor/unicode-segmentation)
+   Compiling cfg_aliases v0.2.2
+   Compiling libc v0.2.191
+   Compiling nix v0.32.0
+   Compiling cobs v0.3.0
+   Compiling tcl-cmd-core v0.1.0 (/home/user/wt-c101/rust/tcl-cmd-core)
+   Compiling memchr v2.8.4
+   Compiling postcard v1.2.0
+   Compiling regex-syntax v0.8.12
+   Compiling aho-corasick v1.1.5
+   Compiling smallvec v1.16.6
+   Compiling rustc-hash v2.1.4
+   Compiling unicode-general-category v1.1.0
+   Compiling tcl-regex v0.1.0 (/home/user/wt-c101/rust/tcl-regex)
+   Compiling regex-automata v0.4.19
+   Compiling tcl-registry v0.1.0 (/home/user/wt-c101/rust/tcl-registry)
+   Compiling tcl-bytecode v0.1.0 (/home/user/wt-c101/rust/tcl-bytecode)
+   Compiling tcl-host-native v0.1.0 (/home/user/wt-c101/rust/tcl-host-native)
+   Compiling regex v1.13.2
+   Compiling xxhash-rust v0.8.21
+   Compiling tcl-test-support v0.1.0 (/home/user/wt-c101/rust/tcl-test-support)
+   Compiling tcl-vm v0.1.0 (/home/user/wt-c101/rust/tcl-vm)
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-c101/rust/tcl-compiler)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 00s
+     Running tests/package_diagnostics_e2e.rs (target/debug/build/tcl-vm/4f18db1fb5f4c32f/out/package_diagnostics_e2e-4f18db1fb5f4c32f)
+
+running 1 test
+test package_forget_matches_pinned_tcl_releases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.08s
+

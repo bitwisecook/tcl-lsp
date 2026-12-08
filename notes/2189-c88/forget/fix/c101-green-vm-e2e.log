@@ -1,0 +1,24 @@
+   Compiling tcl-vm v0.1.0 (/home/user/wt-c101/rust/tcl-vm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.68s
+     Running tests/package_diagnostics_e2e.rs (target/debug/build/tcl-vm/4f18db1fb5f4c32f/out/package_diagnostics_e2e-4f18db1fb5f4c32f)
+
+running 11 tests
+test package_present_lookup_code_begins_at_tcl_eight_five ... ok
+test exact_requirement_spelling_per_release ... ok
+test loader_error_keeps_its_own_error_code ... ok
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 1 0 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 1 0 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 1 0 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 1 0 2}
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 0 1 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 0 1 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 0 1 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 0 1 2}
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 2}
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 2}
+test package_forget_matches_pinned_tcl_releases ... ok
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 2}
+test package_require_failure_keeps_loader_for_retry_and_records_frame ... ok
+test package_require_validates_callback_registered_loader_without_direct_provide ... ok
+test tcl84_package_require_rejects_malformed_arity_before_callback ... ok
+test version_range_diagnostic_per_release ... ok
+test package_require_validates_selected_loader_version_per_release ... ok
+test package_unknown_receives_the_release_specific_requirements ... ok
+test structured_package_error_codes_begin_at_tcl_eight_six ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.87s
+

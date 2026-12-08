@@ -1,0 +1,2 @@
+self 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} {} 1.0 {package forget Self; package provide Self 1.0}
+reregister 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} {} 1.0 {}
