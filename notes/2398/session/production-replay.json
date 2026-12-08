@@ -1,0 +1,1626 @@
+{
+  "binary": "/workspace/tcl-lsp-audit-session/target/debug/tcl",
+  "sha256": "c94a265ece9544a9b7378d71091c4852e9592ea51a80dbc2930423019f2ef382",
+  "comparisons": [
+    {
+      "case": "builtin before and after replacement",
+      "tcl": "8.4.20",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "rooted builtin before and after replacement",
+      "tcl": "8.4.20",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "global builtin before namespace replacement",
+      "tcl": "8.4.20",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "failed redefinition",
+      "tcl": "8.4.20",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "1\nfoo\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "1\nfoo\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "1\nfoo\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "1\nfoo\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "replacement already installed",
+      "tcl": "8.4.20",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "fully qualified noncollision",
+      "tcl": "8.4.20",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "LOCAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "LOCAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "LOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "LOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "ordinary pure procedure",
+      "tcl": "8.4.20",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "nested call before definition",
+      "tcl": "8.4.20",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "1\n42\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "1\n42\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "1\n42\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "1\n42\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "global procedure before later namespace definition",
+      "tcl": "8.4.20",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "namespace shadow can be absent",
+      "tcl": "8.4.20",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "namespace shadow can be installed",
+      "tcl": "8.4.20",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "local registry command before global procedure",
+      "tcl": "8.4.20",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "SHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "SHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "SHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "SHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "builtin before and after replacement",
+      "tcl": "8.5.19",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "rooted builtin before and after replacement",
+      "tcl": "8.5.19",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "global builtin before namespace replacement",
+      "tcl": "8.5.19",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "failed redefinition",
+      "tcl": "8.5.19",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "1\nfoo\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "1\nfoo\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "1\nfoo\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "1\nfoo\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "replacement already installed",
+      "tcl": "8.5.19",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "fully qualified noncollision",
+      "tcl": "8.5.19",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "LOCAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "LOCAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "LOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "LOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "ordinary pure procedure",
+      "tcl": "8.5.19",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "nested call before definition",
+      "tcl": "8.5.19",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "1\n42\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "1\n42\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "1\n42\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "1\n42\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "global procedure before later namespace definition",
+      "tcl": "8.5.19",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "namespace shadow can be absent",
+      "tcl": "8.5.19",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "namespace shadow can be installed",
+      "tcl": "8.5.19",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "local registry command before global procedure",
+      "tcl": "8.5.19",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "builtin before and after replacement",
+      "tcl": "8.6.18",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "rooted builtin before and after replacement",
+      "tcl": "8.6.18",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "global builtin before namespace replacement",
+      "tcl": "8.6.18",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "failed redefinition",
+      "tcl": "8.6.18",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "1\nfoo\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "1\nfoo\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "1\nfoo\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "1\nfoo\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "replacement already installed",
+      "tcl": "8.6.18",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "fully qualified noncollision",
+      "tcl": "8.6.18",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "LOCAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "LOCAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "LOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "LOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "ordinary pure procedure",
+      "tcl": "8.6.18",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "nested call before definition",
+      "tcl": "8.6.18",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "1\n42\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "1\n42\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "1\n42\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "1\n42\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "global procedure before later namespace definition",
+      "tcl": "8.6.18",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "namespace shadow can be absent",
+      "tcl": "8.6.18",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "namespace shadow can be installed",
+      "tcl": "8.6.18",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "local registry command before global procedure",
+      "tcl": "8.6.18",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "builtin before and after replacement",
+      "tcl": "9.0.5",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "rooted builtin before and after replacement",
+      "tcl": "9.0.5",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "global builtin before namespace replacement",
+      "tcl": "9.0.5",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "failed redefinition",
+      "tcl": "9.0.5",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "1\nfoo\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "1\nfoo\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "1\nfoo\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "1\nfoo\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "replacement already installed",
+      "tcl": "9.0.5",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "fully qualified noncollision",
+      "tcl": "9.0.5",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "LOCAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "LOCAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "LOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "LOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "ordinary pure procedure",
+      "tcl": "9.0.5",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "nested call before definition",
+      "tcl": "9.0.5",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "1\n42\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "1\n42\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "1\n42\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "1\n42\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "global procedure before later namespace definition",
+      "tcl": "9.0.5",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "namespace shadow can be absent",
+      "tcl": "9.0.5",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "namespace shadow can be installed",
+      "tcl": "9.0.5",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "local registry command before global procedure",
+      "tcl": "9.0.5",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "builtin before and after replacement",
+      "tcl": "9.1.0",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "rooted builtin before and after replacement",
+      "tcl": "9.1.0",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "global builtin before namespace replacement",
+      "tcl": "9.1.0",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "foo\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "failed redefinition",
+      "tcl": "9.1.0",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "1\nfoo\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "1\nfoo\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "1\nfoo\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "1\nfoo\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "replacement already installed",
+      "tcl": "9.1.0",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "SHADOW\nSHADOW\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "fully qualified noncollision",
+      "tcl": "9.1.0",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "LOCAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "LOCAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "LOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "LOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "ordinary pure procedure",
+      "tcl": "9.1.0",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "nested call before definition",
+      "tcl": "9.1.0",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "1\n42\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "1\n42\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "1\n42\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "1\n42\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "global procedure before later namespace definition",
+      "tcl": "9.1.0",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "namespace shadow can be absent",
+      "tcl": "9.1.0",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nGLOBAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "namespace shadow can be installed",
+      "tcl": "9.1.0",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "GLOBAL\nLOCAL\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    },
+    {
+      "case": "local registry command before global procedure",
+      "tcl": "9.1.0",
+      "matches": true,
+      "original": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "optimised": {
+        "exit": 0,
+        "stdout": "42\n",
+        "stderr": ""
+      },
+      "sourced_original": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "sourced_optimised": {
+        "exit": 0,
+        "stdout": "42\n0 {}\n",
+        "stderr": ""
+      },
+      "opt_status": 0,
+      "opt_stderr": ""
+    }
+  ]
+}

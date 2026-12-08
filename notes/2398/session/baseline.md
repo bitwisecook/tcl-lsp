@@ -54,3 +54,5 @@ The JSON receipts record the CLI SHA-256 and full output. The full CLI suite and
 The complete final `cargo test -p tcl-cli` run passed 254 tests, including both #2398 product regressions. A final product build and settled LSP probes are running before `make rust-check` and `make prep-pr`.
 
 `make rust-check` passed after correcting Clippy’s redundant-field and function-length findings. The extraction stays in the binding owner and preserves the tested operations. Workspace Clippy, offline X.509 checks, standalone runtime Clippy, shared-owner checks and generated-file drift checks all passed. A fresh product rebuild and `make prep-pr` are running.
+
+The second `cargo build -p tcl-cli -p tcl-lsp-server`, after the lint refactor, again matched all 60 C Tcl comparisons. `production-replay.json` records the final CLI hash and complete results. Fresh, settled LSP for Tcl 8.6 and 9.0 publishes W113 on `string` from 0-based 2:5 to 2:11. `make prep-pr` has reached the targeted smoke build.
