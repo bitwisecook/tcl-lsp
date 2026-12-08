@@ -28,7 +28,7 @@ with the matching `TCL_LIBRARY` (`make ensure-tcl-deps`).
   documented 8.x/9.x namespace fallback row (`{0 root}` vs `{1 {can't read "v": no such variable}}`).
 - `fallback0.tcl`: relative `upvar 0` inside `namespace eval` also misses the Tcl 8.4–8.6 global fallback
   in standalone (C `0 root`, standalone `1 {can't read "r": no such variable}`), the same owner.
-  The hidden-invocation line shows a separate option gap on 8.4 (C141).
+  The hidden-invocation line shows a separate option gap on 8.4 (C142).
 
 ## Regression first
 

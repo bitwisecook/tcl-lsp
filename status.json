@@ -1409,7 +1409,7 @@
   },
   "2413": {
     "status": "other chat",
-    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status reproduced. Group 15: claimed; queued. Exact and reversed/third-event variants remove both connection alias writes and produce W211/W220. sharedvar declares a connection scope alias but omits the trait the shared analyser and optimiser consult. Reopened. A TMM runtime is unavailable for the interpreter check."
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status reproduced. Group 15: reproduced on fresh rust 79857da2; sharedvar lacks CREATES_SCOPE_ALIAS; fixing. Exact and reversed/third-event variants remove both connection alias writes and produce W211/W220. sharedvar declares a connection scope alias but omits the trait the shared analyser and optimiser consult. Reopened. A TMM runtime is unavailable for the interpreter check."
   },
   "2427": {
     "status": "other chat",

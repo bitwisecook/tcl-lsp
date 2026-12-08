@@ -1,0 +1,7 @@
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when SERVER_CONNECTED {
+    if {$mode == 1} { log local0. "one" }
+    set mode 2
+}
