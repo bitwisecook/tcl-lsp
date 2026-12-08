@@ -1,6 +1,6 @@
 --- a/rust/tcl-vm-cli/tests/top_level_e2e.rs
 +++ b/rust/tcl-vm-cli/tests/top_level_e2e.rs
-@@ -153,6 +153,89 @@
+@@ -153,6 +153,91 @@
      assert_releases(&["8.4"], script, false, ("0 2.0 2.0 yes NONE\n", "", 0));
  }
 
@@ -19,6 +19,8 @@
 +close $child
 +puts [list failed [catch {source child.tcl} result] $result [info script]]
 +puts [list surplus [catch {info script a b} result] $result [info script]]
++rename info show
++puts [list renamed [catch {show script a b} result] $result [show script]]
 +";
 +    // The file entry and nested-source behavior is identical on all five
 +    // pinned C Tcl releases, including restoration after an error.
@@ -27,7 +29,7 @@
 +        script,
 +        false,
 +        (
-+            "outer script.tcl script.tcl\nset outer.tcl outer.tcl\nchild {child.tcl inner.tcl inner.tcl} outer.tcl\nfailed 1 witness outer.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} outer.tcl\n",
++            "outer script.tcl script.tcl\nset outer.tcl outer.tcl\nchild {child.tcl inner.tcl inner.tcl} outer.tcl\nfailed 1 witness outer.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} outer.tcl\nrenamed 1 {wrong # args: should be \"show script ?filename?\"} outer.tcl\n",
 +            "",
 +            0,
 +        ),
