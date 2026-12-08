@@ -1,0 +1,15 @@
+extra-quote-more: {extra characters after close-quote} | {    while executing} {"set y "a"b"}
+extra-quote-nl: {extra characters after close-quote} | {    while executing} {"set y "a"b"}
+extra-brace-more: {extra characters after close-brace} | {    while executing} {"set y {a}b"}
+extra-brace-last: {extra characters after close-brace} | {    while executing} {"set y {a}b"}
+var-brace: {missing close-brace for variable name} | {    while executing} \"set\ y\ \$\{\"
+var-brace-more: {missing close-brace for variable name} | {    while executing} \"set\ y\ \$\{\"
+array-paren: {missing )} | {    while executing} {"set y $a("}
+array-paren-more: {missing )} | {    while executing} {"set y $a("}
+nested-ok-then-bad: a\"b | {    while executing} {"set y $a("}
+quote-in-bracket: {missing "} | {    while executing} {"set y [list ""}
+deep: {missing "} | {    while executing} {"set y [list [list ""}
+unterminated-trailing-space: {missing "} | {    while executing} {"set x ""}
+bracket-last: {missing close-bracket} | {    while executing} {"set y ["}
+brace-last: {missing close-brace} | {    while executing} \"set\ y\ \{\"
+brace-in-bracket: {missing close-brace} | {    while executing} \"set\ y\ \[list\ \{\"

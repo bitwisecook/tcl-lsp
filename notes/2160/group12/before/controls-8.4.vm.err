@@ -1,0 +1,10 @@
+invalid command name "lmap"
+    while executing
+"lmap b {x y} { if {$b eq "y"} { continue }; set b }"
+    (procedure "t4" line 3)
+    invoked from within
+"$t"
+    ("foreach" body line 1)
+    invoked from within
+"foreach t {t1 t2 t3 t4 t5} { puts "$t: [$t]" }"
+    (file "controls.tcl" line 53)

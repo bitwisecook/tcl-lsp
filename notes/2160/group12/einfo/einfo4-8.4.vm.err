@@ -1,0 +1,7 @@
+invalid command name "lmap"
+    while executing
+"lmap b {x y} { if {$b eq "y"} { continue }; set b }"
+    (procedure "t4" line 3)
+    invoked from within
+"t4"
+    (file "einfo4.tcl" line 11)

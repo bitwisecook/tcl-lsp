@@ -1,0 +1,6 @@
+8.4	einfo4	ref=1	vm=1	stdout=same	stderr=DIFF
+8.5	einfo4	ref=1	vm=1	stdout=same	stderr=DIFF
+8.6	einfo4	ref=0	vm=0	stdout=same	stderr=same
+8.4	einfo5	ref=1	vm=1	stdout=same	stderr=same
+8.5	einfo5	ref=1	vm=1	stdout=same	stderr=same
+8.6	einfo5	ref=0	vm=0	stdout=same	stderr=same

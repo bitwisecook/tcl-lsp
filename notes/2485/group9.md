@@ -1,0 +1,73 @@
+# #2485 — group 9
+
+Branch `claude/group9-2485` off `origin/rust` ad097fb368.
+
+## Archived draft
+
+8d2c32dc2a (base f7eabf7468, 236 commits behind rust) was reviewed, not
+cherry-picked. Upstream (8c2138282, #2472) had since given tclvm the `-8`
+spelling (`wide_string`) and the 8.4 wrapped literal read; the draft's tclvm
+updater change is therefore obsolete. Kept from it: the 8.5 `format`
+garble flag (`TclVersion::format_garbles_wide_min`) and the runtime's
+bignum demotion of -2^63, both re-measured below.
+
+## Reproduction (fresh binaries, 2026-12-08)
+
+Witness `probe/g.tcl` (the issue program extended with `format` verbs, the
+wrapped literals and an in-proc read); oracles `probe/tclsh<v>-g.txt`
+(tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0; 9.0 = 9.1).
+
+```
+for v in 8.4 8.5 8.6 9.0 9.1; do
+  LC_ALL=C.UTF-8 tclsh$v g.tcl; tclvm --tcl-version $v g.tcl; run_script --tcl-version $v g.tcl
+done
+```
+
+Before (tclvm ad097fb368; run_script 79857da256, same numeric code):
+
+- tclvm: 8.4, 8.6, 9.0, 9.1 SAME; 8.5 DIFF — `format %x/%X/%o/%u` of a
+  computed `INT64_MIN` read the `-8` text (`fffffffffffffff8`,
+  `18446744073709551608`; tclsh `8000000000000000`, `9223372036854775808`)
+  and `%llx` printed `-8` (tclsh `-8000000000000000`).
+- run_script: 8.6, 9.0, 9.1 SAME; 8.4 and 8.5 DIFF — never `-8`
+  (the runtime never installed its release, so neither the shared `-8`
+  rule nor the 8.4 wrapped read applied), 8.4 literal
+  `-9223372036854775808` raised `ARITH IOVERFLOW`, 8.5 `format %d` printed
+  the digits, and an 8.5 bignum -2^63 stayed a bignum.
+- `tcl opt --dialect tcl8.5` folded `puts [format %d -9223372036854775808]`
+  to `puts -9223372036854775808` and `format "%05d %x %lld"` to
+  `{-9223372036854775808 8000000000000000 -9223372036854775808}`; tclsh 8.5.19
+  prints `-8` and `-0008 8000000000000000 -8` (`probe/o2.tcl`).
+
+## Change
+
+- `tcl_syntax::number::print_wide`: the integer string rep under the runtime
+  release (`garbles_wide_min`). tclvm's string updater and length measure and
+  runtime/rust's `int_update_string` (its private `itoa` removed) use it.
+- runtime/rust `install_ambient_release` installs the release
+  (`set_runtime_release`), not only its grammar.
+- `TclVersion::format_garbles_wide_min` (8.5) and
+  `tcl_cmd_core::format::format_cmd_for_release`, used by tclvm, runtime/rust
+  and the registry's static `format` fold: `%d`/`%i` (and the `ll` bignum
+  path, which C demotes) spell `INT64_MIN` as `8` under the sign, width and
+  precision.
+- tclvm `integer_magnitude` reads a held integer rep before the string, as
+  `TclGetLongFromObj` does (fixes 8.5 `%x`/`%o`/`%u`/`%llx`).
+- runtime/rust: `bignum::store` demotes -2^63 (`Tcl_SetBignumObj`); `neg`
+  wraps `INT64_MIN` under 8.4 (the issue's literal row). The rest of 8.4's
+  wrapping arithmetic is C61.
+
+## After
+
+`g.tcl`: tclvm and run_script SAME on 8.4, 8.5, 8.6, 9.0, 9.1.
+
+Out of scope, recorded separately:
+
+- C61: run_script 8.4 `expr {-9223372036854775807 - 2}` still promotes
+  (`-9223372036854775809`; tclsh 8.4 wraps to `9223372036854775807`).
+- C165: tclvm keeps a held integer through `string length`/`string index`,
+  which C converts to a string; so after those a garbled `INT64_MIN` reads
+  as its value where 8.4/8.5 read `-8` (`probe/e.tcl`). 8.4 already did this
+  before the change; 8.5 now does too, since `format` reads the held rep
+  (rows 4 and 7 of `e.tcl`), while the `string equal` and `dict` rows now
+  match (rows 6 and 12).
