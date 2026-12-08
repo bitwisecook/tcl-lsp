@@ -1,0 +1,10 @@
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/tcl-lsp/rust/tcl-vm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.29s
+     Running tests/cross_version_command_surface_e2e.rs (target/debug/build/tcl-vm/7eaa0d5d43428eab/out/cross_version_command_surface_e2e-7eaa0d5d43428eab)
+
+running 1 test
+test a_module_compiled_for_tk_states_tk_and_runs_under_a_tk_pin ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.14s
+

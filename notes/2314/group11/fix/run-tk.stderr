@@ -1,0 +1,32 @@
+Error: failed to run main module `/tmp/tmpll1jwxh9/boot.wat`
+
+Caused by:
+    0: failed to invoke command default
+    1: error while executing at wasm backtrace:
+    0:     0xd3 - <unknown>!<wasm function 4>
+    2: wasm trap: wasm `unreachable` instruction executed
+
+Stack backtrace:
+   0: wasmtime_internal_core::error::backtrace::capture
+   1: <wasmtime_internal_core::error::error::Error as core::convert::From<wasmtime_environ::trap_encoding::Trap>>::from
+   2: wasmtime::runtime::trap::from_runtime_box
+   3: <wasmtime::runtime::func::Func>::call_unchecked_raw::<wasmtime_cli::commands::run::Host>
+   4: <wasmtime::runtime::func::Func>::call_impl_do_call::<wasmtime_cli::commands::run::Host>
+   5: <alloc::boxed::Box<wasmtime::runtime::fiber::make_fiber_unchecked<wasmtime::runtime::store::StoreInner<wasmtime_cli::commands::run::Host>, wasmtime::runtime::fiber::on_fiber<wasmtime::runtime::store::StoreInner<wasmtime_cli::commands::run::Host>, core::result::Result<(), wasmtime_internal_core::error::error::Error>, <wasmtime::runtime::store::context::StoreContextMut<wasmtime_cli::commands::run::Host>>::on_fiber<core::result::Result<(), wasmtime_internal_core::error::error::Error>, <wasmtime::runtime::func::Func>::call_async<&mut wasmtime::runtime::store::Store<wasmtime_cli::commands::run::Host>>::{closure#0}::{closure#0}>::{closure#0}::{closure#0}>::{closure#0}::{closure#0}>::{closure#0}> as core::ops::function::FnOnce<(core::result::Result<core::ptr::non_null::NonNull<core::task::wake::Context>, wasmtime_internal_core::error::error::Error>, &mut wasmtime_internal_fiber::Suspend<core::result::Result<core::ptr::non_null::NonNull<core::task::wake::Context>, wasmtime_internal_core::error::error::Error>, wasmtime::runtime::fiber::StoreFiberYield, core::result::Result<(), wasmtime_internal_core::error::error::Error>>)>>::call_once
+   6: wasmtime_internal_fiber::unix::fiber_start::<wasmtime::runtime::fiber::make_fiber_unchecked<wasmtime::runtime::store::StoreInner<wasmtime_cli::commands::run::Host>, wasmtime::runtime::fiber::on_fiber<wasmtime::runtime::store::StoreInner<wasmtime_cli::commands::run::Host>, core::result::Result<(), wasmtime_internal_core::error::error::Error>, <wasmtime::runtime::store::context::StoreContextMut<wasmtime_cli::commands::run::Host>>::on_fiber<core::result::Result<(), wasmtime_internal_core::error::error::Error>, <wasmtime::runtime::func::Func>::call_async<&mut wasmtime::runtime::store::Store<wasmtime_cli::commands::run::Host>>::{closure#0}::{closure#0}>::{closure#0}::{closure#0}>::{closure#0}::{closure#0}>::{closure#0}, core::result::Result<core::ptr::non_null::NonNull<core::task::wake::Context>, wasmtime_internal_core::error::error::Error>, wasmtime::runtime::fiber::StoreFiberYield, core::result::Result<(), wasmtime_internal_core::error::error::Error>>
+   7: wasmtime_internal_fiber::stackswitch::x86_64::wasmtime_fiber_start
+   8: <wasmtime_internal_fiber::Fiber<core::result::Result<core::ptr::non_null::NonNull<core::task::wake::Context>, wasmtime_internal_core::error::error::Error>, wasmtime::runtime::fiber::StoreFiberYield, core::result::Result<(), wasmtime_internal_core::error::error::Error>>>::resume
+   9: wasmtime::runtime::fiber::resume_fiber
+  10: <wasmtime::runtime::fiber::FiberFuture as core::future::future::Future>::poll
+  11: <wasmtime_cli::commands::run::RunCommand>::load_main_module::{closure#0}
+  12: <tokio::time::timeout::Timeout<<wasmtime_cli::commands::run::RunCommand>::instantiate_and_run::{closure#0}::{closure#0}> as core::future::future::Future>::poll
+  13: <wasmtime_cli::commands::run::RunCommand>::instantiate_and_run::{closure#0}
+  14: tokio::runtime::context::runtime::enter_runtime::<<tokio::runtime::scheduler::multi_thread::MultiThread>::block_on<<wasmtime_cli::commands::run::RunCommand>::execute::{closure#0}>::{closure#0}, core::result::Result<(), wasmtime_internal_core::error::error::Error>>
+  15: <tokio::runtime::runtime::Runtime>::block_on::<<wasmtime_cli::commands::run::RunCommand>::execute::{closure#0}>
+  16: <wasmtime_cli::commands::run::RunCommand>::execute
+  17: wasmtime::main
+  18: std::sys::backtrace::__rust_begin_short_backtrace::<fn() -> core::result::Result<(), wasmtime_internal_core::error::error::Error>, core::result::Result<(), wasmtime_internal_core::error::error::Error>>
+  19: std::rt::lang_start::<core::result::Result<(), wasmtime_internal_core::error::error::Error>>::{closure#0}
+  20: std::rt::lang_start_internal
+  21: main
+
