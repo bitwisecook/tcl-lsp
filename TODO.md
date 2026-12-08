@@ -22,8 +22,8 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | --- | ---: |
 | verified complete | 282 |
 | other chat | 128 |
-| fixing | 17 |
-| reproduced | 6 |
+| fixing | 18 |
+| reproduced | 5 |
 | fixed | 4 |
 | PR open | 3 |
 | blocked | 2 |
@@ -358,7 +358,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [reproduced] [#2608](https://github.com/bitwisecook/tcl-lsp/issues/2608) Tcl 9 `oo::configurable`: `configure -nope` with an undeclared property is not diagnosed — Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Exact unknown option produces W127 in fresh CLI and LSP and errors in Tcl 9.0. Inherited, mixed-in, per-object and cross-file controls checked. Real Tcl keeps the generated accessor ahead of a same-class configure declaration, so the current method-target abstention hides an invalid property error. A mixin override really does replace the generated accessor. See C7. Group 14: tclsh 9.0.5/9.1.0 raise bad property for same-class, configurable-subclass and plain-subclass configure overrides; fresh tcl diag gives no W127 for all three. Mixin, replaced-slot and cleared-slot controls run and stay silent. See notes/2608/group14.
 - [verified complete] [#2609](https://github.com/bitwisecook/tcl-lsp/issues/2609) W307 false positives on objects produced by `oo::copy $o`, `{*}[callback m]`, and methods that return instances — Fresh CLI/LSP cases cover copied objects, callbacks and method returns, and keep W308 on an unknown method. GitHub labels bug,compiler.
 - [verified complete] [#2610](https://github.com/bitwisecook/tcl-lsp/issues/2610) Regression of #1075: `[namespace code [list proc]]` / `[namespace code proc]` callbacks in `after` and `fileevent` are not proc references — Fresh LSP verified the original rows, chan event, namespace context, loopback socket and Tk button callback. All rename comparisons preserved stdout, stderr and status on Tcl 8.6.18 and 9.0.4, with Tk 8.6.16 and 9.0.1 for the button. The shared compiler records registry-declared script callbacks in e14e27f44 on rust. GitHub confirms completed with bug,compiler,lsp.
-- [reproduced] [#2611](https://github.com/bitwisecook/tcl-lsp/issues/2611) Calls through an exported-subcommand ensemble (`namespace ensemble create` without `-map`) are not proc references — Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Shared analyser table 26a5f59d0 is merged. Fresh LSP references, lens, definition and differential rename pass for literal export, *, -command, -subcommands and unique prefix. Renaming work to job with namespace export wo* still produces a program that fails on Tcl 8.6 and 9.0. See C6. Group 14: fresh LSP rename work->job with namespace export wo* still edits only proc and dispatch (C6). See notes/2611/group14.
+- [fixing] [#2611](https://github.com/bitwisecook/tcl-lsp/issues/2611) Calls through an exported-subcommand ensemble (`namespace ensemble create` without `-map`) are not proc references — Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Shared analyser table 26a5f59d0 is merged. Fresh LSP references, lens, definition and differential rename pass for literal export, *, -command, -subcommands and unique prefix. Renaming work to job with namespace export wo* still produces a program that fails on Tcl 8.6 and 9.0. See C6. Group 14: fresh LSP rename work->job with namespace export wo* still edits only proc and dispatch (C6). See notes/2611/group14. Group 14: fix 09afb9ec on claude/group14-2611 refuses a proc rename the ensemble's export glob would no longer admit (worker and literal export still rename). E2E red first; fresh LSP green. Suites and gates running. P7 performance stays separate. See notes/2611/group14.
 
 ## Closed at the start of the audit (363)
 

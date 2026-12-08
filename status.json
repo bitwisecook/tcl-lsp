@@ -864,8 +864,8 @@
     "note": "Fresh LSP verified the original rows, chan event, namespace context, loopback socket and Tk button callback. All rename comparisons preserved stdout, stderr and status on Tcl 8.6.18 and 9.0.4, with Tk 8.6.16 and 9.0.1 for the button. The shared compiler records registry-declared script callbacks in e14e27f44 on rust. GitHub confirms completed with bug,compiler,lsp."
   },
   "2611": {
-    "status": "reproduced",
-    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Shared analyser table 26a5f59d0 is merged. Fresh LSP references, lens, definition and differential rename pass for literal export, *, -command, -subcommands and unique prefix. Renaming work to job with namespace export wo* still produces a program that fails on Tcl 8.6 and 9.0. See C6. Group 14: fresh LSP rename work->job with namespace export wo* still edits only proc and dispatch (C6). See notes/2611/group14."
+    "status": "fixing",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Shared analyser table 26a5f59d0 is merged. Fresh LSP references, lens, definition and differential rename pass for literal export, *, -command, -subcommands and unique prefix. Renaming work to job with namespace export wo* still produces a program that fails on Tcl 8.6 and 9.0. See C6. Group 14: fresh LSP rename work->job with namespace export wo* still edits only proc and dispatch (C6). See notes/2611/group14. Group 14: fix 09afb9ec on claude/group14-2611 refuses a proc rename the ensemble's export glob would no longer admit (worker and literal export still rename). E2E red first; fresh LSP green. Suites and gates running. P7 performance stays separate. See notes/2611/group14."
   },
   "2188": {
     "status": "verified complete",
