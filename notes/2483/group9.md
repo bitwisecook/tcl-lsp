@@ -92,3 +92,37 @@ would regress. The range rule lands in the shared reader both will use.
 - Fixes before the passing run: `cargo fmt` (root and runtime/rust), and clippy
   `needless_raw_string_hashes` on the 8.5–9.1 expected literal in `top_level_e2e.rs`.
 - One commit 7ab7fe467f on ad097fb368; PR https://github.com/bitwisecook/tcl-lsp/pull/2818.
+
+## Codex review follow-up (2026-12-08)
+
+Codex (comment 4849038052) found the `-real` checks read the key's bytes, so a
+held double (`[expr {1e-300 * 1e-20}]`, which tclsh 8.4.20 sorts, finds and
+packs) was refused. Confirmed on tclsh 8.4.20; 8.5.19-9.1.0 accept every case.
+
+Fix: `sort::real_range_error` asks `ValueOps::as_double` (typed reps first);
+`binary::format_with` lets a float field take the held double of its argument
+(uncounted) or list element (counted). `d1 $d` stays refused on 8.4: the count
+makes it read a list element, which is spelled.
+
+New tests `a_held_double_is_read_without_its_spelling` (runtime/rust
+`out_of_range_strings`, tcl-vm-cli `top_level_e2e`) failed first with the
+product files stashed:
+
+```
+runtime rc=101  test a_held_double_is_read_without_its_spelling ... FAILED
+vmcli   rc=101  test a_held_double_is_read_without_its_spelling ... FAILED
+```
+
+The first draft's round-trip witness
+`binary scan [binary format d [expr {0.1 + 0.2}]] d v; expr {$v == 0.1 + 0.2}`
+still failed with the fix: packing was exact (343333333333d33f, as tclsh), but
+our 8.4 `binary scan d` stores a twelve-digit spelling where tclsh holds a
+double, so the value read back is 0.3. That scan-side loss is pre-existing and
+separate; the witness now checks the packed bytes
+(`binary scan ... H* h` -> `343333333333d33f` on all five releases).
+
+Finding (not fixed here): tclvm and runtime/rust `binary scan` of f/d/q/r/R
+fields under 8.4 yields a spelled value; tclsh 8.4 yields a held double
+(`Tcl_NewDoubleObj`), so `binary scan $b d v; expr {$v == $x}` is 0 here and 1
+in tclsh 8.4.20 for x = 0.1 + 0.2, and a scanned subnormal is later refused as
+a spelling.
