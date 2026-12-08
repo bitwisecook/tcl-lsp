@@ -16,3 +16,6 @@ operand's value. Plan: a sibling of `proven_word_value` that folds a whole-word 
 `LatticeDriver::fold_cmd_subst` (routes only) at the statement's uses minus `written_before`, built with the same setup
 as the per-unit lattice. Line 3 also needs the `string repeat` route (#2437 family). Shares the proven-value owner with
 #2387 cause 1.
+
+2026-12-08: an opus subagent drafts the change edit-only on `claude/group10-2438` (branched from the #2387
+commit dd53ad47); not built yet.

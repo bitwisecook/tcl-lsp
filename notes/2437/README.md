@@ -19,3 +19,22 @@ The diagnostic lattice folds only declared value routes (`registry_engine: false
 specs declare `ROUTE_UNAUTHORED`. Plan: author direct routes over the shared list core with their release axes
 (archived draft `patches/2437-2438/2437-candidate.patch` covers lrange; to be reviewed for base, scope and tests before
 use). Do not enable the registry engine for diagnostics: its const_fold callbacks ignore the release (C153).
+
+## Archived draft review (patches/2437-2438/2437-candidate.patch)
+
+Base: unrecorded (checkpoint 07568fd7); `git apply --check` clean on rust ad097fb3. Scope: `lrange` only (route
+`LIST_RANGE`, `lrange_from_elements` split from the core, `ConstOps::resolved_index`); the issue also names
+`lreverse`, `lrepeat`, `concat`, `join`. Test status: never run; no generated-doc update. Logic checked against
+Tcl's lrange rule; kept.
+
+## Change (branch `claude/group10-2437`, commit 0be58fcb on rust ad097fb3)
+
+The draft plus `ListReverseSemantics`, `ListRepeatSemantics` (count under the release's numeral grammar; a
+count of 0 or no element only from 8.6, where 8.5 raises; a negative count declines), `ConcatSemantics`,
+`ListJoinSemantics`; route ids, catalogue, pinned stamps, value-evaluation.md rows, W230 KCS. Tests
+`value_transfers_cli.rs::diag_counts_the_list_a_builder_returns` and
+`diag_reads_an_empty_lrepeat_only_where_the_release_returns_it`, each against the pinned tclsh. `lsort`
+(no semantics) stays out of scope.
+
+Pending: build, generated `docs/generated/value-transfers.md`, red-first, suites (tcl-registry, tcl-compiler,
+tcl-cli, tcl-spectcl), gates, PR.
