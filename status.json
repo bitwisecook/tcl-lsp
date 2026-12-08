@@ -245,7 +245,7 @@
   },
   "2127": {
     "status": "other chat",
-    "note": "Under a 2 GiB process limit exact repeat and small successful control match pinned Tcl9.x, avoiding host overcommit. Frozen VM Tcl8.4–8.6 now returns size-overflow instead of rejecting the count with release-specific integer-width error. Shared core reserve is merged, entry count policy remains. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status partly fixed."
+    "note": "Under a 2 GiB process limit exact repeat and small successful control match pinned Tcl9.x, avoiding host overcommit. Frozen VM Tcl8.4–8.6 now returns size-overflow instead of rejecting the count with release-specific integer-width error. Shared core reserve is merged, entry count policy remains. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status partly fixed. Group 12: fixing. Measured Tcl_GetIntFromObj per release (8.4 non-long uncoded, 8.5 ARITH-coded, 8.6 too large and TCL VALUE INTEGER, 8.6 NaN too large) and the INT_MAX product words; 8.4.20 build has its overflow check compiled away and aborts or SIGSEGVs. Test-first red, then shared index::read_c_int + string::repeat_in; fresh tclvm matches C on all five releases wherever C completes. Fold divergence filed as C162. See notes/2127/group12."
   },
   "2128": {
     "status": "verified complete",

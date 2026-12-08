@@ -1,0 +1,120 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+     Running tests/opcode_c_parity.rs (target/debug/build/tcl-vm/d17aadf4a4c4c0e5/out/opcode_c_parity-d17aadf4a4c4c0e5)
+
+running 1 test
+test str_repeat_runs_string_repeat ... FAILED
+
+failures:
+
+---- str_repeat_runs_string_repeat stdout ----
+
+thread 'str_repeat_runs_string_repeat' (26418) panicked at rust/tcl-vm/tests/opcode_c_parity.rs:144:5:
+assertion `left == right` failed: expected an error, got 
+  left: Ok
+ right: Error
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:447:23
+   3: core::panicking::assert_failed::<tcl_core_types::Code, tcl_core_types::Code>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: opcode_c_parity::err_str
+             at ./tests/opcode_c_parity.rs:144:5
+   5: opcode_c_parity::str_repeat_runs_string_repeat
+             at ./tests/opcode_c_parity.rs:962:16
+   6: opcode_c_parity::str_repeat_runs_string_repeat::{closure#0}
+             at ./tests/opcode_c_parity.rs:954:35
+   7: <opcode_c_parity::str_repeat_runs_string_repeat::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   8: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    str_repeat_runs_string_repeat
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 88 filtered out; finished in 0.14s
+
+error: test failed, to rerun pass `-p tcl-vm --test opcode_c_parity`
+     Running tests/release_number_semantics_e2e.rs (target/debug/build/tcl-vm/693ff8f2dd424168/out/release_number_semantics_e2e-693ff8f2dd424168)
+
+running 2 tests
+error: test failed, to rerun pass `-p tcl-vm --test release_number_semantics_e2e`
+
+Caused by:
+  process didn't exit successfully: `/home/user/wt/2127/target/debug/build/tcl-vm/693ff8f2dd424168/out/release_number_semantics_e2e-693ff8f2dd424168 string_repeat str_repeat` (signal: 9, SIGKILL: kill)
+error: 2 targets failed:
+    `-p tcl-vm --test opcode_c_parity`
+    `-p tcl-vm --test release_number_semantics_e2e`
+
+running 2 tests
+test string_repeat_refuses_the_products_tclsh_crashes_on ... FAILED
+test string_repeat_reads_its_count_as_its_release_does ... FAILED
+
+failures:
+
+---- string_repeat_refuses_the_products_tclsh_crashes_on stdout ----
+
+thread 'string_repeat_refuses_the_products_tclsh_crashes_on' (26539) panicked at rust/tcl-vm/tests/release_number_semantics_e2e.rs:53:9:
+assertion `left == right` failed: V8_4
+  left: "1 {string size overflow: unable to alloc 4294967296 bytes} NONE"
+ right: "1 {string size overflow, must be less than 2147483647} NONE"
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:447:23
+   3: core::panicking::assert_failed::<alloc::string::String, &str>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: release_number_semantics_e2e::assert_releases
+             at ./rust/tcl-vm/tests/release_number_semantics_e2e.rs:53:9
+   5: release_number_semantics_e2e::string_repeat_refuses_the_products_tclsh_crashes_on
+             at ./rust/tcl-vm/tests/release_number_semantics_e2e.rs:521:5
+   6: release_number_semantics_e2e::string_repeat_refuses_the_products_tclsh_crashes_on::{closure#0}
+             at ./rust/tcl-vm/tests/release_number_semantics_e2e.rs:520:57
+   7: <release_number_semantics_e2e::string_repeat_refuses_the_products_tclsh_crashes_on::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   8: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- string_repeat_reads_its_count_as_its_release_does stdout ----
+
+thread 'string_repeat_reads_its_count_as_its_release_does' (26538) panicked at rust/tcl-vm/tests/release_number_semantics_e2e.rs:53:9:
+assertion `left == right` failed: V8_4
+  left: "100000000000 1 {string size overflow: unable to alloc 200000000000 bytes} NONE\n99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}\n4294967295 1 {string size overflow: unable to alloc 8589934590 bytes} NONE\n-4294967295 0 {} NONE\n18446744069414584321 0 {} NONE\n9223372036854775808 0 {} NONE\n0xffffffffffffffff 0 {} NONE\n09 1 {expected integer but got \"09\"} NONE\n{a b} 1 {expected integer but got a list} NONE\n9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x 1 {expected integer but got \"9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x\"} NONE\n1.5 1 {expected integer but got \"1.5\"} NONE\nNaN 1 {expected integer but got \"NaN\"} NONE\nInf 1 {expected integer but got \"Inf\"} NONE"
+ right: "100000000000 1 {integer value too large to represent as non-long integer} NONE\n99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}\n4294967295 0 {} NONE\n-4294967295 0 ab NONE\n18446744069414584321 0 ab NONE\n9223372036854775808 1 {integer value too large to represent as non-long integer} NONE\n0xffffffffffffffff 0 {} NONE\n09 1 {expected integer but got \"09\" (looks like invalid octal number)} NONE\n{a b} 1 {expected integer but got \"a b\"} NONE\n9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x 1 {expected integer but got \"9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x\"} NONE\n1.5 1 {expected integer but got \"1.5\"} NONE\nNaN 1 {expected integer but got \"NaN\"} NONE\nInf 1 {expected integer but got \"Inf\"} NONE"
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:447:23
+   3: core::panicking::assert_failed::<alloc::string::String, &str>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: release_number_semantics_e2e::assert_releases
+             at ./rust/tcl-vm/tests/release_number_semantics_e2e.rs:53:9
+   5: release_number_semantics_e2e::string_repeat_reads_its_count_as_its_release_does
+             at ./rust/tcl-vm/tests/release_number_semantics_e2e.rs:430:5
+   6: release_number_semantics_e2e::string_repeat_reads_its_count_as_its_release_does::{closure#0}
+             at ./rust/tcl-vm/tests/release_number_semantics_e2e.rs:423:55
+   7: <release_number_semantics_e2e::string_repeat_reads_its_count_as_its_release_does::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   8: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    string_repeat_reads_its_count_as_its_release_does
+    string_repeat_refuses_the_products_tclsh_crashes_on
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.38s
+
