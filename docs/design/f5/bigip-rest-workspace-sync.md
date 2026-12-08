@@ -22,6 +22,11 @@ The library has three layers.
 | `api::Api` | iControl REST conventions, including encoded object paths, typed errors, JSON, UCS and transactions. Queue requests with the coordination header and commit separately. The raw request path remains available for future API resources. |
 | `appliance::Appliance` | Exact source and ordered attachment snapshots, checked desired-state updates and explicit outcomes. Read current state, skip writes when already satisfied, stage a guarded patch, recheck before commit and verify readback. |
 
+HTTP status does not establish success on BIG-IP. The protocol adapter
+interprets every exchange as the
+[response contract](bigip-rest-response-contract.md) defines, and the
+appliance layer acts on class and delivery rather than status.
+
 A transaction provides a device-side commit boundary. A read-before-commit
 check catches changes visible at that read. It cannot protect the interval
 through commit. The high-level wrapper therefore requires a strong ETag
