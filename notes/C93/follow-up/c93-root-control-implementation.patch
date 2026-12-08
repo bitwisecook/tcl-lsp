@@ -1,0 +1,18 @@
+--- a/rust/tcl-compiler/src/analyser/state.rs
++++ b/rust/tcl-compiler/src/analyser/state.rs
+@@ -2538,6 +2538,7 @@
+             self.completion_root_head = written_root
+                 .then(|| super::scope::written_control_head(&self.source, &cmd))
+                 .flatten();
++            self.event_control_owner = self.completion_root_head;
+             self.process_command(
+                 &cmd.texts,
+                 &cmd.argv,
+@@ -2546,6 +2547,7 @@
+                 &base_path,
+             );
+             self.completion_root_head = None;
++            self.event_control_owner = None;
+             self.emit_w216_brace_then_paren(&cmd);
+             self.record_arg_var_reads_with_event_capture(
+                 &cmd,

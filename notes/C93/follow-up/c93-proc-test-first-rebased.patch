@@ -1,0 +1,106 @@
+--- a/rust/tcl-lsp-server/tests/e2e/completion.rs
++++ b/rust/tcl-lsp-server/tests/e2e/completion.rs
+@@ -939,6 +939,35 @@
+     }
+ }
+
++const TCL_PROC_CONTROL_SUBSTITUTION: &str =
++    "proc example {} {\n    if {1} {set c [string le]}\n}\n";
++
++#[test]
++fn tcl_string_completes_inside_proc_control_body_substitution() {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("tcl");
++    lsp.open_ready(&uri, TCL_PROC_CONTROL_SUBSTITUTION);
++    let items = by_label(&mut lsp, &uri, 1, 28);
++    assert_eq!(
++        items.keys().map(String::as_str).collect::<Vec<_>>(),
++        ["length"],
++        "{items:?}"
++    );
++    assert_eq!(by_label(&mut lsp, &uri, 1, 28), items);
++}
++
++#[test]
++fn tcl_proc_control_body_with_later_rebound_owner_keeps_ordinary_completion() {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("tcl");
++    let source = format!(
++        "{TCL_PROC_CONTROL_SUBSTITUTION}rename if {{}}\nproc if {{condition body}} {{return}}\n"
++    );
++    lsp.open_ready(&uri, &source);
++    let items = by_label(&mut lsp, &uri, 1, 28);
++    assert!(!items.contains_key("length"), "{items:?}");
++}
++
+ #[test]
+ fn irule_clock_completes_inside_nested_substitution() {
+     let source = "when CLIENT_DATA {\n    set c [list [clock s]]\n}\n";
+--- a/rust/tcl-lsp-db/src/lib.rs
++++ b/rust/tcl-lsp-db/src/lib.rs
+@@ -5136,6 +5136,65 @@
+         }
+     }
+
++    #[test]
++    fn proc_substitution_rows_share_the_deferred_body_memo() {
++        use salsa::Setter as _;
++
++        let log = Arc::new(Mutex::new(Vec::new()));
++        let sink = Arc::clone(&log);
++        let mut db = TclDatabase::with_event_logger(move |event| sink.lock().unwrap().push(event));
++        let config = cfg(&db);
++        let generation = db.registry("tcl").generation();
++        let source = "proc example {} {\n    if {1} {set c [string le]}\n}\n";
++        let file = SourceFile::new(&db, source.to_owned(), "tcl".to_owned(), None);
++
++        log.lock().unwrap().clear();
++        let analysis = file_analysis_incremental(&db, file, config);
++        let first = file_event_substitutions(&db, file, config, generation);
++        let [site] = first.as_ref() else {
++            panic!("expected one deferred-body substitution, got {first:?}");
++        };
++        assert_eq!(&source[site.head.as_range()], "string");
++        assert_eq!(&source[site.first_argument.unwrap().as_range()], "le");
++        let cold = std::mem::take(&mut *log.lock().unwrap());
++        for query_name in ["file_analysis_incremental", "item_body_analysis"] {
++            assert_eq!(
++                cold.iter()
++                    .filter(|query| query.contains(query_name))
++                    .count(),
++                1,
++                "{cold:?}"
++            );
++        }
++
++        let warm_analysis = file_analysis_incremental(&db, file, config);
++        let warm_sites = file_event_substitutions(&db, file, config, generation);
++        assert!(Arc::ptr_eq(&analysis, &warm_analysis));
++        assert!(Arc::ptr_eq(&first, &warm_sites));
++        assert!(log.lock().unwrap().is_empty());
++
++        let prefix = "# shifted\n";
++        let shifted = format!("{prefix}{source}");
++        file.set_text(&mut db).to(shifted.clone());
++        log.lock().unwrap().clear();
++        let new_sites = file_event_substitutions(&db, file, config, generation);
++        let [new_site] = new_sites.as_ref() else {
++            panic!("expected the same substitution after shifting, got {new_sites:?}");
++        };
++        assert_eq!(&shifted[new_site.head.as_range()], "string");
++        assert_eq!(
++            new_site.head.start() as usize,
++            site.head.start() as usize + prefix.len()
++        );
++        let after_shift = std::mem::take(&mut *log.lock().unwrap());
++        assert!(
++            after_shift
++                .iter()
++                .all(|query| !query.contains("item_body_analysis")),
++            "{after_shift:?}"
++        );
++    }
++
+     /// End-to-end through the query graph: `lib.tcl` has no
+     /// `package provide`, its two in-file callers agree on `"prod"`, and
+     /// `main.tcl` — which the single-file compilation unit can never see —

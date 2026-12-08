@@ -1,0 +1,36 @@
+--- a/rust/tcl-lsp-server/tests/e2e/completion.rs
++++ b/rust/tcl-lsp-server/tests/e2e/completion.rs
+@@ -890,6 +890,33 @@
+     assert_irule_clock_subcommands(source, 8, 15);
+ }
+
++const TCL_ROOT_CONTROL_SUBSTITUTION: &str = "if {1} {set c [string le]}\n";
++
++#[test]
++fn tcl_string_completes_inside_root_control_body_substitution() {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("tcl");
++    lsp.open_ready(&uri, TCL_ROOT_CONTROL_SUBSTITUTION);
++    let items = by_label(&mut lsp, &uri, 0, 24);
++    assert_eq!(
++        items.keys().map(String::as_str).collect::<Vec<_>>(),
++        ["length"],
++        "{items:?}"
++    );
++}
++
++#[test]
++fn tcl_root_control_body_with_later_rebound_owner_keeps_ordinary_completion() {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("tcl");
++    let source = format!(
++        "{TCL_ROOT_CONTROL_SUBSTITUTION}rename if {{}}\nproc if {{condition body}} {{return}}\n"
++    );
++    lsp.open_ready(&uri, &source);
++    let items = by_label(&mut lsp, &uri, 0, 24);
++    assert!(!items.contains_key("length"), "{items:?}");
++}
++
+ #[test]
+ fn tcl_string_completes_inside_substitution() {
+     let mut lsp = irule_completion_server_2733();
