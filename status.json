@@ -1217,7 +1217,7 @@
   },
   "2316": {
     "status": "other chat",
-    "note": "Worker and pool ordinary profile controls pass. Both worker pin paths still store profile and surface only, omitting full context. Exact overlay/package-floor worker execution remains pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status investigating."
+    "note": "Worker and pool ordinary profile controls pass. Both worker pin paths still store profile and surface only, omitting full context. Exact overlay/package-floor worker execution remains pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: PR #2820 open (c8d77c52fe on rust a44291bb28): worker_vm inherits the parent PinnedContext for thread and tpool workers; red/green and gates in notes/2316/group12."
   },
   "2334": {
     "status": "verified complete",
