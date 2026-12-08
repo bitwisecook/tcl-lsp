@@ -137,8 +137,8 @@ struct ForeachData {
     complex: HashMap<String, ComplexForeach>,
     /// `foreach_end` block name → its header block name (complex only).
     end_to_header: HashMap<String, String>,
-    /// Body blocks belonging to a complex foreach loop.
-    complex_body_blocks: HashSet<String>,
+    /// Body block name → owning complex foreach header.
+    complex_body_owners: HashMap<String, String>,
     /// Body blocks of *collecting* (simple `lmap`) loops — their trailing `POP`
     /// is stripped and an `LMAP_COLLECT` appended (only simple `lmap` lowers
     /// inline; a branching `lmap` body stays on the runtime builtin).
@@ -205,7 +205,7 @@ fn setup_foreach(
         .collect();
     // Redirect loop context: body blocks of a complex foreach route
     // continue → step_label, break → break_label.
-    let mut complex_body_blocks: HashSet<String> = HashSet::new();
+    let mut complex_body_owners = HashMap::new();
     for (hdr, ci) in &complex {
         for bb in &ci.body_blocks {
             if let Some((cont, _brk)) = loop_ctx.get(bb)
@@ -215,7 +215,7 @@ fn setup_foreach(
                     bb.clone(),
                     (Some(ci.step_label.clone()), ci.break_label.clone()),
                 );
-                complex_body_blocks.insert(bb.clone());
+                complex_body_owners.insert(bb.clone(), hdr.clone());
             }
         }
     }
@@ -255,7 +255,7 @@ fn setup_foreach(
         simple_control,
         complex,
         end_to_header,
-        complex_body_blocks,
+        complex_body_owners,
         collect_bodies,
         collect_ends,
     }
@@ -442,7 +442,7 @@ fn emit_foreach_body(
     bname: &str,
     blk: &crate::cfg::Block,
 ) -> bool {
-    if !fe.bodies.contains(bname) || fe.complex_body_blocks.contains(bname) {
+    if !fe.bodies.contains(bname) || fe.complex_body_owners.contains_key(bname) {
         return false;
     }
     let collects = fe.collect_bodies.contains(bname);
@@ -778,10 +778,15 @@ fn emit_block(
     }
 
     // Update loop context for break/continue compilation. The continue
-    // target is `None` for a `for`-step block (continue propagates out).
+    // target is `None` for a `for`-step block (continue propagates out). A
+    // block outside every loop clears both, so a `break` laid out after a
+    // loop completes with its code instead of reusing that loop's labels.
     if let Some((cont, brk)) = loop_ctx.get(bname) {
         ctx.continue_target.clone_from(cont);
         ctx.break_target = Some(brk.clone());
+    } else {
+        ctx.continue_target = None;
+        ctx.break_target = None;
     }
 
     let is_loop_end = emit_block_prologue(ctx, cfg, state, fe, bname, blk);
@@ -804,9 +809,12 @@ fn emit_block(
     // Complex foreach: suppress back-edge Gotos from body blocks
     // to the foreach header. Fall through to foreach_step/foreach_end
     // at the foreach_end block, or jump to step label if not adjacent.
-    if fe.complex_body_blocks.contains(bname)
+    // A block owned by the outer loop can enter an inner foreach. Only
+    // edges back to the source block's own header may skip FOREACH_START.
+    if let Some(owner) = fe.complex_body_owners.get(bname)
         && let Some(Terminator::Goto { target, .. }) = &blk.terminator
-        && let Some(info) = fe.complex.get(cfg.block_name(*target))
+        && cfg.block_name(*target) == owner
+        && let Some(info) = fe.complex.get(owner)
     {
         let next_peek = block_order.get(i + 1).map(String::as_str);
         if next_peek != Some(info.end.as_str()) {
