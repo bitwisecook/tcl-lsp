@@ -1,0 +1,2 @@
+before plain.tcl plain.tcl
+after plain.tcl counterfeit.tcl

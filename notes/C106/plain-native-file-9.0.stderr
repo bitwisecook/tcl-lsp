@@ -1,0 +1,12 @@
+unknown or ambiguous subcommand "frame": must be args, body, class, cmdcount, cmdtype, commands, complete, constant, consts, coroutine, default, errorstack, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, object, patchlevel, procs, script, sharedlibextension, tclversion, or vars
+    while executing
+"info frame 0"
+    invoked from within
+"dict get [info frame 0] file"
+    invoked from within
+"file tail [dict get [info frame 0] file]"
+    invoked from within
+"list before [file tail [dict get [info frame 0] file]] [file tail [info script]]"
+    invoked from within
+"puts [list before [file tail [dict get [info frame 0] file]] [file tail [info script]]]"
+    (file "plain.tcl" line 1)

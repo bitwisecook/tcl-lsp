@@ -981,6 +981,24 @@
     "key": "C104",
     "status": "reproduced",
     "title": "Standalone info script discards the filename value representation",
-    "evidence": "With stdin, pinned Tcl 8.6.18, 9.0.5 and 9.1.0 return the original list representation. Standalone returns identical text as a string instead. Both products exit zero with empty stderr. The standalone script stack stores copied bytes and the getter creates a new object. Retain the Tcl object for this observable value and keep physical file provenance with the source boundary. See notes/C104."
+    "evidence": "With stdin, pinned Tcl 8.6.18, 9.0.5 and 9.1.0 return the original list representation. Standalone returns identical text as a string instead. Both products exit zero with empty stderr. The standalone script stack stores copied bytes and the getter creates a new object. Retain the Tcl object for this observable value and keep physical file provenance with the source boundary. See notes/C104. Sol found standalone retains the wrong source for literal TclOO methods defined after an override and creates a file for a stdin method. Pinned Tcl keeps the physical path or omits the file. Use existing Owned and the command-frame provenance for these separate values. See notes/C104/provenance."
+  },
+  {
+    "key": "C105",
+    "status": "reproduced",
+    "title": "Standalone info frame displays the wrong filename after a direct script override",
+    "evidence": "Pinned Tcl 8.5 through 9.1 displays the replacement filename in the main-file frame after info script. Standalone keeps the physical path. The plain explicit-source case differs on 8.5 and 8.6, and agrees on 9.0 and 9.1. Keep physical paths for stored method locations and error frames and select the displayed name through the frame owner. See notes/C105."
+  },
+  {
+    "key": "C106",
+    "status": "reproduced",
+    "title": "TclVM rejects info frame",
+    "evidence": "Pinned Tcl 8.5 through 9.1 accepts info frame 0 in a main file and sourced script. TclVM has the option vocabulary but dispatches to an unknown-subcommand error. Reuse existing activation and command location metadata and validate the various frame kinds and relative indices. See notes/C106."
+  },
+  {
+    "key": "C107",
+    "status": "reproduced",
+    "title": "Standalone TclOO gives a dynamic method the wrong source frame",
+    "evidence": "A substituted method body reports a physical source frame on pinned Tcl 8.6 and an unlocated procedure frame on pinned Tcl 9.0 and 9.1. Standalone gives all these cases a source frame with the overridden filename. Keep the dynamic-body release boundary separate from physical-source retention in C104. See notes/C107."
   }
 ]

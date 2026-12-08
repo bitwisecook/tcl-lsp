@@ -1,0 +1,5 @@
+before source physical.tcl physical.tcl
+after source counterfeit.tcl counterfeit.tcl
+proc source physical.tcl 6
+oo source physical.tcl 7
+dynamic proc {} 1
