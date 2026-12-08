@@ -1,0 +1,48 @@
+   Compiling tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-version v0.1.0 (/home/user/tcl-lsp/rust/tcl-version)
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+   Compiling f5-xc v0.1.0 (/home/user/tcl-lsp/rust/f5-xc)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-db)
+   Compiling tcl-explorer v0.1.0 (/home/user/tcl-lsp/rust/tcl-explorer)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.14s
+     Running tests/e2e.rs (/home/user/tcl-lsp/target/debug/build/tcl-lsp-server/d24cb940e19c7c7a/out/e2e-d24cb940e19c7c7a)
+
+running 2 tests
+test issue1362_configurable_property_accessors::a_configure_the_support_mixin_shadows_still_draws_w127_2608 ... FAILED
+test issue1362_configurable_property_accessors::a_configure_that_runs_first_draws_no_w127_2608 ... ok
+
+failures:
+
+---- issue1362_configurable_property_accessors::a_configure_the_support_mixin_shadows_still_draws_w127_2608 stdout ----
+
+thread 'issue1362_configurable_property_accessors::a_configure_the_support_mixin_shadows_still_draws_w127_2608' (6071) panicked at rust/tcl-lsp-server/tests/e2e/issue1362_configurable_property_accessors.rs:161:9:
+assertion `left == right` failed: oo::configurable create T { property size; method configure args { return own } }: []
+  left: []
+ right: [5]
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:447:23
+   3: core::panicking::assert_failed::<alloc::vec::Vec<i64>, alloc::vec::Vec<i64>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: a_configure_the_support_mixin_shadows_still_draws_w127_2608
+             at ./tests/e2e/issue1362_configurable_property_accessors.rs:161:9
+   5: e2e::issue1362_configurable_property_accessors::a_configure_the_support_mixin_shadows_still_draws_w127_2608::{closure#0}
+             at ./tests/e2e/issue1362_configurable_property_accessors.rs:153:65
+   6: <e2e::issue1362_configurable_property_accessors::a_configure_the_support_mixin_shadows_still_draws_w127_2608::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    issue1362_configurable_property_accessors::a_configure_the_support_mixin_shadows_still_draws_w127_2608
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 1776 filtered out; finished in 0.90s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`
