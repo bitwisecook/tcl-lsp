@@ -1,0 +1,7 @@
+PR https://github.com/bitwisecook/tcl-lsp/pull/2770
+Exact source 97149b95d01b885ec86fc99b422b6f2b095aa93c
+Merge on rust 210dfb2a6643bb8216077fd5979ca04b39e58c99
+Merge parents 8799c2e3235dd15111ab0c26bbbb6cb230f2f8a5 and 97149b95d01b885ec86fc99b422b6f2b095aa93c
+GitHub gate and 32 applicable checks passed. Seventeen inapplicable checks skipped. Exact-head GitHub review completed with no findings.
+Issue #2733 remains open, labelled bug, bigip and lsp.
+Issue update https://github.com/bitwisecook/tcl-lsp/issues/2733#issuecomment-7506336661

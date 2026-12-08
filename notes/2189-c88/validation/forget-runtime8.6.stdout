@@ -1,0 +1,1 @@
+1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} {TCL LOOKUP INDEX option forget}
