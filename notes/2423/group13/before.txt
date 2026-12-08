@@ -1,0 +1,39 @@
+$ tcl opt --profile full --dialect tcl8.6 ens.tcl   (bin-79857da2)
+proc ::tcl::dict::size {d} {return 7}
+puts 1
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O129  Fold constant builtin command substitution
+$ tclsh8.4 ens.tcl: can't create procedure "::tcl::dict::size": unknown namespace     while executing "proc ::tcl::dict::size {d} {return 7}"     (file "/tmp/claude-0/s/176655956270/scratchpad/r2423/ens.tcl" line 1) 
+$ tclsh8.5 ens.tcl: 7 
+$ tclsh8.6 ens.tcl: 7 
+$ tclsh9.0 ens.tcl: 7 
+$ tclsh9.1 ens.tcl: 7 
+$ tcl opt --profile full --dialect tcl8.6 qual.tcl   (bin-79857da2)
+proc ::tcl::dict::size {d} {return 7}
+puts 7
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O103  Fold pure-proc call to '::tcl::dict::size' to its constant return
+$ tclsh8.4 qual.tcl: can't create procedure "::tcl::dict::size": unknown namespace     while executing "proc ::tcl::dict::size {d} {return 7}"     (file "/tmp/claude-0/s/176655956270/scratchpad/r2423/qual.tcl" line 1) 
+$ tclsh8.5 qual.tcl: 7 
+$ tclsh8.6 qual.tcl: 7 
+$ tclsh9.0 qual.tcl: 7 
+$ tclsh9.1 qual.tcl: 7 
+$ tcl opt --profile full --dialect tcl8.6 ctl.tcl   (bin-79857da2)
+proc ::tcl::dict::mycustom {d} {return 7}
+puts 1
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O129  Fold constant builtin command substitution
+$ tclsh8.4 ctl.tcl: can't create procedure "::tcl::dict::mycustom": unknown namespace     while executing "proc ::tcl::dict::mycustom {d} {return 7}"     (file "/tmp/claude-0/s/176655956270/scratchpad/r2423/ctl.tcl" line 1) 
+$ tclsh8.5 ctl.tcl: 1 
+$ tclsh8.6 ctl.tcl: 1 
+$ tclsh9.0 ctl.tcl: 1 
+$ tclsh9.1 ctl.tcl: 1 

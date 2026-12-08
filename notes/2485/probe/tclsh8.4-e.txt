@@ -1,0 +1,15 @@
+-8
+-9223372036854775808
+-9223372036854775808
+-8 fffffffffffffff8
+-8 fffffffffffffff8
+-9223372036854775808 8000000000000000
+-8 fffffffffffffff8
+-8
+0
+-8
+1
+invalid command name "dict"
+    while executing
+"dict size [list $m 1]"
+    (file "e.tcl" line 9)

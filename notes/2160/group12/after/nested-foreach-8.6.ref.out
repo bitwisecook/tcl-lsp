@@ -1,0 +1,4 @@
+entered {type snat pool /Common/sp_out}
+inner type snat
+inner pool /Common/sp_out
+snat /Common/sp_out

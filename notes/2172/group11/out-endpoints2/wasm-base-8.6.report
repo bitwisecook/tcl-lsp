@@ -1,0 +1,28 @@
+extra-quote-more: 1 {extra characters after close-quote} | {    while executing} {"set y "a"b"} {    ("uplevel" body line 1)}
+extra-quote-nl: 1 {extra characters after close-quote} | {    while executing} {"set y "a"b"} {    ("uplevel" body line 1)}
+extra-brace-more: 1 {extra characters after close-brace} | {    while executing} {"set y {a}b"} {    ("uplevel" body line 1)}
+extra-brace-last: 1 {extra characters after close-brace} | {    while executing} {"set y {a}b"} {    ("uplevel" body line 1)}
+var-brace: 1 {missing close-brace for variable name} | {    while executing} \"set\ y\ \$\{abc\" {    ("uplevel" body line 1)}
+var-brace-more: 1 {missing close-brace for variable name} | {    while executing} \"set\ y\ \$\{abc {puts hi"}
+array-paren: 1 {missing )} | {    while executing} {"set y $a(b"} {    ("uplevel" body line 1)}
+array-paren-more: 1 {missing )} | {    while executing} {"set y $a(b} {puts hi"}
+quote-in-bracket: 1 {missing "} | {    while executing} {"set y [list "a]; puts hi"} {    ("uplevel" body line 1)}
+deep: 1 {missing "} | {    while executing} {"set y [list [list "a]]"} {    ("uplevel" body line 1)}
+trailing-space: 1 {missing "} | {    while executing} {"set x " "} {    ("uplevel" body line 1)}
+bracket-last: 1 {missing close-bracket} | {    while executing} {"set y ["} {    ("uplevel" body line 1)}
+brace-last: 1 {missing close-brace} | {    while executing} \"set\ y\ \{\" {    ("uplevel" body line 1)}
+brace-in-bracket: 1 {missing close-brace} | {    while executing} \"set\ y\ \[list\ \{a\]\;\ puts\ hi\" {    ("uplevel" body line 1)}
+idx-quote: 1 {missing "} | {    while executing} {"set y $a([set q "x)"} {    ("uplevel" body line 1)}
+idx-bracket-inner: 1 {extra characters after close-brace} | {    while executing} {"set y $a([list {a}b])"} {    ("uplevel" body line 1)}
+bracket-inner-brace: 1 {extra characters after close-brace} | {    while executing} {"list [set y {a}b]"} {    ("uplevel" body line 1)}
+bracket-inner-quote: 1 {extra characters after close-quote} | {    while executing} {"list [set y "a"b]"} {    ("uplevel" body line 1)}
+quote-then-bracket: 1 {missing close-bracket} | {    while executing} {"puts "[foo""} {    ("uplevel" body line 1)}
+var-in-quote: 1 {missing close-brace for variable name} | {    while executing} \"puts\ \"x\$\{abc\"\" {    ("uplevel" body line 1)}
+welded-expand: 1 {extra characters after close-brace} | {    while executing} {"list {a}{*}$b"} {    ("uplevel" body line 1)}
+bracket-chain: 1 {missing close-bracket} | {    while executing} {"set y [a [b] [c"} {    ("uplevel" body line 1)}
+bracket-then-brace: 1 {missing close-brace} | {    while executing} \"set\ y\ \[a\ \[b\]\ \{c\" {    ("uplevel" body line 1)}
+second-line: 1 {missing "} | {    while executing} {"set y [list "a]"} {    ("uplevel" body line 2)}
+quote-term-last: 1 {missing "} | {    while executing} {"set y [list ""} {    ("uplevel" body line 1)}
+idx-paren-in-bracket: 1 {missing )} | {    while executing} {"set y [list $a(b]"} {    ("uplevel" body line 1)}
+var-brace-in-bracket: 1 {missing close-brace for variable name} | {    while executing} \"set\ y\ \[list\ \$\{ab\]\;\ puts\ hi\" {    ("uplevel" body line 1)}
+bracket-in-quote-in-bracket: 1 {missing "} | {    while executing} {"set y [list "a[b"]"} {    ("uplevel" body line 1)}

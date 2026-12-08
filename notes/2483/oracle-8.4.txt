@@ -1,0 +1,27 @@
+1e-320 | expr {$x * 1} | 1 can't use floating-point value as operand of "*" | NONE
+1e-320 | expr {sin($x)} | 1 argument to math function didn't have numeric value | NONE
+1e-320 | format %f $x | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e-320 | lsort -real [list $x 1] | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e-320 | lsearch -exact -real [list $x 1] 1 | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e-320 | string length [binary format d $x] | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e-320 | expr {$x < 1} | 0 0 | NONE
+1e-320 | expr {!$x} | 0 0 | NONE
+1e-320 | top < | 0
+1e-400 | expr {$x * 1} | 1 can't use non-numeric string as operand of "*" | NONE
+1e-400 | expr {sin($x)} | 1 argument to math function didn't have numeric value | NONE
+1e-400 | format %f $x | 1 floating-point value too small to represent | ARITH UNDERFLOW {floating-point value too small to represent}
+1e-400 | lsort -real [list $x 1] | 1 floating-point value too small to represent | ARITH UNDERFLOW {floating-point value too small to represent}
+1e-400 | lsearch -exact -real [list $x 1] 1 | 1 floating-point value too small to represent | ARITH UNDERFLOW {floating-point value too small to represent}
+1e-400 | string length [binary format d $x] | 1 floating-point value too small to represent | ARITH UNDERFLOW {floating-point value too small to represent}
+1e-400 | expr {$x < 1} | 0 0 | NONE
+1e-400 | expr {!$x} | 0 1 | NONE
+1e-400 | top < | 0
+1e400 | expr {$x * 1} | 1 can't use non-numeric string as operand of "*" | NONE
+1e400 | expr {sin($x)} | 1 argument to math function didn't have numeric value | NONE
+1e400 | format %f $x | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e400 | lsort -real [list $x 1] | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e400 | lsearch -exact -real [list $x 1] 1 | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e400 | string length [binary format d $x] | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e400 | expr {$x < 1} | 0 0 | NONE
+1e400 | expr {!$x} | 0 0 | NONE
+1e400 | top < | 0

@@ -133,3 +133,9 @@ and fix, each against C, with line diffs).
   expectations against every live tclsh).
 - `TCL_LSP_REQUIRE_TCLSH=1 cargo test --locked --features engine --test qualified_var_release --test tclsh_parity`
   (runtime): 2 passed.
+- `cargo test --locked -p tcl-vm`: 1,751 passed, 0 failed (69 test binaries).
+- `cargo xtask command-backing --check`: `OK: all 393 core registry commands declare a backing the WASM runtime bears out.`
+- `make rust-check`: passed (4m02s, after `cargo fmt` in `runtime/rust` for the new helper and test).
+- `make prep-pr`: passed, 30 Rust smoke tests.
+
+Product commit a9c8b03f9a on `claude/group11-2311`. PR https://github.com/bitwisecook/tcl-lsp/pull/2800 into `rust`.

@@ -1,0 +1,4 @@
+/tmp/claude-0/s/882884535534/scratchpad/2555/green.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 16.13s
+/tmp/claude-0/s/882884535534/scratchpad/2555/green.log:real	1m33.378s
+/tmp/claude-0/s/882884535534/scratchpad/2555/green-unit.log:test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 6978 filtered out; finished in 0.53s
+/tmp/claude-0/s/882884535534/scratchpad/2555/green-unit.log:real	1m45.232s

@@ -1,0 +1,8 @@
+big 1 {string size overflow: unable to alloc 200000000000 bytes} {TCL MEMORY}
+small 0 ababab
+int32 1 {string size overflow: unable to alloc 8589934592 bytes} {TCL MEMORY}
+neg 0 {}
+bad 1 {expected integer but got "1x"}
+var 1 {string size overflow: unable to alloc 200000000000 bytes} {TCL MEMORY}
+proc 1 {string size overflow: unable to alloc 200000000000 bytes} {TCL MEMORY}
+procbad 1 {expected integer but got "1x"}

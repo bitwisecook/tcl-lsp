@@ -1,0 +1,13 @@
+100000000000 1 {integer value too large to represent as non-long integer} {ARITH IOVERFLOW {integer value too large to represent as non-long integer}}
+99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+4294967295 0 {} NONE
+-4294967295 0 ab NONE
+18446744069414584321 0 ab NONE
+9223372036854775808 1 {integer value too large to represent as non-long integer} {ARITH IOVERFLOW {integer value too large to represent as non-long integer}}
+0xffffffffffffffff 0 {} NONE
+09 1 {expected integer but got "09"} {TCL VALUE NUMBER}
+{a b} 1 {expected integer but got "a b"} {TCL VALUE NUMBER}
+9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x 1 {expected integer but got "9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x"} {TCL VALUE NUMBER}
+1.5 1 {expected integer but got "1.5"} NONE
+NaN 1 {expected integer but got "NaN"} {TCL VALUE NUMBER}
+Inf 1 {expected integer but got "Inf"} {TCL VALUE NUMBER}

@@ -1,0 +1,4 @@
+1 {expected integer but got "1.5"} NONE 0
+1 {can't read "m": no such variable} NONE 0
+1 {expected integer but got "abc"} NONE 0
+1 {expected integer but got "2.5"} NONE 0
