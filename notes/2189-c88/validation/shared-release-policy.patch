@@ -1,51 +1,5 @@
---- a/rust/tcl-dialect/src/version.rs
-+++ b/rust/tcl-dialect/src/version.rs
-@@ -1576,6 +1576,33 @@
-     satisfies_internal(&have.segments, requirement, allow_plus_suffix)
- }
-
-+/// Whether a package version returned by an `ifneeded` loader is accepted
-+/// for the selected loader and original request under a pinned Tcl release.
-+///
-+/// Tcl 8.4 accepts any provided version that satisfies the request (or any
-+/// version for an unconstrained request). From 8.5, the loader must provide
-+/// the version that was selected, even when another version would satisfy the
-+/// original request.
-+#[must_use]
-+pub fn package_loader_version_matches_for(
-+    provided: &str,
-+    selected: &str,
-+    requirement: Option<&str>,
-+    exact: bool,
-+    release: TclVersion,
-+) -> bool {
-+    if release.has_package_requirement_ranges() {
-+        return compare_versions_for(provided, selected, release) == core::cmp::Ordering::Equal;
-+    }
-+    let Some(requirement) = requirement else {
-+        return true;
-+    };
-+    if exact {
-+        return version_matches_exact_for(provided, requirement, release);
-+    }
-+    version_satisfies_for(provided, requirement, release)
-+}
-+
- /// Check exact package-version equality using a pinned Tcl release's grammar.
- /// This keeps `package require -exact` from encoding a version containing a
- /// Tcl 9 `+` suffix as an ambiguous textual range.
---- a/rust/tcl-dialect/src/lib.rs
-+++ b/rust/tcl-dialect/src/lib.rs
-@@ -66,7 +66,8 @@
- pub use version::{
-     ByteStringEncoding, CharacterUnits, CorePackage, PackageDiagnostic, PackagePrefer,
-     RequirementValidationError, StringCharacterModel, TclVersion, Ternary, UnitRun,
--    compare_versions, compare_versions_for, exact_requirement, package_unknown_requirements,
-+    compare_versions, compare_versions_for, exact_requirement, package_loader_version_matches_for,
-+    package_unknown_requirements,
-     select_package_version, select_package_version_exact_for, select_package_version_for,
-     validate_requirement, validate_requirement_for, validate_version, validate_version_for,
-     version_in_any_window, version_is_stable, version_is_stable_for, version_matches_exact_for,
+diff --git a/runtime/rust/src/cmd_package.rs b/runtime/rust/src/cmd_package.rs
+index 363b4a5..881bb24 100644
 --- a/runtime/rust/src/cmd_package.rs
 +++ b/runtime/rust/src/cmd_package.rs
 @@ -27,10 +27,12 @@
@@ -62,22 +16,24 @@
      select_package_version_for, validate_requirement_for, validate_version_for,
      version_matches_exact_for, version_satisfies_for, PackageDiagnostic, PackagePrefer, TclVersion,
  };
-@@ -293,9 +295,13 @@
+@@ -292,10 +294,15 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
+     }
      for attempt in 0..2 {
          if let Some(version) = best_ifneeded(interp, &name, exact, &requirements) {
++            let provided_before_loader = interp.packages.borrow().provided.contains_key(&name);
              let script = interp.packages.borrow().ifneeded[&(name.clone(), version)].clone();
 -            if interp.eval_uplevel(0, &script) == Code::Error {
 +            let code = interp.eval_uplevel(0, &script);
 +            if code == Code::Error {
                  return Code::Error;
              }
-+            if code == Code::Ok && attempt == 0 {
++            if code == Code::Ok && (attempt == 0 || !provided_before_loader) {
 +                return finish_ifneeded(interp, &name, &version, exact, &requirements);
 +            }
              if let Some(Ok(version)) = check_provided(interp, &name, exact, &requirements) {
                  interp.set_result_bytes(&version);
                  return Code::Ok;
-@@ -324,6 +330,52 @@
+@@ -324,6 +331,52 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
      package_error(interp, &message, PackageDiagnostic::Unfound)
  }
 
@@ -130,7 +86,7 @@
  /// C's `AddRequirementsToResult`: each requirement after a space, an exact
  /// one spelled `exactly V` from 8.5 (8.4 has no ranges to distinguish).
  fn append_requirements(
-@@ -368,7 +420,7 @@
+@@ -368,7 +421,7 @@ fn best_ifneeded(
          .filter(|(candidate_name, _)| candidate_name.as_slice() == name)
          .map(|(_, version)| version.clone())
          .collect();
@@ -139,7 +95,7 @@
          .iter()
          .map(|version| version_text(version))
          .collect();
-@@ -376,11 +428,11 @@
+@@ -376,11 +429,11 @@ fn best_ifneeded(
      let selected = if exact {
          select_package_version_exact_for(&versions, &version_text(&requirements[0]), release)
      } else {
@@ -153,7 +109,7 @@
          // `package prefer` is not implemented here, so preserve Tcl's initial
          // preference: stable providers win when one satisfies the request.
          select_package_version_for(&versions, &requirements, PackagePrefer::Stable, release)
-@@ -554,8 +606,8 @@
+@@ -554,8 +607,8 @@ fn vcompare_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
      Code::Ok
  }
 
@@ -164,9 +120,63 @@
  }
 
  fn valid_version(bytes: &[u8], release: TclVersion) -> bool {
+diff --git a/rust/tcl-dialect/src/lib.rs b/rust/tcl-dialect/src/lib.rs
+index eef1596..37d572f 100644
+--- a/rust/tcl-dialect/src/lib.rs
++++ b/rust/tcl-dialect/src/lib.rs
+@@ -66,7 +66,8 @@ pub use profile::{DialectFileExtension, DialectProfile, EvaluationEvidence};
+ pub use version::{
+     ByteStringEncoding, CharacterUnits, CorePackage, PackageDiagnostic, PackagePrefer,
+     RequirementValidationError, StringCharacterModel, TclVersion, Ternary, UnitRun,
+-    compare_versions, compare_versions_for, exact_requirement, package_unknown_requirements,
++    compare_versions, compare_versions_for, exact_requirement, package_loader_version_matches_for,
++    package_unknown_requirements,
+     select_package_version, select_package_version_exact_for, select_package_version_for,
+     validate_requirement, validate_requirement_for, validate_version, validate_version_for,
+     version_in_any_window, version_is_stable, version_is_stable_for, version_matches_exact_for,
+diff --git a/rust/tcl-dialect/src/version.rs b/rust/tcl-dialect/src/version.rs
+index e063b22..3463bb3 100644
+--- a/rust/tcl-dialect/src/version.rs
++++ b/rust/tcl-dialect/src/version.rs
+@@ -1576,6 +1576,33 @@ pub fn version_satisfies_for(version: &str, requirement: &str, release: TclVersi
+     satisfies_internal(&have.segments, requirement, allow_plus_suffix)
+ }
+
++/// Whether a package version returned by an `ifneeded` loader is accepted
++/// for the selected loader and original request under a pinned Tcl release.
++///
++/// Tcl 8.4 accepts any provided version that satisfies the request (or any
++/// version for an unconstrained request). From 8.5, the loader must provide
++/// the version that was selected, even when another version would satisfy the
++/// original request.
++#[must_use]
++pub fn package_loader_version_matches_for(
++    provided: &str,
++    selected: &str,
++    requirement: Option<&str>,
++    exact: bool,
++    release: TclVersion,
++) -> bool {
++    if release.has_package_requirement_ranges() {
++        return compare_versions_for(provided, selected, release) == core::cmp::Ordering::Equal;
++    }
++    let Some(requirement) = requirement else {
++        return true;
++    };
++    if exact {
++        return version_matches_exact_for(provided, requirement, release);
++    }
++    version_satisfies_for(provided, requirement, release)
++}
++
+ /// Check exact package-version equality using a pinned Tcl release's grammar.
+ /// This keeps `package require -exact` from encoding a version containing a
+ /// Tcl 9 `+` suffix as an ambiguous textual range.
+diff --git a/rust/tcl-vm/src/cmd_package.rs b/rust/tcl-vm/src/cmd_package.rs
+index 48e1dc2..f80a291 100644
 --- a/rust/tcl-vm/src/cmd_package.rs
 +++ b/rust/tcl-vm/src/cmd_package.rs
-@@ -23,6 +23,7 @@
+@@ -23,6 +23,7 @@ use std::cmp::Ordering;
 
  use tcl_dialect::{
      PackageDiagnostic, PackagePrefer, compare_versions_for as cmp_version,
@@ -174,7 +184,7 @@
      select_package_version_exact_for, select_package_version_for, validate_requirement_for,
      validate_version_for, version_matches_exact_for, version_satisfies_for as vsatisfies,
  };
-@@ -508,7 +509,15 @@
+@@ -508,7 +509,15 @@ pub(crate) fn finish_phase(
      match state.phase {
          RequirePhase::Unknown => after_unknown(vm, state, completion),
          RequirePhase::Loader { ref version, token } => {
@@ -191,7 +201,7 @@
          }
      }
  }
-@@ -810,13 +819,21 @@
+@@ -810,13 +819,21 @@ fn after_loader(
      name: &str,
      version: &str,
      token: PackageLoadToken,

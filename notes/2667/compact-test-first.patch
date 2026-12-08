@@ -1,0 +1,40 @@
+diff --git a/rust/tcl-lsp-core/tests/minify_residual.rs b/rust/tcl-lsp-core/tests/minify_residual.rs
+index 0f67a9e91..60991aed2 100644
+--- a/rust/tcl-lsp-core/tests/minify_residual.rs
++++ b/rust/tcl-lsp-core/tests/minify_residual.rs
+@@ -997,6 +997,35 @@ fn minify_keeps_a_literal_dollar_in_a_bare_word() {
+     );
+ }
+
++#[test]
++fn compact_keeps_tcl84_bare_variable_prefix_in_sync() {
++    // Tcl 8.4.20 prints `prefixتغير`; Tcl 8.5.19 through Tcl 9.1 print
++    // `$متغير`. A compact Tcl 8.4 script must keep the actual read in sync
++    // with its declaration (#2667).
++    let source = "proc p {} {set متغير local; set م prefix; puts $متغير}; p";
++    for (dialect, prefix_read) in [("tcl8.4", true), ("tcl8.5", false), ("tcl9.0", false)] {
++        let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
++        let (output, map) = minify_tcl_compact(
++            source,
++            profile,
++            false,
++            static_context_for(dialect).commands(),
++        );
++        let mapped = map.variables.values().find_map(|scope| scope.get("م"));
++        if prefix_read {
++            let name = mapped.map_or("م", String::as_str);
++            let bare = format!("puts ${name}تغير");
++            let braced = format!("puts ${{{name}}}تغير");
++            assert!(
++                output.contains(&bare) || output.contains(&braced),
++                "{output}"
++            );
++        } else {
++            assert!(output.contains("puts $متغير"), "{output}");
++        }
++    }
++}
++
+ #[test]
+ fn multibyte_literal_passes_through_unquoted_word() {
+     // A bare word containing a multibyte UTF-8 char drives `utf8_len`'s 2-byte

@@ -1,6 +1,8 @@
+diff --git a/runtime/rust/src/cmd_package.rs b/runtime/rust/src/cmd_package.rs
+index d7e44f7..363b4a5 100644
 --- a/runtime/rust/src/cmd_package.rs
 +++ b/runtime/rust/src/cmd_package.rs
-@@ -895,6 +895,61 @@
+@@ -895,6 +895,93 @@ mod tests {
          }
      }
 
@@ -59,15 +61,88 @@
 +        }
 +    }
 +
++    #[test]
++    fn package_require_validates_callback_registered_loader_without_direct_provide() {
++        const WRONG: &[u8] = b"proc discover {name args} {package ifneeded $name 3.0 {set ::marker yes; package provide witness 2.0}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
++        const MATCH: &[u8] = b"proc discover {name args} {package ifneeded $name 3.0 {set ::marker yes; package provide witness 3.0}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
++        const NO_PROVIDE: &[u8] = b"proc discover {name args} {package ifneeded $name 3.0 {set ::marker yes}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
++
++        for release in TclVersion::ALL {
++            let wrong = if release == TclVersion::V8_4 {
++                "0 2.0 2.0 yes NONE"
++            } else if matches!(release, TclVersion::V8_5) {
++                "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes NONE"
++            } else {
++                "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}"
++            };
++            let no_provide = if matches!(release, TclVersion::V8_4 | TclVersion::V8_5) {
++                "1 {attempt to provide package witness 3.0 failed: no version of package witness provided} {} yes NONE"
++            } else {
++                "1 {attempt to provide package witness 3.0 failed: no version of package witness provided} {} yes {TCL PACKAGE UNPROVIDED}"
++            };
++            for (label, script, expected) in [
++                ("wrong", WRONG, wrong),
++                ("match", MATCH, "0 3.0 3.0 yes NONE"),
++                ("no provide", NO_PROVIDE, no_provide),
++            ] {
++                leak_free(|i| {
++                    i.set_runtime_version(release);
++                    assert_eq!(run(i, script), expected.as_bytes(), "{release:?}: {label}");
++                });
++            }
++        }
++    }
++
      #[test]
      fn ifneeded_and_unknown() {
          leak_free(|i| {
+diff --git a/rust/tcl-vm-cli/tests/package_require.rs b/rust/tcl-vm-cli/tests/package_require.rs
+new file mode 100644
+index 0000000..69da0ff
+--- /dev/null
++++ b/rust/tcl-vm-cli/tests/package_require.rs
+@@ -0,0 +1,32 @@
++// tcl-lsp — a language server and toolchain for Tcl
++// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
++// SPDX-License-Identifier: AGPL-3.0-or-later
++
++use std::process::Command;
++
++#[test]
++fn tclvm_tcl84_accepts_an_unconstrained_ifneeded_version_mismatch() {
++    let script = r#"package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness} result]; puts [list $rc $result [package provide witness] $marker $errorCode]"#;
++    let output = Command::new(env!("CARGO_BIN_EXE_tclvm"))
++        .args(["--tcl-version", "8.4", "-c", script])
++        .output()
++        .expect("run tclvm");
++
++    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
++    assert_eq!(output.stderr, b"");
++    assert_eq!(output.stdout, b"0 2.0 2.0 yes NONE\n");
++}
+diff --git a/rust/tcl-vm/tests/package_diagnostics_e2e.rs b/rust/tcl-vm/tests/package_diagnostics_e2e.rs
+index 7596a18..ffae401 100644
 --- a/rust/tcl-vm/tests/package_diagnostics_e2e.rs
 +++ b/rust/tcl-vm/tests/package_diagnostics_e2e.rs
-@@ -362,6 +362,44 @@
+@@ -361,6 +361,73 @@ list [catch {package require t} msg] $msg $::errorInfo
+     }
  }
 
- #[test]
++#[test]
 +fn package_require_validates_selected_loader_version_per_release() {
 +    const ORDINARY: &str = "package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
 +    const REQUIREMENT_COMPATIBLE: &str = "package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 2.1 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness 2.0} result]; list $rc $result [package provide witness] $marker $errorCode";
@@ -106,41 +181,34 @@
 +}
 +
 +#[test]
++fn package_require_validates_callback_registered_loader_without_direct_provide() {
++    const WRONG: &str = "proc discover {name args} {package ifneeded $name 3.0 {set ::marker yes; package provide witness 2.0}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
++    const MATCH: &str = "proc discover {name args} {package ifneeded $name 3.0 {set ::marker yes; package provide witness 3.0}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
++    const NO_PROVIDE: &str = "proc discover {name args} {package ifneeded $name 3.0 {set ::marker yes}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
++    for release in TclVersion::ALL {
++        let modern = !matches!(release, TclVersion::V8_4 | TclVersion::V8_5);
++        let wrong = if release == TclVersion::V8_4 {
++            "0 2.0 2.0 yes NONE".to_owned()
++        } else if modern {
++            "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}".to_owned()
++        } else {
++            "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes NONE".to_owned()
++        };
++        let no_provide = if modern {
++            "1 {attempt to provide package witness 3.0 failed: no version of package witness provided} {} yes {TCL PACKAGE UNPROVIDED}".to_owned()
++        } else {
++            "1 {attempt to provide package witness 3.0 failed: no version of package witness provided} {} yes NONE".to_owned()
++        };
++        for (label, script, expected) in [
++            ("wrong", WRONG, wrong),
++            ("match", MATCH, "0 3.0 3.0 yes NONE".to_owned()),
++            ("no provide", NO_PROVIDE, no_provide),
++        ] {
++            assert_eq!(run_for_version(script, release), expected, "{release:?}: {label}");
++        }
++    }
++}
++
+ #[test]
  fn tcl84_package_require_rejects_malformed_arity_before_callback() {
      let expected = tcl_syntax::list::join_list([
-         "1",
---- /dev/null
-+++ b/rust/tcl-vm-cli/tests/package_require.rs
-@@ -0,0 +1,32 @@
-+// tcl-lsp — a language server and toolchain for Tcl
-+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
-+//
-+// This program is free software: you can redistribute it and/or modify
-+// it under the terms of the GNU Affero General Public License as published by
-+// the Free Software Foundation, either version 3 of the License, or
-+// (at your option) any later version.
-+//
-+// This program is distributed in the hope that it will be useful,
-+// but WITHOUT ANY WARRANTY; without even the implied warranty of
-+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-+// GNU Affero General Public License for more details.
-+//
-+// You should have received a copy of the GNU Affero General Public License
-+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
-+//
-+// SPDX-License-Identifier: AGPL-3.0-or-later
-+
-+use std::process::Command;
-+
-+#[test]
-+fn tclvm_tcl84_accepts_an_unconstrained_ifneeded_version_mismatch() {
-+    let script = r#"package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness} result]; puts [list $rc $result [package provide witness] $marker $errorCode]"#;
-+    let output = Command::new(env!("CARGO_BIN_EXE_tclvm"))
-+        .args(["--tcl-version", "8.4", "-c", script])
-+        .output()
-+        .expect("run tclvm");
-+
-+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
-+    assert_eq!(output.stderr, b"");
-+    assert_eq!(output.stdout, b"0 2.0 2.0 yes NONE\n");
-+}

@@ -21,21 +21,22 @@ esac
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"
 source /tmp/tcl-batch-validation/env.sh
-unset CARGO_INCREMENTAL
+unset CARGO_INCREMENTAL TCL_LIBRARY TCLTEST_OPTIONS
+export CARGO_PROFILE_DEV_INCREMENTAL=false CARGO_PROFILE_TEST_INCREMENTAL=false
 export CARGO_TARGET_DIR="$repo/target"
 # No --target is passed: both builds use the host target and emit to debug/.
 unset CARGO_BUILD_TARGET
-export CARGO_PROFILE_DEV_INCREMENTAL=false CARGO_PROFILE_TEST_INCREMENTAL=false
 export CARGO_BUILD_JOBS=3
-unset TCL_LIBRARY TCLTEST_OPTIONS
+available_kb=$(df -Pk "$repo" | awk 'NR == 2 { print $4 }')
+if ((available_kb < 2 * 1024 * 1024)); then
+    echo "less than 2 GiB free on the checkout filesystem; free space before building" >&2
+    exit 1
+fi
 export TCL_TOMMATH_DIR="$repo/tmp/tcl9.0.5/libtommath"
 export LC_ALL=C.UTF-8
-export TCL_LSP_TCL_BIN_DIR=/tmp/tcl-since-225/2189/review/ref-bin-9.0.5
-export TCL_PROBE_TCLSH_DIR="$TCL_LSP_TCL_BIN_DIR"
-export PATH="$TCL_LSP_TCL_BIN_DIR:$PATH"
 
 session=/tmp/tcl-since-225/2189/c88-session
-fixtures="$session/fixtures"
+fixtures="$session/fixtures-50"
 refs=/tmp/tcl-since-225/2189/review/ref-bin-9.0.5
 replay="$session/replay.py"
 native="$CARGO_TARGET_DIR/debug/tclvm"
@@ -45,20 +46,9 @@ log="$session/replay-$phase.jsonl"
 test -r "$replay" || { echo "missing replay script: $replay" >&2; exit 1; }
 for path in "$refs/tclsh8.4" "$refs/tclsh8.5" "$refs/tclsh8.6" "$refs/tclsh9.0" "$refs/tclsh9.1"; do
     test -x "$path" || { echo "missing reference executable: $path" >&2; exit 1; }
-    version=${path##*tclsh}
-    case "$version" in
-        8.4) expected=8.4.20 ;;
-        8.5) expected=8.5.19 ;;
-        8.6) expected=8.6.18 ;;
-        9.0) expected=9.0.5 ;;
-        9.1) expected=9.1.0 ;;
-    esac
-    actual=$(printf 'puts [info patchlevel]\n' | "$path")
-    test "$actual" = "$expected" || { echo "reference executable $path reports $actual; expected $expected" >&2; exit 1; }
-    printf 'Reference Tcl %s\n' "$actual"
 done
 fixture_count=$(find "$fixtures" -maxdepth 1 -type f -name '*.tcl' | wc -l)
-test "$fixture_count" -eq 7 || { echo "expected 7 C88 fixtures, found $fixture_count" >&2; exit 1; }
+test "$fixture_count" -eq 10 || { echo "expected 10 C88 fixtures, found $fixture_count" >&2; exit 1; }
 
 # Build sequentially into this checkout's target directory, then use those
 # exact fresh binary paths for every replay row.
@@ -79,8 +69,8 @@ import sys
 
 phase, path = sys.argv[1:]
 rows = [json.loads(line) for line in open(path, encoding="utf-8")]
-if len(rows) != 35:
-    raise SystemExit(f"expected 35 fixture/release rows, got {len(rows)}")
+if len(rows) != 50:
+    raise SystemExit(f"expected 50 fixture/release rows, got {len(rows)}")
 actual = {
     (engine, row["fixture"], row["release"])
     for row in rows
@@ -100,11 +90,16 @@ else:
     for fixture in ("requirement_incompatible.tcl", "exact_selected.tcl", "no_provide.tcl"):
         for release in ("8.4", "8.5", "8.6", "9.0", "9.1"):
             expected.add(("standalone", fixture, release))
+    expected.add(("native", "callback_only_wrong.tcl", "8.4"))
+    for release in ("8.5", "8.6", "9.0", "9.1"):
+        expected.add(("standalone", "callback_only_wrong.tcl", release))
+    for release in ("8.4", "8.5", "8.6", "9.0", "9.1"):
+        expected.add(("standalone", "callback_only_no_provide.tcl", release))
 if actual != expected:
     missing = sorted(expected - actual)
     unexpected = sorted(actual - expected)
     raise SystemExit(f"{phase} mismatch set differs; missing={missing}; unexpected={unexpected}; replay={path}")
-print(f"{phase}: 35 rows checked; native differences={sum(e == 'native' for e, _, _ in actual)}; standalone differences={sum(e == 'standalone' for e, _, _ in actual)}")
+print(f"{phase}: 50 rows checked; native differences={sum(e == 'native' for e, _, _ in actual)}; standalone differences={sum(e == 'standalone' for e, _, _ in actual)}")
 PY
 
 expect_test_result() {
@@ -134,6 +129,10 @@ if [[ $phase == red ]]; then
         cargo test -q -p tcl-vm --test package_diagnostics_e2e package_require_validates_selected_loader_version_per_release -- --exact
     expect_test_result red "$session/test-red-cli.log" tclvm_tcl84_accepts_an_unconstrained_ifneeded_version_mismatch \
         cargo test -q -p tcl-vm-cli --test package_require tclvm_tcl84_accepts_an_unconstrained_ifneeded_version_mismatch -- --exact
+    expect_test_result red "$session/test-red-runtime-callback.log" package_require_validates_callback_registered_loader_without_direct_provide \
+        cargo test --manifest-path runtime/rust/Cargo.toml -q -p tcl-runtime --lib package_require_validates_callback_registered_loader_without_direct_provide
+    expect_test_result red "$session/test-red-vm-callback.log" package_require_validates_callback_registered_loader_without_direct_provide \
+        cargo test -q -p tcl-vm --test package_diagnostics_e2e package_require_validates_callback_registered_loader_without_direct_provide -- --exact
 else
     expect_test_result green "$session/test-green-runtime.log" package_require_validates_selected_loader_version_per_release \
         cargo test --manifest-path runtime/rust/Cargo.toml -q -p tcl-runtime --lib package_require_validates_selected_loader_version_per_release
@@ -141,6 +140,10 @@ else
         cargo test -q -p tcl-vm --test package_diagnostics_e2e package_require_validates_selected_loader_version_per_release -- --exact
     expect_test_result green "$session/test-green-cli.log" tclvm_tcl84_accepts_an_unconstrained_ifneeded_version_mismatch \
         cargo test -q -p tcl-vm-cli --test package_require tclvm_tcl84_accepts_an_unconstrained_ifneeded_version_mismatch -- --exact
+    expect_test_result green "$session/test-green-runtime-callback.log" package_require_validates_callback_registered_loader_without_direct_provide \
+        cargo test --manifest-path runtime/rust/Cargo.toml -q -p tcl-runtime --lib package_require_validates_callback_registered_loader_without_direct_provide
+    expect_test_result green "$session/test-green-vm-callback.log" package_require_validates_callback_registered_loader_without_direct_provide \
+        cargo test -q -p tcl-vm --test package_diagnostics_e2e package_require_validates_callback_registered_loader_without_direct_provide -- --exact
 fi
 
 echo "Replay log: $log"

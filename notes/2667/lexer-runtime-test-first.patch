@@ -1,0 +1,101 @@
+--- a/runtime/rust/tests/parser_gaps.rs
++++ b/runtime/rust/tests/parser_gaps.rs
+@@ -62,6 +62,22 @@
+     assert_eq!(strict.eval_str(b"info exists before"), Code::Ok);
+     assert_eq!(strict.result_bytes(), b"0");
+     std::fs::remove_file(file).unwrap();
++}
++
++#[test]
++fn tcl84_reads_a_low_byte_variable_prefix_in_words_and_subst() {
++    use tcl_dialect::TclVersion;
++
++    let script = "set م prefix; list $متغير [subst {$متغير}]";
++    for (release, expected) in [
++        (TclVersion::V8_4, "prefixتغير prefixتغير"),
++        (TclVersion::V8_5, "{$متغير} {$متغير}"),
++    ] {
++        let mut interp = Interp::new();
++        interp.set_runtime_version(release);
++        assert_eq!(interp.eval_str(script.as_bytes()), Code::Ok);
++        assert_eq!(interp.result_bytes(), expected.as_bytes());
++    }
+ }
+
+ /// Evaluate `sheet` and return `(code, result, errorCode)`. `errorCode` is
+--- a/rust/tcl-lexer/src/lexer.rs
++++ b/rust/tcl-lexer/src/lexer.rs
+@@ -2038,6 +2038,25 @@
+     }
+
+     #[test]
++    fn tcl84_tokenises_the_legacy_prefix_without_splitting_utf8() {
++        let source = "puts $متغير";
++        let names = |dialect| {
++            let lexer = Lexer::with_config(source, LexerConfig::for_dialect(dialect));
++            let map = lexer.source_map().clone();
++            lexer
++                .tokenise_all()
++                .unwrap()
++                .into_iter()
++                .filter(|token| token.kind == TokenType::Var)
++                .map(|token| map.token_text(token).to_owned())
++                .collect::<Vec<_>>()
++        };
++        assert_eq!(names("tcl8.4"), ["م"]);
++        assert!(names("tcl8.5").is_empty());
++        assert!(names("f5-irules").is_empty());
++    }
++
++    #[test]
+     fn var_consumes_entire_colon_run() {
+         // `$a:::b` — C Tcl's `Tcl_ParseVarName` consumes the whole colon run
+         // once a `::` starts it, so the variable is `a:::b`, not `a::` + `:b`.
+--- a/rust/tcl-lexer/src/word_parts.rs
++++ b/rust/tcl-lexer/src/word_parts.rs
+@@ -1310,6 +1310,28 @@
+     }
+
+     #[test]
++    fn tcl84_bare_variable_names_use_the_decoded_low_byte() {
++        let legacy = LexerConfig::for_dialect("tcl8.4");
++        let modern = LexerConfig::for_dialect("tcl8.5");
++        for (source, old, new) in [
++            ("$متغير", Some("م"), None),
++            ("$Ł!", Some("Ł"), None),
++            ("$a‰!", Some("a‰"), Some("a")),
++            ("$a𐁁", Some("a"), Some("a")),
++            ("$aĺ::b", Some("a"), Some("a")),
++            ("$::م:::x", Some("::م:::x"), Some("::")),
++        ] {
++            let name = |config| {
++                scan_var_ref(source.as_bytes(), 0, config)
++                    .unwrap()
++                    .map(|word| std::str::from_utf8(word.name).unwrap())
++            };
++            assert_eq!(name(legacy), old, "{source}");
++            assert_eq!(name(modern), new, "{source}");
++        }
++    }
++
++    #[test]
+     fn scan_var_ref_leaves_the_index_raw() {
+         let cfg = nine();
+         let got = scan_var_ref(b"$arr($i)x", 0, cfg).unwrap().unwrap();
+--- a/rust/tcl-lsp-core/tests/minify_residual.rs
++++ b/rust/tcl-lsp-core/tests/minify_residual.rs
+@@ -966,6 +966,14 @@
+ }
+
+ #[test]
++fn minify_keeps_tcl84_variable_braces_before_low_byte_punctuation() {
++    assert_eq!(
++        min_dialect("set a A\nputs \"${a}‰\"", "tcl8.4"),
++        "set a A;puts ${a}‰"
++    );
++}
++
++#[test]
+ fn jim_can_unbrace_a_variable_before_ascii_punctuation() {
+     assert_eq!(
+         min_dialect("set a A\nputs \"${a}!\"", "jim"),
