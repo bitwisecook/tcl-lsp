@@ -1039,3 +1039,926 @@ test result: ok. 84 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
      Running tests/command_resolution_conformance.rs (target/debug/build/tcl-vm/b5042a91e5ce3889/out/command_resolution_conformance-b5042a91e5ce3889)
 
 running 1 test
+test vm_dispatch_matches_every_vector ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.58s
+
+     Running tests/command_traces_e2e.rs (target/debug/build/tcl-vm/cec10ac12cb0a728/out/command_traces_e2e-cec10ac12cb0a728)
+
+running 7 tests
+test native_invoke_uses_the_post_enter_trace_owner_snapshot ... ok
+test leave_traces_see_the_command_result_even_after_self_removal ... ok
+test replacement_retires_a_generation_moved_by_its_delete_trace ... ok
+test leave_traces_preserve_result_and_return_options ... ok
+test step_traces_observe_inlined_commands_too ... ok
+test vectors_match_real_tclsh ... ok
+test vm_matches_the_pinned_trace_vectors ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.12s
+
+     Running tests/coro_error_trace_e2e.rs (target/debug/build/tcl-vm/71a1e65162fb8817/out/coro_error_trace_e2e-71a1e65162fb8817)
+
+running 8 tests
+test error_after_resume_inside_uplevel_keeps_its_trace ... ok
+test caught_error_inside_the_coroutine_leaves_the_resumer_clean ... ok
+test error_after_resume_keeps_the_coroutine_frames ... ok
+test error_in_coroutine_creation_keeps_its_trace ... ok
+test injected_break_and_continue_complete_at_the_yield ... ok
+test uncaught_injected_error_keeps_both_traces ... ok
+test injected_error_is_raised_at_the_yield ... ok
+test resume_command_logs_its_own_frame ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+
+     Running tests/cross_interp_alias_e2e.rs (target/debug/build/tcl-vm/9cfb0fcdb5ff0886/out/cross_interp_alias_e2e-9cfb0fcdb5ff0886)
+
+running 4 tests
+test vectors_match_real_tclsh ... ok
+test deleting_an_alias_target_retires_a_retained_source_token ... ok
+test child_interpreter_deletion_uses_command_token_lifecycle_once ... ok
+test vm_matches_the_pinned_cross_interp_alias_vectors ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+
+     Running tests/cross_interp_reentry_e2e.rs (target/debug/build/tcl-vm/67419358e2f2c315/out/cross_interp_reentry_e2e-67419358e2f2c315)
+
+running 2 tests
+test reentry_vectors_match_real_tclsh ... ok
+test vm_matches_the_pinned_reentry_vectors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.90s
+
+     Running tests/cross_version_command_surface_e2e.rs (target/debug/build/tcl-vm/7eaa0d5d43428eab/out/cross_version_command_surface_e2e-7eaa0d5d43428eab)
+
+running 39 tests
+test a_vm_states_the_identity_a_module_compiled_for_its_pin_states ... ok
+test a_context_the_ingress_refuses_leaves_the_pin_unchanged ... ok
+test child_command_hide_and_expose_collisions_propagate_without_mutation ... ok
+test command_surface_override_accepts_the_universal_fallback_from_tcl91 ... ok
+test child_hide_expose_moves_traces_for_named_and_by_id_forms ... ok
+test compatible_irules_host_surface_override_remains_accepted ... ok
+test deleted_hidden_enter_trace_matches_real_tclsh ... ok
+test command_surface_override_rejects_a_same_release_narrower_profile ... ok
+test active_coroutine_and_execution_trace_follow_self_hide ... ok
+test eval_source_reports_a_script_that_ran_nothing_through_the_error_channel ... ok
+test equal_hidden_token_does_not_capture_visible_import_provenance ... ok
+test expansion_parse_error_inside_catch_is_catchable_at_8_4 ... ok
+test execution_trace_leave_result_matches_tcl91 ... ok
+test hidden_builtin_cannot_escape_through_rename_or_hide ... ok
+test empty_rename_destination_deletes_commands_across_indirections ... ok
+test hide_and_expose_collisions_preserve_bindings_and_traces ... ok
+test expose_uses_exact_global_destination_in_every_entry_point ... ok
+test command_surface_follows_the_emulated_release ... ok
+test named_command_surface_override_cannot_hide_compiled_release_commands ... ok
+test named_profiles_reject_fixed_or_mislabelled_compile_services ... ok
+test imported_proc_refresh_preserves_renamed_source_replacement ... ok
+test hide_expose_moves_traces_without_callbacks ... ok
+test refused_alias_rename_preserves_a_hidden_destination_for_later_releases ... ok
+test profile_mutation_recompiles_cached_bodies_and_rejects_live_continuations ... ok
+test namespace_path_resolved_coroutine_rename_and_delete_keep_state_in_sync ... ok
+test retiring_hidden_cross_alias_does_not_delete_equal_visible_command ... ok
+test hidden_builtin_stays_hidden_through_children_imports_and_aliases ... ok
+test root_invokehidden_dispatches_without_exposing_the_command ... ok
+test refused_alias_rename_restores_import_provenance ... ok
+test tcloo_method_profile_refresh_is_persisted_after_the_first_call ... ok
+test renamed_imports_preserve_origin_through_nested_imports ... ok
+test self_hide_vectors_match_real_tcl_when_available ... ok
+test unavailable_local_candidate_falls_through_to_global_command ... ok
+test the_trace_gate_reads_the_pinned_profile_not_the_release_name ... ok
+test vendor_profile_masks_differ_from_the_plain_release ... ok
+test source_rename_retargets_hidden_import_provenance ... ok
+test version_mutation_rechecks_an_existing_imports_source_identity ... ok
+test vectors_match_real_tclsh_when_available ... ok
+test the_profile_form_of_a_pin_is_the_context_the_profile_names ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.88s
+
+     Running tests/cross_version_escapes_e2e.rs (target/debug/build/tcl-vm/33d9b4cedd87aafe/out/cross_version_escapes_e2e-33d9b4cedd87aafe)
+
+running 3 tests
+test vectors_match_real_tclsh_when_available ... ok
+test a_second_interpreter_does_not_change_the_first_ones_grammar ... ok
+test escape_grammar_follows_the_emulated_release ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s
+
+     Running tests/cross_version_expr_surface_e2e.rs (target/debug/build/tcl-vm/98fd3aa01ba95db1/out/cross_version_expr_surface_e2e-98fd3aa01ba95db1)
+
+running 6 tests
+test a_pre_floor_operator_is_not_constant_folded ... ok
+test math_function_dispatch_follows_the_compiled_release ... ok
+test compiled_and_interpreted_math_functions_agree_on_every_release ... ok
+test math_function_vectors_match_real_tclsh_when_available ... ok
+test expr_operator_set_follows_the_compiled_release ... ok
+test compiled_and_interpreted_expr_agree_on_every_release ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.29s
+
+     Running tests/cross_version_info_surface_e2e.rs (target/debug/build/tcl-vm/87db94a8dfc2888b/out/cross_version_info_surface_e2e-87db94a8dfc2888b)
+
+running 6 tests
+test representation_vectors_match_real_tclsh_when_available ... ok
+test tcloo_info_ensembles_follow_the_selected_release ... ok
+test tcloo_info_vectors_match_real_tclsh_when_available ... ok
+test vectors_match_real_tclsh_when_available ... ok
+test selected_runtime_surface_matches_the_cross_version_vectors ... ok
+test representation_reports_the_value_as_each_release_does ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+
+     Running tests/cross_version_lset_e2e.rs (target/debug/build/tcl-vm/e1c904dd6216bb4a/out/cross_version_lset_e2e-e1c904dd6216bb4a)
+
+running 2 tests
+test lset_at_the_length_agrees_with_the_real_tclsh ... ok
+test lset_at_the_length_follows_the_release ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.55s
+
+     Running tests/cross_version_numerals_e2e.rs (target/debug/build/tcl-vm/a20f4ef888085584/out/cross_version_numerals_e2e-a20f4ef888085584)
+
+running 4 tests
+test vectors_match_real_tclsh_when_available ... ok
+test a_second_interpreter_does_not_change_the_first_ones_grammar ... ok
+test uplevel_level_word_follows_the_emulated_release ... ok
+test numeral_grammar_follows_the_emulated_release ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.32s
+
+     Running tests/cross_version_vars_e2e.rs (target/debug/build/tcl-vm/925c84d727bdaa0d/out/cross_version_vars_e2e-925c84d727bdaa0d)
+
+running 43 tests
+test compiled_array_index_braced_var_matches_real_tclsh ... ok
+test compiled_array_index_source_mask_follows_the_emulated_release ... ok
+test braced_var_close_rule_matches_real_tclsh ... ok
+test compiled_array_index_braced_var_follows_the_emulated_release ... ok
+test compiled_backslash_braced_var_names_match_real_tclsh ... ok
+test compiled_backslash_braced_var_names_follow_the_emulated_release ... ok
+test compiled_braced_var_escape_follows_the_emulated_release ... ok
+test compiled_braced_var_close_rule_follows_the_emulated_release ... ok
+test compiled_braced_var_close_rule_matches_real_tclsh ... ok
+test compiled_composite_array_key_matches_real_tclsh ... ok
+test compiled_escaped_open_brace_key_resolves_at_every_release ... ok
+test compiled_interpolated_and_switch_paths_follow_the_emulated_release ... ok
+test compiled_composite_array_key_follows_the_emulated_release ... ok
+test compiled_interpolated_and_switch_paths_match_real_tclsh ... ok
+test compiled_dollar_equals_word_matches_real_tclsh ... ok
+test compiled_dollar_equals_word_is_literal_at_every_release ... ok
+test computed_each_varlists_bind_the_substituted_names ... ok
+test foreach_completion_handoff_matches_c_tcl_8_and_9 ... ok
+test foreach_completion_vectors_match_real_tclsh ... ok
+test empty_foreach_and_lmap_varlists_raise_before_running_the_body ... ok
+test index_and_split_use_the_legacy_supplementary_byte_units ... ok
+test namespace_path_resolution_tier_is_8_5_plus_m10 ... ok
+test ordinary_braced_var_references_are_unchanged_at_every_release ... ok
+test incr_of_an_absent_cell_follows_the_selected_release ... ok
+test namespace_upvar_release_surface_and_zero_pair_arity_are_registry_driven ... ok
+test regexp_preserves_isolated_surrogate_operands ... ok
+test regexp_option_abbreviations_follow_the_release ... ok
+test namespace_eval_forwards_return_to_the_enclosing_proc ... ok
+test string_search_addresses_the_runtime_units ... ok
+test regexp_matches_and_returns_indices_in_the_release_units ... ok
+test string_search_resolves_bounds_under_the_runtime_release ... ok
+test subst_braced_var_close_rule_follows_the_emulated_release ... ok
+test switch_integer_nocase_requires_compilable_arms ... ok
+test switch_subject_whole_under_the_8x_rule_only_follows_the_emulated_release ... ok
+test switch_subject_whole_under_the_8x_rule_only_matches_real_tclsh ... ok
+test tcl9_compiled_string_replace_preserves_replacement_list ... ok
+test tcl86_indexed_surrogates_survive_string_and_list_round_trips ... ok
+test unterminated_braced_var_in_a_compiled_word_is_a_parse_error ... ok
+test unterminated_braced_var_raises_on_both_releases ... ok
+test string_replace_splices_release_units ... ok
+test switch_integer_nocase_distinguishes_compiled_and_runtime_calls ... ok
+test vectors_match_real_tclsh ... ok
+test vm_matches_the_pinned_cross_version_vectors ... ok
+
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.70s
+
+     Running tests/dict_canonicalisation_parity.rs (target/debug/build/tcl-vm/6901823ac81418a6/out/dict_canonicalisation_parity-6901823ac81418a6)
+
+running 4 tests
+test canonical_dict_slots_is_first_position_last_value ... ok
+test dict_create_folds_agree_across_registry_and_codegen ... ok
+test registry_dict_folds_agree_with_the_owner ... ok
+test dict_canonicalisation_matches_real_tclsh ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+     Running tests/element_recovery_traces_e2e.rs (target/debug/build/tcl-vm/5617cf4dbbb7d493/out/element_recovery_traces_e2e-5617cf4dbbb7d493)
+
+running 3 tests
+test the_dialect_owns_the_release_boundary ... ok
+test vectors_match_real_tclsh_when_available ... ok
+test element_recovery_follows_the_selected_release ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+
+     Running tests/embed_api_e2e.rs (target/debug/build/tcl-vm/ae3421e74413d4ed/out/embed_api_e2e-ae3421e74413d4ed)
+
+running 22 tests
+test a_compiled_handle_runs_repeatedly_without_recompiling ... ok
+test a_completion_that_is_not_an_error_publishes_nothing ... ok
+test a_variable_is_read_written_and_unset_as_set_and_unset_do ... ok
+test an_embedder_command_carries_its_own_state ... ok
+test a_package_the_host_provides_is_refused_as_package_provide_refuses_it ... ok
+test an_error_a_host_took_as_its_own_leaves_error_code_and_error_info ... ok
+test a_package_the_host_provides_satisfies_a_require ... ok
+test an_unlimited_vm_still_counts_commands ... ok
+test confined_stores_keep_a_taken_error_out_of_the_globals ... ok
+test an_inlined_loop_dispatches_nothing_and_so_is_not_charged ... ok
+test host_defined_procedure_compiles_parameters_as_proc_locals ... ok
+test info_loaded_lists_the_libraries_a_host_recorded ... ok
+test host_defined_procedure_uses_canonical_command_and_namespace_keys ... ok
+test invoke_command_is_callable_without_a_driver_script ... ok
+test invoke_command_catch_applies_a_fatal_tail_after_its_complete_prefix ... ok
+test retain_commands_reduces_the_table_to_a_whitelist ... ok
+test native_mathfunc_identity_survives_rename_and_hide_expose_across_profiles ... ok
+test the_command_counter_refills_per_invocation ... ok
+test embedder_can_remove_a_builtin_hidden_by_the_current_release ... ok
+test the_command_limit_is_enforced ... ok
+test the_variable_forms_fire_the_traces_a_script_would ... ok
+test raw_function_execution_is_fallback_only_and_cannot_bypass_module_profile ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+
+     Running tests/encoding_e2e.rs (target/debug/build/tcl-vm/2dfe2bdb8fe92d5d/out/encoding_e2e-2dfe2bdb8fe92d5d)
+
+running 1 test
+test encoding_conversions_match_tclsh ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.89s
+
+     Running tests/env_host_sync_e2e.rs (target/debug/build/tcl-vm/9c3e25fd591e9792/out/env_host_sync_e2e-9c3e25fd591e9792)
+
+running 13 tests
+test a_rebound_host_is_hooked_and_the_old_one_is_left_alone ... ok
+test a_whole_array_unset_leaves_the_host_alone_and_detaches_the_array ... ok
+test an_element_alias_reaches_the_host_from_9_0 ... ok
+test a_resync_fires_and_drops_a_removed_elements_unset_traces ... ok
+test an_empty_name_is_an_element_and_a_nul_cuts_what_the_host_keeps ... ok
+test array_commands_resync_from_the_host ... ok
+test element_unsets_reach_the_host ... ok
+test child_interps_share_the_host_and_safe_interps_have_none ... ok
+test the_home_directory_follows_env_home ... ok
+test element_writes_reach_the_host_by_every_route ... ok
+test subprocesses_see_env_writes ... ok
+test element_reads_refresh_from_the_host ... ok
+test the_hook_is_invisible_and_runs_between_array_and_element_script_traces ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+     Running tests/error_info_text_e2e.rs (target/debug/build/tcl-vm/7a6c6e0aa2ef1081/out/error_info_text_e2e-7a6c6e0aa2ef1081)
+
+running 5 tests
+test error_info_inline_body_command_keeps_trailing_whitespace ... ok
+test error_info_names_an_apply_lambda ... ok
+test error_info_keeps_trailing_whitespace ... ok
+test error_info_names_the_command_inside_a_substitution ... ok
+test error_info_truncates_long_lambda_and_procedure_names ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+
+     Running tests/expanded_invoke_e2e.rs (target/debug/build/tcl-vm/1a1be9b1276c30c6/out/expanded_invoke_e2e-1a1be9b1276c30c6)
+
+running 2 tests
+test command_head_expansion_matrix_matches_exact_tcl_9_0_5 ... ok
+test expansion_opcodes_follow_the_resolved_document_grammar ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+
+     Running tests/expr_surface_e2e.rs (target/debug/build/tcl-vm/d543410dca8b5c27/out/expr_surface_e2e-d543410dca8b5c27)
+
+running 2 tests
+test tip461_and_tip521_follow_the_registry_selected_runtime_release ... ok
+test boolean_word_prefixes_are_literals_in_every_release ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+     Running tests/integer_argument_reads_e2e.rs (target/debug/build/tcl-vm/e18a9bbc37ee448d/out/integer_argument_reads_e2e-e18a9bbc37ee448d)
+
+running 15 tests
+test after_delays_read_wide_with_their_code ... ok
+test dict_path_misses_are_tcl_lookup_dict ... ok
+test clock_reads_follow_clock_parse_fmt_scn_args ... ok
+test a_held_double_is_tcl_value_integer ... ok
+test ensemble_options_keep_their_error_codes ... ok
+test index_reads_carry_their_codes ... ok
+test index_steps_and_clock_units_follow_the_release ... ok
+test lseq_words_read_as_numbers_with_c_codes ... ok
+test interp_limit_values_read_through_the_shared_integer_read ... ok
+test level_words_resolve_as_tcl_obj_get_frame_does ... ok
+test regexp_refusals_carry_their_codes ... ok
+test read_write_channels_read_and_write ... ok
+test recursion_limits_read_through_the_shared_integer_read ... ok
+test return_level_and_code_words_are_validated_once_merged ... ok
+test shared_cores_report_c_integer_read_failures ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.49s
+
+     Running tests/language_e2e.rs (target/debug/build/tcl-vm/37878527b66e5ef5/out/language_e2e-37878527b66e5ef5)
+
+running 39 tests
+test catch_error ... ok
+test catch_sets_message ... ok
+test break_in_loop ... ok
+test composite_array_index_substitutes ... ok
+test clock_ensemble_members_qualified ... ok
+test composite_array_index_in_proc_and_store ... ok
+test error_propagates_to_top ... ok
+test exit_does_not_terminate_the_process ... ok
+test exit_is_not_catchable ... ok
+test for_loop_output ... ok
+test format_with_variable_arg_substitutes_at_runtime ... ok
+test global_at_top_level_does_not_rebind_an_existing_cell ... ok
+test dict_for_body_command_subst_per_iteration ... ok
+test for_command_subst_condition_reevaluates ... ok
+test dict_set_and_get_in_proc ... ok
+test global_scoping ... ok
+test if_else ... ok
+test local_does_not_leak_to_global ... ok
+test namespaced_proc_resolves_variable_in_its_own_namespace ... ok
+test global_element_guard_applies_only_inside_a_proc ... ok
+test proc_call ... ok
+test proc_default_and_args ... ok
+test link_commands_reject_element_looking_names ... ok
+test regexp_word_edge_escapes ... ok
+test qualified_foreach_body_command_subst_per_iteration ... ok
+test return_value_from_proc ... ok
+test same_named_procs_in_different_namespaces_keep_own_bodies ... ok
+test switch_dispatch ... ok
+test unknown_handler_dispatches_missing_command ... ok
+test upvar_scoping ... ok
+test parent_namespace_is_resolved_before_the_element_guard ... ok
+test while_command_subst_condition_reevaluates ... ok
+test while_command_subst_condition_with_substituted_body ... ok
+test while_expr_subst_condition_counts ... ok
+test while_loop_output ... ok
+test zero_length_array_name_is_an_array_element ... ok
+test variable_stops_qualifier_scanning_at_the_first_paren ... ok
+test switch_compares_the_values_of_its_words ... ok
+test incr_words_match_tclsh ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.21s
+
+     Running tests/legacy_variable_traces_e2e.rs (target/debug/build/tcl-vm/b0f29c486b1614a6/out/legacy_variable_traces_e2e-b0f29c486b1614a6)
+
+running 3 tests
+test the_registry_owns_the_release_boundary ... ok
+test vectors_match_real_tclsh_when_available ... ok
+test legacy_variable_trace_forms_follow_the_selected_release ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.65s
+
+     Running tests/literal_index_encoding_e2e.rs (target/debug/build/tcl-vm/80ab78cbbd528896/out/literal_index_encoding_e2e-80ab78cbbd528896)
+
+running 2 tests
+test the_vectors_match_each_tclsh ... ok
+test a_literal_index_reads_as_the_release_compiles_it ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.24s
+
+     Running tests/mathfunc_derivation_e2e.rs (target/debug/build/tcl-vm/d83db35b536b9939/out/mathfunc_derivation_e2e-d83db35b536b9939)
+
+running 9 tests
+test integer_conversion_vectors_match_real_tclsh_when_available ... ok
+test every_shared_mathop_spelling_is_registered ... ok
+test expr_canonicalises_a_preserved_integer ... ok
+test every_shared_mathfunc_name_is_registered ... ok
+test tip745_vectors_match_real_tclsh91_when_available ... ok
+test unresolvable_function_wording_matches_real_tclsh_when_available ... ok
+test tip745_values_match_tclsh91 ... ok
+test tip745_functions_are_gated_to_tcl91 ... ok
+test integer_conversions_preserve_the_operand_object ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+
+     Running tests/namespace_colon_runs_e2e.rs (target/debug/build/tcl-vm/cad8e198361d0adb/out/namespace_colon_runs_e2e-cad8e198361d0adb)
+
+running 22 tests
+test colon_edge_command_bindings_do_not_collide ... ok
+test colon_edge_namespace_deletion_and_recreation_are_isolated ... ok
+test apply_namespace_canonicalises_separator_runs ... ok
+test colon_edge_namespace_paths_do_not_collapse_in_the_live_index ... ok
+test colon_edge_imports_keep_distinct_binding_identity ... ok
+test colon_run_call_resolves_like_double_colon ... ok
+test forget_with_root_qualified_pattern_is_a_quiet_no_op ... ok
+test import_and_forget_collapse_runs_in_patterns ... ok
+test namespace_delete_collapses_runs ... ok
+test import_global_builtin_keeps_absolute_marker ... ok
+test colon_edge_rename_and_trace_ownership_is_token_stable ... ok
+test namespace_exists_and_parent_collapse_runs ... ok
+test namespace_eval_trailing_run_creates_plain_namespace ... ok
+test proc_colon_run_into_missing_namespace_errors ... ok
+test nested_literal_colon_namespace_keeps_its_constructed_key ... ok
+test proc_body_in_literal_colon_namespace_keeps_its_namespace ... ok
+test proc_with_colon_run_defines_collapsed_name ... ok
+test proc_with_trailing_run_defines_empty_named_command ... ok
+test rename_through_colon_run_re_homes_the_proc ... ok
+test relative_namespace_lookup_below_literal_colon_context_keeps_its_key ... ok
+test qualified_variable_names_canonicalise_runs_and_require_parent_namespaces ... ok
+test variable_substitution_consumes_colon_runs ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+
+     Running tests/namespace_surface_e2e.rs (target/debug/build/tcl-vm/da9b6f5273164bb0/out/namespace_surface_e2e-da9b6f5273164bb0)
+
+running 127 tests
+test a_delete_callbacks_own_trace_dies_with_the_dying_token ... ok
+test a_command_deleted_from_a_retained_frame_reports_its_own_namespace ... ok
+test a_deferred_namespace_is_unpublished_for_every_caller ... ok
+test a_live_path_keeps_an_exact_retained_target_token ... ok
+test a_deferred_teardown_keeps_tcl_hash_order ... ok
+test a_hidden_tcloo_root_cannot_be_renamed_back_into_view ... ok
+test a_namespace_eval_frame_defers_its_own_deletion ... ok
+test a_recreated_namespace_is_a_distinct_token_from_the_retained_one ... ok
+test a_refused_alias_rename_keeps_the_command_tables_growth ... ok
+test a_renamed_tcloo_root_still_gates_by_its_registry_identity ... ok
+test a_relative_namespace_eval_enters_the_retained_child ... ok
+test a_retained_path_reaches_its_retained_child_target ... ok
+test a_replacements_trace_survives_the_deletion_that_created_it ... ok
+test a_retained_token_keeps_its_variables ... ok
+test a_retained_procedure_runs_in_its_own_token_not_the_recreations ... ok
+test a_retained_token_keeps_its_children ... ok
+test a_retained_token_reports_its_own_name_and_commands ... ok
+test a_retained_token_keeps_its_namespace_path ... ok
+test a_retained_token_loses_its_unknown_handler_and_keeps_its_exports ... ok
+test a_retained_token_takes_relative_definitions_only ... ok
+test a_script_created_object_is_release_invariant ... ok
+test a_suspended_coroutine_releases_its_retained_namespace_on_completion ... ok
+test an_absolute_proc_definition_targets_the_live_recreation ... ok
+test an_owned_ensemble_dies_while_its_namespace_is_retained ... ok
+test alias_registration_uses_the_source_interpreters_namespace ... ok
+test an_unset_namespace_unknown_is_empty_outside_the_global_namespace ... ok
+test an_active_child_defers_while_its_parent_tears_down ... ok
+test command_lookup_codes_are_attached_only_by_real_lookup_failures ... ok
+test command_origin_reports_none_for_a_command_that_was_not_imported ... ok
+test child_namespace_teardown_uses_tcl_string_hash_order ... ok
+test command_delete_traces_wait_for_the_last_activation ... ok
+test command_table_hash_order_records_table_growth ... ok
+test command_table_hash_order_retains_capacity_across_deletions ... ok
+test declared_but_unset_namespace_variables_are_introspectable ... ok
+test command_table_hash_order_moves_a_redefined_command ... ok
+test deleting_a_namespace_clears_its_own_path_and_unknown_handler ... ok
+test deleting_a_namespace_clears_paths_in_both_directions ... ok
+test deleting_a_namespace_deletes_its_ensembles ... ok
+test deleting_a_namespace_fully_retires_its_visible_ensemble_once ... ok
+test configuring_an_imported_ensemble_updates_the_origin ... ok
+test deleting_a_namespace_fully_retires_ordinary_commands_once ... ok
+test deleting_an_imported_intermediate_retires_its_downstream_imports ... ok
+test deleting_the_running_namespace_retains_it_for_the_frame ... ok
+test dying_namespace_handles_are_rejected_during_command_delete_traces ... ok
+test ensemble_create_accepts_parameters_and_threads_them ... ok
+test ensemble_create_checks_pair_arity_before_option_words ... ok
+test compiled_import_calls_follow_live_target_changes ... ok
+test ensemble_create_has_no_namespace_option ... ok
+test ensemble_configure_reads_and_writes_the_config_table ... ok
+test ensemble_default_target_miss_names_the_rewritten_subcommand ... ok
+test ensemble_create_options_abbreviate ... ok
+test ensemble_map_validation_matches_tcl_dict_and_target_errors ... ok
+test ensemble_map_preserves_dict_order_and_collapses_repeats ... ok
+test ensemble_dispatch_messages_match_c ... ok
+test ensemble_unknown_deleted_seeds_the_handler_errorinfo_frame ... ok
+test ensemble_subcommand_scan_matches_c_on_the_empty_word ... ok
+test ensemble_unknown_nonempty_prefix_uses_live_parameter_count ... ok
+test ensemble_wrong_args_list_quotes_the_command_and_parameters ... ok
+test ensemble_unknown_exceptional_codes_and_malformed_results_match_c ... ok
+test ensemble_unknown_result_is_redispatched_as_a_command_prefix ... ok
+test export_query_form_reports_the_pattern_list ... ok
+test export_clear_really_clears ... ok
+test finalising_a_path_target_unlinks_live_and_retained_owners ... ok
+test import_created_by_a_source_delete_trace_joins_the_old_token_cascade ... ok
+test import_delete_trace_can_reimport_the_same_origin_at_the_same_name ... ok
+test import_delete_retires_the_exact_generation_after_trace_relocation ... ok
+test ensemble_unknown_retains_the_live_command_token ... ok
+test import_cascade_retires_the_relocated_generation_once ... ok
+test import_tree_refollows_parent_generation_after_child_callbacks ... ok
+test imported_ensemble_keeps_source_identity_across_hide_and_expose ... ok
+test imported_binding_delete_trace_runs_before_unlink_and_is_reentrant ... ok
+test import_delete_traces_are_depth_first_with_visible_ancestors ... ok
+test imported_ensemble_tracks_atomic_replacement_but_not_true_deletion ... ok
+test inscope_and_apply_frames_defer_their_own_deletion ... ok
+test interp_visibility_qualifier_validation_is_shared_by_every_entry_form ... ok
+test interp_hide_and_expose_failures_keep_typed_tcl_identities ... ok
+test lookup_error_codes_quote_dynamic_names_as_list_elements ... ok
+test namespace_children_matches_tcls_string_hash_iteration_order ... ok
+test namespace_children_retains_tcls_hash_capacity_after_deletion ... ok
+test namespace_exists_uses_namespace_name_canonicalisation ... ok
+test namespace_delete_accepts_the_global_root ... ok
+test namespace_import_rejects_self_and_unknown_sources ... ok
+test namespace_delete_retires_callback_created_hidden_ensemble_imports ... ok
+test namespace_origin_reports_its_own_usage_for_both_bad_arities ... ok
+test namespace_owned_ensemble_trace_precedes_the_dying_marker ... ok
+test namespace_delete_marks_the_namespace_dying_before_command_traces ... ok
+test namespace_import_rejects_a_cycle_before_mutating_the_graph ... ok
+test namespace_owned_ensembles_retire_live_heads_in_creation_order ... ok
+test namespace_path_checks_that_every_entry_exists ... ok
+test namespace_teardown_fires_trace_only_undefined_cells ... ok
+test namespace_teardown_defers_a_callback_recreated_command_to_the_next_pass ... ok
+test namespace_scoped_links_are_namespace_variables ... ok
+test namespace_teardown_skips_a_command_a_callback_already_deleted ... ok
+test namespace_teardown_retires_each_sources_import_tree_before_the_next_entry ... ok
+test namespace_teardown_removes_one_cell_then_purges_its_recreation ... ok
+test namespace_teardown_uses_command_table_tcl_string_hash_order ... ok
+test namespace_upvar_keeps_the_resolved_retained_namespace_token ... ok
+test namespace_teardown_places_imports_at_their_hash_positions ... ok
+test namespace_teardown_visits_a_callback_created_command_in_the_next_pass ... ok
+test namespace_which_validates_its_positional_option_shape ... ok
+test only_the_first_word_is_the_export_flag ... ok
+test origin_follows_import_chains ... ok
+test parent_teardown_reaches_each_child_after_parent_commands ... ok
+test only_the_first_word_is_the_import_flag ... ok
+test new_aliases_and_renames_publish_command_holders ... ok
+test recreated_namespace_does_not_revive_a_retained_dead_token ... ok
+test rejected_alias_and_rename_leave_new_namespace_holders ... ok
+test real_delete_retires_the_exact_generation_after_trace_relocation ... ok
+test renaming_an_ensemble_into_a_retained_namespace_still_dispatches ... ok
+test relative_qualified_rename_projects_the_resolved_procedure_slot ... ok
+test retained_and_recreated_namespace_variables_have_distinct_cells ... ok
+test retained_and_recreated_namespace_variable_traces_are_isolated ... ok
+test retained_command_rename_mutates_the_exact_token_table ... ok
+test retained_import_graph_retires_with_its_source_token ... ok
+test retained_import_graph_retargets_with_its_source_token ... ok
+test reconfiguring_an_ensemble_reaches_transitive_importers ... ok
+test retained_command_replacement_retires_the_old_token ... ok
+test retained_namespace_handle_remains_dead_after_deletion_returns ... ok
+test retained_import_query_and_forget_use_the_token_table ... ok
+test retained_namespace_rejects_new_import_publication_without_panicking ... ok
+test source_deletion_refollows_generation_after_import_callbacks ... ok
+test retained_teardown_does_not_unlink_a_recreated_namespace_path_target ... ok
+test which_variable_global_fallback_is_a_release_axis ... ok
+test transitive_import_tracks_an_intermediate_replacement_and_deletion ... ok
+test which_variable_ignores_proc_locals ... ok
+test which_variable_resolves_real_namespace_variables ... ok
+test tcloo_roots_follow_their_introducing_release ... ok
+
+test result: ok. 127 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.58s
+
+     Running tests/numeric_tower_e2e.rs (target/debug/build/tcl-vm/a6efa29b5d704e99/out/numeric_tower_e2e-a6efa29b5d704e99)
+
+running 18 tests
+test divide_by_zero_keeps_its_own_class ... ok
+test boolean_context_errors_carry_their_codes ... ok
+test domain_errors_keep_their_own_class ... ok
+test a_nan_operand_carries_the_double_nan_code ... ok
+test an_infinity_in_an_integer_conversion_is_ioverflow ... ok
+test isqrt_of_a_beyond_wide_float_is_exact ... ok
+test floor_division_and_modulus_match_the_oracle ... ok
+test int_follows_the_vms_release ... ok
+test entier_and_round_of_a_beyond_wide_float_are_exact ... ok
+test operand_type_errors_follow_the_release_wording ... ok
+test the_145th_draw_after_srand_1_matches_the_oracle ... ok
+test srand_refuses_a_non_integer_operand ... ok
+test shift_edges_match_the_oracle ... ok
+test the_exponent_ceiling_refuses_instead_of_allocating ... ok
+test srand_reproduces_cs_reciprocal_multiply_scaling ... ok
+test wide_windows_the_exact_truncation ... ok
+test zero_to_a_negative_power_is_a_domain_error_not_divide_by_zero ... ok
+test the_collapsing_bases_still_answer_at_any_exponent ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.83s
+
+     Running tests/oo_object_naming_e2e.rs (target/debug/build/tcl-vm/acfc048195ee5526/out/oo_object_naming_e2e-acfc048195ee5526)
+
+running 2 tests
+test vectors_match_real_tclsh ... ok
+test vm_matches_the_pinned_object_naming_vectors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+
+     Running tests/opcode_c_parity.rs (target/debug/build/tcl-vm/d17aadf4a4c4c0e5/out/opcode_c_parity-d17aadf4a4c4c0e5)
+
+running 88 tests
+test append_and_lappend_array_stk ... ok
+test array_make_imm_creates_empty_array ... ok
+test append_and_lappend_stk ... ok
+test array_make_stk_creates_empty_array ... ok
+test const_blocks_later_writes ... ok
+test const_imm_defines_and_redefines_silently ... ok
+test clock_read_units_agree ... ok
+test array_make_over_scalar_errors ... ok
+test current_namespace_and_info_level_number ... ok
+test const_stk_defines_and_reports_conflicts ... ok
+test dict_get_def_rejects_malformed_dict ... ok
+test dict_recombine_stk_drops_unset_keys ... ok
+test dict_recombine_stk_writes_back ... ok
+test dict_get_def_reads_or_defaults ... ok
+test coro_name_outside_and_inside_a_coroutine ... ok
+test exist_array_forms_never_error ... ok
+test expand_drop_restores_pre_expansion_depth ... ok
+test expand_stktop_preserves_list_error_code ... ok
+test exist_array_fires_read_traces ... ok
+test incr_array_forms ... ok
+test expr_stk_raises_c_syntax_errors ... ok
+test expr_stk_still_evaluates_a_valid_expression ... ok
+test incr_array_stk_creates_from_zero ... ok
+test incr_scalar_stk_bad_amount_errors ... ok
+test incr_scalar_stk_forms ... ok
+test expand_drop_leaves_marker_stack_clean ... ok
+test invoke_expanded_with_no_words_returns_empty_success ... ok
+test info_level_args_matches_the_command ... ok
+test irule_operators_agree_with_the_core_commands ... ok
+test irule_matches_regex_returns_false_for_a_bad_pattern ... ok
+test irule_bare_matches_in_dynamic_expressions ... ok
+test irule_glob_and_regex_matching ... ok
+test irule_word_logic_short_circuits_its_coercion ... ok
+test lappend_array_stk_appends_one_element ... ok
+test irule_word_not_negates_truthiness ... ok
+test irule_word_and_or_truth_table ... ok
+test lappend_list_array_forms ... ok
+test lappend_list_stk_appends_each_element ... ok
+test lappend_list_stk_rejects_invalid_list ... ok
+test irule_string_tests_both_outcomes ... ok
+test lindex_multi_validates_every_index ... ok
+test list_index_bad_index_errors ... ok
+test load_array4_missing_element_errors ... ok
+test load_scalar_stk_missing_variable_errors ... ok
+test list_index_matches_lindex_command ... ok
+test load_store_scalar_stk_round_trip ... ok
+test load_store_array4_round_trip ... ok
+test origin_cmd_follows_import_chain ... ok
+test resolve_cmd_pushes_fqn_or_empty ... ok
+test origin_cmd_pushes_origin_and_rejects_unknown ... ok
+test list_index_implements_tcl_lindex_list ... ok
+test return_imm_level_zero_code_error_raises ... ok
+test return_imm_level_zero_code_ok_continues_with_result_on_stack ... ok
+test return_imm_merges_literal_options_dict ... ok
+test return_imm_level_zero_passes_other_codes_and_syntax_shares_the_arm ... ok
+test str_case_ops_match_string_case_commands ... ok
+test return_level_two_counts_down_across_two_proc_boundaries ... ok
+test return_imm_positive_level_raises_tcl_return ... ok
+test str_find_matches_string_first_last_commands ... ok
+test str_find_empty_needle_is_minus_one ... ok
+test str_case_ops_use_simple_unicode_mapping ... ok
+test str_index_and_range_reject_bad_indices ... ok
+test return_forms_behave_as_c_tcl ... ok
+test str_index_and_range_still_clamp_valid_indices ... ok
+test str_map_stack_order_and_mapping ... ok
+test str_map_matches_string_map_command ... ok
+test str_map_edge_cases ... ok
+test tcloo_class_and_namespace_reject_a_non_object ... ok
+test tcloo_class_and_namespace_match_info_object ... ok
+test tcloo_is_object_reports_without_erroring ... ok
+test str_find_opcodes_report_release_units ... ok
+test tcloo_self_next_and_nextto_outside_a_method ... ok
+test tcloo_next_at_the_end_of_the_chain_and_underflow ... ok
+test top_level_return_ends_the_script ... ok
+test tcloo_self_pushes_the_current_object ... ok
+test tcloo_next_and_next_class_invoke_the_chain ... ok
+test unset_array_flag_clear_is_silent ... ok
+test unset_array_complain_flag_errors ... ok
+test unset_array_stk_complain_flag_errors ... ok
+test unset_array_stk_nocomplain ... ok
+test variable_links_local_to_namespace_var ... ok
+test variable_rejects_a_missing_parent_namespace ... ok
+test yield_opcode_still_rejects_a_yield_across_a_host_re_entry ... ok
+test unset_array_trace_only_miss_kind_precedes_callback_mutation ... ok
+test yield_opcodes_outside_a_coroutine_match_c ... ok
+test yield_opcode_suspends_and_takes_the_resume_value ... ok
+test yield_to_invoke_runs_the_command_list_in_the_resumer ... ok
+test try_cvt_to_boolean_pushes_flag_and_keeps_value ... ok
+
+test result: ok. 88 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+
+     Running tests/opcode_catch_parity.rs (target/debug/build/tcl-vm/af76a31f8b6a430e/out/opcode_catch_parity-af76a31f8b6a430e)
+
+running 17 tests
+test decorative_begin_catch_stays_inert ... ok
+test epilogue_reads_without_catch ... ok
+test inline_catch_absorbs_child_proc_error ... ok
+test inline_catch_absorbs_return ... ok
+test inline_catch_absorbs_break_and_continue ... ok
+test inline_catch_ok_path ... ok
+test nested_ranges_fire_inner_then_outer_not_handler ... ok
+test outer_range_does_not_inherit_inner_ranges_absorption ... ok
+test inline_catch_publishes_error_info ... ok
+test return_stk_applies_code_from_options ... ok
+test return_stk_malformed_options_error ... ok
+test return_code_branch_rejects_ok_and_junk ... ok
+test inline_catch_error_path_binds_result_and_opts ... ok
+test return_stk_ok_outcome_continues ... ok
+test return_code_branch_dispatches_each_code ... ok
+test return_stk_plain_return ... ok
+test sequential_catch_does_not_inherit_earlier_error_options ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/opcode_dispatch_coverage.rs (target/debug/build/tcl-vm/7bf861fdd4f21f40/out/opcode_dispatch_coverage-7bf861fdd4f21f40)
+
+running 3 tests
+test land_lor_never_hit_the_unimplemented_catch_all ... ok
+test lor_truth_table ... ok
+test land_truth_table ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/package_coro_e2e.rs (target/debug/build/tcl-vm/3e708183895053cf/out/package_coro_e2e-3e708183895053cf)
+
+running 12 tests
+test failed_injection_unwinds_a_coroutine_parked_in_a_loader ... ok
+test loaders_completing_out_of_order_retire_their_own_markers ... ok
+test deleting_a_suspended_coroutine_retires_its_require ... ok
+test circular_dependency_marker_survives_suspension ... ok
+test nested_require_inside_a_suspending_loader ... ok
+test require_across_a_host_reentry_still_cannot_yield ... ok
+test self_deleting_coroutine_yield_retires_its_require ... ok
+test resumed_loader_completion_is_checked_like_a_synchronous_one ... ok
+test yield_inside_ifneeded_loader_suspends_and_resumes_the_require ... ok
+test suspended_loader_runs_at_level_zero_and_restores_the_caller ... ok
+test yield_inside_package_unknown_callback_suspends_the_require ... ok
+test yieldto_and_caught_yield_inside_a_loader ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+     Running tests/package_diagnostics_e2e.rs (target/debug/build/tcl-vm/f30d919b166892b3/out/package_diagnostics_e2e-f30d919b166892b3)
+
+running 12 tests
+test exact_requirement_spelling_per_release ... ok
+test loader_error_keeps_its_own_error_code ... ok
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 1 0 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 1 0 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 1 0 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 1 0 2}
+test package_present_lookup_code_begins_at_tcl_eight_five ... ok
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 0 1 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 NONE 1 0 1 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 0 1 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 NONE 1 0 1 2}
+test package_files_matches_pinned_tcl_releases ... ok
+test package_forget_matches_pinned_tcl_releases ... ok
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 2}
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 2}
+{1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} 1 {TCL PACKAGE WRONGPROVIDE} 1 0 1 2} {1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 1 {attempt to provide package absent 3.0 failed: no version of package absent provided} {} 1 {TCL PACKAGE UNPROVIDED} 1 0 1 2}
+test package_require_failure_keeps_loader_for_retry_and_records_frame ... ok
+test package_require_validates_callback_registered_loader_without_direct_provide ... ok
+test tcl84_package_require_rejects_malformed_arity_before_callback ... ok
+test version_range_diagnostic_per_release ... ok
+test package_require_validates_selected_loader_version_per_release ... ok
+test package_unknown_receives_the_release_specific_requirements ... ok
+test structured_package_error_codes_begin_at_tcl_eight_six ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.67s
+
+     Running tests/regexp_cmd_corpus.rs (target/debug/build/tcl-vm/a8d1bba15973a703/out/regexp_cmd_corpus-a8d1bba15973a703)
+
+running 1 test
+test regexp_cmd_corpus ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.72s
+
+     Running tests/regexp_e2e.rs (target/debug/build/tcl-vm/3c9d051d4e7f7731/out/regexp_e2e-3c9d051d4e7f7731)
+
+running 9 tests
+test regsub_command_error_appends_the_c_error_info_trailer ... ok
+test regsub_command_evaluates_the_prefix ... ok
+test regexp_iteration_uses_the_selected_release_subject_boundary ... ok
+test regsub_command_non_error_code_propagates_untouched ... ok
+test regsub_command_is_a_9_0_option ... ok
+test regsub_literal_empty_pattern_walks_the_releases_characters ... ok
+test z_anchor_is_a_9_1_escape ... ok
+test regexp_command_corpus ... ok
+test compile_error_prefix_follows_the_release ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+
+     Running tests/release_number_semantics_e2e.rs (target/debug/build/tcl-vm/693ff8f2dd424168/out/release_number_semantics_e2e-693ff8f2dd424168)
+
+running 14 tests
+test doubles_overflow_and_divide_by_zero_per_release ... ok
+test expr_syntax_errors_per_release ... ok
+test integers_wrap_at_64_bits_on_8_4 ... ok
+test math_functions_follow_the_release ... ok
+test refused_tcl_precision_reports_like_its_release ... ok
+test string_bytelength_counts_internal_utf8 ... ok
+test nested_expr_literal_is_canonical ... ok
+test operand_errors_per_release ... ok
+test tcl_precision_is_shared_and_survives_unset ... ok
+test string_follows_the_release ... ok
+test substituted_conditions_evaluate_their_value ... ok
+test wrong_args_error_code_starts_in_8_6 ... ok
+test tcl_precision_sets_how_doubles_print ... ok
+test unbraced_expr_word_is_substituted_then_evaluated ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+     Running tests/release_running_bytecode_e2e.rs (target/debug/build/tcl-vm/a325e922a64fe467/out/release_running_bytecode_e2e-a325e922a64fe467)
+
+running 1 test
+test running_bytecode_sees_a_command_table_change_as_its_release_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.76s
+
+     Running tests/rename_return_source_e2e.rs (target/debug/build/tcl-vm/2f94ac4278819586/out/rename_return_source_e2e-2f94ac4278819586)
+
+running 3 tests
+test source_settles_a_return_and_records_where_an_error_occurred ... ok
+test rename_reports_a_missing_source_first_with_its_release_error_code ... ok
+test return_takes_the_options_its_release_has ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+
+     Running tests/return_code_boundary_e2e.rs (target/debug/build/tcl-vm/19b1048ce9d636a3/out/return_code_boundary_e2e-19b1048ce9d636a3)
+
+running 5 tests
+test coroutine_body_return_code_return_reaches_the_resumer_as_return ... ok
+test return_code_return_is_absorbed_by_the_next_procedure ... ok
+test return_code_return_options_are_a_plain_return ... ok
+test return_level_two_is_absorbed_two_procedures_out ... ok
+test substituted_return_code_return_returns_the_caller ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+     Running tests/run_script.rs (target/debug/build/tcl-vm/99f8631aff3d20e0/out/run_script-99f8631aff3d20e0)
+
+running 100 tests
+test a_proc_with_a_different_body_word_compiles_the_body_it_was_given ... ok
+test a_braced_argument_of_an_inlined_command_substitution_keeps_its_braces ... ok
+test a_proc_runs_the_body_the_compiler_emitted_for_it ... ok
+test an_inlined_catch_body_expands_a_star_word ... ok
+test a_value_that_is_not_one_whole_command_substitution_still_concatenates ... ok
+test an_inlined_catch_body_keeps_the_braces_that_belong_to_its_script ... ok
+test an_inlined_catch_body_substitutes_its_command_name ... ok
+test append_lappend_shared_core ... ok
+test a_value_position_catch_inlines_only_a_single_command_body ... ok
+test autoloader_installs_unknown_and_reports_miss ... ok
+test a_top_level_completion_settles_as_tclsh_reports_it ... ok
+test braced_array_key_is_literal ... ok
+test binary_format_scan_shared ... ok
+test break_continue_reject_arguments ... ok
+test builtin_errors_publish_their_error_code ... ok
+test child_environment_reads_drop_stale_elements ... ok
+test commands_dispatch_runs_proc ... ok
+test children_share_the_current_system_encoding ... ok
+test compiled_linsert_rejects_bad_index ... ok
+test binary_encode_decode_shared ... ok
+test concat_keeps_backslash_escaped_trailing_space ... ok
+test compiled_lrange_handles_end_plus_n ... ok
+test dict_get_missing_key_errors ... ok
+test dict_core_helpers ... ok
+test dict_toplevel_ensemble ... ok
+test compiled_list_index_implements_tcl_lindex_list ... ok
+test dynamic_eval_error_info_carries_eval_body_frame ... ok
+test compiled_str_index_and_range_reject_bad_indices ... ok
+test dict_with_maps_and_reflects ... ok
+test expr_precedence ... ok
+test extra_chars_after_close_quote_is_catchable ... ok
+test floored_integer_division ... ok
+test incr_and_var_substitution ... ok
+test file_path_ops_shared_core ... ok
+test encoding_command ... ok
+test info_and_file_subcommand_prefix_abbreviation ... ok
+test incr_shared_core ... ok
+test info_complete_shared_core ... ok
+test format_core ... ok
+test info_level_shared_core ... ok
+test info_exists_shared_core ... ok
+test inline_cmd_subst_interpolates_dollar_prefixed_word ... ok
+test integer_arithmetic_promotes_on_overflow ... ok
+test invoke_replace_string_ensemble ... ok
+test ledit_edits_in_place_and_reports_array_miss ... ok
+test interp_eval_current ... ok
+test lindex_bad_index_errors ... ok
+test list_hooks_collapse_nonbraced_backslashes ... ok
+test loop_body_redefining_continue_is_honoured ... ok
+test inline_cmd_subst_review_fixes ... ok
+test lrepeat_negative_count_message ... ok
+test lpop_removes_and_returns_element ... ok
+test list_operand_error_wording ... ok
+test lset_runtime_builtin ... ok
+test list_core_helpers ... ok
+test lsort_shared_comparison ... ok
+test multiline_cmd_subst_in_assignment_keeps_all_args ... ok
+test lseq_shared ... ok
+test lset_list_and_flat ... ok
+test namespace_current_which_shared_core ... ok
+test namespace_path_resolves_commands ... ok
+test nested_array_read_in_key_template_substitutes ... ok
+test nan_operand_error_wording ... ok
+test namespace_tail_qualifiers_colon_runs ... ok
+test opcode_regexp ... ok
+test opcode_reverse_lindex_multi_str_replace ... ok
+test opcode_numeric_type ... ok
+test mathop_shared ... ok
+test set_expr_puts ... ok
+test opcode_str_class ... ok
+test string_and_numeric_compare ... ok
+test raw_backslash_cr_is_data_not_a_line_continuation ... ok
+test set_inline_cmd_subst_expand ... ok
+test string_cat_and_trim ... ok
+test string_case_replace_insert ... ok
+test set_inline_cmd_subst ... ok
+test string_first_last ... ok
+test string_map_three_args_bad_option ... ok
+test string_is_boolean_inline_try_cvt_to_boolean ... ok
+test string_repeat_bad_count_errors ... ok
+test string_is_classes ... ok
+test tailcall_13_2_indirect_tailcall_command ... ok
+test subst_backslash_escapes_handle_multibyte_and_hex ... ok
+test string_core_helpers ... ok
+test tailcall_deferred_each_loop_completion_matrix ... ok
+test tailcall_deferred_script_completion_matrix ... ok
+test tailcall_deferred_control_completion_matrix ... ok
+test tailcall_exec_trace_timing_and_ownership ... ok
+test the_proc_command_that_runs_is_the_one_whose_body_is_installed ... ok
+test the_inline_catch_needs_a_braced_body_that_is_only_one_command ... ok
+test tailcall_deferred_yield_matrix ... ok
+test traces_fire_ok_error_and_unset ... ok
+test unary_minus_of_two_to_the_63 ... ok
+test trace_type_accepts_unambiguous_abbreviation ... ok
+test unbraced_array_key_decodes_backslashes ... ok
+test wide_truncates_out_of_range_literals ... ok
+test while_for_reject_wrong_arg_count ... ok
+test write_trace_error_info_reaches_triggering_command ... ok
+test time_command ... ok
