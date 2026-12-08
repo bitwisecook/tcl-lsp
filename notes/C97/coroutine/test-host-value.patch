@@ -1,0 +1,37 @@
+--- a/rust/tcl-vm/tests/tclsh_parity_e2e.rs
++++ b/rust/tcl-vm/tests/tclsh_parity_e2e.rs
+@@ -140,5 +140,34 @@
+     match entry {
+         Entry::Stdin if !tail.is_empty() => format!("{out}--- stderr\n{tail}"),
+         _ => format!("{out}{tail}"),
++    }
++}
++
++#[test]
++fn host_file_evaluation_restores_the_previous_script_filename() {
++    for release in RELEASES {
++        let profile = tcl_registry::model::resolve_environment(release.dialect_name()).unit_profile();
++        let mut vm = Vm::new();
++        vm.set_dialect_profile(profile);
++        vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
++        let initial = vm.eval_source("info script prior").expect("initial filename");
++        assert!(initial.code.is_ok(), "{release:?}");
++        for top_level in [false, true] {
++            let result = vm.eval_file(
++                "host.tcl",
++                "list [info script] [info script transient]",
++                top_level,
++            );
++            assert!(result.code.is_ok(), "{release:?}, top_level={top_level}");
++            assert_eq!(&*result.result.to_str(), "host.tcl transient");
++            let restored = vm.eval_source("info script").expect("restored filename");
++            assert_eq!(&*restored.result.to_str(), "prior");
++
++            let result = vm.eval_file("host.tcl", "info script changed; error witness", top_level);
++            assert_eq!(result.code, tcl_runtime_api::Code::Error);
++            assert_eq!(&*result.result.to_str(), "witness");
++            let restored = vm.eval_source("info script").expect("restored filename");
++            assert_eq!(&*restored.result.to_str(), "prior");
++        }
+     }
+ }

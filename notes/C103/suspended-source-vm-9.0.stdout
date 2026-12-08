@@ -1,0 +1,8 @@
+source-entered normal suspended-source-body.tcl
+source-ended normal 1 {cannot yield: C stack busy} {}
+yielded {} {}
+restored-normal {}
+source-entered error suspended-source-body.tcl
+source-ended error 1 {cannot yield: C stack busy} {}
+yielded {} {}
+restored-error {}

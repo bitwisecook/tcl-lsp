@@ -1,0 +1,6 @@
+started parent
+set child child
+returned wait child
+outside outer
+resumed outer
+end {} outer

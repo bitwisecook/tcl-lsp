@@ -1,0 +1,1 @@
+Tcl 9.0.5: aA {$x[error]} AB A A A

@@ -57,7 +57,7 @@
     "key": "C5",
     "status": "reproduced",
     "title": "The full #2290 source still reports both undefined reads",
-    "evidence": "Exact historical source at d1b9c601 shows W210 for data and type at lines 364 and 501. The previously merged simplified existence-guard control does not cover the full report."
+    "evidence": "Exact historical source at d1b9c601 shows W210 for data and type at lines 364 and 501. The previously merged simplified existence-guard control does not cover the full report. A focused five-release interpreter fixture confirms both logical patterns and four unsafe mutations. Use existing shared CFG/SCCP facts for reaching Boolean predicates and branch coverage. The full-source CLI and LSP must still be replayed. See notes/2290/relational."
   },
   {
     "key": "P6",
@@ -909,7 +909,7 @@
     "key": "C97",
     "status": "reproduced",
     "title": "TclVM loses the main script pathname and ignores info script operands",
-    "evidence": "Pinned Tcl 8.6.18 and 9.0.5 report the main file path before and after nested source. Both TclVM baseline and the source decoder candidate return an empty path for the main file, while standalone matches C Tcl. TclVM also ignores the filename setter and accepts a second operand. C Tcl changes the name and reports wrong # args for two operands. Share script stack entry and restoration at Vm::eval_file_with_input, and use the registry info script form for setter arity and state. Verify exact file and stdin entry, procedure and nested source context, restoration after errors, and the mutation command. See notes/C97. Expanded file, nested source, error restore and stdin probes agree across all five pinned releases. Move the existing path push into the common file evaluation boundary so source still pushes once and CLI and host file evaluation gain the same behavior. The setter persists on stdin, and the frame keeps the true file path. See notes/C97/owner.md."
+    "evidence": "Pinned Tcl 8.6.18 and 9.0.5 report the main file path before and after nested source. Both TclVM baseline and the source decoder candidate return an empty path for the main file, while standalone matches C Tcl. TclVM also ignores the filename setter and accepts a second operand. C Tcl changes the name and reports wrong # args for two operands. Share script stack entry and restoration at Vm::eval_file_with_input, and use the registry info script form for setter arity and state. Verify exact file and stdin entry, procedure and nested source context, restoration after errors, and the mutation command. See notes/C97. Expanded file, nested source, error restore and stdin probes agree across all five pinned releases. Move the existing path push into the common file evaluation boundary so source still pushes once and CLI and host file evaluation gain the same behavior. The setter persists on stdin, and the frame keeps the true file path. See notes/C97/owner.md. C Tcl shares the actual filename object across ordinary coroutines but keeps child interpreters isolated. A reviewed draft uses interpreter-local Option<Value> and per-file save/restore, keeping error frames independent and avoiding an extra path copy on getters. The CLI and host regression patches apply. C103 tracks source suspension separately. See notes/C97/coroutine."
   },
   {
     "key": "C98",
@@ -951,7 +951,7 @@
     "key": "C101",
     "status": "reproduced",
     "title": "Standalone package forget is missing",
-    "evidence": "C88 test setup exposed that standalone stops at package forget witness with an unsupported option, even when the package is absent. The pinned interpreter accepts this operation. The package table has distinct provided and loader entries, so a separate fix needs both cleanup and option abbreviation/error controls. The C88 harness uses a new interpreter per fixture and still tests retry without dropping registrations. See notes/2189-c88/validation. The expanded fresh five-release witness confirms an empty successful no-op, both records removed, unrelated prefix names retained and successful re-registration. Tcl 8.4 through 8.6 abbreviate f, while Tcl 9.0 and 9.1 reject f as ambiguous with files. All five accept fo. Native matches all five; standalone still rejects forget. Group loader entries by package for removal without a full scan, and reuse the release surface for dispatch. See notes/2189-c88/forget."
+    "evidence": "C88 test setup exposed that standalone stops at package forget witness with an unsupported option, even when the package is absent. The pinned interpreter accepts this operation. The package table has distinct provided and loader entries, so a separate fix needs both cleanup and option abbreviation/error controls. The C88 harness uses a new interpreter per fixture and still tests retry without dropping registrations. See notes/2189-c88/validation. The expanded fresh five-release witness confirms an empty successful no-op, both records removed, unrelated prefix names retained and successful re-registration. Tcl 8.4 through 8.6 abbreviate f, while Tcl 9.0 and 9.1 reject f as ambiguous with files. All five accept fo. Native matches all five; standalone still rejects forget. Group loader entries by package for removal without a full scan, and reuse the release surface for dispatch. See notes/2189-c88/forget. All five pinned Tcl releases also cover self-forget, self re-registration, nested require, exact name versus same prefix, and the no-provide failure. The runtime copies the selected script before evaluation. The existing standalone shortened option-list test must use real release-specific outcomes when the resolver is shared. See notes/2189-c88/forget/loader."
   },
   {
     "key": "C102",
@@ -964,5 +964,11 @@
     "status": "investigating",
     "title": "BPF cycle detection converts dense block IDs to names and back",
     "evidence": "The BPF lowerer clones and hashes display names during its CFG scan, then resolves them back to the dense IDs already present on the edges. Benchmark acyclic handlers and early or late back edges against typed traversal. Keep the positioned #2378 controls and inspect the existing successor owner before changing the traversal. See notes/2378/traversal-cost.md."
+  },
+  {
+    "key": "C103",
+    "status": "reproduced",
+    "title": "TclVM cannot resume a coroutine paused inside a sourced file",
+    "evidence": "Pinned Tcl 8.6.18, 9.0.5 and 9.1.0 run both suspension fixtures through normal completion, error and an out-of-order resume. TclVM instead reports cannot yield: C stack busy at source. Source uses a synchronous plain activation. Reuse the existing VM continuation owner and test per-source filename restoration, error and deletion. The C97 Value fix is independent. See notes/C103."
   }
 ]

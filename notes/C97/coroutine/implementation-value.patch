@@ -1,0 +1,138 @@
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -1367,9 +1367,8 @@
+     channels: HashMap<String, crate::cmd_chan::Channel>,
+     /// Monotonic counter for minting fresh channel ids.
+     chan_counter: u32,
+-    /// Stack of file paths currently being evaluated by `source`. The top is
+-    /// what `info script` returns; empty when not inside a `source`.
+-    script_stack: Vec<String>,
++    /// The filename object reported by `info script`.
++    script_filename: Option<Value>,
+     /// Active call-nesting depth — C Tcl's `interp recursionlimit`. Bounds proc
+     /// recursion so an infinite loop is a *catchable* error rather than a native
+     /// stack overflow (the trampoline avoids host-stack growth for a *single*
+@@ -1546,7 +1545,6 @@
+     error_stack: ErrorStack<Value>,
+     error_line: u32,
+     invoked_name: Option<String>,
+-    script_stack: Vec<String>,
+     oo: crate::cmd_oo::OoExec,
+ }
+
+@@ -2427,7 +2425,7 @@
+             invoked_sidecar: None,
+             channels: HashMap::new(),
+             chan_counter: 2,
+-            script_stack: Vec::new(),
++            script_filename: None,
+             recursion_depth: 0,
+             control_fallback_depth: 0,
+             oo_dispatch_depth: 0,
+@@ -10986,21 +10984,14 @@
+         }
+     }
+
+-    /// Push the path of a file being `source`d; the matching [`Self::pop_script`]
+-    /// restores the previous one. Drives `info script`.
+-    pub(crate) fn push_script(&mut self, path: String) {
+-        self.script_stack.push(path);
+-    }
+-
+-    /// Pop the current `source` path (see [`Self::push_script`]).
+-    pub(crate) fn pop_script(&mut self) {
+-        self.script_stack.pop();
+-    }
+-
+-    /// The path of the file currently being `source`d (`info script`); empty
+-    /// when evaluation is not inside a `source`.
+-    pub(crate) fn current_script(&self) -> &str {
+-        self.script_stack.last().map_or("", String::as_str)
++    /// The filename object reported by `info script`.
++    pub(crate) fn current_script(&self) -> Value {
++        self.script_filename.clone().unwrap_or_else(Value::empty)
++    }
++
++    /// Replace the filename reported by `info script`.
++    pub(crate) fn set_current_script(&mut self, name: Value) {
++        self.script_filename = Some(name);
+     }
+
+     /// The `tailcall` scheduled on the current procedure frame (see
+@@ -11080,9 +11071,9 @@
+     /// namespace (`ns_stack[0]`/`ns_id_stack[0]`) stay in place — only the
+     /// supra-global tails move — so globals, `uplevel #0`, and `::x` stay
+     /// coherent across flows and each coroutine roots at frame level 1.
+-    /// Everything else (error trace, script stack, OO call/def stacks) swaps
++    /// The remaining flow state (error trace, OO call/def stacks) swaps
+     /// wholesale. Registries, channels, commands, etc. are shared and untouched
+-    /// (they are not part of a flow).
++    /// (they are not part of a flow), as is the filename for `info script`.
+     ///
+     /// Modelled on [`Self::enter_level`]'s split-off/restore of `frames` +
+     /// both namespace stacks + `recursion_depth`.
+@@ -11107,7 +11098,6 @@
+         std::mem::swap(&mut self.error_stack, &mut p.error_stack);
+         std::mem::swap(&mut self.error_line, &mut p.error_line);
+         std::mem::swap(&mut self.invoked_name, &mut p.invoked_name);
+-        std::mem::swap(&mut self.script_stack, &mut p.script_stack);
+         self.oo.swap_exec(&mut p.oo);
+     }
+
+@@ -13729,9 +13719,11 @@
+                 crate::exec::ActivationRole::Plain,
+             )
+         };
++        let previous_filename = self.script_filename.replace(Value::string(path));
+         let mut c = self
+             .eval_source_in_role(src, evaluation, role, file)
+             .unwrap_or_else(|e| err(e.message));
++        self.script_filename = previous_filename;
+         // An error the `return` settles to names no file, as C's `else if`.
+         if c.code == Code::Return {
+             self.update_return_info(&mut c);
+--- a/rust/tcl-vm/src/command.rs
++++ b/rust/tcl-vm/src/command.rs
+@@ -336,11 +336,7 @@
+         Ok(text) => text,
+         Err(error) => return completion_from_cmd_error(error),
+     };
+-    // Track the path so `info script` resolves relative to this file.
+-    vm.push_script(path.to_string());
+-    let result = contents.with_unicode(|text| vm.eval_sourced_file(&path, text, &bytes));
+-    vm.pop_script();
+-    result
++    contents.with_unicode(|text| vm.eval_sourced_file(&path, text, &bytes))
+ }
+
+ /// `tcl::build-info ?option?` — report build-time configuration. With no
+--- a/rust/tcl-vm/src/cmd_info.rs
++++ b/rust/tcl-vm/src/cmd_info.rs
+@@ -25,7 +25,7 @@
+
+ use tcl_runtime_api::Completion;
+
+-use crate::interp::{Vm, err, ok};
++use crate::interp::{Vm, err, err_wrong_args, ok};
+ use crate::value::Value;
+
+ pub(crate) fn register(vm: &mut Vm) {
+@@ -287,7 +287,17 @@
+             Some(v) if !v.to_str().is_empty() => ok(v),
+             _ => err("no library has been specified for Tcl"),
+         },
+-        "script" => ok(Value::string(vm.current_script())),
++        "script" => match rest {
++            [] => ok(vm.current_script()),
++            [filename] => {
++                vm.set_current_script(filename.clone());
++                ok(filename.clone())
++            }
++            _ => {
++                let invoked = vm.invoked_name().unwrap_or("info");
++                err_wrong_args(&format!("{invoked} script ?filename?"))
++            }
++        },
+         "nameofexecutable" => ok(Value::empty()),
+         // TclOO introspection — dispatched into the object system.
+         "object" => crate::cmd_oo::info_object(vm, rest),

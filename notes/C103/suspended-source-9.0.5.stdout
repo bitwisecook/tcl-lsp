@@ -1,0 +1,10 @@
+source-entered normal suspended-source-body.tcl
+yielded normal-wait normal-child
+source-resumed normal caller-first
+source-ended normal 0 normal-done parent
+restored-normal parent
+source-entered error suspended-source-body.tcl
+yielded error-wait error-child
+source-resumed error caller-second
+source-ended error 1 error-witness parent-error
+restored-error parent-error

@@ -1,0 +1,8 @@
+source-entered one suspended-source-body.tcl
+source-ended one 1 {cannot yield: C stack busy} {}
+yielded {} {}
+source-entered two suspended-source-body.tcl
+source-ended two 1 {cannot yield: C stack busy} {}
+yielded {} {}
+after-c1 {}
+after-c2 {}

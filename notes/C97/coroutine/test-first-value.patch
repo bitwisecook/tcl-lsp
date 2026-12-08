@@ -1,0 +1,92 @@
+--- a/rust/tcl-vm-cli/tests/top_level_e2e.rs
++++ b/rust/tcl-vm-cli/tests/top_level_e2e.rs
+@@ -153,6 +153,89 @@
+     assert_releases(&["8.4"], script, false, ("0 2.0 2.0 yes NONE\n", "", 0));
+ }
+
++#[test]
++fn info_script_tracks_file_and_stdin_context() {
++    const RELEASES: &[&str] = &["8.4", "8.5", "8.6", "9.0", "9.1"];
++    let script = r"proc script_name {} {info script}
++puts [list outer [info script] [script_name]]
++puts [list set [info script outer.tcl] [info script]]
++set child [open child.tcl w]
++puts $child {list [script_name] [info script inner.tcl] [info script]}
++close $child
++puts [list child [source child.tcl] [info script]]
++set child [open child.tcl w]
++puts $child {info script transient.tcl; error witness}
++close $child
++puts [list failed [catch {source child.tcl} result] $result [info script]]
++puts [list surplus [catch {info script a b} result] $result [info script]]
++";
++    // The file entry and nested-source behavior is identical on all five
++    // pinned C Tcl releases, including restoration after an error.
++    assert_releases(
++        RELEASES,
++        script,
++        false,
++        (
++            "outer script.tcl script.tcl\nset outer.tcl outer.tcl\nchild {child.tcl inner.tcl inner.tcl} outer.tcl\nfailed 1 witness outer.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} outer.tcl\n",
++            "",
++            0,
++        ),
++    );
++    assert_releases(
++        RELEASES,
++        "puts [list initial [info script]]\nputs [list set [info script contextual] [info script]]\nputs [list again [info script]]\n",
++        true,
++        ("initial {}\nset contextual contextual\nagain contextual\n", "", 0),
++    );
++    assert_releases(
++        RELEASES,
++        "info script [format %c 55296]; scan [info script] %c code; puts [list [string length [info script]] $code]\n",
++        true,
++        ("1 55296\n", "", 0),
++    );
++}
++
++#[test]
++fn info_script_keeps_object_and_is_shared_across_coroutines() {
++    let script = r"info script parent
++proc inside {} {
++    puts [list started [info script]]
++    puts [list set [info script child] [info script]]
++    yield wait
++    puts [list resumed [info script]]
++}
++puts [list returned [coroutine c inside] [info script]]
++puts [list outside [info script outer]]
++puts [list end [c] [info script]]
++info script [list 12 34]
++puts [string match {value is a list *} [tcl::unsupported::representation [info script]]]
++";
++    assert_releases(
++        &["8.6", "9.0", "9.1"],
++        script,
++        true,
++        (
++            "started parent\nset child child\nreturned wait child\noutside outer\nresumed outer\nend {} outer\n1\n",
++            "",
++            0,
++        ),
++    );
++}
++
++#[test]
++fn info_script_override_does_not_rename_the_error_frame() {
++    assert_releases(
++        &["8.4", "8.5", "8.6", "9.0", "9.1"],
++        "info script pretend.tcl\nerror witness\n",
++        false,
++        (
++            "",
++            "witness\n    while executing\n\"error witness\"\n    (file \"script.tcl\" line 2)\n",
++            1,
++        ),
++    );
++}
++
+ /// An error leaving the script `tclsh` is given reports its errorInfo, with
+ /// the file frame, and exits 1.
+ #[test]

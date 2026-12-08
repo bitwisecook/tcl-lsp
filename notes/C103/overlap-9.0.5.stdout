@@ -1,0 +1,10 @@
+source-entered one suspended-source-body.tcl
+yielded one-wait one-child
+source-entered two suspended-source-body.tcl
+yielded two-wait two-child
+source-resumed one caller
+source-ended one 0 one-done original
+after-c1 original
+source-resumed two original
+source-ended two 1 two-witness between
+after-c2 between

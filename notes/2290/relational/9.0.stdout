@@ -1,0 +1,10 @@
+{selectData 0} 0 {}
+{selectData 1} 0 payload
+overwrittenFlag 1 {can't read "data": no such variable}
+removedData 1 {can't read "data": no such variable}
+{exhaustiveType 0 0} 0 none
+{exhaustiveType 1 0} 0 min
+{exhaustiveType 0 1} 0 max
+{exhaustiveType 1 1} 0 min
+incompleteType 1 {can't read "type": no such variable}
+unrelatedType 1 {can't read "type": no such variable}
