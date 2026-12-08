@@ -1,0 +1,11 @@
+$ tcl_probe.py diag --tcl-bin bin-79857da2/tcl --show-suppressed main.tcl   (control: lib/dep-1.0.0 is a real copy of the same tree)
+run      /tmp/claude-0/s/176655956270/scratchpad/bin-79857da2/tcl diag --json --show-suppressed main.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE      DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+main.tcl  auto     2:9         1:8         error     E003           Too many arguments for 'dep::hi': expected at most 0, got 1
+main.tcl  auto     -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE      DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+main.tcl  auto     1         1            1           2
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)

@@ -1,0 +1,17 @@
+2387 loop i => <5>
+2387 quoted lindex => <<>>
+2387 lrange $l 5 end => <>
+2387 lrange {a b c} 5 end => <>
+2387 lrange $l 3 end => <>
+2387 string range abc 5 end => <>
+2387 lreplace {a b c} 5 end X => <a b c X>
+2387 lreplace {a b c} 3 end X => <a b c X>
+2437 lrange => <3 <>>
+2437 lreverse => <3 <>>
+2437 lrepeat => <3 <>>
+2437 concat => <3 <>>
+2437 join => <3 <>>
+2437 lsort => <3 <>>
+2438 lindex list => <<>>
+2438 string index repeat => <<>>
+2438 string repeat 8.4? => <aaa>

@@ -1296,6 +1296,24 @@
     "evidence": "Found by group 11 during #2311. `incr nosuchns::cnt`: C 8.5.19-9.1.0 say `can't read \"nosuchns::cnt\": parent namespace doesn't exist` (8.6+ with -errorcode {TCL LOOKUP VARNAME nosuchns::cnt}); standalone and tclvm at 79857da2 say `can't set ...` with NONE. `set nosuchns::cnt 1` also lacks the 8.6+ TCL LOOKUP VARNAME code in both engines. 8.4.20 matches. See notes/C152."
   },
   {
+    "key": "C153",
+    "status": "reproduced",
+    "title": "Explicit 8.5/8.6 profiles fold an octal repeat count as decimal",
+    "evidence": "Found by group 10 while researching #2437. tcl opt --dialect tcl8.5 and tcl8.6 --profile full fold `llength [lrepeat 010 a]` and `string length [string repeat a 010]` to 10; tclsh 8.5.19 and 8.6.18 print 8 (notes/C153/octal.tcl). Research also reports `lrepeat 0 a` folded to {} under 8.5, where tclsh 8.5 raises (not yet rechecked). Cause per research: const_fold.rs repeat folds parse the count with a plain decimal parse, ignoring the release. Related to group 9's #2431 release-axis work; not taken by group 10."
+  },
+  {
+    "key": "C154",
+    "status": "reproduced",
+    "title": "Interval W230 reads a braced literal as a substitution",
+    "evidence": "Group 10 (while researching #2387). notes/C154/w_interval_braced_fp.tcl: `puts {[lindex $l $i]}` after a loop leaving i=5 draws W230 at 3:1 (fresh CLI, rust 79857da2 + #2382 folding change); tclsh 8.4.20 and 9.1.0 print the literal text. interval_bounds.rs parses flat argument text (parse_index_sub / statement_candidates) and cannot tell a braced word from a substitution. Owner candidate: list the candidates through word_subst::lifted_calls as #2387's follow-up proposes. Group 10 area."
+  },
+  {
+    "key": "C155",
+    "status": "reproduced",
+    "title": "Interval W230 ignores an earlier word's write in the same command",
+    "evidence": "Group 10 (while researching #2387). notes/C155/w_proven_order2.tcl: `set i 5; lappend out [set i 0] [lindex $l $i]` draws W230 `index $i is 5` at 3:1; tclsh 8.4.20 and 9.1.0 print `0 a`. interval_bounds.rs reads the statement's uses without the written_before rule value_transfer.rs already applies. Same owner as C154. Group 10 area."
+  },
+  {
     "key": "P68",
     "status": "performance test",
     "title": "TclOO method-reference scans re-segment method bodies on every request",

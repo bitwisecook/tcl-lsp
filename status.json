@@ -1061,7 +1061,7 @@
   },
   "2387": {
     "status": "other chat",
-    "note": "Fresh CLI and LSP catch quoted lindex with an ordinary constant. Still miss the original loop-exit index and miss lrange for both shapes. Pinned Tcl output shows the respective bounds cases. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
+    "note": "Fresh CLI and LSP catch quoted lindex with an ordinary constant. Still miss the original loop-exit index and miss lrange for both shapes. Pinned Tcl output shows the respective bounds cases. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2387): three causes on rust 79857da2 — proven_substitution reads the version value not value_at(block) (loop-exit index), pair_slice_empty clamps first to length-1, interval checker whole-word only (C154/C155 false positives found)."
   },
   "2402": {
     "status": "verified complete",
@@ -1073,11 +1073,11 @@
   },
   "2437": {
     "status": "other chat",
-    "note": "Fresh CLI and settled LSP miss W230 on lrange/lreverse/lrepeat/concat/join results. list and split positive controls pass. Optimiser folds the same lrange, confirming the compiler diagnostic value route is losing evidence. Exact lrange typed route and red test drafted using existing admission and shared slice, but other unauthored builders remain. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
+    "note": "Fresh CLI and settled LSP miss W230 on lrange/lreverse/lrepeat/concat/join results. list and split positive controls pass. Optimiser folds the same lrange, confirming the compiler diagnostic value route is losing evidence. Exact lrange typed route and red test drafted using existing admission and shared slice, but other unauthored builders remain. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2437): builders declare ROUTE_UNAUTHORED and the diagnostic lattice folds only declared routes; plan is per-builder routes with release axes; C153 records why not to enable the registry engine."
   },
   "2438": {
     "status": "other chat",
-    "note": "Fresh CLI and settled LSP miss all three inline-command containers across pinned versions. Literal and assigned container controls work. Shared compiler index operand value resolution is the owner. Existing ordered proof only lives in transient invocation evaluation. Candidate needs shared per-word proof publication for no-route hosts, avoiding reparse and preserving lexical mutations. Separate typed list and range red tests drafted. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
+    "note": "Fresh CLI and settled LSP miss all three inline-command containers across pinned versions. Literal and assigned container controls work. Shared compiler index operand value resolution is the owner. Existing ordered proof only lives in transient invocation evaluation. Candidate needs shared per-word proof publication for no-route hosts, avoiding reparse and preserving lexical mutations. Separate typed list and range red tests drafted. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2438): proven re-run never records a [cmd] word and nothing publishes its value; plan folds whole-word substitutions through fold_cmd_subst at the host's uses; shares owner with #2387."
   },
   "2441": {
     "status": "other chat",
@@ -1157,7 +1157,7 @@
   },
   "2303": {
     "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status fixing. Identical dependency pack in copied lib directory is recognised by fresh settled LSP. CAS symlink layout gives W123. Shared native-store directory type and SpecTcl manifest traversal are under review for cycles and duplicate work. Candidate follows only installed lib links beside a package lock, reuses entry metadata, keeps lexical paths and guards cycles/broken links. Isolated tests and candidate awaiting Cargo."
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g). Reproduced with real `tcl pkg install` on pre-fix 79857da2: lib/dep-1.0.0 CAS link gives no E003 for `dep::hi extra`; copied tree gives E003 2:9. Archived draft (base 559c1d2a, never built) reviewed; fix on claude/group13-2303 off rust 0f9271d8 follows only links directly in a lib beside tclpkg.lock, once, canonical identity set, canonical lib + link name spelling; unit + CLI tests written, awaiting build. See notes/2303/group13."
   },
   "2422": {
     "status": "verified complete",
@@ -1357,7 +1357,7 @@
   },
   "2130": {
     "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Merged 51d1f3f70/86f432f39 normalise and resolve native const-fold IDs and report short/unknown IDs. Fresh SpecTcl product still accepts unknown script_timing_resolver and command_prefix_resolver without the required notice. Other native families retain fallback."
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Merged 51d1f3f70/86f432f39 normalise and resolve native const-fold IDs and report short/unknown IDs. Fresh SpecTcl product still accepts unknown script_timing_resolver and command_prefix_resolver without the required notice. Other native families retain fallback. Group 13 scoping (2026-12-08): unknown ids on the other body families need a notice, but studio's round-trip gate renders every shipped compiled-in hook as `FIELD -native SCOPE::FIELD` and requires zero notices, so a notice needs every family table filled the way CONST_FOLD_NATIVE is (~55 arg-role, 27 script-timing, 10 command-prefix, few gates). value-evaluation.md states the current no-notice behaviour; to change with the fix."
   },
   "2131": {
     "status": "verified complete",
