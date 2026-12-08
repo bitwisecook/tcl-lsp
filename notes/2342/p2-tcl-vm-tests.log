@@ -2044,3 +2044,131 @@ test upstream_invalid_error_stack_preserves_shifted_context ... ok
 test upstream_namespace_active_deletion_definitions_pass_after_real_startup ... ok
 test upstream_package_badresult_definitions_pass_after_real_startup ... ok
 test runner_filters_reach_real_child_library has been running for over 60 seconds
+test upstream_package_create_autoloads_after_real_startup ... ok
+test upstream_package_require_coroutine_support_passes_after_real_startup ... ok
+test upstream_package_create_autoloads_in_the_child ... ok
+test upstream_set_stem_emits_a_parseable_summary_after_real_startup ... ok
+test upstream_var_search_mutation_handlers_receive_errorinfo ... ok
+test runner_filters_reach_real_child_library ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 127.27s
+
+     Running tests/tricky_resolution_e2e.rs (target/debug/build/tcl-vm/598a1c43f638bb9f/out/tricky_resolution_e2e-598a1c43f638bb9f)
+
+running 13 tests
+test alias_keeps_the_callers_frame ... ok
+test alias_target_resolves_globally_not_in_caller_namespace ... ok
+test forward_target_resolves_in_object_namespace_not_caller ... ok
+test namespace_unknown_beats_the_global_unknown_proc ... ok
+test colon_proc_in_colon_namespace_is_relatively_reachable_only ... ok
+test colon_named_proc_dispatches_bare_but_not_via_written_runs ... ok
+test namespace_local_mathfunc_shadows_global_in_expr ... ok
+test namespace_unknown_handler_fires_for_misses_in_that_namespace ... ok
+test namespace_unknown_query_reports_handler_or_default ... ok
+test proc_defined_mathfunc_is_callable_from_expr ... ok
+test namespace_unknown_is_not_inherited_by_children ... ok
+test rename_finds_its_source_via_namespace_path ... ok
+test unknown_math_function_reports_the_command_miss ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+     Running tests/uplevel_coro_e2e.rs (target/debug/build/tcl-vm/4642eac8e0983c18/out/uplevel_coro_e2e-4642eac8e0983c18)
+
+running 15 tests
+test uplevel_2_keeps_target_frame_across_resume ... ok
+test deleting_a_coroutine_parked_in_uplevel_restores_frames ... ok
+test nested_uplevels_restore_levels ... ok
+test uplevel_1_reads_caller_locals ... ok
+test uplevel_error_stack_records_one_up ... ok
+test uplevel_bad_level ... ok
+test uplevel_break_leaves_the_proc ... ok
+test uplevel_global_from_nested_procs ... ok
+test uplevel_runs_in_target_namespace_across_resume ... ok
+test uplevel_passes_error_code_out ... ok
+test uplevel_runs_clean_prefix_before_parse_error ... ok
+test yield_inside_uplevel_1 ... ok
+test uplevel_target_namespace_and_level ... ok
+test yield_inside_uplevel_global ... ok
+test uplevel_writes_reach_the_caller ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s
+
+     Running tests/variable_name_resolution_e2e.rs (target/debug/build/tcl-vm/2a93383bef01027a/out/variable_name_resolution_e2e-2a93383bef01027a)
+
+running 7 tests
+test element_target_vectors_match_each_tclsh ... ok
+test try_fallthrough_vectors_match_each_tclsh ... ok
+test vectors_match_real_tclsh ... ok
+test a_named_variable_that_spells_an_element_stores_the_element ... ok
+test a_fallen_through_try_handler_binds_as_the_release_runs_it ... ok
+test release_invariant_vectors_hold_at_every_release ... ok
+test vm_matches_the_pinned_variable_name_vectors ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.05s
+
+     Running tests/variable_trace_semantics_e2e.rs (target/debug/build/tcl-vm/37dd935a4b4c4208/out/variable_trace_semantics_e2e-37dd935a4b4c4208)
+
+running 26 tests
+test array_content_validation_preserves_structured_error_codes ... ok
+test array_for_non_array_errors_have_the_lookup_identity ... ok
+test array_for_tracks_structural_revision_and_read_trace_deletion ... ok
+test alias_wrappers_begin_a_fresh_completion_option_scope ... ok
+test array_operation_trace_self_gates_on_the_parent_cell ... ok
+test array_operations_fire_the_registry_resolved_array_trace ... ok
+test array_trace_resolution_distinguishes_direct_and_linked_elements ... ok
+test array_operation_reference_preserves_same_binding_recreation ... ok
+test array_trace_alias_retarget_uses_located_cell_policy ... ok
+test compiled_proc_local_array_exists_fires_the_array_trace ... ok
+test array_trace_resolution_handles_undefined_scalar_and_alias_cells ... ok
+test array_get_reads_candidates_through_the_shared_trace_contract ... ok
+test every_advertised_array_member_validates_arity_before_tracing ... ok
+test trace_reentrancy_is_per_resolved_variable_cell ... ok
+test read_and_write_trace_wrappers_publish_their_lookup_error_codes ... ok
+test control_commands_apply_the_tcl9_completion_option_scope_matrix ... ok
+test unsetting_a_trace_only_array_element_fires_then_reports_it_missing ... ok
+test unset_from_an_active_write_trace_fires_the_taken_unset_list ... ok
+test whole_array_teardown_visits_trace_only_undefined_elements ... ok
+test unset_element_miss_kind_survives_parent_mutation_in_its_callback ... ok
+test whole_array_unset_detaches_old_element_aliases ... ok
+test whole_array_unset_fires_each_old_element_cell ... ok
+test whole_array_unset_retargets_live_alias_and_preserves_const_error ... ok
+test whole_array_write_trace_can_enter_a_sibling_element ... ok
+test vectors_match_real_tclsh ... ok
+test vm_matches_the_pinned_trace_vectors ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.66s
+
+     Running tests/wasm_coro_e2e.rs (target/debug/build/tcl-vm/47f4c9f19d048b7d/out/wasm_coro_e2e-47f4c9f19d048b7d)
+
+running 3 tests
+test checkout_key_is_stable_and_distinguishes_checkouts ... ok
+test vm_wasm_crate_runs_coroutines_via_abi ... ok
+test vm_coroutines_run_on_wasm32 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.04s
+
+     Running tests/word_parts_owner_e2e.rs (target/debug/build/tcl-vm/6b3be91c21faa561/out/word_parts_owner_e2e-6b3be91c21faa561)
+
+running 4 tests
+test well_formed_templates_are_unchanged ... ok
+test the_bracket_close_respects_braces_quotes_and_comments ... ok
+test unterminated_references_report_c_tcls_messages ... ok
+test issue_1646_is_a_compiler_literal_emission_gap_not_a_decomposition_one ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/word_value_resolution_e2e.rs (target/debug/build/tcl-vm/7f23ad95ca0428a6/out/word_value_resolution_e2e-7f23ad95ca0428a6)
+
+running 3 tests
+test vectors_match_real_tclsh ... ok
+test vm_matches_the_pinned_word_value_vectors ... ok
+test the_vectors_hold_at_every_release ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.48s
+
+   Doc-tests tcl_vm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -23,6 +23,11 @@ Test `value_transfers_cli.rs::diag_reads_a_proven_loop_bound_and_step`; docs `sc
 - `cargo test -p tcl-compiler` 10522 passed (6m42s), then `cargo test -p tcl-cli` 349 passed (12m50s), one at a
   time (`/tmp/test-tcl-*-group10-2452.log`).
 
-## Pending
+## Gates and PR
 
-`make rust-check`, `make prep-pr`, push, PR.
+- `make rust-check` first failed on `cargo fmt` (bounds_checks.rs wrapping), then on
+  `cargo xtask value-transfers --check` (`docs/generated/value-transfers.md` stale: the four bounds_checks.rs
+  waiver rows moved line); both fixed by amending the unpushed commit, no behaviour change. Third run passed
+  (3m44s); `make prep-pr` passed (3m41s), clean tree. The four `_check-vsix-web-assets ... Error 1` lines in the
+  log are the contract test's expected negatives (the same four appear in #2555's passing run).
+- Pushed `claude/group10-2452` at b03ca033 (base rust ad097fb3); PR #2824 into rust.

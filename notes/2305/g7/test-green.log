@@ -1,0 +1,4 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 27s
+test root_frame_spellings_of_one_variable_see_each_others_writes has been running for over 60 seconds
+test root_frame_spellings_of_one_variable_see_each_others_writes ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 43 filtered out; finished in 73.99s

@@ -8,6 +8,7 @@
   tclvm chose the code ad hoc at each call site, about 22 of them.
 - One shared owner now builds these errors. `CmdError::variable(op, base, key, miss, lookup)` in `tcl-cmd-core` takes `VarOp`, `VarMiss` and `VarLookup`. The VM decides which kind of miss occurred (`Vm::variable_miss`, `Vm::element_found`). Release gating reuses the existing `TclVersion` error-code facts through `err_with_code` and `Vm::cmd_error`.
 - Proc-local reads now give C's messages: "variable is array" and "variable isn't array". They used to say "no such variable" and "no such element in array".
+- A read whose traces leave it without a value reports `TCL READ VARNAME`, worded from the variable it selected before the callbacks, as `TclPtrGetVarIdx` does. This was a review follow-up. A callback that deletes or retypes the variable no longer turns the read into a lookup failure.
 - C122 (audit tracker): missing interpreter paths now carry `TCL LOOKUP INTERP <path>`, from the new `CmdError::interp_not_found`. `interp delete {}` now gives C's delete-self error.
 - C125, VM side: a read-trace error that `incr` or `lappend` swallows now leaves its error code on 8.5 and later.
 
@@ -18,8 +19,9 @@ Pinned C Tcl from `make ensure-tcl-deps`: 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0.
 - [x] New tclsh parity vectors, run from file and stdin. Each `.expect` file is the pinned tclsh output.
   - `variable_error_codes`: read, set, unset, incr, lappend and array access through names, compiled locals, links, traces and constants.
   - `interp_lookup_error_codes`.
+  - `traced_read_miss`: 13 cases in which a read trace retypes, recreates or deletes the variable.
 
-  Both failed before the fix and pass after it. Both are listed in `runtime.skip`, because runtime/rust reports `NONE` for these codes.
+  All three failed before the fix and pass after it. All three are listed in `runtime.skip`, because runtime/rust reports `NONE` for these codes.
 - [x] Probe outputs from tclvm match the C output on all five releases.
 - [x] One existing expectation changed, after checking it against C: `opcode_c_parity::array_make_over_scalar_errors`. For `ARRAY_MAKE_STK` on `arr(k)`, C 8.5–9.1 print `can't set "arr(k)": variable isn't array`, which replaces `can't array set ...`.
 - [x] `LANG=C.UTF-8 cargo test -p tcl-vm --no-fail-fast`: 1751 passed. `tcl-vm-cli`: 39 passed. `tcl-cmd-core`: 203 passed, plus 1 doctest. No failures.

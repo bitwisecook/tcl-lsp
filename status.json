@@ -893,7 +893,7 @@
   },
   "2268": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Fresh CLI and settled LSP both emit false W211 for a(x) at 1:18 even though computed-key info exists prints yes on Tcl 8.6 and 9.0. Known-different-key control prints no and still warns, as intended. Reopened bug/compiler. Evidence in /tmp/tcl-agent-lsp/2268. Test-first CLI and settled LSP patches plus a narrow shared word-reference candidate are ready for compilation. The candidate reuses original spans for dynamic array subscripts and existing array-read fanout."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Root cause is not the registry projection: scan_var_read_role_names (var_refs.rs) rebuilt argument words from token_text, which strips $ and [..], so info exists a($k) became the literal element a(k) and no read named the array; the existing element fan never reached a(x). Draft (wt-2268, branch g7-2268 off a44291bb2): spell each piece with segmenter::word_piece. Shapes fixed: info exists a($k)/a(${k})/a([..]), [set a($k)]. Not this issue: [incr|append|lappend a($k)] in a substitution is a miscompile (O126 deletes the store) filed as #2822 (C177). Awaiting build/tests."
   },
   "2269": {
     "status": "fixing",
@@ -921,7 +921,7 @@
   },
   "2305": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Reopened bug/compiler. Later fresh CLI and LSP still emit I230 for a condition affected by qualified top-level set ::go. Full CLI optimiser rewrites to puts a, but Tcl 8.6 and 9.0 print b for q. Plain-name conditional-write control abstains. Inspect shared SSA identity and SCCP value propagation. Exact Rust CLI regression added in an isolated branch. The candidate is being constrained to the compiler root scope so local or namespace-qualified uses stay distinct."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Reproduced on 79857da25 (notes/2305/g7/baseline-79857da2.txt): false I230 + opt `puts a` (tclsh prints b), false W210 `set ::g 5; $g`, false W211 `set g 5; puts $::g`; proc-local and ::tcl::go controls correct. Decision: abstain (not unify) - a unify in the SSA interner needs ~10 raw-name sets canonicalised and a missed one deletes live stores (consumer audit recorded). Candidate rebased onto a44291bb2 as wt-2305 with structural cfg::Function.root_frame (top_level + root namespace + Script kind), SsaFunction::has_root_frame_peer, peers in store_observed_outside_ssa (O109/W211/W220) and W210 name-level suppression. Shared with #2370; one PR closes both."
   },
   "2335": {
     "status": "other chat",
@@ -945,7 +945,7 @@
   },
   "2216": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Reopened bug/compiler. Exact O109 leaves seven spaces on a line; even flush control leaves four. Same output on both pinned Tcl releases. Shared dead-store emitter bypasses existing full-line deletion helper, and draft extends only an otherwise empty line after delimiter widening. Red tests and candidate await Cargo."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Still reproduces on 79857da25: emit_dse_entries reports the bare statement span, so O109 leaves 7 spaces (and 4 even when flush). line_delete_span already walks trailing blanks (33d8af838); the archived candidate's standalone_line_delete_span (own-line check) is the fix shape; needs rebase (DeadStore gained top_level)."
   },
   "2218": {
     "status": "other chat",
@@ -953,7 +953,7 @@
   },
   "2262": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Reopened bug/compiler. Exact unset and literal-list cases preserve output, but exact increment prints 2 before and 1 after full optimisation on all five C Tcl releases. Shared CFG foreach-family lowering already computes the list-word effects and drops defs/reads. Ordered effect emission draft in progress. The separate local commit de1af080a and baseline are archived in notes/2262. It still needs a fresh replay and gates on current rust."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2808 open (head 27bbc9d1b): foreach/lmap list words go through push_embedded_control_effects. Corpus over 2118 files done: 9 differ, all false-W210 fixes or statement-form parity; no added diagnostic or rewrite (notes/2262/g7/README.md, PR comment 7533963000). Codex review: no findings. CI queued."
   },
   "2263": {
     "status": "other chat",
@@ -1009,7 +1009,7 @@
   },
   "2259": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status partly fixed. Existing alias-index safety correctly refuses unsafe rename with a runtime-computed namespace upvar target. The registry still has no role for otherVar, so role-driven consumers cannot recognise this cell-name operand. Original rename and hover checked through the product."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Draft (wt-2259, g7-2259 off a44291bb2): new ArgRole::VarCell (names_variable() false, so never a local read/write/SSA def) on upvar and namespace upvar otherVar positions; semantic tokens, namespace-variable rename hazard scan and analyser dynamic-name sites read it; SpecTcl catalogue + upvar.tclspec port; docs. Observed breakage: literal otherVar highlighted as string; rename of ::mypkg::version proceeds beside proc p {v} {upvar #0 $v local} and breaks the call. Pending review of the added rename refusals for parameter-fed upvar 1 $name; golden upvar.snap and fields.md regeneration."
   },
   "2266": {
     "status": "verified complete",
@@ -1128,8 +1128,8 @@
     "note": "Exact bare, quoted, interpolated and dynamic empty-name reads preserve output on all five pinned Tcl releases and emit no fresh CLI/LSP unused warning. Merged #2567 stores-observed fallback intentionally keeps empty-name stores without extending SSA. O108 cascade control also preserves the live store. Closed completed and labeled bug/compiler."
   },
   "2264": {
-    "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. O126 removes the final named read’s store on all five explicit Tcl profiles. Original prints 5; rewritten raises. Final ordinary value, incr and append controls preserve output. Investigating existing registry role to SSA use routing. Local draft routes a static one-argument set through ordinary lowering, so its existing registry VarRead reaches SSA and all consumers. CLI, LSP and IR test-first patches ready."
+    "status": "fixing",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Owner is the one-word set getter, not the implicit result: set y 5; set y; return ok loses its store too. lower_set drops the registry VarRead the getter declares. Fresh rust 79857da25: 25 paired runs differ (exact, middle, braced, rooted, nested-if on all five releases) with false W211. Fix lets the static getter take the generic role lowering. Red first through tcl opt, now 55/55 paired runs agree; settled LSP clean, W211 control kept, W210 now on a never-set getter. Gates pending. See notes/2264/g7."
   },
   "2233": {
     "status": "verified complete",
@@ -1145,7 +1145,7 @@
   },
   "2327": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Exact switch rewrites output from two to one on all five pinned Tcl releases. Unseen and computed command controls change 2 to 1. Shared code-sinking safety review and red tests underway. Red test and candidate reuse existing SSA may-write/barrier facts in one lazy per-function span index. No new per-variable walk through branch bodies. Candidate Cargo pending."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Draft (wt-2327, g7-2327 off a44291bb2): O125 consider_sink_at now requires sink_crosses_no_write: every target must contain a use of the exact SSA version the store defines (def_use.uses_of), so no assignment, callee/upvar write, may-def or unseen call lies between; alias-observed names decline. Replaces no_prior_redefine. Baseline sinks all eight test programs (-glob arm, -exact arms, nested redefinition, unseen call, computed head, upvar callee, upvar 0, callee writing a read name). To review: use var_observability escaping (as forwarding does) rather than alias_observed_vars alone. Awaiting build/tests."
   },
   "2308": {
     "status": "verified complete",
@@ -1208,8 +1208,8 @@
     "note": "Standalone native ABI exact caller namespace-eval upvar fails all five profiles and mutation writes the wrong frame. Local/global controls and TclVM pass. Current owner shows same missing home resolution, but exact standalone ABI binary provenance pending. Fresh standalone runtime now reproduces on all five pinned Tcl releases. Existing frame-relative variable classification already resolves the correct selected frame, namespace and array element. Staging a root fix using that owner. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status reproduced. Group 11: fresh standalone (rust 79857da2) fails the exact program on all five releases and the WASM product (compwasm + linked tcl_runtime.wasm) returns code 1 on 8.6 and 9.0; relative upvar 0 in namespace eval also misses the 8.4–8.6 fallback. A shared tclsh_parity vector fails first through the script-file entry and passes with the frame-addressed classifier fix. Full suites pending. See notes/2311/group11. Review round: an opus review found the first candidate gave 9.x answers to relative qualified upvar targets under 8.4-8.6 (C searches :: as an alternate path); the shared classifier lacked that for every operation. Second candidate adds vars::qualified_home and removes dead Frame(0) arms; runtime/rust/tests/qualified_var_release.rs pins 12 rows against all five live tclsh (red without the alternate path). Standalone and WASM match C on all #2311 scripts; remaining probe differences are pre-existing C142/C151/C152. TclVM shares the 8.x gap (C150, groups 2/12). Runtime suite 1,030/0; tcl-vm parity 2/0; rust-check and prep-pr running. Gates green: tcl-vm 1,751/0, command-backing OK, make rust-check and make prep-pr passed. Product commit a9c8b03f9a; PR #2800 into rust open (https://github.com/bitwisecook/tcl-lsp/pull/2800); awaiting review and CI. 2026-12-08: PR #2800's codex P2 review confirmed: on 8.x an upvar alias did not hold its undefined target, so the new alternate path wrote ::rel::q (notes/2311/group11/review/undefined-target.tcl, out-undefined-target; held-which.tcl). Follow-up in progress: alias holds its namespace target (C refCount); VarTable::holds drives the alternate path, the unqualified fallback and namespace which. Review fix (fix3): red then green in qualified_var_release (11 rows x 5 releases + every tclsh); standalone and WASM match C on both review scripts; remaining diffs pre-existing (C142, C151, C152, new C169 trace listing). Gates running. Review fix 6ed5ebd2e3 pushed to PR #2800 with gates (runtime 1,031/0, qualified+parity 3/0, command-backing, rust-check, prep-pr); review thread answered."
   },
   "2314": {
-    "status": "reproduced",
-    "note": "Emitter stamps the analysis profile in module identity, and VM validates pointer identity. Existing frozen Tk augmentation and Tcl 8.6 identity tests pass, but exact Tk compiled-module execution host still needed. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status investigating. Group 11: claimed; queued. Group 11: the closing commit 7b1bbb01a1 is not an ancestor of origin/rust. On rust 79857da2, `tcl compwasm --dialect tk` writes a tcl.manifest stating environment tcl, release 9.0 and no package floors (tcl8.6 states tcl8.6/8.6 with Itcl, Tk 8.6, tcltest), so the defect reproduces through a shipped product. No shipped VM host pins tk. See notes/2314/group11."
+    "status": "fixing",
+    "note": "Emitter stamps the analysis profile in module identity, and VM validates pointer identity. Existing frozen Tk augmentation and Tcl 8.6 identity tests pass, but exact Tk compiled-module execution host still needed. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status investigating. Group 11: claimed; queued. Group 11: the closing commit 7b1bbb01a1 is not an ancestor of origin/rust. On rust 79857da2, `tcl compwasm --dialect tk` writes a tcl.manifest stating environment tcl, release 9.0 and no package floors (tcl8.6 states tcl8.6/8.6 with Itcl, Tk 8.6, tcltest), so the defect reproduces through a shipped product. No shipped VM host pins tk. See notes/2314/group11. 2026-12-08: fix on claude/group11-2314 (base a44291bb28): emitter::module_profile states the environment's unit_profile in ModuleAsm and the WASM manifest; archived 7b1bbb01a1 reviewed, its VM test reused, its profile change not needed. Red/green VM test logged; compwasm --dialect tk now states tk/8.6 and a tk-pinned VM runs it with 8.6 semantics (notes/2314/group11/fix). Compiler suite 10,525/0; remaining gates running."
   },
   "2315": {
     "status": "other chat",
@@ -1261,7 +1261,7 @@
   },
   "2370": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status reproduced. Original root-frame relative/absolute write alias example still prints c in C Tcl and a after optimisation. Merged 9c47ec58d documents this gap. It shares the candidate for #2305, with additional namespace controls pending. Exact paired replay fails on all five releases. Predicate also fails on 9.0/9.1. Named/disjoint namespace and local proc controls agree. Validate under the #2305 shared root-frame candidate."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Same owner as #2305 (root-frame relative/absolute spellings); c2370 prints c on 8.4-9.1, opt prints a on 79857da25. namespace eval foo/:: bodies and proc locals already abstain/fold correctly (notes/2370/g7). Fixed by the #2305 change; one PR closes both with a regression program for each."
   },
   "2378": {
     "status": "verified complete",
@@ -1329,7 +1329,7 @@
   },
   "2415": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Original top-level, procedure, two-call and forwarded alias forms retain false W220 in fresh CLI and settled LSP. Existing CFG condition processing already computes the upvar writes but omits their alias-observed fact used on the ordinary path. Isolated test-first and local candidate underway. Candidate and test-first ready. It reuses projected write names and does not add a synthetic W210 read. Exact paired Tcl still miscompiles where diagnostics agree. Nested catch is a related protected-body gap and the ordinary-condition candidate cannot cover it."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Worktree wt-2415 rebased onto a44291bb2: condition_out_vars records alias_observed_vars for condition callees, and all four upvar_effects_from_commands callers take embedded.all_commands() so protected (catch) callee writes count. Test opt_keeps_the_store_an_upvar_callee_reads_in_a_condition written; awaiting build (queued behind #2264/#2305 gates on a 4-CPU container)."
   },
   "2407": {
     "status": "other chat",
@@ -1345,7 +1345,7 @@
   },
   "2410": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status reproduced. Exact alias writer prints 2/2 on all five pinned Tcl releases. Frozen full optimiser forwards the last global read from the stale definition, giving 2/1. Shared interprocedural alias-to-global effect owner. Statement, transitive and upvar #0 variants fail as well. A global link or named namespace control agrees. The callee summary already records the global write so the gap is outer embedded CFG consumption."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Draft (wt-2410, g7-2410 off a44291bb2): GlobalWriteInfo gains linked (outer names a callee writes through an upvar 1 link, resolved through the body's own global/variable/upvar #0 aliases via UpvarInfo::caller_side_effects over all_commands), carried by union_from; consumers read written(); outer_name_spellings adds ::g and g for ::::g; extend_upvar_effects defines both spellings. Transfer summaries unchanged. Base miscompiles all eight programs (puts 1), controls right. Awaiting build/tests; lands after #2415 (shared upvar_effects_from_commands)."
   },
   "2424": {
     "status": "fixing",
@@ -1424,8 +1424,8 @@
     "note": "Merged #2567 restores exact foreach seeding and pass-through under all five Tcl releases. While residual loops forever. Explorer shows no body may-write in frozen-loop barrier, leaving SCCP stale l#0. Shared projection candidate under review. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2390": {
-    "status": "fixing",
-    "note": "Fresh optimiser still folds away the reported callee unset-variable read, changing the Tcl error to foo. Merged de1eac1cb covers proven raises and explicitly documents the unset-read gap. Division controls in progress. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. Group 8 (2026-12-08): reproduced on fresh rust 79857da2 CLI — unset read, incr of a non-integer argument, a raising no-def callee call, string index bad index, unbound reads in a condition/nested substitution/expr all fold under O103 on 8.4.20–9.1.0 (division repros already match). Fix in progress on claude/adoring-planck-olsw6e-2390: RunCompletion::unproven gives the exit-reading run a per-statement normal-completion proof with the existence rung. Regression red then green. New finding C147. See notes/2390/group8. 2026-12-08 group 8: fix green on all repros (notes/2390/group8 base vs fix tables); full suites running before PR."
+    "status": "PR open",
+    "note": "Fresh optimiser still folds away the reported callee unset-variable read, changing the Tcl error to foo. Merged de1eac1cb covers proven raises and explicitly documents the unset-read gap. Division controls in progress. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. Group 8 (2026-12-08): reproduced on fresh rust 79857da2 CLI — unset read, incr of a non-integer argument, a raising no-def callee call, string index bad index, unbound reads in a condition/nested substitution/expr all fold under O103 on 8.4.20–9.1.0 (division repros already match). Fix in progress on claude/adoring-planck-olsw6e-2390: RunCompletion::unproven gives the exit-reading run a per-statement normal-completion proof with the existence rung. Regression red then green. New finding C147. See notes/2390/group8. 2026-12-08 group 8: fix green on all repros (notes/2390/group8 base vs fix tables); full suites running before PR. PR #2825 (3c737848), gates green; also fixes #2394's prior/qualified variants."
   },
   "2389": {
     "status": "verified complete",
@@ -1464,8 +1464,8 @@
     "note": "Statement form narrows W102 for a proven switch, while assignment and return substitution forms stay unnarrowed in fresh CLI/LSP. Pinned Tcl validates the distinct substitution flags. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2451): reproduced on rust 79857da2 for set/return/puts/if hosts; template_plans_in plans only statement-level calls though SSA already reads the proven switch at the host. Group 10: fix drafted on claude/group10-2451 (template plans for lifted subst calls and terminators); build and red/green pending."
   },
   "2452": {
-    "status": "fixing",
-    "note": "Literal loop emits W241, separately proven bound and step forms omit it in fresh CLI/LSP even with suppressed warnings shown. Tcl negative-step bounded witness confirms motion away from the limit. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10: fix committed on claude/group10-2452 aebf90aa (notes/2452); red-first and gates pending."
+    "status": "PR open",
+    "note": "Literal loop emits W241, separately proven bound and step forms omit it in fresh CLI/LSP even with suppressed warnings shown. Tcl negative-step bounded witness confirms motion away from the limit. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10: fix committed on claude/group10-2452 aebf90aa (notes/2452); red-first and gates pending. 2026-12-08: PR #2824 (b03ca033) after red-first, fresh CLI and settled LSP, tcl-compiler 10522 and tcl-cli 349 passed, rust-check and prep-pr."
   },
   "2453": {
     "status": "blocked",
@@ -1528,8 +1528,8 @@
     "note": "Initialized standalone runtime agrees with pinned Tcl. The embedded fallback without stdlib still reports NONE, matching the current direct error branch. Shared command error policy and direct Tcl_EvalObjEx check pending. Reopened. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status partly fixed. Group 11: claimed; queued. Group 11: a shared tclsh_parity vector (unknown_command_codes, C95 controls) fails first on rust 79857da2 under 8.6 and passes once Interp::invalid_command raises TCL LOOKUP COMMAND through the existing error_with_code release filter (same as the archived C95 fix draft). Standalone and WASM product match C on all five releases (base: 9 + 9 differing rows). Runtime suite 1,028/0; tcl-vm parity 2/0 with every tclsh required. rust-check and prep-pr queued after #2311. See notes/2343/group11. 2026-12-08: rust-check and prep-pr passed; PR https://github.com/bitwisecook/tcl-lsp/pull/2805 (head 9293217630) open into rust, CI running."
   },
   "2344": {
-    "status": "other chat",
-    "note": "Current cshim expected-divergence fixture pins both original C-string truncation cases and the prebuilt extension test passes that divergence. Needs owner fix for object/string bytes and revision-matched differential. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status reproduced. Group 11: claimed; queued."
+    "status": "fixing",
+    "note": "Current cshim expected-divergence fixture pins both original C-string truncation cases and the prebuilt extension test passes that divergence. Needs owner fix for object/string bytes and revision-matched differential. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status reproduced. Group 11: claimed; queued. 2026-12-08: design B' (string reps hold a NUL as C0 80, converted at obj.rs; Tcl_NewStringObj verbatim) implemented on claude/group11-2344 (base f427bca567); C 9.0.5/8.6.18/8.5.19 reference for the C-visible rep in notes/2344/group11/c-rep*. Red/green and gates pending."
   },
   "2345": {
     "status": "verified complete",
