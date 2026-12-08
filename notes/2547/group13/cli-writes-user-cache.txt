@@ -1,0 +1,14 @@
+$ XDG_CACHE_HOME=$S/cache TMPDIR=$S/tmp env -u TCL_LSP_SPEC_CACHE_DIR -u TCL_LSP_SPEC_CACHE_DISABLE target/debug/tcl diag a.tcl   # binary built from claude/group13-2366 (rust ad097fb3 + #2366), a.tcl = "puts hi"
+rc=0
+$ find $S/cache $S/tmp -maxdepth 3 | head; du -sh $S/cache
+cache
+cache/tcl-lsp
+cache/tcl-lsp/spectcl
+cache/tcl-lsp/spectcl/23
+cache/tcl-lsp/spectcl/f6
+cache/tcl-lsp/spectcl/74
+cache/tcl-lsp/spectcl/46
+cache/tcl-lsp/spectcl/aa
+cache/tcl-lsp/spectcl/fd
+cache/tcl-lsp/spectcl/66
+7.2M	cache

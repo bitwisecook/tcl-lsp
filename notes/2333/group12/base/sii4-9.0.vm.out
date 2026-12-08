@@ -1,0 +1,14 @@
+09 inline=1 strict=1 cmd=1 dbl=1/1
+010 inline=1 strict=1 cmd=1 dbl=1/1
+0o17 inline=1 strict=1 cmd=1 dbl=1/1
+0b11 inline=1 strict=1 cmd=1 dbl=1/1
+1_000 inline=1 strict=1 cmd=1 dbl=1/1
+0d12 inline=1 strict=1 cmd=1 dbl=1/1
+{ 7 } inline=1 strict=1 cmd=1 dbl=1/1
+4294967296 inline=1 strict=1 cmd=1 dbl=1/1
+18446744073709551615 inline=1 strict=1 cmd=1 dbl=1/1
+1e3 inline=0 strict=0 cmd=0 dbl=1/1
+0x1p3 inline=0 strict=0 cmd=0 dbl=0/0
+Inf inline=0 strict=0 cmd=0 dbl=1/1
+NaN inline=0 strict=0 cmd=0 dbl=1/1
+1 1

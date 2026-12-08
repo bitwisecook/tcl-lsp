@@ -21,3 +21,15 @@ Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Research on rust 79857
    (`const_fold::clamp_range`, `tcl_cmd_core::list::lrange` have the right rule).
 3. Range-only index in a quoted word: the interval checker matches only a whole-word `[...]` (C154/C155 are its
    false positives; follow-up).
+
+## Change (branch `claude/group10-2387`, commit dd53ad47 on rust ad097fb3)
+
+- Cause 1: `proven_argument`/`proven_substitution` take the word's block and read `fu.sccp.value_at(block, key)`;
+  the only consumer is the diagnostic re-run (`analyser/diagnostics/proven.rs`), so no rewrite changes.
+- Cause 2: `pair_slice_empty` is `first.max(0) > last.min(length - 1)` (Tcl raises a negative first to 0 and lowers
+  a last past the end, nothing else); it also fixes `string range abc 3 end` / `string replace abc 3 end X` (W232).
+- Cause 3 (range-only index in a quoted word, C154/C155) is not in this change.
+- Tests: `diagnostics/tests.rs::a_loop_exit_index_is_read_wherever_the_word_sits`, slice rows in
+  `bounds_checks.rs`; W230/W232 KCS.
+
+Pending: red-first, suites, gates, PR. #2438 builds on this branch.
