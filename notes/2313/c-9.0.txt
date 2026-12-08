@@ -1,0 +1,11 @@
+top: 0 1 - 1
+top-amount: 0 5 - 1
+dynamic: 0 1 - 1
+dynamic-cmd: 0 1 - 1
+local: 0 1 - 0
+local-elem: 0 1 - 0
+elem-missing: 0 1 - 0
+elem-array-missing: 0 1 - 0
+existing: 0 5 - 0
+upvar-missing: 0 1 - 0
+read-trace: 0 1 {TCL READ VARNAME} 0

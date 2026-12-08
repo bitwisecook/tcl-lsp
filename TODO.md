@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**276 of 399 issues assigned here verified complete.** 51 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 189 findings.
+**276 of 400 issues assigned here verified complete.** 50 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 189 findings.
 
-0 issues have no individual review yet. 108 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 109 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -21,10 +21,10 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | Status | Issues |
 | --- | ---: |
 | verified complete | 276 |
-| other chat | 51 |
+| other chat | 50 |
 | partly fixed | 44 |
 | fixing | 29 |
-| reproduced | 26 |
+| reproduced | 27 |
 | investigating | 12 |
 | rearchitecting | 4 |
 | needs appliance | 2 |
@@ -461,7 +461,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [other chat] [#2310](https://github.com/bitwisecook/tcl-lsp/issues/2310) Bytecode for a flattened `switch` over a command-substitution subject ignores the pre-8.5 option scan — Frozen TclVM matches a substituted -special switch subject under Tcl 8.4. C Tcl 8.4 treats it as an option and raises. Explicit --, normal subject and later releases agree. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM).
 - [reproduced] [#2311](https://github.com/bitwisecook/tcl-lsp/issues/2311) runtime/rust: `upvar 1` from a procedure called inside `namespace eval` cannot read the namespace-eval frame's variable — Standalone native ABI exact caller namespace-eval upvar fails all five profiles and mutation writes the wrong frame. Local/global controls and TclVM pass. Current owner shows same missing home resolution, but exact standalone ABI binary provenance pending. Fresh standalone runtime now reproduces on all five pinned Tcl releases. Existing frame-relative variable classification already resolves the correct selected frame, namespace and array element. Staging a root fix using that owner.
 - [verified complete] [#2312](https://github.com/bitwisecook/tcl-lsp/issues/2312) tclvm accepts `string reverse` under the 8.4 profile, where tclsh 8.4 rejects the subcommand — Exact reverse and rev rejected on Tcl 8.4 and correctly accepted from 8.5 in frozen TclVM, with valid length/bytelength controls on all five pinned releases. Shared registry release surface used by VM dispatch in 569b3a20e (#1887). Closed completed and labeled bug/tclvm/registry.
-- [other chat] [#2313](https://github.com/bitwisecook/tcl-lsp/issues/2313) Both engines let `incr` create an unset variable under the 8.4 profile, where tclsh 8.4 raises an error — Frozen TclVM still creates unset Tcl 8.4 integers in compiled top-level, local, array and dynamic invoke cases. Pinned C Tcl 8.4 raises; existing values and later releases agree. Standalone adapter check pending. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM).
+- [reproduced] [#2313](https://github.com/bitwisecook/tcl-lsp/issues/2313) Both engines let `incr` create an unset variable under the 8.4 profile, where tclsh 8.4 raises an error — Frozen TclVM still creates unset Tcl 8.4 integers in compiled top-level, local, array and dynamic invoke cases. Pinned C Tcl 8.4 raises; existing values and later releases agree. Standalone adapter check pending. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: fresh tclvm reproduces all 10 absent-cell rows under 8.4 plus 8.4 read-trace propagation; owner is the registry fact CellUpdate::Increment.creates_absent_under (notes/2313/README.md).
 - [investigating] [#2314](https://github.com/bitwisecook/tcl-lsp/issues/2314) `tk` has no runnable compile target: a module compiled for the tk environment states `tcl/9.0`, and a VM pinned to tk refuses it — Emitter stamps the analysis profile in module identity, and VM validates pointer identity. Existing frozen Tk augmentation and Tcl 8.6 identity tests pass, but exact Tk compiled-module execution host still needed.
 - [investigating] [#2315](https://github.com/bitwisecook/tcl-lsp/issues/2315) Subcommand availability gates in both runtimes answer one question three ways (release name, surface profile name, gate profile) — Code still has release-subcommand, surface point and gate-profile routing. Existing vendor trace-profile control passes. Checking whether typed surface owner can unify the structural contract without changing deliberate exceptions.
 - [investigating] [#2316](https://github.com/bitwisecook/tcl-lsp/issues/2316) tclvm: a thread worker pins only the profile form of the parent's context, losing the package floors and overlay of a context pin — Worker and pool ordinary profile controls pass. Both worker pin paths still store profile and surface only, omitting full context. Exact overlay/package-floor worker execution remains pending.
