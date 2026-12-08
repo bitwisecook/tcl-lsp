@@ -72,8 +72,8 @@
     "note": "The old PID-named cache fallback is gone. A prebuilt tcl-spectcl unit test run in a clean child with isolated XDG_CACHE_HOME and TMPDIR wrote nine .pack files (about 7.7 MB) to the emulated user cache. It did not create an old cache directory. Cache ownership and cleanup still need a fix. Terra staged an isolated fallback subprocess regression and a narrow RAII scratch/default disk-cache fix for the SpecTcl unit-test build. Explicit redirect tests remain active. The integration and dependent-crate process lifetimes remain open. See notes/2547. No new Cargo result yet."
   },
   "2555": {
-    "status": "fixing",
-    "note": "The reported W103 is gone. The same correct program still gets T100 from the shared compiler check."
+    "status": "other chat",
+    "note": "The reported W103 is gone. The same correct program still gets T100 from the shared compiler check. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2559": {
     "status": "out of scope",
@@ -84,8 +84,8 @@
     "note": "The original report is clean. The reporter’s follow-up from comment 7460713597 reproduces a false W210 at `return $msg` across all five CLI dialects and settled Tcl 8.6/9.0 LSP on the source-matched archived server. Pinned Tcl runs all input cases cleanly. Replacing `llength` with `string length` preserves the false warning, while direct local initialisation clears it. The compiler loses helper-established definedness across the branch. A separate missing-msg control still omits W210 despite a runtime error, tracked as C10. The shared analyser review locates the lost fact at the unresolvable caller-frame effect of foreach-bound upvar. The staged LSP test covers the exact two positive cases and both missing-definition controls. Preserving the existing SSA rerun invariant requires a bounded, existence-only call outcome for a literal list. No production change applied. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2577": {
-    "status": "investigating",
-    "note": "Both exact loops exit quietly in Tcl 8.6 and 9.0. Fresh CLI and settled LSP omit T100 even with suppression shown; tainted initializer and loop backedge warn, and a numeric scan control is clean. Shared compiler selector correctly uses the condition’s SSA value. Exact historical workspace remains unavailable; open and no separate fixing commit established. The shared branch condition uses its SSA exit versions in both v2.2.6 and current rust. The reported isolated snippets stay clean. The historical VS Code workspace is needed to verify the reported context. Provenance is recorded in compiler-provenance-2454-2577.md."
+    "status": "other chat",
+    "note": "Both exact loops exit quietly in Tcl 8.6 and 9.0. Fresh CLI and settled LSP omit T100 even with suppression shown; tainted initializer and loop backedge warn, and a numeric scan control is clean. Shared compiler selector correctly uses the condition’s SSA value. Exact historical workspace remains unavailable; open and no separate fixing commit established. The shared branch condition uses its SSA exit versions in both v2.2.6 and current rust. The reported isolated snippets stay clean. The historical VS Code workspace is needed to verify the reported context. Provenance is recorded in compiler-provenance-2454-2577.md. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2605": {
     "status": "verified complete",
@@ -796,8 +796,8 @@
     "note": "Exact attachment pack and .tcl directive, .brp extension and shipped-dialect control all preserve nested set function token and avoid W123 at open, after editing and after session override. The branch has a product regression in b4d68be61. Checking the other attachment’s VS Code refresh sequence. A forced overlap held the pre-pack snapshot while a 100-file scan started, then published the new watched pack generation. Fresh archived LSP dropped W123, kept the intentional W210, and preserved nested semantic tokens across edits and repeated configuration. The original 64-command pack and live VS Code/WSL trace are unavailable, so the exact reported schedule remains unverified."
   },
   "2243": {
-    "status": "fixing",
-    "note": "Fresh CLI reports no T100 for the original imap4.tcl. Fresh settled LSP reports both false warnings at 1-based 1331:8 and 1332:23. Pinned Tcl 8.6 and 9.0 confirm the two argc comparisons are numeric with 0 and 5 arguments. The shared taint query must agree with the uncached path and preserve warnings after writes. The reduced example reproduced in 9 of 12 fresh editor sessions, and a three-line reduction reproduced in 5 of 12. Both controls and CLI results are recorded. The memo takes a taint map keyed by SSA symbols from one compilation unit and reads it using a separately built unit. The draft emits taint diagnostics from the same unit that produced those symbols. It keeps existing memo reuse and requires the fresh product test."
+    "status": "other chat",
+    "note": "Fresh CLI reports no T100 for the original imap4.tcl. Fresh settled LSP reports both false warnings at 1-based 1331:8 and 1332:23. Pinned Tcl 8.6 and 9.0 confirm the two argc comparisons are numeric with 0 and 5 arguments. The shared taint query must agree with the uncached path and preserve warnings after writes. The reduced example reproduced in 9 of 12 fresh editor sessions, and a three-line reduction reproduced in 5 of 12. Both controls and CLI results are recorded. The memo takes a taint map keyed by SSA symbols from one compilation unit and reads it using a separately built unit. The draft emits taint diagnostics from the same unit that produced those symbols. It keeps existing memo reuse and requires the fresh product test. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2286": {
     "status": "other chat",
@@ -1056,12 +1056,12 @@
     "note": "Exact unbraced break and quoted/braced controls agree through CLI and settled LSP across pinned releases. Registry body roles reach the shared compiler traversal, c3af84d82 via #2457. Closed completed and labeled bug/compiler."
   },
   "2384": {
-    "status": "fixing",
-    "note": "Exact loop runs once under pinned Tcl, but fresh CLI and settled LSP report W240. Body nested incr, foreach and uplevel variants also observed. Shared loop-side dataflow owner. Candidate reuses SCCP executable-body facts with two lookups and no new scan. Test-first includes a true zero-iteration and maybe-break/continue guards. Related O101 miscompile in #2382 also requires authored condition provenance. Check both consumers against one shared fact before merging."
+    "status": "other chat",
+    "note": "Exact loop runs once under pinned Tcl, but fresh CLI and settled LSP report W240. Body nested incr, foreach and uplevel variants also observed. Shared loop-side dataflow owner. Candidate reuses SCCP executable-body facts with two lookups and no new scan. Test-first includes a true zero-iteration and maybe-break/continue guards. Related O101 miscompile in #2382 also requires authored condition provenance. Check both consumers against one shared fact before merging. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2387": {
-    "status": "partly fixed",
-    "note": "Fresh CLI and LSP catch quoted lindex with an ordinary constant. Still miss the original loop-exit index and miss lrange for both shapes. Pinned Tcl output shows the respective bounds cases."
+    "status": "other chat",
+    "note": "Fresh CLI and LSP catch quoted lindex with an ordinary constant. Still miss the original loop-exit index and miss lrange for both shapes. Pinned Tcl output shows the respective bounds cases. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2402": {
     "status": "verified complete",
@@ -1072,12 +1072,12 @@
     "note": "Shared diagnostic w123_command still parses rendered apostrophes from its message. The broad structured payload/gate commits cited at closure were on work and are absent from rust. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4). Owner: group 4 agent (claimed 2026-12-08, session_017u5g3HVCSLSGSK2VhNX9ug). Group 4 (2026-12-08): with crossFileResolution on, a workspace proc it silences the W123 for the unknown it's (fresh settled LSP); 8.4.20-9.1.0 raise invalid command name. Fix in progress: typed DiagnosticSubject on analyser diagnostics, three message parsers removed. Scope: the W123 gap only; the repository-wide envelope stays open. See notes/2426/group4.  Group 4: typed DiagnosticSubject fix ef4210fb in PR #2793 (https://github.com/bitwisecook/tcl-lsp/pull/2793); red e2e on baseline, fresh settled LSP keeps W123 for it's, oracle agrees on 8.4.20–9.1.0; four crate suites, rust-check and prep-pr pass.  Merged via PR #2793 (merge 79857da2) after green CI and a clean exact-head review; ef4210fb is an ancestor of rust; issue closed completed."
   },
   "2437": {
-    "status": "fixing",
-    "note": "Fresh CLI and settled LSP miss W230 on lrange/lreverse/lrepeat/concat/join results. list and split positive controls pass. Optimiser folds the same lrange, confirming the compiler diagnostic value route is losing evidence. Exact lrange typed route and red test drafted using existing admission and shared slice, but other unauthored builders remain."
+    "status": "other chat",
+    "note": "Fresh CLI and settled LSP miss W230 on lrange/lreverse/lrepeat/concat/join results. list and split positive controls pass. Optimiser folds the same lrange, confirming the compiler diagnostic value route is losing evidence. Exact lrange typed route and red test drafted using existing admission and shared slice, but other unauthored builders remain. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2438": {
-    "status": "rearchitecting",
-    "note": "Fresh CLI and settled LSP miss all three inline-command containers across pinned versions. Literal and assigned container controls work. Shared compiler index operand value resolution is the owner. Existing ordered proof only lives in transient invocation evaluation. Candidate needs shared per-word proof publication for no-route hosts, avoiding reparse and preserving lexical mutations. Separate typed list and range red tests drafted."
+    "status": "other chat",
+    "note": "Fresh CLI and settled LSP miss all three inline-command containers across pinned versions. Literal and assigned container controls work. Shared compiler index operand value resolution is the owner. Existing ordered proof only lives in transient invocation evaluation. Candidate needs shared per-word proof publication for no-route hosts, avoiding reparse and preserving lexical mutations. Separate typed list and range red tests drafted. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2441": {
     "status": "other chat",
@@ -1140,8 +1140,8 @@
     "note": "Malformed prior returns catch=1 on original and rewritten Tcl 8.4–9.1. Proven safe dead incr is still removed by O108/O109 and prints ok on every release. Shared compiler RaiseProof validates the prior before deletion. Closed completed with bug/compiler."
   },
   "2307": {
-    "status": "partly fixed",
-    "note": "The rewritten false loop now preserves all four words. Invoking the exact procedure gives 1 under all five pinned Tcl releases, while O109 deletes the trailing incr and returns empty. Effectful init still runs before the changed result. Auditing the shared result-use owner and controls. The existing syntax patch is 171fb40cb. An isolated conservative change protects final-command spans from both DSE and ADCE. A shared implicit-result owner is needed for finer branch precision; no candidate build yet."
+    "status": "other chat",
+    "note": "The rewritten false loop now preserves all four words. Invoking the exact procedure gives 1 under all five pinned Tcl releases, while O109 deletes the trailing incr and returns empty. Effectful init still runs before the changed result. Auditing the shared result-use owner and controls. The existing syntax patch is 171fb40cb. An isolated conservative change protects final-command spans from both DSE and ADCE. A shared implicit-result owner is needed for finer branch precision; no candidate build yet. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2327": {
     "status": "other chat",
@@ -1400,8 +1400,8 @@
     "note": "O129 exact rewrite and delimiter controls agree with pinned Tcl 8.4–9.1 and TclVM also prints 0 and <>. Existing typed SPLIT route from merged 31b9a661c owns product folding. Legacy callback still differs in source, tracked separately. Closed completed and labeled bug/compiler/tclvm/registry."
   },
   "2382": {
-    "status": "fixing",
-    "note": "Exact program and nested procedure lose a loop that does run under all five pinned Tcl releases. Shared CFG candidate records rotation provenance in the existing condition-owner map, no new pass. Test-first and normal zero-trip control prepared."
+    "status": "other chat",
+    "note": "Exact program and nested procedure lose a loop that does run under all five pinned Tcl releases. Shared CFG candidate records rotation provenance in the existing condition-owner map, no new pass. Test-first and normal zero-trip control prepared. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2398": {
     "status": "verified complete",
@@ -1412,8 +1412,8 @@
     "note": "Exact and reversed/third-event variants remove both connection alias writes and produce W211/W220. sharedvar declares a connection scope alias but omits the trait the shared analyser and optimiser consult. Reopened. A TMM runtime is unavailable for the interpreter check."
   },
   "2427": {
-    "status": "reproduced",
-    "note": "Fresh CLI and LSP omit T100 for the mixed calls, emit it for the late-only control and stay quiet for early-only. Pinned Tcl/Tk exercises both paths. Shared interprocedural receiver lookup chooses one state at the earliest call. Reopened."
+    "status": "other chat",
+    "note": "Fresh CLI and LSP omit T100 for the mixed calls, emit it for the late-only control and stay quiet for early-only. Pinned Tcl/Tk exercises both paths. Shared interprocedural receiver lookup chooses one state at the earliest call. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2430": {
     "status": "fixing",
@@ -1460,16 +1460,16 @@
     "note": "Exact and six struct::set and struct::list controls match pinned Tcl/tcllib 2.0 on Tcl 8.5–9.1. Merged #2567 places variable write roles in the tcllib registry. Closed completed and labels checked."
   },
   "2451": {
-    "status": "partly fixed",
-    "note": "Statement form narrows W102 for a proven switch, while assignment and return substitution forms stay unnarrowed in fresh CLI/LSP. Pinned Tcl validates the distinct substitution flags. Reopened."
+    "status": "other chat",
+    "note": "Statement form narrows W102 for a proven switch, while assignment and return substitution forms stay unnarrowed in fresh CLI/LSP. Pinned Tcl validates the distinct substitution flags. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2452": {
-    "status": "partly fixed",
-    "note": "Literal loop emits W241, separately proven bound and step forms omit it in fresh CLI/LSP even with suppressed warnings shown. Tcl negative-step bounded witness confirms motion away from the limit. Reopened."
+    "status": "other chat",
+    "note": "Literal loop emits W241, separately proven bound and step forms omit it in fresh CLI/LSP even with suppressed warnings shown. Tcl negative-step bounded witness confirms motion away from the limit. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2453": {
-    "status": "reproduced",
-    "note": "Literal pack option emits W147 and W152; proof via a variable loses both in fresh CLI and LSP. Independent Tcl core glob variable control emits W147. Registry option relations should consume the shared resolved words. Reopened."
+    "status": "other chat",
+    "note": "Literal pack option emits W147 and W152; proof via a variable loses both in fresh CLI and LSP. Independent Tcl core glob variable control emits W147. Registry option relations should consume the shared resolved words. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2454": {
     "status": "verified complete",
