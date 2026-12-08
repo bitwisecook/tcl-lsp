@@ -1,0 +1,72 @@
+test-red-nested_foreach_enters_complex_inner_loop.log:    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.26s
+test-red-nested_foreach_enters_complex_inner_loop.log:     Running tests/top_level_e2e.rs (target/debug/build/tcl-vm-cli/f7eb6ffd2df24a24/out/top_level_e2e-f7eb6ffd2df24a24)
+test-red-nested_foreach_enters_complex_inner_loop.log:
+test-red-nested_foreach_enters_complex_inner_loop.log:running 1 test
+test-red-nested_foreach_enters_complex_inner_loop.log:test nested_foreach_enters_complex_inner_loop ... FAILED
+test-red-nested_foreach_enters_complex_inner_loop.log:
+test-red-nested_foreach_enters_complex_inner_loop.log:failures:
+test-red-nested_foreach_enters_complex_inner_loop.log:
+test-red-nested_foreach_enters_complex_inner_loop.log:---- nested_foreach_enters_complex_inner_loop stdout ----
+test-red-nested_foreach_enters_complex_inner_loop.log:
+test-red-nested_foreach_enters_complex_inner_loop.log:thread 'nested_foreach_enters_complex_inner_loop' (14107) panicked at rust/tcl-vm-cli/tests/top_level_e2e.rs:142:9:
+test-red-nested_foreach_enters_complex_inner_loop.log:assertion `left == right` failed: 8.5
+test-red-nested_foreach_enters_complex_inner_loop.log:  left: ("entered {type snat pool /Common/sp_out}\n{} {}\n", "", 0)
+test-red-nested_foreach_enters_complex_inner_loop.log: right: ("entered {type snat pool /Common/sp_out}\ninner type snat\ninner pool /Common/sp_out\nsnat /Common/sp_out\n", "", 0)
+test-red-nested_foreach_enters_complex_inner_loop.log:stack backtrace:
+test-red-nested_foreach_enters_complex_inner_loop.log:note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+test-red-nested_foreach_enters_complex_inner_loop.log:
+test-red-nested_foreach_enters_complex_inner_loop.log:
+test-red-nested_foreach_enters_complex_inner_loop.log:failures:
+test-red-nested_foreach_enters_complex_inner_loop.log:    nested_foreach_enters_complex_inner_loop
+test-red-nested_foreach_enters_complex_inner_loop.log:
+test-red-nested_foreach_enters_complex_inner_loop.log:test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.43s
+test-red-nested_foreach_enters_complex_inner_loop.log:
+test-red-nested_foreach_enters_complex_inner_loop.log:error: test failed, to rerun pass `-p tcl-vm-cli --test top_level_e2e`
+test-red-scf_loader_keeps_nested_source_address_translation.log:    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.33s
+test-red-scf_loader_keeps_nested_source_address_translation.log:     Running tests/top_level_e2e.rs (target/debug/build/tcl-vm-cli/f7eb6ffd2df24a24/out/top_level_e2e-f7eb6ffd2df24a24)
+test-red-scf_loader_keeps_nested_source_address_translation.log:
+test-red-scf_loader_keeps_nested_source_address_translation.log:running 1 test
+test-red-scf_loader_keeps_nested_source_address_translation.log:test scf_loader_keeps_nested_source_address_translation ... FAILED
+test-red-scf_loader_keeps_nested_source_address_translation.log:
+test-red-scf_loader_keeps_nested_source_address_translation.log:failures:
+test-red-scf_loader_keeps_nested_source_address_translation.log:
+test-red-scf_loader_keeps_nested_source_address_translation.log:---- scf_loader_keeps_nested_source_address_translation stdout ----
+test-red-scf_loader_keeps_nested_source_address_translation.log:
+test-red-scf_loader_keeps_nested_source_address_translation.log:thread 'scf_loader_keeps_nested_source_address_translation' (14345) panicked at rust/tcl-vm-cli/tests/top_level_e2e.rs:142:9:
+test-red-scf_loader_keeps_nested_source_address_translation.log:assertion `left == right` failed: 8.5
+test-red-scf_loader_keeps_nested_source_address_translation.log:  left: ("blocks 2\nmembers {/Common/10.0.5.1 /Common/10.0.5.2}\nfields {} {}\n", "", 0)
+test-red-scf_loader_keeps_nested_source_address_translation.log: right: ("blocks 2\nmembers {/Common/10.0.5.1 /Common/10.0.5.2}\nfields snat /Common/sp_out\n", "", 0)
+test-red-scf_loader_keeps_nested_source_address_translation.log:stack backtrace:
+test-red-scf_loader_keeps_nested_source_address_translation.log:note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+test-red-scf_loader_keeps_nested_source_address_translation.log:
+test-red-scf_loader_keeps_nested_source_address_translation.log:
+test-red-scf_loader_keeps_nested_source_address_translation.log:failures:
+test-red-scf_loader_keeps_nested_source_address_translation.log:    scf_loader_keeps_nested_source_address_translation
+test-red-scf_loader_keeps_nested_source_address_translation.log:
+test-red-scf_loader_keeps_nested_source_address_translation.log:test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 2.26s
+test-red-scf_loader_keeps_nested_source_address_translation.log:
+test-red-scf_loader_keeps_nested_source_address_translation.log:error: test failed, to rerun pass `-p tcl-vm-cli --test top_level_e2e`
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.31s
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:     Running tests/top_level_e2e.rs (target/debug/build/tcl-vm-cli/f7eb6ffd2df24a24/out/top_level_e2e-f7eb6ffd2df24a24)
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:running 1 test
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:test break_after_an_inner_loop_leaves_the_enclosing_loop ... FAILED
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:failures:
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:---- break_after_an_inner_loop_leaves_the_enclosing_loop stdout ----
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:thread 'break_after_an_inner_loop_leaves_the_enclosing_loop' (14618) panicked at rust/tcl-vm-cli/tests/top_level_e2e.rs:142:9:
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:assertion `left == right` failed: 8.4
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:  left: ("runaway\n", "", 1)
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log: right: ("11 12 21 22 31 32\n1 {invoked \"break\" outside of a loop}\ny y a2\n", "", 0)
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:stack backtrace:
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:failures:
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:    break_after_an_inner_loop_leaves_the_enclosing_loop
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.30s
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:
+test-red-break_after_an_inner_loop_leaves_the_enclosing_loop.log:error: test failed, to rerun pass `-p tcl-vm-cli --test top_level_e2e`

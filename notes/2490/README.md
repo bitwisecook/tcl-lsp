@@ -67,3 +67,34 @@ tclsh 8.5.19, 8.6.18, 9.0.5 instruction for instruction (pcs included):
 - C132 unbraced `[expr $x+1]` word.
 - C133 nested markers built from the outer text replay the outer command twice
   (marker-model.md).
+
+## Gate fix-ups (first full tcl-compiler run: 10510 passed, 4 failed)
+
+- `release_units::eight_four_*` (2): the new inline-`expr` word arm also
+  fired on 8.4, which has no `startCommand` replay (8.4 revalidates only on
+  entry). Gated the arm on `TclVersion::revalidates_running_bytecode()`; 8.4
+  keeps its `expr` invoke. `eight_four_evaluates_an_eval_body_directly` now
+  checks the 9.0 `puts` invoke (9.0 compiles `expr` inline, as tclsh does).
+- `codegen::statements::tests::emit_assign_expr`: stale; at pc 0 C's
+  `atCmdStart` emits no marker. Test now covers both pc 0 (none) and after
+  a prior instruction (marker).
+- `codegen_golden` re-blessed (4 goldens):
+  - expr-fold-add, expr-fold-bit, expr-fold-subexpr (procs): leading
+    `startCommand` dropped. Now identical to tclsh 8.5.19 and 8.6.18
+    (checked with `tcl::unsupported::disassemble proc f`).
+  - expr-add (top-level `set z [expr {$a + $b}]`): gains a `startCommand`
+    after `push "z"`. Identical to tclsh 8.5.19. 8.6.18/9.1.0 strip it via
+    the compact pass (C131), which rust does not run anywhere.
+
+## Second gate run: tcl-vm 1750 passed, 3 failed
+
+- `release_running_bytecode_e2e::running_bytecode_sees_a_command_table_change_as_its_release_does`
+  (9.0, top level): `foreach i {1 2} {if {$i == 1} {r}; puts [expr {1+1}]}`
+  printed `R` once; tclsh 9.0.5 prints `R R`. The replay at the new nested
+  marker ends the top-level loop. The `set y [expr …]` form already fails
+  this way on base bb9e91a8 (C166, VM). The new inline-word arm is now
+  limited to procedure bodies (`is_proc`), where proc, eval-in-proc and the
+  top-level case all match tclsh 9.0.5.
+- `expanded_invoke_e2e` / `tcltest_load` (2): no pinned source tree in the
+  worktree; linked `wt2490/tmp -> tcl-lsp/tmp` (git-ignored).
+- `make rust-check`: rustfmt diff in expr_word_listing.rs; ran `cargo fmt`.

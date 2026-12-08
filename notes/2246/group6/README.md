@@ -29,3 +29,10 @@ or the version-exact same-block definition, or nothing. Name-level fallback remo
 
 Red: `red-summary.txt` (CLI `[]` vs `[3]`, LSP `{}` vs `{2}`). Green: `green-cli.txt` (24 files x 2 dialects
 all agree with tclsh), `green-lsp.txt` (settled LSP).
+
+## PR
+
+https://github.com/bitwisecook/tcl-lsp/pull/2807 — one commit, head 402da3a9, base rust 0f9271d8. Gates in
+`gates.txt`: tcl-compiler 69 binaries 10523 passed 0 failed 6 ignored (base 79857da2: 10522); tcl-cli 19 / 349 / 0;
+tcl-lsp-server 7 / 2475 / 0 / 6 ignored; `make rust-check` (after `cargo fmt --all`) and `make prep-pr` exit 0.
+rust advanced to ad097fb3 (#2484, number parsing in tcl-vm/runtime only) before the push: no overlap.

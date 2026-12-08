@@ -1,0 +1,114 @@
+cmd unset {} 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0 -
+top unset {} 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0 -
+cmd unset 2 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0 -
+top unset 2 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0 -
+cmd unset abc 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0 -
+top unset abc 1 {expected integer but got "abc"} NONE {expected integer but got "abc"} 0 -
+cmd unset 2.5 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0 -
+top unset 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5"} 0 -
+cmd unset 99999999999999999999 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0 -
+top unset 99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 0 -
+cmd unset 0x10 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0 -
+top unset 0x10 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0 -
+cmd int {} 0 6 NONE - 1 6
+top int {} 0 6 NONE - 1 6
+cmd int 2 0 7 NONE - 1 7
+top int 2 0 7 NONE - 1 7
+cmd int abc 1 {expected integer but got "abc"} NONE {expected integer but got "abc"} 1 5
+top int abc 1 {expected integer but got "abc"} NONE {expected integer but got "abc"} 1 5
+cmd int 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5"} 1 5
+top int 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5"} 1 5
+cmd int 99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 5
+top int 99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 5
+cmd int 0x10 0 21 NONE - 1 21
+top int 0x10 0 21 NONE - 1 21
+cmd word {} 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1 x
+top word {} 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1 x
+cmd word 2 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1 x
+top word 2 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1 x
+cmd word abc 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1 x
+top word abc 1 {expected integer but got "abc"} NONE {expected integer but got "abc"} 1 x
+cmd word 2.5 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1 x
+top word 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5"} 1 x
+cmd word 99999999999999999999 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1 x
+top word 99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 x
+cmd word 0x10 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1 x
+top word 0x10 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1 x
+cmd dbl {} 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+top dbl {} 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+cmd dbl 2 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+top dbl 2 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+cmd dbl abc 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+top dbl abc 1 {expected integer but got "abc"} NONE {expected integer but got "abc"} 1 1.5
+cmd dbl 2.5 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+top dbl 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5"} 1 1.5
+cmd dbl 99999999999999999999 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+top dbl 99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 1.5
+cmd dbl 0x10 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+top dbl 0x10 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+cmd arr {} 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1 -
+top arr {} 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1 -
+cmd arr 2 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1 -
+top arr 2 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1 -
+cmd arr abc 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1 -
+top arr abc 1 {expected integer but got "abc"} NONE {expected integer but got "abc"} 1 -
+cmd arr 2.5 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1 -
+top arr 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5"} 1 -
+cmd arr 99999999999999999999 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1 -
+top arr 99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 -
+cmd arr 0x10 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1 -
+top arr 0x10 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1 -
+cmd big {} 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+top big {} 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+cmd big 2 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+top big 2 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+cmd big abc 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+top big abc 1 {expected integer but got "abc"} NONE {expected integer but got "abc"} 1 99999999999999999999
+cmd big 2.5 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+top big 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5"} 1 99999999999999999999
+cmd big 99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+top big 99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+cmd big 0x10 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+top big 0x10 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+proc unset {} 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0 -
+proc unset 2 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0 -
+proc unset abc 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0 -
+proc unset 2.5 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0 -
+proc unset 99999999999999999999 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0 -
+proc unset 0x10 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0 -
+plit unset abc 1 {can't read "v": no such variable} NONE {can't read "v": no such variable} 0
+proc int {} 0 6 NONE - 1 6
+proc int 2 0 7 NONE - 1 7
+proc int abc 1 {expected integer but got "abc"} NONE {expected integer but got "abc"} 1 5
+proc int 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5"} 1 5
+proc int 99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 5
+proc int 0x10 0 21 NONE - 1 21
+plit int abc 1 {expected integer but got "abc"} NONE {expected integer but got "abc"} 1
+proc word {} 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1 x
+proc word 2 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1 x
+proc word abc 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1 x
+proc word 2.5 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1 x
+proc word 99999999999999999999 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1 x
+proc word 0x10 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1 x
+plit word abc 1 {expected integer but got "x"} NONE {expected integer but got "x"} 1
+proc dbl {} 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+proc dbl 2 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+proc dbl abc 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+proc dbl 2.5 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+proc dbl 99999999999999999999 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+proc dbl 0x10 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+plit dbl abc 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1
+proc arr {} 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1 -
+proc arr 2 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1 -
+proc arr abc 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1 -
+proc arr 2.5 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1 -
+proc arr 99999999999999999999 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1 -
+proc arr 0x10 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1 -
+plit arr abc 1 {can't read "v": variable is array} NONE {can't read "v": variable is array} 1
+proc big {} 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+proc big 2 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+proc big abc 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+proc big 2.5 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+proc big 99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+proc big 0x10 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1 99999999999999999999
+plit big abc 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}} {integer value too large to represent} 1

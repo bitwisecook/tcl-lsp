@@ -32,3 +32,28 @@ The test-first e2e from claude/group4-2287 applied to the baseline checkout (/ho
 
 97 passed, 1 failed, 1 ignored: tcltest_import_colours_only_subsequent_calls_in_the_destination_namespace,
 `line 6: -body  left: Some("string") right: Some("decorator")` (red-e2e.log).
+
+## Fix status (2026-12-08, claude/group4-2287, base d7c1f7b7)
+
+The realm pass applies `namespace import` / `namespace forget` facts in source order inside the namespace they are
+written in (ImportScan: lazily built export index on the first glob, collision abort without `-force`, a later
+definition replaces an import, `FactBinding::Vacated` for a forget). The global import pre-pass is removed.
+
+Unit test rewritten after the first compiler run: it asserted `::tcltest::test*` imports `testConstraint`, which is
+true in Tcl but the registry marks only `tcltest::test` as exported (new finding C148, kept out of this fix). New
+controls (realm-unit.tcl, realm-unit.log) agree on 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0:
+f:::tcltest::test, u import fails and test stays ::u::test, g `te?t` imports ::tcltest::test, q forget leaves no
+`test`, p:::p::test, top:::tcltest::test.
+
+Suites (wt-2287): tcl-registry 1469 passed; tcl-compiler 10523 passed 6 ignored; tcl-lsp-server 2471 passed 6
+ignored (the reporter e2e passes). Note: two earlier runs continued into their server step concurrently and shared
+the log; the authoritative run is the last one (exit 0) after all others ended.
+
+Fresh token probe (wt-2287 probe copy, binary mtime 2026-12-08T21:56:21Z, stale false):
+
+| variant | -body | -result | set function | test function |
+| --- | --- | --- | --- | --- |
+| original | 22 decorator | 22 decorator | 8 | 22 |
+| moved | 22 decorator | 22 decorator | 8 | 22 |
+
+(fixed-original.json, fixed-moved.json; baseline moved was 22 string / 22 string / 2 / 22.)
