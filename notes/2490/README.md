@@ -85,3 +85,16 @@ tclsh 8.5.19, 8.6.18, 9.0.5 instruction for instruction (pcs included):
   - expr-add (top-level `set z [expr {$a + $b}]`): gains a `startCommand`
     after `push "z"`. Identical to tclsh 8.5.19. 8.6.18/9.1.0 strip it via
     the compact pass (C131), which rust does not run anywhere.
+
+## Second gate run: tcl-vm 1750 passed, 3 failed
+
+- `release_running_bytecode_e2e::running_bytecode_sees_a_command_table_change_as_its_release_does`
+  (9.0, top level): `foreach i {1 2} {if {$i == 1} {r}; puts [expr {1+1}]}`
+  printed `R` once; tclsh 9.0.5 prints `R R`. The replay at the new nested
+  marker ends the top-level loop. The `set y [expr …]` form already fails
+  this way on base bb9e91a8 (C134, VM). The new inline-word arm is now
+  limited to procedure bodies (`is_proc`), where proc, eval-in-proc and the
+  top-level case all match tclsh 9.0.5.
+- `expanded_invoke_e2e` / `tcltest_load` (2): no pinned source tree in the
+  worktree; linked `wt2490/tmp -> tcl-lsp/tmp` (git-ignored).
+- `make rust-check`: rustfmt diff in expr_word_listing.rs; ran `cargo fmt`.
