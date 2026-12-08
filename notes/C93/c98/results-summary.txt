@@ -1,0 +1,6 @@
+C93 and C98 final validation
+tcl-compiler	10509 passed, 6 existing ignores
+tcl-lsp-core	3714 passed, 0 existing ignores
+tcl-lsp-server	2431 passed, 6 existing ignores
+tcl-lsp-db	146 passed, 5 existing ignores
+make rust-check passed
