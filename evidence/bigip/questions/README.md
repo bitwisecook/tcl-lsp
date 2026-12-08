@@ -53,6 +53,7 @@ One file per question; see [the README](../README.md) for how to ask and answer.
 | [In an APL callback, does `[list {]} yes]` parse; and how does the config reader bound a quoted name with `{` and a rule word with an interior quote?](apl-callback-boundaries.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 item 7 |
 | [What do `1 << 70` and related shifts give on the appliance?](expr-wide-shift.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 item 10 |
 | [Does a prefix operator bind tighter than an iRules word comparison?](expr-prefix-operator-grouping.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 item 12 |
+| [Do `~`, unary `-` and unary `+` bind tighter than an iRules word comparison, as `!` and `not` do?](expr-other-prefix-operators-before-word-comparison.md) | open | issue #2165 (group 15 audit); follows `expr-prefix-operator-grouping.md` |
 | [Do constant integer expressions fold by the 8.4 rule (octal leading zero) in every F5 context?](expr-constant-integers.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 item 13 |
 | [Does `expr {1e308 * 10}` raise or give `Inf`?](expr-double-overflow.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 item 14 |
 | [Do the word comparison operators work on literals, and outside iRules?](expr-word-operators.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 item 15 and item 22 (TS-04) |
