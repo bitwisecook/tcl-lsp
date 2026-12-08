@@ -33,3 +33,26 @@ lines and the error trace line moves. Outside the requested dialect.
 1588 files: tcl8.6.18 tests+library, tcl9.0.4 tests, tcllib-2.0 modules; `--dialect tcl8.6`.
 diag: 79020 diagnostics before and after, 0 differences (5 files time out at 60 s in both).
 opt: 0 differing outputs, identical exit codes (3 timeouts in both).
+
+## Independent review of the archived draft (opus subagent, read-only) and correction
+
+The review found the draft's `uses_in_barrier` read side resolved operands through structured source words while
+`registry_barrier_defs` (the def side) uses the plain role query on raw argument text, so some barriers got a def
+with no read. Confirmed by running (rewrite/rv-*.tcl, rv-base.jsonl vs rv-draft.jsonl):
+
+- rv-01 `dict with "d"`, rv-03 `dict with d {*}$path`, rv-05 `dict "with" d`: base correct; the draft optimiser
+  deleted `set d` and the rewrite failed `can't read "d"` on 8.5–9.1 (12 mismatches).
+- rv-04 `::tcl::dict::update d k v {incr v}`: broken in base the same way as `::tcl::dict::with`; fixed by both.
+- rv-02 array element with a computed key: not rewritten by either.
+
+Correction (candidate-v2.diff): the read side now mirrors the def side exactly (same command, same plain
+`arg_indices_for_role` query, same `barrier_variable_key`), recording every VarWrite operand that also carries
+VarRead by name and as read-before-write. This extends the existing Call-statement rule in ssa.rs (VarRead names
+that are also defs are read before write) to barriers. Analyser hook offset now counts the subcommand word only
+when the subcommand itself stamped the hook. The private-state SSA and analyser unit drafts are replaced by
+product tests: CLI `tcl opt` over eight spellings (red on c509f3bf8), LSP definition of a body key with
+computed-name and key-path controls (red on c509f3bf8; 0 locations for the direct spelling, see
+definition-without-hook-parity.txt), and the CLI/LSP W211 tests.
+
+rewrite-fixed2.jsonl: 27 scripts x 5 releases = 135 comparisons, 1 mismatch (rmw-01 under 8.4, also in base).
+rewrite-base.jsonl: 25 mismatches.
