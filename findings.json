@@ -1200,13 +1200,13 @@
     "evidence": "Found while gating #2247 on rust f4335bdd2 + 9e8c3c789. `cargo test -p tcl-lsp-server` failed once: issue2559_index_persistence::a_reopened_tab_restores_complete_diagnostics_and_live_index_facts asserted no 'index: diagnostics restored' notification (issue2559_index_persistence.rs:207). Three isolated runs of all 34 issue2559 tests passed. The machine was loaded (4 cores, corpus run in parallel). Belongs to the excluded #2559 work; recorded for its owner, not fixed here."
   },
   {
-    "key": "C135",
+    "key": "C144",
     "status": "open",
     "title": "runtime/rust ignores tcl_precision",
     "evidence": "Found while fixing #2484 (notes/2484/owner-plan.md section 6). Under 8.4, `set tcl_precision 17; puts [expr {1.0/3}]` prints 0.333333333333 in run_script; tclsh 8.4.20 to 8.6.18 print 17 digits. The double_string_reread_precision parity vector is in runtime.skip for this reason. tclvm already honours tcl_precision."
   },
   {
-    "key": "C136",
+    "key": "C145",
     "status": "open",
     "title": "runtime/rust foreach does not convert its list value",
     "evidence": "Found while fixing #2484. runtime/rust cmd_control.rs foreach splits the value's bytes without converting the object to a list, so a double survives `foreach` where C 8.4 to 8.6 then read it back from its printed digits (`set v [expr {1.0/3}]; foreach x $v {}; expr {$v*3==1}` gives 0 on tclsh 8.4.20 and 1 in run_script). tclvm matches. Covered by the tclvm-only double_string_reread_precision vector."
@@ -1246,5 +1246,11 @@
     "status": "reproduced",
     "title": "Standalone interp invokehidden accepts -namespace under Tcl 8.4",
     "evidence": "Found by group 11 during #2311. Pinned Tcl 8.4.20 rejects `$child invokehidden -namespace ::ns upvar 0 v link` with `bad option \"-namespace\": must be -global or --`; 8.5.19 through 9.1.0 accept it and print scoped. The fresh standalone build at rust 79857da2 accepts the option under --tcl-version 8.4 and prints scoped. Release-gate the option in the runtime's invokehidden option parser from the existing option registry. See notes/C142."
+  },
+  {
+    "key": "C143",
+    "status": "open",
+    "title": "runtime/rust has no 8.4 double range rule",
+    "evidence": "Found while fixing the Codex review on #2795 (#2484). Under 8.4, tclsh 8.4.20 refuses a subnormal double read from a string (`set x 1e-310; expr {$x*1}` -> can't use floating-point value as operand of \"*\"); run_script prints 1e-310. tclvm applies the rule (number::is_out_of_range_double / double_read_rejects_range_error). The subnormal rows of double_string_reread_precision are tclvm-only for this reason."
   }
 ]
