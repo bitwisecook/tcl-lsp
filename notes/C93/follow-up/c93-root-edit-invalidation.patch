@@ -1,0 +1,68 @@
+--- a/rust/tcl-lsp-server/src/lib.rs
++++ b/rust/tcl-lsp-server/src/lib.rs
+@@ -38978,6 +38978,65 @@
+         assert!(cache.contains_key(&uri_at(total - 1)), "newest badge kept");
+     }
+
++    #[tokio::test]
++    async fn root_control_completion_invalidates_after_opaque_edit() {
++        let executed: Arc<std::sync::Mutex<Vec<String>>> = Arc::default();
++        let sink = Arc::clone(&executed);
++        let backend = test_backend_over(tcl_lsp_db::TclDatabase::with_event_logger(move |key| {
++            sink.lock().unwrap().push(key);
++        }));
++        let uri = Uri::from_str("file:///completion/root-control-edit.tcl").unwrap();
++        let dialect = "tcl8.6";
++        let initial = "if {1} {set c [string le]}\n";
++        let edited = "set xx {set c [string le]}\n";
++        backend.documents.lock("test").await.insert(
++            uri.clone(),
++            DocumentState::with_version(initial.to_owned(), dialect.to_owned(), 1),
++        );
++        backend.db_set_source(&uri, initial, dialect.to_owned()).await;
++        executed.lock().unwrap().clear();
++        let params = CompletionParams {
++            text_document_position: TextDocumentPositionParams {
++                text_document: TextDocumentIdentifier { uri: uri.clone() },
++                position: Position::new(0, 24),
++            },
++            work_done_progress_params: WorkDoneProgressParams::default(),
++            partial_result_params: PartialResultParams::default(),
++            context: None,
++        };
++        let initial_response = backend.completion(params.clone()).await.unwrap().unwrap();
++        let CompletionResponse::Array(items) = &initial_response else {
++            panic!("expected completion items, got {initial_response:?}");
++        };
++        assert_eq!(
++            items.iter().map(|item| item.label.as_str()).collect::<Vec<_>>(),
++            ["length"],
++            "{items:?}"
++        );
++        let cold = std::mem::take(&mut *executed.lock().unwrap());
++        assert_eq!(cold.iter().filter(|key| key.contains("file_analysis_incremental")).count(), 1, "{cold:?}");
++        assert_eq!(backend.completion(params.clone()).await.unwrap(), Some(initial_response));
++        assert!(executed.lock().unwrap().is_empty());
++
++        // Keep the cursor and bytes inside the word unchanged: only the
++        // surrounding command changes the word from a body to opaque data.
++        backend.documents.lock("test").await.insert(
++            uri.clone(),
++            DocumentState::with_version(edited.to_owned(), dialect.to_owned(), 2),
++        );
++        backend.db_set_source(&uri, edited, dialect.to_owned()).await;
++        executed.lock().unwrap().clear();
++        let edited_response = backend.completion(params.clone()).await.unwrap().unwrap();
++        let CompletionResponse::Array(items) = &edited_response else {
++            panic!("expected completion items, got {edited_response:?}");
++        };
++        assert!(items.iter().all(|item| item.label != "length"), "{items:?}");
++        let cold_edit = std::mem::take(&mut *executed.lock().unwrap());
++        assert_eq!(cold_edit.iter().filter(|key| key.contains("file_analysis_incremental")).count(), 1, "{cold_edit:?}");
++        assert_eq!(backend.completion(params).await.unwrap(), Some(edited_response));
++        assert!(executed.lock().unwrap().is_empty());
++    }
++
+     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+     async fn substitution_completion_retries_a_pending_salsa_write() {
+         use salsa::Database as _;
