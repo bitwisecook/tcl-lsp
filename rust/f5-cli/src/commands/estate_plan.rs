@@ -18,7 +18,14 @@
 
 //! Offline estate preview for the CLI.
 
-use std::{collections::BTreeMap, fs::File, io::BufReader, path::Path};
+use std::{
+    collections::BTreeMap,
+    fs::File,
+    io::{self, BufReader, Write},
+    path::Path,
+};
+
+use anyhow::{Context, bail};
 
 use serde::Deserialize;
 use tcl_bigip_rest::{
@@ -39,27 +46,20 @@ struct Observed {
     observation: Observation,
 }
 
-pub(crate) fn run(path: &Path) -> u8 {
-    match preview(path) {
-        Ok(preview) => {
-            println!("{preview}");
-            0
-        }
-        Err(error) => {
-            eprintln!("error: estate preview failed: {error}");
-            2
-        }
-    }
-}
-
-fn preview(path: &Path) -> Result<String, Box<dyn std::error::Error>> {
-    let input: Input = serde_json::from_reader(BufReader::new(File::open(path)?))?;
+pub(crate) fn run(path: &Path) -> anyhow::Result<u8> {
+    let file =
+        File::open(path).with_context(|| format!("opening estate manifest {}", path.display()))?;
+    let input: Input =
+        serde_json::from_reader(BufReader::new(file)).context("decoding estate manifest")?;
     let plan = Plan::build(input.manifest)?;
     let mut observed = BTreeMap::new();
     for entry in input.observed {
         if observed.insert(entry.id, entry.observation).is_some() {
-            return Err("duplicate estate observation".into());
+            bail!("duplicate estate observation");
         }
     }
-    Ok(serde_json::to_string_pretty(&plan.preview(&observed))?)
+    let mut stdout = io::stdout().lock();
+    serde_json::to_writer_pretty(&mut stdout, &plan.preview(&observed))?;
+    writeln!(stdout)?;
+    Ok(0)
 }
