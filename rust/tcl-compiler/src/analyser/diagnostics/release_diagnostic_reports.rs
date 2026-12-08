@@ -83,6 +83,15 @@ close $foobar
     ] {
         assert_no_compiler_findings(source, &[DiagCode::T100]);
     }
+    for source in [
+        "proc file {sub path} {return $path}\nset raw [gets stdin]\nopen [file normalize $raw] w",
+        "namespace eval app {\n    proc file {sub path} {return $path}\n    proc run {} {open [file normalize [gets stdin]] w}\n}",
+    ] {
+        assert!(
+            !compiler_findings(source, &[DiagCode::T100]).is_empty(),
+            "{source}"
+        );
+    }
 }
 
 #[test]

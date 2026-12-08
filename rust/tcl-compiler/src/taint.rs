@@ -3943,6 +3943,10 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
 
     let resolved_heads =
         resolve_taint_command_heads(written_command, stmt, tokens, dialect, command_head_ctx);
+    let identities = match command_head_ctx {
+        Some(head_context) => head_context.identities,
+        None => crate::realm::CommandBindingRealm::none(),
+    };
     if resolved_heads.is_empty() {
         emit_dynamic_command_head_warning(written_command, tokens, ssa_stmt, taints, warnings, ssa);
         return;
@@ -3960,6 +3964,7 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
                 registry,
                 dialect,
                 shadowed_builtins,
+                identities,
                 warnings,
                 ssa,
             );
@@ -3985,6 +3990,7 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
             registry,
             dialect,
             shadowed_builtins,
+            identities,
             &mut candidates,
             ssa,
         );
@@ -4746,6 +4752,7 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     shadowed_builtins: &HashSet<String, H>,
+    identities: &crate::realm::CommandBindingRealm,
     warnings: &mut Vec<TaintWarning>,
     ssa: &SsaFunction,
 ) {
@@ -4806,12 +4813,18 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
         &ssa_stmt.quoted_uses,
     );
 
+    let shadowed = |head: &str| shadowed_builtins.contains(head);
     let sink_call = SinkCall {
         command,
         args: call_args,
         registry,
         tokens,
         braced_var,
+        nested_heads: Some(NestedHeads {
+            shadowed: &shadowed,
+            identities,
+            at: span.start(),
+        }),
     };
     // Primary sink classification (T100 code-exec / T101 + iRules output / log).
     if let Some((code, sink_label)) = classify_sink(registry, command, call_args, dialect) {
@@ -5373,6 +5386,7 @@ fn emit_branch_condition_nested_command_warnings<S: std::hash::BuildHasher>(
             registry: ctx.registry,
             tokens: None,
             braced_var,
+            nested_heads: None,
         };
         emit_sink_warnings(&env, fallback_span, code, &sink_label, &sink_call, warnings);
     }
@@ -5409,6 +5423,38 @@ struct SinkCall<'a> {
     /// [`tcl_lexer::braced_var_name_end`] — the position-aware sink filters
     /// below all key on variable *names* scanned out of `args`.
     braced_var: tcl_dialect::BracedVarStyle,
+    /// How a command substituted into one of `args` resolves; `None` when
+    /// the caller cannot tell.
+    nested_heads: Option<NestedHeads<'a>>,
+}
+
+/// The identity of a command written inside a sink call's word, read through
+/// the facts the call's own head resolves through.
+#[derive(Clone, Copy)]
+struct NestedHeads<'a> {
+    /// Whether a user proc shadows the builtin from the calling namespace.
+    shadowed: &'a dyn Fn(&str) -> bool,
+    /// The document's import / alias / rename / proc facts.
+    identities: &'a crate::realm::CommandBindingRealm,
+    /// The call's source offset.
+    at: u32,
+}
+
+impl<'a> NestedHeads<'a> {
+    /// The registry command `head` names, or `None` once a user proc or a
+    /// rebinding has taken it over.
+    fn resolve<'h>(&self, head: &'h str) -> Option<&'h str>
+    where
+        'a: 'h,
+    {
+        if (self.shadowed)(head) {
+            return None;
+        }
+        match self.identities.resolve(head, self.at) {
+            crate::realm::RealmBinding::Command(name) => Some(name),
+            crate::realm::RealmBinding::Rebound => None,
+        }
+    }
 }
 
 /// The tight span of the argument word that carries `name`, using the
@@ -5881,8 +5927,9 @@ fn channel_path_is_pipe_free<S: std::hash::BuildHasher>(
     let transform = |word: &str, _| {
         let (command, args) =
             crate::value_shapes::parse_command_substitution_with_spans_and_config(word, config)?;
+        let command = call.nested_heads?.resolve(&command)?;
         let refs: Vec<&str> = args.iter().map(|(word, _)| word.as_str()).collect();
-        let colour = tcl_registry::taint::taint_transform_for_call(registry, &command, &refs)?;
+        let colour = tcl_registry::taint::taint_transform_for_call(registry, command, &refs)?;
         Some((colour, args))
     };
     let normalised_var = |word: &str, _| {
@@ -6086,6 +6133,7 @@ fn emit_option_injection<S: std::hash::BuildHasher>(
         registry,
         tokens: _,
         braced_var: _,
+        nested_heads: _,
     } = sink_call;
     let (uses, taints, ssa) = (env.uses, env.taints, env.ssa);
     let args_str: Vec<&str> = args.iter().map(String::as_str).collect();

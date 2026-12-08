@@ -155,7 +155,8 @@ on a `subst` sink.
 on, a tainted path from `file normalize`, or a join of that base with literal
 filename components, cannot begin with `|`, so it does not raise T100; this
 is the proof `W103` uses. Tcl 8.4 keeps the finding because tilde expansion
-can use an environment-dependent home directory.
+can use an environment-dependent home directory. The finding also stays when a
+user proc replaces `file`, since the proof then no longer holds.
 
 ## How to suppress
 
