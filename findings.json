@@ -1066,5 +1066,11 @@
     "status": "handed off",
     "title": "Procedure named top overwrites script escape and slot facts",
     "evidence": "The shared variable-escape owner inserts the script summary under ::top and inserts procedures into the same map. The AOT slot planner also keys value identities by name and applies its hosted script rule to a procedure named top. Source inspection confirms the shared keys. Product witness and runtime consequence remain to be established. See rust/tcl-compiler/src/var_escape/api.rs and common_aot_plan.rs. Handed off with #2417."
+  },
+  {
+    "key": "C117",
+    "status": "fixing",
+    "title": "O103 can skip a pristine namespaced registry command",
+    "evidence": "The #2398 candidate rewrites the relative mathop::+ call inside ::tcl through a global procedure. Pinned Tcl 8.6.18 and 9.0.5 print 42 originally and SHADOW after that rewrite. The shared source-key guard and release-sensitive control are staged. See [the issue note](notes/2398/session/local-registry.md)."
   }
 ]
