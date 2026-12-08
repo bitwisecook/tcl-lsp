@@ -1,0 +1,4 @@
+can't read "::BAR": no such variable
+    while executing
+"puts "$::BAR""
+    (file "/tmp/tcl-since-225/2425-product-session/dollar-colon-optimised-9.0.tcl" line 1)

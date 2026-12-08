@@ -41,7 +41,7 @@
      let pinned = [config.escapes];
      let grammars = if dialect
          .and_then(tcl_dialect::DialectProfile::runtime_version)
-@@ -2657,110 +2660,201 @@
+@@ -2657,110 +2660,217 @@
 
  fn visit_string_interpolation_cmd_subs(
      ctx: &mut PassContext<'_>,
@@ -316,17 +316,33 @@
 +    command_start: usize,
 +    prefix: &str,
 +) -> bool {
-+    prefix.ends_with('$')
-+        || index.checked_sub(1).is_some_and(|previous| {
++    if prefix.ends_with('$') || prefix.ends_with("$:") {
++        return true;
++    }
++    // A single colon is literal here, but another colon can join it to a
++    // preceding bare variable name as a namespace separator.
++    let (before, end) = if prefix.ends_with(':')
++        && index.checked_sub(1).is_some_and(|previous| {
 +            matches!(
 +                &parts[previous],
-+                WordPart::Variable { source: site, .. }
-+                    if site.span.end() as usize == command_start
-+                        && source.get(site.span.as_range()).is_some_and(|raw| {
-+                            !raw.starts_with("${") && !raw.ends_with(')')
-+                        })
++                WordPart::Text { text, .. } if text == ":"
 +            )
 +        })
++    {
++        (index.checked_sub(2), command_start - 1)
++    } else {
++        (index.checked_sub(1), command_start)
++    };
++    before.is_some_and(|previous| {
++        matches!(
++            &parts[previous],
++            WordPart::Variable { source: site, .. }
++                if site.span.end() as usize == end
++                    && source.get(site.span.as_range()).is_some_and(|raw| {
++                        !raw.starts_with("${") && !raw.ends_with(')')
++                    })
++        )
++    })
  }
 
  fn visit_simple_var_word(

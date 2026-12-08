@@ -31,7 +31,7 @@
  }
 
  /// Every release from `first` on with its reference interpreter, oldest
-@@ -1431,6 +1440,82 @@
+@@ -1431,6 +1440,83 @@
      }
  }
 
@@ -72,6 +72,7 @@
 +        ("puts a\"x[string length abc]y\n", Some("a\"x3y\n")),
 +        ("puts a[string length abc]\\", Some("a3\\\n")),
 +        ("puts \"$[string length abc]\"\n", Some("$3\n")),
++        ("puts \"$:[string toupper :bar]\"\n", Some("$::BAR\n")),
 +        ("puts \"\\x[string range abc 2 1]3\"\n", Some("x3\n")),
 +        (
 +            "proc p {x} {puts \"$x[string length abc]\"; puts \"$x[string range abc 2 1]3\"}; p A\n",

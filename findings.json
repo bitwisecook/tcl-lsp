@@ -1029,7 +1029,7 @@
     "key": "C112",
     "status": "reproduced",
     "title": "Interpolation folding turns a literal dollar into a variable read",
-    "evidence": "Original `puts \"$[string length abc]\"` prints literal `$3`; the archived rewrite attempts to read variable 3. Both pinned 8.6.18 and 9.0.5 original exit zero, rewritten exit one. Use a local splice boundary guard. See notes/2425/source-owner/splices."
+    "evidence": "Original `puts \"$[string length abc]\"` prints literal `$3`; the archived rewrite attempts to read variable 3. Both pinned 8.6.18 and 9.0.5 original exit zero, rewritten exit one. Use a local splice boundary guard. See notes/2425/source-owner/splices. The related literal `$:` before a result starting with a colon turns into a namespace lookup. The existing optimiser produces `puts \"$::BAR\"` and the pinned Tcl 8.6.18 and 9.0.5 fail reading ::BAR. The original prints literal `$::BAR`. The adjacent bare-variable control currently agrees. Both forms are included in the splice review. See notes/2425/source-owner/colon."
   },
   {
     "key": "C113",

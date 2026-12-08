@@ -41,6 +41,7 @@ def main() -> int:
              'literal-quote': 'puts a"x[string length abc]y\n',
              'adjacent-bare': 'puts [string length abc][string length xyz]\n',
              'literal-dollar': 'puts "$[string length abc]"\n',
+             'colon-dollar': 'puts "$:[string toupper :bar]"\n',
              'empty-result': 'puts "\\x[string range abc 2 1]3"\n',
              'trailing-backslash': 'puts a[string length abc]\\'}
     expected_verdict: dict[str, bool] = {}
