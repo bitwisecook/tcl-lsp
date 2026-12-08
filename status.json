@@ -1128,8 +1128,8 @@
     "note": "Exact bare, quoted, interpolated and dynamic empty-name reads preserve output on all five pinned Tcl releases and emit no fresh CLI/LSP unused warning. Merged #2567 stores-observed fallback intentionally keeps empty-name stores without extending SSA. O108 cascade control also preserves the live store. Closed completed and labeled bug/compiler."
   },
   "2264": {
-    "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. O126 removes the final named read’s store on all five explicit Tcl profiles. Original prints 5; rewritten raises. Final ordinary value, incr and append controls preserve output. Investigating existing registry role to SSA use routing. Local draft routes a static one-argument set through ordinary lowering, so its existing registry VarRead reaches SSA and all consumers. CLI, LSP and IR test-first patches ready."
+    "status": "fixing",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Owner is the one-word set getter, not the implicit result: set y 5; set y; return ok loses its store too. lower_set drops the registry VarRead the getter declares. Fresh rust 79857da25: 25 paired runs differ (exact, middle, braced, rooted, nested-if on all five releases) with false W211. Fix lets the static getter take the generic role lowering. Red first through tcl opt, now 55/55 paired runs agree; settled LSP clean, W211 control kept, W210 now on a never-set getter. Gates pending. See notes/2264/g7."
   },
   "2233": {
     "status": "verified complete",
@@ -1328,8 +1328,8 @@
     "note": "Exact after-switch if produces I230 and real switch arm still I231. Inside-switch nested if also correctly produces I230 in CLI and settled LSP. Pinned Tcl 8.6/9.0 print A. Shared classification fix merged 171fb40cb (#2567), closed completed and labeled bug/compiler."
   },
   "2415": {
-    "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Original top-level, procedure, two-call and forwarded alias forms retain false W220 in fresh CLI and settled LSP. Existing CFG condition processing already computes the upvar writes but omits their alias-observed fact used on the ordinary path. Isolated test-first and local candidate underway. Candidate and test-first ready. It reuses projected write names and does not add a synthetic W210 read. Exact paired Tcl still miscompiles where diagnostics agree. Nested catch is a related protected-body gap and the ordinary-condition candidate cannot cover it."
+    "status": "reproduced",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Fresh rust 79857da25: exact, no-else, in-proc, two-calls and twice differ after tcl opt on all five releases; catch header differs on 8.5-9.1 (C51). elseif, while, peek and output-only controls agree. See notes/2415/g7. Original top-level, procedure, two-call and forwarded alias forms retain false W220 in fresh CLI and settled LSP. Existing CFG condition processing already computes the upvar writes but omits their alias-observed fact used on the ordinary path. Isolated test-first and local candidate underway. Candidate and test-first ready. It reuses projected write names and does not add a synthetic W210 read. Exact paired Tcl still miscompiles where diagnostics agree. Nested catch is a related protected-body gap and the ordinary-condition candidate cannot cover it."
   },
   "2407": {
     "status": "other chat",

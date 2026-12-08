@@ -1,0 +1,235 @@
+SAME braced.tcl tcl8.4 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set {$x} 5; set {$x} }
+           puts [p]
+SAME braced.tcl tcl8.5 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set {$x} 5; set {$x} }
+           puts [p]
+SAME braced.tcl tcl8.6 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set {$x} 5; set {$x} }
+           puts [p]
+SAME braced.tcl tcl9.0 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set {$x} 5; set {$x} }
+           puts [p]
+SAME braced.tcl tcl9.1 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set {$x} 5; set {$x} }
+           puts [p]
+SAME ctl-append.tcl tcl8.4 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; append y }
+           puts [p]
+SAME ctl-append.tcl tcl8.5 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; append y }
+           puts [p]
+SAME ctl-append.tcl tcl8.6 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; append y }
+           puts [p]
+SAME ctl-append.tcl tcl9.0 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; append y }
+           puts [p]
+SAME ctl-append.tcl tcl9.1 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; append y }
+           puts [p]
+SAME ctl-dynamic.tcl tcl8.4 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {n} { set y 5; set $n }
+           puts [p y]
+SAME ctl-dynamic.tcl tcl8.5 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {n} { set y 5; set $n }
+           puts [p y]
+SAME ctl-dynamic.tcl tcl8.6 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {n} { set y 5; set $n }
+           puts [p y]
+SAME ctl-dynamic.tcl tcl9.0 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {n} { set y 5; set $n }
+           puts [p y]
+SAME ctl-dynamic.tcl tcl9.1 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {n} { set y 5; set $n }
+           puts [p y]
+SAME ctl-incr.tcl tcl8.4 changed=True orig(exit=0 out='6\n' err='' src='6\n<<code=0 result=>>') opt(exit=0 out='6\n' err='' src='6\n<<code=0 result=>>')
+  rewrite: proc p {} { ;  }
+           puts 6
+   # -------------
+   # optimised: 3 rewrite(s)
+   # O108  Eliminate transitively dead code
+   # O109  Eliminate dead store
+   # O103  Fold pure-proc call to '::p' to its constant return
+SAME ctl-incr.tcl tcl8.5 changed=True orig(exit=0 out='6\n' err='' src='6\n<<code=0 result=>>') opt(exit=0 out='6\n' err='' src='6\n<<code=0 result=>>')
+  rewrite: proc p {} { ;  }
+           puts 6
+   # -------------
+   # optimised: 3 rewrite(s)
+   # O108  Eliminate transitively dead code
+   # O109  Eliminate dead store
+   # O103  Fold pure-proc call to '::p' to its constant return
+SAME ctl-incr.tcl tcl8.6 changed=True orig(exit=0 out='6\n' err='' src='6\n<<code=0 result=>>') opt(exit=0 out='6\n' err='' src='6\n<<code=0 result=>>')
+  rewrite: proc p {} { ;  }
+           puts 6
+   # -------------
+   # optimised: 3 rewrite(s)
+   # O108  Eliminate transitively dead code
+   # O109  Eliminate dead store
+   # O103  Fold pure-proc call to '::p' to its constant return
+SAME ctl-incr.tcl tcl9.0 changed=True orig(exit=0 out='6\n' err='' src='6\n<<code=0 result=>>') opt(exit=0 out='6\n' err='' src='6\n<<code=0 result=>>')
+  rewrite: proc p {} { ;  }
+           puts 6
+   # -------------
+   # optimised: 3 rewrite(s)
+   # O108  Eliminate transitively dead code
+   # O109  Eliminate dead store
+   # O103  Fold pure-proc call to '::p' to its constant return
+SAME ctl-incr.tcl tcl9.1 changed=True orig(exit=0 out='6\n' err='' src='6\n<<code=0 result=>>') opt(exit=0 out='6\n' err='' src='6\n<<code=0 result=>>')
+  rewrite: proc p {} { ;  }
+           puts 6
+   # -------------
+   # optimised: 3 rewrite(s)
+   # O108  Eliminate transitively dead code
+   # O109  Eliminate dead store
+   # O103  Fold pure-proc call to '::p' to its constant return
+SAME ctl-missing.tcl tcl8.4 changed=False orig(exit=0 out='1\ncan\'t read "missing": no such variable\n' err='' src='1\ncan\'t read "missing": no such variable\n<<code=0 result=>>') opt(exit=0 out='1\ncan\'t read "missing": no such variable\n' err='' src='1\ncan\'t read "missing": no such variable\n<<code=0 result=>>')
+  rewrite: proc p {} { set missing }
+           puts [catch p m]
+           puts $m
+SAME ctl-missing.tcl tcl8.5 changed=False orig(exit=0 out='1\ncan\'t read "missing": no such variable\n' err='' src='1\ncan\'t read "missing": no such variable\n<<code=0 result=>>') opt(exit=0 out='1\ncan\'t read "missing": no such variable\n' err='' src='1\ncan\'t read "missing": no such variable\n<<code=0 result=>>')
+  rewrite: proc p {} { set missing }
+           puts [catch p m]
+           puts $m
+SAME ctl-missing.tcl tcl8.6 changed=False orig(exit=0 out='1\ncan\'t read "missing": no such variable\n' err='' src='1\ncan\'t read "missing": no such variable\n<<code=0 result=>>') opt(exit=0 out='1\ncan\'t read "missing": no such variable\n' err='' src='1\ncan\'t read "missing": no such variable\n<<code=0 result=>>')
+  rewrite: proc p {} { set missing }
+           puts [catch p m]
+           puts $m
+SAME ctl-missing.tcl tcl9.0 changed=False orig(exit=0 out='1\ncan\'t read "missing": no such variable\n' err='' src='1\ncan\'t read "missing": no such variable\n<<code=0 result=>>') opt(exit=0 out='1\ncan\'t read "missing": no such variable\n' err='' src='1\ncan\'t read "missing": no such variable\n<<code=0 result=>>')
+  rewrite: proc p {} { set missing }
+           puts [catch p m]
+           puts $m
+SAME ctl-missing.tcl tcl9.1 changed=False orig(exit=0 out='1\ncan\'t read "missing": no such variable\n' err='' src='1\ncan\'t read "missing": no such variable\n<<code=0 result=>>') opt(exit=0 out='1\ncan\'t read "missing": no such variable\n' err='' src='1\ncan\'t read "missing": no such variable\n<<code=0 result=>>')
+  rewrite: proc p {} { set missing }
+           puts [catch p m]
+           puts $m
+SAME ctl-unused.tcl tcl8.4 changed=True orig(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>') opt(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>')
+  rewrite: proc q {} { ; return ok }
+           puts ok
+   # -------------
+   # optimised: 2 rewrite(s)
+   # O126  Remove unused variable assignment
+   # O103  Fold pure-proc call to '::q' to its constant return
+SAME ctl-unused.tcl tcl8.5 changed=True orig(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>') opt(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>')
+  rewrite: proc q {} { ; return ok }
+           puts ok
+   # -------------
+   # optimised: 2 rewrite(s)
+   # O126  Remove unused variable assignment
+   # O103  Fold pure-proc call to '::q' to its constant return
+SAME ctl-unused.tcl tcl8.6 changed=True orig(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>') opt(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>')
+  rewrite: proc q {} { ; return ok }
+           puts ok
+   # -------------
+   # optimised: 2 rewrite(s)
+   # O126  Remove unused variable assignment
+   # O103  Fold pure-proc call to '::q' to its constant return
+SAME ctl-unused.tcl tcl9.0 changed=True orig(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>') opt(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>')
+  rewrite: proc q {} { ; return ok }
+           puts ok
+   # -------------
+   # optimised: 2 rewrite(s)
+   # O126  Remove unused variable assignment
+   # O103  Fold pure-proc call to '::q' to its constant return
+SAME ctl-unused.tcl tcl9.1 changed=True orig(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>') opt(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>')
+  rewrite: proc q {} { ; return ok }
+           puts ok
+   # -------------
+   # optimised: 2 rewrite(s)
+   # O126  Remove unused variable assignment
+   # O103  Fold pure-proc call to '::q' to its constant return
+SAME exact.tcl tcl8.4 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; set y }
+           puts [p]
+SAME exact.tcl tcl8.5 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; set y }
+           puts [p]
+SAME exact.tcl tcl8.6 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; set y }
+           puts [p]
+SAME exact.tcl tcl9.0 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; set y }
+           puts [p]
+SAME exact.tcl tcl9.1 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; set y }
+           puts [p]
+SAME middle.tcl tcl8.4 changed=False orig(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>') opt(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; set y; return ok }
+           puts [p]
+SAME middle.tcl tcl8.5 changed=False orig(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>') opt(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; set y; return ok }
+           puts [p]
+SAME middle.tcl tcl8.6 changed=False orig(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>') opt(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; set y; return ok }
+           puts [p]
+SAME middle.tcl tcl9.0 changed=False orig(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>') opt(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; set y; return ok }
+           puts [p]
+SAME middle.tcl tcl9.1 changed=False orig(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>') opt(exit=0 out='ok\n' err='' src='ok\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; set y; return ok }
+           puts [p]
+SAME nested-if.tcl tcl8.4 changed=True orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; set y }
+           puts [p]
+   # -------------
+   # optimised: 1 rewrite(s)
+   # O112  Eliminate constant if (condition is always true)
+SAME nested-if.tcl tcl8.5 changed=True orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; set y }
+           puts [p]
+   # -------------
+   # optimised: 1 rewrite(s)
+   # O112  Eliminate constant if (condition is always true)
+SAME nested-if.tcl tcl8.6 changed=True orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; set y }
+           puts [p]
+   # -------------
+   # optimised: 1 rewrite(s)
+   # O112  Eliminate constant if (condition is always true)
+SAME nested-if.tcl tcl9.0 changed=True orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; set y }
+           puts [p]
+   # -------------
+   # optimised: 1 rewrite(s)
+   # O112  Eliminate constant if (condition is always true)
+SAME nested-if.tcl tcl9.1 changed=True orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; set y }
+           puts [p]
+   # -------------
+   # optimised: 1 rewrite(s)
+   # O112  Eliminate constant if (condition is always true)
+SAME rooted.tcl tcl8.4 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; ::set y }
+           puts [p]
+SAME rooted.tcl tcl8.5 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; ::set y }
+           puts [p]
+SAME rooted.tcl tcl8.6 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; ::set y }
+           puts [p]
+SAME rooted.tcl tcl9.0 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; ::set y }
+           puts [p]
+SAME rooted.tcl tcl9.1 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: proc p {} { set y 5; ::set y }
+           puts [p]
+SAME toplevel.tcl tcl8.4 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: set y 5
+           set y
+           puts [set y]
+SAME toplevel.tcl tcl8.5 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: set y 5
+           set y
+           puts [set y]
+SAME toplevel.tcl tcl8.6 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: set y 5
+           set y
+           puts [set y]
+SAME toplevel.tcl tcl9.0 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: set y 5
+           set y
+           puts [set y]
+SAME toplevel.tcl tcl9.1 changed=False orig(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>') opt(exit=0 out='5\n' err='' src='5\n<<code=0 result=>>')
+  rewrite: set y 5
+           set y
+           puts [set y]
