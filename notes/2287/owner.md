@@ -1,0 +1,7 @@
+# Scoped import projection for #2287
+
+Apply the selected invocation’s registry import and forget transitions during the existing ordered executable namespace descent. Canonical namespace identity already connects reopened blocks and must preserve root-qualified and sibling lookup. Resolve relative import sources from the destination namespace. Keep explicit origin evidence for each alias and remove it without marking the local slot deleted, so ordinary lookup can fall through.
+
+A local procedure called `test` can block an unforced import even when the registry has no bare `test` spec. Track local occupancy only for exported alias candidates in the existing walk. Keep that temporary occupancy out of published command facts so unrelated definitions do not abandon the existing empty-facts fast path. Scope cache ownership to the registry generation and invalidate with registry installation or overlay changes. Measure wildcard import work before externalising the index. Add guards for collision, forget and fallback, repeated imports, namespace reopening, absolute and relative sources, and unrelated procedures. Keep forced and computed forms conservative until their transition evidence is available.
+
+The existing snapshot log records 22 body and 22 result options moving from decorators to strings after moving the import inside the namespace. The exact product test patch is staged. No new Cargo result is recorded here.

@@ -1,0 +1,78 @@
+--- a/rust/tcl-lsp-server/tests/e2e/semantic_tokens.rs
++++ b/rust/tcl-lsp-server/tests/e2e/semantic_tokens.rs
+@@ -1275,6 +1275,75 @@
+ }
+
+ #[test]
++fn tcltest_import_colours_only_subsequent_calls_in_the_destination_namespace() {
++    let mut lsp = Lsp::tcl();
++    let lg = legend(&lsp);
++    let src = concat!(
++        "package require tcltest\n",
++        "namespace eval ::pathTarget {}\n",
++        "namespace eval ::nativeTest {\n",
++        "    test before {description} -body {set x 1} -result 1\n",
++        "    namespace path ::pathTarget\n",
++        "    namespace import ::tcltest::*\n",
++        "    test imported {description} -body {set x 1} -result 1\n",
++        "    ::test global {description} -body {set x 1} -result 1\n",
++        "}\n",
++        "namespace eval ::nativeTest {\n",
++        "    test reopened {description} -body {set x 1} -result 1\n",
++        "}\n",
++        "namespace eval ::relative {\n",
++        "    namespace import tcltest::*\n",
++        "    test relative {description} -body {set x 1} -result 1\n",
++        "}\n",
++        "test root {description} -body {set x 1} -result 1\n",
++        "namespace eval ::nativeTest {\n",
++        "    namespace forget ::tcltest::*\n",
++        "    test forgotten {description} -body {set x 1} -result 1\n",
++        "    namespace import ::tcltest::test\n",
++        "    test restored {description} -body {set x 1} -result 1\n",
++        "}\n",
++        "namespace eval ::shadow {\n",
++        "    proc test args {}\n",
++        "    namespace import ::tcltest::*\n",
++        "    test shadowed {description} -body {set x 1} -result 1\n",
++        "}\n",
++    );
++    let uri = open_doc(&mut lsp, src);
++    let tokens = typed(&mut lsp, &lg, &uri);
++    let kind_at = |line, word| {
++        tokens
++            .iter()
++            .find(|token| token.line == line && covered(src, token) == word)
++            .map(|token| token.ttype.as_str())
++    };
++    for (line, imported) in [
++        (3, false),
++        (6, true),
++        (7, false),
++        (10, true),
++        (14, false),
++        (16, false),
++        (19, false),
++        (21, true),
++        (26, false),
++    ] {
++        for option in ["-body", "-result"] {
++            let expected = if imported { "decorator" } else { "string" };
++            assert_eq!(
++                kind_at(line, option),
++                Some(expected),
++                "line {line}: {option}",
++            );
++        }
++        assert_eq!(
++            kind_at(line, "set") == Some("function"),
++            imported,
++            "line {line}: colouring the script inside -body",
++        );
++    }
++}
++
++#[test]
+ fn test_source_command_substitution_argument_is_tokenised() {
+     // A command substitution in `source`'s argument is highlighted
+     // as a command sequence.

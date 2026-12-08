@@ -1,0 +1,119 @@
+{
+  "binary": {
+    "path": "/tmp/tcl-since-225/rust-5d64999c9/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-06T13:26:21Z",
+    "stale": false,
+    "newest_source": "rust/rust_probe.txt",
+    "newest_source_mtime": "2026-12-06T00:47:50Z"
+  },
+  "tokens": [
+    {
+      "line0": 3,
+      "col0": 30,
+      "word": "-body",
+      "kind": "string"
+    },
+    {
+      "line0": 3,
+      "col0": 46,
+      "word": "-result",
+      "kind": "string"
+    },
+    {
+      "line0": 6,
+      "col0": 32,
+      "word": "-body",
+      "kind": "string"
+    },
+    {
+      "line0": 6,
+      "col0": 48,
+      "word": "-result",
+      "kind": "string"
+    },
+    {
+      "line0": 7,
+      "col0": 32,
+      "word": "-body",
+      "kind": "string"
+    },
+    {
+      "line0": 7,
+      "col0": 48,
+      "word": "-result",
+      "kind": "string"
+    },
+    {
+      "line0": 10,
+      "col0": 32,
+      "word": "-body",
+      "kind": "string"
+    },
+    {
+      "line0": 10,
+      "col0": 48,
+      "word": "-result",
+      "kind": "string"
+    },
+    {
+      "line0": 14,
+      "col0": 32,
+      "word": "-body",
+      "kind": "string"
+    },
+    {
+      "line0": 14,
+      "col0": 48,
+      "word": "-result",
+      "kind": "string"
+    },
+    {
+      "line0": 16,
+      "col0": 24,
+      "word": "-body",
+      "kind": "string"
+    },
+    {
+      "line0": 16,
+      "col0": 40,
+      "word": "-result",
+      "kind": "string"
+    },
+    {
+      "line0": 19,
+      "col0": 33,
+      "word": "-body",
+      "kind": "string"
+    },
+    {
+      "line0": 19,
+      "col0": 49,
+      "word": "-result",
+      "kind": "string"
+    },
+    {
+      "line0": 21,
+      "col0": 32,
+      "word": "-body",
+      "kind": "string"
+    },
+    {
+      "line0": 21,
+      "col0": 48,
+      "word": "-result",
+      "kind": "string"
+    },
+    {
+      "line0": 26,
+      "col0": 32,
+      "word": "-body",
+      "kind": "string"
+    },
+    {
+      "line0": 26,
+      "col0": 48,
+      "word": "-result",
+      "kind": "string"
+    }
+  ]
+}

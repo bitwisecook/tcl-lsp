@@ -1,0 +1,3 @@
+original [(('-body', 'decorator'), 22), (('-result', 'decorator'), 22), (('set', 'function'), 8), (('test', 'function'), 22)]
+moved [(('-body', 'string'), 22), (('-result', 'string'), 22), (('set', 'function'), 2), (('test', 'function'), 22)]
+qualified [(('-body', 'decorator'), 22), (('-result', 'decorator'), 22), (('set', 'function'), 8), (('test', 'function'), 22)]

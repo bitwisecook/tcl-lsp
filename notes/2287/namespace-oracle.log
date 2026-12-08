@@ -1,0 +1,18 @@
+8.6
+before {}
+relative 1 {unknown namespace in import pattern "tcltest::*"}
+imported ::nativeTest::test ::tcltest::test
+absolute-global {}
+reopened ::nativeTest::test
+root {}
+forgotten {}
+collision 1 {can't import command "test": already exists} user
+9.0
+before {}
+relative 1 {unknown namespace in import pattern "tcltest::*"}
+imported ::nativeTest::test ::tcltest::test
+absolute-global {}
+reopened ::nativeTest::test
+root {}
+forgotten {}
+collision 1 {can't import command "test": already exists} user

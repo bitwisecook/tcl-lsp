@@ -940,5 +940,11 @@
     "status": "investigating",
     "title": "Completion can miss a pending write propagated through a peer analysis",
     "evidence": "Salsa 0.28.7 can cancel a cold analysis owner with PendingWrite and report PropagatedPanic to a completion waiting on the same memo. A diagnostic evidence write can do this with the completion document unchanged. C98 retries direct pending writes. The staged peer test uses WillBlockOn and DidSetCancellationFlag, checks the first response and retains warm memo reuse. Only retry if the same held snapshot confirms a pending write. No deterministic product red run yet. See notes/C93/c98/peer-pending-write/review.md."
+  },
+  {
+    "key": "P61",
+    "status": "investigating",
+    "title": "Scoped wildcard imports could repeat a full registry command scan",
+    "evidence": "The existing realm highlighting path scans CommandRegistry::command_names for wildcard imports once per document. Applying the same helper per namespace body for #2287 would multiply full enumeration by the number of bodies. Measure the registry scan and retained state on namespaced scripts. One lazily built exported-command index per sealed registry generation can serve wildcard source lookup and candidate-only collision tracking during the existing ordered walk. No new timing measured. See notes/2287/owner.md."
   }
 ]
