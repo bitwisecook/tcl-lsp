@@ -1,0 +1,5 @@
+# New child interpreter package preference
+
+The exact upstream test and a lifecycle fixture compare pinned C Tcl and TclVM with the environment variable initially absent. Tcl 8.5.19, 8.6.18, 9.0.5 and 9.1.0 create a child with latest preference when the environment variable is present. C Tcl treats an empty value the same as a nonempty one. Clearing the variable changes subsequent children and does not alter an existing child's preference. The product reports stable for those new children. All compared processes exit zero and have empty stderr. The exact upstream wrapper uses try, so the 8.5 release uses the lifecycle fixture.
+
+The VM's fresh interpreter initialiser reads the process environment before a child receives the parent's Host handle. Move preference initialisation to fresh runtime bootstrap, taking the key from the same shared host snapshot already used to seed the env array. Reuse the existing iteration or a targeted host lookup. Keep environment view refresh for an existing interpreter independent of the latched package preference.

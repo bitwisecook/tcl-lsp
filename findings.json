@@ -765,7 +765,7 @@
     "key": "C82",
     "status": "reproduced",
     "title": "A new TclVM interpreter reads the process environment instead of the attached host for its package preference",
-    "evidence": "Original Tcl 9.0.4 package-13.1 returns `latest` after setting `::env(TCL_PKG_PREFER_LATEST)` before creating the child. TclVM returns `stable`. Check the child bootstrap against the same host environment adapter used by Tcl writes."
+    "evidence": "Original Tcl 9.0.4 package-13.1 returns `latest` after setting `::env(TCL_PKG_PREFER_LATEST)` before creating the child. TclVM returns `stable`. Check the child bootstrap against the same host environment adapter used by Tcl writes. Terra reproduced the exact upstream case on pinned 8.6, 9.0 and 9.1 and lifecycle checks on 8.5 through 9.1. An empty-valued key also selects latest in newly created C Tcl children; existing children retain their latch after the key is cleared. TclVM returns stable for all. Read that key during fresh bootstrap from the existing attached-host snapshot and keep set_host refresh independent. See notes/2189-c82/current."
   },
   {
     "key": "C83",

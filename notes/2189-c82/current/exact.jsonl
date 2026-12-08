@@ -1,0 +1,6 @@
+{"version": "8.6", "kind": "reference", "command": ["/tmp/tcl-since-225/2189/review/ref-bin-9.0.5/tclsh8.6", "/tmp/c82-prefer-review/exact.tcl"], "exit": 0, "stdout": "latest\n", "stderr": ""}
+{"version": "8.6", "kind": "vm", "command": ["/tmp/c82-prefer-review/tclvm", "--tcl-version", "8.6", "/tmp/c82-prefer-review/exact.tcl"], "exit": 0, "stdout": "stable\n", "stderr": ""}
+{"version": "9.0", "kind": "reference", "command": ["/tmp/tcl-since-225/2189/review/ref-bin-9.0.5/tclsh9.0", "/tmp/c82-prefer-review/exact.tcl"], "exit": 0, "stdout": "latest\n", "stderr": ""}
+{"version": "9.0", "kind": "vm", "command": ["/tmp/c82-prefer-review/tclvm", "--tcl-version", "9.0", "/tmp/c82-prefer-review/exact.tcl"], "exit": 0, "stdout": "stable\n", "stderr": ""}
+{"version": "9.1", "kind": "reference", "command": ["/tmp/tcl-since-225/2189/review/ref-bin-9.0.5/tclsh9.1", "/tmp/c82-prefer-review/exact.tcl"], "exit": 0, "stdout": "latest\n", "stderr": ""}
+{"version": "9.1", "kind": "vm", "command": ["/tmp/c82-prefer-review/tclvm", "--tcl-version", "9.1", "/tmp/c82-prefer-review/exact.tcl"], "exit": 0, "stdout": "stable\n", "stderr": ""}
