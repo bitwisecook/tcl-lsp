@@ -1,0 +1,28 @@
+{
+  "tool": "tcl-probe lsp completion",
+  "binary": {
+    "path": "/workspace/tcl-lsp/target/x86_64-unknown-linux-gnu/debug/tcl-lsp-server",
+    "mtime": "2026-12-08T03:14:12Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/analyser/scope.rs",
+    "newest_source_mtime": "2026-12-08T02:31:28Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/tcl-2733-review",
+  "file": "array.tcl",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 0,
+    "col0": 19,
+    "needle": "string le",
+    "nth": 1,
+    "offset": 9,
+    "occurrences": 1,
+    "word": "le"
+  },
+  "result": {
+    "count": 0,
+    "is_incomplete": false,
+    "items": []
+  }
+}

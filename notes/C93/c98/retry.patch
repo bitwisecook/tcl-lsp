@@ -1,0 +1,77 @@
+--- a/rust/tcl-lsp-server/src/lib.rs
++++ b/rust/tcl-lsp-server/src/lib.rs
+@@ -12148,38 +12148,45 @@
+         Arc<AnalysisResult>,
+         Arc<[tcl_compiler::analyser::EventSubstitutionCommand]>,
+     )> {
+-        if !self.completion_document_is_current(uri, document).await {
+-            return None;
+-        }
+-        let file = self.db_files.lock().await.get(uri).copied()?;
+-        let config = self.resolved_db_config(uri).await;
+         let generation = registry.generation();
+         let overlay = registry.overlay_generation().unwrap_or(0);
+-        let snapshot = self.db.snapshot("event_substitution_completion").await;
+-        let result = crate::rt::spawn_blocking(move || {
+-            salsa::Cancelled::catch(|| {
+-                let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
+-                let sites = if config.spec_pack_key(&*snapshot) == overlay {
+-                    tcl_lsp_db::file_event_substitutions(&*snapshot, file, config, generation)
+-                } else {
+-                    Arc::default()
+-                };
+-                (analysis, sites)
++        for attempt in 0..2 {
++            if !self.completion_document_is_current(uri, document).await {
++                return None;
++            }
++            let file = self.db_files.lock().await.get(uri).copied()?;
++            let config = self.resolved_db_config(uri).await;
++            let snapshot = self.db.snapshot("event_substitution_completion").await;
++            let read = crate::rt::spawn_blocking(move || {
++                salsa::Cancelled::catch(|| {
++                    let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
++                    let sites = if config.spec_pack_key(&*snapshot) == overlay {
++                        tcl_lsp_db::file_event_substitutions(&*snapshot, file, config, generation)
++                    } else {
++                        Arc::default()
++                    };
++                    (analysis, sites)
++                })
+             })
+-            .ok()
+-        })
+-        .await
+-        .ok()
+-        .flatten();
+-        let result = result?;
+-        let current_file = self.db_files.lock().await.get(uri).copied();
+-        if self.resolved_db_config(uri).await != config
+-            || current_file != Some(file)
+-            || !self.completion_document_is_current(uri, document).await
+-        {
+-            return None;
+-        }
+-        Some(result)
++            .await
++            .ok()?;
++            let result = match read {
++                Ok(result) => result,
++                // A write elsewhere in the database can cancel a read while
++                // this document stays current. Try again with a fresh snapshot.
++                Err(salsa::Cancelled::PendingWrite) if attempt == 0 => continue,
++                Err(_) => return None,
++            };
++            let current_file = self.db_files.lock().await.get(uri).copied();
++            if self.resolved_db_config(uri).await != config
++                || current_file != Some(file)
++                || !self.completion_document_is_current(uri, document).await
++            {
++                return None;
++            }
++            return Some(result);
++        }
++        None
+     }
+
+     /// Analyse `text` without taking a Salsa snapshot.
