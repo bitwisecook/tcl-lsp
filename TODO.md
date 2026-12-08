@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**282 of 309 issues assigned here verified complete.** 141 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 206 findings.
+**282 of 309 issues assigned here verified complete.** 141 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 207 findings.
 
 0 issues have no individual review yet. 30 issues assigned here were open at the latest GitHub check.
 
@@ -245,6 +245,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [reproduced] C141 iRules cross-event flow misses reads in a branch condition. Found by group 15 while checking #2413. Fresh rust 79857da2: a value CLIENT_ACCEPTED writes and SERVER_CONNECTED reads only in `if {$mode == 1}` draws W211, W210 and W220, and `tcl opt --profile full --dialect f5-irules` deletes both writes (O126, O109). The same program reading `$mode` in a `log` statement keeps both writes and reports none of them. `connection_scope::build_connection_scope` documents that it skips branch-condition reads. Owner: connection_scope event summaries. See notes/2413/README.md.
 - [reproduced] C142 Standalone interp invokehidden accepts -namespace under Tcl 8.4. Found by group 11 during #2311. Pinned Tcl 8.4.20 rejects `$child invokehidden -namespace ::ns upvar 0 v link` with `bad option "-namespace": must be -global or --`; 8.5.19 through 9.1.0 accept it and print scoped. The fresh standalone build at rust 79857da2 accepts the option under --tcl-version 8.4 and prints scoped. Release-gate the option in the runtime's invokehidden option parser from the existing option registry. See notes/C142.
 - [open] C143 runtime/rust has no 8.4 double range rule. Found while fixing the Codex review on #2795 (#2484). Under 8.4, tclsh 8.4.20 refuses a subnormal double read from a string (`set x 1e-310; expr {$x*1}` -> can't use floating-point value as operand of "*"); run_script prints 1e-310. tclvm applies the rule (number::is_out_of_range_double / double_read_rejects_range_error). The subnormal rows of double_string_reread_precision are tclvm-only for this reason.
+- [reproduced] C146 lsort -real and lsearch -real parse keys with Rust's float grammar. Found by group 9 while scoping #2483. tcl-cmd-core sort::parse_real (sort.rs:81) is `str::parse::<f64>`, shared by lsort -real (lsort.rs:299, sort.rs:180) and lsearch -real (lsearch.rs:340, 489-490). Fresh tclvm (rust 79857da2) rejects keys every release reads as doubles: `lsort -real {0x10 2}` raises expected floating-point number but got "0x10" on 8.4-9.1 where tclsh prints `2 0x10`; `0o17` fails on 8.6+, `1_0` on 9.0+. It also accepts 8.4's out-of-range `1e400` (#2483). The contract row 'sort numeric parsing' requires NumberSyntax per release. Fix with #2483 through the shared release double read.
 
 ## Added since the initial inventory (41)
 
