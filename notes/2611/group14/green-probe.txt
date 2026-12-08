@@ -1,0 +1,35 @@
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T22:11:10Z  fresh (newest source rust/tcl-lsp-core/src/rename_safety.rs 2026-12-08T22:09:44Z)
+position line0:col0 1:9 (0-based, given; 1-based 2:10) on 'work'
+prepareRename: {"file": "t.tcl", "line0": 1, "col0": 9, "end_line0": 1, "end_col0": 13, "text": "work"}
+error: LSP error -32600: `::tool` exports `work` to its ensemble through `namespace export wo*`, which does not match `job`, so this ensemble call would fail after the rename
+0 location(s)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T22:11:10Z  fresh (newest source rust/tcl-lsp-core/src/rename_safety.rs 2026-12-08T22:09:44Z)
+position line0:col0 1:9 (0-based, given; 1-based 2:10) on 'work'
+status   OK
+prepareRename: {"file": "t.tcl", "line0": 1, "col0": 9, "end_line0": 1, "end_col0": 13, "text": "work"}
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+t.tcl  1:9     1:13        'work' -> 'worker'
+t.tcl  5:11    5:15        'work' -> 'worker'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T22:11:10Z  fresh (newest source rust/tcl-lsp-core/src/rename_safety.rs 2026-12-08T22:09:44Z)
+position line0:col0 1:9 (0-based, given; 1-based 2:10) on 'work'
+status   OK
+prepareRename: {"file": "t.tcl", "line0": 1, "col0": 9, "end_line0": 1, "end_col0": 13, "text": "work"}
+3 location(s)
+FILE   START0  END0  DECL  TEXT
+t.tcl  1:9     1:13        'work' -> 'job'
+t.tcl  2:21    2:25        'work' -> 'job'
+t.tcl  5:11    5:15        'work' -> 'job'
+== late (call in an earlier proc body)
+     1	proc use {} { return [tool work] }
+     2	namespace eval tool {
+     3	    proc work {args} { return 1 }
+     4	    namespace export wo*
+     5	    namespace ensemble create
+     6	}
+     7	puts [tool work]
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T22:11:10Z  fresh (newest source rust/tcl-lsp-core/src/rename_safety.rs 2026-12-08T22:09:44Z)
+position line0:col0 2:9 (0-based, given; 1-based 3:10) on 'work'
+prepareRename: {"file": "t.tcl", "line0": 2, "col0": 9, "end_line0": 2, "end_col0": 13, "text": "work"}
+error: LSP error -32600: `::tool` exports `work` to its ensemble through `namespace export wo*`, which does not match `job`, so this ensemble call would fail after the rename
+0 location(s)
