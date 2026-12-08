@@ -1,0 +1,9 @@
+ByteCode ::top, 3 instructions, 13 bytes, 2 literals, 0 variables
+  Literals:
+    0: "\101"
+    1: ""
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "\101"
+    (2) push1 1	# ""
+    (4) returnImm +0 1

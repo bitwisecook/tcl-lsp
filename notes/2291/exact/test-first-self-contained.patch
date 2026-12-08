@@ -45,7 +45,7 @@
          let mut ctx = CodegenCtx::new(false, &[], &registry);
 --- a/rust/tcl-vm/tests/cmd_control_e2e.rs
 +++ b/rust/tcl-vm/tests/cmd_control_e2e.rs
-@@ -2377,3 +2377,38 @@
+@@ -2377,3 +2377,39 @@
          assert_eq!(result.result.to_str().as_ref(), expected);
      }
  }

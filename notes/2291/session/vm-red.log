@@ -1,0 +1,21 @@
+
+running 1 test
+return_decodes_word_escapes_once --- FAILED
+
+failures:
+
+---- return_decodes_word_escapes_once stdout ----
+
+thread 'return_decodes_word_escapes_once' (2873433) panicked at rust/tcl-vm/tests/cmd_control_e2e.rs:2407:5:
+assertion `left == right` failed
+  left: "{\\101} {\\x41} {\\101} 2 {\\101} AB {\\\\101} {\\133danger\\135} {\\044\\173value\\175} {A B}\n{a\\101} {\\101}\n2 {\\101}\n6 92 42 A\n"
+ right: "A A A 1 {\\101} AB {\\101} {[danger]} {${value}} {A B}\naA A\n2 A\n1 55296 42 A\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    return_decodes_word_escapes_once
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 110 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `-p tcl-vm --test cmd_control_e2e`
