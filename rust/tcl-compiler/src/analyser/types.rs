@@ -107,6 +107,28 @@ pub struct Diagnostic {
     pub fixes: Vec<CodeFix>,
     /// Vendor metadata when the finding refers to a published F5 advisory.
     pub irules_advisory: Option<Box<IrulesAdvisoryFinding>>,
+    /// The parsed name the finding is about. Consumers read this, never
+    /// [`Self::message`], which is presentation.
+    pub subject: Option<DiagnosticSubject>,
+}
+
+/// The source name a diagnostic is about, as the producer parsed it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DiagnosticSubject {
+    /// A command head no binding resolves (W123).
+    UnresolvedCommand(Box<str>),
+    /// An `expr` math function no binding resolves (W123).
+    UnresolvedMathFunction(Box<str>),
+}
+
+impl DiagnosticSubject {
+    /// The name exactly as written at the diagnostic's span.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        match self {
+            Self::UnresolvedCommand(name) | Self::UnresolvedMathFunction(name) => name,
+        }
+    }
 }
 
 /// The advisory and the evidence available for the configured appliance build.
@@ -136,7 +158,15 @@ impl Diagnostic {
             severity,
             fixes: Vec::new(),
             irules_advisory: None,
+            subject: None,
         }
+    }
+
+    /// Attach the parsed name the finding is about.
+    #[must_use]
+    pub fn with_subject(mut self, subject: DiagnosticSubject) -> Self {
+        self.subject = Some(subject);
+        self
     }
 
     /// Attach one suggested edit.

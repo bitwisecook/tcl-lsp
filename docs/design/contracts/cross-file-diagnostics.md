@@ -67,6 +67,12 @@ opt-in behind `tclLsp.features.crossFileResolution`; this one does not need
 to be, because **anything it suppresses is something go-to-definition would
 have navigated.**
 
+The bare-tail tier, the package and auto-load refinement, and the salsa
+database's cross-file resolution all read the name the analyser parsed at the
+call, `Diagnostic::subject` (`DiagnosticSubject::UnresolvedCommand` or
+`UnresolvedMathFunction`). The message is presentation: a name such as `it's`
+is matched as written, never cut at an apostrophe (#2426).
+
 ## Cross-file arity (E002 / E003)
 
 Once a call settles on a workspace proc, its argument count is checked
