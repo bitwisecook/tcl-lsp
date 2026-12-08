@@ -1,0 +1,6 @@
+invalid command name "dict"
+    while executing
+"dict create $s 1"
+    invoked from within
+"set d [dict create $s 1]"
+    (file "nul-probe.tcl" line 13)

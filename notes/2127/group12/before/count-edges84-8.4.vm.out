@@ -1,0 +1,18 @@
+99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+4294967296 1 {string size overflow: unable to alloc 8589934592 bytes} NONE
+-4294967296 0 {} NONE
+1.5 1 {expected integer but got "1.5"} NONE
+1x 1 {expected integer but got "1x"} NONE
+{} 1 {expected integer but got ""} NONE
+18446744073709551615 0 {} NONE
+-18446744073709551615 0 ab NONE
+18446744073709551616 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+18446744069414584321 0 {} NONE
+18446744069414584320 0 {} NONE
+0x1ffffffff 1 {string size overflow: unable to alloc 17179869182 bytes} NONE
+2147483648 1 {string size overflow: unable to alloc 4294967296 bytes} NONE
+4294967295 1 {string size overflow: unable to alloc 8589934590 bytes} NONE
+-4294967295 0 {} NONE
+{ 3 } 0 ababab NONE
++3 0 ababab NONE
+1e2 1 {expected integer but got "1e2"} NONE

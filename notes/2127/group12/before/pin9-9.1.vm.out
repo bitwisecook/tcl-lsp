@@ -1,0 +1,5 @@
+9223372036854775807 1 {max size for a Tcl value (9223372036854775807 bytes) exceeded} NONE
+99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+-4294967295 0 {} NONE
+09 0 ababababababababab NONE
+NaN 1 {expected integer but got "NaN"} {TCL VALUE NUMBER}

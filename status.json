@@ -1,11 +1,11 @@
 {
   "2151": {
     "status": "other chat",
-    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: answered on 21.1 (BmpCharsElseUtf8Bytes); false W232 reproduced; fixing. The branch aligns its model consumers. The actual character count still needs a real TMOS runtime measurement."
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: fix on claude/group15-2151 (F5 cores and profiles read BmpCharsElseUtf8Bytes from the 21.1 evidence); LSP regression red then green; suites running.1 (BmpCharsElseUtf8Bytes); false W232 reproduced; fixing. The branch aligns its model consumers. The actual character count still needs a real TMOS runtime measurement."
   },
   "2165": {
     "status": "other chat",
-    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: claimed; queued. The issue asks for a real iRules precedence measurement."
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: 21.1 evidence answers ! and not (tight); harness fix on claude/group15-2165; ~ and unary -/+ asked as expr-other-prefix-operators-before-word-comparison. The issue asks for a real iRules precedence measurement."
   },
   "2265": {
     "status": "verified complete",
@@ -245,7 +245,7 @@
   },
   "2127": {
     "status": "other chat",
-    "note": "Under a 2 GiB process limit exact repeat and small successful control match pinned Tcl9.x, avoiding host overcommit. Frozen VM Tcl8.4–8.6 now returns size-overflow instead of rejecting the count with release-specific integer-width error. Shared core reserve is merged, entry count policy remains. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status partly fixed."
+    "note": "Under a 2 GiB process limit exact repeat and small successful control match pinned Tcl9.x, avoiding host overcommit. Frozen VM Tcl8.4–8.6 now returns size-overflow instead of rejecting the count with release-specific integer-width error. Shared core reserve is merged, entry count policy remains. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status partly fixed. Group 12: fixing. Measured Tcl_GetIntFromObj per release (8.4 non-long uncoded, 8.5 ARITH-coded, 8.6 too large and TCL VALUE INTEGER, 8.6 NaN too large) and the INT_MAX product words; 8.4.20 build has its overflow check compiled away and aborts or SIGSEGVs. Test-first red, then shared index::read_c_int + string::repeat_in; fresh tclvm matches C on all five releases wherever C completes. Fold divergence filed as C162. See notes/2127/group12."
   },
   "2128": {
     "status": "verified complete",
@@ -257,7 +257,7 @@
   },
   "2134": {
     "status": "other chat",
-    "note": "Merged #2211 fixes a second caller hidden in a substitution. Fresh O100 still specialises a callable procedure to the single visible call. Pinned Tcl 9.0 original/rewrite later caller gives 2 9 versus 3 8. Reopened. Shared evidence needs an external-call closure proof. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "note": "Merged #2211 fixes a second caller hidden in a substitution. Fresh O100 still specialises a callable procedure to the single visible call. Pinned Tcl 9.0 original/rewrite later caller gives 2 9 versus 3 8. Reopened. Shared evidence needs an external-call closure proof. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-08 group 8: second hidden-caller shape: a substitution inside a catch body script (notes/2134/group8)."
   },
   "2135": {
     "status": "verified complete",
@@ -317,7 +317,7 @@
   },
   "2167": {
     "status": "other chat",
-    "note": "Exact cached compiler tests distinguish Tcl and F5 on direct and substituted calls. Merged #2178 threads the requested registry to escape analysis. Public Explorer executes the AOT plan but both profiles conservatively decline same case, so direct product evidence cannot discriminate. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status investigating. Group 11: claimed; queued."
+    "note": "Exact cached compiler tests distinguish Tcl and F5 on direct and substituted calls. Merged #2178 threads the requested registry to escape analysis. Public Explorer executes the AOT plan but both profiles conservatively decline same case, so direct product evidence cannot discriminate. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status investigating. Group 11: claimed; queued. Group 11 product search (notes/2167/group11): every product compile_wasm path is Hosted, the AOT plan's direct-call sites come from ::top only and top-level actuals decline hosted-top-level-observable before the escape-gated slot decision, so tcl explore --codegen-passes shows identical escape-related declines under tcl8.6 and f5-irules for 10 shapes (the only dialect difference is the semantic-operation boundary, not escape). pure_leaf reaches products only through pack TclBody inlining. No shipped surface discriminates; evidence stays the merged compiler tests. Lead: slot_resolution call_disables_slots still reads build_default/default_registry sets; not yet measured."
   },
   "2168": {
     "status": "verified complete",
@@ -329,7 +329,7 @@
   },
   "2172": {
     "status": "other chat",
-    "note": "The exact dynamically-dispatched catch and eval return identical full frames in Tcl 8.6, 9.0 and 9.1. Tcl 8.5 still formats the whole malformed command rather than truncating it at the delimiter. The nested unclosed-bracket control on Tcl 8.6 and 9.x shows another missing frame. Reopened with bug/runtime/tclvm. The shared word parser already determines the inner error but discards its offset. The 8.4 two-argument catch control shows an additional trailing-quote difference in the legacy compile path when the opening delimiter is the last byte. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status partly fixed. Group 11: claimed; queued."
+    "note": "The exact dynamically-dispatched catch and eval return identical full frames in Tcl 8.6, 9.0 and 9.1. Tcl 8.5 still formats the whole malformed command rather than truncating it at the delimiter. The nested unclosed-bracket control on Tcl 8.6 and 9.x shows another missing frame. Reopened with bug/runtime/tclvm. The shared word parser already determines the inner error but discards its offset. The 8.4 two-argument catch control shows an additional trailing-quote difference in the legacy compile path when the opening delimiter is the last byte. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status partly fixed. Group 11: claimed; queued. Group 11: C endpoint rule pinned for all five releases (notes/2172/group11/endpoints.*): 8.6+ quote commandStart..=term (innermost failing delimiter or first extra character); 8.4/8.5 quote to the script end, one byte less when term is that byte. Standalone 79857da2 quotes the parsed command range and differs on 8.6+ unterminated/nested cases and on 8.4/8.5 multi-command remainders. Fix needs a term offset on WordPart::ParseError; queued after #2311/#2343."
   },
   "2173": {
     "status": "verified complete",
@@ -341,7 +341,7 @@
   },
   "2179": {
     "status": "other chat",
-    "note": "Merged #2180 threads explicit registry entry point through IR and interprocedural scans. Exact cached tests pass for direct/substituted cases, but general user-procedure inliner is intentionally unwired in shipped products. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status investigating. Group 11: claimed; queued."
+    "note": "Merged #2180 threads explicit registry entry point through IR and interprocedural scans. Exact cached tests pass for direct/substituted cases, but general user-procedure inliner is intentionally unwired in shipped products. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status investigating. Group 11: claimed; queued. Group 11 product search (notes/2167/group11): every product compile_wasm path is Hosted, the AOT plan's direct-call sites come from ::top only and top-level actuals decline hosted-top-level-observable before the escape-gated slot decision, so tcl explore --codegen-passes shows identical escape-related declines under tcl8.6 and f5-irules for 10 shapes (the only dialect difference is the semantic-operation boundary, not escape). pure_leaf reaches products only through pack TclBody inlining. No shipped surface discriminates; evidence stays the merged compiler tests. Lead: slot_resolution call_disables_slots still reads build_default/default_registry sets; not yet measured."
   },
   "2184": {
     "status": "verified complete",
@@ -1017,7 +1017,7 @@
   },
   "2272": {
     "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Merged ca34a8e98 checks the SPDX line. 88 tracked own AGPL Rust sources found missing the notice and the gate still accepts those lines. Work gate d4e7581f6e was not merged to rust. Auditing exact scope before repairing. Isolated draft repairs 88 headers using the shared banner. Direct red/green gate tests pass and identify all 88 baseline sources. Cargo gate pending."
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g). 99 AGPL Rust files on rust 0f9271d8 lack the full notice and licence-headers accepts them. Fix on claude/group13-2272: Rust under AGPL must carry the whole notice in its leading block (xtask unit test), 99 headers completed keeping own title/copyright, comment-only outside xtask. Separate finding: 116 non-Rust AGPL files truncated. Suites/gates pending. See notes/2272/group13."
   },
   "2293": {
     "status": "verified complete",
@@ -1025,7 +1025,7 @@
   },
   "2301": {
     "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Merged fed1524aa repaired missing package-model edges. Four exact offline Cargo metadata --locked --no-deps runs pass without compilation or target directory writes. The issue also explicitly requires a gate. Work commit 74d739f3c5 was not merged to rust and that gate is absent. Reopened with dependencies/wasm/ci. The new gate draft uses full locked metadata resolution without compiling. Fake-Cargo tests prove routing and errors. Real stale-lock control remains pending. The reviewed gate visits exactly the four standalone hosts and fake-Cargo controls confirm root/unrelated locks receive zero calls."
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g). All 12 tracked lockfiles pass cargo metadata --locked; --no-deps misses staleness. Gate on claude/group13-2301 (off rust 0f9271d8): check-host-lockfiles over every tracked Cargo.lock under xtask-check, shell controls with stand-in cargo, stale studio lock control fails by name. CI cargo-deny --locked already catches staleness (side finding). rust-check/prep-pr pending. See notes/2301/group13."
   },
   "2368": {
     "status": "verified complete",
@@ -1061,7 +1061,7 @@
   },
   "2387": {
     "status": "other chat",
-    "note": "Fresh CLI and LSP catch quoted lindex with an ordinary constant. Still miss the original loop-exit index and miss lrange for both shapes. Pinned Tcl output shows the respective bounds cases. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
+    "note": "Fresh CLI and LSP catch quoted lindex with an ordinary constant. Still miss the original loop-exit index and miss lrange for both shapes. Pinned Tcl output shows the respective bounds cases. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2387): three causes on rust 79857da2 — proven_substitution reads the version value not value_at(block) (loop-exit index), pair_slice_empty clamps first to length-1, interval checker whole-word only (C154/C155 false positives found)."
   },
   "2402": {
     "status": "verified complete",
@@ -1073,11 +1073,11 @@
   },
   "2437": {
     "status": "other chat",
-    "note": "Fresh CLI and settled LSP miss W230 on lrange/lreverse/lrepeat/concat/join results. list and split positive controls pass. Optimiser folds the same lrange, confirming the compiler diagnostic value route is losing evidence. Exact lrange typed route and red test drafted using existing admission and shared slice, but other unauthored builders remain. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
+    "note": "Fresh CLI and settled LSP miss W230 on lrange/lreverse/lrepeat/concat/join results. list and split positive controls pass. Optimiser folds the same lrange, confirming the compiler diagnostic value route is losing evidence. Exact lrange typed route and red test drafted using existing admission and shared slice, but other unauthored builders remain. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2437): builders declare ROUTE_UNAUTHORED and the diagnostic lattice folds only declared routes; plan is per-builder routes with release axes; C153 records why not to enable the registry engine."
   },
   "2438": {
     "status": "other chat",
-    "note": "Fresh CLI and settled LSP miss all three inline-command containers across pinned versions. Literal and assigned container controls work. Shared compiler index operand value resolution is the owner. Existing ordered proof only lives in transient invocation evaluation. Candidate needs shared per-word proof publication for no-route hosts, avoiding reparse and preserving lexical mutations. Separate typed list and range red tests drafted. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
+    "note": "Fresh CLI and settled LSP miss all three inline-command containers across pinned versions. Literal and assigned container controls work. Shared compiler index operand value resolution is the owner. Existing ordered proof only lives in transient invocation evaluation. Candidate needs shared per-word proof publication for no-route hosts, avoiding reparse and preserving lexical mutations. Separate typed list and range red tests drafted. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2438): proven re-run never records a [cmd] word and nothing publishes its value; plan folds whole-word substitutions through fold_cmd_subst at the host's uses; shares owner with #2387."
   },
   "2441": {
     "status": "other chat",
@@ -1157,7 +1157,7 @@
   },
   "2303": {
     "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status fixing. Identical dependency pack in copied lib directory is recognised by fresh settled LSP. CAS symlink layout gives W123. Shared native-store directory type and SpecTcl manifest traversal are under review for cycles and duplicate work. Candidate follows only installed lib links beside a package lock, reuses entry metadata, keeps lexical paths and guards cycles/broken links. Isolated tests and candidate awaiting Cargo."
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g). Reproduced with real `tcl pkg install` on pre-fix 79857da2: lib/dep-1.0.0 CAS link gives no E003 for `dep::hi extra`; copied tree gives E003 2:9. Archived draft (base 559c1d2a, never built) reviewed; fix on claude/group13-2303 off rust 0f9271d8 follows only links directly in a lib beside tclpkg.lock, once, canonical identity set, canonical lib + link name spelling; unit + CLI tests written, awaiting build. See notes/2303/group13."
   },
   "2422": {
     "status": "verified complete",
@@ -1205,11 +1205,11 @@
   },
   "2311": {
     "status": "fixing",
-    "note": "Standalone native ABI exact caller namespace-eval upvar fails all five profiles and mutation writes the wrong frame. Local/global controls and TclVM pass. Current owner shows same missing home resolution, but exact standalone ABI binary provenance pending. Fresh standalone runtime now reproduces on all five pinned Tcl releases. Existing frame-relative variable classification already resolves the correct selected frame, namespace and array element. Staging a root fix using that owner. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status reproduced. Group 11: fresh standalone (rust 79857da2) fails the exact program on all five releases and the WASM product (compwasm + linked tcl_runtime.wasm) returns code 1 on 8.6 and 9.0; relative upvar 0 in namespace eval also misses the 8.4–8.6 fallback. A shared tclsh_parity vector fails first through the script-file entry and passes with the frame-addressed classifier fix. Full suites pending. See notes/2311/group11. Review round: an opus review found the first candidate gave 9.x answers to relative qualified upvar targets under 8.4-8.6 (C searches :: as an alternate path); the shared classifier lacked that for every operation. Second candidate adds vars::qualified_home and removes dead Frame(0) arms; runtime/rust/tests/qualified_var_release.rs pins 12 rows against all five live tclsh (red without the alternate path). Standalone and WASM match C on all #2311 scripts; remaining probe differences are pre-existing C142/C151/C152. TclVM shares the 8.x gap (C150, groups 2/12). Runtime suite 1,030/0; tcl-vm parity 2/0; rust-check and prep-pr running."
+    "note": "Standalone native ABI exact caller namespace-eval upvar fails all five profiles and mutation writes the wrong frame. Local/global controls and TclVM pass. Current owner shows same missing home resolution, but exact standalone ABI binary provenance pending. Fresh standalone runtime now reproduces on all five pinned Tcl releases. Existing frame-relative variable classification already resolves the correct selected frame, namespace and array element. Staging a root fix using that owner. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status reproduced. Group 11: fresh standalone (rust 79857da2) fails the exact program on all five releases and the WASM product (compwasm + linked tcl_runtime.wasm) returns code 1 on 8.6 and 9.0; relative upvar 0 in namespace eval also misses the 8.4–8.6 fallback. A shared tclsh_parity vector fails first through the script-file entry and passes with the frame-addressed classifier fix. Full suites pending. See notes/2311/group11. Review round: an opus review found the first candidate gave 9.x answers to relative qualified upvar targets under 8.4-8.6 (C searches :: as an alternate path); the shared classifier lacked that for every operation. Second candidate adds vars::qualified_home and removes dead Frame(0) arms; runtime/rust/tests/qualified_var_release.rs pins 12 rows against all five live tclsh (red without the alternate path). Standalone and WASM match C on all #2311 scripts; remaining probe differences are pre-existing C142/C151/C152. TclVM shares the 8.x gap (C150, groups 2/12). Runtime suite 1,030/0; tcl-vm parity 2/0; rust-check and prep-pr running. Gates green: tcl-vm 1,751/0, command-backing OK, make rust-check and make prep-pr passed. Product commit a9c8b03f9a; PR #2800 into rust open (https://github.com/bitwisecook/tcl-lsp/pull/2800); awaiting review and CI."
   },
   "2314": {
-    "status": "other chat",
-    "note": "Emitter stamps the analysis profile in module identity, and VM validates pointer identity. Existing frozen Tk augmentation and Tcl 8.6 identity tests pass, but exact Tk compiled-module execution host still needed. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status investigating. Group 11: claimed; queued."
+    "status": "reproduced",
+    "note": "Emitter stamps the analysis profile in module identity, and VM validates pointer identity. Existing frozen Tk augmentation and Tcl 8.6 identity tests pass, but exact Tk compiled-module execution host still needed. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status investigating. Group 11: claimed; queued. Group 11: the closing commit 7b1bbb01a1 is not an ancestor of origin/rust. On rust 79857da2, `tcl compwasm --dialect tk` writes a tcl.manifest stating environment tcl, release 9.0 and no package floors (tcl8.6 states tcl8.6/8.6 with Itcl, Tk 8.6, tcltest), so the defect reproduces through a shipped product. No shipped VM host pins tk. See notes/2314/group11."
   },
   "2315": {
     "status": "other chat",
@@ -1269,7 +1269,7 @@
   },
   "2366": {
     "status": "fixing",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status fixing. Exact tcl diag gives I230 from the declared own frame. Optimiser leaves full source unchanged and emits no O101/O107. Frame declarations landed in merged #2457, but CLI optimiser does not forward the declared command surface to compilation. Shared unit-build parity needed. Settled LSP agrees with CLI diag. Pinned Tcl mock executes five on all five profiles. Preserve sidecar path and per-pass directive remapping when forwarding declarations. Candidate forwards the actual document path through CLI/LSP, reuses declared surface parsing, and keeps per-pass policy remapping without a full extra analysis. Includes inline and sidecar override controls. Group 13 (2026-12-08): reproduced on fresh 79857da2 — tcl opt full unchanged on all five dialects, LSP optimiseDocument returns no rewrites, while diag/LSP give I230; nearest sidecar also ignored by opt. CLI regression red first. Fix: optimiser unit declares inline stubs over a once-read sidecar (optimise_declaring/declared_surface_over); tcl opt and optimiseDocument pass the sidecar. Folds (O112) on 8.4–9.1; original and rewrite agree on all five tclsh. Suites running. See notes/2366/group13."
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status fixing. Exact tcl diag gives I230 from the declared own frame. Optimiser leaves full source unchanged and emits no O101/O107. Frame declarations landed in merged #2457, but CLI optimiser does not forward the declared command surface to compilation. Shared unit-build parity needed. Settled LSP agrees with CLI diag. Pinned Tcl mock executes five on all five profiles. Preserve sidecar path and per-pass directive remapping when forwarding declarations. Candidate forwards the actual document path through CLI/LSP, reuses declared surface parsing, and keeps per-pass policy remapping without a full extra analysis. Includes inline and sidecar override controls. Group 13 (2026-12-08): reproduced on fresh 79857da2 — tcl opt full unchanged on all five dialects, LSP optimiseDocument returns no rewrites, while diag/LSP give I230; nearest sidecar also ignored by opt. CLI regression red first. Fix: optimiser unit declares inline stubs over a once-read sidecar (optimise_declaring/declared_surface_over); tcl opt and optimiseDocument pass the sidecar. Folds (O112) on 8.4–9.1; original and rewrite agree on all five tclsh. Suites running. See notes/2366/group13. Suites green one Cargo command at a time (notes/2366/group13/suites.txt): tcl-compiler 10521 passed/6 ignored, tcl-lsp-core 3712, tcl-cli 349, tcl-mcp 123, tcl-lsp-server 2475/6 ignored, 0 failed anywhere. Product commit 9ffa1658 on claude/group13-2366, rebased onto rust ad097fb3 (no overlap); make rust-check running."
   },
   "2372": {
     "status": "other chat",
@@ -1280,12 +1280,12 @@
     "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status reproduced. Auto-detected exact optimisation folds to no from the Tcl 8.6 fallback. Pinned Tcl 9.0/9.1 originals print <1000>, while the rewritten program prints no. Explicit release-less tcl misfolds the other way on 8.x, tracked in #2431. Tk follows the unpinned legacy decision as well. BPF and SpecTcl are currently pinned to Tcl 9.0, so their outputs match declared semantics."
   },
   "2483": {
-    "status": "other chat",
-    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Under pinned Tcl 8.4 multiplication and sin now match frozen TclVM. format and lsort still accept three out-of-range strings, and comparison uses numeric ordering for subnormal and underflow values. Finite, boolean and later-release controls agree. Shared arithmetic fix merged 0c7cb8f64. Remaining native reads and comparisons lose range metadata during the shared value conversion."
+    "status": "fixing",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08. Fresh tclvm 8.4 still read 1e-320/1e-400/1e400 as numbers in format, lsort/lsearch -real, binary format and < (28 lines against tclsh 8.4.20); runtime/rust also in * and sin (38 lines). Shared tcl_syntax::number::refused_range_double now feeds both engines' double reads, lsort/lsearch -real, binary format and runtime's tower; the 8.4 boolean read keeps the rounded value. Probe matches tclsh on 8.4-9.1 in both engines; tests fail first. Suites and gates pending. Notes: notes/2483/group9.md."
   },
   "2484": {
-    "status": "PR open",
-    "note": "Tcl 8.4 prints 1 then 0 after a string read, while frozen TclVM keeps 1 then 1. Exact-quarter and later pinned releases agree. Runtime representation and release numeric owner under review. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08 fresh tclvm: notes/2484/repro.tcl prints 1/1 under 8.4 where tclsh 8.4.20 prints 1/0; 8.5–9.1 match. 2026-12-08: plan notes/2484/owner-plan.md (C loses the double on char/list conversion, not on string generation; VM expr readers call as_int first; both engines' char-read hooks keep the double). 2026-12-08: fixed in both engines, commit 2c27b096d5 on claude/issue-2484 (from 8fb9a54cea). Parity vectors red/green; tcl-syntax 592, tcl-vm 1748, runtime 1027 passed. Runtime gaps recorded as C144 (tcl_precision) and C145 (foreach). rust-check/prep-pr pending. 2026-12-08: rust-check 0, prep-pr 0; pushed 2c27b096d5; PR #2795 (notes/2484/pr-body.md). 2026-12-08: Codex P2 on #2795 (8.4 subnormal read-back skipped the range guard) confirmed on tclsh 8.4.20; fixed in 81fd5fde2f (DoubleReadBack::Text drops the double); vectors red2/green2; tcl-syntax 592, tcl-vm 1748 (wasm_coro rerun 3/3 after an ENOSPC), runtime 1028 passed. Push after rust-check/prep-pr. 2026-12-08: rust-check 0, prep-pr 0; 81fd5fde2f pushed to #2795; Codex thread answered and resolved. Runtime range-rule gap recorded as C143."
+    "status": "fixed",
+    "note": "Tcl 8.4 prints 1 then 0 after a string read, while frozen TclVM keeps 1 then 1. Exact-quarter and later pinned releases agree. Runtime representation and release numeric owner under review. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08 fresh tclvm: notes/2484/repro.tcl prints 1/1 under 8.4 where tclsh 8.4.20 prints 1/0; 8.5–9.1 match. 2026-12-08: plan notes/2484/owner-plan.md (C loses the double on char/list conversion, not on string generation; VM expr readers call as_int first; both engines' char-read hooks keep the double). 2026-12-08: fixed in both engines, commit 2c27b096d5 on claude/issue-2484 (from 8fb9a54cea). Parity vectors red/green; tcl-syntax 592, tcl-vm 1748, runtime 1027 passed. Runtime gaps recorded as C144 (tcl_precision) and C145 (foreach). rust-check/prep-pr pending. 2026-12-08: rust-check 0, prep-pr 0; pushed 2c27b096d5; PR #2795 (notes/2484/pr-body.md). 2026-12-08: Codex P2 on #2795 (8.4 subnormal read-back skipped the range guard) confirmed on tclsh 8.4.20; fixed in 81fd5fde2f (DoubleReadBack::Text drops the double); vectors red2/green2; tcl-syntax 592, tcl-vm 1748 (wasm_coro rerun 3/3 after an ENOSPC), runtime 1028 passed. Push after rust-check/prep-pr. 2026-12-08: rust-check 0, prep-pr 0; 81fd5fde2f pushed to #2795; Codex thread answered and resolved. Runtime range-rule gap recorded as C143. 2026-12-08: PR #2795 merged into rust as ad097fb368; 2c27b096d5 and 81fd5fde2f are ancestors of origin/rust; issue closed (completed)."
   },
   "2485": {
     "status": "other chat",
@@ -1341,7 +1341,7 @@
   },
   "2423": {
     "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Qualified replacement call O103 correctly folds to 7, but calling the ensemble still folds to original 1. Pinned Tcl 8.6/9.0 both print 7 for the exact redefinition and 1 for untouched control. Shared registry binding identity needs to reach constant folding. Complete named-profile matrix reproduces on Tcl 8.5–9.1, while Tcl 8.4 rejects the namespace on both forms."
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Qualified replacement call O103 correctly folds to 7, but calling the ensemble still folds to original 1. Pinned Tcl 8.6/9.0 both print 7 for the exact redefinition and 1 for untouched control. Shared registry binding identity needs to reach constant folding. Complete named-profile matrix reproduces on Tcl 8.5–9.1, while Tcl 8.4 rejects the namespace on both forms. Group 13 (2026-12-08): reproduced on pre-fix 79857da2 — after proc ::tcl::dict::size, tcl opt folds `dict size {a 1}` to 1 (O129) where tclsh 8.5–9.1 print 7; qualified spelling folds to 7 (right); proc ::tcl::dict::mycustom control folds to 1 (right). Owner analysis: trust is checked by head only; the implementation-name mutation is not projected onto the ensemble. notes/2423/group13. Wider evidence (notes/2423/group13/variants.txt): namespace-eval, rename-then-proc and interp-alias rebindings of ::tcl::dict::size fold the same way, and proc ::tcl::string::length folds `string length abc` to 3 where 8.5–9.1 print 7; every core ensemble maps <sub> to ::tcl::<ens>::<sub> (ensmap.tcl). Fix drafted in /home/user/wt/2423: one registry query CommandRegistry::ensemble_implemented_by (spec implementation_namespace + PRIVATE_TCL_NAMESPACES, tail must be a mapped subcommand) projected by both binding summaries; registry, compiler and CLI tests written, not yet built (build queue behind #2366)."
   },
   "2410": {
     "status": "other chat",
@@ -1349,7 +1349,7 @@
   },
   "2424": {
     "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status reproduced. Exact uncaught declaration fails with unknown namespace before and after rewrite. Catching that failure exposes the stale definition: original raises invalid command name but O103 emits shadowed and succeeds on Tcl 8.6/9.0. Namespace-created and conditional controls checked. Shared binding reachability owner."
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status reproduced. Exact uncaught declaration fails with unknown namespace before and after rewrite. Catching that failure exposes the stale definition: original raises invalid command name but O103 emits shadowed and succeeds on Tcl 8.6/9.0. Namespace-created and conditional controls checked. Shared binding reachability owner. Group 13 (2026-12-08): observable form found — tclsh's stdin command loop continues after the proc error: `tclsh < exact.tcl` prints invalid command name, the O103 rewrite prints shadowed, on 8.4.20/8.5.19/8.6.18/9.0.5/9.1.0; catch/try/proc-wrapped forms do not fold on 79857da2. notes/2424/group13."
   },
   "2129": {
     "status": "other chat",
@@ -1357,7 +1357,7 @@
   },
   "2130": {
     "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Merged 51d1f3f70/86f432f39 normalise and resolve native const-fold IDs and report short/unknown IDs. Fresh SpecTcl product still accepts unknown script_timing_resolver and command_prefix_resolver without the required notice. Other native families retain fallback."
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Merged 51d1f3f70/86f432f39 normalise and resolve native const-fold IDs and report short/unknown IDs. Fresh SpecTcl product still accepts unknown script_timing_resolver and command_prefix_resolver without the required notice. Other native families retain fallback. Group 13 scoping (2026-12-08): unknown ids on the other body families need a notice, but studio's round-trip gate renders every shipped compiled-in hook as `FIELD -native SCOPE::FIELD` and requires zero notices, so a notice needs every family table filled the way CONST_FOLD_NATIVE is (~55 arg-role, 27 script-timing, 10 command-prefix, few gates). value-evaluation.md states the current no-notice behaviour; to change with the fix."
   },
   "2131": {
     "status": "verified complete",
@@ -1400,8 +1400,8 @@
     "note": "O129 exact rewrite and delimiter controls agree with pinned Tcl 8.4–9.1 and TclVM also prints 0 and <>. Existing typed SPLIT route from merged 31b9a661c owns product folding. Legacy callback still differs in source, tracked separately. Closed completed and labeled bug/compiler/tclvm/registry."
   },
   "2382": {
-    "status": "fixing",
-    "note": "Exact program and nested procedure lose a loop that does run under all five pinned Tcl releases. Shared CFG candidate records rotation provenance in the existing condition-owner map, no new pass. Test-first and normal zero-trip control prepared. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10: red CLI opt test then green on claude/group10-2382; ConditionOwner::true_at_entry records the rotation proof and O101 skips a false latch decision; exact, computed-call and #2384 programs match on all five pinned releases; suites running (notes/2382/README.md)."
+    "status": "PR open",
+    "note": "Exact program and nested procedure lose a loop that does run under all five pinned Tcl releases. Shared CFG candidate records rotation provenance in the existing condition-owner map, no new pass. Test-first and normal zero-trip control prepared. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10: red CLI opt test then green on claude/group10-2382; ConditionOwner::true_at_entry records the rotation proof and O101 skips a false latch decision; exact, computed-call and #2384 programs match on all five pinned releases; suites running (notes/2382/README.md). Group 10: PR #2801 (head 6d8ed479) open into rust; tcl-compiler 10522 and tcl-cli 349 passed, rust-check and prep-pr clean (notes/2382)."
   },
   "2398": {
     "status": "verified complete",
@@ -1485,7 +1485,7 @@
   },
   "2524": {
     "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Exact stub with frame own or none gives I230, but -pure alone still loses the fact, and tcl opt applies no rewrite on the exact script. Tcl no-op command control prints five. Related shared optimisation surface gap #2366."
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Exact stub with frame own or none gives I230, but -pure alone still loses the fact, and tcl opt applies no rewrite on the exact script. Tcl no-op command control prints five. Related shared optimisation surface gap #2366. Group 13 decision (2026-12-08): -pure alone widening is the documented contract (dialect-stubs.md 'Unstated is the default, and it widens… a stub never claims a frame effect its author did not state'; the -frame section lists -pure only as a flag compatible with own/none; maintainer's fix note 'An unstated stub still widens'). With #2366 (PR pending), -frame own/none ± -pure fold in tcl opt and give I230 in diag, proc and top level (notes/2524/group13/matrix-2366branch.txt). Plan: test-only PR pinning the matrix after #2366 merges."
   },
   "2530": {
     "status": "verified complete",
