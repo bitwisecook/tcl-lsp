@@ -257,7 +257,7 @@
   },
   "2134": {
     "status": "other chat",
-    "note": "Merged #2211 fixes a second caller hidden in a substitution. Fresh O100 still specialises a callable procedure to the single visible call. Pinned Tcl 9.0 original/rewrite later caller gives 2 9 versus 3 8. Reopened. Shared evidence needs an external-call closure proof. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "note": "Merged #2211 fixes a second caller hidden in a substitution. Fresh O100 still specialises a callable procedure to the single visible call. Pinned Tcl 9.0 original/rewrite later caller gives 2 9 versus 3 8. Reopened. Shared evidence needs an external-call closure proof. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-08 group 8: second hidden-caller shape: a substitution inside a catch body script (notes/2134/group8)."
   },
   "2135": {
     "status": "verified complete",
