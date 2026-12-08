@@ -163,9 +163,9 @@
   },
   {
     "key": "C14",
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Extract Variable overwrites an existing result cell",
-    "evidence": "The editor action passes the fixed temporary name result to the shared refactoring. The new #2635 witness changes stdout from 3/old to 3/3 after the returned edit on five C Tcl and nine Jim releases. Reuse scoped symbol facts to choose a fresh name or decline if that cannot be established. Owner: group 4 agent (claimed 2026-12-08). Group 4: shared transformer now picks an unused whole-word name; see #2635."
+    "evidence": "The editor action passes the fixed temporary name result to the shared refactoring. The new #2635 witness changes stdout from 3/old to 3/3 after the returned edit on five C Tcl and nine Jim releases. Reuse scoped symbol facts to choose a fresh name or decline if that cannot be established. Owner: group 4 agent (claimed 2026-12-08). Group 4: shared transformer now picks an unused whole-word name; see #2635. Merged in PR #2785 (a55ec019 in rust)."
   },
   {
     "key": "P15",
