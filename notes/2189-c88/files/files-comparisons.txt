@@ -1,0 +1,30 @@
+9.0 ref, status 0
+loaded 1.0
+files 0 {files.tcl file-provider.tcl}
+forget 0 {}
+forgotten 0 {}
+9.0 native, status 0
+loaded 1.0
+files 0 {}
+forget 0 {}
+forgotten 0 {}
+9.0 standalone, status 0
+loaded 1.0
+files 1 {bad option "files": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies}
+forget 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies}
+forgotten 1 {bad option "files": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies}
+9.1 ref, status 0
+loaded 1.0
+files 0 {files.tcl file-provider.tcl}
+forget 0 {}
+forgotten 0 {}
+9.1 native, status 0
+loaded 1.0
+files 0 {}
+forget 0 {}
+forgotten 0 {}
+9.1 standalone, status 0
+loaded 1.0
+files 1 {bad option "files": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies}
+forget 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies}
+forgotten 1 {bad option "files": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies}

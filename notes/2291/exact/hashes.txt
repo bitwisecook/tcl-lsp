@@ -1,0 +1,3 @@
+779424e4f5fa9d0bb6f28a90e2f1448ecc947e140ea4f66c4b32b68dbf789395  target/debug/tclvm
+5837236dd3ab6fc201d61ef81c416ddbe7d047012deaae1e42b16a2b9bddd3ab  /tmp/tcl-since-225/2291-extra-preflight/exact.tcl
+89481e7140d2a30dcc47f999e8e10778ad6ff414d4ce396a01a41a79e159fdde  /tmp/tcl-since-225/2291-extra-preflight/spelling-controls.tcl
