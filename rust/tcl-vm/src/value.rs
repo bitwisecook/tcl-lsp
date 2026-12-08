@@ -34,7 +34,7 @@ use tcl_cmd_core::namespace::TclStringHashOrder;
 use tcl_core_types::RecursionLimit;
 use tcl_runtime_api::CommandEvaluation;
 use tcl_syntax::list;
-use tcl_syntax::number::{self, Number};
+use tcl_syntax::number::{self, DoubleReadBack, Number};
 use tcl_syntax::text::TclText;
 use tcl_syntax::value::canonical_dict_slots;
 
@@ -554,16 +554,19 @@ impl Value {
         text
     }
 
-    /// Keep the double the digits a double printed to read back as
+    /// Keep what the digits a double printed to read back as
     /// ([`number::double_read_back`]), as C's next numeric read parses them
     /// once a character read has converted it to a string.
     fn forget_double_digits(&self, printed: &TclText) {
         let Some(f) = self.double_rep() else {
             return;
         };
-        if let Some(read) = number::double_read_back(f, printed.as_bytes()) {
-            *self.0.intrep.borrow_mut() = IntRep::Double(read);
-        }
+        let intrep = match number::double_read_back(f, printed.as_bytes()) {
+            Some(DoubleReadBack::Double(read)) => IntRep::Double(read),
+            Some(DoubleReadBack::Text) => IntRep::Str,
+            None => return,
+        };
+        *self.0.intrep.borrow_mut() = intrep;
     }
 
     /// The string of a value read as a regular expression, which C converts

@@ -37,3 +37,17 @@ set tcl_precision 17
 puts "read at 12, printed at 17 $w"
 string length $w
 puts "[expr {$w*3 == 1}]"
+# 8.4 reads a subnormal's digits as a range error once they are all the
+# value keeps, so the value stays the string it printed to.
+set tcl_precision 12
+set tiny 1e-300
+foreach convert {{} {string length $v} {llength $v}} {
+    foreach read {
+        {expr {$v+0}} {expr {$v}} {expr {double($v)}} {expr {$v == 0}}
+        {expr {-$v}} {if {$v} {set a 1} else {set a 2}}
+    } {
+        set v [expr {$tiny*1e-20}]
+        eval $convert
+        puts "subnormal \[$convert\] \[$read\] [catch $read m] $m"
+    }
+}

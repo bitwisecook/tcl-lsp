@@ -459,4 +459,35 @@ mod tests {
         assert_eq!(q(b"a b"), b"{a b}");
         let _ = release; // silence unused in this pure test
     }
+
+    /// A character read leaves 8.4's double reading as its printed digits:
+    /// another double, or a plain string where they are a range error (#2484).
+    #[test]
+    fn a_character_read_leaves_a_double_its_printed_digits() {
+        let syntax = tcl_syntax::number::runtime_syntax();
+        tcl_syntax::number::set_runtime_release(tcl_dialect::TclVersion::V8_4);
+        leak_free(|| {
+            let third = obj::new_double_obj(1.0 / 3.0);
+            unsafe { obj::incr_ref_count(third) };
+            read_as_string(third);
+            assert!(core::ptr::eq(
+                obj::obj_type_ptr(third),
+                &obj::TCL_DOUBLE_TYPE
+            ));
+            assert_eq!(
+                obj::double_of(third).to_bits(),
+                0.333_333_333_333_f64.to_bits()
+            );
+            unsafe { obj::decr_ref_count(third) };
+
+            let tiny = obj::new_double_obj(1e-300 * 1e-20);
+            unsafe { obj::incr_ref_count(tiny) };
+            read_as_string(tiny);
+            assert!(obj::is_plain_string(tiny));
+            obj::string_append_inplace(tiny, b"x");
+            assert_eq!(obj::bytes_of(tiny), b"9.99988867183e-321x");
+            unsafe { obj::decr_ref_count(tiny) };
+        });
+        tcl_syntax::number::set_runtime_syntax(syntax);
+    }
 }

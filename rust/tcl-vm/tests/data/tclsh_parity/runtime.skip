@@ -3,5 +3,6 @@ exec_child_failure
 # TclOO: the WASM runtime lacks `self filter` and `next` into the built-in `destroy`.
 tcloo_unknown_filter
 # tcl_precision: the WASM runtime prints every double at the release's default
-# precision, and its foreach reads the list's string without converting it.
+# precision, its foreach reads the list's string without converting it, and it
+# reads 8.4's out-of-range digits (a subnormal) as a number.
 double_string_reread_precision
