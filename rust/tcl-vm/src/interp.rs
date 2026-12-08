@@ -5033,8 +5033,8 @@ impl Vm {
     }
 
     /// `interp marktrusted path` — clear the safe flag of the interpreter at
-    /// `path` (exposing every hidden command). `false` if the path names no
-    /// interpreter.
+    /// `path`; hidden commands stay hidden, as in C Tcl. `false` if the path
+    /// names no interpreter.
     pub(crate) fn child_mark_trusted(&mut self, path: &str) -> bool {
         let Ok(id) = self.resolve_interp_path(path) else {
             return false;
@@ -5044,18 +5044,9 @@ impl Vm {
     }
 
     fn mark_interp_trusted(&mut self, id: InterpId) {
-        let names: Vec<String> = self
-            .st_of(id)
-            .map_or_default(|state| state.hidden_commands.keys().cloned().collect());
         self.in_interp(id, |vm| {
             vm.bump_cmd_epoch();
             vm.invalidate_lookup_guards();
-            for name in names {
-                if !vm.commands.contains_key(&name) {
-                    vm.expose_own_command(&name, &name)
-                        .expect("a non-colliding hidden command exposes");
-                }
-            }
             vm.is_safe = false;
         });
     }

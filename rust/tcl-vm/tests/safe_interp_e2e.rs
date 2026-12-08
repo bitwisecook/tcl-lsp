@@ -557,6 +557,35 @@ fn safe_child_alias_keeps_error_code_and_discards_trusted_traceback() {
 /// Every `interp` subcommand that takes a path resolves a nested list path
 /// (#2273, C45): tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 all print the
 /// lines below, and a missing nested path is `could not find interpreter`.
+/// `marktrusted` only clears the safe flag: tclsh 8.4.20 through 9.1.0 keep
+/// every hidden command hidden, for the current interpreter, an ordinary
+/// child and a safe child alike.
+#[test]
+fn marktrusted_keeps_hidden_commands_hidden() {
+    let src = "interp hide {} concat\n\
+         interp marktrusted {}\n\
+         puts [list [info commands concat] [lsearch [interp hidden] concat]]\n\
+         interp create c\n\
+         interp hide c list\n\
+         interp marktrusted c\n\
+         puts [list [c eval {info commands list}] [lsearch [interp hidden c] list]]\n\
+         interp create -safe s\n\
+         set before [llength [interp hidden s]]\n\
+         interp marktrusted s\n\
+         puts [list [interp issafe s] [expr {[llength [interp hidden s]] == $before}] [s eval {info commands file}]]\n";
+    for version in [
+        TclVersion::V8_4,
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        let (ok, out) = run_at(version, src);
+        assert!(ok, "{version:?}: {out}");
+        assert_eq!(out, "{} 0\n{} 0\n0 1 {}", "{version:?}");
+    }
+}
+
 #[test]
 fn interp_path_subcommands_resolve_nested_paths() {
     let src = "interp create a\n\
