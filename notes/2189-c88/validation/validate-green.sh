@@ -14,9 +14,12 @@ run() {
     "$@" 2>&1 | tee "$session/$name.log"
 }
 test "$(git branch --show-current)" = codex/package-loader-2189-166b8926
-run fmt cargo fmt --all
-run fmt-runtime cargo fmt --manifest-path runtime/rust/Cargo.toml
-run run-green bash "$session/run-final.sh" green
+if [[ ${1:-} != resume-after-product ]]; then
+    run fmt cargo fmt --all
+    run fmt-runtime cargo fmt --manifest-path runtime/rust/Cargo.toml
+    run run-green bash "$session/run-final.sh" green
+    run replay-frames-green bash "$session/replay-frames.sh" green
+fi
 run build-test-runner cargo build -q -p tcl-vm --example run_test
 library="$PWD/tmp/tcl9.0.5/library"
 upstream="$PWD/tmp/tcl9.0.5/tests/package.test"
