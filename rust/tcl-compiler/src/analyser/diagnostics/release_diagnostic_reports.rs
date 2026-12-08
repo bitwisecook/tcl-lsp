@@ -85,7 +85,7 @@ close $foobar
     }
     for source in [
         "proc file {sub path} {return $path}\nset raw [gets stdin]\nopen [file normalize $raw] w",
-        "namespace eval app {\n    proc file {sub path} {return $path}\n    proc run {} {open [file normalize [gets stdin]] w}\n}",
+        "namespace eval app {\n    proc file {sub path} {return $path}\n    proc run {} {\n        set raw [gets stdin]\n        open [file normalize $raw] w\n    }\n}",
     ] {
         assert!(
             !compiler_findings(source, &[DiagCode::T100]).is_empty(),
