@@ -1249,15 +1249,15 @@
   },
   {
     "key": "C143",
-    "status": "open",
+    "status": "fixing",
     "title": "runtime/rust has no 8.4 double range rule",
-    "evidence": "Found while fixing the Codex review on #2795 (#2484). Under 8.4, tclsh 8.4.20 refuses a subnormal double read from a string (`set x 1e-310; expr {$x*1}` -> can't use floating-point value as operand of \"*\"); run_script prints 1e-310. tclvm applies the rule (number::is_out_of_range_double / double_read_rejects_range_error). The subnormal rows of double_string_reread_precision are tclvm-only for this reason."
+    "evidence": "Found while fixing the Codex review on #2795 (#2484). Under 8.4, tclsh 8.4.20 refuses a subnormal double read from a string (`set x 1e-310; expr {$x*1}` -> can't use floating-point value as operand of \"*\"); run_script prints 1e-310. tclvm applies the rule (number::is_out_of_range_double / double_read_rejects_range_error). The subnormal rows of double_string_reread_precision are tclvm-only for this reason. Group 9 (#2483, branch claude/group9-2483): runtime/rust now applies the shared tcl_syntax::number::refused_range_double in its tower read, double read and operand description; the 8.4 probe matches tclsh 8.4.20."
   },
   {
     "key": "C146",
     "status": "reproduced",
     "title": "lsort -real and lsearch -real parse keys with Rust's float grammar",
-    "evidence": "Found by group 9 while scoping #2483. tcl-cmd-core sort::parse_real (sort.rs:81) is `str::parse::<f64>`, shared by lsort -real (lsort.rs:299, sort.rs:180) and lsearch -real (lsearch.rs:340, 489-490). Fresh tclvm (rust 79857da2) rejects keys every release reads as doubles: `lsort -real {0x10 2}` raises expected floating-point number but got \"0x10\" on 8.4-9.1 where tclsh prints `2 0x10`; `0o17` fails on 8.6+, `1_0` on 9.0+. It also accepts 8.4's out-of-range `1e400` (#2483). The contract row 'sort numeric parsing' requires NumberSyntax per release. Fix with #2483 through the shared release double read."
+    "evidence": "Found by group 9 while scoping #2483. tcl-cmd-core sort::parse_real (sort.rs:81) is `str::parse::<f64>`, shared by lsort -real (lsort.rs:299, sort.rs:180) and lsearch -real (lsearch.rs:340, 489-490). Fresh tclvm (rust 79857da2) rejects keys every release reads as doubles: `lsort -real {0x10 2}` raises expected floating-point number but got \"0x10\" on 8.4-9.1 where tclsh prints `2 0x10`; `0o17` fails on 8.6+, `1_0` on 9.0+. It also accepts 8.4's out-of-range `1e400` (#2483). The contract row 'sort numeric parsing' requires NumberSyntax per release. Fix with #2483 through the shared release double read. Group 9 left this out of the #2483 fix: the engines' double read must first take bignum and NaN spellings (C157), or -real keys like 99999999999999999999 would regress."
   },
   {
     "key": "C147",
@@ -1318,5 +1318,41 @@
     "status": "performance test",
     "title": "TclOO method-reference scans re-segment method bodies on every request",
     "evidence": "References, code-lens resolve, definition and rename for a TclOO method call scan_my_method_region, stored_callback_is_consumed and command_prefix_target_in_region (tcl-lsp-core references.rs). These re-segment each method body and every nested substitution region per request instead of reading retained analysis. This predates group 14. The #2589 fix adds one registry resolve_invocation per visited command to recognise callback/mymethod builders, with no extra segmentation. Measure lens resolve on a class with many large method bodies, and consider recording builder and dispatch sites during analysis."
+  },
+  {
+    "key": "C156",
+    "status": "reproduced",
+    "title": "binary format f writes Inf where tclsh 8.4-8.6 clamp to FLT_MAX",
+    "evidence": "Found by group 9 while sweeping #2483. `binary scan [binary format f $v] H* h` for 1e300, -1e300, 3.5e38: tclsh 8.4.20 (1e300 alone), 8.5.19 and 8.6.18 write ffff7f7f / ffff7fff (+/-FLT_MAX); 9.0.5 and 9.1.0 write 0000807f / 000080ff (+/-Inf). tclvm and runtime/rust (rust 79857da256) write Inf on every release. Release fact for the shared binary owner (tcl-cmd-core binary.rs float_bytes). Witness: notes/2483/sweep.tcl."
+  },
+  {
+    "key": "C157",
+    "status": "reproduced",
+    "title": "The engines' double read refuses bignum spellings and misreports NaN",
+    "evidence": "Found by group 9 while scoping #2483 (rust 79857da256, tclvm and runtime/rust alike). `format %g 99999999999999999999` and `format %g 0x10000000000000000` raise `expected floating-point number but got ...` on 8.4-9.1, where tclsh prints 1e+20 and 1.84467e+19. `format %g NaN`: tclsh 8.4.20 prints nan; 8.5.19 raises `floating point value is Not a Number` (no code); 8.6.18-9.1.0 add `TCL VALUE DOUBLE NAN`. Both engines raise `expected floating-point number but got \"NaN\"`. `lsort -real {NaN 1}` sorts in both engines where 8.5+ raise the NaN error. tclsh 8.4 reads `format %g 017` as 17 (strtod decimal) where both engines print 15. Owner: ValueOps::as_double in each engine through the shared number reader. Blocks C146: routing -real keys through the engine read would regress bignum keys until this lands."
+  },
+  {
+    "key": "C158",
+    "status": "reproduced",
+    "title": "Numeric read errors carry the wrong -errorcode or message",
+    "evidence": "Found by group 9 sweeping #2483 (notes/2483/sweep.tcl, tclvm rust 79857da256 against tclsh 9.0.5): `format %d 0.5`, `format %x 1e300` and `lsort -integer {0.5 1}` give `TCL VALUE NUMBER` where tclsh gives `TCL VALUE INTEGER`; `binary format d abc` and `expr {bool(abc)}` leave errorCode NONE where tclsh sets `TCL VALUE NUMBER`; `expr {isqrt(-1e400)}` raises `integer value too large to represent` where tclsh raises `square root of negative argument` (ARITH DOMAIN). runtime/rust: `expr {double(abc)}` says `expected number but got \"abc\"` where tclsh says `expected floating-point number`; at 8.5 `max(abc,1)`/`min(abc,1)` likewise, with a code tclsh 8.5 does not set."
+  },
+  {
+    "key": "C159",
+    "status": "reproduced",
+    "title": "runtime/rust returns a variable-only expression's spelling, not its number",
+    "evidence": "Found by group 9 sweeping #2483. `set x 1e300; expr {$x}` gives 1e300 in runtime/rust (rust 79857da256) on 8.4-9.1; tclsh gives 1e+300. 1e400 gives 1e400 (tclsh 8.5+ Inf), 1e-400 gives 1e-400 (tclsh 8.5+ 0.0). tclvm matches. The runtime misses INST_TRY_CVT_TO_NUMERIC for a lone operand."
+  },
+  {
+    "key": "C160",
+    "status": "reproduced",
+    "title": "tclvm 8.4/8.5 word the missing binary encode subcommand as an ensemble",
+    "evidence": "Found by group 9 while probing #2483. `binary encode hex x` under --tcl-version 8.4 or 8.5 raises `unknown or ambiguous subcommand \"encode\": must be format, or scan` where tclsh 8.4.20 and 8.5.19 raise `bad option \"encode\": must be format or scan`. Option-word owner (tcl-cmd-core prefix.rs / registry subcommand surface)."
+  },
+  {
+    "key": "C161",
+    "status": "reproduced",
+    "title": "tcl-vm cross_version_vars_e2e oracle depends on the host locale",
+    "evidence": "Found by group 9 running the tcl-vm suite for #2430. With LANG/LC_ALL unset (C locale), 5 tests in rust/tcl-vm/tests/cross_version_vars_e2e.rs fail at line 113: tclsh 8.4-8.6 read the piped script in the system encoding (iso8859-1), so `string length {é...}` counts bytes. `LANG=C.UTF-8 LC_ALL=C.UTF-8 cargo test -p tcl-vm --test cross_version_vars_e2e` passes 43/43. tclsh_output does not pin the child's locale, unlike tcl-vm-cli's run() which sets LC_ALL=C.UTF-8. Source-encoding axis of #2129."
   }
 ]
