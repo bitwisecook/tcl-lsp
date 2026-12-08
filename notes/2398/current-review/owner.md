@@ -1,0 +1,5 @@
+# O103 invocation binding
+
+The baseline's proc catalogue is not enough to determine the target at a nested call. The additional namespace fixture has a global answer and a later conditional ops answer. Pinned Tcl 8.6.18 and 9.0.5 print GLOBAL twice with argument zero, and GLOBAL followed by LOCAL with argument one. The optimiser emits LOCAL twice for both. All four runs exit zero with empty stderr. The original report and six further controls also have matching Tcl outcomes over the five releases.
+
+Use existing eager-definition evidence for a unique collision-free target. With competing targets, recover a sparse exact match at the existing CFG source binding timeline or nested substitution replay. Flat procedure summaries and aggregate call-site evidence cannot establish one nested dispatch or the transitive binding history. Preserve ordinary successful folds and avoid another lexical pass. Allow any formerly profitable shadowed call to remain unfolded until exact binding has been established.
