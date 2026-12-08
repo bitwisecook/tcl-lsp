@@ -1,0 +1,196 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/workspace/tcl-lsp-audit-session/target/debug/tcl",
+    "mtime": "2026-12-08T13:57:25Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/value_transfer.rs",
+    "newest_source_mtime": "2026-12-08T13:54:51Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl8.6",
+      "command": "/workspace/tcl-lsp-audit-session/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/tcl-audit-2398/probe/exact.tcl",
+      "exit_code": 1,
+      "files": [
+        "/tmp/tcl-audit-2398/probe/exact.tcl"
+      ]
+    },
+    {
+      "dialect": "tcl9.0",
+      "command": "/workspace/tcl-lsp-audit-session/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/tcl-audit-2398/probe/exact.tcl",
+      "exit_code": 1,
+      "files": [
+        "/tmp/tcl-audit-2398/probe/exact.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/tmp/tcl-audit-2398/probe/exact.tcl",
+      "dialect": "tcl8.6",
+      "line1": 3,
+      "col1": 6,
+      "line0": 2,
+      "col0": 5,
+      "severity": "warning",
+      "code": "W113",
+      "message": "Procedure 'string' shadows built-in command (tcl8.6)",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/tcl-audit-2398/probe/exact.tcl",
+      "dialect": "tcl8.6",
+      "line1": null,
+      "col1": null,
+      "line0": null,
+      "col0": null,
+      "severity": null,
+      "code": null,
+      "message": "optimiser not run on this surface",
+      "suppressed": true,
+      "reason": "optimiser-off",
+      "producer": "optimiser",
+      "codes": [
+        "O101",
+        "O102",
+        "O103",
+        "O104",
+        "O107",
+        "O108",
+        "O109",
+        "O110",
+        "O112",
+        "O113",
+        "O114",
+        "O115",
+        "O116",
+        "O117",
+        "O118",
+        "O119",
+        "O120",
+        "O121",
+        "O122",
+        "O123",
+        "O124",
+        "O125",
+        "O126",
+        "O127",
+        "O128",
+        "O129",
+        "O130"
+      ]
+    },
+    {
+      "file": "/tmp/tcl-audit-2398/probe/exact.tcl",
+      "dialect": "tcl9.0",
+      "line1": 3,
+      "col1": 6,
+      "line0": 2,
+      "col0": 5,
+      "severity": "warning",
+      "code": "W113",
+      "message": "Procedure 'string' shadows built-in command (tcl9.0)",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/tcl-audit-2398/probe/exact.tcl",
+      "dialect": "tcl9.0",
+      "line1": null,
+      "col1": null,
+      "line0": null,
+      "col0": null,
+      "severity": null,
+      "code": null,
+      "message": "optimiser not run on this surface",
+      "suppressed": true,
+      "reason": "optimiser-off",
+      "producer": "optimiser",
+      "codes": [
+        "O101",
+        "O102",
+        "O103",
+        "O104",
+        "O107",
+        "O108",
+        "O109",
+        "O110",
+        "O112",
+        "O113",
+        "O114",
+        "O115",
+        "O116",
+        "O117",
+        "O118",
+        "O119",
+        "O120",
+        "O121",
+        "O122",
+        "O123",
+        "O124",
+        "O125",
+        "O126",
+        "O127",
+        "O128",
+        "O129",
+        "O130"
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "file": "/tmp/tcl-audit-2398/probe/exact.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 2
+    },
+    {
+      "file": "/tmp/tcl-audit-2398/probe/exact.tcl",
+      "dialect": "tcl9.0",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 2
+    }
+  ],
+  "oracle": [
+    {
+      "file": "/tmp/tcl-audit-2398/probe/exact.tcl",
+      "dialect": "tcl8.6",
+      "tclsh": "/workspace/tcl-lsp-audit-tools/bin/tclsh8.6",
+      "status": "ok",
+      "exit_code": 0,
+      "first_line": null,
+      "error_line1": null,
+      "stdout": "foo\nSHADOW\n",
+      "stderr": "",
+      "verdict": "RUNS_OK (non-error diagnostics)"
+    },
+    {
+      "file": "/tmp/tcl-audit-2398/probe/exact.tcl",
+      "dialect": "tcl9.0",
+      "tclsh": "/workspace/tcl-lsp-audit-tools/bin/tclsh9.0",
+      "status": "ok",
+      "exit_code": 0,
+      "first_line": null,
+      "error_line1": null,
+      "stdout": "foo\nSHADOW\n",
+      "stderr": "",
+      "verdict": "RUNS_OK (non-error diagnostics)"
+    }
+  ]
+}

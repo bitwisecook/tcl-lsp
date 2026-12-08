@@ -66,3 +66,5 @@ The [GitHub code review](https://github.com/bitwisecook/tcl-lsp/pull/2775#issuec
 ## Upstream advance
 
 During review, PR #2774 merged #2425 on rust at `dad8f4d03`. A merge-tree check found a conflict in the CLI test fixture. The rebase preserved both regression sets and uses the upstream `run_tclsh_file` helper with `C.UTF-8`. The patch range diff shows that helper reuse as the only change to the #2398 patch. `0861f4a73` is the single rebased commit. Combined CLI controls and both pre-push gates are pending before the PR head is updated. The previous PR review applies to `bc73e1513`.
+
+The rebased CLI at `0861f4a73` again matched stdout, stderr, result and exit status in all 60 comparisons across five pinned releases. The shared test helper retained the upstream locale setting. `cargo test -p tcl-cli --test value_transfers_cli opt_preserves_` passed all four controls, including the merged interpolation regression. The `--require-fresh --show-suppressed` CLI diagnostic probe passed. Local push gates are rerunning on the rebased tree.
