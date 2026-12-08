@@ -26,3 +26,10 @@ Status: other chat.
   "`spectcl_expand` lists arguments `source`*; the catalogue declares `tier`, `source`*"
   (red-gate-added-argument.log); tools.rs restored byte-identical.
 - `cargo test -p xtask` → test result: ok. 281 passed; 0 failed.
+- Review (sonnet subagent, read-only): no blocking issues. Its one gap, a `required` name that no param declares,
+  is now an error, with a test.
+- Final tree: `cargo xtask gen-ai-diagnostics --check` → OK; `cargo test -p xtask` → 281 passed, 0 failed;
+  `make rust-check` → exit 0 (kcs-index-links: "KCS docs checks passed."); `make prep-pr` → exit 0.
+- Also: README's MCP table lacked only `index_status` (comm against tools/list); row added.
+- Commit 8cf9afcff0 on claude/brave-hopper-1mrlpy; PR https://github.com/bitwisecook/tcl-lsp/pull/2783 into rust
+  (head 8cf9afcff0ebe796611899c7a0b150df60390aaf). Awaiting exact-head CI and review.

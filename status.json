@@ -1005,7 +1005,7 @@
   },
   "2254": {
     "status": "other chat",
-    "note": "Owner: group 5 agent (claimed 2026-12-08, session_017u5g3Ljym8t9hiMyNJaeMa). Dead spelling-based format/scan/regexp/clock hover helpers and their dead-code allowances are still in tcl-lsp-core. The reported work commits b101c4d54/5effb7ceb were not merged to rust. Preparing a minimal cleanup preserving product-level coverage. Ten product hover controls pass on frozen rust. Isolated draft replaces internal-only tests and removes dead paths, awaiting Cargo. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 5)."
+    "note": "Owner: group 5 agent (claimed 2026-12-08, session_017u5g3Ljym8t9hiMyNJaeMa). Dead spelling-based format/scan/regexp/clock hover helpers and their dead-code allowances are still in tcl-lsp-core. The reported work commits b101c4d54/5effb7ceb were not merged to rust. Preparing a minimal cleanup preserving product-level coverage. Ten product hover controls pass on frozen rust. Isolated draft replaces internal-only tests and removes dead paths, awaiting Cargo. 2026-12-08: handed to group 5. Every flagged helper is #[cfg(test)]-only, so none is in a product build. Settled-LSP hover with fresh binaries is identical before and after deletion on 10 cases, including the ::-qualified spellings. Draft = archived candidate plus the last cfg(test) wrapper removed. tcl-lsp-core suite running. See notes/2254."
   },
   "2259": {
     "status": "partly fixed",
@@ -1013,7 +1013,7 @@
   },
   "2266": {
     "status": "other chat",
-    "note": "Owner: group 5 agent (claimed 2026-12-08, session_017u5g3Ljym8t9hiMyNJaeMa). MCP catalogue lists spectcl_check and spectcl_expand but the KCS tool table omits both and has no parity guard. The reported work commit d764f7b497 was not merged to rust. Candidate derives drift verification from the existing 49-tool live catalogue and updates each argument row. Test-first and candidate awaiting Cargo. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 5)."
+    "note": "Owner: group 5 agent (claimed 2026-12-08, session_017u5g3Ljym8t9hiMyNJaeMa). MCP catalogue lists spectcl_check and spectcl_expand but the KCS tool table omits both and has no parity guard. The reported work commit d764f7b497 was not merged to rust. Candidate derives drift verification from the existing 49-tool live catalogue and updates each argument row. Test-first and candidate awaiting Cargo. 2026-12-08: handed to group 5. Gate in cargo xtask gen-ai-diagnostics parses TOOLS; red on the old note (25 missing incl. spectcl_check/expand, header lacking Arguments) and on an added argument; green after. xtask 281 passed, rust-check and prep-pr exit 0. PR #2783 (8cf9afcff0) open; awaiting CI. See notes/2266."
   },
   "2272": {
     "status": "partly fixed",
