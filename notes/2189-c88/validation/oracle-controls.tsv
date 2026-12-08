@@ -1,0 +1,10 @@
+8.4	exact_match	0 3.0 3.0 yes NONE
+8.4	no_provide	1 {attempt to provide package witness 3.0 failed: no version of package witness provided} {} yes NONE
+8.5	exact_match	0 3.0 3.0 yes NONE
+8.5	no_provide	1 {attempt to provide package witness 3.0 failed: no version of package witness provided} {} yes NONE
+8.6	exact_match	0 3.0 3.0 yes NONE
+8.6	no_provide	1 {attempt to provide package witness 3.0 failed: no version of package witness provided} {} yes {TCL PACKAGE UNPROVIDED}
+9.0	exact_match	0 3.0 3.0 yes NONE
+9.0	no_provide	1 {attempt to provide package witness 3.0 failed: no version of package witness provided} {} yes {TCL PACKAGE UNPROVIDED}
+9.1	exact_match	0 3.0 3.0 yes NONE
+9.1	no_provide	1 {attempt to provide package witness 3.0 failed: no version of package witness provided} {} yes {TCL PACKAGE UNPROVIDED}
