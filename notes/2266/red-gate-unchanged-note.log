@@ -1,0 +1,52 @@
+docs/kcs/features/kcs-feature-mcp-server.md's tool table has drifted from rust/tcl-mcp/src/tools.rs's TOOLS — edit the note:
+  - the table header is not `| Tool | Description | Arguments |`
+  - `index_status` has no row; its arguments are none
+  - `call_graph` lists arguments none; the catalogue declares `source`*, `dialect`
+  - `symbol_graph` lists arguments none; the catalogue declares `source`*, `dialect`
+  - `dataflow_graph` lists arguments none; the catalogue declares `source`*, `dialect`
+  - `def_use_chains` has no row; its arguments are `source`*, `dialect`, `variable`
+  - `memory_aliases` has no row; its arguments are `source`*, `dialect`
+  - `diagram` lists arguments none; the catalogue declares `source`*, `dialect`
+  - `detect_dialect` has no row; its arguments are `source`*, `filename`
+  - `event_order` lists arguments none; the catalogue declares `source`*
+  - `format_source` lists arguments none; the catalogue declares `source`*, `dialect`, `indent_size`, `indent_style`, `max_line_length`
+  - `optimize` lists arguments none; the catalogue declares `source`*, `dialect`, `profile`, `disable`, `enable`
+  - `compile_wasm` has no row; its arguments are `source`*, `dialect`
+  - `inline_variable` has no row; its arguments are `source`*, `line`*, `character`*, `dialect`
+  - `if_to_switch` has no row; its arguments are `source`*, `line`*, `character`*, `dialect`
+  - `switch_to_dict` has no row; its arguments are `source`*, `line`*, `character`*, `dialect`
+  - `brace_expr` has no row; its arguments are `source`*, `line`*, `character`*, `dialect`
+  - `analyze` lists arguments none; the catalogue declares `source`*, `dialect`, `disable`, `enable`
+  - `validate` lists arguments none; the catalogue declares `source`*, `dialect`, `disable`, `enable`
+  - `review` lists arguments none; the catalogue declares `source`*, `dialect`, `disable`, `enable`
+  - `find-legacy` lists arguments none; the catalogue declares `source`*, `dialect`, `disable`, `enable`
+  - `event_info` lists arguments none; the catalogue declares `event_name`*
+  - `command_info` lists arguments none; the catalogue declares `command_name`*, `bigip_version`
+  - `symbols` lists arguments none; the catalogue declares `source`*, `dialect`
+  - `hover` lists arguments none; the catalogue declares `source`*, `line`*, `character`*, `dialect`
+  - `complete` lists arguments none; the catalogue declares `source`*, `line`*, `character`*, `dialect`
+  - `goto_definition` lists arguments none; the catalogue declares `source`*, `line`*, `character`*, `dialect`
+  - `find_references` lists arguments none; the catalogue declares `source`*, `line`*, `character`*, `dialect`
+  - `rename` lists arguments none; the catalogue declares `source`*, `line`*, `character`*, `new_name`*, `dialect`
+  - `code_actions` lists arguments none; the catalogue declares `source`*, `start_line`*, `start_character`*, `end_line`*, `end_character`*, `dialect`, `disable`, `enable`
+  - `extract_variable` has no row; its arguments are `source`*, `start_line`*, `start_character`*, `end_line`*, `end_character`*, `var_name`
+  - `extract_datagroup` has no row; its arguments are `source`*, `line`*, `character`*, `dg_name`
+  - `refactor` has no row; its arguments are `source`*, `start_line`*, `start_character`*, `end_line`*, `end_character`*, `dialect`
+  - `generate_docstring` has no row; its arguments are `source`*, `proc_name`*, `style`, `decoration`, `dialect`
+  - `read_proc_docs` has no row; its arguments are `source`*, `dialect`
+  - `update_docstrings` has no row; its arguments are `source`*, `style`, `decoration`, `dialect`
+  - `unminify_error` lists arguments none; the catalogue declares `error_message`*, `symbol_map`*, `minified_source`, `original_source`
+  - `set_dialect` lists arguments none; the catalogue declares `dialect`*
+  - `fakecmp_which_tmm` has no row; its arguments are `tmm_count`*, `src_addr`*, `src_port`*, `dst_addr`*, `dst_port`*
+  - `fakecmp_suggest_sources` has no row; its arguments are `tmm_count`*, `count`, `dst_addr`, `dst_port`
+  - `irule_with_context` has no row; its arguments are `config_text`, `config_paths`, `rule_path`, `format`, `transitive`
+  - `help` lists arguments none; the catalogue declares `topic`, `dialect`, `limit`
+  - `xc_translate` lists arguments none; the catalogue declares `source`*, `output_format`
+  - `explain_flow` has no row; its arguments are `pcap_path`*, `config_text`, `config_paths`, `use_tshark`, `keylog_path`, `tshark_filter`, `max_event_body_lines`, `simulate`
+  - `tk_layout` lists arguments none; the catalogue declares `source`*, `dialect`
+  - `irule_cfg_paths` has no row; its arguments are `source`*
+  - `suggest_datagroup_extractions` has no row; its arguments are `source`*
+  - `generate_irule_test` has no row; its arguments are `source`*
+  - `spectcl_check` has no row; its arguments are `source`*, `dialect`, `tier`, `trust`
+  - `spectcl_expand` has no row; its arguments are `source`*
+  - `spec_import` has no row; its arguments are `snapshots`*, `dialect`, `package`, `complete_history`
