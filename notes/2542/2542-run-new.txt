@@ -1,0 +1,60 @@
+DIFF 8.4 repro/run2542.tcl
+   stdout: tclsh='b01 4 -> 0 5\nb02 5 -> 0 10\nb03 q -> 0 qa\nb04 q -> 0 q a\nb05 -> 0 2\nb06 -> 1 can\'t read "a(1)": no such variable\nb07 2 -> 1 can\'t read "a(2)": no such variable\nb08 z -> 0 z\nb09 z -> 0 z\nb13 7 -> 0 7\nb15 -> 0 0\nc01 0 -> 0 \nc02 0 -> 0 \nc03 1 -> 0 \nc04 1 -> 0 \nc06 1 -> 0 \nb10 -> foo x
+           tclvm='b01 4 -> 0 5\nb02 5 -> 0 10\nb03 q -> 0 qa\nb04 q -> 0 q a\nb05 -> 0 2\nb06 -> 0 1\nb07 2 -> 0 2\nb08 z -> 0 z\nb09 z -> 0 z\nb13 7 -> 0 7\nb15 -> 0 0\nc01 0 -> 0 \nc02 0 -> 0 \nc03 1 -> 0 \nc04 1 -> 0 \nc06 1 -> 0 \nb10 -> foo x\nb12w -> -1\nb14 -> 1 wrong # args: should be "b14 x"\n1\nwrong # arg
+   stderr: tclsh='wrong # args: should be "catch command ?varName?"\n    while compiling\n"catch $c m o"\n    ("foreach" body line 2)\n    invoked from within\n"foreach c {e1 {e2 q}} {\n    catch $c m o\n    puts "$c: $m"\n    puts "  stack: [dict get $o -errorstack]"\n    puts "  info: [string map {\\n |} $::error.
+           tclvm='wrong # args: should be "catch command ?varName?"\n    while executing\n"catch $c m o"\n    ("foreach" body line 2)\n    invoked from within\n"foreach c {e1 {e2 q}} {\n    catch $c m o\n    puts "$c: $m"\n    puts "  stack: [dict get $o -errorstack]"\n    puts "  info: [string map {\\n |} $::error.
+DIFF 8.6 repro/run2542.tcl
+   stdout: tclsh='b01 4 -> 0 5\nb02 5 -> 0 10\nb03 q -> 0 qa\nb04 q -> 0 q a\nb05 -> 0 2\nb06 -> 0 1\nb07 2 -> 0 2\nb08 z -> 0 z\nb09 z -> 0 z\nb13 7 -> 0 7\nb15 -> 0 0\nc01 0 -> 0 \nc02 0 -> 0 \nc03 1 -> 0 \nc04 1 -> 0 \nc06 1 -> 0 \nb10 -> foo x\nb12w -> -1\nb14 -> 1 wrong # args: should be "b14 x"\n1\nwrong # arg
+           tclvm='b01 4 -> 0 5\nb02 5 -> 0 10\nb03 q -> 0 qa\nb04 q -> 0 q a\nb05 -> 0 2\nb06 -> 0 1\nb07 2 -> 0 2\nb08 z -> 0 z\nb09 z -> 0 z\nb13 7 -> 0 7\nb15 -> 0 0\nc01 0 -> 0 \nc02 0 -> 0 \nc03 1 -> 0 \nc04 1 -> 0 \nc06 1 -> 0 \nb10 -> foo x\nb12w -> -1\nb14 -> 1 wrong # args: should be "b14 x"\n1\nwrong # arg
+DIFF 9.0 repro/run2542.tcl
+   stdout: tclsh='b01 4 -> 0 5\nb02 5 -> 0 10\nb03 q -> 0 qa\nb04 q -> 0 q a\nb05 -> 0 2\nb06 -> 0 1\nb07 2 -> 0 2\nb08 z -> 0 z\nb09 z -> 0 z\nb13 7 -> 0 7\nb15 -> 0 0\nc01 0 -> 0 \nc02 0 -> 0 \nc03 1 -> 0 \nc04 1 -> 0 \nc06 1 -> 0 \nb10 -> foo x\nb12w -> -1\nb14 -> 1 wrong # args: should be "b14 x"\n1\nwrong # arg
+           tclvm='b01 4 -> 0 5\nb02 5 -> 0 10\nb03 q -> 0 qa\nb04 q -> 0 q a\nb05 -> 0 2\nb06 -> 0 1\nb07 2 -> 0 2\nb08 z -> 0 z\nb09 z -> 0 z\nb13 7 -> 0 7\nb15 -> 0 0\nc01 0 -> 0 \nc02 0 -> 0 \nc03 1 -> 0 \nc04 1 -> 0 \nc06 1 -> 0 \nb10 -> foo x\nb12w -> -1\nb14 -> 1 wrong # args: should be "b14 x"\n1\nwrong # arg
+DIFF 9.1 repro/run2542.tcl
+   stdout: tclsh='b01 4 -> 0 5\nb02 5 -> 0 10\nb03 q -> 0 qa\nb04 q -> 0 q a\nb05 -> 0 2\nb06 -> 0 1\nb07 2 -> 0 2\nb08 z -> 0 z\nb09 z -> 0 z\nb13 7 -> 0 7\nb15 -> 0 0\nc01 0 -> 0 \nc02 0 -> 0 \nc03 1 -> 0 \nc04 1 -> 0 \nc06 1 -> 0 \nb10 -> foo x\nb12w -> -1\nb14 -> 1 wrong # args: should be "b14 x"\n1\nwrong # arg
+           tclvm='b01 4 -> 0 5\nb02 5 -> 0 10\nb03 q -> 0 qa\nb04 q -> 0 q a\nb05 -> 0 2\nb06 -> 0 1\nb07 2 -> 0 2\nb08 z -> 0 z\nb09 z -> 0 z\nb13 7 -> 0 7\nb15 -> 0 0\nc01 0 -> 0 \nc02 0 -> 0 \nc03 1 -> 0 \nc04 1 -> 0 \nc06 1 -> 0 \nb10 -> foo x\nb12w -> -1\nb14 -> 1 wrong # args: should be "b14 x"\n1\nwrong # arg
+DIFF 8.4 /home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/array-for.tcl
+   stderr: tclsh='bad option "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset\n    while executing\n"array for {k v} a { lappend out $v }"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/array-for.tcl" line 2)\n'
+           tclvm='unknown or ambiguous subcommand "for": must be exists, get, names, set, size, or unset\n    while executing\n"array for {k v} a { lappend out $v }"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/array-for.tcl" line 2)\n'
+DIFF 8.5 /home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/array-for.tcl
+   stderr: tclsh='bad option "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset\n    while executing\n"array for {k v} a { lappend out $v }"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/array-for.tcl" line 2)\n'
+           tclvm=''
+   exit: tclsh=1
+           tclvm=0
+DIFF 8.6 /home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/array-for.tcl
+   stderr: tclsh='unknown or ambiguous subcommand "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset\n    while executing\n"array for {k v} a { lappend out $v }"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/array-for.t
+           tclvm=''
+   exit: tclsh=1
+           tclvm=0
+DIFF 8.4 /home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/foreach-multi-stmt.tcl
+   stdout: tclsh='a\n'
+           tclvm='a\nb\nc\n'
+   stderr: tclsh='can\'t read "n": no such variable\n    (reading value of variable to increment)\n    invoked from within\n"incr n "\n    ("foreach" body line 1)\n    invoked from within\n"foreach x {a b c} { puts $x; incr n }"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/foreach
+           tclvm=''
+   exit: tclsh=1
+           tclvm=0
+DIFF 8.4 /home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/foreach-multi-var.tcl
+   stderr: tclsh='can\'t read "n": no such variable\n    (reading value of variable to increment)\n    invoked from within\n"incr n "\n    ("foreach" body line 1)\n    invoked from within\n"foreach {a b} {1 2 3 4} { incr n }"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/foreach-mu
+           tclvm=''
+   exit: tclsh=1
+           tclvm=0
+DIFF 8.4 /home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/incr.tcl
+   stderr: tclsh='can\'t read "i": no such variable\n    (reading value of variable to increment)\n    invoked from within\n"incr i"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/incr.tcl" line 1)\n'
+           tclvm=''
+   exit: tclsh=1
+           tclvm=0
+DIFF 8.4 /home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/list-expand-concat.tcl
+   stderr: tclsh='extra characters after close-brace\n    while executing\n"set r [list {*}$a {*}$b]\n"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/list-expand-concat.tcl" line 1)\n'
+           tclvm='extra characters after close-brace\n    while executing\n"set r [list {*}$"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/list-expand-concat.tcl" line 1)\n'
+DIFF 8.5 /home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/list-expand-concat.tcl
+   stderr: tclsh='can\'t read "a": no such variable\n    while executing\n"list {*}$a {*}$b"\n    invoked from within\n"set r [list {*}$a {*}$b]"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/list-expand-concat.tcl" line 1)\n'
+           tclvm='can\'t read "a": no such variable\n    while executing\n"set r [list {*}$a {*}$b]"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/list-expand-concat.tcl" line 1)\n'
+DIFF 8.6 /home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/list-expand-concat.tcl
+   stderr: tclsh='can\'t read "a": no such variable\n    while executing\n"list {*}$a {*}$b"\n    invoked from within\n"set r [list {*}$a {*}$b]"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/list-expand-concat.tcl" line 1)\n'
+           tclvm='can\'t read "a": no such variable\n    while executing\n"set r [list {*}$a {*}$b]"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/list-expand-concat.tcl" line 1)\n'
+DIFF 9.0 /home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/list-expand-concat.tcl
+   stderr: tclsh='can\'t read "a": no such variable\n    while executing\n"list {*}$a {*}$b"\n    invoked from within\n"set r [list {*}$a {*}$b]"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/list-expand-concat.tcl" line 1)\n'
+           tclvm='can\'t read "a": no such variable\n    while executing\n"set r [list {*}$a {*}$b]"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/list-expand-concat.tcl" line 1)\n'
+DIFF 9.1 /home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/list-expand-concat.tcl
+   stderr: tclsh='can\'t read "a": no such variable\n    while executing\n"list {*}$a {*}$b"\n    invoked from within\n"set r [list {*}$a {*}$b]"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/list-expand-concat.tcl" line 1)\n'
+           tclvm='can\'t read "a": no such variable\n    while executing\n"set r [list {*}$a {*}$b]"\n    (file "/home/user/tcl-lsp/rust/tcl-compiler/tests/fixtures/codegen/matching/list-expand-concat.tcl" line 1)\n'
+TOTAL 8.4:68/74 8.5:72/74 8.6:71/74 9.0:72/74 9.1:72/74

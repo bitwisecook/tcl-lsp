@@ -56,3 +56,21 @@ definition-without-hook-parity.txt), and the CLI/LSP W211 tests.
 
 rewrite-fixed2.jsonl: 27 scripts x 5 releases = 135 comparisons, 1 mismatch (rmw-01 under 8.4, also in base).
 rewrite-base.jsonl: 25 mismatches.
+
+## Gates on c509f3bf8 base (commit eed7049be)
+
+    cargo test -p tcl-compiler     # 10519 passed, 0 failed, 6 ignored
+    cargo test -p tcl-cli          # 339 passed, 0 failed
+    cargo test -p tcl-lsp-server   # 2472 passed, 0 failed, 6 ignored
+    make rust-check                # first run: rustfmt diff in the new definition test; after cargo fmt: rc=0
+    make prep-pr                   # rc=0, no generated-file changes
+
+Corpus rerun with the corrected candidate (fixed2): diag shows 0 differences on every file both runs parsed. 49
+files timed out at 60 s under CPU contention from the suites (5 in the baseline) and are being rerun alone at
+120 s; the opt pass was cut off by the 30-minute background limit and is pending a quiet rerun.
+
+## Rebase
+
+origin/rust moved to f4335bdd2 (#2778, #2781, #2780/#2417). #2417 changes ssa.rs top-level identity
+(`func.top_level` instead of the `::top` name), disjoint from barrier uses. Clean rebase to 9e8c3c789; suites
+and both gates are rerunning on the rebased head.
