@@ -1,0 +1,23 @@
+error: unnecessary hashes around raw string literal
+    --> rust/tcl-vm/tests/cmd_control_e2e.rs:2409:9
+     |
+2409 | /         r#"A A A 1 {\101} AB {\101} {[danger]} {${value}} {A B}
+2410 | | aA A
+2411 | | 2 A
+2412 | | 1 55296 42 A
+2413 | | "#
+     | |__^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#needless_raw_string_hashes
+     = note: `-D clippy::needless-raw-string-hashes` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::needless_raw_string_hashes)]`
+help: remove all the hashes around the string literal
+     |
+2409 ~         r"A A A 1 {\101} AB {\101} {[danger]} {${value}} {A B}
+2410 | aA A
+2411 | 2 A
+2412 | 1 55296 42 A
+2413 ~ "
+     |
+
+error: could not compile `tcl-vm` (test "cmd_control_e2e") due to 1 previous error

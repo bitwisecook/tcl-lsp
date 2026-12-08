@@ -1,0 +1,4 @@
+can't read "x1b"]": no such variable
+    while executing
+"puts "v=${x1b"]}""
+    (file "/tmp/2291-sol-review.f5E2L8/direct-quoted-opt-8.6.tcl" line 2)

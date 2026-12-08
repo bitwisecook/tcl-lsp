@@ -1,0 +1,4 @@
+can't read "x3": no such variable
+    while executing
+"puts "v=${x3}""
+    (file "/tmp/2291-sol-review.f5E2L8/direct-simple-opt-9.0.tcl" line 2)
