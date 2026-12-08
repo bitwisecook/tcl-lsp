@@ -139,3 +139,43 @@ and fix, each against C, with line diffs).
 - `make prep-pr`: passed, 30 Rust smoke tests.
 
 Product commit a9c8b03f9a on `claude/group11-2311`. PR https://github.com/bitwisecook/tcl-lsp/pull/2800 into `rust`.
+
+## Codex review on PR #2800 (P2, 2026-12-08): undefined `upvar` targets
+
+The review: under 8.x the new alternate path can redirect a write away from a variable an `upvar` alias already
+holds, because link installation does not materialise the undefined target. Confirmed.
+`review/undefined-target.tcl` (`out-undefined-target/`) and `review/held-which.tcl` (`out-held-which/`) pin
+C. On 8.4-8.6, PR head a9c8b03f9a (`sa-fix2`) wrote `::rel::q` for `namespace eval ::x {set rel::q local}`
+while `upvar #0 ::x::rel::q link` was live, leaving `$link` unset (`review: 1 {can't read "link": …}`; C:
+`0 {local global 1}`); `local-qualified` likewise. Base 79857da2 was right on those rows only because it had no
+alternate path, and wrong on `proc-link` and the unqualified fallback.
+
+C: `upvar` creates the target as an undefined `Var` in its table, refcounted by the link. Lookup finds it
+(blocking the 8.x alternate path and the global fallback; `namespace which -variable` names it), `info vars`
+and `info exists` miss it, and it goes when no link holds it (a proc's alias at return, a re-pointed alias).
+
+### Fix (third candidate)
+
+- `frame.rs`: a cell's `holders` (`Rc<()>`, strong count beyond its own = C's `refCount`) and a link cell's
+  `hold` (its share of the target's `holders`, dropped with the link by `put`/`take`, re-pointing, frame pop and
+  namespace deletion). `VarTable::hold`/`VarTable::holds`: holds = defined, declared or held.
+- `vars.rs`: `link_local_with_origin` and `make_upvar_in` take a hold on a namespace target (`hold_target`;
+  a proc-local target has no search path). `qualified_home` and `ns_scope_fallback` decide with `holds`.
+- `state_traits.rs`: `namespace_var_exists(_bytes)` (`Tcl_FindNamespaceVar`'s probe) uses `holds`.
+- Test: `qualified_var_release::an_alias_holds_its_undefined_target_in_the_search_path`, 11 rows
+  (undefined-target.tcl's 6 + held-which.tcl's 5), runtime and every live pinned tclsh.
+
+Red (PR head src, new test): `red-held-target.log` — 8.4 differs in 8 of 11 rows. Green:
+`green-held-target.log` (with `tclsh_parity`).
+
+### Product after-check (fix3)
+
+`standalone-wasm-fix3.sha256`; `harness/matrix3.sh` → `after-matrix3.txt` (`out3-*`). Standalone and WASM match
+C on all five releases for `2311.tcl`, `2311-controls.tcl`, `upvar_frame_scope.tcl`, `review/undefined-target.tcl`,
+`review/held-which.tcl`, `review/rel-qualified-upvar.tcl`, `review/root-upvar-zero.tcl`. Unchanged from base
+and fix2: `fallback0` 8.4 (C142), `rel-qualified-edges` row 11 on 8.5+ (C152), `self-and-root` F/G/H (C151), and
+`undefined-listing` (`trace add variable` on a missing variable is listed by `info vars`; C lists only the
+`variable`-declared one; base too): C165.
+
+Performance: `review/hold-bench.tcl` (`global` and a namespace `upvar` in a 20,000-call loop), PR head vs fix3,
+both debug `run_script`, interleaved ×3 under load (`hold-bench.txt`): within run-to-run noise (±5%). No finding.

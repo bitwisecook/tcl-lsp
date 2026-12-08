@@ -1372,5 +1372,11 @@
     "status": "reproduced",
     "title": "TclVM drops the uplevel/eval body frames when the script's first command fails to parse",
     "evidence": "Found by group 11 on #2172 (for groups 2/12, tcl-vm). notes/2172/group11/vm-empty-prefix.tcl: `catch {uplevel #0 {set y \"a\"b}}` and `catch {eval {set y \"a\"b}}` leave -errorinfo at `extra characters after close-quote | while executing | \"set y \"a\"b\"`; C 8.6.18, 9.0.5 and 9.1.0 add `(\"uplevel\" body line 1) | invoked from within | \"uplevel #0 $script\"` (and the eval equivalents). With any command before the malformed one (`set p 1; set y \"a\"b`) and for a proc body, the VM matches C. tclvm built from rust ad097fb3 and from the #2172 candidate print the same (out-vm-empty-prefix/vm-base-9.0 = vm-fix1-9.0); the standalone runtime matches C. The #2172 tclsh_parity vector prefixes every row with `set p 1; ` for this reason. Owner: groups 2/12 (tcl-vm); filed by group 11 agent (2026-12-08)."
+  },
+  {
+    "key": "C165",
+    "status": "reproduced",
+    "title": "Standalone runtime lists a trace-created undefined variable in info vars",
+    "evidence": "Found by group 11 on #2311 (standalone runtime). notes/2311/group11/review/undefined-listing.tcl: `trace add variable ::tt::traced write …` on a missing variable, then `namespace eval ::tt {variable declared}`; `info vars ::tt::*` is `::tt::declared` in tclsh 8.4.20-9.1.0 and `::tt::declared ::tt::traced` in run_script and the WASM product (base 79857da2 and the #2311 fix alike; out3-undefined-listing). `vars::ensure_undefined` installs the self-link marker that `variable` uses, which `VarTable::names` lists; C keeps a traced undefined Var in the table without VAR_NAMESPACE_VAR. The #2311 alias hold (VarTable::holds) is the shape a fix could reuse. Owner: group 11 agent (2026-12-08)."
   }
 ]
