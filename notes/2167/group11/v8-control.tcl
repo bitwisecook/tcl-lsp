@@ -1,0 +1,7 @@
+proc add {b c} {return [expr {$b + $c}]}
+proc outer {} {
+    set x 2
+    set y 4
+    return [add $x $y]
+}
+outer
