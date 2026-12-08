@@ -1,0 +1,46 @@
+--- a/rust/tcl-spectcl/src/bundled.rs
++++ b/rust/tcl-spectcl/src/bundled.rs
+@@ -605,6 +605,43 @@
+         );
+     }
+
++    #[cfg(unix)]
++    #[test]
++    fn discovered_fallback_child_leaves_no_cache_or_scratch() {
++        struct TempRoot(PathBuf);
++        impl Drop for TempRoot {
++            fn drop(&mut self) {
++                let _ = std::fs::remove_dir_all(&self.0);
++            }
++        }
++        let root = TempRoot(scratch("child-check"));
++        let tmp = root.0.join("tmp");
++        let cache = root.0.join("cache");
++        std::fs::create_dir_all(&tmp).expect("create child temp root");
++        let output = std::process::Command::new(std::env::current_exe().expect("test binary"))
++            .arg("--exact")
++            .arg("bundled::tests::a_discovered_load_with_no_bundled_tier_falls_back_to_the_embedded_packs")
++            .arg("--nocapture")
++            .env("TMPDIR", &tmp)
++            .env("XDG_CACHE_HOME", &cache)
++            .env_remove(crate::cache::DIR_ENV)
++            .env_remove(crate::cache::DISABLE_ENV)
++            .output()
++            .expect("run isolated fallback test");
++        assert!(
++            output.status.success(),
++            "{}",
++            String::from_utf8_lossy(&output.stderr)
++        );
++        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
++        assert!(
++            !cache.exists(),
++            "fallback wrote to the emulated user cache: {}",
++            cache.display()
++        );
++        assert_eq!(std::fs::read_dir(&tmp).expect("child temp root").count(), 0);
++    }
++
+     /// The converse: a real on-disk bundled tier stays authoritative, so a
+     /// dev checkout or a VSIX bundle never loads each shipped pack twice.
+     #[test]

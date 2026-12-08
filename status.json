@@ -69,7 +69,7 @@
   },
   "2547": {
     "status": "reproduced",
-    "note": "The old PID-named cache fallback is gone. A prebuilt tcl-spectcl unit test run in a clean child with isolated XDG_CACHE_HOME and TMPDIR wrote nine .pack files (about 7.7 MB) to the emulated user cache. It did not create an old cache directory. Cache ownership and cleanup still need a fix."
+    "note": "The old PID-named cache fallback is gone. A prebuilt tcl-spectcl unit test run in a clean child with isolated XDG_CACHE_HOME and TMPDIR wrote nine .pack files (about 7.7 MB) to the emulated user cache. It did not create an old cache directory. Cache ownership and cleanup still need a fix. Terra staged an isolated fallback subprocess regression and a narrow RAII scratch/default disk-cache fix for the SpecTcl unit-test build. Explicit redirect tests remain active. The integration and dependent-crate process lifetimes remain open. See notes/2547. No new Cargo result yet."
   },
   "2555": {
     "status": "fixing",

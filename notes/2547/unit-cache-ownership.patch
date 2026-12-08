@@ -1,0 +1,70 @@
+--- a/rust/tcl-spectcl/src/bundled.rs
++++ b/rust/tcl-spectcl/src/bundled.rs
+@@ -570,6 +570,20 @@
+         dir
+     }
+
++    struct ScratchDir(PathBuf);
++
++    impl ScratchDir {
++        fn new(name: &str) -> Self {
++            Self(scratch(name))
++        }
++    }
++
++    impl Drop for ScratchDir {
++        fn drop(&mut self) {
++            let _ = std::fs::remove_dir_all(&self.0);
++        }
++    }
++
+     /// A workspace load — the LSP server's path, which discovers its own
+     /// files rather than taking [`packs`] — still gets the bundled tier when
+     /// there is no `specs/` directory to discover it from. This is the
+@@ -580,7 +594,8 @@
+     #[test]
+     fn a_discovered_load_with_no_bundled_tier_falls_back_to_the_embedded_packs() {
+         let _cache = cache_guard();
+-        let workspace = scratch("discovered").join("pack.tclspec");
++        let scratch = ScratchDir::new("discovered");
++        let workspace = scratch.0.join("pack.tclspec");
+         std::fs::write(&workspace, "speclib demo 1 {}\n").expect("write pack");
+
+         let files = vec![PackFile {
+@@ -608,13 +623,7 @@
+     #[cfg(unix)]
+     #[test]
+     fn discovered_fallback_child_leaves_no_cache_or_scratch() {
+-        struct TempRoot(PathBuf);
+-        impl Drop for TempRoot {
+-            fn drop(&mut self) {
+-                let _ = std::fs::remove_dir_all(&self.0);
+-            }
+-        }
+-        let root = TempRoot(scratch("child-check"));
++        let root = ScratchDir::new("child-check");
+         let tmp = root.0.join("tmp");
+         let cache = root.0.join("cache");
+         std::fs::create_dir_all(&tmp).expect("create child temp root");
+@@ -647,7 +656,8 @@
+     #[test]
+     fn a_discovered_bundled_tier_suppresses_the_embedded_fallback() {
+         let _cache = cache_guard();
+-        let bundled = scratch("on-disk").join("eda_demo.tclspec");
++        let scratch = ScratchDir::new("on-disk");
++        let bundled = scratch.0.join("eda_demo.tclspec");
+         std::fs::write(&bundled, "speclib demo 1 {}\n").expect("write pack");
+
+         let set = load_discovered(&[PackFile {
+--- a/rust/tcl-spectcl/src/cache.rs
++++ b/rust/tcl-spectcl/src/cache.rs
+@@ -430,7 +430,9 @@
+ }
+
+ fn disabled() -> bool {
+-    override_of(|(_, off)| *off).unwrap_or(false)
++    // Unredirected unit tests do not own the platform cache. Tests exercising
++    // the disk tier opt in through a scoped redirect.
++    override_of(|(_, off)| *off).unwrap_or(cfg!(test))
+         || std::env::var_os(DISABLE_ENV).is_some_and(|v| v == "1")
+ }
