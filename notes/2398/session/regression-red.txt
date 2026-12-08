@@ -1,0 +1,30 @@
+running 1 test
+test opt_preserves_procedure_binding_at_each_call ... FAILED
+
+failures:
+
+---- opt_preserves_procedure_binding_at_each_call stdout ----
+
+thread 'opt_preserves_procedure_binding_at_each_call' (29479) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:1905:21:
+assertion `left == right` failed: builtin before and after replacement tcl8.4:
+proc p {} { set x SHADOW; return $x }
+puts [p]
+proc string {args} { return SHADOW }
+puts [p]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O103  Fold pure-proc call to '::string' to its constant return
+
+  left: "SHADOW\nSHADOW\n"
+ right: "foo\nSHADOW\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    opt_preserves_procedure_binding_at_each_call
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 2.91s
+
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli`
