@@ -1,7 +1,7 @@
 {
   "2151": {
     "status": "other chat",
-    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: claimed; queued. The branch aligns its model consumers. The actual character count still needs a real TMOS runtime measurement."
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: answered on 21.1 (BmpCharsElseUtf8Bytes); false W232 reproduced; fixing. The branch aligns its model consumers. The actual character count still needs a real TMOS runtime measurement."
   },
   "2165": {
     "status": "other chat",
@@ -577,7 +577,7 @@
   },
   "2584": {
     "status": "fixing",
-    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Merged #2591 drops false class reference count, but exact dynamic $n still has a class lens and its cursor resolves the foreach variable. A command-substituted name gives no class lens. Reopened. Group 14 (2026-12-08): fresh 79857da2 LSP still drew a class lens on $n (LENS_REFS_DISAGREE: lens 0 vs variable refs 1). E2E regression red first; fix skips the class lens at a substituted anchor in tcl-lsp-core code_lens.rs, keeping registration and literal member lenses. Fresh probe status OK; literal and command-substituted controls unchanged. Full suites running. See notes/2584/group14."
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Merged #2591 drops false class reference count, but exact dynamic $n still has a class lens and its cursor resolves the foreach variable. A command-substituted name gives no class lens. Reopened. Group 14 (2026-12-08): fresh 79857da2 LSP still drew a class lens on $n (LENS_REFS_DISAGREE: lens 0 vs variable refs 1). E2E regression red first; fix skips the class lens at a substituted anchor in tcl-lsp-core code_lens.rs, keeping registration and literal member lenses. Fresh probe status OK; literal and command-substituted controls unchanged. Full suites running. See notes/2584/group14. Suites, rust-check and prep-pr pass; PR #2799 (https://github.com/bitwisecook/tcl-lsp/pull/2799) at 6d028715 awaiting review and CI."
   },
   "2585": {
     "status": "verified complete",
@@ -1205,7 +1205,7 @@
   },
   "2311": {
     "status": "fixing",
-    "note": "Standalone native ABI exact caller namespace-eval upvar fails all five profiles and mutation writes the wrong frame. Local/global controls and TclVM pass. Current owner shows same missing home resolution, but exact standalone ABI binary provenance pending. Fresh standalone runtime now reproduces on all five pinned Tcl releases. Existing frame-relative variable classification already resolves the correct selected frame, namespace and array element. Staging a root fix using that owner. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status reproduced. Group 11: fresh standalone (rust 79857da2) fails the exact program on all five releases and the WASM product (compwasm + linked tcl_runtime.wasm) returns code 1 on 8.6 and 9.0; relative upvar 0 in namespace eval also misses the 8.4–8.6 fallback. A shared tclsh_parity vector fails first through the script-file entry and passes with the frame-addressed classifier fix. Full suites pending. See notes/2311/group11."
+    "note": "Standalone native ABI exact caller namespace-eval upvar fails all five profiles and mutation writes the wrong frame. Local/global controls and TclVM pass. Current owner shows same missing home resolution, but exact standalone ABI binary provenance pending. Fresh standalone runtime now reproduces on all five pinned Tcl releases. Existing frame-relative variable classification already resolves the correct selected frame, namespace and array element. Staging a root fix using that owner. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status reproduced. Group 11: fresh standalone (rust 79857da2) fails the exact program on all five releases and the WASM product (compwasm + linked tcl_runtime.wasm) returns code 1 on 8.6 and 9.0; relative upvar 0 in namespace eval also misses the 8.4–8.6 fallback. A shared tclsh_parity vector fails first through the script-file entry and passes with the frame-addressed classifier fix. Full suites pending. See notes/2311/group11. Review round: an opus review found the first candidate gave 9.x answers to relative qualified upvar targets under 8.4-8.6 (C searches :: as an alternate path); the shared classifier lacked that for every operation. Second candidate adds vars::qualified_home and removes dead Frame(0) arms; runtime/rust/tests/qualified_var_release.rs pins 12 rows against all five live tclsh (red without the alternate path). Standalone and WASM match C on all #2311 scripts; remaining probe differences are pre-existing C142/C151/C152. TclVM shares the 8.x gap (C150, groups 2/12). Runtime suite 1,030/0; tcl-vm parity 2/0; rust-check and prep-pr running."
   },
   "2314": {
     "status": "other chat",

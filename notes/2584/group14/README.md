@@ -48,3 +48,18 @@ asserted the old class lens now asserts the single method lens.
 See after-probe.txt. Exact source: one lens, `StartBrowser` at 2:15, status OK. References at 1:22 still answer
 for the loop variable. Literal class control keeps its class lens (`1 reference`, agrees). A command-substituted
 class name inside a proc keeps no class lens.
+
+## Gates (branch claude/group14-2584, commit 6d028715 on rust 79857da2)
+
+Run one Cargo command at a time with `source scripts/dev/agent-build-env.sh` (CARGO_TARGET_DIR=/home/user/tcl-lsp/target):
+
+```
+cargo test -p tcl-lsp-core      -> all ok (lib 2376 passed + integration suites)
+cargo test -p tcl-lsp-server    -> all ok (e2e: 1772 passed; 0 failed; 5 ignored)
+make rust-check                 -> rust-check exit 0 (last gate: dialect-drift OK; "every xtask gate is reachable from xtask-check")
+make prep-pr                    -> prep-pr exit 0 (smoke: 14 passed)
+```
+
+The first rust-check attempt failed only on rustfmt of the new e2e assert. `cargo fmt -p tcl-lsp-server` fixed it, and both gates were re-run from a clean start.
+
+PR: https://github.com/bitwisecook/tcl-lsp/pull/2799 (head 6d028715).

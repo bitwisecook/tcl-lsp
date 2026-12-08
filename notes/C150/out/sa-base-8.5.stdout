@@ -1,0 +1,12 @@
+upvar-missing-child: 0 rootrel
+upvar-empty-child: 0 {rootrel 0}
+create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
+write-empty-child: 0 {rootrel 1}
+create-empty-child: 0 {1 0}
+element: 1 {can't read "rel::a(k)": no such variable}
+nested: 1 {can't read "rel::sub::q": no such variable}
+exists: 0 {0 1}
+proc-read: 1 {can't read "rel::q": no such variable}
+array: 0 {}
+upvar-zero: 1 {can't access "rel::q": parent namespace doesn't exist}
+unset: 1 {can't unset "rel::q": no such variable}

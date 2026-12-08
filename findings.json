@@ -1276,5 +1276,23 @@
     "status": "reproduced",
     "title": "O124 removes an iRules proc still reached by `call` inside a command substitution",
     "evidence": "Found by group 15 while checking #2356. Fresh rust 79857da2 (+ unrelated #2413 trait): `proc echo {a} { return $a }` with `log local0. [call echo [HTTP::uri]]` in HTTP_REQUEST; `tcl opt --profile full --dialect f5-irules` comments the proc out as O124 'not called from any event' and keeps the call. The same call in a `set v [call echo ...]` statement keeps the proc. Owner: O124's call-site inventory. See notes/2356/README.md and repro/d2, d4."
+  },
+  {
+    "key": "C150",
+    "status": "reproduced",
+    "title": "TclVM lacks the Tcl 8.x global alternate path for relative qualified variable names",
+    "evidence": "Found by group 11 during #2311. C 8.4.20-8.6.18 resolve a relative qualified name (`rel::q` from ::x) from the context path, then from ::, and create only in the context path; 9.0.5/9.1.0 drop the alternate path (TIP 278). tclvm at rust 79857da2 gives the 9.x answer in 10 of 12 rows under 8.4-8.6 (upvar 1/0, set, info exists, array names, unset, proc read). The standalone runtime is fixed with #2311 (shared vars::qualified_home owner, runtime/rust/tests/qualified_var_release.rs checks all five live tclsh). VM owner: groups 2/12. See notes/C150."
+  },
+  {
+    "key": "C151",
+    "status": "reproduced",
+    "title": "upvar of a variable to itself is not rejected with C's message (standalone and TclVM)",
+    "evidence": "Found by group 11 during #2311 review. C 8.4.20-9.1.0 raise `can't upvar from variable to itself` for `upvar 0 gx gx` at the global level, `upvar 0 z z` in namespace eval and `upvar 0 a a` in a proc. Standalone run_script at 79857da2 (and with the #2311 fix) accepts all three silently; tclvm raises `variable \"gx\" already exists`. See notes/C151."
+  },
+  {
+    "key": "C152",
+    "status": "reproduced",
+    "title": "incr of a name in a missing namespace reports can't set and NONE where C reports can't read and TCL LOOKUP VARNAME",
+    "evidence": "Found by group 11 during #2311. `incr nosuchns::cnt`: C 8.5.19-9.1.0 say `can't read \"nosuchns::cnt\": parent namespace doesn't exist` (8.6+ with -errorcode {TCL LOOKUP VARNAME nosuchns::cnt}); standalone and tclvm at 79857da2 say `can't set ...` with NONE. `set nosuchns::cnt 1` also lacks the 8.6+ TCL LOOKUP VARNAME code in both engines. 8.4.20 matches. See notes/C152."
   }
 ]

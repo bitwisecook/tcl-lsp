@@ -1,0 +1,32 @@
+   Compiling tcl-runtime v0.1.0 (/home/user/tcl-lsp/runtime/rust)
+    Finished `test` profile [unoptimized] target(s) in 6.14s
+     Running tests/qualified_var_release.rs (/home/user/tcl-lsp/target/debug/build/tcl-runtime/881e32920f000b3e/out/qualified_var_release-881e32920f000b3e)
+
+running 1 test
+test relative_qualified_names_follow_the_release_search_path ... FAILED
+
+failures:
+
+---- relative_qualified_names_follow_the_release_search_path stdout ----
+
+thread 'relative_qualified_names_follow_the_release_search_path' (14900) panicked at tests/qualified_var_release.rs:108:9:
+assertion `left == right` failed: runtime V8_4
+  left: "upvar-missing-child: 1 {can't access \"rel::q\": parent namespace doesn't exist}\nupvar-empty-child: 1 {can't read \"alias\": no such variable}\ncreate-missing-child: 1 {can't set \"rel::new\": parent namespace doesn't exist}\nwrite-empty-child: 0 {rootrel 1}\ncreate-empty-child: 0 {1 0}\nelement: 1 {can't read \"rel::a(k)\": no such variable}\nnested: 1 {can't read \"rel::sub::q\": no such variable}\nexists: 0 {0 1}\nproc-read: 1 {can't read \"rel::q\": no such variable}\narray: 0 {}\nupvar-zero: 1 {can't access \"rel::q\": parent namespace doesn't exist}\nunset: 1 {can't unset \"rel::q\": no such variable}"
+ right: "upvar-missing-child: 0 rootrel\nupvar-empty-child: 0 {rootrel 0}\ncreate-missing-child: 1 {can't set \"rel::new\": parent namespace doesn't exist}\nwrite-empty-child: 0 {W 0}\ncreate-empty-child: 0 {1 0}\nelement: 0 ak\nnested: 0 subq\nexists: 0 {1 1}\nproc-read: 0 W\narray: 0 k\nupvar-zero: 0 W\nunset: 0 0"
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<alloc::string::String, &str>
+   4: qualified_var_release::relative_qualified_names_follow_the_release_search_path
+   5: qualified_var_release::relative_qualified_names_follow_the_release_search_path::{closure#0}
+   6: <qualified_var_release::relative_qualified_names_follow_the_release_search_path::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    relative_qualified_names_follow_the_release_search_path
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+error: test failed, to rerun pass `--test qualified_var_release`
