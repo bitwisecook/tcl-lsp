@@ -1,0 +1,122 @@
+--- a/rust/tcl-lsp-db/src/lib.rs
++++ b/rust/tcl-lsp-db/src/lib.rs
+@@ -406,12 +406,18 @@
+     /// `tail_profile` example's re-execution-breadth tier.
+     #[must_use]
+     pub fn with_event_logger(logger: impl Fn(String) + Send + Sync + 'static) -> Self {
+-        let storage = salsa::Storage::new(Some(Box::new(move |ev: salsa::Event| {
++        Self::with_salsa_events(move |ev| {
+             if let salsa::EventKind::WillExecute { database_key } = ev.kind {
+                 logger(format!("{database_key:?}"));
+             }
+-        })));
+-        Self::with_storage(storage)
++        })
++    }
++
++    /// Construct a database that forwards Salsa events to a test observer.
++    #[doc(hidden)]
++    #[must_use]
++    pub fn with_salsa_events(observer: impl Fn(salsa::Event) + Send + Sync + 'static) -> Self {
++        Self::with_storage(salsa::Storage::new(Some(Box::new(observer))))
+     }
+
+     /// Construct a database that forwards, for every interned-slot **reuse**
+--- a/rust/tcl-lsp-server/src/lib.rs
++++ b/rust/tcl-lsp-server/src/lib.rs
+@@ -38971,6 +38971,95 @@
+         assert!(cache.contains_key(&uri_at(total - 1)), "newest badge kept");
+     }
+
++    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
++    async fn substitution_completion_retries_a_pending_salsa_write() {
++        use salsa::Database as _;
++        use std::sync::atomic::{AtomicUsize, Ordering};
++        use std::time::Duration;
++
++        let timeout = Duration::from_secs(30);
++        let read_started = Arc::new(tokio::sync::Notify::new());
++        let (pending_write, release_reader) = std::sync::mpsc::channel();
++        let release_reader = std::sync::Mutex::new(release_reader);
++        let analyses = Arc::new(AtomicUsize::new(0));
++        let db = tcl_lsp_db::TclDatabase::with_salsa_events({
++            let read_started = Arc::clone(&read_started);
++            let analyses = Arc::clone(&analyses);
++            move |event| match event.kind {
++                salsa::EventKind::WillExecute { database_key }
++                    if format!("{database_key:?}").contains("file_analysis_incremental")
++                        && analyses.fetch_add(1, Ordering::AcqRel) == 0 =>
++                {
++                    read_started.notify_one();
++                    release_reader
++                        .lock()
++                        .unwrap()
++                        .recv_timeout(timeout)
++                        .expect("the writer must raise Salsa's cancellation flag");
++                }
++                // Salsa emits this event after setting its flag and before
++                // waiting for the completion snapshot to drop.
++                salsa::EventKind::DidSetCancellationFlag
++                    if analyses.load(Ordering::Acquire) == 1 =>
++                {
++                    pending_write.send(()).unwrap();
++                }
++                _ => {}
++            }
++        });
++        let backend = Arc::new(test_backend_over(db));
++        let uri = Uri::from_str("file:///completion/pending-salsa-write.irule").unwrap();
++        let dialect = "f5-irules";
++        let source = "when CLIENT_DATA {\n    set c [clock s]\n}\n";
++        backend.documents.lock("test").await.insert(
++            uri.clone(),
++            DocumentState::with_version(source.to_owned(), dialect.to_owned(), 1),
++        );
++        backend
++            .db_set_source(&uri, source, dialect.to_owned())
++            .await;
++        let params = CompletionParams {
++            text_document_position: TextDocumentPositionParams {
++                text_document: TextDocumentIdentifier { uri },
++                position: Position::new(1, 18),
++            },
++            work_done_progress_params: WorkDoneProgressParams::default(),
++            partial_result_params: PartialResultParams::default(),
++            context: None,
++        };
++        let request = crate::rt::spawn({
++            let backend = Arc::clone(&backend);
++            let params = params.clone();
++            async move { backend.completion(params).await.unwrap().unwrap() }
++        });
++        crate::rt::timeout(timeout, read_started.notified())
++            .await
++            .expect("completion must reach incremental analysis");
++        backend
++            .db
++            .lock()
++            .await
++            .synthetic_write(salsa::Durability::LOW);
++        let first = crate::rt::timeout(timeout, request).await.unwrap().unwrap();
++        let CompletionResponse::Array(items) = &first else {
++            panic!("expected completion items, got {first:?}");
++        };
++        assert_eq!(
++            items
++                .iter()
++                .map(|item| item.label.as_str())
++                .collect::<Vec<_>>(),
++            ["scan", "seconds"],
++            "{items:?}"
++        );
++        let analyses_before_warm_completion = analyses.load(Ordering::Relaxed);
++        assert_eq!(backend.completion(params).await.unwrap(), Some(first));
++        assert_eq!(
++            analyses.load(Ordering::Relaxed),
++            analyses_before_warm_completion
++        );
++    }
++
+     /// The inline closed-file republish must not memoise the deep compiler
+     /// tier.  `did_close` runs `run_diagnostics_core` synchronously for every
+     /// file the editor ever opened; routing that through the salsa `SourceFile`
