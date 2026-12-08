@@ -772,6 +772,12 @@ priority of following `when` handlers until another priority declaration \
 replaces it.",
     ),
     (
+        "irules_pool_selection",
+        "iRules only: describes commands that select a pool or member, request \
+reselection, or read the current selection. The analysis uses these roles \
+to track the selected pool, address and port across events.",
+    ),
+    (
         "options",
         "The command's `-flag` switches, each with whether it takes a value \
 (`-nocase` takes none; `-index i` takes one), what role and type the value \

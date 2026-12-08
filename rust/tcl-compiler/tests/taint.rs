@@ -3996,13 +3996,13 @@ mod irule3103_string_match {
     }
 
     #[test]
-    fn string_first_in_if_condition() {
+    fn query_separator_presence_in_if_requires_uri() {
         let ws = of_code(
             "set uri [HTTP::uri]\nif { [string first \"?\" $uri] >= 0 } { log local0. x }",
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws.len(), 1);
+        assert!(ws.is_empty(), "{ws:?}");
     }
 }
 
@@ -4064,15 +4064,14 @@ mod irule3103_edge_cases {
     }
 
     #[test]
-    fn regex_escaped_question_is_query() {
-        // regex `\?` is a literal `?` → query signal.
+    fn regex_escaped_question_can_match_the_uri_separator() {
+        // The URI includes its separator, while the query getter omits it.
         let ws = of_code(
-            "if { [HTTP::uri] matches_regex \"\\\\?key=\" } { log local0. x }",
+            r"if { [HTTP::uri] matches_regex {\?key=} } { log local0. x }",
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws.len(), 1);
-        assert!(ws[0].message.contains("HTTP::query"));
+        assert!(ws.is_empty(), "{ws:?}");
     }
 
     #[test]

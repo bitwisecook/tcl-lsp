@@ -2015,7 +2015,7 @@ const PROVEN_ROWS: [ProvenRow; 14] = [
         "tcl8.6",
         "proc p {s} {\n    set re {(a+)+$}\n    regexp $re $s\n}\n",
         "proc p {re s} {\n    regexp $re $s\n}\n",
-        "$re",
+        "+)+",
     ),
 ];
 

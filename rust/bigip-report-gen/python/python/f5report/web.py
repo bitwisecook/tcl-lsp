@@ -238,7 +238,10 @@ class _Handler(BaseHTTPRequestHandler):
         ):
             raise ValueError("invalid request headers")
         host = _authority(hosts[0])
-        bound_host, port = self.server.server_address[:2]
+        address = self.server.server_address
+        if not isinstance(address, tuple):
+            raise TypeError("invalid HTTP server address")
+        bound_host, port = address[:2]
         if ":" in bound_host:
             bound_host = f"[{bound_host}]"
         default_hosts = _LOOPBACK_HOSTS | {bound_host}

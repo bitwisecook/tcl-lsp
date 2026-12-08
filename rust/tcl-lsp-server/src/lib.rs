@@ -40661,8 +40661,8 @@ mod tests {
         let skip = backend.disabled_diagnostics.lock().await.clone();
         assert_eq!(
             skip,
-            std::iter::once("W210".to_owned()).collect::<HashSet<String>>(),
-            "the layer's `false` is in it and its `true` lifts the seed",
+            HashSet::from(["IRULE2102".to_owned(), "W210".to_owned()]),
+            "the layer enables W242 and disables W210 alongside the other default-off code",
         );
 
         let backend = test_backend();
@@ -41673,7 +41673,7 @@ proc p {} {
             .expect("config payload");
         assert_eq!(
             effective["disabled_diagnostics"],
-            serde_json::json!(["W100", "W242"]),
+            serde_json::json!(["IRULE2102", "W100", "W242"]),
             "{effective}"
         );
         assert!(backend.render_config_ini().await.contains("W100 = false"));
@@ -41820,7 +41820,11 @@ proc p {} {
             .lines()
             .take_while(|line| !line.is_empty())
             .collect();
-        assert_eq!(listed, ["W210 = false", "W242 = false"], "{ini}");
+        assert_eq!(
+            listed,
+            ["IRULE2102 = false", "W210 = false", "W242 = false"],
+            "{ini}"
+        );
         let effective = backend
             .get_effective_config_command(&[serde_json::json!("file:///skip.tcl")])
             .await
@@ -41828,7 +41832,7 @@ proc p {} {
             .expect("config payload");
         assert_eq!(
             effective["disabled_diagnostics"],
-            serde_json::json!(["W210", "W242"]),
+            serde_json::json!(["IRULE2102", "W210", "W242"]),
             "{effective}"
         );
     }

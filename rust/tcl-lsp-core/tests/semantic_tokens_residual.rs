@@ -155,9 +155,8 @@ fn st_regex_non_capturing_group_is_one_group_token() {
 
 #[test]
 fn st_regex_embedded_flags_group() {
-    // `(?i)` is an embedded-flags directive — the scanner walks the flag
-    // letters to the closing `)` and emits the whole `(?i)` as one
-    // `regexpGroup` (the closed-flag-group arm).
+    // The parser reports the complete embedded-flags directive as one
+    // `regexpGroup` token.
     // tclsh-proof: tclsh8.6/9.0 `regexp {(?i)ABC} abc` -> 1 (case-insensitive).
     let toks = decode("regexp {(?i)abc} $s\n", "tcl8.6");
     let groups = of_type(&toks, "regexpGroup");
@@ -169,11 +168,7 @@ fn st_regex_embedded_flags_group() {
 
 #[test]
 fn st_regex_embedded_flags_unclosed_is_just_open_paren() {
-    // `(?ix` with no closing `)` is NOT a flag group — the scanner falls back
-    // to emitting just the `(` (length 1), the `else` arm of the embedded-flags
-    // branch.
-    // tclsh-proof: `(?i)` etc. are valid; here the structural fact is the
-    // fallback length, asserted against the encoder.
+    // The parser recognizes the opening `(` while the directive is incomplete.
     let toks = decode("regexp {(?ixabc} $s\n", "tcl8.6");
     let groups = of_type(&toks, "regexpGroup");
     assert!(
@@ -224,9 +219,8 @@ fn st_regex_bracket_class_with_leading_caret_and_bracket() {
 
 #[test]
 fn st_regex_unterminated_class_falls_back_to_plain_regexp() {
-    // An unterminated `[` (no closing `]`) makes `scan_are_class` return None;
-    // the bytes after the `(` collapse into a single literal `regexp` run with
-    // no char-class token.
+    // The unfinished class remains a plain `regexp` run after the recognized
+    // opening parenthesis.
     let toks = decode("regexp {(unterminated[} $s\n", "tcl8.6");
     assert!(
         of_type(&toks, "regexpCharClass").is_empty(),

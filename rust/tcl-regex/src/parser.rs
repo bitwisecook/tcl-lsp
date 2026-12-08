@@ -518,6 +518,13 @@ impl Parser<'_> {
         // Embedded options: (?xyz)
         if self.have(3) && self.next2(b'(', b'?') && self.peek(2).is_some_and(is_alpha) {
             let start = self.now;
+            self.mark_editor(
+                EditorComponentKind::Group,
+                Span {
+                    start,
+                    end: start + 1,
+                },
+            );
             self.note(REG_UNONPOSIX);
             self.now += 2;
             while !self.ateos() && self.peek(0).is_some_and(is_alpha) {
@@ -570,6 +577,14 @@ impl Parser<'_> {
                 return;
             }
             self.now += 1;
+            self.extend_editor(
+                EditorComponentKind::Group,
+                start,
+                Span {
+                    start,
+                    end: self.now,
+                },
+            );
             if self.cflags & REG_QUOTE != 0 {
                 self.cflags &= !(REG_EXPANDED | REG_NEWLINE);
             }
@@ -1455,7 +1470,6 @@ impl Parser<'_> {
             Tok::OpenBrack => {
                 let negated = self.nextvalue == 0;
                 let opener = self.token_span();
-                self.mark_editor(EditorComponentKind::CharacterClass, opener);
                 let collect_literals = !negated
                     && self
                         .inspection
@@ -1471,7 +1485,7 @@ impl Parser<'_> {
                     start: opener.start,
                     end: self.now,
                 };
-                self.extend_editor(EditorComponentKind::CharacterClass, opener.start, span);
+                self.mark_editor(EditorComponentKind::CharacterClass, span);
                 self.mark_feature(SyntaxFeatureKind::CharacterClass, span);
                 if let Some(inspection) = &mut self.inspection {
                     inspection.atoms.push(LocatedAtom {

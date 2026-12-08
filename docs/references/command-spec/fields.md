@@ -934,6 +934,12 @@ iRules only: for event-handler commands like `when` — the runtime's default pr
 
 iRules only: declares a file-level command whose effect persists for later declarations. `priority N`, for example, changes the inherited priority of following `when` handlers until another priority declaration replaces it.
 
+### `irules_pool_selection` — iRules pool selection
+
+*command only* — Describes pool member selection, reselection, and reads of the active member.
+
+iRules only: describes commands that select a pool or member, request reselection, or read the current selection. The analysis uses these roles to track the selected pool, address and port across events.
+
 ### `taint_sink_gate` — Taint-sink gate
 
 *command only* — Predicate over the call's own flags deciding whether the sink applies.
@@ -1683,6 +1689,8 @@ The registry's behavioural vocabulary — one flag per fact a consumer might nee
 | `BUILDS_SELF_METHOD_PREFIX` | builds a command prefix that calls a method of the current object |
 | `TOLERATES_ABSENT_VAR_READ` | accepts an absent variable named by a variable-read argument |
 | `CONFIGURES_ARRAY_DEFAULT` | can supply a value for reads of absent array elements |
+| `DEFAULT_WHITESPACE_TRIM` | trims boundary whitespace with no explicit character set |
+| `READS_HTTP_HEADER_VALUE` | reads a single named HTTP header value |
 
 ### Transform conditions
 
