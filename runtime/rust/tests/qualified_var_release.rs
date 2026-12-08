@@ -87,28 +87,142 @@ const RELEASES: [(TclVersion, &str); 5] = [
     (TclVersion::V9_1, TCL9),
 ];
 
-fn runtime_rows(version: TclVersion) -> String {
+/// An `upvar` alias keeps its undefined target in the target's table, as C's
+/// `Var.refCount` does, until the last alias goes: the target blocks the 8.x
+/// alternate path and the global fallback, and `info vars` does not list it.
+const HELD_SCRIPT: &str = r#"
+set out {}
+proc row {label script} {
+    set code [catch {uplevel #0 $script} m]
+    lappend ::out "$label: $code [list $m]"
+}
+namespace eval ::rel {variable q global}
+namespace eval ::x::rel {}
+row review {
+    upvar #0 ::x::rel::q link
+    namespace eval ::x {set rel::q local}
+    list $link $::rel::q [info exists ::x::rel::q]
+}
+namespace eval ::y::rel {}
+row info-vars-undefined {
+    upvar #0 ::y::rel::q ylink
+    list [info vars ::y::rel::*] [info exists ::y::rel::q] [info exists ylink]
+}
+row read-through-fallback {namespace eval ::y {set rel::q}}
+namespace eval ::z::rel {}
+proc mk {} {
+    upvar #0 ::z::rel::q zl
+    return [info vars ::z::rel::*]
+}
+row proc-link {list [mk] [info vars ::z::rel::*] [namespace eval ::z {set rel::q}]}
+namespace eval ::w::rel {}
+row local-qualified {
+    upvar 0 ::w::rel::q wl
+    namespace eval ::w {set rel::q fromw}
+    list $wl $::rel::q
+}
+namespace eval ::v {}
+row unqualified-fallback {
+    upvar #0 ::v::gx vlink
+    set ::gx global
+    namespace eval ::v {set gx}
+}
+namespace eval ::q {}
+row which-held {
+    upvar #0 ::q::u ul
+    list [namespace which -variable ::q::u] [info vars ::q::*] [info exists ::q::u]
+}
+row which-released {
+    proc mkr {} {upvar #0 ::q::r rl; namespace which -variable ::q::r}
+    list [mkr] [namespace which -variable ::q::r]
+}
+row unset-link {
+    upvar #0 ::q::s sl
+    set sl 1
+    unset sl
+    list [namespace which -variable ::q::s] [info exists ::q::s] [info vars ::q::*]
+}
+row redirect {
+    namespace eval ::p::rel {}
+    namespace eval ::rel {variable t global}
+    upvar #0 ::p::rel::t tl
+    upvar #0 ::rel::t tl
+    namespace eval ::p {set rel::t}
+}
+row global-held {
+    proc g {} {global nog; namespace eval ::q {set nog viaq}; set nog}
+    list [g] [info exists ::q::nog]
+}
+set out [join $out \n]
+"#;
+
+const HELD_TCL8: &str = "review: 0 {local global 1}\n\
+    info-vars-undefined: 0 {{} 0 0}\n\
+    read-through-fallback: 1 {can't read \"rel::q\": no such variable}\n\
+    proc-link: 0 {{} {} global}\n\
+    local-qualified: 0 {fromw global}\n\
+    unqualified-fallback: 1 {can't read \"gx\": no such variable}\n\
+    which-held: 0 {::q::u {} 0}\n\
+    which-released: 0 {::q::r {}}\n\
+    unset-link: 0 {::q::s 0 {}}\n\
+    redirect: 0 global\n\
+    global-held: 0 {viaq 0}";
+
+const HELD_TCL9: &str = "review: 0 {local global 1}\n\
+    info-vars-undefined: 0 {{} 0 0}\n\
+    read-through-fallback: 1 {can't read \"rel::q\": no such variable}\n\
+    proc-link: 1 {can't read \"rel::q\": no such variable}\n\
+    local-qualified: 0 {fromw global}\n\
+    unqualified-fallback: 1 {can't read \"gx\": no such variable}\n\
+    which-held: 0 {::q::u {} 0}\n\
+    which-released: 0 {::q::r {}}\n\
+    unset-link: 0 {::q::s 0 {}}\n\
+    redirect: 1 {can't read \"rel::t\": no such variable}\n\
+    global-held: 1 {can't read \"nog\": no such variable}";
+
+const HELD_RELEASES: [(TclVersion, &str); 5] = [
+    (TclVersion::V8_4, HELD_TCL8),
+    (TclVersion::V8_5, HELD_TCL8),
+    (TclVersion::V8_6, HELD_TCL8),
+    (TclVersion::V9_0, HELD_TCL9),
+    (TclVersion::V9_1, HELD_TCL9),
+];
+
+fn runtime_rows(script: &str, version: TclVersion) -> String {
     let mut interp = Interp::new();
     interp.set_runtime_version(version);
-    let code = interp.eval_str(SCRIPT.as_bytes());
+    let code = interp.eval_str(script.as_bytes());
     let result = String::from_utf8_lossy(&interp.result_bytes()).into_owned();
     assert_eq!(code, Code::Ok, "{version:?}: {result}");
     result
 }
 
-fn tclsh_rows(version: TclVersion) -> Option<String> {
+fn tclsh_rows(script: &str, version: TclVersion) -> Option<String> {
     let tclsh = tcl_test_support::witness_tclsh(version)?;
-    let source = format!("{SCRIPT}\nputs -nonewline $out\n");
+    let source = format!("{script}\nputs -nonewline $out\n");
     let outcome = tcl_test_support::run_script(&tclsh.path, source.as_bytes()).expect("run tclsh");
     Some(outcome.strict_text().expect("tclsh succeeds"))
 }
 
-#[test]
-fn relative_qualified_names_follow_the_release_search_path() {
-    for (version, expected) in RELEASES {
-        assert_eq!(runtime_rows(version), expected, "runtime {version:?}");
-        if let Some(rows) = tclsh_rows(version) {
+fn assert_rows(script: &str, releases: [(TclVersion, &str); 5]) {
+    for (version, expected) in releases {
+        assert_eq!(
+            runtime_rows(script, version),
+            expected,
+            "runtime {version:?}"
+        );
+        if let Some(rows) = tclsh_rows(script, version) {
             assert_eq!(rows, expected, "tclsh {version:?}");
         }
     }
+}
+
+#[test]
+fn relative_qualified_names_follow_the_release_search_path() {
+    assert_rows(SCRIPT, RELEASES);
+}
+
+#[test]
+fn an_alias_holds_its_undefined_target_in_the_search_path() {
+    assert_rows(HELD_SCRIPT, HELD_RELEASES);
 }
