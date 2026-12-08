@@ -4949,17 +4949,11 @@ impl Vm {
         }
     }
 
-    /// Sorted names of this interp's direct children (`interp children`).
-    pub(crate) fn child_names(&self) -> Vec<String> {
-        let mut names: Vec<String> = self.children.keys().cloned().collect();
-        names.sort();
-        names
-    }
-
-    /// `interp children path` — the direct child names of the named child interp
-    /// (one level down), or `None` when that child does not exist.
-    pub(crate) fn child_child_names(&self, name: &str) -> Option<Vec<String>> {
-        let id = self.child_id(name)?;
+    /// `interp children ?path?` — the sorted direct child names of the
+    /// interpreter at `path` (the current one when empty), or `None` when the
+    /// path names no interpreter.
+    pub(crate) fn child_names(&self, path: &str) -> Option<Vec<String>> {
+        let id = self.resolve_interp_path(path).ok()?;
         let mut names: Vec<String> = self.st_of(id)?.children.keys().cloned().collect();
         names.sort();
         Some(names)
@@ -4970,44 +4964,47 @@ impl Vm {
         self.state.is_safe
     }
 
-    /// Whether the named child is safe (`$child issafe` / `interp issafe path`).
-    pub(crate) fn child_is_safe(&self, name: &str) -> Option<bool> {
-        let id = self.child_id(name)?;
+    /// Whether the interpreter at `path` is safe (`interp issafe path`).
+    pub(crate) fn child_is_safe(&self, path: &str) -> Option<bool> {
+        let id = self.resolve_interp_path(path).ok()?;
         self.st_of(id).map(|st| st.is_safe)
     }
 
-    /// Get/set a child's recursion limit; `None` if the child does not exist.
+    /// Get/set the recursion limit of the interpreter at `path`; `None` if
+    /// the path names no interpreter.
     pub(crate) fn child_recursion_limit_apply(
         &mut self,
-        name: &str,
+        path: &str,
         newlimit: Option<&Value>,
     ) -> Option<Result<i64, TclError>> {
-        let id = self.child_id(name)?;
+        let id = self.resolve_interp_path(path).ok()?;
         Some(self.in_interp(id, |vm| vm.recursion_limit_apply(newlimit)))
     }
 
-    /// Sorted hidden-command names of a child (`interp hidden path`).
-    pub(crate) fn child_hidden_names(&self, name: &str) -> Option<Vec<String>> {
-        let id = self.child_id(name)?;
+    /// Sorted hidden-command names of the interpreter at `path`
+    /// (`interp hidden path`).
+    pub(crate) fn child_hidden_names(&self, path: &str) -> Option<Vec<String>> {
+        let id = self.resolve_interp_path(path).ok()?;
         let mut names: Vec<String> = self.st_of(id)?.hidden_commands.keys().cloned().collect();
         names.sort();
         Some(names)
     }
 
     /// `interp invokehidden path cmd ?arg ...?` — invoke a hidden command inside
-    /// the child. The command is temporarily restored to the child's visible
-    /// table for the call (then the previous binding is put back), so it runs in
-    /// the child without permanently un-hiding it. `None` if the child is gone.
+    /// the interpreter at `path`. The command is temporarily restored to its
+    /// visible table for the call (then the previous binding is put back), so
+    /// it runs there without permanently un-hiding it. `None` if the path names
+    /// no interpreter.
     pub(crate) fn invoke_hidden_in_child(
         &mut self,
-        name: &str,
+        path: &str,
         cmd: &str,
         args: &[Value],
     ) -> Option<Completion<Value>> {
-        if name.is_empty() {
+        if path.is_empty() {
             return Some(self.invoke_own_hidden(cmd, args));
         }
-        let id = self.child_id(name).filter(|&id| self.interp_alive(id))?;
+        let id = self.resolve_interp_path(path).ok()?;
         Some(self.in_interp(id, |vm| vm.invoke_own_hidden(cmd, args)))
     }
 
@@ -5035,13 +5032,15 @@ impl Vm {
         self.invoked_sidecar.take()
     }
 
-    /// `interp marktrusted path` — clear a child's safe flag (exposing every
-    /// hidden command). A no-op if the child does not exist.
-    pub(crate) fn child_mark_trusted(&mut self, name: &str) {
-        let Some(id) = self.child_id(name) else {
-            return;
+    /// `interp marktrusted path` — clear the safe flag of the interpreter at
+    /// `path` (exposing every hidden command). `false` if the path names no
+    /// interpreter.
+    pub(crate) fn child_mark_trusted(&mut self, path: &str) -> bool {
+        let Ok(id) = self.resolve_interp_path(path) else {
+            return false;
         };
         self.mark_interp_trusted(id);
+        true
     }
 
     fn mark_interp_trusted(&mut self, id: InterpId) {
@@ -5490,17 +5489,17 @@ impl Vm {
         names
     }
 
-    /// `interp hide|expose path cmd ?token?` on a child. When hiding, the
-    /// command `cmd` is filed under `token`; when exposing, the hidden `cmd` is
-    /// restored as the command `token`.
+    /// `interp hide|expose path cmd ?token?` on the interpreter at `path`.
+    /// When hiding, the command `cmd` is filed under `token`; when exposing,
+    /// the hidden `cmd` is restored as the command `token`.
     pub(crate) fn child_hide(
         &mut self,
-        name: &str,
+        path: &str,
         cmd: &str,
         token: &str,
         hide: bool,
     ) -> Result<bool, CommandVisibilityError> {
-        let Some(id) = self.child_id(name) else {
+        let Ok(id) = self.resolve_interp_path(path) else {
             return Ok(false);
         };
         // Enter the child so public hide uses the same visibility-aware

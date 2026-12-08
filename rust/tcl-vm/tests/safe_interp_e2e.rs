@@ -553,3 +553,51 @@ fn safe_child_alias_keeps_error_code_and_discards_trusted_traceback() {
         "msg {MY ERROR} {INNER {invokeStk1 test arg}} 1 {msg\n    while executing\n\"test arg\"}"
     );
 }
+
+/// Every `interp` subcommand that takes a path resolves a nested list path
+/// (#2273, C45): tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 all print the
+/// lines below, and a missing nested path is `could not find interpreter`.
+#[test]
+fn interp_path_subcommands_resolve_nested_paths() {
+    let src = "interp create a\n\
+         a eval {interp create -safe b; interp create c}\n\
+         puts [list [interp exists {a b}] [interp exists {a z}] [interp exists {a b z}]]\n\
+         puts [list [interp issafe {a b}] [interp issafe {a c}] [catch {interp issafe {a z}} m] $m]\n\
+         puts [list [interp slaves {a b}] [catch {interp slaves {a z}} m] $m]\n\
+         puts [list [interp recursionlimit {a c} 77] [interp recursionlimit {a c}] [a eval {interp recursionlimit c}]]\n\
+         puts [list [interp hide {a c} list] [interp hidden {a c}] [interp invokehidden {a c} list x y]]\n\
+         puts [list [interp expose {a c} list] [interp eval {a c} {list p q}] [interp hidden {a c}]]\n\
+         puts [list [catch {interp hide {a z} list} m] $m [catch {interp invokehidden {a z} list} m] $m]\n\
+         puts [list [interp marktrusted {a b}] [interp issafe {a b}] [catch {interp marktrusted {a z}} m] $m]\n";
+    let expected = "1 0 0\n\
+         1 0 1 {could not find interpreter \"a z\"}\n\
+         {} 1 {could not find interpreter \"a z\"}\n\
+         77 77 77\n\
+         {} list {x y}\n\
+         {} {p q} {}\n\
+         1 {could not find interpreter \"a z\"} 1 {could not find interpreter \"a z\"}\n\
+         {} 0 1 {could not find interpreter \"a z\"}";
+    for version in [
+        TclVersion::V8_4,
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        let (ok, out) = run_at(version, src);
+        assert!(ok, "{version:?}: {out}");
+        assert_eq!(out, expected, "{version:?}");
+    }
+    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
+        let (ok, out) = run_at(
+            version,
+            "interp create a\na eval {interp create b}\n\
+             puts [list [interp children {a b}] [interp children a] [catch {interp children {a z}} m] $m]\n",
+        );
+        assert!(ok, "{version:?}: {out}");
+        assert_eq!(
+            out, "{} b 1 {could not find interpreter \"a z\"}",
+            "{version:?}"
+        );
+    }
+}

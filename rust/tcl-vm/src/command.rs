@@ -816,22 +816,20 @@ fn interp_delete_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     ok(Value::empty())
 }
 
-/// `interp bgerror path ?cmdPrefix?` — get/set the background-error handler.
-/// `interp children ?path?` — children of the current interp, or (one level
-/// down) of the named child.
+/// `interp children ?path?` — children of the current or named interp.
 fn interp_children_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
-    let names = match rest {
-        [] => vm.child_names(),
-        [path] if path.to_str().is_empty() => vm.child_names(),
-        [path] => match vm.child_child_names(&path.to_str()) {
-            Some(names) => names,
-            None => return err(format!("could not find interpreter \"{}\"", path.to_str())),
-        },
+    let path = match rest {
+        [] => String::new(),
+        [path] => path.to_str().to_string(),
         _ => return err("wrong # args: should be \"interp children ?path?\""),
     };
-    ok(Value::list(names.into_iter().map(Value::string).collect()))
+    match vm.child_names(&path) {
+        Some(names) => ok(Value::list(names.into_iter().map(Value::string).collect())),
+        None => err(format!("could not find interpreter \"{path}\"")),
+    }
 }
 
+/// `interp bgerror path ?cmdPrefix?` — get/set the background-error handler.
 fn interp_bgerror_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let (path, bargs) = match rest {
         [path] | [path, _] => (path.to_str(), &rest[1..]),
@@ -1115,7 +1113,7 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             [] => ok(Value::int(1)),
             [path] => {
                 let p = path.to_str();
-                ok(Value::bool(p.is_empty() || vm.child_exists(&p)))
+                ok(Value::bool(vm.resolve_interp_path(&p).is_ok()))
             }
             _ => err("wrong # args: should be \"interp exists ?path?\""),
         },
@@ -1164,8 +1162,12 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 if vm.is_safe() {
                     return err("permission denied: safe interpreter cannot mark trusted");
                 }
-                vm.child_mark_trusted(&path.to_str());
-                ok(Value::empty())
+                let p = path.to_str();
+                if vm.child_mark_trusted(&p) {
+                    ok(Value::empty())
+                } else {
+                    err(format!("could not find interpreter \"{p}\""))
+                }
             }
             _ => err("wrong # args: should be \"interp marktrusted path\""),
         },
