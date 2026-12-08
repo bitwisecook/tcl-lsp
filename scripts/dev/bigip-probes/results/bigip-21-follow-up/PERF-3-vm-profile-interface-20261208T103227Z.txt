@@ -1,0 +1,357 @@
+# PERF-3-vm-profile-interface: PERF-3 iRule VM instruction profiling
+# transcript started 2026-12-08T10:32:27.094Z on client host dev
+# driver: perf3_profile.py probe
+
+======== inventory (2026-12-08T10:32:27.094Z) ========
+$ tmsh show sys version
+  
+  Sys::Version
+  Main Package 
+    Product      BIG-IP
+    Version      21.1.0.1
+    Build        0.0.26
+    Edition      Point Release 1
+    Date         Tue Jul 14 05:03:24 PDT 2026
+    FIPS Module  Cryptographic Module for BIG-IP
+  [rc=0]
+$ tmsh list sys provision one-line | grep -v '{ }'
+  sys provision apm { level nominal }
+  sys provision asm { level nominal }
+  sys provision ltm { level nominal }
+  [rc=0]
+$ tmsh show sys tmm-info | grep -E '^Sys::TMM'
+  Sys::TMM: 0.0      
+  Sys::TMM: 0.1      
+  Sys::TMM: 0.2      
+  Sys::TMM: 0.3      
+  [rc=0]
+
+======== initial state (2026-12-08T10:32:29.088Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+
+======== availability on this build (2026-12-08T10:32:31.753Z) ========
+$ tmsh list ltm rule-profiler all-properties 2>&1 | head -40; tmsh help ltm rule-profiler | sed 's/\x1b\[[0-9;]*m//g' | grep -A2 -E '^ +(start|stop|occ-mask|period|state)$'
+         period
+              Specifies the period (in milliseconds) that a rule-profiler can be
+              active for.  When set to 0, the profiler is disabled. Default
+  --
+         state
+              Specifies the state of the rule-profiler. When set to enabled and
+              the profiler consequently started, matching occurrence records are
+  --
+         start
+              Start profiling. After this command, at the point of the first
+              filter match, profiling and timer counting start.
+  --
+         occ-mask
+              Specifies the types of occurrences of interest to the user. This
+              is a value set comprised by adding the desired occurrence type.
+  [rc=0]
+collector: TCP on 192.168.9.80:19987, one record per line
+
+======== setup (2026-12-08T10:32:32.607Z) ========
+absent before create: ltm pool __tcl_lsp_probe_fu21_p3_hsl_pool (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p3_hsl_pool.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p3_hsl_pool.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p3_hsl_pool.conf
+  [rc=0]
+LOAD ltm pool __tcl_lsp_probe_fu21_p3_hsl_pool: ACCEPTED (merge rc=0)
+absent before create: sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_p3_hsl (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p3_hsl.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p3_hsl.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p3_hsl.conf
+  [rc=0]
+LOAD sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_p3_hsl: ACCEPTED (merge rc=0)
+absent before create: sys log-config publisher __tcl_lsp_probe_fu21_p3_pub (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p3_pub.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p3_pub.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p3_pub.conf
+  [rc=0]
+LOAD sys log-config publisher __tcl_lsp_probe_fu21_p3_pub: ACCEPTED (merge rc=0)
+absent before create: ltm data-group internal __tcl_lsp_probe_fu21_p3_dg (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p3_dg.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p3_dg.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p3_dg.conf
+  [rc=0]
+LOAD ltm data-group internal __tcl_lsp_probe_fu21_p3_dg: ACCEPTED (merge rc=0)
+absent before create: ltm data-group internal __tcl_lsp_probe_fu21_p3_dg2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p3_dg2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p3_dg2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p3_dg2.conf
+  [rc=0]
+LOAD ltm data-group internal __tcl_lsp_probe_fu21_p3_dg2: ACCEPTED (merge rc=0)
+absent before create: ltm rule __tcl_lsp_probe_fu21_p3_resp (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p3_resp.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p3_resp.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p3_resp.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_p3_resp: ACCEPTED (merge rc=0)
+absent before create: ltm rule __tcl_lsp_probe_fu21_p3_trace (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p3_trace.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p3_trace.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p3_trace.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_p3_trace: ACCEPTED (merge rc=0)
+absent before create: ltm rule __tcl_lsp_probe_fu21_p3_p1_base (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p3_p1_base.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p3_p1_base.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p3_p1_base.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_p3_p1_base: ACCEPTED (merge rc=0)
+absent before create: ltm rule __tcl_lsp_probe_fu21_p3_p1_mr (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p3_p1_mr.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p3_p1_mr.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p3_p1_mr.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_p3_p1_mr: ACCEPTED (merge rc=0)
+absent before create: ltm virtual __tcl_lsp_probe_fu21_p3_vs (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p3_vs.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p3_vs.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p3_vs.conf
+  [rc=0]
+LOAD ltm virtual __tcl_lsp_probe_fu21_p3_vs: ACCEPTED (merge rc=0)
+
+======== correctness check (trace rule, no profiler, no timing) (2026-12-08T10:33:03.754Z) ========
+client GET /api/health: (200, '0|ok')
+client GET /other: (200, '0|ok')
+
+======== appliance /var/log/ltm lines matching 'FU21\\|P3\\||TCL error' since line 16353 (2026-12-08T10:33:06.293Z) ========
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p1_getter|path=/api/health|0/</api/health>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p1_sw|path=/api/health|0/<1>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p1_mr|path=/api/health|0/<1>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p1_rb|path=/api/health|0/<1>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p1_ri|path=/api/health|0/</api/health /api/ health>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p1_rbc|path=/api/health|0/<1>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p2_d1|path=/api/health|0/<10>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p2_d2|path=/api/health|0/<10>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p2_d1x2|path=/api/health|0/<10>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p2_cm|path=/api/health|0/<1>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p2_cn|path=/api/health|0/<1>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p2_cm2|path=/api/health|0/<1>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p2_cn2|path=/api/health|0/<1>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p1_getter|path=/other|0/</other>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p1_sw|path=/other|0/<0>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p1_mr|path=/other|0/<0>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p1_rb|path=/other|0/<0>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p1_ri|path=/other|0/<>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p1_rbc|path=/other|0/<0>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p2_d1|path=/other|0/<10>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p2_d2|path=/other|0/<10>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p2_d1x2|path=/other|0/<10>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p2_cm|path=/other|0/<1>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p2_cn|path=/other|0/<1>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p2_cm2|path=/other|0/<1>
+  Dec  8 02:32:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_p3_trace <HTTP_REQUEST>: FU21|P3|check|p2_cn2|path=/other|0/<1>
+absent before create: ltm rule-profiler __tcl_lsp_probe_fu21_p3_prof (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p3_prof.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p3_prof.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p3_prof.conf
+  [rc=0]
+LOAD ltm rule-profiler __tcl_lsp_probe_fu21_p3_prof: ACCEPTED (merge rc=0)
+$ tmsh list ltm rule-profiler __tcl_lsp_probe_fu21_p3_prof all-properties
+  ltm rule-profiler __tcl_lsp_probe_fu21_p3_prof {
+      app-service none
+      description none
+      event-filter {
+          HTTP_REQUEST {
+              app-service none
+          }
+      }
+      occ-mask { event rule rule-vm cmd-vm cmd var-mod bytecode }
+      partition Common
+      period 600000
+      publisher __tcl_lsp_probe_fu21_p3_pub
+      rule-filter {
+          __tcl_lsp_probe_fu21_p3_p1_base
+      }
+      state disabled
+      vs-filter {
+          __tcl_lsp_probe_fu21_p3_vs
+      }
+  }
+  [rc=0]
+
+======== variant p1_base (2026-12-08T10:33:10.689Z) ========
+$ tmsh modify ltm virtual __tcl_lsp_probe_fu21_p3_vs rules { /Common/__tcl_lsp_probe_fu21_p3_p1_base /Common/__tcl_lsp_probe_fu21_p3_resp }
+  [rc=0]
+$ tmsh modify ltm rule-profiler __tcl_lsp_probe_fu21_p3_prof rule-filter replace-all-with { /Common/__tcl_lsp_probe_fu21_p3_p1_base } period 600000 state enabled
+  [rc=0]
+$ tmsh start ltm rule-profiler __tcl_lsp_probe_fu21_p3_prof
+  [rc=0]
+$ tmsh stop ltm rule-profiler __tcl_lsp_probe_fu21_p3_prof
+  [rc=0]
+$ tmsh modify ltm rule-profiler __tcl_lsp_probe_fu21_p3_prof state disabled
+  [rc=0]
+variant p1_base: 30 profiler records, 4623 raw HSL bytes in 4 chunks -> PERF-3-vm-profile-interface-20261208T103227Z.p1_base.hsl.raw
+batch p1_base first: 1 requests on one keep-alive connection from client port 43258, TMM ['2'], status [200], 10 profiler records -> PERF-3-vm-profile-interface-20261208T103227Z.p1_base.first.records.txt
+  1796725980515483,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP_REQUEST,7505,0x70373954399488,192.168.9.80,43258,0,192.168.9.24,19957,0
+  1796725980515769,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_base,7505,0x70373954399488,192.168.9.80,43258,0,192.168.9.24,19957,0
+  1796725980515785,RP_RULE_VM_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_base,7505,0x70373954399488,192.168.9.80,43258,0,192.168.9.24,19957,0
+  1796725980515790,RP_RULE_VM_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_base,7505,0x70373954399488,192.168.9.80,43258,0,192.168.9.24,19957,0
+  1796725980515795,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_base,7505,0x70373954399488,192.168.9.80,43258,0,192.168.9.24,19957,0
+  1796725980515798,RP_CMD_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,TMM::cmp_unit,7505,0x70373954399488,192.168.9.80,43258,0,192.168.9.24,19957,0
+  1796725980515802,RP_CMD_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,TMM::cmp_unit,7505,0x70373954399488,192.168.9.80,43258,0,192.168.9.24,19957,0
+  1796725980515805,RP_CMD_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::respond,7505,0x70373954399488,192.168.9.80,43258,0,192.168.9.24,19957,0
+  1796725980515808,RP_CMD_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::respond,7505,0x70373954399488,192.168.9.80,43258,0,192.168.9.24,19957,0
+  1796725980515811,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP_REQUEST,7505,0x70373954399488,192.168.9.80,43258,0,192.168.9.24,19957,0
+batch p1_base warm1: 2 requests on one keep-alive connection from client port 43270, TMM ['3'], status [200], 20 profiler records -> PERF-3-vm-profile-interface-20261208T103227Z.p1_base.warm1.records.txt
+  1796725980512472,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP_REQUEST,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512522,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_base,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512527,RP_RULE_VM_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_base,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512532,RP_RULE_VM_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_base,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512535,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_base,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512538,RP_CMD_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,TMM::cmp_unit,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512540,RP_CMD_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,TMM::cmp_unit,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512543,RP_CMD_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::respond,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512548,RP_CMD_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::respond,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512552,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP_REQUEST,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512555,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP_REQUEST,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512558,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_base,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512561,RP_RULE_VM_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_base,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512564,RP_RULE_VM_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_base,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512567,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_base,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512570,RP_CMD_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,TMM::cmp_unit,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512575,RP_CMD_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,TMM::cmp_unit,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512579,RP_CMD_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::respond,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512582,RP_CMD_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::respond,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+  1796725980512585,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP_REQUEST,7507,0x70376509135616,192.168.9.80,43270,0,192.168.9.24,19957,0
+records not attributable to a batch client port: 0
+
+======== variant p1_mr (2026-12-08T10:33:25.021Z) ========
+$ tmsh modify ltm virtual __tcl_lsp_probe_fu21_p3_vs rules { /Common/__tcl_lsp_probe_fu21_p3_p1_mr /Common/__tcl_lsp_probe_fu21_p3_resp }
+  [rc=0]
+$ tmsh modify ltm rule-profiler __tcl_lsp_probe_fu21_p3_prof rule-filter replace-all-with { /Common/__tcl_lsp_probe_fu21_p3_p1_mr } period 600000 state enabled
+  [rc=0]
+$ tmsh start ltm rule-profiler __tcl_lsp_probe_fu21_p3_prof
+  [rc=0]
+$ tmsh stop ltm rule-profiler __tcl_lsp_probe_fu21_p3_prof
+  [rc=0]
+$ tmsh modify ltm rule-profiler __tcl_lsp_probe_fu21_p3_prof state disabled
+  [rc=0]
+variant p1_mr: 66 profiler records, 9645 raw HSL bytes in 24 chunks -> PERF-3-vm-profile-interface-20261208T103227Z.p1_mr.hsl.raw
+batch p1_mr first: 1 requests on one keep-alive connection from client port 59530, TMM ['2'], status [200], 22 profiler records -> PERF-3-vm-profile-interface-20261208T103227Z.p1_mr.first.records.txt
+  1796725994815365,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP_REQUEST,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815391,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_mr,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815398,RP_RULE_VM_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_mr,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815403,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,push1,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815407,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,push1,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815410,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,invokeStk1,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815413,RP_CMD_VM_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::path,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815417,RP_CMD_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::path,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815422,RP_CMD_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::path,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815428,RP_CMD_VM_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::path,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815431,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,push1,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815436,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,matches_regex,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815439,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,storeScalarStk,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815444,RP_VAR_MOD,/Common/__tcl_lsp_probe_fu21_p3_vs,r=1,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815449,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,done,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815454,RP_RULE_VM_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_mr,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815460,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_mr,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815465,RP_CMD_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,TMM::cmp_unit,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815471,RP_CMD_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,TMM::cmp_unit,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815476,RP_CMD_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::respond,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815481,RP_CMD_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::respond,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+  1796725994815486,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP_REQUEST,7505,0x70373954399488,192.168.9.80,59530,0,192.168.9.24,19957,0
+batch p1_mr warm1: 2 requests on one keep-alive connection from client port 59540, TMM ['1'], status [200], 44 profiler records -> PERF-3-vm-profile-interface-20261208T103227Z.p1_mr.warm1.records.txt
+  1796725994814547,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP_REQUEST,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814580,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_mr,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814584,RP_RULE_VM_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_mr,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814586,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,push1,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814589,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,push1,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814591,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,invokeStk1,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814594,RP_CMD_VM_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::path,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814596,RP_CMD_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::path,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814598,RP_CMD_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::path,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814602,RP_CMD_VM_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::path,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814608,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,push1,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814610,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,matches_regex,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814613,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,storeScalarStk,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814615,RP_VAR_MOD,/Common/__tcl_lsp_probe_fu21_p3_vs,r=1,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814618,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,done,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814620,RP_RULE_VM_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_mr,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814623,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_mr,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814625,RP_CMD_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,TMM::cmp_unit,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814627,RP_CMD_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,TMM::cmp_unit,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814629,RP_CMD_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::respond,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814631,RP_CMD_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::respond,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814634,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP_REQUEST,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814636,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP_REQUEST,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814639,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_mr,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814641,RP_RULE_VM_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,/Common/__tcl_lsp_probe_fu21_p3_p1_mr,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814643,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,push1,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814645,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,push1,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814647,RP_CMD_BYTECODE,/Common/__tcl_lsp_probe_fu21_p3_vs,invokeStk1,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814649,RP_CMD_VM_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::path,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  1796725994814651,RP_CMD_ENTRY,/Common/__tcl_lsp_probe_fu21_p3_vs,HTTP::path,7503,0x70371400069376,192.168.9.80,59540,0,192.168.9.24,19957,0
+  ...
+records not attributable to a batch client port: 0
+$ tmsh modify ltm virtual __tcl_lsp_probe_fu21_p3_vs rules none
+  [rc=0]
+
+======== teardown (probe-owned names only, reverse creation order) (2026-12-08T10:33:40.023Z) ========
+$ tmsh delete ltm rule-profiler __tcl_lsp_probe_fu21_p3_prof
+  [rc=0]
+$ tmsh delete ltm virtual __tcl_lsp_probe_fu21_p3_vs
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_p3_p1_mr
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_p3_p1_base
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_p3_trace
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_p3_resp
+  [rc=0]
+$ tmsh delete ltm data-group internal __tcl_lsp_probe_fu21_p3_dg2
+  [rc=0]
+$ tmsh delete ltm data-group internal __tcl_lsp_probe_fu21_p3_dg
+  [rc=0]
+$ tmsh delete sys log-config publisher __tcl_lsp_probe_fu21_p3_pub
+  [rc=0]
+$ tmsh delete sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_p3_hsl
+  [rc=0]
+$ tmsh delete ltm pool __tcl_lsp_probe_fu21_p3_hsl_pool
+  [rc=0]
+
+======== absence proof (2026-12-08T10:33:47.245Z) ========
+CLEANUP-PROOF ltm pool __tcl_lsp_probe_fu21_p3_hsl_pool = absent (ok)
+CLEANUP-PROOF sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_p3_hsl = absent (ok)
+CLEANUP-PROOF sys log-config publisher __tcl_lsp_probe_fu21_p3_pub = absent (ok)
+CLEANUP-PROOF ltm data-group internal __tcl_lsp_probe_fu21_p3_dg = absent (ok)
+CLEANUP-PROOF ltm data-group internal __tcl_lsp_probe_fu21_p3_dg2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_p3_resp = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_p3_trace = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_p3_p1_base = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_p3_p1_mr = absent (ok)
+CLEANUP-PROOF ltm virtual __tcl_lsp_probe_fu21_p3_vs = absent (ok)
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p3_prof = absent (ok)
+
+======== restored state (2026-12-08T10:33:54.478Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+save sys config: NOT RUN
+# transcript ended 2026-12-08T10:33:57.109Z

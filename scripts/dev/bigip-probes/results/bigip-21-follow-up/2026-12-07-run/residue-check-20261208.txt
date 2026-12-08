@@ -1,0 +1,13 @@
+# residue check for the 2026-12-07 run's bnc* objects, run 2026-12-08T10:42:04Z (appliance clock, UTC)
+Sys::Version
+  Version      21.1.0.1
+  Build        0.0.26
+ltm: 0 objects matching bnc[0-9]
+gtm: 0 objects matching bnc[0-9]
+sys application service: 0 objects matching bnc[0-9]
+sys application template: 0 objects matching bnc[0-9]
+cli script: 0 objects matching bnc[0-9]
+sys icall script: 0 objects matching bnc[0-9]
+sys icall handler periodic: 0 objects matching bnc[0-9]
+sys folder: 0 objects matching bnc[0-9]
+saved configuration (/config/bigip.conf) lines matching bnc[0-9]: 488

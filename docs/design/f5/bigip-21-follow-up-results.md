@@ -1,6 +1,8 @@
 # BIG-IP 21 and TMM follow-up results
 
-Results for every case in the [follow-up runbook](bigip-21-follow-up-runbook.md) (as of `ca8c5bb`).
+Results for every case in the [follow-up runbook](bigip-21-follow-up-runbook.md) (as of `ca8c5bb`). The open comparisons that the
+runbook lists after that run were measured on 2026-12-08; see [2026-12-08 follow-up comparisons](#2026-12-08-follow-up-comparisons).
+Every case has an [evidence record](#evidence-records) in the runbook's evidence format.
 
 **Platform** (all cases): BIG-IP VE 21.1.0.1 build 0.0.26 (`Sequence: 21.1.0.1-0.0.26.0`), 4 TMM threads
 (`TMM::cmp_count` = 4), LTM + APM + ASM provisioned (GTM, AFM, AVR not provisioned). Clients and echo backends ran on a
@@ -38,6 +40,117 @@ rule, exact input, load result, ordered trace and control as the runbook asks; t
 (a STATE-5 timer row, oversized LOAD-1 rule loads, and the first PERF load); one core was written. Only the fact is
 recorded; the affected rows were re-run afterwards. A follow-up pass with GTM provisioned (no restarts) closed the
 remaining gaps; its results are the addendum sections after RE-2, HTTP-3, STATE-5 and SCOPE-1.
+
+## Evidence records
+
+Each row gives the four F5 evidence fields from the runbook's
+[Evidence and cleanup](bigip-21-follow-up-runbook.md#evidence-and-cleanup) section for one case: **context**,
+**build**, **observed fact** and **provenance**. The case section holds the exact rule, input, ordered trace and
+control. The row says what was observed, whether it was load or execution, and where the raw record is. Every build
+is BIG-IP VE 21.1.0.1 build 0.0.26 (`show sys version`: Version 21.1.0.1, Build 0.0.26, 4 TMM threads). Every
+context is the TMM iRule context (`TmmIRule`) on LTM unless the row says otherwise. Host Tcl results are labelled
+**host evidence** and are not BIG-IP observations.
+
+### Where the raw records are
+
+The 2026-12-07 run kept its client-side notes outside the repository. The `<run-notes>`, `raw/…` and `slotN/…` paths
+cited in the case sections were not retained, and they are not reproduced here. The appliance-side record of that
+run was extracted on 2026-12-08 from the appliance's own logs, in
+[`2026-12-07-run/`](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/2026-12-07-run/):
+
+- [`appliance-ltm-2026-12-07.txt`](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/2026-12-07-run/appliance-ltm-2026-12-07.txt)
+  contains the `/var/log/ltm` lines from 12:00–15:59 appliance time (PST) that name a `bnc*` object or carry a slot
+  tag. It also contains the RST lines for the run's `192.168.9.24:199xx` virtuals and the TMM restart and
+  log-throttling notices. Slot tags are `FU1|` (slot 1), `FU2|` (slot 2), `FU3|` (slot 3) and `FU4|` (slot 4). The
+  extract holds 52 `Cumulative log rate exceeded! Throttling all non-debug logs` notices and 77
+  `Per-invocation log rate exceeded` notices between 13:08 and 15:28. A trace line missing from it is therefore not
+  evidence that the event did not happen.
+- [`appliance-audit-2026-12-07.txt`](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/2026-12-07-run/appliance-audit-2026-12-07.txt)
+  contains every mcpd and tmsh AUDIT line naming a `bnc*` object: each create, modify, merge and delete, including
+  rule bodies. [`audit-create-delete-summary.txt`](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/2026-12-07-run/audit-create-delete-summary.txt)
+  derives the created and deleted names from it.
+- [`appliance-gtm-2026-12-07.txt`](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/2026-12-07-run/appliance-gtm-2026-12-07.txt)
+  contains the `/var/log/gtm` lines naming a `bnc*` object, for the SCOPE-1 addendum.
+- [`saved-config-check-20261208.txt`](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/2026-12-07-run/saved-config-check-20261208.txt)
+  and [`residue-check-20261208.txt`](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/2026-12-07-run/residue-check-20261208.txt)
+  are described in [Cleanup and E4 status of the 2026-12-07 run](#cleanup-and-e4-status-of-the-2026-12-07-run).
+
+The 2026-12-08 comparisons keep complete transcripts under
+[`results/bigip-21-follow-up/`](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/). Each transcript holds
+the inventory, the initial state, every tmsh command and its output, the probe's `/var/log/ltm` lines, the client and
+backend observations, the teardown, the absence proofs and the restored state. The exact loaded objects are under
+[`irules/bigip-21-follow-up/`](../../../scripts/dev/bigip-probes/irules/bigip-21-follow-up/) and the drivers are under
+[`lib/fu21/`](../../../scripts/dev/bigip-probes/lib/fu21/).
+
+### Cleanup and E4 status of the 2026-12-07 run
+
+Every row of the 2026-12-07 run is `e4_conforming: false`:
+
+- The run created `bnc*` objects, not `__tcl_lsp_probe_*` objects.
+- No collision check, exit trap or absence proof was recorded.
+- The initial state was not recorded.
+- The saved configuration was changed. The audit log records 25 `save` commands on 2026-12-07: 15 ×
+  `save / sys config partitions all` (13:02:23–13:04:35), 9 × `save sys config gtm-only partitions all`
+  (13:50–14:47) and one `save sys config file bnc8_scf no-passphrase` (15:28:08). These are listed in
+  [`saved-config-check-20261208.txt`](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/2026-12-07-run/saved-config-check-20261208.txt).
+
+The traffic rows attached rules to the `bnc*` test virtuals named in each section. That is the expected deviation for
+traffic evidence; the reason is that the handler only runs on a virtual.
+
+**Restored state.** The audit extract records creates for 268 `bnc*` names and explicit deletes for 264. The four
+names without an explicit delete are iApp `.app` folders and the service inside one. On 2026-12-08 the running
+configuration held no object matching `bnc[0-9]` in any LTM, GTM, iApp, `cli script`, iCall or folder listing
+([`residue-check-20261208.txt`](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/2026-12-07-run/residue-check-20261208.txt)).
+The saved configuration was last written at 2026-12-07 13:04:35 PST and still holds 48 top-level `bnc*` objects: 34
+rules, 5 pools, 4 virtuals, 2 internal and 1 external data groups, a OneConnect profile and a data-group file. A
+configuration reload or reboot would therefore bring them back. This has not been corrected, because saving the
+configuration now would also persist objects that belong to other lab users.
+
+### 2026-12-07 run
+
+| ID | Context | Build | Observed fact | Provenance |
+|---|---|---|---|---|
+| LOAD-1 | Rule storage only: `bnc1_x` and `bnc0_gui_*`, never attached or executed. Surfaces: `load sys config merge file`, iControl REST `POST /mgmt/tm/ltm/rule`, `tmsh create`, and the TMUI create form in Chrome | 21.1.0.1 build 0.0.26 | **Load**. Stored definitions over `max:65520` UTF-8 bytes (after leading whitespace is stripped) are rejected with `01070712:3`. Bodies over 65,535 characters get a separate transport rejection, `01020057:3`. 2- and 3-byte UTF-8 characters are rejected at load and 4-byte ones are accepted. The GUI stores non-ASCII as numeric entities; `tmsh create` reserialises (+3 bytes). | LOAD-1, [§LOAD-1](#load-1-rule-source-size-limit-and-unicode-storage). Raw: audit extract (`bnc1_x`, `bnc0_gui_*` creates and errors) and ltm extract (`01070712`, `01020057`). Padded bodies: unretained `raw/LOAD-1-bodies/`. E4: no |
+| LOAD-2 | `CLIENT_ACCEPTED` on `bnc1_vs` 192.168.9.24:19921 (`tcp`, `http`, no pool), one rule per expression. **Host evidence:** tclsh 8.4.20 on macOS | 21.1.0.1 build 0.0.26; host 8.4.20 | **Load and execution**. All 29 rules load. `sin ceil floor sqrt min max` fail at evaluation with `unknown math function "NAME"`. `abs double int rand round srand wide` evaluate. | LOAD-2, [§LOAD-2](#load-2-math-function-lookup-vs-evaluation). Raw: ltm extract `FU1|` lines. Client: unretained `raw/l2a_raw.json`, `raw/l2b_raw.json`, `raw/LOAD-2-tclsh84.txt`. E4: no (traffic, attached) |
+| RE-1 | `CLIENT_ACCEPTED` on `bnc1_vs` (`tcp`, `http`, no pool), one rule per expression | 21.1.0.1 build 0.0.26 | **Execution**. Each proposed string-operator rewrite matched its regex on every subject, including newline subjects. `(?i)` and `abc\|def` differ, and `(?n)` is line-anchored. | RE-1, [§RE-1](#re-1-regex-vs-string-operator-equivalence). Raw: ltm extract `FU1|` lines. E4: no (traffic) |
+| RE-2 | As RE-1. The addendum uses `HTTP_REQUEST` on `bnc1_vs1` (HTTP/1.1, `tcp`, `http`) and on `bnc1_vs` (`tcp`, `clientssl`, `http`, `http2`) | 21.1.0.1 build 0.0.26 | **Execution**. An unescaped `.` matches any character, and an unescaped `[2001:db8::1]` is a character class. `regexp` and `matches_regex` agree on 252 live-getter evaluations. | RE-2, [§RE-2](#re-2-regex-address--hostname-controls), [addendum](#re-2-addendum--getter-based-rows-on-live-httphost-slot-1). Raw: ltm extract `FU1|` and `FU1|R|` lines. Unretained `raw/HTTP-3-H2.txt`. E4: no (traffic) |
+| RE-3 | As RE-1 | 21.1.0.1 build 0.0.26 | **Load and execution**. Bare `matches` is glob matching and binds tighter than `and`/`or`. | RE-3, [§RE-3](#re-3-bare-matches-semantics-and-precedence). Raw: ltm extract `FU1|` lines. E4: no (traffic). The equality tier is in [RE-3 equality tier](#re-3-equality-tier-2026-12-08) |
+| PERF-1 | `HTTP_REQUEST` on `bnc4_vs` 192.168.9.24:19924 (`tcp`, `http`, no pool). Measured rule at priority 500 with rule-level `timing on`; responder at priority 900 | 21.1.0.1 build 0.0.26 | **Execution counters**. `CPU Cycles on Executing` (Average) for `HTTP_REQUEST`, aggregated over 4 TMMs, from `tmsh show ltm rule … raw` after a reset per batch. Warm medians: empty 3.3k, operations 13k–41k cycles. Batch spread is 3–7×. | PERF-1, [§PERF-1](#perf-1--tmm-regex-event-timing-slot-4). The raw counter rows are in the section. Raw: ltm extract `FU4|` lines (tracing check only). E4: no (traffic) |
+| HTTP-1 | `HTTP_REQUEST` on `bnc2_vs` 192.168.9.24:19922 (`tcp`, `http`, SNAT automap, echo pool dev:19962), HTTP/1.1 both sides | 21.1.0.1 build 0.0.26 | **Execution**. Query getters on seven targets, before and after `HTTP::query`. | HTTP-1, [§HTTP-1](#http-1--whole-query-vs-named-extraction). Raw: ltm extract `FU2|` lines. Unretained `raw/HTTP-1.txt`. E4: no (traffic) |
+| HTTP-2 | As HTTP-1 | 21.1.0.1 build 0.0.26 | **Execution**. Raw and `-normalized` path, URI and query on five targets and the absolute form; the setters' scope. | HTTP-2, [§HTTP-2](#http-2--path-boundaries-normalization-snapshots). Raw: ltm extract `FU2|` lines. Unretained `raw/HTTP-2.txt`. E4: no (traffic) |
+| HTTP-3 | As HTTP-1, in `HTTP_REQUEST` and `HTTP_RESPONSE`. The addendum uses `bnc1_vs` with client-side HTTP/2 | 21.1.0.1 build 0.0.26 | **Execution**. `HTTP::host` is the Host header verbatim, and over HTTP/2 it is `:authority`. Duplicate headers: `value` gives the last, `values` gives all and `count` gives 2. | HTTP-3, [§HTTP-3](#http-3--authority-and-duplicate-headers), [addendum](#http-3-addendum--http2-authority-comparison-slot-1). Raw: ltm extract `FU2|` and `FU1|` lines. Unretained `raw/HTTP-3*.txt`. E4: no (traffic) |
+| STATE-1 | `HTTP_REQUEST` handlers in two rules on `bnc3_vs` 192.168.9.24:19923 (`tcp`, `http`, SNAT automap, echo pool), with the priorities and attachment orders listed in the section | 21.1.0.1 build 0.0.26 | **Execution**. After `HTTP::respond` or `redirect`, a later handler sees `has_responded` 1 and its reads throw `ERR_NOT_SUPPORTED`. A path read in `HTTP_RESPONSE` is a load rejection. | STATE-1, [§STATE-1](#state-1--response-commitment-and-cached-headers-across-handlers-slot-3). Raw: ltm extract `FU3|` lines. Unretained `raw/STATE-1*.txt`. E4: no (traffic) |
+| STATE-2 | `HTTP_REQUEST`/`HTTP_RESPONSE` and the data events on `bnc3_vs` | 21.1.0.1 build 0.0.26 | **Execution**. Only an increasing `HTTP::collect` threshold re-arms. Equal or decreasing thresholds throw `ERR_ARG`. | STATE-2, [§STATE-2](#state-2--http-collection-thresholds-and-generations-slot-3). Raw: ltm extract `FU3|` lines. E4: no (traffic) |
+| STATE-3 | `bnc4_vs` (client HTTP/2 over TLS, server HTTP/1.1) and `bnc4_vs2` (HTTP/2 both sides with `httprouter`) | 21.1.0.1 build 0.0.26 | **Load and execution**. Concurrent streams are isolated. Over a server-side HTTP/1.1 connection, a reused stream context carries the previous stream's variables. | STATE-3, [§STATE-3](#state-3--concurrent-http2-streams-slot-4). Raw: ltm extract `FU4|S3|` lines. E4: no (traffic). Stream identities: [STATE-3 stream IDs](#state-3-stream-ids-2026-12-08) |
+| STATE-4 | `bnc4_vs` (`tcp`, `http`, ± OneConnect `bnc4_oc`) and `bnc4_vs2` (`LB_FAILED`) | 21.1.0.1 build 0.0.26 | **Execution**. `HTTP::retry` opens a new server connection. Bare `LB::reselect` re-picks the dead member; `LB::reselect pool …` reaches the live one. | STATE-4, [§STATE-4](#state-4--selection-attachment-retry-and-reselection-slot-4). Raw: ltm extract `FU4|S4` lines. E4: no (traffic). Field getters: [STATE-4 field getters](#state-4-field-getters-2026-12-08) |
+| STATE-5 | `bnc3_vs`; addendum on `bnc1_tvs` 192.168.9.24:19941 | 21.1.0.1 build 0.0.26 | **Execution**. The `after` callback sees the current request marker and no cached headers. It never runs if the client closes first. | STATE-5, [§STATE-5](#state-5--timer-scope-across-request-boundaries-and-closure-slot-3), [addendum](#state-5-addendum--t4-client-closes-with-timer-pending-reps-2-and-3-slot-1). Raw: ltm extract `FU3|` and `FU1|` lines, plus the 13:07–13:09 TMM restart. E4: no (traffic) |
+| STATE-6 | `HTTP_REQUEST` on `bnc4_vs` (no pool, local responses), main table and subtable `bnc4_sub` | 21.1.0.1 build 0.0.26 | **Execution**. `table lookup` refreshes the idle timer and `-notouch` does not. Lifetime is enforced anyway. Entries are visible on all 4 TMMs. | STATE-6, [§STATE-6](#state-6--table-timeout-lifetime-and-touch-slot-4). Raw: ltm extract `FU4|S6|` lines. Lab keys deleted and observed absent. E4: no (traffic). Count forms: [STATE-6 count and touch](#state-6-count-and-touch-2026-12-08) |
+| STATE-7 | `RULE_INIT`: loaded unattached, then attached to `bnc2_vs`, then reloaded | 21.1.0.1 build 0.0.26 | **Load and execution**. `RULE_INIT` runs once per TMM (4×) at load. HTTP commands load with a warning and fail at run time. | STATE-7, [§STATE-7](#state-7--rule_init-execution-vs-rule-loading). Raw: ltm extract `FU2|S7|` lines. E4: no (`bnc2_s7_*` names, no trap) |
+| STATE-8 | `bnc3_tvs` 192.168.9.24:19933 (`tcp` only, SNAT automap, pool dev:19973) | 21.1.0.1 build 0.0.26 | **Execution**. `TCP::collect 4` gives one `CLIENT_DATA` with `abcd`. The server connection opens after it. Release is implicit at the end of the event. | STATE-8, [§STATE-8](#state-8--tcp-collection-side-and-release-slot-3). Raw: ltm extract `FU3|S8` lines. E4: no (traffic). Teardown order: [STATE-8 attached teardown](#state-8-attached-teardown-2026-12-08) |
+| GROUP-1 | `HTTP_REQUEST` on `bnc2_vs`; internal groups `bnc2_dg_a`/`bnc2_dg_b`, external `bnc2_dg_x` | 21.1.0.1 build 0.0.26 | **Execution**. `class match … starts_with` returns the longest matching record. `class search` matches the reverse direction. `class names` with `lsearch -exact` agrees with `class match … equals`. | GROUP-1, [§GROUP-1](#group-1--data-group-direction-ordering-exact-lookups). Raw: ltm extract `FU2|` lines. E4: no (traffic) |
+| PERF-2 | As PERF-1; groups `bnc4_dg` (3 records) and `bnc4_dg2` (200) | 21.1.0.1 build 0.0.26 | **Execution counters**, same method and scope as PERF-1. The differences are within batch spread. | PERF-2, [§PERF-2](#perf-2--repeated-transformations-and-data-group-lookup-timing-slot-4). Raw counters in the section. E4: no (traffic) |
+| SCOPE-1 | **Second build: unavailable**, because only the 21.1.0.1 image existed. LTM `DNS_REQUEST` on `bnc1_dvs` (`udp`, `dns`). GTM addendum: `gtm rule` on a wide IP, `DNS_REQUEST` and `LB_SELECTED`, GTM provisioned `nominal` | 21.1.0.1 build 0.0.26 | **Load and execution**. Every expression loads, and evaluation matches LTM. `DNS::question name` fails in `LB_SELECTED`. A `gtm rule` merged while GTM was unprovisioned was stored silently. | SCOPE-1, [§SCOPE-1](#scope-1-second-build--gtm-vocabulary), [addendum](#scope-1-addendum--gtm-vocabulary-on-a-real-gtm-listener-slot-1). Raw: gtm extract and ltm extract `FU1|` lines. Unretained `raw/SCOPE-1-GTM.txt`. E4: no (config saves, see above) |
+
+### 2026-12-08 comparisons
+
+All of these ran on 2026-12-08 against the same appliance and build. Objects were named `__tcl_lsp_probe_fu21_*`, and
+each name was checked absent before it was created. Teardown was registered at exit, every delete was followed by an
+absence proof, and the configuration was never saved. Each transcript records its initial and restored state. A
+traffic row attaches rules to an isolated probe virtual so that the handler runs. It is therefore
+`e4_conforming: false`, and the attachment and its reason are recorded. A `RULE_INIT` observation is taken before
+anything is attached.
+
+| ID | Context | Build | Observed fact | Provenance |
+|---|---|---|---|---|
+| LOAD-2 arithmetic | `RULE_INIT` (unattached, 4 TMMs) and `CLIENT_ACCEPTED` on `__tcl_lsp_probe_fu21_l2c_vs` 192.168.9.24:19951 (`tcp` only, no pool), one rule per expression | 21.1.0.1 build 0.0.26 | **Load**: all 9 rules accepted. **Execution**: catch code, result and `::errorCode` for each expression. See [LOAD-2 arithmetic completion](#load-2-arithmetic-completion-2026-12-08). | [transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/LOAD-2-arith-20261208T100610Z.txt), [rules](../../../scripts/dev/bigip-probes/irules/bigip-21-follow-up/LOAD-2-arith/), [driver](../../../scripts/dev/bigip-probes/lib/fu21/expr_probe.py). E4: `RULE_INIT` rows yes (unattached); `CLIENT_ACCEPTED` rows no (attached to the probe virtual so the handler runs) |
+| RE-3 equality tier | As LOAD-2 arithmetic, 54 rules | 21.1.0.1 build 0.0.26 | **Load**: all 54 accepted, with no warnings. **Execution**: results identical in `RULE_INIT` and `CLIENT_ACCEPTED`. See [RE-3 equality tier](#re-3-equality-tier-2026-12-08). | [transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/RE-3-equality-20261208T100739Z.txt), [rules](../../../scripts/dev/bigip-probes/irules/bigip-21-follow-up/RE-3-equality/), [driver](../../../scripts/dev/bigip-probes/lib/fu21/expr_probe.py). E4: as LOAD-2 arithmetic |
+| STATE-3 stream IDs | `HTTP_REQUEST`/`HTTP_RESPONSE` on `__tcl_lsp_probe_fu21_s3id_vs` :19953: `tcp`, client-ssl (clientside), `http`, http2 (clientside), http2 `activation-modes { always }` (serverside), `httprouter`. Client HTTP/2 over TLS (ALPN `h2`); server h2c prior knowledge | 21.1.0.1 build 0.0.26 | **Execution**. `HTTP2::stream` returns the client stream ID in `HTTP_REQUEST` and the server-side stream ID in `HTTP_RESPONSE`. See [STATE-3 stream IDs](#state-3-stream-ids-2026-12-08). | [transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/STATE-3-stream-ids-20261208T101619Z.txt), [objects](../../../scripts/dev/bigip-probes/irules/bigip-21-follow-up/STATE-3-stream-ids/), [driver](../../../scripts/dev/bigip-probes/lib/fu21/s3_streams.py). E4: no (traffic) |
+| STATE-4 field getters | `HTTP_REQUEST`, `LB_SELECTED`, `LB_FAILED`, `SERVER_CONNECTED` and `HTTP_RESPONSE` on `__tcl_lsp_probe_fu21_s4f_vs` :19954 (`tcp`, `http`, SNAT automap), HTTP/1.1 both sides | 21.1.0.1 build 0.0.26 | **Execution**. `LB::server` and its `pool`/`addr`/`port` fields, read around `LB::reselect`. See [STATE-4 field getters](#state-4-field-getters-2026-12-08). | [transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/STATE-4-field-getters-20261208T101755Z.txt), [objects](../../../scripts/dev/bigip-probes/irules/bigip-21-follow-up/STATE-4-field-getters/), [driver](../../../scripts/dev/bigip-probes/lib/fu21/s4_fields.py). E4: no (traffic) |
+| STATE-6 count and touch | `HTTP_REQUEST` on `__tcl_lsp_probe_fu21_s6c_vs` :19956 (`tcp`, `http`, no pool, local responses), probe-named subtables | 21.1.0.1 build 0.0.26 | **Load**: `table keys … -notouch -count` is rejected in both option orders. **Execution**: the count forms and idle refresh. See [STATE-6 count and touch](#state-6-count-and-touch-2026-12-08). | [load rejection](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/STATE-6-count-touch-20261208T102010Z.txt) with its [rule](../../../scripts/dev/bigip-probes/irules/bigip-21-follow-up/STATE-6-count-touch/__tcl_lsp_probe_fu21_s6c_rule.rejected-20261208T102010Z.conf); [measured run](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/STATE-6-count-touch-20261208T102033Z.txt), [objects](../../../scripts/dev/bigip-probes/irules/bigip-21-follow-up/STATE-6-count-touch/), [driver](../../../scripts/dev/bigip-probes/lib/fu21/s6_count.py). Lab subtables were deleted and observed empty. E4: no (traffic) |
+| STATE-8 attached teardown | `CLIENT_ACCEPTED`, `SERVER_CONNECTED`, `SERVER_CLOSED` and `CLIENT_CLOSED` on `__tcl_lsp_probe_fu21_s8t_vs` :19958 (`tcp` only, SNAT automap, pool dev:19988). Control on `…_pre_vs` :19959 with `TCP::collect 4` | 21.1.0.1 build 0.0.26 | **Execution**. The order of the two close events for client-initiated and backend-initiated orderly closes. See [STATE-8 attached teardown](#state-8-attached-teardown-2026-12-08). | [transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/STATE-8-attached-teardown-20261208T102220Z.txt), [objects](../../../scripts/dev/bigip-probes/irules/bigip-21-follow-up/STATE-8-attached-teardown/), [driver](../../../scripts/dev/bigip-probes/lib/fu21/s8_teardown.py). E4: no (traffic) |
+| PERF-3 | `HTTP_REQUEST` on `__tcl_lsp_probe_fu21_p3_vs` :19957 (`tcp`, `http`, no pool). Measured rule at priority 500 with **no** `timing on`; responder at priority 900. `ltm rule-profiler` filtered to that virtual, the measured rule and `HTTP_REQUEST`, with all seven occurrence types, publishing to a probe-owned high-speed-log destination on the client host | 21.1.0.1 build 0.0.26 | **Availability**: the profiler is present on this build. **Execution**: per-request record sequences for the 14 verified PERF-1/PERF-2 bodies. See [PERF-3 VM instruction profiling](#perf-3-vm-instruction-profiling-2026-12-08). | [run](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PERF-3-vm-profile-20261208T103406Z.txt), [summary](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PERF-3-vm-profile-20261208T103406Z.summary.md), raw records `PERF-3-vm-profile-20261208T103406Z.<variant>.<batch>.records.txt` and `.hsl.raw`; interface runs `PERF-3-vm-profile-interface-*`; [objects](../../../scripts/dev/bigip-probes/irules/bigip-21-follow-up/PERF-3-vm-profile/), [driver](../../../scripts/dev/bigip-probes/lib/fu21/perf3_profile.py), [summariser](../../../scripts/dev/bigip-probes/lib/fu21/perf3_summarise.py). E4: no (traffic) |
+
+No consumer in the analyser reads these 2026-12-08 results yet, so no hermetic model fixture was added for them.
 
 ---
 
@@ -2057,3 +2170,260 @@ Interpretation: GTM-rule Tcl has the same math-function set, error texts and loa
 The `gtm rule /Common/bnc1_g2 { when DNS_REQUEST { set a 1 } }` merged in the original SCOPE-1 run while GTM was unprovisioned (then reported absent via REST/tmsh) was found **present** after provisioning: `tmsh list gtm rule /Common/bnc1_g2` showed it and `/config/bigip_gtm.conf` line 4 contained it. So the earlier merge was accepted and retained, just not visible until GTM was provisioned. Deleted from running config with `tmsh delete gtm rule /Common/bnc1_g2` (no save run by me). At final cleanup `grep -c bnc1 /config/bigip_gtm.conf` = 0: GTM config writes bigip_gtm.conf on its own after changes, which is how the original merge was retained.
 
 Raw: raw/SCOPE-1-GTM.txt (run 1, then `=== RUN 2`). Scripts: slot1/g1.py. Repeat count: 2 runs × 2 queries.
+
+---
+
+## 2026-12-08 follow-up comparisons
+
+These sections close the open comparisons that the runbook lists after the 2026-12-07 run. Their evidence records are
+in [2026-12-08 comparisons](#2026-12-08-comparisons). The platform is the same appliance and build as the 2026-12-07
+run: BIG-IP VE 21.1.0.1 build 0.0.26, LTM, APM and ASM provisioned (GTM not provisioned), 4 TMM threads. Times in
+transcripts are client-host UTC unless they are TMM `clock clicks -milliseconds` values. The appliance's syslog
+timestamps are PST.
+
+| Comparison | Status |
+| --- | --- |
+| LOAD-2 arithmetic completion | measured (`RULE_INIT` ×4 TMMs, `CLIENT_ACCEPTED` ×2 connections) |
+| RE-3 equality tier | measured (54 expressions, `RULE_INIT` ×4 TMMs, `CLIENT_ACCEPTED` ×2 connections) |
+| STATE-3 distinct HTTP/2 stream IDs | measured (3 fresh connections per row) |
+| STATE-4 selected-member field getters | measured (5 rows × 2 reps) |
+| STATE-6 table count and touch behaviour | measured (2 reps); the combined `-notouch -count` form is rejected at load |
+| STATE-8 attached TCP teardown | measured (3 rows × 2 reps) |
+| PERF-3 VM instruction profiling | available on this build; measured (14 variants: first request plus 3 warm batches of 16) |
+
+### LOAD-2 arithmetic completion (2026-12-08)
+
+Each rule evaluates one braced literal expression in `RULE_INIT` and in `CLIENT_ACCEPTED`:
+
+```tcl
+set eb [catch {set ::errorCode} ec_before]
+set code [catch {expr {EXPRESSION}} result]
+set ea [catch {set ::errorCode} ec_after]
+```
+
+`RULE_INIT` ran once on each of the 4 TMMs when the rule was merged unattached. `CLIENT_ACCEPTED` ran on 2 TCP
+connections after all nine rules were attached to the probe virtual. All 9 rules were accepted at load without a
+warning. Every evaluation of a row gave the same result, in both events and on every TMM. `info patchlevel` was
+`8.4.6` throughout.
+
+| ID | `EXPRESSION` | Load | Catch code | Result |
+| --- | --- | --- | --- | --- |
+| m1 | `1 % 1.5` | accepted | 1 | `can't use floating-point value as operand of "%"` |
+| m2 | `1.5 % 1` | accepted | 1 | `can't use floating-point value as operand of "%"` |
+| m3 | `1 % 0.0` | accepted | 1 | `can't use floating-point value as operand of "%"` |
+| c1 | `5 % 2` | accepted | 0 | `1` |
+| c2 | `1 / 1.5` | accepted | 0 | `0.666666666667` |
+| s1 | `0 && (1 % 1.5)` | accepted | 0 | `0` |
+| s2 | `1 \|\| (1 % 1.5)` | accepted | 0 | `1` |
+| r1 | `1 && (1 % 1.5)` | accepted | 1 | `can't use floating-point value as operand of "%"` |
+| r2 | `0 \|\| (1 % 1.5)` | accepted | 1 | `can't use floating-point value as operand of "%"` |
+
+`::errorCode` was `NONE` before and after every evaluation, with one exception: the first read on each TMM, in rule
+m1's `RULE_INIT`, failed before the evaluation with `can't read "::errorCode": no such variable`, and the read after
+the failing `expr` returned `NONE`. The remainder error carries no arithmetic error code. A short-circuited operand is
+not evaluated; a reached one fails exactly as the direct expression does.
+
+### RE-3 equality tier (2026-12-08)
+
+The probe uses the same harness as LOAD-2 arithmetic, with `EXPRESSION` built from `M` ∈ {`matches`, `matches_glob`,
+`matches_regex`} and `E` ∈ {`equals`, `eq`, `==`}: 9 pairs × 6 shapes = 54 rules. All 54 were accepted at load with
+no warning. Every expression completed with code 0, and its result was identical in `RULE_INIT` on all 4 TMMs and in
+`CLIENT_ACCEPTED` on 2 connections. The result was the same for all nine (`M`, `E`) pairs:
+
+| Shape | Expression | Result (all 9 pairs) |
+| --- | --- | --- |
+| a0 | `{a} M {a} E 1` | `1` |
+| a1 | `({a} M {a}) E 1` | `1` |
+| a2 | `{a} M ({a} E 1)` | `0` |
+| b0 | `1 E {a} M {a}` | `0` |
+| b1 | `(1 E {a}) M {a}` | `0` |
+| b2 | `1 E ({a} M {a})` | `1` |
+
+In both shapes the two parenthesised controls differ, so the unparenthesised row is informative. It equals the
+left-grouped control every time (a0 = a1, b0 = b1). Bare `matches`, `matches_glob` and `matches_regex` therefore
+parse at the same precedence as `equals`, `eq` and `==`, and that tier associates left to right. The rule IDs are
+`<M>_<E>_<shape>` with `m`/`g`/`r` for `M` and `eqw`/`eq`/`ee` for `equals`/`eq`/`==`.
+
+### STATE-3 stream IDs (2026-12-08)
+
+Rule on the HTTP/2-to-HTTP/2 virtual:
+
+```tcl
+when HTTP_REQUEST {
+    set mk [HTTP::header value x-lab-marker]
+    set sc [catch {HTTP2::stream} sid]
+    # log mk, path, $sc/$sid, HTTP::version
+    if {[HTTP::path] starts_with "/local"} {
+        set rc [catch {HTTP::respond 200 content "local $mk\n" X-Lab-Local-Stream $sid} r]
+        return
+    }
+}
+when HTTP_RESPONSE {
+    set sc [catch {HTTP2::stream} sid]
+    # log $sc/$sid and the backend's x-lab-backend-stream, x-lab-backend-conn, x-lab-backend-marker
+}
+```
+
+The backend is a Python `h2` server speaking h2c with prior knowledge. It echoes its own stream ID
+(`x-lab-backend-stream`), a connection marker `h2c<N>:<peer port>` and the request marker. The client is Python `h2`
+over TLS with ALPN `h2`; ALPN selected `h2` on every connection. Each row uses a fresh client connection, and each
+was repeated 3 times with identical results.
+
+| Row | Client stream, path | Backend request | `HTTP2::stream` in `HTTP_REQUEST` | `HTTP2::stream` in `HTTP_RESPONSE` | Backend stream (echoed) |
+| --- | --- | --- | --- | --- | --- |
+| L | 1, `/local` | none (local response, `server: BigIP`) | 0/`1` | (no `HTTP_RESPONSE`) | — |
+| L | 3, `/fwd` | new server connection, server stream 1 | 0/`3` | 0/`1` | `1` |
+| F (control) | 1, `/fwd` | new server connection, server stream 1 | 0/`1` | 0/`1` | `1` |
+| F (control) | 3, `/fwd` | same server connection, server stream 3 | 0/`3` | 0/`3` | `3` |
+
+In row L the client stream ID (3) and the backend stream ID (1) differ. `HTTP2::stream` returned the client ID in
+`HTTP_REQUEST` and the backend's ID in `HTTP_RESPONSE`, matching the ID the backend echoed. Each client connection got
+its own server connection: the backend saw one new connection per row, closed when the client connection closed. In
+`HTTP_RESPONSE`, `mk` held the forwarded stream's own marker.
+
+### STATE-4 field getters (2026-12-08)
+
+Each getter is read as `[catch {CMD} v]/<$v>` in `LB_SELECTED`, in `LB_FAILED` before and immediately after one
+`LB::reselect` (the guard is set first), and in `HTTP_RESPONSE`. `HTTP_REQUEST` selects the dead member explicitly
+with `pool P member ADDR PORT`. Pools have no monitor. The echo backend is 192.168.9.80:19984, and nothing listens on
+192.168.9.80:19985. 192.168.9.251 did not answer ping or ARP from the client host. Each row used a fresh connection
+and was repeated twice with identical results. Every getter completed with code 0.
+
+| Row | Pool and failed member | `LB::reselect` | `LB_FAILED` before → after reselect | Next `LB_SELECTED` | Client |
+| --- | --- | --- | --- | --- | --- |
+| ports | `pa` = {.80:19985, .80:19984}; .80:19985 | `pool pa member 192.168.9.80 19984` → 0/`` | `/Common/…_pa 192.168.9.80 19985`, pool `/Common/…_pa`, addr `192.168.9.80`, port `19985` → **unchanged** | `/Common/…_pa 192.168.9.80 19984`, port `19984` | 200 from 19984 |
+| ports_none | as ports | none | as ports → unchanged | none | RST (`TCP RST from remote system`) |
+| addrs | `pb` = {.251:19984, .80:19984}; .251:19984 | `pool pb member 192.168.9.80 19984` → 0/`` | `/Common/…_pb 192.168.9.251 19984`, addr `192.168.9.251`, port `19984` → **unchanged** | `/Common/…_pb 192.168.9.80 19984`, addr `192.168.9.80` | 200 after 12.0 s |
+| addrs_none | as addrs | none | as addrs → unchanged | none | RST after 12.0 s (`TCP retransmit timeout`) |
+| xpool | `pa`; .80:19985 | `pool pc member 192.168.9.80 19984` → 0/`` | `/Common/…_pa 192.168.9.80 19985`, pool `/Common/…_pa` → **unchanged** | `/Common/…_pc 192.168.9.80 19984`, pool `/Common/…_pc` | 200 from 19984 |
+
+`LB::server` returns `{pool} {addr} {port}` as one list, exactly as the three field forms return them separately.
+Immediately after `LB::reselect`, still inside `LB_FAILED`, all four reads report the failed selection. The new
+pool, address and port appear first in the next `LB_SELECTED`, and that holds whether the port, the address or the
+pool changes. `HTTP_RESPONSE` reports the reselected member. The dead-address rows reached `LB_FAILED` only after
+the TCP retransmit timeout, which took 12 s.
+
+### STATE-6 count and touch (2026-12-08)
+
+**Load.** A rule that contained `table keys -subtable $st -notouch -count` and `table keys -subtable $st -count -notouch`
+was rejected: `01070151:3: Rule [...] error: …:18: error: ["mismatch option:-count"][table keys -subtable $st -notouch -count]`,
+`…:19: error: ["mismatch option:-notouch"][table keys -subtable $st -count -notouch]`. The combined form therefore has
+no run-time row, and in part 3 subtable C received no read.
+
+**Counts** (part 1). `kE` stores an empty value and `kM` a marker. Results for both reps:
+
+| Subtable | `table keys -subtable S` | `llength […]` | `table keys -subtable S -count` | `table keys … -notouch` | `llength […-notouch]` |
+| --- | --- | --- | --- | --- | --- |
+| never set | 0/`` | 0/`0` | 0/`0` | 0/`` | 0/`0` |
+| `kE`, `kM` | 0/`kM kE` | 0/`2` | 0/`2` | 0/`kM kE` | 0/`2` |
+
+**Idle refresh** (parts 2 and 3). Keys are set with idle 6 s and lifetime 30 s at t = 0. Membership is observed with
+`lsort [table keys -subtable S -notouch]`. The pattern was identical in both reps:
+
+| Part | Subtable | Read at +3 s | Members at +0 s | +8 s | +10.5 s |
+| --- | --- | --- | --- | --- | --- |
+| 2 | L | `llength [table keys -subtable L]` → 2 | `kE kM` | **`kE kM`** | `` |
+| 2 | C | `table keys -subtable C -count` → 2 | `kE kM` | `` | `` |
+| 2 | X | none | `kE kM` | `` | `` |
+| 3 | L | `llength [table keys -subtable L -notouch]` → 2 | `kE kM` | `` | `` |
+| 3 | C | none (combined form rejected at load) | `kE kM` | `` | `` |
+| 3 | X | none | `kE kM` | `` | `` |
+
+The listing form `table keys -subtable S` refreshed the idle timer of both keys, including the empty-valued one:
+they were still present at +8 s and gone at +10.5 s, after a refreshed deadline of +9 s. The `-count` form and the
+`-notouch` listing did not refresh, and those keys were gone at +8 s like the control. Both count forms returned the
+same number, and both counted the empty-valued key. All lab subtables were deleted with `table delete -subtable S -all`
+and observed empty.
+
+### STATE-8 attached teardown (2026-12-08)
+
+The rule keeps a connection-local sequence counter and uses the client port as connection marker. It logs
+`CLIENT_ACCEPTED`, `SERVER_CONNECTED` (with the SNAT port), `SERVER_CLOSED` and `CLIENT_CLOSED`. The client sends
+`MK<row><rep>\n` and waits for the backend's `ACK …` before any close, which confirms the backend received the
+payload. Each row used a fresh connection and was repeated twice with identical order.
+
+| Row | Client socket | Backend socket | iRule events (sequence, TMM ms from `CLIENT_ACCEPTED`) |
+| --- | --- | --- | --- |
+| cclose | sends payload, receives ACK, sends FIN; receives EOF 0.2–1.2 ms later; closes | receives payload, sends ACK, receives EOF, closes | 1 `CLIENT_ACCEPTED` +0, 2 `SERVER_CONNECTED` +0, 3 **`CLIENT_CLOSED`** +1–3, 4 **`SERVER_CLOSED`** +2–3 |
+| sclose | sends payload, receives ACK; receives EOF at +300 ms; closes | receives payload, sends ACK, waits 300 ms, sends FIN, receives EOF, closes | 1 `CLIENT_ACCEPTED` +0, 2 `SERVER_CONNECTED` +0–1, 3 **`SERVER_CLOSED`** +301–302, 4 **`CLIENT_CLOSED`** +301–302 |
+| pre (control, `TCP::collect 4`) | sends `ab`, closes at +500 ms | no connection | 1 `CLIENT_ACCEPTED` +0, 2 `CLIENT_CLOSED` +500–501; `SERVER_CONNECTED` and `SERVER_CLOSED` absent |
+
+On an attached flow, the close event of the side that initiated the orderly close fires first, and the other side's
+close event follows in the same millisecond or the next. Both close events fired in every attached row. The
+pre-attachment control again shows `CLIENT_CLOSED` alone.
+
+### PERF-3 VM instruction profiling (2026-12-08)
+
+**Availability and interface.** `ltm rule-profiler` exists on 21.1.0.1 build 0.0.26. Its settings are
+`vs-filter`, `rule-filter`, `event-filter`, `occ-mask`, `period`, `publisher` and `state`. `occ-mask` accepted the
+names `event rule rule-vm cmd-vm cmd var-mod bytecode`. `period 0` is rejected:
+`01070712:3: The value (0) is outside the acceptable value set [value equal to or greater than 100] for period`
+([interface run 102403](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PERF-3-vm-profile-interface-20261208T102403Z.txt)).
+`tmsh modify … state enabled` followed by `tmsh start ltm rule-profiler NAME` logs `iRule profiler is started` once
+per TMM. `tmsh stop ltm rule-profiler NAME` stops it.
+
+**Delivery.**
+- With the system `local-syslog-publisher`, the records went to `/var/log/ltm`
+  ([interface run 102644](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PERF-3-vm-profile-interface-20261208T102644Z.txt),
+  [its `/var/log/ltm` lines](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PERF-3-vm-profile-interface-20261208T102644Z.appliance-ltm.txt)).
+- With a TCP high-speed-log publisher, each TMM opened its own connection. While the profiler ran, only the four
+  `iRule profiler is started` notices arrived (104 bytes); the occurrence records arrived after `stop`
+  ([interface run 103032](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PERF-3-vm-profile-interface-20261208T103032Z.txt)).
+  The measured run therefore stops the profiler after each variant and assigns records to batches by client port.
+- Records are LF-terminated CSV:
+  `time_us,kind,virtual,subject,tmm_pid,flow_id,client_addr,client_port,0,vip_addr,vip_port,0`. The meaning of the
+  two `0` fields was not established.
+
+**Counters.** Records carry no execution count, duration or sample counter. The only numeric field is the leading
+microsecond time. Within one variant, the first batch's records carry later times than those of the warm1 batch that
+ran after it, and the times within a request are 2–5 µs apart. The times are therefore not used as execution timing here; their meaning
+is not established. PERF-1/PERF-2 event timing (`timing on`) is a separate measurement and was not enabled in this
+run.
+
+**Filters.** The rule filter limits `RP_RULE_*`, `RP_CMD_BYTECODE`, `RP_CMD_VM_*` and `RP_VAR_MOD` to the measured
+rule. The unfiltered responder rule's `TMM::cmp_unit` and `HTTP::respond` still appear as `RP_CMD_ENTRY`/`EXIT`
+after `RP_RULE_EXIT` in every request. F5 commands (`HTTP::path`, `URI::decode`, `class`) produce both `RP_CMD_VM_*`
+and `RP_CMD_ENTRY`/`EXIT`. The Tcl builtins `regexp` and `lsearch` produce only `RP_CMD_VM_ENTRY`/`EXIT`.
+
+**Completeness.** Two batches are truncated, each with a single `iRule profiler stops tracing as the records exceed
+limit` record:
+- `p2_d2` warm2: 9 of 16 requests.
+- `p2_d1x2` warm2: 14 complete requests and one partial request.
+
+In both cases the batch ran on the same TMM as the variant's warm1 batch. The HSL stream delivered one block of
+`p2_cn2` warm1 out of order; all 480 records are present, and ordering by `time_us` restores 16 complete requests.
+Every other batch is complete. Every complete request of a variant has the identical record sequence in the first and
+the warm batches
+([summary](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PERF-3-vm-profile-20261208T103406Z.summary.md)).
+
+**Per-request sequences.** Inside the measured rule, from `RP_RULE_VM_ENTRY` to `RP_RULE_VM_EXIT`: bytecode
+instructions, `[command]` for an `RP_CMD_VM_ENTRY`, and `{name=value}` for `RP_VAR_MOD`. Records/request counts every
+record from `RP_EVENT_ENTRY` to `RP_EVENT_EXIT`, including the 4 responder-command records.
+
+| Variant | Records/request | `RP_CMD_BYTECODE`/request | Sequence in the measured rule |
+| --- | --- | --- | --- |
+| `p1_base` | 10 | 0 | *(none)* |
+| `p1_getter` | 20 | 5 | `push1 push1 invokeStk1 [HTTP::path] storeScalarStk {s=/api/health} done` |
+| `p1_sw` | 22 | 7 | `push1 push1 invokeStk1 [HTTP::path] push1 starts_with storeScalarStk {r=1} done` |
+| `p1_mr` | 22 | 7 | `push1 push1 invokeStk1 [HTTP::path] push1 matches_regex storeScalarStk {r=1} done` |
+| `p1_rb` | 22 | 7 | `push1 push1 push1 invokeStk1 [HTTP::path] strmatch storeScalarStk {r=1} done` |
+| `p1_ri` | 26 | 9 | `push1 push1 push1 push1 push1 invokeStk1 [HTTP::path] invokeStk1 [regexp] storeScalarStk {r=/api/health /api/ health} done` |
+| `p1_rbc` | 25 | 8 | `push1 push1 push1 push1 invokeStk1 [HTTP::path] invokeStk1 [regexp] storeScalarStk {r=1} done` |
+| `p2_d1` | 27 | 11 | `push1 push1 push1 invokeStk1 [URI::decode] storeScalarStk {r=/a b/c?d%e} push1 push1 loadScalarStk strlen storeScalarStk {a=10} done` |
+| `p2_d2` | 43 | 21 | `… [URI::decode] storeScalarStk {r1=…} push1 push1 push1 invokeStk1 [URI::decode] storeScalarStk {r2=…} … strlen … {a=10} … strlen … {b=10} done` |
+| `p2_d1x2` | 33 | 16 | `push1 push1 push1 invokeStk1 [URI::decode] storeScalarStk {r=…} push1 push1 loadScalarStk strlen storeScalarStk {a=10} push1 push1 loadScalarStk strlen storeScalarStk {b=10} done` |
+| `p2_cm` | 25 | 10 | `push1 ×7 invokeStk1 [class] storeScalarStk {r=1} done` |
+| `p2_cn` | 30 | 13 | `push1 ×6 invokeStk1 [class] push1 invokeStk1 [lsearch] push1 ge storeScalarStk {r=1} done` |
+| `p2_cm2` | 25 | 10 | `push1 ×7 invokeStk1 [class] storeScalarStk {r=1} done` |
+| `p2_cn2` | 30 | 13 | `push1 ×6 invokeStk1 [class] push1 invokeStk1 [lsearch] push1 ge storeScalarStk {r=1} done` |
+
+The sequences establish the following:
+- The boolean `regexp {^/api/} [HTTP::path]` executes as a `strmatch` instruction with no `regexp` command
+  invocation. The capture-pattern forms invoke `regexp` as a command.
+- `starts_with` and `matches_regex` are single instructions.
+- A second `URI::decode` adds a second command invocation and its argument pushes (`p2_d2`), whereas reusing the
+  result adds only a `loadScalarStk strlen storeScalarStk` group (`p2_d1x2`).
+- `class match … equals` is one `class` invocation. `class names` plus `lsearch -exact` is two invocations and a
+  comparison. The data-group size (3 vs 200 records) does not change the sequence.
+
+No per-instruction cost is attributed, because the records carry no execution cost.

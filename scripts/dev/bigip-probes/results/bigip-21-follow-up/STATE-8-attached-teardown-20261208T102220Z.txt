@@ -1,0 +1,221 @@
+# STATE-8-attached-teardown: STATE-8 attached TCP teardown: CLIENT_CLOSED vs SERVER_CLOSED
+# transcript started 2026-12-08T10:22:20.828Z on client host dev
+# driver: s8_teardown.py 
+
+======== inventory (2026-12-08T10:22:20.828Z) ========
+$ tmsh show sys version
+  
+  Sys::Version
+  Main Package 
+    Product      BIG-IP
+    Version      21.1.0.1
+    Build        0.0.26
+    Edition      Point Release 1
+    Date         Tue Jul 14 05:03:24 PDT 2026
+    FIPS Module  Cryptographic Module for BIG-IP
+  [rc=0]
+$ tmsh list sys provision one-line | grep -v '{ }'
+  sys provision apm { level nominal }
+  sys provision asm { level nominal }
+  sys provision ltm { level nominal }
+  [rc=0]
+$ tmsh show sys tmm-info | grep -E '^Sys::TMM'
+  Sys::TMM: 0.0      
+  Sys::TMM: 0.1      
+  Sys::TMM: 0.2      
+  Sys::TMM: 0.3      
+  [rc=0]
+
+======== initial state (2026-12-08T10:22:22.840Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+backend: raw TCP marker server on 192.168.9.80:19988
+
+======== setup (2026-12-08T10:22:25.572Z) ========
+absent before create: ltm pool __tcl_lsp_probe_fu21_s8t_pool (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s8t_pool.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s8t_pool.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s8t_pool.conf
+  [rc=0]
+LOAD ltm pool __tcl_lsp_probe_fu21_s8t_pool: ACCEPTED (merge rc=0)
+absent before create: ltm rule __tcl_lsp_probe_fu21_s8t_rule (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s8t_rule.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s8t_rule.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s8t_rule.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_s8t_rule: ACCEPTED (merge rc=0)
+absent before create: ltm rule __tcl_lsp_probe_fu21_s8t_pre_rule (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s8t_pre_rule.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s8t_pre_rule.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s8t_pre_rule.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_s8t_pre_rule: ACCEPTED (merge rc=0)
+absent before create: ltm virtual __tcl_lsp_probe_fu21_s8t_vs (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s8t_vs.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s8t_vs.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s8t_vs.conf
+  [rc=0]
+LOAD ltm virtual __tcl_lsp_probe_fu21_s8t_vs: ACCEPTED (merge rc=0)
+absent before create: ltm virtual __tcl_lsp_probe_fu21_s8t_pre_vs (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s8t_pre_vs.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s8t_pre_vs.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s8t_pre_vs.conf
+  [rc=0]
+LOAD ltm virtual __tcl_lsp_probe_fu21_s8t_pre_vs: ACCEPTED (merge rc=0)
+
+======== row cclose rep 1 (fresh connection) (2026-12-08T10:22:41.190Z) ========
+client +    3.5 ms CONNECTED from port 42786
+client +    3.6 ms SENT b'MKcclose1\n'
+client +    5.9 ms RECV b'ACK MKcclose1\n' (backend received the payload)
+client +    6.0 ms SENT FIN (shutdown WR)
+client +    7.2 ms RECV b'' (EOF)
+client +    7.2 ms CLOSED
+
+======== backend observations cclose rep 1 (2026-12-08T10:22:43.134Z) ========
+  1796725361.632 ACCEPT peer=192.168.9.24:21711
+  1796725361.632 RECV peer=192.168.9.24:21711 b'MKcclose1\n'
+  1796725361.632 SENT ACK peer=192.168.9.24:21711
+  1796725361.633 RECV peer=192.168.9.24:21711 b'' (EOF)
+  1796725361.633 CLOSED (after EOF) peer=192.168.9.24:21711
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S8T\\||TCL error|__tcl_lsp_probe_fu21_s8t_' since line 15906 (2026-12-08T10:22:45.118Z) ========
+  Dec  8 02:22:25 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <CLIENT_ACCEPTED>: FU21|S8T|cm=42786|1|CLIENT_ACCEPTED|t=1796725345894|tmm=1
+  Dec  8 02:22:25 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <SERVER_CONNECTED>: FU21|S8T|cm=42786|2|SERVER_CONNECTED|t=1796725345894|snat_port=21711
+  Dec  8 02:22:25 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <CLIENT_CLOSED>: FU21|S8T|cm=42786|3|CLIENT_CLOSED|t=1796725345897
+  Dec  8 02:22:25 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <SERVER_CLOSED>: FU21|S8T|cm=42786|4|SERVER_CLOSED|t=1796725345897
+
+======== row sclose rep 1 (fresh connection) (2026-12-08T10:22:45.118Z) ========
+client +    1.2 ms CONNECTED from port 42792
+client +    1.2 ms SENT b'MKsclose1\n'
+client +    2.3 ms RECV b'ACK MKsclose1\n' (backend received the payload)
+client +  302.6 ms RECV b'' (EOF)
+client +  302.6 ms CLOSED (after EOF)
+
+======== backend observations sclose rep 1 (2026-12-08T10:22:47.392Z) ========
+  1796725365.591 ACCEPT peer=192.168.9.24:48730
+  1796725365.591 RECV peer=192.168.9.24:48730 b'MKsclose1\n'
+  1796725365.591 SENT ACK peer=192.168.9.24:48730
+  1796725365.892 SENT FIN (shutdown WR) peer=192.168.9.24:48730
+  1796725365.892 RECV after FIN peer=192.168.9.24:48730 b'' (EOF)
+  1796725365.892 CLOSED peer=192.168.9.24:48730
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S8T\\||TCL error|__tcl_lsp_probe_fu21_s8t_' since line 15910 (2026-12-08T10:22:49.362Z) ========
+  Dec  8 02:22:29 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <CLIENT_ACCEPTED>: FU21|S8T|cm=42792|1|CLIENT_ACCEPTED|t=1796725349853|tmm=1
+  Dec  8 02:22:29 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <SERVER_CONNECTED>: FU21|S8T|cm=42792|2|SERVER_CONNECTED|t=1796725349854|snat_port=48730
+  Dec  8 02:22:30 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <SERVER_CLOSED>: FU21|S8T|cm=42792|3|SERVER_CLOSED|t=1796725350155
+  Dec  8 02:22:30 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <CLIENT_CLOSED>: FU21|S8T|cm=42792|4|CLIENT_CLOSED|t=1796725350155
+
+======== row pre rep 1 (fresh connection) (2026-12-08T10:22:49.362Z) ========
+client +    0.4 ms CONNECTED from port 51192
+client +    0.5 ms SENT b'ab'
+client +  500.6 ms CLOSED
+
+======== backend observations pre rep 1 (2026-12-08T10:22:51.799Z) ========
+  (none)
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S8T\\||TCL error|__tcl_lsp_probe_fu21_s8t_' since line 15914 (2026-12-08T10:22:53.783Z) ========
+  Dec  8 02:22:34 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_pre_rule <CLIENT_ACCEPTED>: FU21|S8T|cm=51192|1|CLIENT_ACCEPTED|t=1796725354061|tmm=2
+  Dec  8 02:22:34 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_pre_rule <CLIENT_CLOSED>: FU21|S8T|cm=51192|2|CLIENT_CLOSED|t=1796725354562
+
+======== row cclose rep 2 (fresh connection) (2026-12-08T10:22:53.783Z) ========
+client +    0.6 ms CONNECTED from port 49264
+client +    0.7 ms SENT b'MKcclose2\n'
+client +    1.6 ms RECV b'ACK MKcclose2\n' (backend received the payload)
+client +    1.7 ms SENT FIN (shutdown WR)
+client +    1.9 ms RECV b'' (EOF)
+client +    1.9 ms CLOSED
+
+======== backend observations cclose rep 2 (2026-12-08T10:22:55.729Z) ========
+  1796725374.229 ACCEPT peer=192.168.9.24:59426
+  1796725374.229 RECV peer=192.168.9.24:59426 b'MKcclose2\n'
+  1796725374.229 SENT ACK peer=192.168.9.24:59426
+  1796725374.230 RECV peer=192.168.9.24:59426 b'' (EOF)
+  1796725374.230 CLOSED (after EOF) peer=192.168.9.24:59426
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S8T\\||TCL error|__tcl_lsp_probe_fu21_s8t_' since line 15916 (2026-12-08T10:22:57.699Z) ========
+  Dec  8 02:22:38 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <CLIENT_ACCEPTED>: FU21|S8T|cm=49264|1|CLIENT_ACCEPTED|t=1796725358491|tmm=3
+  Dec  8 02:22:38 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <SERVER_CONNECTED>: FU21|S8T|cm=49264|2|SERVER_CONNECTED|t=1796725358491|snat_port=59426
+  Dec  8 02:22:38 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <CLIENT_CLOSED>: FU21|S8T|cm=49264|3|CLIENT_CLOSED|t=1796725358492
+  Dec  8 02:22:38 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <SERVER_CLOSED>: FU21|S8T|cm=49264|4|SERVER_CLOSED|t=1796725358493
+
+======== row sclose rep 2 (fresh connection) (2026-12-08T10:22:57.699Z) ========
+client +    1.8 ms CONNECTED from port 35680
+client +    1.9 ms SENT b'MKsclose2\n'
+client +    3.0 ms RECV b'ACK MKsclose2\n' (backend received the payload)
+client +  303.0 ms RECV b'' (EOF)
+client +  303.1 ms CLOSED (after EOF)
+
+======== backend observations sclose rep 2 (2026-12-08T10:22:59.953Z) ========
+  1796725378.153 ACCEPT peer=192.168.9.24:48701
+  1796725378.153 RECV peer=192.168.9.24:48701 b'MKsclose2\n'
+  1796725378.153 SENT ACK peer=192.168.9.24:48701
+  1796725378.453 SENT FIN (shutdown WR) peer=192.168.9.24:48701
+  1796725378.454 RECV after FIN peer=192.168.9.24:48701 b'' (EOF)
+  1796725378.454 CLOSED peer=192.168.9.24:48701
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S8T\\||TCL error|__tcl_lsp_probe_fu21_s8t_' since line 15920 (2026-12-08T10:23:01.937Z) ========
+  Dec  8 02:22:42 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <CLIENT_ACCEPTED>: FU21|S8T|cm=35680|1|CLIENT_ACCEPTED|t=1796725362415|tmm=3
+  Dec  8 02:22:42 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <SERVER_CONNECTED>: FU21|S8T|cm=35680|2|SERVER_CONNECTED|t=1796725362415|snat_port=48701
+  Dec  8 02:22:42 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <SERVER_CLOSED>: FU21|S8T|cm=35680|3|SERVER_CLOSED|t=1796725362716
+  Dec  8 02:22:42 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_rule <CLIENT_CLOSED>: FU21|S8T|cm=35680|4|CLIENT_CLOSED|t=1796725362716
+
+======== row pre rep 2 (fresh connection) (2026-12-08T10:23:01.937Z) ========
+client +    0.5 ms CONNECTED from port 41744
+client +    0.5 ms SENT b'ab'
+client +  500.6 ms CLOSED
+
+======== backend observations pre rep 2 (2026-12-08T10:23:04.393Z) ========
+  (none)
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S8T\\||TCL error|__tcl_lsp_probe_fu21_s8t_' since line 15924 (2026-12-08T10:23:06.399Z) ========
+  Dec  8 02:22:46 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_pre_rule <CLIENT_ACCEPTED>: FU21|S8T|cm=41744|1|CLIENT_ACCEPTED|t=1796725366655|tmm=0
+  Dec  8 02:22:47 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s8t_pre_rule <CLIENT_CLOSED>: FU21|S8T|cm=41744|2|CLIENT_CLOSED|t=1796725367155
+
+======== teardown (probe-owned names only, reverse creation order) (2026-12-08T10:23:06.400Z) ========
+$ tmsh delete ltm virtual __tcl_lsp_probe_fu21_s8t_pre_vs
+  [rc=0]
+$ tmsh delete ltm virtual __tcl_lsp_probe_fu21_s8t_vs
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_s8t_pre_rule
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_s8t_rule
+  [rc=0]
+$ tmsh delete ltm pool __tcl_lsp_probe_fu21_s8t_pool
+  [rc=0]
+
+======== absence proof (2026-12-08T10:23:09.735Z) ========
+CLEANUP-PROOF ltm pool __tcl_lsp_probe_fu21_s8t_pool = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_s8t_rule = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_s8t_pre_rule = absent (ok)
+CLEANUP-PROOF ltm virtual __tcl_lsp_probe_fu21_s8t_vs = absent (ok)
+CLEANUP-PROOF ltm virtual __tcl_lsp_probe_fu21_s8t_pre_vs = absent (ok)
+
+======== restored state (2026-12-08T10:23:13.100Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+save sys config: NOT RUN
+# transcript ended 2026-12-08T10:23:15.858Z
