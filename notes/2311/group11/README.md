@@ -78,3 +78,58 @@ The harness scripts are in `harness/` (`oracle.sh`, `standalone.sh`, `compare.sh
   only, unrelated to this change.
 - `TCL_LSP_REQUIRE_TCLSH=1 cargo test -p tcl-vm --test tclsh_parity_e2e`: both tests pass with every pinned tclsh
   live, so the new expectation is checked against C 8.4.20–9.1.0 (file and stdin).
+
+## Review round (opus reviewer, 2026-12-08)
+
+The independent review of the first candidate found one regression and some dead code. Probes are in `review/`.
+
+1. **8.x regression on relative qualified targets.** `review/rel-qualified-upvar.tcl`:
+   `proc ::link {} {upvar 1 rel::q alias; …}` called from a proc in `::x` (no `::x::rel`) or in `::y`
+   (an empty `::y::rel`). C 8.4–8.6 print `P:0:rootrel` and `Q:0:rootrel`; 9.0/9.1 print
+   `P:1:can't access "rel::q": parent namespace doesn't exist` and `Q:1:can't read "alias": no such variable`.
+   Base 79857da2 was right for 8.x only by accident (it resolved in the global frame) and wrong for 9.x. The
+   first candidate gave the 9.x answer everywhere. `red2-tclsh-parity.log` is the extended vector failing on
+   the first candidate under 8.4.
+   The root cause is the shared classifier, not `upvar`. C 8.x `ObjFindNamespaceVar` also tries a relative
+   qualifier from `::` (the alternate path of `TclGetNamespaceForQualName`), and 9.0 drops it (TIP 278).
+   The runtime's `classify`/`classify_at` lacked it for every operation: `review/rel-qualified-edges.tcl` shows
+   the same 8.x gap for `set`, `info exists`, `array names`, `unset` and proc reads. The base was already wrong
+   for those.
+2. The `VarHome::Frame(0)` arms in `vars::make_upvar`/`make_upvar_in` were unreachable: every producer goes
+   through `home_at`/`current_home`, which never yield frame level 0. They are removed.
+3. Nits: a doc comment on `Interp::upvar_target_at`, the `cmd_var.rs` module header, `leak_free` around the
+   hidden-invocation unit test, and vector rows for `namespace eval :: {upvar 0 …}` and `namespace inscope ::`
+   (`review/root-upvar-zero.tcl`, all fixed by the patch). All done.
+
+### Second candidate
+
+- `vars::qualified_home` is the one owner for qualified names in `classify` and `classify_at`. It takes the
+  context path; under the 8.x flag (`ns_var_global_fallback`, the same fact `ns_scope_fallback` and
+  `namespace which -variable` use) and only for a relative name whose context path holds no cell, it takes the
+  `::`-rooted path if that path holds one. Creation still targets the context path.
+- The TclVM has the same 8.x gap (C150, groups 2/12). So the 8.x relative-qualified rows cannot live in the
+  shared `tclsh_parity` vectors yet. They are `runtime/rust/tests/qualified_var_release.rs`, which runs the
+  runtime and every live pinned tclsh (`TCL_LSP_REQUIRE_TCLSH=1`) over the same 12 rows.
+  `upvar_frame_scope.tcl` keeps the rows both engines pass, now including the root-namespace `upvar 0` rows.
+- Red: with the alternate path disabled, `qualified_var_release` fails on 8.4 (`red-qualified-release.log`).
+  Green with it.
+
+### Product after-check (second candidate)
+
+Builds: `standalone-wasm-fix2.sha256`. `harness/matrix2.sh` → `after-matrix2.txt` (standalone and WASM, base
+and fix, each against C, with line diffs).
+
+- Standalone and WASM match C on all five releases for `2311.tcl`, `2311-controls.tcl`, `upvar_frame_scope.tcl`,
+  `review/rel-qualified-upvar.tcl` and `review/root-upvar-zero.tcl`. The same applies to `fallback0.tcl` except
+  8.4, whose `invokehidden -namespace` line is C142 (also on base).
+- `review/rel-qualified-edges.tcl`, standalone and WASM alike, matches C on 8.4. On 8.5+ it differs in row 11 only (`incr rel::cnt`:
+  C `can't read`, runtime `can't set`), the same on base: C152.
+- `review/self-and-root.tcl`, standalone and WASM alike, differs in rows F/G/H only (`upvar 0 x x` not rejected), the same on base: C151.
+
+### Suites, second candidate (one Cargo command at a time, `LANG=C.UTF-8`)
+
+- `cd runtime/rust && cargo test --locked --features engine`: 1,030 passed, 0 failed (25 test binaries).
+- `TCL_LSP_REQUIRE_TCLSH=1 cargo test --locked -p tcl-vm --test tclsh_parity_e2e`: 2 passed (the VM and the
+  expectations against every live tclsh).
+- `TCL_LSP_REQUIRE_TCLSH=1 cargo test --locked --features engine --test qualified_var_release --test tclsh_parity`
+  (runtime): 2 passed.

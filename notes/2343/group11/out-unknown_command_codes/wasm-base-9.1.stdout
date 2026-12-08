@@ -1,0 +1,10 @@
+1 {invalid command name "nosuch"} NONE
+1 NONE
+1 {invalid command name "missing_command"} NONE
+1 {invalid command name "a b"} NONE
+1 {invalid command name "a]b"} NONE
+1 {invalid command name "a"b"} NONE
+1 {invalid command name "a\b"} NONE
+initial ok
+stale 1 {invalid command name "::import_ns::original"} NONE
+1 boom {CUSTOM X}

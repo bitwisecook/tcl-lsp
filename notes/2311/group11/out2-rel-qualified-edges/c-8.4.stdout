@@ -1,0 +1,16 @@
+1:1:can't set "rel::new": parent namespace doesn't exist:0
+2:0:W:W:0
+3:0:F:1:0
+4:0:ak
+5:0:subq
+6:1:1
+7:0:W
+8:0::0
+9:0:back+
+10:0:k
+11:1:can't read "rel::cnt": no such variable
+TRACE:rel::q {} read
+12:0:back+
+13:0:::rel::q
+TRACE:lq {} read
+14:0:back+

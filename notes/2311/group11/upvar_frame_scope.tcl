@@ -46,3 +46,11 @@ namespace eval ::ns {puts [::mid]}
 namespace eval ::fresh {puts [list [catch {upvar 0 onlyroot r; set r} m] $m]}
 namespace eval ::fresh {upvar 0 newname n; set n made}
 puts [list [info exists ::fresh::newname] [info exists ::newname]]
+set gx G
+namespace eval :: {upvar 0 gx gy}
+proc later {} {set gx LOCAL; return $::gy}
+puts [list [set gy] [later]]
+namespace inscope :: {upvar 0 gx gz}
+puts $gz
+proc rootzero {} {namespace eval :: {upvar 0 gx gw}; return $::gw}
+puts [rootzero]
