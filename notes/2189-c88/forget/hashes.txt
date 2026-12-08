@@ -1,0 +1,3 @@
+779424e4f5fa9d0bb6f28a90e2f1448ecc947e140ea4f66c4b32b68dbf789395  target/debug/tclvm
+28fdfbe86305471304c7043f817547cf55b3c381b5467c5c941a2ea183d39db4  target/debug/examples/run_script
+bbc73fe38c8ec085c7725e9523f08c61c1c03921699f7560cb2f91820652ba3c  /tmp/tcl-since-225/2189/c101-preflight/forget.tcl

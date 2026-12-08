@@ -1,0 +1,30 @@
+8.4	native=0	standalone=0
+native stdout matches
+native stderr matches
+standalone stderr matches
+noop 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} 1.0
+forget 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies}
+8.5	native=0	standalone=0
+native stdout matches
+native stderr matches
+standalone stderr matches
+noop 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} 1.0
+forget 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies}
+8.6	native=0	standalone=0
+native stdout matches
+native stderr matches
+standalone stderr matches
+noop 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} 1.0
+forget 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies}
+9.0	native=0	standalone=0
+native stdout matches
+native stderr matches
+standalone stderr matches
+noop 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} 1.0
+forget 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies}
+9.1	native=0	standalone=0
+native stdout matches
+native stderr matches
+standalone stderr matches
+noop 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} 1.0
+forget 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies}

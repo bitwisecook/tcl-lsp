@@ -1,0 +1,7 @@
+noop 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} 1.0
+forget 1 {bad option "forget": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies}
+remaining 1.0 {1.0 2.0} {package provide auditForget 1.0} 3.0 1.0 {auditForget auditForgetSibling auditKeep auditLoaderOnly auditProvidedOnly}
+require 0 1.0 1.0 1.0
+reregister 1.0
+short 1 {bad option "f": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} 1.0
+unique 1 {bad option "fo": must be ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} 1.0
