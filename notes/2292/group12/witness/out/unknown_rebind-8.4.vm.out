@@ -1,0 +1,7 @@
+u1:nosuch x
+u2:nosuch x
+1 {invalid command name "nosuch"}
+u3:nosuch x
+u2:nosuch x
+{u2:nosuch 1} {uq:nosuch 2} 1 {invalid command name "nosuch"} {uq:nosuch 4}
+{uq:nosuch 1} {uq:nosuch 2} 1 {invalid command name "nosuch"} {uq:nosuch 4}

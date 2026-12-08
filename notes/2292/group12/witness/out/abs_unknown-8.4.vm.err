@@ -1,0 +1,9 @@
+unknown or ambiguous subcommand "unknown": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+    while executing
+"namespace unknown"
+    (in namespace eval "::ns" script line 1)
+    invoked from within
+"namespace eval ns {namespace unknown}"
+    invoked from within
+"puts [namespace eval ns {namespace unknown}]"
+    (file "abs_unknown.tcl" line 10)
