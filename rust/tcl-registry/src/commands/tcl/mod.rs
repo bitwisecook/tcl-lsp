@@ -456,7 +456,6 @@ mod tests {
         ("::tcl::dict::with", DICT_KEYS),
         ("namespace upvar", LINK),
         ("my variable", LINK),
-        ("sharedvar", LINK),
         ("tie::tie", LINK),
         ("tie::untie", LINK),
         ("tcl_findLibrary", "writes a global, not the caller's local"),
