@@ -1312,5 +1312,11 @@
     "status": "reproduced",
     "title": "Interval W230 ignores an earlier word's write in the same command",
     "evidence": "Group 10 (while researching #2387). notes/C155/w_proven_order2.tcl: `set i 5; lappend out [set i 0] [lindex $l $i]` draws W230 `index $i is 5` at 3:1; tclsh 8.4.20 and 9.1.0 print `0 a`. interval_bounds.rs reads the statement's uses without the written_before rule value_transfer.rs already applies. Same owner as C154. Group 10 area."
+  },
+  {
+    "key": "P68",
+    "status": "performance test",
+    "title": "TclOO method-reference scans re-segment method bodies on every request",
+    "evidence": "References, code-lens resolve, definition and rename for a TclOO method call scan_my_method_region, stored_callback_is_consumed and command_prefix_target_in_region (tcl-lsp-core references.rs). These re-segment each method body and every nested substitution region per request instead of reading retained analysis. This predates group 14. The #2589 fix adds one registry resolve_invocation per visited command to recognise callback/mymethod builders, with no extra segmentation. Measure lens resolve on a class with many large method bodies, and consider recording builder and dispatch sites during analysis."
   }
 ]
