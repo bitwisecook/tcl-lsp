@@ -1,0 +1,195 @@
+8.4 ref, status 0
+8.4 native, status 0
+8.4 standalone, status 0
+native stdout matches
+--- /tmp/tcl-since-225/c44/fresh-c88/ref-8.4.stdout	2026-12-08 05:34:41.819387631 +0000
++++ /tmp/tcl-since-225/c44/fresh-c88/standalone-8.4.stdout	2026-12-08 05:34:42.175384776 +0000
+@@ -1,19 +1,12 @@
+ 1 {ifneeded test} {EI
+     ("foreach" body line 1)
+     invoked from within
+-"foreach x 1 {error "ifneeded test" EI}"
+-    ("package ifneeded" script)
+-    invoked from within
+-"package require theme 2.1"}
++"foreach x 1 {error "ifneeded test" EI}"}
+ 1 ordinary {ordinary
+     while executing
+-"error ordinary"
+-    ("package ifneeded" script)
+-    invoked from within
+-"package require plain 1"}
+-1 {attempt to provide package abrupt 1 failed: bad return code: 3} {attempt to provide package abrupt 1 failed: bad return code: 3
+-    ("package ifneeded" script)
+-    invoked from within
++"error ordinary"}
++1 {can't find package abrupt 1} {can't find package abrupt 1
++    while executing
+ "package require abrupt 1"}
+ 1 {attempt to provide package noProvide 1 failed: no version of package noProvide provided} {attempt to provide package noProvide 1 failed: no version of package noProvide provided
+     ("package ifneeded" script)
+@@ -22,7 +15,4 @@
+ 1 unavailable {U
+     (procedure "failDiscovery" line 1)
+     invoked from within
+-"failDiscovery notHere 1.2"
+-    ("package unknown" script)
+-    invoked from within
+-"package require notHere 1.2"}
++"failDiscovery notHere 1.2"}
+8.5 ref, status 0
+8.5 native, status 0
+8.5 standalone, status 0
+native stdout matches
+--- /tmp/tcl-since-225/c44/fresh-c88/ref-8.5.stdout	2026-12-08 05:34:42.199384584 +0000
++++ /tmp/tcl-since-225/c44/fresh-c88/standalone-8.5.stdout	2026-12-08 05:34:42.439382659 +0000
+@@ -1,19 +1,12 @@
+ 1 {ifneeded test} {EI
+     ("foreach" body line 1)
+     invoked from within
+-"foreach x 1 {error "ifneeded test" EI}"
+-    ("package ifneeded theme 2.1" script)
+-    invoked from within
+-"package require theme 2.1"}
++"foreach x 1 {error "ifneeded test" EI}"}
+ 1 ordinary {ordinary
+     while executing
+-"error ordinary"
+-    ("package ifneeded plain 1" script)
+-    invoked from within
+-"package require plain 1"}
+-1 {attempt to provide package abrupt 1 failed: bad return code: 3} {attempt to provide package abrupt 1 failed: bad return code: 3
+-    ("package ifneeded abrupt 1" script)
+-    invoked from within
++"error ordinary"}
++1 {can't find package abrupt 1} {can't find package abrupt 1
++    while executing
+ "package require abrupt 1"}
+ 1 {attempt to provide package noProvide 1 failed: no version of package noProvide provided} {attempt to provide package noProvide 1 failed: no version of package noProvide provided
+     ("package ifneeded noProvide 1" script)
+@@ -22,7 +15,4 @@
+ 1 unavailable {U
+     (procedure "failDiscovery" line 1)
+     invoked from within
+-"failDiscovery notHere 1.2"
+-    ("package unknown" script)
+-    invoked from within
+-"package require notHere 1.2"}
++"failDiscovery notHere 1.2"}
+8.6 ref, status 0
+8.6 native, status 0
+8.6 standalone, status 0
+native stdout matches
+--- /tmp/tcl-since-225/c44/fresh-c88/ref-8.6.stdout	2026-12-08 05:34:42.467382435 +0000
++++ /tmp/tcl-since-225/c44/fresh-c88/standalone-8.6.stdout	2026-12-08 05:34:42.675380768 +0000
+@@ -1,19 +1,12 @@
+ 1 {ifneeded test} {EI
+     ("foreach" body line 1)
+     invoked from within
+-"foreach x 1 {error "ifneeded test" EI}"
+-    ("package ifneeded theme 2.1" script)
+-    invoked from within
+-"package require theme 2.1"}
++"foreach x 1 {error "ifneeded test" EI}"}
+ 1 ordinary {ordinary
+     while executing
+-"error ordinary"
+-    ("package ifneeded plain 1" script)
+-    invoked from within
+-"package require plain 1"}
+-1 {attempt to provide package abrupt 1 failed: bad return code: 3} {attempt to provide package abrupt 1 failed: bad return code: 3
+-    ("package ifneeded abrupt 1" script)
+-    invoked from within
++"error ordinary"}
++1 {can't find package abrupt 1} {can't find package abrupt 1
++    while executing
+ "package require abrupt 1"}
+ 1 {attempt to provide package noProvide 1 failed: no version of package noProvide provided} {attempt to provide package noProvide 1 failed: no version of package noProvide provided
+     ("package ifneeded noProvide 1" script)
+@@ -22,7 +15,4 @@
+ 1 unavailable {U
+     (procedure "failDiscovery" line 1)
+     invoked from within
+-"failDiscovery notHere 1.2"
+-    ("package unknown" script)
+-    invoked from within
+-"package require notHere 1.2"}
++"failDiscovery notHere 1.2"}
+9.0 ref, status 0
+9.0 native, status 0
+9.0 standalone, status 0
+native stdout matches
+--- /tmp/tcl-since-225/c44/fresh-c88/ref-9.0.stdout	2026-12-08 05:34:42.711380479 +0000
++++ /tmp/tcl-since-225/c44/fresh-c88/standalone-9.0.stdout	2026-12-08 05:34:42.923378780 +0000
+@@ -1,19 +1,12 @@
+ 1 {ifneeded test} {EI
+     ("foreach" body line 1)
+     invoked from within
+-"foreach x 1 {error "ifneeded test" EI}"
+-    ("package ifneeded theme 2.1" script)
+-    invoked from within
+-"package require theme 2.1"}
++"foreach x 1 {error "ifneeded test" EI}"}
+ 1 ordinary {ordinary
+     while executing
+-"error ordinary"
+-    ("package ifneeded plain 1" script)
+-    invoked from within
+-"package require plain 1"}
+-1 {attempt to provide package abrupt 1 failed: bad return code: 3} {attempt to provide package abrupt 1 failed: bad return code: 3
+-    ("package ifneeded abrupt 1" script)
+-    invoked from within
++"error ordinary"}
++1 {can't find package abrupt 1} {can't find package abrupt 1
++    while executing
+ "package require abrupt 1"}
+ 1 {attempt to provide package noProvide 1 failed: no version of package noProvide provided} {attempt to provide package noProvide 1 failed: no version of package noProvide provided
+     ("package ifneeded noProvide 1" script)
+@@ -22,7 +15,4 @@
+ 1 unavailable {U
+     (procedure "failDiscovery" line 1)
+     invoked from within
+-"failDiscovery notHere 1.2"
+-    ("package unknown" script)
+-    invoked from within
+-"package require notHere 1.2"}
++"failDiscovery notHere 1.2"}
+9.1 ref, status 0
+9.1 native, status 0
+9.1 standalone, status 0
+native stdout matches
+--- /tmp/tcl-since-225/c44/fresh-c88/ref-9.1.stdout	2026-12-08 05:34:42.963378459 +0000
++++ /tmp/tcl-since-225/c44/fresh-c88/standalone-9.1.stdout	2026-12-08 05:34:43.151376952 +0000
+@@ -1,19 +1,12 @@
+ 1 {ifneeded test} {EI
+     ("foreach" body line 1)
+     invoked from within
+-"foreach x 1 {error "ifneeded test" EI}"
+-    ("package ifneeded theme 2.1" script)
+-    invoked from within
+-"package require theme 2.1"}
++"foreach x 1 {error "ifneeded test" EI}"}
+ 1 ordinary {ordinary
+     while executing
+-"error ordinary"
+-    ("package ifneeded plain 1" script)
+-    invoked from within
+-"package require plain 1"}
+-1 {attempt to provide package abrupt 1 failed: bad return code: 3} {attempt to provide package abrupt 1 failed: bad return code: 3
+-    ("package ifneeded abrupt 1" script)
+-    invoked from within
++"error ordinary"}
++1 {can't find package abrupt 1} {can't find package abrupt 1
++    while executing
+ "package require abrupt 1"}
+ 1 {attempt to provide package noProvide 1 failed: no version of package noProvide provided} {attempt to provide package noProvide 1 failed: no version of package noProvide provided
+     ("package ifneeded noProvide 1" script)
+@@ -22,7 +15,4 @@
+ 1 unavailable {U
+     (procedure "failDiscovery" line 1)
+     invoked from within
+-"failDiscovery notHere 1.2"
+-    ("package unknown" script)
+-    invoked from within
+-"package require notHere 1.2"}
++"failDiscovery notHere 1.2"}

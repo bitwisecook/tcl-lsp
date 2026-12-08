@@ -1,0 +1,18 @@
+1 {ifneeded test} {EI
+    ("foreach" body line 1)
+    invoked from within
+"foreach x 1 {error "ifneeded test" EI}"}
+1 ordinary {ordinary
+    while executing
+"error ordinary"}
+1 {can't find package abrupt 1} {can't find package abrupt 1
+    while executing
+"package require abrupt 1"}
+1 {attempt to provide package noProvide 1 failed: no version of package noProvide provided} {attempt to provide package noProvide 1 failed: no version of package noProvide provided
+    ("package ifneeded noProvide 1" script)
+    invoked from within
+"package require noProvide 1"}
+1 unavailable {U
+    (procedure "failDiscovery" line 1)
+    invoked from within
+"failDiscovery notHere 1.2"}

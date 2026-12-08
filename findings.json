@@ -457,9 +457,9 @@
   },
   {
     "key": "C44",
-    "status": "fixing",
+    "status": "partly fixed",
     "title": "Tcl 8.4 package loader uses the later error-frame wording",
-    "evidence": "Pinned Tcl 8.4.20 appends (\"package ifneeded\" script). TclVM inserts the package and version as Tcl 8.5–9.1 do. Reported foreach context in #2239 is correct. The package loader owns the release-specific formatting. Isolated shared renderer candidate and red checks cover both runtimes."
+    "evidence": "Pinned Tcl 8.4.20 appends (\"package ifneeded\" script). TclVM inserts the package and version as Tcl 8.5–9.1 do. Reported foreach context in #2239 is correct. The package loader owns the release-specific formatting. Isolated shared renderer candidate and red checks cover both runtimes. Fresh C88 candidate matches the complete loader-frame fixture on native TclVM across all five releases, including foreach context, plain errors, BADRESULT, UNPROVIDED and unknown callback. Standalone matches UNPROVIDED with the new release frame but still lacks the ordinary error and unknown frames and misreports break as missing package. The runtime loader boundary retains these separately reproducible gaps. See notes/c44."
   },
   {
     "key": "C45",
