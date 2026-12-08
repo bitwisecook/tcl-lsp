@@ -1,0 +1,125 @@
+SAME body-read.tcl tcl8.4 changed=False orig(exit=0 out='2 3\n3 3\n3\n' err='' src='2 3\n3 3\n3\n<<code=0 result=>>') opt(exit=0 out='2 3\n3 3\n3\n' err='' src='2 3\n3 3\n3\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach v [list [incr n] [incr n]] { puts "$v $n" }; puts $n }
+           p
+SAME body-read.tcl tcl8.5 changed=False orig(exit=0 out='2 3\n3 3\n3\n' err='' src='2 3\n3 3\n3\n<<code=0 result=>>') opt(exit=0 out='2 3\n3 3\n3\n' err='' src='2 3\n3 3\n3\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach v [list [incr n] [incr n]] { puts "$v $n" }; puts $n }
+           p
+SAME body-read.tcl tcl8.6 changed=False orig(exit=0 out='2 3\n3 3\n3\n' err='' src='2 3\n3 3\n3\n<<code=0 result=>>') opt(exit=0 out='2 3\n3 3\n3\n' err='' src='2 3\n3 3\n3\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach v [list [incr n] [incr n]] { puts "$v $n" }; puts $n }
+           p
+SAME body-read.tcl tcl9.0 changed=False orig(exit=0 out='2 3\n3 3\n3\n' err='' src='2 3\n3 3\n3\n<<code=0 result=>>') opt(exit=0 out='2 3\n3 3\n3\n' err='' src='2 3\n3 3\n3\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach v [list [incr n] [incr n]] { puts "$v $n" }; puts $n }
+           p
+SAME body-read.tcl tcl9.1 changed=False orig(exit=0 out='2 3\n3 3\n3\n' err='' src='2 3\n3 3\n3\n<<code=0 result=>>') opt(exit=0 out='2 3\n3 3\n3\n' err='' src='2 3\n3 3\n3\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach v [list [incr n] [incr n]] { puts "$v $n" }; puts $n }
+           p
+SAME increment.tcl tcl8.4 changed=False orig(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>') opt(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach v [incr n] {}; puts $n }
+           p
+SAME increment.tcl tcl8.5 changed=False orig(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>') opt(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach v [incr n] {}; puts $n }
+           p
+SAME increment.tcl tcl8.6 changed=False orig(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>') opt(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach v [incr n] {}; puts $n }
+           p
+SAME increment.tcl tcl9.0 changed=False orig(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>') opt(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach v [incr n] {}; puts $n }
+           p
+SAME increment.tcl tcl9.1 changed=False orig(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>') opt(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach v [incr n] {}; puts $n }
+           p
+SAME literal.tcl tcl8.4 changed=True orig(exit=0 out='1\n' err='' src='1\n<<code=0 result=>>') opt(exit=0 out='1\n' err='' src='1\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach v {[incr n]} {}; puts 1 }
+           p
+   # -------------
+   # optimised: 1 rewrite(s)
+   # O102  Forward literal load of 'n' from its single reaching definition
+SAME literal.tcl tcl8.5 changed=True orig(exit=0 out='1\n' err='' src='1\n<<code=0 result=>>') opt(exit=0 out='1\n' err='' src='1\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach v {[incr n]} {}; puts 1 }
+           p
+   # -------------
+   # optimised: 1 rewrite(s)
+   # O102  Forward literal load of 'n' from its single reaching definition
+SAME literal.tcl tcl8.6 changed=True orig(exit=0 out='1\n' err='' src='1\n<<code=0 result=>>') opt(exit=0 out='1\n' err='' src='1\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach v {[incr n]} {}; puts 1 }
+           p
+   # -------------
+   # optimised: 1 rewrite(s)
+   # O102  Forward literal load of 'n' from its single reaching definition
+SAME literal.tcl tcl9.0 changed=True orig(exit=0 out='1\n' err='' src='1\n<<code=0 result=>>') opt(exit=0 out='1\n' err='' src='1\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach v {[incr n]} {}; puts 1 }
+           p
+   # -------------
+   # optimised: 1 rewrite(s)
+   # O102  Forward literal load of 'n' from its single reaching definition
+SAME literal.tcl tcl9.1 changed=True orig(exit=0 out='1\n' err='' src='1\n<<code=0 result=>>') opt(exit=0 out='1\n' err='' src='1\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach v {[incr n]} {}; puts 1 }
+           p
+   # -------------
+   # optimised: 1 rewrite(s)
+   # O102  Forward literal load of 'n' from its single reaching definition
+SAME lmap.tcl tcl8.4 changed=False orig(exit=1 out='' err='invalid command name "lmap"\n    while executing\n"lmap v [incr n] {}"\n    (proced' src='<<code=1 result=invalid command name "lmap">>') opt(exit=1 out='' err='invalid command name "lmap"\n    while executing\n"lmap v [incr n] {}"\n    (proced' src='<<code=1 result=invalid command name "lmap">>')
+  rewrite: proc p {} { set n 1; lmap v [incr n] {}; puts $n }
+           p
+SAME lmap.tcl tcl8.5 changed=False orig(exit=1 out='' err='invalid command name "lmap"\n    while executing\n"lmap v [incr n] {}"\n    (proced' src='<<code=1 result=invalid command name "lmap">>') opt(exit=1 out='' err='invalid command name "lmap"\n    while executing\n"lmap v [incr n] {}"\n    (proced' src='<<code=1 result=invalid command name "lmap">>')
+  rewrite: proc p {} { set n 1; lmap v [incr n] {}; puts $n }
+           p
+SAME lmap.tcl tcl8.6 changed=False orig(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>') opt(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; lmap v [incr n] {}; puts $n }
+           p
+SAME lmap.tcl tcl9.0 changed=False orig(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>') opt(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; lmap v [incr n] {}; puts $n }
+           p
+SAME lmap.tcl tcl9.1 changed=False orig(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>') opt(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; lmap v [incr n] {}; puts $n }
+           p
+SAME pairs.tcl tcl8.4 changed=False orig(exit=0 out='3\n' err='' src='3\n<<code=0 result=>>') opt(exit=0 out='3\n' err='' src='3\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach a [incr n] b [incr n] {}; puts $n }
+           p
+SAME pairs.tcl tcl8.5 changed=False orig(exit=0 out='3\n' err='' src='3\n<<code=0 result=>>') opt(exit=0 out='3\n' err='' src='3\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach a [incr n] b [incr n] {}; puts $n }
+           p
+SAME pairs.tcl tcl8.6 changed=False orig(exit=0 out='3\n' err='' src='3\n<<code=0 result=>>') opt(exit=0 out='3\n' err='' src='3\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach a [incr n] b [incr n] {}; puts $n }
+           p
+SAME pairs.tcl tcl9.0 changed=False orig(exit=0 out='3\n' err='' src='3\n<<code=0 result=>>') opt(exit=0 out='3\n' err='' src='3\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach a [incr n] b [incr n] {}; puts $n }
+           p
+SAME pairs.tcl tcl9.1 changed=False orig(exit=0 out='3\n' err='' src='3\n<<code=0 result=>>') opt(exit=0 out='3\n' err='' src='3\n<<code=0 result=>>')
+  rewrite: proc p {} { set n 1; foreach a [incr n] b [incr n] {}; puts $n }
+           p
+SAME toplevel.tcl tcl8.4 changed=False orig(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>') opt(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>')
+  rewrite: set n 1
+           foreach v [incr n] {}
+           puts $n
+SAME toplevel.tcl tcl8.5 changed=False orig(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>') opt(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>')
+  rewrite: set n 1
+           foreach v [incr n] {}
+           puts $n
+SAME toplevel.tcl tcl8.6 changed=False orig(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>') opt(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>')
+  rewrite: set n 1
+           foreach v [incr n] {}
+           puts $n
+SAME toplevel.tcl tcl9.0 changed=False orig(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>') opt(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>')
+  rewrite: set n 1
+           foreach v [incr n] {}
+           puts $n
+SAME toplevel.tcl tcl9.1 changed=False orig(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>') opt(exit=0 out='2\n' err='' src='2\n<<code=0 result=>>')
+  rewrite: set n 1
+           foreach v [incr n] {}
+           puts $n
+SAME unbind.tcl tcl8.4 changed=False orig(exit=0 out='0\n' err='' src='0\n<<code=0 result=>>') opt(exit=0 out='0\n' err='' src='0\n<<code=0 result=>>')
+  rewrite: proc q {} { set x 1; foreach v [unset x] {}; puts [info exists x] }
+           q
+SAME unbind.tcl tcl8.5 changed=False orig(exit=0 out='0\n' err='' src='0\n<<code=0 result=>>') opt(exit=0 out='0\n' err='' src='0\n<<code=0 result=>>')
+  rewrite: proc q {} { set x 1; foreach v [unset x] {}; puts [info exists x] }
+           q
+SAME unbind.tcl tcl8.6 changed=False orig(exit=0 out='0\n' err='' src='0\n<<code=0 result=>>') opt(exit=0 out='0\n' err='' src='0\n<<code=0 result=>>')
+  rewrite: proc q {} { set x 1; foreach v [unset x] {}; puts [info exists x] }
+           q
+SAME unbind.tcl tcl9.0 changed=False orig(exit=0 out='0\n' err='' src='0\n<<code=0 result=>>') opt(exit=0 out='0\n' err='' src='0\n<<code=0 result=>>')
+  rewrite: proc q {} { set x 1; foreach v [unset x] {}; puts [info exists x] }
+           q
+SAME unbind.tcl tcl9.1 changed=False orig(exit=0 out='0\n' err='' src='0\n<<code=0 result=>>') opt(exit=0 out='0\n' err='' src='0\n<<code=0 result=>>')
+  rewrite: proc q {} { set x 1; foreach v [unset x] {}; puts [info exists x] }
+           q

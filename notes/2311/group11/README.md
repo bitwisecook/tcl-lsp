@@ -179,3 +179,13 @@ and fix2: `fallback0` 8.4 (C142), `rel-qualified-edges` row 11 on 8.5+ (C152), `
 
 Performance: `review/hold-bench.tcl` (`global` and a namespace `upvar` in a 20,000-call loop), PR head vs fix3,
 both debug `run_script`, interleaved ×3 under load (`hold-bench.txt`): within run-to-run noise (±5%). No finding.
+
+### Gates, third candidate (`gates-2311h.sh`, one Cargo command at a time, `LANG=C.UTF-8`)
+
+- `cd runtime/rust && cargo test --locked --features engine`: 1,031 passed, 0 failed (25 binaries).
+- `TCL_LSP_REQUIRE_TCLSH=1 cargo test --locked --features engine --test qualified_var_release --test tclsh_parity`: 3 passed.
+- `cargo xtask command-backing --check`: OK (393). `make rust-check`: passed (7m04s). `make prep-pr`: passed (30 smoke tests).
+- tcl-vm untouched by this round (runtime-only change), so its suites were not rerun.
+
+Follow-up commit 6ed5ebd2e3 pushed to PR #2800; review thread answered
+(https://github.com/bitwisecook/tcl-lsp/pull/2800#discussion_r4849121710).

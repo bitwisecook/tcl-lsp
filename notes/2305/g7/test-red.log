@@ -1,0 +1,72 @@
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-2305/rust/tcl-compiler)
+   Compiling tcl-version v0.1.0 (/home/user/wt-2305/rust/tcl-version)
+   Compiling tcl-irules v0.1.0 (/home/user/wt-2305/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/wt-2305/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/wt-2305/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/wt-2305/rust/tcl-spec-hooks)
+   Compiling tcl-diagram v0.1.0 (/home/user/wt-2305/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/home/user/wt-2305/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/wt-2305/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/wt-2305/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/wt-2305/rust/tcl-spectcl)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/wt-2305/rust/tcl-lsp-db)
+   Compiling f5-xc v0.1.0 (/home/user/wt-2305/rust/f5-xc)
+   Compiling tcl-spec-studio v0.1.0 (/home/user/wt-2305/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/home/user/wt-2305/rust/tcl-explorer)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/wt-2305/rust/tcl-lsp-server)
+   Compiling tcl-cli-support v0.1.0 (/home/user/wt-2305/rust/tcl-cli-support)
+   Compiling tcl-cli v0.1.0 (/home/user/wt-2305/rust/tcl-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 31s
+     Running tests/value_transfers_cli.rs (/home/user/wt-2305/target/debug/build/tcl-cli/9dbc1ffd7ee32751/out/value_transfers_cli-9dbc1ffd7ee32751)
+
+running 1 test
+test root_frame_spellings_of_one_variable_see_each_others_writes ... FAILED
+
+failures:
+
+---- root_frame_spellings_of_one_variable_see_each_others_writes stdout ----
+
+thread 'root_frame_spellings_of_one_variable_see_each_others_writes' (15124) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:1949:5:
+assertion `left == right` failed: tclsh8.4:
+set go 1
+if {[llength $argv] == 0} { set ::go 0 }
+if {$go} {puts a} else {puts b}
+
+---
+set go 1
+if {[llength $argv] == 0} { set ::go 0 }
+puts a
+
+
+  left: Some((true, "b\n"))
+ right: Some((true, "a\n"))
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:447:23
+   3: core::panicking::assert_failed::<core::option::Option<(bool, alloc::string::String)>, core::option::Option<(bool, alloc::string::String)>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: value_transfers_cli::rewrite_behaves_alike
+             at ./tests/value_transfers_cli.rs:1949:5
+   5: value_transfers_cli::root_frame_spellings_of_one_variable_see_each_others_writes
+             at ./tests/value_transfers_cli.rs:395:13
+   6: value_transfers_cli::root_frame_spellings_of_one_variable_see_each_others_writes::{closure#0}
+             at ./tests/value_transfers_cli.rs:382:65
+   7: <value_transfers_cli::root_frame_spellings_of_one_variable_see_each_others_writes::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   8: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    root_frame_spellings_of_one_variable_see_each_others_writes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 43 filtered out; finished in 1.68s
+
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli`
+exit=101
+reapplied

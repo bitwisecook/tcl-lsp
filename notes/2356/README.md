@@ -60,3 +60,26 @@ a name match in a consumer. Caches keyed on it: `RetainedBindingRoots`, the `fun
 HTTP_REQUEST. `tcl opt --profile full --dialect f5-irules` comments out `proc echo` (O124 "not called from any
 event") while the call stays, so the optimised rule calls a missing procedure. [d4](repro/d4_handler_call_stmt.irul),
 with the call in a `set` statement, keeps the proc. Not caused by #2356.
+
+## Fix (branch claude/group15-2356, on rust f427bca5)
+
+Implemented by an Opus subagent in its own worktree, reviewed and re-verified here. `ir::Procedure` gains
+`execution_namespace`, set by lowering where each body is lowered: a `proc`'s body namespace (unchanged value),
+`lower_when`'s own namespace (`::` for a top-level `when`), a body unit's qname holder (unchanged).
+`execution_namespace_for_qname` is deleted; the consumers that derived the namespace from the qname read the stored
+value: `Module` script roots (`ir.rs`), the module CFG timeline and upvar scan (`cfg_builder/mod.rs`, `upvar_info.rs`),
+`global_write_info.rs`, `interprocedural/transfer.rs` (also hashed into `revision_of`), the codegen emitter, and
+`specialise_factories.rs`. `LatticeRequest` and the lsp-db `function_lattice` memo key carry it
+(`FnLatticeKey.procedure: LatticeProcedure { qname, execution_namespace }`). Deliberately still qname-derived: internal
+call resolution (`resolve_internal_call_with`, `namespace_parts_from_proc`), the generic name+script CFG builders used by
+top-level code, body units and uplevel bodies, and body-unit holders (whose qname encodes the namespace).
+
+Red/green:
+
+- Owner test `cargo test -p tcl-compiler --lib an_irules_handler_runs_in_the_namespace_it_was_lowered_in`: before the
+  fix FAILED at `command_binding.rs:5477` ("the handler body is a root executing in ::"); after, ok.
+- Product test, run here against the unmodified compiler (every non-test change stashed, rust 0f9271d8):
+  `cargo test -p tcl-cli --test cli opt_keeps_an_irule_fold_beside_a_set_in_another_handler` → FAILED at
+  `cli.rs:1455`, "handler, set in another handler: the `expr {2 * 3}` must fold"; with the fix restored (diff
+  byte-identical) → `ok. 1 passed`. It runs g1–g4 through `tcl opt --profile full --dialect f5-irules --source`.
+- Subagent's `tcl opt` table: g1 O101 → O101; g2 O126 → O101 + O126; g3 O126 → O101 + O126; g4 O101 → O101.
