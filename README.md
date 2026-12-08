@@ -4,6 +4,7 @@ This checkpoint preserves the audit since v2.2.5. The first set of archived work
 
 - [CONTINUE.md](CONTINUE.md) is the prompt and checklist for the next session.
 - [TODO.md](TODO.md) records each issue and the findings from the audit.
+- The [GitHub handoff index](notes/github-updates.md) links to the issue updates. The [issue snapshot](notes/github-state.tsv) records GitHub closure and labels alongside audit status.
 - worktrees.tsv records the base for each of the 54 worktree diffs.
 - patches/ preserves candidate and test-first patches, including alternative drafts.
 - [notes/](notes/) contains validation and ownership records, including the [earlier audit notes](notes/earlier-audit/README.md).
