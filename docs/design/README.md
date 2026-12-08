@@ -240,6 +240,10 @@ feeds, and the `f5` CLI.
 
 - [bigip-appliance-confirmation.md](f5/bigip-appliance-confirmation.md)
   — BIG-IP 21.x experiments for regex commands, HTTP accessors, and event state.
+- [bigip-21-rest-api-roles.md](f5/bigip-21-rest-api-roles.md)
+  — measured REST permissions for attach, timing and profiling.
+- [bigip-21-follow-up-results.md](f5/bigip-21-follow-up-results.md)
+  — build-specific appliance evidence and transcripts.
 - [bigip-21-follow-up-runbook.md](f5/bigip-21-follow-up-runbook.md)
   — pending appliance tests, TMM timing controls, and the results format.
 - [tcl-regex-and-irules-analysis.md](f5/tcl-regex-and-irules-analysis.md)

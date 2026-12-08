@@ -17,7 +17,7 @@ An estate inventory describes these independent dimensions.
 | Module capability | LTM, BIG-IP DNS (GTM), ASM or Advanced WAF, and AFM are capabilities of a device. Several may be provisioned together. Track inventory, write and verification support independently. |
 | Configuration authority | A standalone appliance, an LTM or security configuration sync group, or a BIG-IP DNS sync group. A deployment chooses its writer and verifies replication with the group's own status surface. |
 | Traffic placement | A site, an HA traffic group and its current owner, network and route domain, and client/server reachability. Several traffic groups on the same pair can have different owners. |
-| Object identity | Configuration authority, module, kind, partition and full path. The observation identifies its reporting appliance, revision and freshness. A DNS server virtual and an LTM virtual have separate identities and an explicit link. |
+| Object identity | Configuration authority, module, kind, partition and native identity. LTM uses a full path. ASM or Advanced WAF uses an opaque policy ID. The observation identifies its reporting appliance, revision and freshness. A DNS server virtual and an LTM virtual have separate identities and an explicit link. |
 
 An LTM device service clustering sync group and a BIG-IP DNS sync group can
 have different membership, even when some appliances share both roles.
@@ -101,15 +101,29 @@ validated where present.
 
 ## Apply, roll forward and roll back
 
-Persist a journal per plan and desired-state revision before submitting
-writes. For each step record the authority, object, ownership, before-image
+Persist a journal per plan and desired-state revision in durable
+coordinator storage shared by authorised coordinator instances. Encrypt
+it at rest, restrict access and protect its backups and retention like
+UCS archives. If authority leases are selected, the shared coordinator
+store owns their epochs and renewal. Two coordinators must never submit
+for the same authority concurrently. Stop as soon as the lease is lost.
+Record intent before submitting writes. For each step record the authority, object, ownership, before-image
 or verified absence, intended state, compensation, and remote transaction
-receipt when available. Record verified post-state and sync status before
-allowing dependent steps. Save of running configuration and manual sync
-are separate, journalled steps when the verified policy for the group
-requires them.
+identifier when available. Transaction IDs are ephemeral. The verified
+readback is the receipt. Record verified post-state and sync status
+before allowing dependent steps. Record **running, not persisted**
+separately. Save and manual sync are authority-wide journalled actions.
+Preview other pending changes and block if their ownership or scope is
+unknown. Require consent before persisting or propagating unrelated
+changes. Prefer `save sys config partitions {…}` where qualified.
+Manual device-group sync pushes pending changes on the writer and a
+different peer's sync can replace them.
 
-Transactions commit within one management target. Across targets, use the
+Supported LTM transactions commit within one management target.
+ASM or Advanced WAF has a separate service and policy IDs and does not
+join `/mgmt/tm/transaction`. Capture the asynchronous apply-policy task,
+its completion and policy sync. GTM sync is separate from LTM
+device-group sync and gets its own convergence check. Across targets, use the
 dependency graph and journal to coordinate compensation. The preview
 displays the exact order, baseline and expected inverse of each managed
 mutation. Borrowed objects can fulfil dependencies without becoming
@@ -122,6 +136,29 @@ cleanup or rollback targets.
 | **Lost response or unreachable authority** | Recover from remote receipts and readback. Keep uncertain steps and their dependencies protected. Continue compensation where it is independently safe, and persist the rest as rollback pending. |
 | **Roll forward** | An operator can select a corrected desired-state revision. Re-plan from reconciled observed state. Preserve the prior stable serving path until the new plan passes its readiness and publication checks. |
 | **Rollback after activation** | Restore or withdraw the client-facing state first. Verify DNS propagation and allow the observed TTL, cache and connection drain. Then undo DNS pool bindings, listeners and security attachments, and finally backend dependencies. Follow reverse dependency order for the actual committed changes. |
+
+A before-image uses a versioned restorable form per resource kind,
+strips read-only fields and records completeness. Fetch needed child
+collections with qualified `expandSubcollections=true` or read them
+explicitly. A pool's reference links alone cannot restore its members.
+Preserve existing opaque secrets on updates where possible. If a
+password, private key or other write-only field cannot be recovered from
+a trusted source, mark the proposed step non-reversible in the preview.
+
+| Resource | Restorable form and completeness |
+| --- | --- |
+| iRule | Qualified identity and exact source with dependency references. Complete for a source-only update when unchanged metadata stays in place. |
+| LTM virtual | Writable listener fields and ordered rule, profile and policy references. Restore only with known dependencies and complete attachment lists. |
+| LTM pool | Writable pool fields and an expanded, independently verified member collection. Non-reversible when a member or its required configuration is missing. |
+| GTM wide IP and pool | Writable record and pool/server bindings, with qualified DNS ordering and sync semantics. Non-reversible until those restore forms are qualified. |
+| ASM or Advanced WAF | Opaque policy identity and versioned policy export with required secrets and attachment state. Non-reversible until import, async apply and sync are qualified. |
+
+The tested build provided no commit-time fence. Live apply, compensation
+and checked sweep remain disabled. The user must choose cooperative
+fencing, an authority lease on the designated writer, or explicit
+detect-only mode. Each requires its own qualification before estate
+routines may write.
+[Write safety options](bigip-rest-workspace-sync.md#write-safety)
 
 Use the before-image to restore updated objects and verified absence to
 identify new objects that can be removed. Before compensation, verify

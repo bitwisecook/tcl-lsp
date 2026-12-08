@@ -21,11 +21,11 @@ before a rule depends on it.
 
 | Behaviour | Status | Source |
 | --- | --- | --- |
-| A role without write access PATCHes a virtual | 400 `"virtual" unexpected argument`, `apiError` 26214401 | [21.1 roles](https://github.com/bitwisecook/tcl-lsp/blob/49c481ac2a117397bdbd9a8e0430da76e5aaec66/docs/design/f5/bigip-21-rest-api-roles.md#step-1-fetch-and-attach) |
-| `irule-manager` creates a rule profiler | 400 `01070822:3: Access Denied` | [21.1 roles](https://github.com/bitwisecook/tcl-lsp/blob/49c481ac2a117397bdbd9a8e0430da76e5aaec66/docs/design/f5/bigip-21-rest-api-roles.md#step-3-bounded-profiler-capture) |
+| A role without write access PATCHes a virtual | 400 `"virtual" unexpected argument`, `apiError` 26214401 | [21.1 roles](bigip-21-rest-api-roles.md#step-1-fetch-and-attach) |
+| `irule-manager` creates a rule profiler | 400 `01070822:3: Access Denied` | [21.1 roles](bigip-21-rest-api-roles.md#step-3-bounded-profiler-capture) |
 | `application-editor` starts a profiler | 401 `doesn't have access to start ltm rule-profiler` | 21.1 roles, step 3 |
 | Any role reads profiler stats | 403 `Operation is not allowed on component` | 21.1 roles, step 3 |
-| First use of an admin-set password | 401 `Password expired` | [21.1 roles](https://github.com/bitwisecook/tcl-lsp/blob/49c481ac2a117397bdbd9a8e0430da76e5aaec66/docs/design/f5/bigip-21-rest-api-roles.md#authentication-every-role) |
+| First use of an admin-set password | 401 `Password expired` | [21.1 roles](bigip-21-rest-api-roles.md#authentication-every-role) |
 | A log range with no matching lines | 400 `No log message found`, `apiError` 3 | 21.1 roles, step 3 |
 | `util/bash` runs a command | 200 with the command's output, including its errors, in `commandResult` | 21.1 roles, step 4 |
 | A full virtual read | 200 with header `X-F5-Api-Status: DEPRECATED_PROPERTY` | 21.1 roles, step 1 |
@@ -103,8 +103,8 @@ Each public operation in `api::Api` declares its decoder.
 Rules that map an answered exchange to a class live as data in
 `tcl-bigip-rest`, not as matches spread through operation code. A row holds
 the endpoint pattern, method, build range, status, `apiError`, mcpd code or
-message pattern, `kind` and the resulting class. Every row cites a
-transcript line. The transcripts are replayed as fixtures in CI. When a new
+message pattern, `kind` and the resulting class. Every device-derived row cites a transcript line. The supplied
+synthetic commit regression remains explicitly labelled as such. Scripted fixtures replay captured response signatures. When a new
 build is qualified, rerun the probes and compare the classifications. An
 exchange that matches no row is `Unrecognised`.
 
@@ -178,7 +178,8 @@ Surface `X-F5-Api-Status` values as warnings on the reading. Re-pin
   for the operations exposed by this crate.
 - The transaction compile-error regression uses the review's supplied
   fixture. Device evidence for rejection and rollback is still pending.
-- The UCS adapter still needs range negotiation and streaming.
+- UCS range discovery and streaming use the documented file-transfer
+  request form. The exact 21.1 UCS exchange and deletion remain captures.
 
 ## File-path anchors
 

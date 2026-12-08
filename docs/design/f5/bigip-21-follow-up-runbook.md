@@ -2,7 +2,7 @@
 
 Use an isolated BIG-IP 21.x lab. The reference traffic stack is BIG-IP VE **21.1.0.1 build 0.0.26** with LTM, TCP and HTTP profiles, and HTTP/1.1. Use the same build when available. Record different builds and profile stacks as separate runs. The earlier `be65b55` run covers R1, H1, and S1–S6 in that configuration. [Prior appliance results](https://github.com/bitwisecook/tcl-lsp/blob/be65b557ca892de2875053d66dad1b41513f85d2/docs/design/f5/bigip-appliance-confirmation.md)
 
-The recorded BIG-IP 21.1.0.1 run covers LOAD-1 through SCOPE-1 as listed in that run's version of the runbook. The open comparisons cover arithmetic completion in LOAD-2, equality precedence in RE-3, distinct HTTP/2 stream IDs in STATE-3, selected-member field getters in STATE-4, table count touch behavior in STATE-6, attached TCP teardown in STATE-8, and VM instruction profiling in PERF-3. [BIG-IP 21.1 follow-up results](https://github.com/bitwisecook/tcl-lsp/blob/a73be3d3553b34cda4148f63759f5f4c6e8c6d74/docs/design/f5/bigip-21-follow-up-results.md)
+The recorded BIG-IP 21.1.0.1 run covers LOAD-1 through SCOPE-1. The 2026-12-08 comparisons cover arithmetic completion in LOAD-2, equality precedence in RE-3, distinct HTTP/2 stream IDs in STATE-3, selected-member field getters in STATE-4, table count touch behavior in STATE-6, attached TCP teardown in STATE-8, and VM instruction profiling in PERF-3. [BIG-IP 21.1 follow-up results](bigip-21-follow-up-results.md)
 
 Those open comparisons were measured on 2026-12-08 on the same build. The results and the evidence for both runs are linked under [Collected evidence](#collected-evidence).
 

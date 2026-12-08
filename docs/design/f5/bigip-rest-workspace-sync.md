@@ -50,7 +50,7 @@ Share device identity, full partitioned object paths, source digests and
 capture timestamps across results. Avoid credentials in results or renderer
 inputs. The supported target matrix records capabilities per operation,
 build and identity. The probe's least-role findings apply to the tested
-all-partition identities. [BIG-IP 21.1 REST role evidence](https://github.com/bitwisecook/tcl-lsp/blob/49c481ac2a117397bdbd9a8e0430da76e5aaec66/docs/design/f5/bigip-21-rest-api-roles.md)
+all-partition identities. [BIG-IP 21.1 REST role evidence](bigip-21-rest-api-roles.md)
 
 ## Object lifecycle
 
@@ -120,7 +120,10 @@ operations. [F5 transaction protocol](https://clouddocs.f5.com/training/communit
 
 ## Populate and refresh rules
 
-Use rule and virtual REST collections for automatic inventory when the
+Select `$select=name,partition,fullPath,generation` for rule inventory and
+load a body only when the user or a workflow opens it. Capture the response
+to an unknown selected field and to an unsupported `$filter` clause before
+**Refresh Rules** relies on projection or filtering. Use REST collections when the
 target's pagination and partition behaviour have been verified. Fetch
 selected rule bodies from `apiAnonymous` and use the virtual's ordered
 `rules` array for attachments. Direct object reads are verified on
@@ -146,15 +149,15 @@ independent from routine inventory and log polling.
 
 | Format | Appliance acquisition | Local interpretation |
 | --- | --- | --- |
-| SCF | The existing REST fetch derives SCF from a downloaded UCS. Direct native SCF save, download and removal remain capabilities to probe. | `tcl-bigip-io` reads SCF and assembles it from UCS members. The shared BIG-IP model parses rules, virtuals and other configuration objects. Preserve whether the SCF was downloaded directly or derived. |
-| UCS | The REST adapter issues save and transfer requests. The appliance layer owns the named save, waits for the file and allows retrieval to resume by name. | The UCS reader in `tcl-bigip-io` extracts and orders config members, including handling encrypted local archives. Archive output and passphrase handling remain outside REST. |
+| SCF | The REST fetch workflow derives SCF from a downloaded UCS. Direct native SCF save, download and removal remain capabilities to probe. | `tcl-bigip-io` reads SCF and assembles it from UCS members. The shared BIG-IP model parses rules, virtuals and other configuration objects. Preserve whether the SCF was downloaded directly or derived. |
+| UCS | The REST adapter issues save and transfer requests. The appliance layer models the named save and allows retrieval to resume by name. | The UCS reader in `tcl-bigip-io` extracts and orders config members, including handling encrypted local archives. Archive output and passphrase handling remain outside REST. |
 | QKView | Qualify the target's native generate, status, download and removal operations independently. The 21.1 catalog registers `/mgmt/tm/util/qkview`. F5's Python client also identifies that endpoint. | Probe member layout and redaction before enabling automatic snapshot import. Index only the config members present in the archive and record missing rules and sources as unknown. |
 | PCAP/PCAPNG | A future verified capture API owns start, stop and download on the appliance. The 21.1 evidence establishes connection-table reads and a root-shell packet path. The packet path falls outside the native API requirement. | The existing BIG-IP packet code owns decoding, F5 flow metadata, enrichment and trace correlation. Feed imported captures through that path. The profiler consumes packet observations with clock, direction and capture-point provenance. |
 
 The REST transport carries bytes and headers. The protocol adapter
 exposes native operations and preserves transfer metadata. The
 appliance layer owns acquisition policy, checks effective completion and
-returns bytes. The CLI or native collector owns cache and output files,
+streams to a caller-supplied writer. The CLI or native collector owns cache and output files,
 snapshot provenance, conversion and handoff to reports or the editor.
 This keeps the report and its WASM renderer usable with local inputs.
 [Current UCS acquisition](../../../rust/tcl-bigip-rest/src/appliance/artefacts.rs) ·
@@ -162,15 +165,18 @@ This keeps the report and its WASM renderer usable with local inputs.
 [Packet enrichment](../../../rust/tcl-bigip/src/pcap_enrich.rs) ·
 [Flow model](../../../rust/tcl-bigip/src/flow/mod.rs)
 
-The current REST UCS path uses `POST /mgmt/tm/sys/ucs` and
-`GET /mgmt/shared/file-transfer/ucs-downloads/{name}.ucs`. It submits
-one save and polls the named download for file-not-ready responses. It
-preserves the name and failed phase for recovery. A partial response fails
-the completeness check, even when it arrives with HTTP 200. Ranged
-assembly needs endpoint-specific evidence and an aggregate size budget.
-A lost save acknowledgement calls for reconciliation before retry. The CLI
-can fall back to SSH on a confirmed initial connection failure. An
-acknowledged REST save keeps recovery on REST.
+Named UCS retrieval uses
+`GET /mgmt/shared/file-transfer/ucs-downloads/{name}.ucs`. The adapter
+discovers the length using `Content-Range: 0-0/0`, verifies each subsequent
+range and total, and streams chunks of at most 1 MiB within the caller's
+size budget. Confirm this exact exchange against the 21.1 UCS endpoint.
+The collection workflow models one synchronous `POST /mgmt/tm/sys/ucs`
+and goes straight to retrieval after acknowledgement. Any unverified 404
+ends retrieval. Preserve the name and phase to resume a download without
+repeating the save. Live REST saves remain disabled. Capture the save
+response at large sizes and whether `/mgmt/tm/task/sys/ucs` exists and
+returns `_taskId` and `_taskState`. Capture the native delete operation
+and verified absence for a job-owned archive before enabling cleanup.
 [F5 UCS resource](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_sys_ucs.html) ·
 [F5 file transfer protocol](https://community.f5.com/t/demystifying-icontrol-rest-part-5-transferring-files/67977) ·
 [F5 QKView client](https://github.com/F5Networks/f5-common-python/blob/development/f5/bigip/tm/util/qkview.py)
@@ -221,6 +227,40 @@ stored source remains immutable. Associate later samples with the newly
 verified revision. Attachment editing and rule creation remain separate
 operations. [Current CLI write path](../../../rust/f5-cli/src/commands/remote/object_io.rs)
 
+### Write safety
+
+The observed 21.1 transactions honoured neither `If-Match` nor
+`generation` at commit. A completed transaction followed by a different
+readback is `Superseded`. Treat it as a lost-update signal and retain the
+observed state for reconciliation. Live source saves, compensation and
+checked sweep remain disabled pending the user's choice.
+
+| Option | Protection and qualification |
+| --- | --- |
+| Cooperative fencing | Create a unique fence for the baseline in the same transaction. Capture that duplicate creation rolls back the entire transaction and qualify create privileges on the fence kind. It covers participating writers. GUI and tmsh changes can still race. |
+| Lease per configuration authority | Coordinate on the designated writer. Acquire and renew one authority lease per coordinator operation and stop on loss. Administrators using other interfaces may still change the same object. |
+| Explicit detect-only mode | Obtain consent to the race, recheck before submission, compare readback and show superseded or uncertain outcomes. Never silently overwrite or compensate after a conflicting readback. |
+
+### Device identity and certificate pinning
+
+Read `sys/version` and the local member's machine ID or base MAC from
+`cm/device` during enrollment. Check the exact response and least role in
+the lab. Stamp the device and build onto snapshots. Keep `ver` from
+self-links as version evidence and use the management origin for any
+subsequent requests derived from links.
+
+A VIPRION cluster IP or a changed DNS answer can route a reconnect to
+another peer. ureq 3.6 does not expose a custom certificate verifier.
+Its specific root certificates still require hostname verification, and
+the default BIG-IP certificate uses `localhost.localdomain`. The CLI
+defaults to `--insecure true` with Basic auth. At enrollment, the
+operator could verify each device's public-key fingerprint out of band,
+then use a custom ureq connector that checks the key at every TLS
+handshake, or select a client with a verifier hook and enforce the same
+per-device pinning and rotation policy. Managed device-specific
+certificates with matching DNS names can instead use normal hostname and
+CA validation. The certificate approach is pending the user's choice.
+
 ## Show compile errors and runtime logs
 
 The save command returns structured HTTP errors with operation, status,
@@ -241,7 +281,7 @@ Display time, severity and scope from the appliance. Make a source location
 clickable only when both source revision and location are supported by
 the record. Entries without that evidence remain selectable in the log.
 Treat runtime log permissions independently from write permissions.
-[Verified LTM log query and roles](https://github.com/bitwisecook/tcl-lsp/blob/49c481ac2a117397bdbd9a8e0430da76e5aaec66/docs/design/f5/bigip-21-rest-api-roles.md#step-3-bounded-profiler-capture)
+[Verified LTM log query and roles](bigip-21-rest-api-roles.md#step-3-bounded-profiler-capture)
 
 ## Acceptance evidence
 
@@ -253,7 +293,7 @@ Treat runtime log permissions independently from write permissions.
   oversized or encrypted archives, redacted QKViews, and stale jobs. Confirm
   that a failed snapshot leaves prior inputs usable for the report and editor.
 - Verify source-only edit and readback, accepted and rejected compile cases,
-  minimum write privileges, stale preconditions with two writers and
+  minimum privileges for direct rule-source PATCH and transaction begin, enqueue and commit, stale preconditions with two writers and
   rejected or timed-out writes. Verify that no unrelated object fields
   change and that source persistence is reported separately.
 - Produce attributable and ambiguous runtime errors, then verify REST log
@@ -263,3 +303,9 @@ Treat runtime log permissions independently from write permissions.
 - Run the same connection and response fixtures through CLI, report
   collection, profiler and live edit operations. Compare identity,
   source digests, error classes and snapshot IDs.
+
+The roles run measured a direct virtual attachment PATCH. It did not
+exercise a rule-source PATCH or the transaction operations used by
+`ensure_*`. The minimum role for **Save to BIG-IP** is unknown.
+The 1,942-route discovery TSV has not been added to the repository.
+[Role transcript](bigip-21-rest-api-roles.md)

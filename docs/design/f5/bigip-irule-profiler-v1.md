@@ -8,7 +8,7 @@ evidence before enabling managed capture. Timing and capture are independent
 capabilities. The feature includes an observe-only timing dashboard, managed
 captures of an already attached rule, and interactive replay after stop.
 Capture creates a temporary profiler object and leaves the rule, attachment
-order, counters and saved configuration alone. [REST API role evidence](https://github.com/bitwisecook/tcl-lsp/blob/49c481ac2a117397bdbd9a8e0430da76e5aaec66/docs/design/f5/bigip-21-rest-api-roles.md) · [Lab probe runbook](bigip-irule-profiling-probe.md)
+order, counters and saved configuration alone. [REST API role evidence](bigip-21-rest-api-roles.md) · [Lab probe runbook](bigip-irule-profiling-probe.md)
 
 | Surface | V1 behaviour |
 | --- | --- |
@@ -86,7 +86,7 @@ its own objects. The role table is evidence from all-partition lab identities.
 The adapter classifies operations using the actual responses, including
 denials returned as HTTP 400 or 401. A successful configuration GET proves
 configuration access. The profiler stats endpoint returned 403, and the
-configuration state is not runtime status. [REST role and lifecycle evidence](https://github.com/bitwisecook/tcl-lsp/blob/49c481ac2a117397bdbd9a8e0430da76e5aaec66/docs/design/f5/bigip-21-rest-api-roles.md#step-3-bounded-profiler-capture)
+configuration state is not runtime status. [REST role and lifecycle evidence](bigip-21-rest-api-roles.md#step-3-bounded-profiler-capture)
 
 Create sends `name`, `partition`, `vsFilter`, `ruleFilter`, `eventFilter`,
 `occMask`, `period`, `publisher` and `state`. Use milliseconds for
@@ -107,7 +107,7 @@ client or administrator can still act on the same appliance.
 
 | Transition | Behaviour |
 | --- | --- |
-| Prepare | Confirm the rule is currently attached, snapshot its exact source, confirm the selected event set, obtain a pre-start log baseline if available, and verify the unique profiler name is free. Recognise the observed log no-match response as an empty baseline. Other log read errors block start. |
+| Prepare | Confirm the rule is currently attached, snapshot its exact source, confirm the selected event set, obtain a pre-start log baseline if available, and verify the unique profiler name is free. Use the shared adapter’s `Empty` reading for an empty baseline. Other log read errors block start. |
 | Create and start | Create with an explicit virtual, rule and event filter, occurrence mask, preset local-syslog publisher and positive period. Read back the effective configuration, including the period, before start. Record successful start as an acknowledgement. A timeout after a write becomes an uncertain operation and is reconciled before retrying. |
 | Stop and collect | Request stop on early stop or the local deadline. After acknowledgement, retry empty post-stop reads within a bounded collection window to allow publisher flush. Set a response-size ceiling and report gaps or truncation. Fetch the source again and compare its digest before projecting any source overlays. |
 | Delete and verify | Persist the capture result atomically and delete the owned profiler, including on collection failure. Confirm absence by readback. Surface cleanup separately so a replayable bundle remains usable when cleanup is pending. |
@@ -132,7 +132,7 @@ format has no profiler session ID. Shared log traffic, clock uncertainty
 and overlapping captures can prevent exact attribution. Retain ambiguous
 and truncated records as such and exclude unrelated records from the bundle.
 Use the narrower P3 lab cases to qualify a trustworthy clock window and
-post-stop retrieval deadline. [Log format and delivery behaviour](https://github.com/bitwisecook/tcl-lsp/blob/49c481ac2a117397bdbd9a8e0430da76e5aaec66/docs/design/f5/bigip-21-rest-api-roles.md#step-3-bounded-profiler-capture)
+post-stop retrieval deadline. [Log format and delivery behaviour](bigip-21-rest-api-roles.md#step-3-bounded-profiler-capture)
 
 ## Metrics and attribution
 
@@ -145,7 +145,7 @@ change or rule revision invalidates the baseline. Average, min and max
 statistics are not delta counters. The verified response exposes no total
 cycles, so the first release has no interval CPU cost derived from differences
 of reported averages. Counter resets remain independent admin operations.
-[Counter response and sample](https://github.com/bitwisecook/tcl-lsp/blob/49c481ac2a117397bdbd9a8e0430da76e5aaec66/docs/design/f5/bigip-21-rest-api-roles.md#step-2-legacy-timing-counters)
+[Counter response and sample](bigip-21-rest-api-roles.md#step-2-legacy-timing-counters)
 
 **Trace records.** Decode occurrence type, virtual, subject, TMM context,
 flow and tuple where present. Preserve trailing fields with unknown semantics.
@@ -186,7 +186,7 @@ Other editors can use the CLI and the shared session schema without
 implementing REST. The language server owns source, symbol and control-flow
 analysis. It receives source documents and ranges through its usual
 interfaces, with no appliance credentials or mutable capture state. Reuse
-the Compiler Explorer pattern for revealing a range. [REST transport](../../../rust/f5-cli/src/commands/remote/rest.rs) · [Object addressing](../../../rust/f5-cli/src/commands/remote/object_io.rs) · [Editor range navigation](../../../editors/vscode/src/compilerExplorer.ts)
+the Compiler Explorer pattern for revealing a range. [REST transport](../../../rust/tcl-bigip-rest/src/transport.rs) · [Object addressing](../../../rust/tcl-bigip-rest/src/api.rs) · [Editor range navigation](../../../editors/vscode/src/compilerExplorer.ts)
 
 Schema version 1 has a manifest, source snapshot, timing samples, filtered
 occurrences, matched frames and optional connection observations. The
