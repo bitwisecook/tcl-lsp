@@ -1,0 +1,45 @@
+C Tcl 8.4 file and stdin, rc 0, empty stderr
+file main.tcl main.tcl
+set context.tcl context.tcl
+sub {child.tcl override.tcl override.tcl} context.tcl
+fail 1 witness context.tcl
+surplus 1 {wrong # args: should be "info script ?filename?"} context.tcl
+initial {}
+set contextual contextual
+again contextual
+C Tcl 8.5 file and stdin, rc 0, empty stderr
+file main.tcl main.tcl
+set context.tcl context.tcl
+sub {child.tcl override.tcl override.tcl} context.tcl
+fail 1 witness context.tcl
+surplus 1 {wrong # args: should be "info script ?filename?"} context.tcl
+initial {}
+set contextual contextual
+again contextual
+C Tcl 8.6 file and stdin, rc 0, empty stderr
+file main.tcl main.tcl
+set context.tcl context.tcl
+sub {child.tcl override.tcl override.tcl} context.tcl
+fail 1 witness context.tcl
+surplus 1 {wrong # args: should be "info script ?filename?"} context.tcl
+initial {}
+set contextual contextual
+again contextual
+C Tcl 9.0 file and stdin, rc 0, empty stderr
+file main.tcl main.tcl
+set context.tcl context.tcl
+sub {child.tcl override.tcl override.tcl} context.tcl
+fail 1 witness context.tcl
+surplus 1 {wrong # args: should be "info script ?filename?"} context.tcl
+initial {}
+set contextual contextual
+again contextual
+C Tcl 9.1 file and stdin, rc 0, empty stderr
+file main.tcl main.tcl
+set context.tcl context.tcl
+sub {child.tcl override.tcl override.tcl} context.tcl
+fail 1 witness context.tcl
+surplus 1 {wrong # args: should be "info script ?filename?"} context.tcl
+initial {}
+set contextual contextual
+again contextual

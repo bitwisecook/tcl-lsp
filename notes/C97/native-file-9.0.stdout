@@ -1,0 +1,5 @@
+file {} {}
+set {} {}
+sub {child.tcl child.tcl child.tcl} {}
+fail 1 witness {}
+surplus 0 {} {}
