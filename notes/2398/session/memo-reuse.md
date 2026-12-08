@@ -43,3 +43,5 @@ done
 [CLI](revised-diag.json) reported W113 at 1-based 3:6. Settled LSP for [Tcl 8.6](revised-lsp-8.6.json) and [Tcl 9.0](revised-lsp-9.0.json) produced one diagnostic each, highlighting `string` at 0-based 2:5–2:11. Both [binary hashes](revised-binaries.sha256) were verified after replay.
 
 The [review receipt](https://github.com/bitwisecook/tcl-lsp/pull/2775#issuecomment-7520907719) names `2a87e7011c`. The [review summary](https://github.com/bitwisecook/tcl-lsp/pull/2775#issuecomment-7518847583) records that full commit SHA and no findings. GitHub returned no review submissions or inline threads. CI is still running for the same head.
+
+[Revised CI shard 4](https://github.com/bitwisecook/tcl-lsp/actions/runs/48086466997/job/147548506913) passed 2,785 tests with 12 existing skips. The job log shows PASS rows 1932, 1970, 1971, 1974, 1984 and 1999 for the six reuse assertions.
