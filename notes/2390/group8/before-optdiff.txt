@@ -1,0 +1,35 @@
+callee.tcl 8.4 dialect=tcl8.4 DIFF orig=('', 'expected integer but got "foo"', 1) opt=('0\n', '', 0) codes=['O103'] optexit=0
+callee.tcl 8.5 dialect=tcl8.5 DIFF orig=('', 'expected integer but got "foo"', 1) opt=('0\n', '', 0) codes=['O103'] optexit=0
+callee.tcl 8.6 dialect=tcl8.6 DIFF orig=('', 'expected integer but got "foo"', 1) opt=('0\n', '', 0) codes=['O103'] optexit=0
+callee.tcl 9.0 dialect=tcl9.0 DIFF orig=('', 'expected integer but got "foo"', 1) opt=('0\n', '', 0) codes=['O103'] optexit=0
+callee.tcl 9.1 dialect=tcl9.1 DIFF orig=('', 'expected integer but got "foo"', 1) opt=('0\n', '', 0) codes=['O103'] optexit=0
+div.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+div.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+div.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+div.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+div.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+divarg.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+divarg.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+divarg.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+divarg.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+divarg.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+incrarg.tcl 8.4 dialect=tcl8.4 DIFF orig=('', 'expected integer but got "nope"', 1) opt=('foo\n', '', 0) codes=['O103'] optexit=0
+incrarg.tcl 8.5 dialect=tcl8.5 DIFF orig=('', 'expected integer but got "nope"', 1) opt=('foo\n', '', 0) codes=['O103'] optexit=0
+incrarg.tcl 8.6 dialect=tcl8.6 DIFF orig=('', 'expected integer but got "nope"', 1) opt=('foo\n', '', 0) codes=['O103'] optexit=0
+incrarg.tcl 9.0 dialect=tcl9.0 DIFF orig=('', 'expected integer but got "nope"', 1) opt=('foo\n', '', 0) codes=['O103'] optexit=0
+incrarg.tcl 9.1 dialect=tcl9.1 DIFF orig=('', 'expected integer but got "nope"', 1) opt=('foo\n', '', 0) codes=['O103'] optexit=0
+maybe.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\n', 'can\'t read "y": no such variable', 1) opt=('1\n', 'can\'t read "y": no such variable', 1) codes=['O103'] optexit=0
+maybe.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\n', 'can\'t read "y": no such variable', 1) opt=('1\n', 'can\'t read "y": no such variable', 1) codes=['O103'] optexit=0
+maybe.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\n', 'can\'t read "y": no such variable', 1) opt=('1\n', 'can\'t read "y": no such variable', 1) codes=['O103'] optexit=0
+maybe.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\n', 'can\'t read "y": no such variable', 1) opt=('1\n', 'can\'t read "y": no such variable', 1) codes=['O103'] optexit=0
+maybe.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\n', 'can\'t read "y": no such variable', 1) opt=('1\n', 'can\'t read "y": no such variable', 1) codes=['O103'] optexit=0
+unset.tcl 8.4 dialect=tcl8.4 DIFF orig=('', 'can\'t read "undefined": no such variable', 1) opt=('foo\n', '', 0) codes=['O103'] optexit=0
+unset.tcl 8.5 dialect=tcl8.5 DIFF orig=('', 'can\'t read "undefined": no such variable', 1) opt=('foo\n', '', 0) codes=['O103'] optexit=0
+unset.tcl 8.6 dialect=tcl8.6 DIFF orig=('', 'can\'t read "undefined": no such variable', 1) opt=('foo\n', '', 0) codes=['O103'] optexit=0
+unset.tcl 9.0 dialect=tcl9.0 DIFF orig=('', 'can\'t read "undefined": no such variable', 1) opt=('foo\n', '', 0) codes=['O103'] optexit=0
+unset.tcl 9.1 dialect=tcl9.1 DIFF orig=('', 'can\'t read "undefined": no such variable', 1) opt=('foo\n', '', 0) codes=['O103'] optexit=0
+unsetparam.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'can\'t read "a": no such variable', 1) opt=('', 'can\'t read "a": no such variable', 1) codes=[] optexit=0
+unsetparam.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'can\'t read "a": no such variable', 1) opt=('', 'can\'t read "a": no such variable', 1) codes=[] optexit=0
+unsetparam.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'can\'t read "a": no such variable', 1) opt=('', 'can\'t read "a": no such variable', 1) codes=[] optexit=0
+unsetparam.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'can\'t read "a": no such variable', 1) opt=('', 'can\'t read "a": no such variable', 1) codes=[] optexit=0
+unsetparam.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'can\'t read "a": no such variable', 1) opt=('', 'can\'t read "a": no such variable', 1) codes=[] optexit=0

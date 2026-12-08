@@ -1,0 +1,17 @@
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-08T21:20:34Z  fresh (newest source rust/tcl-vm/src/interp.rs 2026-12-08T21:16:37Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/audit/notes/2366/group13/2366.tcl  -> exit 0
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /home/user/tracker/audit/notes/2366/group13/2366.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                  DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/audit/notes/2366/group13/2366.tcl  tcl8.6   7:8         6:7         info      I230           Condition '$g == 5' is always true; the alternate branch is unreachable
+/home/user/tracker/audit/notes/2366/group13/2366.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/home/user/tracker/audit/notes/2366/group13/2366.tcl  tcl8.6   7:8         6:7         hint      O100           [suppressed: optimiser-off] condition in block entry_1 is a constant true — take target `if_then_3`
+/home/user/tracker/audit/notes/2366/group13/2366.tcl  tcl9.0   7:8         6:7         info      I230           Condition '$g == 5' is always true; the alternate branch is unreachable
+/home/user/tracker/audit/notes/2366/group13/2366.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/home/user/tracker/audit/notes/2366/group13/2366.tcl  tcl9.0   7:8         6:7         hint      O100           [suppressed: optimiser-off] condition in block entry_1 is a constant true — take target `if_then_3`
+
+FILE                                                  DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/audit/notes/2366/group13/2366.tcl  tcl8.6   0         1            2           3
+/home/user/tracker/audit/notes/2366/group13/2366.tcl  tcl9.0   0         1            2           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
