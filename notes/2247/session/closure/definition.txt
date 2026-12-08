@@ -1,0 +1,7 @@
+server   /home/user/wt/2247/target/debug/tcl-lsp-server  mtime 2026-12-08T20:18:03Z  fresh (newest source rust/xtask/src/gen_ai.rs 2026-12-08T20:17:06Z)
+root     /home/user/wt/tracker/notes/2247/session
+file     def-direct.tcl  (positionEncoding utf-16)
+position line0:col0 1:27 (0-based, --at 'alpha}' #1; 1-based 2:28) on 'alpha'
+1 location(s)
+FILE            START0  END0  DECL  TEXT
+def-direct.tcl  1:18    1:19        'd'
