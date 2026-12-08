@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/wt-2426/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-08T19:23:23Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-08T19:08:09Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/claude-0/s/664368240635/scratchpad/2426/ws",
+  "file": "main.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "main.tcl",
+        "line0": 0,
+        "col0": 0,
+        "end_line0": 0,
+        "end_col0": 4,
+        "text": "it's",
+        "line1": 1,
+        "col1": 1,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'it's'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub it's {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "file": "main.tcl",
+        "line0": 2,
+        "col0": 0,
+        "end_line0": 2,
+        "end_col0": 25,
+        "text": "neverDefinedAnywhereAtAll",
+        "line1": 3,
+        "col1": 1,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'neverDefinedAnywhereAtAll'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub neverDefinedAnywhereAtAll {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  }
+}

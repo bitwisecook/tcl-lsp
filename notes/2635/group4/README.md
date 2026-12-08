@@ -52,3 +52,11 @@ make rust-check first failed on clippy::maybe_infinite_iter for `(2..).find(...)
     Performance completed success
 
 49 check runs: 32 success, 17 skipped, 0 pending. Codex code review at a55ec01: completed, has_any_findings false. No inline or issue comments. Not merged yet; ancestry in rust and issue closure still to verify after merge.
+
+## Merged (2026-12-08)
+
+PR #2785 merged by merge commit 22e1d7071c91a9e760f0084c0b4ba1b17fcd0add after mergeable_state clean
+(rust had advanced; `git merge-tree` clean and no rust commit touched the changed files).
+
+    git merge-base --is-ancestor a55ec019 origin/rust && echo "a55ec019 is in rust"   # a55ec019 is in rust
+    gh api repos/bitwisecook/tcl-lsp/issues/2635 --jq '"\(.state) \(.state_reason)"'  # closed completed

@@ -1,0 +1,17 @@
+   Compiling tcl-version v0.1.0 (/home/user/wt-2489/rust/tcl-version)
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-2489/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/wt-2489/rust/tcl-vm)
+   Compiling tcl-vm-cli v0.1.0 (/home/user/wt-2489/rust/tcl-vm-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 39.70s
+     Running tests/script_errors.rs (target/debug/build/tcl-vm-cli/7d3da9071193fa70/out/script_errors-7d3da9071193fa70)
+
+running 6 tests
+test a_sourced_script_adds_its_own_file_frame ... ok
+test a_long_path_is_cut_as_each_release_cuts_it ... ok
+test a_command_that_does_not_parse_reports_where_in_the_file_it_is ... ok
+test startup_error_globals_follow_the_release ... ok
+test an_uncaught_error_reports_its_trace_and_where_in_the_file ... ok
+test a_nested_error_logs_each_level_the_release_evaluates ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.95s
+

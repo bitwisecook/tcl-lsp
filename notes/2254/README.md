@@ -44,3 +44,6 @@ Status: other chat.
   registry-axes --check OK after rebase). PR https://github.com/bitwisecook/tcl-lsp/pull/2786. Awaiting exact-head CI.
 - Exact-head review/CI (8358870ae0): Codex review completed, no findings; no human reviews or review comments.
   Check runs: 32 success, 17 skipped, 0 failure. mergeable_state clean. Awaiting the owner's merge.
+- Merged on the owner's instruction ("merge it"): PUT pulls/2786/merge (merge_method=merge, sha pinned to
+  8358870ae0) → merged, merge commit 4f103c7dc2. `git merge-base --is-ancestor 8358870ae0 origin/rust` → true
+  (rust 4f103c7dc2). Issue #2254: closed, completed, labels compiler,lsp,tech-debt.

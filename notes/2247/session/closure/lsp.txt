@@ -1,0 +1,13 @@
+server   /home/user/wt/2247/target/debug/tcl-lsp-server  mtime 2026-12-08T20:18:03Z  fresh (newest source rust/xtask/src/gen_ai.rs 2026-12-08T20:17:06Z)
+root     /home/user/wt/tracker/notes/2247/session
+file     original-direct.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE                 LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+original-direct.tcl  2:1         1:0         warning   W143  '::tcl::dict::with' is a private Tcl implementation namespace; use the public ensemble command instead — e.g. 'dict with'.
+server   /home/user/wt/2247/target/debug/tcl-lsp-server  mtime 2026-12-08T20:18:03Z  fresh (newest source rust/xtask/src/gen_ai.rs 2026-12-08T20:17:06Z)
+root     /home/user/wt/tracker/notes/2247/session
+file     proc-direct.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE             LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+proc-direct.tcl  3:5         2:4         warning   W143  '::tcl::dict::with' is a private Tcl implementation namespace; use the public ensemble command instead — e.g. 'dict with'.
+proc-direct.tcl  6:9         5:8         hint      W211  Variable 'unused' is set but never used

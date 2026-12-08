@@ -1,0 +1,12 @@
+    Checking tcl-compiler v0.1.0 (/home/user/wt-2489/rust/tcl-compiler)
+   Compiling tcl-version v0.1.0 (/home/user/wt-2489/rust/tcl-version)
+    Checking tcl-irules v0.1.0 (/home/user/wt-2489/rust/tcl-irules)
+    Checking tcl-sslictcl v0.1.0 (/home/user/wt-2489/rust/tcl-sslictcl)
+    Checking tcl-engine-tclvm v0.1.0 (/home/user/wt-2489/rust/tcl-engine-tclvm)
+    Checking tcl-vm v0.1.0 (/home/user/wt-2489/rust/tcl-vm)
+    Checking tcl-spec-hooks v0.1.0 (/home/user/wt-2489/rust/tcl-spec-hooks)
+    Checking tcl-vm-cli v0.1.0 (/home/user/wt-2489/rust/tcl-vm-cli)
+    Checking tcl-bigip v0.1.0 (/home/user/wt-2489/rust/tcl-bigip)
+    Checking tcl-lsp-core v0.1.0 (/home/user/wt-2489/rust/tcl-lsp-core)
+    Checking tcl-spectcl v0.1.0 (/home/user/wt-2489/rust/tcl-spectcl)
+    Finished `dev` profile [unoptimized] target(s) in 1m 20s

@@ -64,7 +64,7 @@ C13 newly offers the W105 fix on `eval +[build]`. Applied through the LSP
 
 - Before the span fix it produced `eval {+[build]}]` — every pinned release fails to parse it
   ([fix-compare-before-span-fix.txt](fix-compare-before-span-fix.txt)). Composite shapes that already drew W105
-  (`+$x[…]`, `a[…]`, `$x[…]`) had the same defect and also braced the normalised `${x}`: finding C134.
+  (`+$x[…]`, `a[…]`, `$x[…]`) had the same defect and also braced the normalised `${x}`: finding C138.
 - After: `eval {+[build]}` ([fix-applied.tcl](fix-applied.tcl)). [fix-compare.txt](fix-compare.txt) — original and
   fixed both exit 1 with no stdout on 8.4.20–9.1.0; the original fails reading `$secret` (second substitution), the
   fixed one evaluates the braced script once (`invalid command name "+puts $secret"`). The difference is the intended
@@ -77,8 +77,8 @@ C13 newly offers the W105 fix on `eval +[build]`. Applied through the LSP
 CLI: [cli-after.txt](cli-after.txt) — `eval +[build]` now W101 + W105 (error) in tcl8.6 and tcl9.0; the historical bind
 source stays clean.
 
-Side observations (separate findings, not fixed here): C135 (tcl-spectcl cache test fails in the full lib run on
-clean rust), C136 (W105 absent inside a command substitution).
+Side observations (separate findings, not fixed here): C139 (tcl-spectcl cache test fails in the full lib run on
+clean rust), C140 (W105 absent inside a command substitution).
 
 PR: https://github.com/bitwisecook/tcl-lsp/pull/2794 (commit 5764c609). Crate suite counts: [suites.txt](suites.txt).
 
