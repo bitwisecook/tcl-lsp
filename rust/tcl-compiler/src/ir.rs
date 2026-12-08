@@ -395,8 +395,8 @@ pub enum SyntheticMarker {
     /// `defs` are the variables the condition's own substitutions write, so a
     /// value-motion pass cannot carry a stale value across the branch.
     Condition,
-    /// An empty `for` init / next clause. Codegen emits the three `nop`s
-    /// tclsh's bytecode has there, so the clause keeps its place in the
+    /// An empty `for` init / next clause. Codegen emits the blanked
+    /// `push ""; pop` tclsh's bytecode has there, so the clause keeps its place in the
     /// instruction stream.
     EmptyClause,
     /// What the `[…]` substitutions in a statement's words do to the frame —

@@ -65,7 +65,7 @@ fn assemble(
     labels: &HashMap<String, usize>,
     literals: LiteralTable,
 ) -> FunctionAsm {
-    let label_offsets = resolve_layout(&mut instrs, labels);
+    let label_offsets = resolve_layout(&mut instrs, labels, tcl_bytecode::OperandEncoding::Narrow);
     FunctionAsm {
         name: "test".into(),
         literals,
@@ -80,6 +80,7 @@ fn assemble(
         command_bindings: Vec::new(),
         procedure_bindings: Vec::new(),
         site_claims: Vec::new(),
+        encoding: tcl_bytecode::OperandEncoding::Narrow,
     }
 }
 
