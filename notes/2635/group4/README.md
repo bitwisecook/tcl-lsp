@@ -22,3 +22,25 @@ puts $result
 `cmp.sh repro.tcl base-transformed.tcl` (stdout, stderr and exit compared per release): see base-cmp.txt.
 All five pinned releases (8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0) print `3`/`old` for the original and `3`/`3`
 after the edit.
+
+## Fix and PR (2026-12-08)
+
+Commit a55ec019 on claude/group4-2635 (base d7c1f7b7), PR https://github.com/bitwisecook/tcl-lsp/pull/2785.
+
+Fresh probe (worktree probe copy, binary /home/user/wt-2635/target/debug/tcl-lsp-server mtime 2026-12-08T18:12:58Z, stale false):
+
+    python3 /home/user/wt-2635/.claude/skills/tcl-probe/tcl_probe.py lsp --json --require-fresh --settle diagnostics repro.tcl   # exit 0
+    python3 /home/user/wt-2635/.claude/skills/tcl-probe/tcl_probe.py lsp --json --require-fresh --at "[string length abc]" --select --apply "Extract into variable" code-action repro.tcl
+
+Selection 0-based (1,5)-(1,24). Action `Extract into variable '$result_2'`, transformed:
+
+    set result old
+    set result_2 [string length abc]
+    puts $result_2
+    puts $result
+
+cmp.sh: MATCH on 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0 (fixed-cmp.txt); baseline mismatched on all five (base-cmp.txt).
+
+Suites (one Cargo command at a time, CARGO_TARGET_DIR=/home/user/wt-2635/target):
+cargo test -p tcl-lsp-core 3717 passed; -p tcl-lsp-server 2471 passed 6 ignored; -p tcl-mcp 123 passed.
+make rust-check first failed on clippy::maybe_infinite_iter for `(2..).find(...)`; bounded to `2..=used.len()+2` (pigeonhole), core rerun 3717 passed; make rust-check exit 0; make prep-pr exit 0 (logs alongside).

@@ -33,3 +33,7 @@ Status: other chat.
 - Also: README's MCP table lacked only `index_status` (comm against tools/list); row added.
 - Commit 8cf9afcff0 on claude/brave-hopper-1mrlpy; PR https://github.com/bitwisecook/tcl-lsp/pull/2783 into rust
   (head 8cf9afcff0ebe796611899c7a0b150df60390aaf). Awaiting exact-head CI and review.
+- Exact-head review/CI (8cf9afcff0): Codex review completed, no findings; no human reviews or review comments.
+  Check runs: 33 success, 16 skipped, 0 failure (pr-gate, rust-check, rust-tests, 5 shards, heavy, doctest,
+  runtime-rust-tests all success). PR mergeable_state clean, not merged. Merge awaits the owner; then verify
+  rust ancestry and issue closure.

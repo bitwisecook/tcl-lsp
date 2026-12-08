@@ -32,3 +32,13 @@ Status: other chat.
   hovers plus NO_HOVER on the control; outputs identical once server/root lines are dropped (probe/before.txt,
   probe/after.txt). The registry path covers every family the dead helpers claimed, including the qualified
   spellings they could not see.
+- Cargo: the archived candidate's three new tests did not compile on rust (E0308: `hover` takes `&AnalysisResult`;
+  `Analyser::analyse` result passed by value). Fixed to `&analysis`. `cargo test -p tcl-lsp-core` → 40 binaries,
+  3709 passed, 0 failed (registry_hover_handles_literal_format_arguments, registry_hover_labels_binary_arguments,
+  registry_hover_uses_the_regsub_replacement_role ok).
+- `make rust-check` first run exit=2: "registry-axes: docs/generated/registry-axes.md is stale". With the cfg(test)
+  items gone, the scan reaches the rest of hover.rs. `cargo xtask registry-axes` regenerates the ledger; its diff
+  only renumbers two already-waived sites (hover.rs:2338→2131 regsub `&`, 2621→2308 ARE anchors). Nothing new.
+  Re-run: rust-check exit=0, prep-pr exit=0.
+- Commit 8358870ae0, rebased onto rust f4335bdd2a (the 4 new commits touch none of the files;
+  registry-axes --check OK after rebase). PR https://github.com/bitwisecook/tcl-lsp/pull/2786. Awaiting exact-head CI.
