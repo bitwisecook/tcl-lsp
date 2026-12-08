@@ -1,0 +1,55 @@
+== tcl8.4
+# tcl-lsp: stubs-begin
+# tcl-lsp: stub db_query {sql} -frame own
+# tcl-lsp: stubs-end
+proc p {} {
+    set g 5
+    db_query {select 1}
+    if {$g == 5} {puts five} else {puts other}
+}
+p
+exit 0
+== tcl8.5
+# tcl-lsp: stubs-begin
+# tcl-lsp: stub db_query {sql} -frame own
+# tcl-lsp: stubs-end
+proc p {} {
+    set g 5
+    db_query {select 1}
+    if {$g == 5} {puts five} else {puts other}
+}
+p
+exit 0
+== tcl8.6
+# tcl-lsp: stubs-begin
+# tcl-lsp: stub db_query {sql} -frame own
+# tcl-lsp: stubs-end
+proc p {} {
+    set g 5
+    db_query {select 1}
+    if {$g == 5} {puts five} else {puts other}
+}
+p
+exit 0
+== tcl9.0
+# tcl-lsp: stubs-begin
+# tcl-lsp: stub db_query {sql} -frame own
+# tcl-lsp: stubs-end
+proc p {} {
+    set g 5
+    db_query {select 1}
+    if {$g == 5} {puts five} else {puts other}
+}
+p
+exit 0
+== tcl9.1
+# tcl-lsp: stubs-begin
+# tcl-lsp: stub db_query {sql} -frame own
+# tcl-lsp: stubs-end
+proc p {} {
+    set g 5
+    db_query {select 1}
+    if {$g == 5} {puts five} else {puts other}
+}
+p
+exit 0

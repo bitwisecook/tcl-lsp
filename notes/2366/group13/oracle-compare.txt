@@ -1,0 +1,20 @@
+== tcl8.4 full
+tclsh8.4: SAME  exit=0/0  stdout='five\n'/'five\n'  stderr='RESULT=0:'/'RESULT=0:'
+== tcl8.4 aggressive
+tclsh8.4: SAME  exit=0/0  stdout='five\n'/'five\n'  stderr='RESULT=0:'/'RESULT=0:'
+== tcl8.5 full
+tclsh8.5: SAME  exit=0/0  stdout='five\n'/'five\n'  stderr='RESULT=0:'/'RESULT=0:'
+== tcl8.5 aggressive
+tclsh8.5: SAME  exit=0/0  stdout='five\n'/'five\n'  stderr='RESULT=0:'/'RESULT=0:'
+== tcl8.6 full
+tclsh8.6: SAME  exit=0/0  stdout='five\n'/'five\n'  stderr='RESULT=0:'/'RESULT=0:'
+== tcl8.6 aggressive
+tclsh8.6: SAME  exit=0/0  stdout='five\n'/'five\n'  stderr='RESULT=0:'/'RESULT=0:'
+== tcl9.0 full
+tclsh9.0: SAME  exit=0/0  stdout='five\n'/'five\n'  stderr='RESULT=0:'/'RESULT=0:'
+== tcl9.0 aggressive
+tclsh9.0: SAME  exit=0/0  stdout='five\n'/'five\n'  stderr='RESULT=0:'/'RESULT=0:'
+== tcl9.1 full
+tclsh9.1: SAME  exit=0/0  stdout='five\n'/'five\n'  stderr='RESULT=0:'/'RESULT=0:'
+== tcl9.1 aggressive
+tclsh9.1: SAME  exit=0/0  stdout='five\n'/'five\n'  stderr='RESULT=0:'/'RESULT=0:'
