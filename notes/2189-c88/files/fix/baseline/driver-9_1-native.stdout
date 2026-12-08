@@ -1,0 +1,14 @@
+available 0 {} NONE
+{index 0 1.0 NONE} {}
+{nested 0 1.0 NONE} {} {} 2
+{broken 1 {broken provider} NONE} {}
+{retry 1 {broken provider} NONE} {}
+1 {}
+{nopkg 0 1.0 NONE} {} {}
+{encoding 1 {unknown encoding "nosuchenc"} {TCL LOOKUP ENCODING nosuchenc}} {}
+{self 0 1.0 NONE} {}
+{direct 0 {} NONE} {provided 0 1.0 NONE} {}
+toplevel {} 6
+{forget 0 {} NONE} {} {} {}
+reregister {}
+{arity0 1 {wrong # args: should be "package files package"} {TCL WRONGARGS}} {arity2 1 {wrong # args: should be "package files package"} {TCL WRONGARGS}}

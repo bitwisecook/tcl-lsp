@@ -1,0 +1,9 @@
+files 8.6 native: MATCH (status=same stdout=same stderr=same)
+files 8.6 standalone: MATCH (status=same stdout=same stderr=same)
+files 9.0 native: MISMATCH (status=same stdout=DIFF stderr=same)
+files 9.0 standalone: MISMATCH (status=same stdout=DIFF stderr=same)
+files 9.1 native: MISMATCH (status=same stdout=DIFF stderr=same)
+files 9.1 standalone: MISMATCH (status=same stdout=DIFF stderr=same)
+sha256 2d50021b1fb8256be0eb5a1655ea93af298a0973070076b85b1b899d3ff63fb0 /home/user/wt-c101/target/debug/tclvm
+sha256 a4581df68b405db976050fd5f1f779fa55fe0390cf07d0c8cd488a72c4b4cfc0 /home/user/wt-c101/target/debug/examples/run_script
+sha256 091f6957bc7f3af8d000df52ff4a7ba23bf7e189ce2c022d93d4cb0aaba511bc files.tcl
