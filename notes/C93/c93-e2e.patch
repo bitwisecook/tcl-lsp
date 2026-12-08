@@ -1,0 +1,50 @@
+--- a/rust/tcl-lsp-server/tests/e2e/completion.rs
++++ b/rust/tcl-lsp-server/tests/e2e/completion.rs
+@@ -879,6 +879,47 @@
+ }
+ 
+ #[test]
++fn tcl_string_completes_inside_substitution() {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("tcl");
++    lsp.open_ready(&uri, "set c [string le]\n");
++    let items = by_label(&mut lsp, &uri, 0, 16);
++    assert_eq!(
++        items.keys().map(String::as_str).collect::<Vec<_>>(),
++        ["length"],
++        "{items:?}"
++    );
++}
++
++#[test]
++fn irule_clock_completes_inside_nested_substitution() {
++    let source = "when CLIENT_DATA {\n    set c [list [clock s]]\n}\n";
++    assert_irule_clock_subcommands(source, 1, 24);
++}
++
++#[test]
++fn irule_clock_completes_inside_control_body_substitution() {
++    let source = "when CLIENT_DATA {\n    if {1} {set c [clock s]}\n}\n";
++    assert_irule_clock_subcommands(source, 1, 26);
++}
++
++#[test]
++fn irule_clock_in_rebound_control_body_keeps_ordinary_completion() {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("irule");
++    let source =
++        "proc if {condition body} {return}\nwhen CLIENT_DATA {\n    if {1} {set c [clock s]}\n}\n";
++    lsp.open_ready_lang(&uri, source, "tcl-irule");
++    let items = by_label(&mut lsp, &uri, 2, 26);
++    assert!(!items.contains_key("seconds"), "{items:?}");
++    assert_ne!(
++        items.get("scan").and_then(|item| item["detail"].as_str()),
++        Some("Parse a date/time string."),
++        "{items:?}"
++    );
++}
++
++#[test]
+ fn irule_clock_substitution_preserves_utf16_caret_2733() {
+     let line = r#"    set c "😀 [clock s]""#;
+     let (before_close, _) = line.split_once(']').unwrap();

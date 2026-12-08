@@ -1,1 +1,1 @@
-{"baseRefName":"rust","headRefOid":"2f7635aa165d33215b49cc6c867fdcb6532cadeb","mergeStateStatus":"BLOCKED","number":2768,"reviewDecision":"","state":"OPEN","url":"https://github.com/bitwisecook/tcl-lsp/pull/2768"}
+{"base":"rust","head":"2f7635aa165d33215b49cc6c867fdcb6532cadeb","merge_commit_sha":"234fe399f373ced395fb11bfe4b2fec3aef4c474","merged":true,"merged_at":"2026-12-08T00:40:08Z","number":2768,"url":"https://github.com/bitwisecook/tcl-lsp/pull/2768"}
