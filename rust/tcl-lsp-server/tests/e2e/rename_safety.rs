@@ -1046,3 +1046,70 @@ fn a_refused_rename_names_the_document_it_collided_with() {
         "the unfalsifiable phrasing must be gone: {message}",
     );
 }
+
+// #2611: an export-derived ensemble reaches `work` only through the
+// `namespace export` patterns in force at the call. A glob names no proc, so
+// rename leaves it alone; the new name must still match one of them.
+//
+// Oracle (8.6.18 / 9.0.5 / 9.1.0): after `work` -> `job` under `wo*`,
+// `tool job` fails with `unknown subcommand "job": namespace ::tool does not
+// export any commands`; `work` -> `worker` and the literal `export work`
+// rewritten to `export job` both still print 1.
+
+const EXPORT_GLOB_SRC: &str = "namespace eval tool {\n    proc work {args} { return 1 }\n    namespace export wo*\n    namespace ensemble create\n}\nputs [tool work]\n";
+
+fn edit_starts(result: &Value, uri: &str) -> std::collections::BTreeSet<(i64, i64)> {
+    rename_edits(result)
+        .get(uri)
+        .into_iter()
+        .flatten()
+        .map(|e| {
+            (
+                e["range"]["start"]["line"].as_i64().unwrap(),
+                e["range"]["start"]["character"].as_i64().unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn fp_rename_refuses_a_name_the_ensemble_export_glob_no_longer_admits_2611() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, EXPORT_GLOB_SRC);
+    let err = lsp.rename_error(&uri, 1, 9, "job");
+    let message = err
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    assert!(
+        message.contains("namespace export wo*") && message.contains("`job`"),
+        "the refusal must name the pattern and the new name, got {err}"
+    );
+}
+
+#[test]
+fn tp_rename_keeps_a_name_the_ensemble_export_glob_still_admits_2611() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, EXPORT_GLOB_SRC);
+    let result = lsp.rename(&uri, 1, 9, "worker");
+    assert_eq!(
+        edit_starts(&result, &uri),
+        std::collections::BTreeSet::from([(1, 9), (5, 11)]),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn tp_rename_rewrites_a_literal_ensemble_export_with_the_proc_2611() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, &EXPORT_GLOB_SRC.replace("wo*", "work"));
+    let result = lsp.rename(&uri, 1, 9, "job");
+    assert_eq!(
+        edit_starts(&result, &uri),
+        std::collections::BTreeSet::from([(1, 9), (2, 21), (5, 11)]),
+        "{result:?}"
+    );
+}

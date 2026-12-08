@@ -876,6 +876,77 @@ pub fn literal_name_variable_rename_refusal(
     ))
 }
 
+/// Refuse renaming a proc that an export-derived ensemble dispatches when no
+/// `namespace export` pattern in force at a dispatch would admit the new
+/// name (#2611).
+///
+/// `namespace eval tool { proc work …; namespace export wo*; namespace
+/// ensemble create }` reaches `tool work` only because `wo*` matches `work`.
+/// A glob names no proc, so rename leaves it alone, and after `work` → `job`
+/// tclsh 8.6.18, 9.0.5 and 9.1.0 all answer `tool job` with `unknown
+/// subcommand "job": namespace ::tool does not export any commands`. A
+/// literal pattern spelling the old name is rewritten with the proc, and a
+/// new name some pattern still matches stays exported, so both are safe.
+/// The patterns in force are those written before the call, the order the
+/// analyser derives the ensemble's table in.
+pub(crate) fn export_pattern_rename_refusal(
+    source: &str,
+    analysis: &AnalysisResult,
+    line_index: &LineIndex,
+    (qname, proc_def): (&str, &tcl_compiler::analyser::ProcDef),
+    new_name: &str,
+) -> Option<RenameRefusal> {
+    use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
+
+    let (ns, old_tail) = proc_def.qualified_name.rsplit_once("::")?;
+    let ns = if ns.is_empty() { "::" } else { ns };
+    let new_tail = new_name.rsplit("::").next().unwrap_or(new_name);
+    let literal = |pattern: &str| !pattern.contains(['*', '?', '[', ']', '\\']);
+    analysis
+        .command_invocations
+        .iter()
+        .filter(|inv| {
+            inv.ensemble_dispatch == Some(EnsembleSubcommandProvenance::Exports)
+                && crate::references::invocation_references_proc(analysis, inv, qname, proc_def)
+        })
+        .find_map(|inv| {
+            let mut in_force: Vec<&str> = Vec::new();
+            for export in analysis
+                .namespace_exports
+                .iter()
+                .filter(|e| e.ns == ns && e.range.start() < inv.range.start())
+            {
+                if export.clears {
+                    in_force.clear();
+                } else {
+                    in_force.push(&export.pattern);
+                }
+            }
+            let reaching = in_force
+                .iter()
+                .find(|p| tcl_syntax::glob::string_match(p, old_tail))?;
+            let admitted = in_force.iter().any(|pattern| {
+                if literal(pattern) {
+                    *pattern == old_tail || *pattern == new_tail
+                } else {
+                    tcl_syntax::glob::string_match(pattern, new_tail)
+                }
+            });
+            (!admitted).then(|| {
+                RenameRefusal::new(
+                    format!(
+                        "`{ns}` exports `{old_tail}` to its ensemble through `namespace export \
+                         {reaching}`, which does not match `{new_tail}`, so this ensemble call \
+                         would fail after the rename"
+                    ),
+                    source,
+                    line_index,
+                    Some(inv.range),
+                )
+            })
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
