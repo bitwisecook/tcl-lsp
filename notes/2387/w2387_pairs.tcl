@@ -1,0 +1,8 @@
+puts [lrange {a b c} 3 end]
+puts [lrange {a b c} 5 end]
+puts [lrange {a b c} 5 1]
+puts [string range abc 3 end]
+puts [string replace abc 3 end X]
+puts [lrange {a b c} 2 end]
+puts [string range abc 2 end]
+puts [lrange {a b c} 1 0]

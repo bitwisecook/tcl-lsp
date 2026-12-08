@@ -37,3 +37,29 @@ out of range on the appliance too; its W232 is right but says "2 characters".
 the "deliberately left as it was" comment) and a hard-coded copy in `DialectProfile::character_model`
 (`rust/tcl-dialect/src/profile.rs`), which W232's `BoundsRelease` reads. Plan: the family arm takes the measured
 variant with a measurements §4 citation; the profile reads the family model for F5 profiles instead of a copy.
+
+## Fix (branch claude/group15-2151, fast-forwarded to rust 0f9271d8)
+
+- `CoreProfileId::character_model` (`rust/tcl-dialect/src/model/family.rs`): `Family::F5Tcl | Family::F5Irules` →
+  `BmpCharsElseUtf8Bytes`, citing measurements §4 *String character counts*; `canonical_builds_resolve_measured_capabilities`
+  asserts it. The method becomes `pub(crate)`.
+- `DialectProfile::character_model` (`rust/tcl-dialect/src/profile.rs`) no longer carries its own F5 copy: an F5 profile
+  reads its core's model through `f5_core_release`, the release lookup `f5_core_expr_grammar` already used.
+  `f5_profiles_do_not_inherit_the_tcl_8_4_character_model` becomes `f5_profiles_read_their_core_character_model`
+  (agreement with the core, and the measured value, for f5-irules, f5-tmsh, f5-iapps).
+- `docs/design/f5/bigip-irule-parser-measurements.md` §4 gains *String character counts*, linking the evidence pinned at
+  bigip-21-question-answers 9549e6a2.
+- LSP regression `f5_string_index_counts_characters_as_big_ip_does_2151` (`rust/tcl-lsp-server/tests/e2e/diagnostics.rs`):
+  iRule `string index "😀" 3` has no W232; index 4 has exactly one, "past the end (4)"; the tmsh proc form has none.
+
+Red (fix stashed, base 79857da2):
+
+```
+cargo test -p tcl-lsp-server --test e2e f5_string_index_counts_characters_as_big_ip_does_2151
+test diagnostics::f5_string_index_counts_characters_as_big_ip_does_2151 ... FAILED
+panicked at rust/tcl-lsp-server/tests/e2e/diagnostics.rs:4614:5   (the index-3 assertion)
+  W232 "string index: index $i is 3, past the end (2) — silently returns the empty string."
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1776 filtered out
+```
+
+Green (fix applied, base 0f9271d8): `test result: ok. 1 passed; 0 failed; ... 1776 filtered out`.
