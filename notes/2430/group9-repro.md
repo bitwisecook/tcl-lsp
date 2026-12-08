@@ -58,3 +58,33 @@ so the rewrite is unreachable rather than observable.
 The VM codegen value fold (`CodegenCtx::try_emit_constant_fold`, `codegen/values.rs:88`) passes
 `availability: None`; `CommandRegistry::resolve_call` selects a subcommand without consulting its
 surface, so an unavailable subcommand folds.
+
+## Fix (branch claude/group9-2430)
+
+Owner: the shared fold engine `ConstSubstCtx::fold_at_depth` (`rust/tcl-compiler/src/const_subst.rs`).
+`resolve_call` already gates the command by `registry.own_surface_query()`; the fix applies that
+same query to the selected subcommand (`sub.surface.or(spec.surface)`, the registry's inheritance
+rule), so every consumer compiling with a release registry declines it: TclVM bytecode
+(`registry_for_profile`), `tcl opt` SCCP and O129, `tcl dis`, explorer, analyser. The existing
+`availability` context stays for profile-less registries. The archived candidate's type change to
+`SurfaceQuery` and the three call-site edits are not needed: every production codegen and SCCP
+consumer already holds a release registry.
+
+Tests, each watched failing first:
+- `tcl-vm-cli/tests/script_errors.rs::a_string_subcommand_the_release_lacks_raises_rather_than_folds`
+  runs the `tclvm` binary on all five releases. Before: 8.4 `("3\nabc\n0\nabc\n0\ncba\n0\n")`
+  against tclsh `("6\n1\n1\n1\n")`. After: passes.
+- `tcl-cli/tests/value_transfers_cli.rs::opt_does_not_propagate_the_result_of_an_unavailable_subcommand`
+  (archived draft). With the fix stashed it fails with `set y 3`; with the fix it passes.
+- `const_subst::tests::a_release_registry_declines_a_subcommand_its_release_lacks` (unit, nested
+  `list [string cat …]` included).
+
+Fresh product checks after the fix (binaries 21:17 UTC):
+- `optcmp.py target/debug/tcl` on exact, reverse, vm, sccp, sccp2, surface: 30/30 SAME (stdout,
+  stderr, exit) on 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0.
+- `tclvm --tcl-version X` against `tclshX` on the same six witnesses: 30/30 SAME (stdout+stderr+exit).
+- `tcl opt --dialect tcl8.5 sccp.tcl` keeps `set y [string length $x]` / `return $y`; 8.6 still
+  folds to `set x abc` / `set y 3` / `return 3`.
+- `tcl_probe.py diag --require-fresh --show-suppressed` and `lsp diagnostics --settle
+  --require-fresh` on lsp85.tcl (`# tcl-dialect: tcl8.5`): both report only W002 at 1-based 3:12
+  (0-based 2:11), unchanged from before.

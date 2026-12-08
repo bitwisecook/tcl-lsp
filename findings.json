@@ -1252,5 +1252,11 @@
     "status": "open",
     "title": "runtime/rust has no 8.4 double range rule",
     "evidence": "Found while fixing the Codex review on #2795 (#2484). Under 8.4, tclsh 8.4.20 refuses a subnormal double read from a string (`set x 1e-310; expr {$x*1}` -> can't use floating-point value as operand of \"*\"); run_script prints 1e-310. tclvm applies the rule (number::is_out_of_range_double / double_read_rejects_range_error). The subnormal rows of double_string_reread_precision are tclvm-only for this reason."
+  },
+  {
+    "key": "C146",
+    "status": "reproduced",
+    "title": "lsort -real and lsearch -real parse keys with Rust's float grammar",
+    "evidence": "Found by group 9 while scoping #2483. tcl-cmd-core sort::parse_real (sort.rs:81) is `str::parse::<f64>`, shared by lsort -real (lsort.rs:299, sort.rs:180) and lsearch -real (lsearch.rs:340, 489-490). Fresh tclvm (rust 79857da2) rejects keys every release reads as doubles: `lsort -real {0x10 2}` raises expected floating-point number but got \"0x10\" on 8.4-9.1 where tclsh prints `2 0x10`; `0o17` fails on 8.6+, `1_0` on 9.0+. It also accepts 8.4's out-of-range `1e400` (#2483). The contract row 'sort numeric parsing' requires NumberSyntax per release. Fix with #2483 through the shared release double read."
   }
 ]
