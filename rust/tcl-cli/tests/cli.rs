@@ -114,6 +114,57 @@ fn command_info_discovers_the_current_projects_spec_pack() {
     assert_eq!(missing["found"], false);
 }
 
+/// Regression for #2270: a workspace pack's `command lindex -override` with
+/// no `dialects` row answers for `lindex` under a profile, in `command-info`
+/// and in `tcl diag`, as the same override scoped to the release does. An
+/// override scoped to another release and a pack command without `-override`
+/// leave the shipped `lindex` in place.
+#[test]
+fn an_unscoped_pack_override_answers_under_a_profile() {
+    for (name, override_word, scope, dialect, overrides) in [
+        ("unscoped", "-override", "", "tcl8.6", true),
+        ("scoped", "-override", "dialects tcl8.6", "tcl8.6", true),
+        (
+            "other-release",
+            "-override",
+            "dialects tcl8.6",
+            "tcl9.0",
+            false,
+        ),
+        ("polite", "", "", "tcl8.6", false),
+    ] {
+        let project = Scratch::new(&format!("pack-override-{name}"));
+        project.write(
+            ".tcl-lsp/override.tclspec",
+            &format!(
+                "speclib probe 2.2 {{\ncommand lindex {override_word} {{\n{scope}\n\
+                 arity 7\nhover {{summary {{AUDIT_OVERRIDE}}}}\n}}\n}}\n"
+            ),
+        );
+        project.write("call.tcl", "puts [lindex {a b c} 1]\n");
+        let info = run_tcl_in(
+            &project.0,
+            &["command-info", "lindex", "--dialect", dialect, "--json"],
+        );
+        assert!(info.status.success(), "{name}: {info:?}");
+        let info = String::from_utf8(info.stdout).expect("utf-8 output");
+        assert_eq!(info.contains("AUDIT_OVERRIDE"), overrides, "{name}: {info}");
+        let diag = run_tcl_in(
+            &project.0,
+            &["diag", "--json", "--dialect", dialect, "call.tcl"],
+        );
+        let codes: Vec<String> = diag_positioned_rows(&diag.stdout)
+            .into_iter()
+            .map(|(_, code, _, _)| code)
+            .collect();
+        let expected: &[&str] = if overrides { &["E002"] } else { &[] };
+        assert_eq!(
+            codes, expected,
+            "{name}: the override's arity 7 decides the call"
+        );
+    }
+}
+
 #[test]
 fn diag_analysis_changes_when_the_current_projects_spec_pack_is_present() {
     let project = spec_pack_project();

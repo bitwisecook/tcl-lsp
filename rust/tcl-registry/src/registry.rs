@@ -1891,6 +1891,8 @@ impl CommandRegistry {
     ) {
         self.pack_origins
             .insert(std::ptr::from_ref(spec).addr(), origin);
+        // Selection ranks a pack spec by its origin ([`Self::best_visible`]).
+        self.invalidate_effective_semantics();
     }
 
     /// The spec pack `spec` was installed from, or `None` for a shipped spec
@@ -2675,8 +2677,11 @@ impl CommandRegistry {
     }
 
     /// The single spec-selection rule (§5.3, D6): among the specs of one
-    /// name visible under `dialect`, pick the **most specific** — a
-    /// dialect-scoped spec beats a catch-all (`surface: None`), a spec
+    /// name visible under `dialect`, a spec a pack installed beats a
+    /// compiled-in one whatever their scopes — the installer admitted it
+    /// past the collision policy, so it is a new name or an `-override`
+    /// (#2270) — and among specs of the same provenance pick the **most
+    /// specific** — a dialect-scoped spec beats a catch-all (`surface: None`), a spec
     /// offered by a nearer core point of the query beats one offered only
     /// by a farther one (a document's own family over its ancestry
     /// anchor), a narrower surface beats a wider one, and among equals the
@@ -2706,6 +2711,10 @@ impl CommandRegistry {
             })
         };
 
+        // Provenance is read only once a second visible candidate appears.
+        let mut best_from_pack: Option<bool> = None;
+        let from_pack = |spec: &CommandSpec| self.pack_origin(spec).is_some();
+
         for (index, spec) in specs.iter().copied().enumerate() {
             if !self.spec_visible(spec, dialect) {
                 continue;
@@ -2714,6 +2723,17 @@ impl CommandRegistry {
                 best = Some((index, spec));
                 continue;
             };
+            let held = *best_from_pack.get_or_insert_with(|| from_pack(best_spec));
+            let candidate = from_pack(spec);
+            if candidate != held {
+                if candidate {
+                    best = Some((index, spec));
+                    best_from_pack = Some(true);
+                    best_breadth = None;
+                    best_nearness = None;
+                }
+                continue;
+            }
             match (best_spec.surface, spec.surface) {
                 (None, Some(_)) => {
                     best = Some((index, spec));
@@ -7537,9 +7557,48 @@ mod tests {
                 );
                 let scope_tightness =
                     std::cmp::Reverse(spec.surface.map_or(u32::MAX, surface_breadth));
-                (spec.surface.is_some(), nearness, scope_tightness, index)
+                (
+                    registry.pack_origin(spec).is_some(),
+                    spec.surface.is_some(),
+                    nearness,
+                    scope_tightness,
+                    index,
+                )
             })
             .map(|(_, spec)| *spec)
+    }
+
+    /// #2270: a pack spec beats a compiled-in one of the same name whatever
+    /// their scopes and registration order, once it is visible; a pack spec
+    /// the query cannot see never displaces the shipped one; and between two
+    /// pack specs, or two compiled-in ones, scope still decides.
+    #[test]
+    fn a_visible_pack_spec_beats_a_compiled_in_one_whatever_its_scope() {
+        let mut registry = CommandRegistry::build_default();
+        let shipped = synthetic_spec("d6_pack_probe", Some(SpecSurface::TCL86), Traits::empty());
+        let unscoped = synthetic_spec("d6_pack_probe", None, Traits::empty());
+        let scoped = synthetic_spec("d6_pack_probe", Some(SpecSurface::TCL86), Traits::empty());
+        let plain = synthetic_spec("d6_pack_probe", None, Traits::empty());
+        registry.insert_pack_origin(unscoped, origin());
+        registry.insert_pack_origin(scoped, origin());
+        let tcl86 = Some(SurfaceQuery::core(Family::Tcl, "8.6"));
+        for candidates in [[shipped, unscoped], [unscoped, shipped]] {
+            let won = registry.best_visible(&candidates, tcl86);
+            assert!(won.is_some_and(|won| std::ptr::eq(won, unscoped)));
+            assert_best_visible_matches_reference(&registry, &candidates, tcl86);
+        }
+        for candidates in [[unscoped, scoped], [scoped, unscoped]] {
+            let won = registry.best_visible(&candidates, tcl86);
+            assert!(won.is_some_and(|won| std::ptr::eq(won, scoped)));
+            assert_best_visible_matches_reference(&registry, &candidates, tcl86);
+        }
+        let tcl90 = Some(SurfaceQuery::core(Family::Tcl, "9.0"));
+        let ninety = synthetic_spec("d6_pack_probe", Some(SpecSurface::TCL90), Traits::empty());
+        let won = registry.best_visible(&[ninety, scoped], tcl90);
+        assert!(won.is_some_and(|won| std::ptr::eq(won, ninety)));
+        let won = registry.best_visible(&[shipped, plain], tcl86);
+        assert!(won.is_some_and(|won| std::ptr::eq(won, shipped)));
+        assert_best_visible_matches_reference(&registry, &[shipped, plain], tcl86);
     }
 
     fn synthetic_spec(

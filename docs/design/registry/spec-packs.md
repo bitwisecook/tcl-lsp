@@ -553,7 +553,12 @@ message. See [W139](../../kcs/codes/kcs-diagnostic-w139-retired-at-resolved-vers
   EDA loadables in the `specs/` directory beside the running executable
   (`TCL_LSP_SPEC_PACK_DIR` puts a different directory in front of it).
   Name collisions with shipped specs are reported; shipped wins unless the
-  pack says `-override`. A browser worker has no filesystem, so when the
+  pack says `-override`. An admitted override needs no `dialects` row: once
+  the profile can see it, a pack-installed spec outranks every compiled-in
+  spec of its name whatever their scopes, and scope specificity orders only
+  specs of the same provenance (`CommandRegistry::best_visible`, #2270). An
+  override scoped to another release stays invisible to the profile, so the
+  shipped spec answers there. A browser worker has no filesystem, so when the
   bundled directory yields nothing discovery walks the server's
   closed-file store at `discovery::VIRTUAL_PACK_MOUNT`, where the host
   upserts its own packs additively, keyed by file name; the shipped
