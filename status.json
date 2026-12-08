@@ -1068,8 +1068,8 @@
     "note": "Exact dynamic body and for init-return plus provably infinite controls agree on both products and pinned Tcl. Shared loop candidate logic in 171fb40cb (#2567) merged. Closed completed and labeled bug/compiler."
   },
   "2426": {
-    "status": "reproduced",
-    "note": "Shared diagnostic w123_command still parses rendered apostrophes from its message. The broad structured payload/gate commits cited at closure were on work and are absent from rust. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4). Owner: group 4 agent (claimed 2026-12-08, session_017u5g3HVCSLSGSK2VhNX9ug). Group 4 (2026-12-08): with crossFileResolution on, a workspace proc it silences the W123 for the unknown it's (fresh settled LSP); 8.4.20-9.1.0 raise invalid command name. Fix in progress: typed DiagnosticSubject on analyser diagnostics, three message parsers removed. Scope: the W123 gap only; the repository-wide envelope stays open. See notes/2426/group4."
+    "status": "fixing",
+    "note": "Shared diagnostic w123_command still parses rendered apostrophes from its message. The broad structured payload/gate commits cited at closure were on work and are absent from rust. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4). Owner: group 4 agent (claimed 2026-12-08, session_017u5g3HVCSLSGSK2VhNX9ug). Group 4 (2026-12-08): with crossFileResolution on, a workspace proc it silences the W123 for the unknown it's (fresh settled LSP); 8.4.20-9.1.0 raise invalid command name. Fix in progress: typed DiagnosticSubject on analyser diagnostics, three message parsers removed. Scope: the W123 gap only; the repository-wide envelope stays open. See notes/2426/group4.  Group 4: typed DiagnosticSubject fix ef4210fb in PR #2793 (https://github.com/bitwisecook/tcl-lsp/pull/2793); red e2e on baseline, fresh settled LSP keeps W123 for it's, oracle agrees on 8.4.20–9.1.0; four crate suites, rust-check and prep-pr pass."
   },
   "2437": {
     "status": "fixing",

@@ -1,0 +1,42 @@
+   Compiling tcl-version v0.1.0 (/home/user/tcl-lsp/rust/tcl-version)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 43.62s
+     Running tests/e2e.rs (/home/user/tcl-lsp/target/debug/build/tcl-lsp-server/d24cb940e19c7c7a/out/e2e-d24cb940e19c7c7a)
+
+running 1 test
+test issue1331_crossfile_diagnostics::an_opted_in_project_tier_keeps_w123_for_a_name_with_an_apostrophe ... FAILED
+
+failures:
+
+---- issue1331_crossfile_diagnostics::an_opted_in_project_tier_keeps_w123_for_a_name_with_an_apostrophe stdout ----
+
+thread 'issue1331_crossfile_diagnostics::an_opted_in_project_tier_keeps_w123_for_a_name_with_an_apostrophe' (9731) panicked at rust/tcl-lsp-server/tests/e2e/issue1331_crossfile_diagnostics.rs:256:9:
+assertion `left == right` failed: [push] [Object {"range": Object {"start": Object {"line": Number(2), "character": Number(0)}, "end": Object {"line": Number(2), "character": Number(25)}}, "severity": Number(4), "code": String("W123"), "source": String("tcl-lsp"), "message": String("Unknown command 'neverDefinedAnywhereAtAll'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub neverDefinedAnywhereAtAll {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.")}]
+  left: [2]
+ right: [0, 2]
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:447:23
+   3: core::panicking::assert_failed::<alloc::vec::Vec<u64>, [u64; 2]>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: e2e::issue1331_crossfile_diagnostics::an_opted_in_project_tier_keeps_w123_for_a_name_with_an_apostrophe
+             at ./tests/e2e/issue1331_crossfile_diagnostics.rs:256:9
+   5: e2e::issue1331_crossfile_diagnostics::an_opted_in_project_tier_keeps_w123_for_a_name_with_an_apostrophe::{closure#0}
+             at ./tests/e2e/issue1331_crossfile_diagnostics.rs:241:71
+   6: <e2e::issue1331_crossfile_diagnostics::an_opted_in_project_tier_keeps_w123_for_a_name_with_an_apostrophe::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    issue1331_crossfile_diagnostics::an_opted_in_project_tier_keeps_w123_for_a_name_with_an_apostrophe
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1772 filtered out; finished in 0.87s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`
