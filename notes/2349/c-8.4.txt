@@ -1,0 +1,10 @@
+issue: 1 {couldn't set variable "m"} NONE
+capture-array: 1 {couldn't set variable "m"} NONE
+elem-of-scalar: 1 {couldn't set variable "s(k)"} NONE
+indices-array: 1 {couldn't set variable "m"} NONE
+nomatch-array: 0 0 NONE
+match-ok: 0 {1 a a} NONE
+nomatch-sub: 0 {1 b {} b} NONE
+trace-store: 1 {couldn't set variable "tv"} NONE
+regsub-array: 1 {couldn't set variable "m"} NONE
+regsub-elem-scalar: 1 {couldn't set variable "s(k)"} NONE
