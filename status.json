@@ -1284,8 +1284,8 @@
     "note": "Under pinned Tcl 8.4 multiplication and sin now match frozen TclVM. format and lsort still accept three out-of-range strings, and comparison uses numeric ordering for subnormal and underflow values. Finite, boolean and later-release controls agree. Shared arithmetic fix merged 0c7cb8f64. Remaining native reads and comparisons lose range metadata during the shared value conversion."
   },
   "2484": {
-    "status": "reproduced",
-    "note": "Tcl 8.4 prints 1 then 0 after a string read, while frozen TclVM keeps 1 then 1. Exact-quarter and later pinned releases agree. Runtime representation and release numeric owner under review. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08 fresh tclvm: notes/2484/repro.tcl prints 1/1 under 8.4 where tclsh 8.4.20 prints 1/0; 8.5–9.1 match. 2026-12-08: plan notes/2484/owner-plan.md (C loses the double on char/list conversion, not on string generation; VM expr readers call as_int first; both engines' char-read hooks keep the double)."
+    "status": "fixing",
+    "note": "Tcl 8.4 prints 1 then 0 after a string read, while frozen TclVM keeps 1 then 1. Exact-quarter and later pinned releases agree. Runtime representation and release numeric owner under review. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08 fresh tclvm: notes/2484/repro.tcl prints 1/1 under 8.4 where tclsh 8.4.20 prints 1/0; 8.5–9.1 match. 2026-12-08: plan notes/2484/owner-plan.md (C loses the double on char/list conversion, not on string generation; VM expr readers call as_int first; both engines' char-read hooks keep the double). 2026-12-08: fixed in both engines, commit 2c27b096d5 on claude/issue-2484 (from 8fb9a54cea). Parity vectors red/green; tcl-syntax 592, tcl-vm 1748, runtime 1027 passed. Runtime gaps recorded as C135 (tcl_precision) and C136 (foreach). rust-check/prep-pr pending."
   },
   "2485": {
     "status": "partly fixed",

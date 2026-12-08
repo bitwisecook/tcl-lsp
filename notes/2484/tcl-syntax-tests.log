@@ -1,0 +1,643 @@
+   Compiling tcl-syntax v0.1.0 (/home/user/wt-2484/rust/tcl-syntax)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.37s
+     Running unittests src/lib.rs (target/debug/build/tcl-syntax/53c27215bf812cf2/out/tcl_syntax-53c27215bf812cf2)
+
+running 412 tests
+test backslash::tests::brace_continuations_str_matches_bytes_and_borrows ... ok
+test backslash::tests::bytes_decode_matches_tcl9 ... ok
+test backslash::tests::brace_continuations_collapse_like_tcl9 ... ok
+test backslash::tests::decode_bytes_follows_the_release ... ok
+test backslash::tests::decode_bytes_passes_through_non_utf8 ... ok
+test backslash::tests::decode_no_backslash_borrows ... ok
+test backslash::tests::decode_control_escapes_match_tclsh ... ok
+test backslash::tests::decode_numeric_escapes_match_tclsh ... ok
+test backslash::tests::decode_unknown_escape_drops_backslash ... ok
+test backslash::tests::escape_extent_follows_the_release ... ok
+test backslash::tests::separator_continuations_str_matches_bytes ... ok
+test backslash::tests::separator_continuations_trim_preceding_whitespace ... ok
+test boolean::tests::ambiguous_and_unknown_reject ... ok
+test boolean::tests::full_word_classifier_rejects_prefixes ... ok
+test boolean::tests::full_words_resolve ... ok
+test boolean::tests::strict_acceptor_matches_oracle_table ... ok
+test boolean::tests::unique_prefixes_resolve ... ok
+test boolean::tests::truthiness_matches_oracle_table ... ok
+test case_list::tests::a_braced_flag_lookalike_is_a_pattern ... ok
+test case_list::tests::element_content_ranges_are_end_exclusive_and_keep_final_bytes ... ok
+test case_list::tests::a_trailing_pattern_without_a_body_does_not_panic ... ok
+test case_list::tests::element_content_ranges_preserve_empty_and_escaped_braced_arms ... ok
+test case_list::tests::expect_clause_flags_do_not_shift_the_clauses ... ok
+test case_list::tests::locating_the_list::a_call_with_no_list_word_at_all_is_none ... ok
+test case_list::tests::locating_the_list::expect_has_no_subject_and_skips_value_options ... ok
+test case_list::tests::locating_the_list::option_terminator_stops_the_option_scan ... ok
+test case_list::tests::locating_the_list::options_and_their_values_are_skipped ... ok
+test case_list::tests::locating_the_list::plain_switch_finds_the_trailing_list ... ok
+test case_list::tests::locating_the_list::the_inline_pairs_form_is_not_a_clause_list ... ok
+test case_list::tests::nested_braced_body_content_is_not_shortened ... ok
+test case_list::tests::switch_is_plain_pattern_body_alternation ... ok
+test case_list::tests::value_flags_consume_their_value ... ok
+test event_handler::tests::parses_priority_and_body_spans ... ok
+test event_handler::tests::comments_and_string_data_are_not_handlers ... ok
+test event_handler::tests::supplied_script_region_does_not_promote_braced_data ... ok
+test expr::ast::tests::binary_precedence_parens ... ok
+test event_handler::tests::top_level_parser_normalises_rooted_event_semantics ... ok
+test event_handler::tests::handler_grammar_accepts_only_complete_braced_supported_forms ... ok
+test expr::ast::tests::binop_display ... ok
+test expr::ast::tests::call_render ... ok
+test expr::ast::tests::clone_and_eq ... ok
+test expr::ast::tests::command_node_stops_var_collection ... ok
+test expr::ast::tests::binary_render ... ok
+test expr::ast::tests::empty_var_name_not_collected ... ok
+test expr::ast::tests::expr_text_renders_structured ... ok
+test expr::ast::tests::irules_binary_ops ... ok
+test expr::ast::tests::literal_construction ... ok
+test expr::ast::tests::raw_fallback ... ok
+test expr::ast::tests::raw_node_collects_top_level_vars ... ok
+test expr::ast::tests::raw_node_stops_at_command_substitution ... ok
+test expr::ast::tests::raw_node_exact_config_uses_local_nested_coordinates ... ok
+test expr::ast::tests::string_node ... ok
+test expr::ast::tests::right_assoc_pow ... ok
+test expr::ast::tests::ternary_child_of_binary_is_parenthesised ... ok
+test expr::ast::tests::ternary_render ... ok
+test expr::ast::tests::unary_parens_for_binary_operand ... ok
+test expr::ast::tests::unary_render ... ok
+test expr::ast::tests::unaryop_display ... ok
+test expr::ast::tests::var_construction_and_vars ... ok
+test expr::ast::tests::word_not_has_space ... ok
+test expr::ast::tests::vars_in_nested_expr ... ok
+test expr::errors::tests::a_value_that_is_no_number_is_described_as_each_release_describes_it ... ok
+test expr::errors::tests::every_numeral_grammar_names_its_wording_release ... ok
+test expr::errors::tests::the_error_code_follows_the_description_from_eight_five ... ok
+test expr::errors::tests::the_wording_axis_matches_both_releases ... ok
+test expr::eval::tests::a_quoted_operand_reaches_its_own_hook ... ok
+test expr::eval::tests::arithmetic_ops ... ok
+test expr::eval::tests::call_dispatch ... ok
+test expr::eval::tests::error_propagates_from_operand_seams ... ok
+test expr::eval::tests::dialect_operator_routes_to_binary_other_default ... ok
+test expr::eval::tests::literal_string_var_command ... ok
+test expr::eval::tests::raw_node_is_unsupported ... ok
+test expr::eval::tests::numeric_comparisons ... ok
+test expr::eval::tests::membership_ops ... ok
+test expr::eval::tests::short_circuit_logical ... ok
+test expr::eval::tests::strip_delims_variants ... ok
+test expr::eval::tests::strip_brackets_variants ... ok
+test expr::eval::tests::string_fallback_comparisons ... ok
+test expr::eval::tests::ternary_both_branches ... ok
+test expr::eval::tests::unary_ops ... ok
+test expr::mathfunc::tests::abs_of_the_most_negative_wide_declines_without_a_bignum_rung ... ok
+test expr::mathfunc::tests::dispatch_under_declines_jims_integer_pow ... ok
+test expr::mathfunc::tests::float_functions ... ok
+test expr::mathfunc::tests::every_function_has_a_result_class ... ok
+test expr::mathfunc::tests::fp_classification ... ok
+test expr::mathfunc::tests::added_in_and_dispatch_agree ... ok
+test expr::mathfunc::tests::isqrt_accepts_a_float_operand ... ok
+test expr::mathfunc::tests::integer_conversion_owns_the_preserve_versus_window_policy ... ok
+test expr::mathfunc::tests::min_max_preserves_int_width ... ok
+test expr::mathfunc::tests::round_is_half_away_from_zero_on_the_exact_value ... ok
+test expr::mathfunc::tests::release_range_checks ... ok
+test expr::mathfunc::tests::spec_accepts_boolean_operand_matches_the_standalone_query ... ok
+test expr::mathfunc::tests::spec_arity_matches_dispatch_shape ... ok
+test expr::mathfunc::tests::spec_agrees_with_added_in_for_every_name ... ok
+test expr::mathfunc::tests::type_conversions ... ok
+test expr::mathfunc::tests::unknown_and_arity ... ok
+test expr::operators::tests::all_bin_ops_lists_every_variant ... ok
+test expr::operators::tests::arithmetic_and_logical_ops_have_no_inverse ... ok
+test expr::mathfunc::tests::tip745_c99_batch ... ok
+test expr::operators::tests::every_bin_op_spec_is_reachable ... ok
+test expr::operators::tests::every_version_gated_word_operator_is_in_the_dialect_table ... ok
+test expr::operators::tests::expr_grammar_min_version_matches_the_gated_operators_tclsh_ground_truth ... ok
+test expr::operators::tests::all_unary_ops_lists_every_variant ... ok
+test expr::operators::tests::inverse_is_an_involution_for_comparisons ... ok
+test expr::operators::tests::inverse_needs_non_nan_only_for_ordered_numeric_comparisons ... ok
+test expr::operators::tests::irules_word_operators_are_gated_and_have_no_mathop_form ... ok
+test expr::operators::tests::mathop_arity_matches_tclsh_verified_facts ... ok
+test expr::operators::tests::ops_without_an_inverse_claim_no_nan_precondition ... ok
+test expr::operators::tests::short_circuit_ops_have_no_mathop_form ... ok
+test expr::operators::tests::the_dialect_word_operator_table_matches_the_operator_specs ... ok
+test expr::operators::tests::tcl_lexer_recognises_every_operator_spelling_as_one_operator_token ... ok
+test expr::operators::tests::tcl_lexer_recognises_every_mathfunc_name ... ok
+test expr::operators::tests::tip_461_string_ordering_ops_are_tcl90_plus ... ok
+test expr::parser::tests::a_comment_only_expression_is_empty ... ok
+test expr::parser::tests::a_comment_swallows_the_rest_of_its_line ... ok
+test expr::parser::tests::add ... ok
+test expr::parser::tests::array_var ... ok
+test expr::parser::tests::binop_and_unaryop_from_text_agree_with_operators_rs_for_every_variant ... ok
+test expr::parser::tests::braced_var ... ok
+test expr::parser::tests::command_plus_literal ... ok
+test expr::parser::tests::boolean_literal ... ok
+test expr::parser::tests::command_substitution ... ok
+test expr::parser::tests::comments_stay_unparsable_before_tcl9 ... ok
+test expr::parser::tests::comments_are_invisible_to_the_grammar ... ok
+test expr::parser::tests::div ... ok
+test expr::parser::tests::empty_string_is_raw ... ok
+test expr::parser::tests::equality ... ok
+test expr::parser::tests::deeply_chained_unary_does_not_overflow ... ok
+test expr::parser::tests::f5_word_operators_parse_under_every_f5_cored_profile ... ok
+test expr::parser::tests::float_literal ... ok
+test expr::parser::tests::function_nested ... ok
+test expr::parser::tests::function_no_args ... ok
+test expr::parser::tests::function_one_arg ... ok
+test expr::parser::tests::function_two_args ... ok
+test expr::parser::tests::function_with_expr_arg ... ok
+test expr::parser::tests::hex_literal ... ok
+test expr::parser::tests::in_operator ... ok
+test expr::parser::tests::integer_literal ... ok
+test expr::parser::tests::irules_contains ... ok
+test expr::parser::tests::irules_word_and ... ok
+test expr::parser::tests::irules_word_not ... ok
+test expr::parser::tests::left_associative_add ... ok
+test expr::parser::tests::logical_and ... ok
+test expr::parser::tests::logical_or ... ok
+test expr::parser::tests::mixed_operators ... ok
+test expr::parser::tests::modestly_nested_parens_still_parses ... ok
+test expr::parser::tests::modulo ... ok
+test expr::parser::tests::mul ... ok
+test expr::parser::tests::mul_before_add ... ok
+test expr::parser::tests::namespace_var ... ok
+test expr::parser::tests::nested_ternary ... ok
+test expr::parser::tests::parens_override_precedence ... ok
+test expr::parser::tests::parse_expr_cached_dialect_distinct ... ok
+test expr::parser::tests::parse_expr_cached_identity ... ok
+test expr::parser::tests::parse_expr_cached_whitespace_sensitive ... ok
+test expr::parser::tests::pow ... ok
+test expr::parser::tests::render_function ... ok
+test expr::parser::tests::render_precedence ... ok
+test expr::parser::tests::render_simple_binary ... ok
+test expr::parser::tests::render_ternary ... ok
+test expr::parser::tests::render_unary ... ok
+test expr::parser::tests::right_associative_pow ... ok
+test expr::parser::tests::shift_left ... ok
+test expr::parser::tests::simple_var ... ok
+test expr::parser::tests::smoke_cst_round_trip ... ok
+test expr::parser::tests::str_eq ... ok
+test expr::parser::tests::string_literal ... ok
+test expr::parser::tests::sub ... ok
+test expr::parser::tests::ternary ... ok
+test expr::parser::tests::unary_before_binary ... ok
+test expr::parser::tests::unary_bitnot ... ok
+test expr::parser::tests::unary_neg ... ok
+test expr::parser::tests::unary_not ... ok
+test expr::parser::tests::unconsumed_tokens_is_raw ... ok
+test expr::parser::tests::vars_in_binary ... ok
+test expr::parser::tests::vars_in_function ... ok
+test expr::parser::tests::vars_in_ternary ... ok
+test expr::parser::tests::whitespace_only_is_raw ... ok
+test expr::rand::tests::srand_251_is_the_reciprocal_multiply_value ... ok
+test expr::rand::tests::the_documented_seeds_match_the_oracle ... ok
+test expr::rand::tests::the_seed_nudge_avoids_the_two_fixed_points ... ok
+test expr::rand::tests::the_srand_1_stream_matches_the_oracle_at_draw_1_and_145 ... ok
+test expr::substitution::tests::excludes_escaped_braced_and_unterminated_brackets ... ok
+test expr::parser::tests::deeply_nested_parens_does_not_overflow ... ok
+test expr::substitution::tests::fails_closed_when_the_complete_expression_is_invalid ... ok
+test expr::substitution::tests::fails_closed_when_the_runtime_surface_rejects_the_expression ... ok
+test expr::substitution::tests::fails_closed_when_the_script_config_is_for_another_profile ... ok
+test expr::substitution::tests::nested_command_is_owned_by_its_outer_script ... ok
+test expr::substitution::tests::malformed_tcl84_expression_exposes_neither_variables_nor_commands ... ok
+test expr::substitution::tests::quoted_operands_keep_live_substitutions_while_braced_operands_stay_inert ... ok
+test expr::substitution::tests::reports_direct_live_substitutions_with_exact_unicode_offsets ... ok
+test expr::substitution::tests::quoted_operands_use_tcl_substitution_grammar_in_tcl86_and_tcl90 ... ok
+test expr::substitution::tests::respects_expression_and_nested_script_comments ... ok
+test expr::syntax_84::tests::accepted_expressions_pass ... ok
+test expr::substitution::tests::reports_valid_expression_variables_with_exact_nested_ranges ... ok
+test expr::syntax_84::tests::refuses_a_numeral_it_cannot_read ... ok
+test expr::syntax_84::tests::failures_read_as_tclsh_8_4_reports_them ... ok
+test expr::syntax_84::tests::refuses_as_tcl_8_4_does ... ok
+test expr::syntax_84::tests::substitutions_end_where_their_script_does ... ok
+test expr::syntax_error::tests::a_comment_is_never_the_reported_fault ... ok
+test expr::syntax_error::tests::a_comment_only_expression_is_the_empty_expression ... ok
+test expr::syntax_error::tests::a_dangling_operator_is_a_missing_operand ... ok
+test expr::syntax_error::tests::a_late_failure_elides_the_head ... ok
+test expr::syntax_error::tests::a_long_comment_only_expression_elides_from_the_left ... ok
+test expr::syntax_error::tests::a_long_bareword_elides_at_the_limit ... ok
+test expr::syntax_error::tests::a_non_ascii_character_is_named_safely ... ok
+test expr::syntax_error::tests::before_tcl9_a_hash_is_still_an_invalid_character ... ok
+test expr::syntax_error::tests::a_word_operator_outside_its_dialect_is_a_bareword ... ok
+test expr::parser::tests::expr_cache_capacity_eviction_isolated ... ok
+test expr::syntax_error::tests::i_rules_literal_faults_have_token_ranges ... ok
+test expr::syntax_error::tests::the_error_info_frame_quotes_the_expression ... ok
+test expr::syntax_error::tests::matches_the_c_suite_messages ... ok
+test expr::syntax_error::tests::the_radix_hint_matches_c_switch_over_the_prefix_byte ... ok
+test expr::syntax_error::tests::the_first_bareword_wins ... ok
+test expr::syntax_error::tests::whitespace_only_is_an_empty_expression ... ok
+test formal_params::tests::distinguishes_invalid_scalar_names ... ok
+test formal_params::tests::distinguishes_zero_empty_and_too_many_fields ... ok
+test formal_params::tests::parses_names_defaults_and_trailing_args ... ok
+test formal_params::tests::retains_list_error_level_and_input ... ok
+test formal_params::tests::overlong_specifier_repair_splits_only_the_rejected_group ... ok
+test format::tests::a_widths_bits_read_signed_and_unsigned_issue_1782 ... ok
+test format::tests::a_zero_positional_selector_parses_and_is_the_consumers_to_reject ... ok
+test format::tests::abi_dependent_widths_are_lp64_issue_2163 ... ok
+test format::tests::field_limits_distinguish_const_fold_and_runtime ... ok
+test format::tests::integer_width_follows_the_modifier_and_the_release_issue_1782 ... ok
+test format::tests::malformed_i32_suffix_leaves_the_bad_verb_for_the_consumer ... ok
+test format::tests::modifier_acceptance_follows_the_release_issue_2163 ... ok
+test format::tests::pointer_bits_follow_lp64_tcl9_issue_2163 ... ok
+test format::tests::size_modifier_diagnostics_report_their_own_lifecycle ... ok
+test format::tests::size_modifier_availability_tracks_tcl_release ... ok
+test format::tests::truncated_i_family_retains_its_modifier_for_runtime_policy ... ok
+test format::tests::verb_owner_matches_runtime_surface ... ok
+test glob::tests::byte_literal_detection_matches_tcl_match_is_trivial ... ok
+test glob::tests::byte_match_preserves_invalid_utf8_identity ... ok
+test format::tests::size_modifier_spelling_is_preserved ... ok
+test glob::tests::classes_and_ranges ... ok
+test glob::tests::escapes ... ok
+test glob::tests::is_literal_claims_exactly_the_patterns_that_are_string_equality ... ok
+test glob::tests::literals_and_empty ... ok
+test glob::tests::nocase ... ok
+test glob::tests::pattern_atoms_decode_escapes_and_keep_wildcards ... ok
+test glob::tests::pattern_atoms_keep_bracket_members_and_the_next_atom ... ok
+test glob::tests::fast_paths_agree_with_the_general_matcher ... ok
+test glob::tests::question ... ok
+test glob::tests::re_to_glob_converts_as_tcl_re_to_glob_does ... ok
+test glob::tests::star ... ok
+test glob::tests::star_backtracking_is_not_exponential ... ok
+test glob::tests::unclosed_class ... ok
+test list::jim_list_tests::backslashes_follow_the_element_shape ... ok
+test list::jim_list_tests::junk_after_a_close_delimiter_begins_the_next_element ... ok
+test list::jim_list_tests::unterminated_element_runs_to_end_of_string ... ok
+test list::jim_list_tests::well_formed_lists_match_the_strict_splitter ... ok
+test glob::tests::pattern_atoms_stop_on_empty_or_unclosed_classes_and_dangling_escape ... ok
+test list::tests::a_bare_or_quoted_element_collapses_under_the_given_escape_grammar ... ok
+test list::tests::a_list_error_message_is_recognised_whole ... ok
+test list::tests::append_list_element_is_byte_exact_and_agrees_with_the_str_api ... ok
+test list::tests::backslash_newline_continuation_is_one_element ... ok
+test list::tests::braced_elements_are_verbatim ... ok
+test list::tests::describe_bad_value_matches_c ... ok
+test list::tests::errors ... ok
+test list::tests::join_basic ... ok
+test list::tests::join_quoting_choices ... ok
+test list::tests::junk_fragment_cap_backs_off_to_a_character_boundary ... ok
+test list::tests::lenient_variants_recover_on_malformed_tail ... ok
+test list::tests::list_element_matches_tcl9 ... ok
+test list::tests::list_errors_own_their_structured_codes ... ok
+test list::tests::literal_flag_borrows ... ok
+test list::tests::max_list_length_counts_whitespace_runs ... ok
+test list::tests::normalise_spacing_is_idempotent ... ok
+test list::tests::normalise_spacing_preserves_element_count_and_structure ... ok
+test list::tests::plain_words ... ok
+test list::tests::quoted_and_bare_collapse_backslashes ... ok
+test list::tests::round_trip ... ok
+test list::tests::split_borrows_when_literal ... ok
+test list::tests::split_list_raw_keeps_backslashes ... ok
+test list::tests::whitespace_is_any_list_space ... ok
+test mro::tests::build_mro_map_collects_errors_for_cycles ... ok
+test mro::tests::build_mro_map_all_classes ... ok
+test mro::tests::chain_of_three ... ok
+test mro::tests::class_above_an_unrelated_cycle_still_linearises ... ok
+test mro::tests::cycle_raises_mro_error ... ok
+test mro::tests::c3_inconsistent_hierarchy_resolves_like_tclsh ... ok
+test mro::tests::diamond_inheritance ... ok
+test mro::tests::mixin_before_class_oo_14_8 ... ok
+test mro::tests::deep_linear_chain_does_not_overflow ... ok
+test mro::tests::no_mixins_same_as_supers_only ... ok
+test mro::tests::self_cycle_raises_mro_error ... ok
+test mro::tests::single_class_no_parents ... ok
+test mro::tests::single_inheritance ... ok
+test mro::tests::unknown_parent_treated_as_leaf ... ok
+test mro::tests::wshape_multi_inheritance_matches_tclsh ... ok
+test naming::tests::array_stripped ... ok
+test naming::tests::bare_dollar ... ok
+test naming::tests::brace_literal_names_keep_their_sigil ... ok
+test naming::tests::brace_substitutable_cases_tcl8_first_close ... ok
+test naming::tests::brace_substitutable_cases_tcl9_nesting ... ok
+test naming::tests::braced_array_stripped ... ok
+test naming::tests::braced_dollar ... ok
+test naming::tests::braced_var_readers_agree_and_follow_the_release_rule ... ok
+test naming::tests::canonical_written_command_forms ... ok
+test naming::tests::colon_names_resolve_by_construction_symmetry ... ok
+test naming::tests::constructed_key_split_preserves_nested_literal_colon_namespaces ... ok
+test naming::tests::empty_string ... ok
+test naming::tests::is_absolutely_addressable_cases ... ok
+test naming::tests::is_qualified_cases ... ok
+test naming::tests::key_tail_inverts_the_key_construction ... ok
+test naming::tests::namespace_qualified ... ok
+test naming::tests::no_prefix ... ok
+test naming::tests::qualified_already ... ok
+test naming::tests::qualified_bare ... ok
+test naming::tests::qualified_empty ... ok
+test naming::tests::qualified_extra_colons ... ok
+test naming::tests::qualified_just_colons ... ok
+test naming::tests::qualified_nested ... ok
+test naming::tests::qualifier_segments_cases ... ok
+test naming::tests::qualify_joins_relative_names_under_rooted_and_unrooted_prefixes ... ok
+test naming::tests::qualify_keeps_a_lone_colon_name_distinct ... ok
+test naming::tests::qualify_keeps_absolute_names_absolute ... ok
+test naming::tests::qualify_names_the_empty_entity_with_a_trailing_separator ... ok
+test naming::tests::quoting_requirement_matches_the_writable_spellings ... ok
+test naming::tests::simple_dollar ... ok
+test naming::tests::split_array_name_forms ... ok
+test naming::tests::textmate_variable_body_keeps_colon_runs_together ... ok
+test naming::tests::unbraced_names_still_normalise ... ok
+test naming::tests::written_command_tail_follows_the_trailing_separator_rule ... ok
+test ns_op_conformance::tests::every_row_parses_and_covers_the_ladder ... ok
+test mro::tests::moderate_stacked_diamonds_linearise_ok ... ok
+test ns_op_conformance::tests::the_release_differentiating_families_are_all_represented ... ok
+test ns_op_conformance::tests::the_script_always_reports_a_catch_code_and_a_result ... ok
+test number::dialect_tests::a_double_reads_back_from_its_printed_digits ... ok
+test number::dialect_tests::digit_separators_are_9_0_only ... ok
+test number::dialect_tests::invalid_octal_digit_stops_the_scan_before_9_0 ... ok
+test number::dialect_tests::expression_number_validation_shares_the_boundary_owner ... ok
+test number::dialect_tests::leading_zero_floats_stay_decimal ... ok
+test number::dialect_tests::leading_zero_is_octal_before_9_0 ... ok
+test number::dialect_tests::numbers_variants_answer_their_own_use_case ... ok
+test number::dialect_tests::numbers_default_matches_the_ambient_initialiser ... ok
+test number::dialect_tests::out_of_range_is_the_strtod_erange_set ... ok
+test number::dialect_tests::radix_invalid_digits_are_never_whole_numbers ... ok
+test number::dialect_tests::radix_prefixes_appear_in_the_release_that_added_them ... ok
+test number::dialect_tests::range_error_is_a_release_fact_not_a_parse_failure ... ok
+test number::dialect_tests::resolvers_agree_with_the_profile_catalogue ... ok
+test number::dialect_tests::unknown_abstains_in_both_directions ... ok
+test number::tests::compare_int_double_extremes ... ok
+test number::tests::compare_int_double_is_exact_past_2_pow_53 ... ok
+test number::tests::compare_int_double_small_and_fractional ... ok
+test number::tests::decimal_integers ... ok
+test number::tests::floats ... ok
+test number::tests::format_double_breaks_a_shortest_tie_to_even ... ok
+test number::tests::format_double_neighbours_of_a_power_of_two_are_shortest ... ok
+test number::tests::format_double_matches_tcl_print_double ... ok
+test number::tests::format_double_round_trips_to_double_not_int ... ok
+test number::tests::i64_bounds_and_bignum ... ok
+test number::tests::inf_and_nan ... ok
+test number::tests::integer_only_flag ... ok
+test number::tests::not_numbers ... ok
+test number::tests::partial_parse_reports_end ... ok
+test number::tests::precision_12_matches_tcl_8_4_and_jim ... ok
+test number::tests::radix_prefixes ... ok
+test number::tests::spell_double_declines_a_spelling_that_does_not_read_back ... ok
+test number::tests::spell_wide_declines_int64_min_where_the_release_garbles_it ... ok
+test number::tests::underscores ... ok
+test number_tower::tests::floor_div_mod_oracle ... ok
+test number_tower::tests::i128_backend_conforms ... ok
+test number_tower::tests::pow_rules ... ok
+test number_tower::tests::shr_collapse ... ok
+test release_expectations::tests::a_semicolon_inside_a_value_is_not_a_separator ... ok
+test release_expectations::tests::a_single_release_column_is_written_bare ... ok
+test release_expectations::tests::a_single_value_applies_to_every_release ... ok
+test release_expectations::tests::every_release_must_be_covered_exactly_once ... ok
+test release_expectations::tests::tagged_columns_cover_the_ladder ... ok
+test switch_body::tests::parses_pattern_body_pairs ... ok
+test switch_body::tests::tokenises_bare_braced_and_quoted_words ... ok
+test switch_body::tests::tokenises_forgivingly_at_the_end_of_input ... ok
+test text::tests::character_position_check_agrees_with_the_release_model ... ok
+test text::tests::isolated_surrogates_are_distinct_from_unicode_scalars ... ok
+test utf::tests::a_character_reads_only_the_bytes_it_needs ... ok
+test utf::tests::comparisons_match_c_tcl ... ok
+test utf::tests::counts_match_c_tcl ... ok
+test value::tests::bytes_defaults_round_trip_utf8 ... ok
+test value::tests::char_len_counts_code_points ... ok
+test value::tests::construction_defaults ... ok
+test value::tests::cow_escape_hatches_default_false ... ok
+test value::tests::dict_pairs_even_odd_and_dedup ... ok
+test value::tests::int_add_default_and_unset_is_zero ... ok
+test value::tests::int_add_overflow_is_reported ... ok
+test value::tests::int_add_propagates_coercion_error ... ok
+test value::tests::list_len_index_append_defaults ... ok
+test value::tests::new_dict_interleaves_pairs ... ok
+test value::tests::release_length_distinguishes_supplementary_characters ... ok
+test value::tests::value_error_messages_match_tclsh ... ok
+test var_conformance::tests::every_row_parses_and_covers_the_ladder ... ok
+test var_conformance::tests::the_script_always_reports_a_catch_code_and_a_result ... ok
+test var_conformance::tests::the_write_probe_is_distinct_from_the_read_probe ... ok
+test vector_ops::tests::a_dash_column_holds_no_ops ... ok
+test vector_ops::tests::head_split_takes_the_first_word ... ok
+test vector_ops::tests::nested_parentheses_stay_inside_one_op ... ok
+test vector_ops::tests::ops_split_on_top_level_commas_only ... ok
+test vector_ops::tests::rows_split_on_pipes_and_trim ... ok
+test vector_ops::tests::unbalanced_parentheses_are_rejected ... ok
+test word_rules::tests::grammar_and_config_agree ... ok
+test word_rules::tests::the_constants_match_the_catalogue ... ok
+test word_rules::tests::the_default_is_tcl ... ok
+test word_rules::tests::the_name_and_profile_constructors_agree_where_a_profile_exists ... ok
+test word_rules::tests::the_profile_route_cannot_name_jim ... ok
+test word_rules::tests::the_two_dialects_differ_on_both_axes ... ok
+test word_rules::tests::whole_braced_word_rejects_a_word_that_only_looks_delimited ... ok
+test word_rules::tests::whole_braced_word_rejects_undelimited_or_unbalanced_words ... ok
+test word_rules::tests::whole_braced_word_strips_a_balanced_whole_word_group ... ok
+test expr::mathfunc::tests::a_backend_without_a_bignum_rung_never_panics ... ok
+test mro::tests::adversarial_stacked_diamonds_do_not_hang ... ok
+test number::tests::format_double_spells_every_power_of_two_as_tclsh_does ... ok
+
+test result: ok. 412 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+     Running tests/command_resolution_conformance.rs (target/debug/build/tcl-syntax/f9fb205b746e77c8/out/command_resolution_conformance-f9fb205b746e77c8)
+
+running 3 tests
+test canonical_resolver_matches_every_vector ... ok
+test untagged_rows_are_uniform_across_the_ladder ... ok
+test vectors_match_real_tclsh ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.62s
+
+     Running tests/expr_parser.rs (target/debug/build/tcl-syntax/057a79eb85076477/out/expr_parser-057a79eb85076477)
+
+running 21 tests
+test add_operands_are_vars ... ok
+test arithmetic_binds_tighter_than_comparison ... ok
+test boolean_literals ... ok
+test binary_operator_kinds ... ok
+test command_substitution ... ok
+test comparison_binds_tighter_than_logical ... ok
+test literals ... ok
+test function_calls ... ok
+test mul_binds_tighter_than_add ... ok
+test malformed_expression_is_raw ... ok
+test negative_integer_is_unary_neg ... ok
+test or_binds_looser_than_and ... ok
+test numeric_literal_forms ... ok
+test power_is_right_associative ... ok
+test parentheses_override_precedence ... ok
+test render_round_trips ... ok
+test subtraction_is_left_associative ... ok
+test variables ... ok
+test ternary_structure_and_right_assoc ... ok
+test unary_operator_kinds ... ok
+test vars_extraction ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/expr_parser_coverage.rs (target/debug/build/tcl-syntax/7cebcefde75de8cc/out/expr_parser_coverage-7cebcefde75de8cc)
+
+running 98 tests
+test a_hash_begins_a_comment_not_an_unknown_character ... ok
+test add_binds_tighter_than_shift ... ok
+test all_arithmetic_operators ... ok
+test all_numeric_comparison_operators ... ok
+test all_logical_operators ... ok
+test all_shift_and_bitwise_operators ... ok
+test all_string_comparison_operators ... ok
+test all_unary_operators ... ok
+test and_binds_tighter_than_or ... ok
+test arithmetic_binds_tighter_than_equality ... ok
+test arithmetic_binds_tighter_than_string_eq ... ok
+test bitand_binds_tighter_than_bitor ... ok
+test bitxor_between_bitor_and_bitand ... ok
+test boolean_literal_prefixes_use_the_canonical_boolean_owner ... ok
+test boolean_literals_case_insensitive ... ok
+test boolean_under_unary_not ... ok
+test braced_operand_is_string_node ... ok
+test command_and_var_mixed ... ok
+test command_substitution_as_operand ... ok
+test command_substitution_node ... ok
+test command_texts_collected_from_tree ... ok
+test command_texts_empty_when_no_commands ... ok
+test comparison_binds_tighter_than_equality ... ok
+test dangling_binary_operator_is_raw ... ok
+test dangling_unary_operator_is_raw ... ok
+test division_is_left_associative ... ok
+test empty_and_whitespace_are_raw ... ok
+test double_binary_operator_is_raw ... ok
+test empty_parens_are_raw ... ok
+test equality_binds_tighter_than_logical_and ... ok
+test empty_quoted_string ... ok
+test float_literal_forms ... ok
+test function_argument_is_full_expression ... ok
+test full_precedence_ladder_root_is_ternary ... ok
+test function_bad_separator_is_raw ... ok
+test function_call_as_operand_keeps_precedence ... ok
+test function_call_inside_arithmetic ... ok
+test function_missing_parens_is_raw ... ok
+test function_trailing_comma_is_raw ... ok
+test ieee_special_float_literals ... ok
+test function_unclosed_arglist_is_raw ... ok
+test integer_literal_forms ... ok
+test irules_word_and_string_operators ... ok
+test irules_word_not_is_unary ... ok
+test list_membership_operators ... ok
+test leading_binary_operator_is_raw ... ok
+test mixed_unary_chain ... ok
+test mul_and_mod_same_precedence_left_assoc ... ok
+test modestly_nested_parens_still_parse ... ok
+test mul_binds_tighter_than_add ... ok
+test negative_literal_is_unary_neg_over_literal ... ok
+test nested_command_substitution_node ... ok
+test nested_parentheses_collapse_to_inner ... ok
+test nested_function_calls ... ok
+test one_arg_functions ... ok
+test parentheses_override_precedence ... ok
+test parens_then_unary_then_pow ... ok
+test power_is_right_associative ... ok
+test parser_never_panics_on_fuzzy_inputs ... ok
+test quoted_string_with_escape ... ok
+test quoted_string_is_string_node ... ok
+test quoted_strings_around_eq ... ok
+test raw_node_preserves_original_text ... ok
+test radix_literal_forms ... ok
+test render_keeps_natural_associativity_without_parens ... ok
+test render_inserts_parens_for_precedence ... ok
+test render_unary_over_binary_parenthesises ... ok
+test deeply_chained_unary_degrades_to_raw_not_panic ... ok
+test render_round_trips_for_many_shapes ... ok
+test render_word_not_keeps_space ... ok
+test subtraction_is_left_associative ... ok
+test ternary_basic_structure ... ok
+test ternary_branches_can_be_expressions ... ok
+test ternary_condition_can_be_complex ... ok
+test deeply_nested_parens_degrade_to_raw_not_panic ... ok
+test ternary_is_right_associative ... ok
+test ternary_missing_colon_is_raw ... ok
+test ternary_missing_branches_is_raw ... ok
+test two_arg_functions ... ok
+test unary_bitnot_chain ... ok
+test unary_minus_distributes_over_add ... ok
+test unary_minus_binds_tighter_than_power ... ok
+test unary_pos_chain ... ok
+test unary_neg_chain ... ok
+test unary_not_chain ... ok
+test unbalanced_close_paren_is_raw ... ok
+test unbalanced_open_paren_is_raw ... ok
+test unclosed_brace_operand_is_raw ... ok
+test unconsumed_trailing_tokens_are_raw ... ok
+test unknown_characters_are_raw ... ok
+test variadic_min_max ... ok
+test variable_forms_normalise_base_name ... ok
+test vars_are_a_set_no_duplicates ... ok
+test vars_empty_for_pure_arithmetic ... ok
+test vars_collected_through_all_node_kinds ... ok
+test vars_recovered_from_raw_fallback ... ok
+test vars_stop_at_command_boundary ... ok
+test zero_arg_functions ... ok
+
+test result: ok. 98 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/expr_parser_depth.rs (target/debug/build/tcl-syntax/565bb68b8f15ed61/out/expr_parser_depth-565bb68b8f15ed61)
+
+running 24 tests
+test dispatch_binary_float_nan_and_arity ... ok
+test dispatch_binary_float_whole_table ... ok
+test dispatch_min_max_int_and_float_rungs ... ok
+test dispatch_ieee_predicates_9_0_only ... ok
+test dispatch_type_conversion_overflow_and_nan_guards ... ok
+test dispatch_type_conversions_int_and_float ... ok
+test dispatch_unary_float_domain_and_arity ... ok
+test dispatch_unknown_function_is_none ... ok
+test dispatch_unary_float_whole_table ... ok
+test eval_bitwise_and_shift ... ok
+test eval_binary_other_override_is_reached ... ok
+test eval_errors_propagate_from_seams ... ok
+test eval_float_arithmetic_promotes ... ok
+test eval_floor_division_and_modulo ... ok
+test eval_math_function_calls_end_to_end ... ok
+test eval_integer_arithmetic_results ... ok
+test eval_membership_in_ni ... ok
+test eval_short_circuit_logical_skips_right ... ok
+test eval_numeric_comparisons_both_rungs ... ok
+test eval_string_quoted_numeric_operands_compare_numerically ... ok
+test eval_ternary_selects_branch ... ok
+test eval_unary_results ... ok
+test eval_variables_and_command_substitution ... ok
+test num_as_f64_widens_int_rung ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/namespace_op_conformance.rs (target/debug/build/tcl-syntax/f10771d4f8873d19/out/namespace_op_conformance-f10771d4f8873d19)
+
+running 2 tests
+test tagging_matches_whether_the_releases_disagree ... ok
+test vectors_match_real_tclsh ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.25s
+
+     Running tests/variable_resolution_conformance.rs (target/debug/build/tcl-syntax/0bb4f8a10b087ae5/out/variable_resolution_conformance-0bb4f8a10b087ae5)
+
+running 2 tests
+test tagging_matches_whether_the_releases_disagree ... ok
+test vectors_match_real_tclsh ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.55s
+
+   Doc-tests tcl_syntax
+
+running 30 tests
+test rust/tcl-syntax/src/expr/parser.rs - expr::parser::numbers_for (line 448) ... ok
+test rust/tcl-syntax/src/list.rs - list::normalise_spacing (line 829) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::bareword_resolution_candidates (line 1045) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::canonical_written_command (line 157) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::element_var_name_braced (line 625) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::element_var_name (line 583) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::command_resolution_candidates (line 1090) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::element_var_name_braced_for_style (line 649) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::is_braced_indirect_array_ref (line 900) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::is_bare_var_name (line 851) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::key_holder_and_tail (line 306) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::is_dynamic_word (line 1319) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::key_segments (line 339) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::key_tail (line 206) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::normalise_qualified_name (line 952) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::normalise_var_name (line 498) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::normalise_var_name_braced (line 693) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::normalise_var_name_for_style (line 521) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::qualifier_segments_owned (line 121) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::rebase_synthetic_offset_names (line 1380) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::root_unrooted_key (line 1024) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::split_array_name (line 1264) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::resolve_command_with (line 1179) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::split_array_name_braced (line 727) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::split_braced_var_ref (line 460) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::var_name_requires_quoting (line 774) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::split_element_ref (line 1222) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::split_array_name_for_style (line 1280) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::var_reference (line 391) ... ok
+test rust/tcl-syntax/src/naming.rs - naming::word_is_dynamic (line 1342) ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+all doctests ran in 0.34s; merged doctests compilation took 0.32s

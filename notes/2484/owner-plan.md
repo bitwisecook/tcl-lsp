@@ -263,3 +263,15 @@ under `--dialect tcl8.4` for each engine, if the CLI exposes engine choice.
 
 Gates: `make rust-check` (clippy pedantic, no `#[allow]`), `make prep-pr`.
 No new files need AGPL headers (data vectors are fixtures).
+
+## 6. Implementation outcome (uncommitted in /home/user/wt-2484)
+
+- A1/A2/A3/B applied as planned; B also covers `cvt_to_numeric` (expr.rs) and
+  `read_number` (cmd_math.rs), whose `as_int()`-first order printed a held double too.
+- Vector split: `double_string_reread` (default precision, both engines; `foreach`
+  row dropped) and `double_string_reread_precision` (tcl_precision cases + foreach,
+  in `runtime.skip`): the WASM runtime has no tcl_precision at all, and its
+  `foreach` (cmd_control.rs:699) splits the list's bytes without converting the value.
+- Logs: red.log, runtime-red.log (combined vector, before the fix), green.log,
+  runtime-green.log, tcl-syntax-tests.log (592 passed), tcl-vm-tests.log
+  (1748 passed), runtime-tests.log (1027 passed).
