@@ -1381,12 +1381,18 @@
   },
   {
     "key": "C166",
+    "status": "open",
+    "title": "Top-level replay at a nested startCommand inside foreach ends the loop",
+    "evidence": "Found during #2490. tclvm --tcl-version 9.0 on a script file: `proc r {} {rename expr _o; proc expr args {return R}}; foreach i {1 2} {if {$i == 1} {r}; set y [expr {1+1}]; puts y=$y}; puts done` prints `y=R done`; tclsh 8.5.19/8.6.18/9.0.5 print `y=R y=R done`. Pre-existing on origin/rust bb9e91a8 (the `set` form already carries a nested startCommand). Same script inside a proc, or inside `eval` in a proc, matches tclsh. VM runtime semantics (replay of a nested marker in top-level bytecode), outside group 3. #2490 keeps `puts [expr {...}]` as an invoke at top level so it does not inherit the bug; pinned by tcl-vm release_running_bytecode_e2e."
+  },
+  {
+    "key": "C167",
     "status": "fixing",
     "title": "Compiled incr reads its increment as a 64-bit integer before the variable",
     "evidence": "Found by group 12 during #2333 (tclvm rust ad097fb368 + #2127). notes/2333/group12/incrm.tcl: the VM's INCR_* opcodes convert the popped increment with as_int before reading the variable, while cmd_incr reads the variable first. On 8.5-9.1 `incr v 99999999999999999999` at top level or in a proc raises `integer value too large to represent` where tclsh 8.5.19-9.1.0 promote to a bignum (100000000000000000004 for v 5); `set v x; incr v abc` (and v 1.5 with abc/2.5) refuses the increment where TclIncrObj refuses the stored value first; on 8.4 the command path reads the variable first where C reads the increment first. No path adds `(reading increment)` or 8.4's `(reading value of variable to increment)` to errorInfo, which C adds on every release. Fix: one Vm::incr_by owner in C's per-release order, with #2333. Owner: group 12 agent (2026-12-08)."
   },
   {
-    "key": "C167",
+    "key": "C168",
     "status": "fixing",
     "title": "string is wideinteger is bounded to i64 before 9.0, and -failindex reports -1 for a junk-suffixed bignum",
     "evidence": "Found by group 12 during #2333. notes/2333/group12/siw.tcl, siw85.tcl: tclsh 8.5.19 and 8.6.18 accept `string is wideinteger` up to magnitude 2^64-1 (9223372036854775808, -18446744073709551615, 0xffffffffffffffff), command and 8.6 compiled; tclvm caps at i64 on both. sii3.tcl: for `99999999999999999999x` and `18446744073709551615x` tclsh 8.5-9.1 report -failindex 20 (TclParseNumber's stop), tclvm -1 (string_is::scan_integer refuses a past-wide bignum before checking the tail); 8.4 reports -1 whenever strtol's leading value is outside C int. Fix with #2333's string is width change. Owner: group 12 agent (2026-12-08)."

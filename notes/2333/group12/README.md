@@ -33,7 +33,7 @@ both say `can't read "n": no such variable`.
   (`99999999999999999999x` → 20), where the VM reports -1 (8.5–9.1).
 - `siw.tcl`, `siw85.tcl`: before 9.0 `string is wideinteger` accepts magnitudes
   up to 2^64-1 (`9223372036854775808`, `-18446744073709551615`), command and
-  8.6 compiled; the VM caps at i64. Filed as C167.
+  8.6 compiled; the VM caps at i64. Filed as C168.
 
 ## lreplace
 
@@ -51,7 +51,7 @@ error code (`lrep.tcl`). 8.6+ append. `{} 1 1 x` gives `x` everywhere.
   VM's compiled `INCR_*` ops convert the increment to an i64 before reading the
   variable, so `incr v 99999999999999999999` raises `integer value too large`
   where C promotes to a bignum (8.5–9.1), and `set v x; incr v abc` refuses
-  `abc` where C refuses `x`. Filed as C166.
+  `abc` where C refuses `x`. Filed as C167.
 - Every release adds `(reading increment)` to errorInfo for a refused
   increment and 8.4 `(reading value of variable to increment)` for a failed
   read; the VM adds neither.
