@@ -5827,6 +5827,30 @@ fn dict_with_counts_its_dictionary_as_used() {
     }
 }
 
+/// A dictionary body binds the keys its dictionary holds when it runs: a
+/// `dict unset` before it removes one and a `dict set` adds one (#2246).
+#[test]
+fn dict_body_binds_the_keys_its_dictionary_holds_when_it_runs() {
+    for (source, expected) in [
+        (
+            "set d {a 1}\ndict unset d a\ndict with d {puts $a}\n",
+            BTreeSet::from([2]),
+        ),
+        (
+            "proc p {} {\n    set d {a 1}\n    dict unset d a\n    dict update d a v {puts $v}\n}\n",
+            BTreeSet::from([3]),
+        ),
+        (
+            "proc p {} {\n    set d {a 1}\n    dict set d b 2\n    dict with d {puts \"$a $b\"}\n}\n",
+            BTreeSet::new(),
+        ),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let diags = lsp.open_ready(&unique_uri("tcl"), source);
+        assert_eq!(on_line(&diags, "W210"), expected, "{source}: {diags:?}");
+    }
+}
+
 /// A direct call into a private `::tcl::` implementation
 /// namespace is flagged W143 with a concrete public-command suggestion.
 #[test]
