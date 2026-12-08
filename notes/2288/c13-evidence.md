@@ -99,3 +99,9 @@ Codex review on 5764c609 (both P1, both valid against AGENTS.md):
 Re-validated on b2525766: tcl-compiler, tcl-lsp-server and tcl-registry suites pass; `make prep-pr` and
 `make rust-check` pass; probe cases 23/23; the LSP-applied fix is still `eval {+[build]}` (fix-compare.txt holds).
 CI on 5764c609: 33 success, 16 skipped. Threads answered and resolved.
+
+## CI at head b2525766 (2026-12-08)
+
+`gh api repos/bitwisecook/tcl-lsp/commits/b2525766/check-runs` → `{"skipped":16,"success":33}`, no failures.
+PR #2794: `mergeable: true`, `mergeable_state: "clean"`. Both review threads from the 5764c609 Codex review answered and resolved; no new findings on b2525766.
+Awaiting merge; ancestry and #2288 closure not yet verified.
