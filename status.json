@@ -1341,7 +1341,7 @@
   },
   "2423": {
     "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Qualified replacement call O103 correctly folds to 7, but calling the ensemble still folds to original 1. Pinned Tcl 8.6/9.0 both print 7 for the exact redefinition and 1 for untouched control. Shared registry binding identity needs to reach constant folding. Complete named-profile matrix reproduces on Tcl 8.5–9.1, while Tcl 8.4 rejects the namespace on both forms."
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Qualified replacement call O103 correctly folds to 7, but calling the ensemble still folds to original 1. Pinned Tcl 8.6/9.0 both print 7 for the exact redefinition and 1 for untouched control. Shared registry binding identity needs to reach constant folding. Complete named-profile matrix reproduces on Tcl 8.5–9.1, while Tcl 8.4 rejects the namespace on both forms. Group 13 (2026-12-08): reproduced on pre-fix 79857da2 — after proc ::tcl::dict::size, tcl opt folds `dict size {a 1}` to 1 (O129) where tclsh 8.5–9.1 print 7; qualified spelling folds to 7 (right); proc ::tcl::dict::mycustom control folds to 1 (right). Owner analysis: trust is checked by head only; the implementation-name mutation is not projected onto the ensemble. notes/2423/group13."
   },
   "2410": {
     "status": "other chat",
@@ -1349,7 +1349,7 @@
   },
   "2424": {
     "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status reproduced. Exact uncaught declaration fails with unknown namespace before and after rewrite. Catching that failure exposes the stale definition: original raises invalid command name but O103 emits shadowed and succeeds on Tcl 8.6/9.0. Namespace-created and conditional controls checked. Shared binding reachability owner."
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status reproduced. Exact uncaught declaration fails with unknown namespace before and after rewrite. Catching that failure exposes the stale definition: original raises invalid command name but O103 emits shadowed and succeeds on Tcl 8.6/9.0. Namespace-created and conditional controls checked. Shared binding reachability owner. Group 13 (2026-12-08): observable form found — tclsh's stdin command loop continues after the proc error: `tclsh < exact.tcl` prints invalid command name, the O103 rewrite prints shadowed, on 8.4.20/8.5.19/8.6.18/9.0.5/9.1.0; catch/try/proc-wrapped forms do not fold on 79857da2. notes/2424/group13."
   },
   "2129": {
     "status": "other chat",
