@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**273 of 414 issues assigned here verified complete.** 38 issues are assigned to another chat, and 1 issue is excluded by request. The audit has added 160 findings.
+**273 of 414 issues assigned here verified complete.** 38 issues are assigned to another chat, and 1 issue is excluded by request. The audit has added 161 findings.
 
 0 issues have no individual review yet. 125 issues assigned here were open at the latest GitHub check.
 
@@ -195,6 +195,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [reproduced] C102 Tcl 9 package files lacks loader source provenance. Pinned Tcl 9.0.5 and 9.1.0 report the registration and provider filenames for a successfully sourced package and clear the list on forget. TclVM returns an empty list even after the source. The standalone runtime rejects the subcommand. Attribute source events to active package loading through the existing loader and source boundary. Verify nested loaders and errors without scanning completed scripts. See notes/2189-c88/files.
 - [investigating] P62 BPF cycle detection converts dense block IDs to names and back. The BPF lowerer clones and hashes display names during its CFG scan, then resolves them back to the dense IDs already present on the edges. Benchmark acyclic handlers and early or late back edges against typed traversal. Keep the positioned #2378 controls and inspect the existing successor owner before changing the traversal. See notes/2378/traversal-cost.md.
 - [reproduced] C103 TclVM cannot resume a coroutine paused inside a sourced file. Pinned Tcl 8.6.18, 9.0.5 and 9.1.0 run both suspension fixtures through normal completion, error and an out-of-order resume. TclVM instead reports cannot yield: C stack busy at source. Source uses a synchronous plain activation. Reuse the existing VM continuation owner and test per-source filename restoration, error and deletion. The C97 Value fix is independent. See notes/C103.
+- [investigating] P63 Bytecode return emission revisits the CFG before checking whether it needs the answer. emit_proc_return checks for branches across the block map for every return, though only the final marked return uses the result. Conditional returns also look forward through layout names for their join. Measure generated procedures with many return arms and preserve bytecode parity before moving or retaining any query. No timing attribution yet. See notes/2291/emitter-perf.
 
 ## Added since the initial inventory (41)
 

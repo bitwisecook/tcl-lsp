@@ -970,5 +970,11 @@
     "status": "reproduced",
     "title": "TclVM cannot resume a coroutine paused inside a sourced file",
     "evidence": "Pinned Tcl 8.6.18, 9.0.5 and 9.1.0 run both suspension fixtures through normal completion, error and an out-of-order resume. TclVM instead reports cannot yield: C stack busy at source. Source uses a synchronous plain activation. Reuse the existing VM continuation owner and test per-source filename restoration, error and deletion. The C97 Value fix is independent. See notes/C103."
+  },
+  {
+    "key": "P63",
+    "status": "investigating",
+    "title": "Bytecode return emission revisits the CFG before checking whether it needs the answer",
+    "evidence": "emit_proc_return checks for branches across the block map for every return, though only the final marked return uses the result. Conditional returns also look forward through layout names for their join. Measure generated procedures with many return arms and preserve bytecode parity before moving or retaining any query. No timing attribution yet. See notes/2291/emitter-perf."
   }
 ]
