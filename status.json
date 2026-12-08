@@ -821,7 +821,7 @@
   },
   "2545": {
     "status": "other chat",
-    "note": "Named-body comparison with offsets gives 20/56/57/0 exact matches out of 72 on Tcl 8.5/8.6/9.0/9.1. Tcl 9.1 displays wide encodings while the CLI prints narrow syntax. Strict TclVM stdout, stderr and status match 67/70/70/71/71 of 72 across Tcl 8.4–9.1. Captured all 72 Tcl 8.4 compile-debug traces too. Separate confirmed gaps are tracked as C24–C26. The bytecode gate and remaining differences are open. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3)."
+    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). Named-body comparison with offsets gives 20/56/57/0 exact matches out of 72 on Tcl 8.5/8.6/9.0/9.1. Tcl 9.1 displays wide encodings while the CLI prints narrow syntax. Strict TclVM stdout, stderr and status match 67/70/70/71/71 of 72 across Tcl 8.4–9.1. Captured all 72 Tcl 8.4 compile-debug traces too. Separate confirmed gaps are tracked as C24–C26. The bytecode gate and remaining differences are open. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3)."
   },
   "2551": {
     "status": "reproduced",
@@ -905,7 +905,7 @@
   },
   "2542": {
     "status": "other chat",
-    "note": "Exact fresh tcl dis Tcl 9.1 uses push1, storeScalar1 and incrScalar1Imm, and is byte-identical to the Tcl 9.0 listing. Shared bytecode layout and display ownership tracked with #2545/C26. Full acceptance covers short opcodes, wide jump offsets, increment forms and six-nop empty for, with 8.4–9.0 unchanged. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3)."
+    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). Exact fresh tcl dis Tcl 9.1 uses push1, storeScalar1 and incrScalar1Imm, and is byte-identical to the Tcl 9.0 listing. Shared bytecode layout and display ownership tracked with #2545/C26. Full acceptance covers short opcodes, wide jump offsets, increment forms and six-nop empty for, with 8.4–9.0 unchanged. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3)."
   },
   "2294": {
     "status": "verified complete",
@@ -1005,7 +1005,7 @@
   },
   "2254": {
     "status": "other chat",
-    "note": "Dead spelling-based format/scan/regexp/clock hover helpers and their dead-code allowances are still in tcl-lsp-core. The reported work commits b101c4d54/5effb7ceb were not merged to rust. Preparing a minimal cleanup preserving product-level coverage. Ten product hover controls pass on frozen rust. Isolated draft replaces internal-only tests and removes dead paths, awaiting Cargo. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 5)."
+    "note": "Owner: group 5 agent (claimed 2026-12-08, session_017u5g3Ljym8t9hiMyNJaeMa). Dead spelling-based format/scan/regexp/clock hover helpers and their dead-code allowances are still in tcl-lsp-core. The reported work commits b101c4d54/5effb7ceb were not merged to rust. Preparing a minimal cleanup preserving product-level coverage. Ten product hover controls pass on frozen rust. Isolated draft replaces internal-only tests and removes dead paths, awaiting Cargo. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 5)."
   },
   "2259": {
     "status": "partly fixed",
@@ -1013,7 +1013,7 @@
   },
   "2266": {
     "status": "other chat",
-    "note": "MCP catalogue lists spectcl_check and spectcl_expand but the KCS tool table omits both and has no parity guard. The reported work commit d764f7b497 was not merged to rust. Candidate derives drift verification from the existing 49-tool live catalogue and updates each argument row. Test-first and candidate awaiting Cargo. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 5)."
+    "note": "Owner: group 5 agent (claimed 2026-12-08, session_017u5g3Ljym8t9hiMyNJaeMa). MCP catalogue lists spectcl_check and spectcl_expand but the KCS tool table omits both and has no parity guard. The reported work commit d764f7b497 was not merged to rust. Candidate derives drift verification from the existing 49-tool live catalogue and updates each argument row. Test-first and candidate awaiting Cargo. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 5)."
   },
   "2272": {
     "status": "partly fixed",
@@ -1297,7 +1297,7 @@
   },
   "2490": {
     "status": "other chat",
-    "note": "Frozen disassembly still invokes the generic argument expr, while pinned Tcl 8.5–9.1 compile it inline. Fold-error errorInfo frame also differs. Assignment and dynamic controls distinguish the owner routes. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3)."
+    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). Frozen disassembly still invokes the generic argument expr, while pinned Tcl 8.5–9.1 compile it inline. Fold-error errorInfo frame also differs. Assignment and dynamic controls distinguish the owner routes. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3)."
   },
   "2529": {
     "status": "verified complete",
@@ -1609,7 +1609,7 @@
   },
   "2544": {
     "status": "other chat",
-    "note": "Pinned 9.1 emits jumpTableNum, 9.0 emits comparison chain. Fresh native disassembler actually emits generic try invoke for both, even with optimisation. Tcl and native VM agree on handler and finally runtime controls. Reopened. Release-owned compiler facts need implementation. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3)."
+    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). Pinned 9.1 emits jumpTableNum, 9.0 emits comparison chain. Fresh native disassembler actually emits generic try invoke for both, even with optimisation. Tcl and native VM agree on handler and finally runtime controls. Reopened. Release-owned compiler facts need implementation. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3)."
   },
   "2299": {
     "status": "security deferred",
