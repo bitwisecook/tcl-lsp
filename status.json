@@ -245,7 +245,7 @@
   },
   "2127": {
     "status": "other chat",
-    "note": "Under a 2 GiB process limit exact repeat and small successful control match pinned Tcl9.x, avoiding host overcommit. Frozen VM Tcl8.4–8.6 now returns size-overflow instead of rejecting the count with release-specific integer-width error. Shared core reserve is merged, entry count policy remains. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status partly fixed. Group 12: fixing. Measured Tcl_GetIntFromObj per release (8.4 non-long uncoded, 8.5 ARITH-coded, 8.6 too large and TCL VALUE INTEGER, 8.6 NaN too large) and the INT_MAX product words; 8.4.20 build has its overflow check compiled away and aborts or SIGSEGVs. Test-first red, then shared index::read_c_int + string::repeat_in; fresh tclvm matches C on all five releases wherever C completes. Fold divergence filed as C162. See notes/2127/group12."
+    "note": "Under a 2 GiB process limit exact repeat and small successful control match pinned Tcl9.x, avoiding host overcommit. Frozen VM Tcl8.4–8.6 now returns size-overflow instead of rejecting the count with release-specific integer-width error. Shared core reserve is merged, entry count policy remains. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: PR #2813 open (7e6d4e5a1d off rust ad097fb368). Shared index::read_c_int reads each 8.x release's C int (8.4 non-long uncoded, 8.5 ARITH-coded, 8.6 too large, TCL VALUE INTEGER) and string::repeat_in bounds the product at INT_MAX before allocating; command and STR_REPEAT share it. Issue row matches tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0. Tests red first; suites, rust-check, prep-pr green. Fold divergence filed as C162. See notes/2127/group12."
   },
   "2128": {
     "status": "verified complete",
@@ -1565,7 +1565,7 @@
   },
   "2333": {
     "status": "other chat",
-    "note": "All 11 report rows checked on five pinned Tcl releases. string is integer still differs on Tcl 8.4–8.6, unset incr on 8.4 and out-of-range lreplace on Tcl 8.4/8.5. Other listed numbers and 9.x controls match. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status partly fixed."
+    "note": "All 11 report rows checked on five pinned Tcl releases. string is integer still differs on Tcl 8.4–8.6, unset incr on 8.4 and out-of-range lreplace on Tcl 8.4/8.5. Other listed numbers and 9.x controls match. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: reproduced on fresh tclvm (#2127 head) against 8.4.20-9.1.0: string is integer width before 9.0 (command and 8.6 compiled NUM_TYPE), 8.4 incr reading the variable before the increment, 8.4/8.5 lreplace past the end. The issue's own incr row now matches. Related C166 (compiled incr) and C167 (wideinteger width, -failindex). Fixing in /home/user/wt/2333 on top of #2813. See notes/2333/group12."
   },
   "2353": {
     "status": "verified complete",

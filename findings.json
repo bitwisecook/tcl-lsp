@@ -559,9 +559,9 @@
   },
   {
     "key": "C55",
-    "status": "fixing",
+    "status": "PR open",
     "title": "Compiled string repeat bypasses the shared value-size and count checks",
-    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner. Owner: group 12 agent (2026-12-08). Group 12: test-first and fix in /home/user/wt/2127 (rust ad097fb368). Op::STR_REPEAT now runs the shared string::repeat_in, so a malformed count is refused (was read as 0) and the wrapped product abc x 6148914691236517206 is refused as 9.x max size (str::repeat panicked with capacity overflow). The release-blind cmd_string.rs pre-charge is gone; the core charges the same value-size limit through admit_value_bytes. See notes/2127/group12."
+    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner. Owner: group 12 agent (2026-12-08). Group 12: PR #2813 open (7e6d4e5a1d). Op::STR_REPEAT runs the shared string::repeat_in, so a malformed count is refused (was read as 0) and the wrapped product abc x 6148914691236517206 is refused as 9.x max size (str::repeat panicked with capacity overflow). The release-blind cmd_string.rs pre-charge is gone; the core charges the same value-size limit through admit_value_bytes. See notes/2127/group12."
   },
   {
     "key": "P40",
@@ -1378,5 +1378,17 @@
     "status": "reproduced",
     "title": "tclvm keeps a held integer through string length and string index, which C converts to a string",
     "evidence": "Found by group 9 during #2485 (rust ad097fb368). Tcl 8.4.20 and 8.5.19 convert a value to the string type for `string length` and `string index` (and `llength` to a list), dropping the integer rep, so a computed INT64_MIN read afterwards is its `-8` spelling: `format \"%d %x\" $m $m` prints `-8 fffffffffffffff8` and `expr {$m == -8}` is 1. tclvm keeps IntRep::Int through `string length` and `string index` (it drops it for `llength`), so it reads -2^63: 8.4 prints `-9223372036854775808 8000000000000000` and 0. Only the garbled INT64_MIN makes the difference visible. Witness notes/2485/probe/e.tcl with tclsh and tclvm outputs. Representation tracking is tcl-vm runtime semantics (groups 2/12), not fixed by #2485."
+  },
+  {
+    "key": "C166",
+    "status": "fixing",
+    "title": "Compiled incr reads its increment as a 64-bit integer before the variable",
+    "evidence": "Found by group 12 during #2333 (tclvm rust ad097fb368 + #2127). notes/2333/group12/incrm.tcl: the VM's INCR_* opcodes convert the popped increment with as_int before reading the variable, while cmd_incr reads the variable first. On 8.5-9.1 `incr v 99999999999999999999` at top level or in a proc raises `integer value too large to represent` where tclsh 8.5.19-9.1.0 promote to a bignum (100000000000000000004 for v 5); `set v x; incr v abc` (and v 1.5 with abc/2.5) refuses the increment where TclIncrObj refuses the stored value first; on 8.4 the command path reads the variable first where C reads the increment first. No path adds `(reading increment)` or 8.4's `(reading value of variable to increment)` to errorInfo, which C adds on every release. Fix: one Vm::incr_by owner in C's per-release order, with #2333. Owner: group 12 agent (2026-12-08)."
+  },
+  {
+    "key": "C167",
+    "status": "fixing",
+    "title": "string is wideinteger is bounded to i64 before 9.0, and -failindex reports -1 for a junk-suffixed bignum",
+    "evidence": "Found by group 12 during #2333. notes/2333/group12/siw.tcl, siw85.tcl: tclsh 8.5.19 and 8.6.18 accept `string is wideinteger` up to magnitude 2^64-1 (9223372036854775808, -18446744073709551615, 0xffffffffffffffff), command and 8.6 compiled; tclvm caps at i64 on both. sii3.tcl: for `99999999999999999999x` and `18446744073709551615x` tclsh 8.5-9.1 report -failindex 20 (TclParseNumber's stop), tclvm -1 (string_is::scan_integer refuses a past-wide bignum before checking the tail); 8.4 reports -1 whenever strtol's leading value is outside C int. Fix with #2333's string is width change. Owner: group 12 agent (2026-12-08)."
   }
 ]
