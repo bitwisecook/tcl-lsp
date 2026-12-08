@@ -1,0 +1,278 @@
+# LOAD-2-arith: LOAD-2 arithmetic completion
+# transcript started 2026-12-08T10:06:10.337Z on client host dev
+# driver: expr_probe.py load2
+
+======== inventory (2026-12-08T10:06:10.337Z) ========
+$ tmsh show sys version
+  
+  Sys::Version
+  Main Package 
+    Product      BIG-IP
+    Version      21.1.0.1
+    Build        0.0.26
+    Edition      Point Release 1
+    Date         Tue Jul 14 05:03:24 PDT 2026
+    FIPS Module  Cryptographic Module for BIG-IP
+  [rc=0]
+$ tmsh list sys provision one-line | grep -v '{ }'
+  sys provision apm { level nominal }
+  sys provision asm { level nominal }
+  sys provision ltm { level nominal }
+  [rc=0]
+$ tmsh show sys tmm-info | grep -E '^Sys::TMM'
+  Sys::TMM: 0.0      
+  Sys::TMM: 0.1      
+  Sys::TMM: 0.2      
+  Sys::TMM: 0.3      
+  [rc=0]
+
+======== initial state (2026-12-08T10:06:12.335Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+
+======== setup: rules (each loaded alone; RULE_INIT runs unattached) (2026-12-08T10:06:15.244Z) ========
+-- case m1: expr {1 % 1.5}
+absent before create: ltm rule __tcl_lsp_probe_fu21_l2c_m1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_l2c_m1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_l2c_m1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_l2c_m1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_l2c_m1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m1 lines matching 'FU21\\|L2C\\|m1\\||__tcl_lsp_probe_fu21_l2c_m1' since line 14981 (2026-12-08T10:06:21.145Z) ========
+  Dec  8 02:06:00 bigip.bitwisecook.org err tmsh[28270]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_l2c_m1) was not found.
+  Dec  8 02:06:02 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m1 <RULE_INIT>: FU21|L2C|m1|RULE_INIT|tmm=0/2|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=1/<can't read "::errorCode": no such variable>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:02 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m1 <RULE_INIT>: FU21|L2C|m1|RULE_INIT|tmm=0/0|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=1/<can't read "::errorCode": no such variable>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:02 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m1 <RULE_INIT>: FU21|L2C|m1|RULE_INIT|tmm=0/3|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=1/<can't read "::errorCode": no such variable>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:02 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m1 <RULE_INIT>: FU21|L2C|m1|RULE_INIT|tmm=0/1|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=1/<can't read "::errorCode": no such variable>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m2: expr {1.5 % 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_l2c_m2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_l2c_m2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_l2c_m2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_l2c_m2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_l2c_m2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m2 lines matching 'FU21\\|L2C\\|m2\\||__tcl_lsp_probe_fu21_l2c_m2' since line 14987 (2026-12-08T10:06:26.947Z) ========
+  Dec  8 02:06:06 bigip.bitwisecook.org err tmsh[28413]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_l2c_m2) was not found.
+  Dec  8 02:06:08 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m2 <RULE_INIT>: FU21|L2C|m2|RULE_INIT|tmm=0/2|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:08 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m2 <RULE_INIT>: FU21|L2C|m2|RULE_INIT|tmm=0/1|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:08 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m2 <RULE_INIT>: FU21|L2C|m2|RULE_INIT|tmm=0/0|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:08 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m2 <RULE_INIT>: FU21|L2C|m2|RULE_INIT|tmm=0/3|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m3: expr {1 % 0.0}
+absent before create: ltm rule __tcl_lsp_probe_fu21_l2c_m3 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_l2c_m3.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_l2c_m3.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_l2c_m3.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_l2c_m3: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m3 lines matching 'FU21\\|L2C\\|m3\\||__tcl_lsp_probe_fu21_l2c_m3' since line 14993 (2026-12-08T10:06:32.768Z) ========
+  Dec  8 02:06:12 bigip.bitwisecook.org err tmsh[28552]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_l2c_m3) was not found.
+  Dec  8 02:06:14 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m3 <RULE_INIT>: FU21|L2C|m3|RULE_INIT|tmm=0/1|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:14 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m3 <RULE_INIT>: FU21|L2C|m3|RULE_INIT|tmm=0/3|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:14 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m3 <RULE_INIT>: FU21|L2C|m3|RULE_INIT|tmm=0/2|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:14 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m3 <RULE_INIT>: FU21|L2C|m3|RULE_INIT|tmm=0/0|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case c1: expr {5 % 2}
+absent before create: ltm rule __tcl_lsp_probe_fu21_l2c_c1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_l2c_c1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_l2c_c1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_l2c_c1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_l2c_c1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for c1 lines matching 'FU21\\|L2C\\|c1\\||__tcl_lsp_probe_fu21_l2c_c1' since line 14999 (2026-12-08T10:06:38.613Z) ========
+  Dec  8 02:06:18 bigip.bitwisecook.org err tmsh[28691]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_l2c_c1) was not found.
+  Dec  8 02:06:20 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_c1 <RULE_INIT>: FU21|L2C|c1|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:20 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_c1 <RULE_INIT>: FU21|L2C|c1|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:20 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_c1 <RULE_INIT>: FU21|L2C|c1|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:20 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_c1 <RULE_INIT>: FU21|L2C|c1|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case c2: expr {1 / 1.5}
+absent before create: ltm rule __tcl_lsp_probe_fu21_l2c_c2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_l2c_c2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_l2c_c2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_l2c_c2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_l2c_c2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for c2 lines matching 'FU21\\|L2C\\|c2\\||__tcl_lsp_probe_fu21_l2c_c2' since line 15005 (2026-12-08T10:06:44.218Z) ========
+  Dec  8 02:06:24 bigip.bitwisecook.org err tmsh[28827]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_l2c_c2) was not found.
+  Dec  8 02:06:25 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_c2 <RULE_INIT>: FU21|L2C|c2|RULE_INIT|tmm=0/3|code=0|result=<0.666666666667>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:25 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_c2 <RULE_INIT>: FU21|L2C|c2|RULE_INIT|tmm=0/1|code=0|result=<0.666666666667>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:25 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_c2 <RULE_INIT>: FU21|L2C|c2|RULE_INIT|tmm=0/2|code=0|result=<0.666666666667>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:25 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_c2 <RULE_INIT>: FU21|L2C|c2|RULE_INIT|tmm=0/0|code=0|result=<0.666666666667>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case s1: expr {0 && (1 % 1.5)}
+absent before create: ltm rule __tcl_lsp_probe_fu21_l2c_s1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_l2c_s1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_l2c_s1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_l2c_s1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_l2c_s1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for s1 lines matching 'FU21\\|L2C\\|s1\\||__tcl_lsp_probe_fu21_l2c_s1' since line 15011 (2026-12-08T10:06:49.935Z) ========
+  Dec  8 02:06:29 bigip.bitwisecook.org err tmsh[28962]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_l2c_s1) was not found.
+  Dec  8 02:06:31 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_s1 <RULE_INIT>: FU21|L2C|s1|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:31 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_s1 <RULE_INIT>: FU21|L2C|s1|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:31 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_s1 <RULE_INIT>: FU21|L2C|s1|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:31 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_s1 <RULE_INIT>: FU21|L2C|s1|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case s2: expr {1 || (1 % 1.5)}
+absent before create: ltm rule __tcl_lsp_probe_fu21_l2c_s2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_l2c_s2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_l2c_s2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_l2c_s2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_l2c_s2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for s2 lines matching 'FU21\\|L2C\\|s2\\||__tcl_lsp_probe_fu21_l2c_s2' since line 15017 (2026-12-08T10:06:55.527Z) ========
+  Dec  8 02:06:35 bigip.bitwisecook.org err tmsh[29096]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_l2c_s2) was not found.
+  Dec  8 02:06:37 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_s2 <RULE_INIT>: FU21|L2C|s2|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:37 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_s2 <RULE_INIT>: FU21|L2C|s2|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:37 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_s2 <RULE_INIT>: FU21|L2C|s2|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:37 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_s2 <RULE_INIT>: FU21|L2C|s2|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r1: expr {1 && (1 % 1.5)}
+absent before create: ltm rule __tcl_lsp_probe_fu21_l2c_r1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_l2c_r1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_l2c_r1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_l2c_r1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_l2c_r1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r1 lines matching 'FU21\\|L2C\\|r1\\||__tcl_lsp_probe_fu21_l2c_r1' since line 15023 (2026-12-08T10:07:01.171Z) ========
+  Dec  8 02:06:40 bigip.bitwisecook.org err tmsh[29237]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_l2c_r1) was not found.
+  Dec  8 02:06:42 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_r1 <RULE_INIT>: FU21|L2C|r1|RULE_INIT|tmm=0/3|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:42 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_r1 <RULE_INIT>: FU21|L2C|r1|RULE_INIT|tmm=0/2|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_r1 <RULE_INIT>: FU21|L2C|r1|RULE_INIT|tmm=0/0|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:42 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_r1 <RULE_INIT>: FU21|L2C|r1|RULE_INIT|tmm=0/1|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r2: expr {0 || (1 % 1.5)}
+absent before create: ltm rule __tcl_lsp_probe_fu21_l2c_r2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_l2c_r2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_l2c_r2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_l2c_r2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_l2c_r2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r2 lines matching 'FU21\\|L2C\\|r2\\||__tcl_lsp_probe_fu21_l2c_r2' since line 15029 (2026-12-08T10:07:06.802Z) ========
+  Dec  8 02:06:46 bigip.bitwisecook.org err tmsh[29371]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_l2c_r2) was not found.
+  Dec  8 02:06:48 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_r2 <RULE_INIT>: FU21|L2C|r2|RULE_INIT|tmm=0/2|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:48 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_r2 <RULE_INIT>: FU21|L2C|r2|RULE_INIT|tmm=0/3|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_r2 <RULE_INIT>: FU21|L2C|r2|RULE_INIT|tmm=0/0|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:48 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_r2 <RULE_INIT>: FU21|L2C|r2|RULE_INIT|tmm=0/1|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+
+======== setup: TCP-only virtual (no pool), all accepted rules attached (2026-12-08T10:07:06.802Z) ========
+absent before create: ltm virtual __tcl_lsp_probe_fu21_l2c_vs (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_l2c_vs.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_l2c_vs.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_l2c_vs.conf
+  [rc=0]
+LOAD ltm virtual __tcl_lsp_probe_fu21_l2c_vs: ACCEPTED (merge rc=0)
+$ tmsh modify ltm virtual __tcl_lsp_probe_fu21_l2c_vs rules { __tcl_lsp_probe_fu21_l2c_m1 __tcl_lsp_probe_fu21_l2c_m2 __tcl_lsp_probe_fu21_l2c_m3 __tcl_lsp_probe_fu21_l2c_c1 __tcl_lsp_probe_fu21_l2c_c2 __tcl_lsp_probe_fu21_l2c_s1 __tcl_lsp_probe_fu21_l2c_s2 __tcl_lsp_probe_fu21_l2c_r1 __tcl_lsp_probe_fu21_l2c_r2 }
+  [rc=0]
+$ tmsh list ltm virtual __tcl_lsp_probe_fu21_l2c_vs rules
+  ltm virtual __tcl_lsp_probe_fu21_l2c_vs {
+      rules {
+          __tcl_lsp_probe_fu21_l2c_m1
+          __tcl_lsp_probe_fu21_l2c_m2
+          __tcl_lsp_probe_fu21_l2c_m3
+          __tcl_lsp_probe_fu21_l2c_c1
+          __tcl_lsp_probe_fu21_l2c_c2
+          __tcl_lsp_probe_fu21_l2c_s1
+          __tcl_lsp_probe_fu21_l2c_s2
+          __tcl_lsp_probe_fu21_l2c_r1
+          __tcl_lsp_probe_fu21_l2c_r2
+      }
+  }
+  [rc=0]
+
+======== traffic rep 1: one TCP connect from client, held 500 ms, closed (2026-12-08T10:07:11.240Z) ========
+client: connected from 192.168.9.80:59226 at 1796724431.713, closed after 500 ms
+
+======== CLIENT_ACCEPTED lines rep 1 lines matching 'FU21\\|L2C\\||TCL error' since line 15037 (2026-12-08T10:07:14.255Z) ========
+  Dec  8 02:06:56 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m1 <CLIENT_ACCEPTED>: FU21|L2C|m1|CLIENT_ACCEPTED|tmm=0|cport=59226|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:56 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m2 <CLIENT_ACCEPTED>: FU21|L2C|m2|CLIENT_ACCEPTED|tmm=0|cport=59226|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:56 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m3 <CLIENT_ACCEPTED>: FU21|L2C|m3|CLIENT_ACCEPTED|tmm=0|cport=59226|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:56 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_c1 <CLIENT_ACCEPTED>: FU21|L2C|c1|CLIENT_ACCEPTED|tmm=0|cport=59226|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:56 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_c2 <CLIENT_ACCEPTED>: FU21|L2C|c2|CLIENT_ACCEPTED|tmm=0|cport=59226|code=0|result=<0.666666666667>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:56 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_s1 <CLIENT_ACCEPTED>: FU21|L2C|s1|CLIENT_ACCEPTED|tmm=0|cport=59226|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:56 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_s2 <CLIENT_ACCEPTED>: FU21|L2C|s2|CLIENT_ACCEPTED|tmm=0|cport=59226|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:56 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_r1 <CLIENT_ACCEPTED>: FU21|L2C|r1|CLIENT_ACCEPTED|tmm=0|cport=59226|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:56 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_r2 <CLIENT_ACCEPTED>: FU21|L2C|r2|CLIENT_ACCEPTED|tmm=0|cport=59226|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+
+======== traffic rep 2: one TCP connect from client, held 500 ms, closed (2026-12-08T10:07:14.255Z) ========
+client: connected from 192.168.9.80:59228 at 1796724434.748, closed after 500 ms
+
+======== CLIENT_ACCEPTED lines rep 2 lines matching 'FU21\\|L2C\\||TCL error' since line 15047 (2026-12-08T10:07:17.229Z) ========
+  Dec  8 02:06:59 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m1 <CLIENT_ACCEPTED>: FU21|L2C|m1|CLIENT_ACCEPTED|tmm=0|cport=59228|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:59 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m2 <CLIENT_ACCEPTED>: FU21|L2C|m2|CLIENT_ACCEPTED|tmm=0|cport=59228|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:59 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_m3 <CLIENT_ACCEPTED>: FU21|L2C|m3|CLIENT_ACCEPTED|tmm=0|cport=59228|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:59 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_c1 <CLIENT_ACCEPTED>: FU21|L2C|c1|CLIENT_ACCEPTED|tmm=0|cport=59228|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:59 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_c2 <CLIENT_ACCEPTED>: FU21|L2C|c2|CLIENT_ACCEPTED|tmm=0|cport=59228|code=0|result=<0.666666666667>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:59 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_s1 <CLIENT_ACCEPTED>: FU21|L2C|s1|CLIENT_ACCEPTED|tmm=0|cport=59228|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:59 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_s2 <CLIENT_ACCEPTED>: FU21|L2C|s2|CLIENT_ACCEPTED|tmm=0|cport=59228|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:59 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_r1 <CLIENT_ACCEPTED>: FU21|L2C|r1|CLIENT_ACCEPTED|tmm=0|cport=59228|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:06:59 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_l2c_r2 <CLIENT_ACCEPTED>: FU21|L2C|r2|CLIENT_ACCEPTED|tmm=0|cport=59228|code=1|result=<can't use floating-point value as operand of "%">|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+$ tmsh modify ltm virtual __tcl_lsp_probe_fu21_l2c_vs rules none
+  [rc=0]
+
+======== teardown (probe-owned names only, reverse creation order) (2026-12-08T10:07:17.886Z) ========
+$ tmsh delete ltm virtual __tcl_lsp_probe_fu21_l2c_vs
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_l2c_r2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_l2c_r1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_l2c_s2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_l2c_s1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_l2c_c2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_l2c_c1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_l2c_m3
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_l2c_m2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_l2c_m1
+  [rc=0]
+
+======== absence proof (2026-12-08T10:07:24.557Z) ========
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_l2c_m1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_l2c_m2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_l2c_m3 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_l2c_c1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_l2c_c2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_l2c_s1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_l2c_s2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_l2c_r1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_l2c_r2 = absent (ok)
+CLEANUP-PROOF ltm virtual __tcl_lsp_probe_fu21_l2c_vs = absent (ok)
+
+======== restored state (2026-12-08T10:07:31.190Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+save sys config: NOT RUN
+# transcript ended 2026-12-08T10:07:33.978Z
