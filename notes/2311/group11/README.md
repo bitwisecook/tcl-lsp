@@ -55,3 +55,26 @@ names. Relative zero keeps the active context (`classify` with the current names
 `invokehidden -namespace`. Link installation, inversion checks and errors keep their routes.
 
 Green (`green-tclsh-parity.log`): `test result: ok. 1 passed`.
+
+## After the fix (fresh builds of the candidate)
+
+Hashes in `standalone-wasm-fix.sha256`. `after-matrix.txt` and `wasm-matrix.txt`:
+
+- Standalone `run_script`: `2311.tcl`, `2311-controls.tcl` and `upvar_frame_scope.tcl` match C stdout, stderr and
+  exit status on 8.4, 8.5, 8.6, 9.0 and 9.1.
+- WASM product: `2311.tcl` (generic-invoke plan, `::top` code/result) and the two wider scripts (general plan,
+  script stdout) match C on all five releases; before the fix all fifteen differ (the general plan's `::top`
+  stops at the first failing command and prints nothing).
+
+The harness scripts are in `harness/` (`oracle.sh`, `standalone.sh`, `compare.sh`, `wasm_run.py`,
+`wasm_compare.sh`, `c_wasm_like.tcl`, `gen_expect.py`).
+
+## Suites (one Cargo command at a time)
+
+- `make runtime-rust-test`: 1,029 passed, 0 failed (`runtime-full-results.txt`).
+- `cargo test --locked -p tcl-vm` with `LANG=C.UTF-8 LC_ALL=C.UTF-8`: 1,751 passed, 0 failed
+  (`vm-full-utf8-results.txt`). Without a locale the live `tclsh8.4` witness in `cross_version_vars_e2e` reads
+  stdin as ISO-8859-1 and five witness assertions fail; that binary passes 43/43 under `C.UTF-8`. Environment
+  only, unrelated to this change.
+- `TCL_LSP_REQUIRE_TCLSH=1 cargo test -p tcl-vm --test tclsh_parity_e2e`: both tests pass with every pinned tclsh
+  live, so the new expectation is checked against C 8.4.20–9.1.0 (file and stdin).

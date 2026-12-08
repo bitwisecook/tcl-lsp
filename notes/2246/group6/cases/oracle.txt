@@ -1,0 +1,6 @@
+0-top.tcl 8.4=[invalid command name "dict"] 8.5=[can't read "a": no such variable] 8.6=[can't read "a": no such variable] 9.0=[can't read "a": no such variable] 9.1=[can't read "a": no such variable]
+1.tcl     8.4=[invalid command name "dict"] 8.5=[can't read "a": no such variable] 8.6=[can't read "a": no such variable] 9.0=[can't read "a": no such variable] 9.1=[can't read "a": no such variable]
+2.tcl     8.4=[invalid command name "::tcl::dict::unset"] 8.5=[can't read "a": no such variable] 8.6=[can't read "a": no such variable] 9.0=[can't read "a": no such variable] 9.1=[can't read "a": no such variable]
+3.tcl     8.4=[invalid command name "dict"] 8.5=[can't read "v": no such variable] 8.6=[can't read "v": no such variable] 9.0=[can't read "v": no such variable] 9.1=[can't read "v": no such variable]
+4.tcl     8.4=[invalid command name "dict"] 8.5=[1 2] 8.6=[1 2] 9.0=[1 2] 9.1=[1 2]
+5.tcl     8.4=[invalid command name "dict"] 8.5=[2] 8.6=[2] 9.0=[2] 9.1=[2]

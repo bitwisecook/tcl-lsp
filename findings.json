@@ -1252,5 +1252,17 @@
     "status": "open",
     "title": "runtime/rust has no 8.4 double range rule",
     "evidence": "Found while fixing the Codex review on #2795 (#2484). Under 8.4, tclsh 8.4.20 refuses a subnormal double read from a string (`set x 1e-310; expr {$x*1}` -> can't use floating-point value as operand of \"*\"); run_script prints 1e-310. tclvm applies the rule (number::is_out_of_range_double / double_read_rejects_range_error). The subnormal rows of double_string_reread_precision are tclvm-only for this reason."
+  },
+  {
+    "key": "C146",
+    "status": "reproduced",
+    "title": "lsort -real and lsearch -real parse keys with Rust's float grammar",
+    "evidence": "Found by group 9 while scoping #2483. tcl-cmd-core sort::parse_real (sort.rs:81) is `str::parse::<f64>`, shared by lsort -real (lsort.rs:299, sort.rs:180) and lsearch -real (lsearch.rs:340, 489-490). Fresh tclvm (rust 79857da2) rejects keys every release reads as doubles: `lsort -real {0x10 2}` raises expected floating-point number but got \"0x10\" on 8.4-9.1 where tclsh prints `2 0x10`; `0o17` fails on 8.6+, `1_0` on 9.0+. It also accepts 8.4's out-of-range `1e400` (#2483). The contract row 'sort numeric parsing' requires NumberSyntax per release. Fix with #2483 through the shared release double read."
+  },
+  {
+    "key": "C147",
+    "status": "reproduced",
+    "title": "O100 caller-uniform seeding reads a quoted argument's raw spelling instead of its value",
+    "evidence": "Found by the group 8 agent while scoping #2390 (rust 79857da2 + #2390 draft; seeding code untouched). `proc p {a} {puts [string length $a]}; p \"\\{\"` prints 1 under tclsh 8.6.18/9.0.5; `tcl opt --profile full` rewrites the body to `puts 2` (O129 after the seed), printing 2. `puts [p \"a\\tb\"]` prints 3 then 6; `proc p {a} {lindex $a 0; return foo}; puts [p \"\\{\"]` becomes `lindex {\"\\{\"} 0` and stops raising. The seed takes the quoted word's spelling, escapes and quotes included, where #2386's fix decodes braced spellings. Owner: the caller-uniform seed (compilation_unit.rs encode_param_constants / lifted_argument_values). Queued with #2386 (group 8). Repros: notes/2390/group8/o100q3.tcl, o100q4.tcl, adj2.tcl."
   }
 ]

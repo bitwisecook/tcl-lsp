@@ -1,0 +1,332 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.191
+   Compiling cfg-if v1.0.5
+   Compiling subtle v2.6.1
+   Compiling autocfg v1.5.1
+   Compiling rand_core v0.10.1
+   Compiling getrandom v0.4.4
+   Compiling num-traits v0.2.19
+   Compiling typenum v1.20.1
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling cmov v0.5.4
+   Compiling ctutils v0.4.9
+   Compiling const-oid v0.10.3
+   Compiling serde_core v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling bitflags v2.13.2
+   Compiling memchr v2.8.4
+   Compiling jobserver v0.1.35
+   Compiling find-msvc-tools v0.1.17
+   Compiling shlex v2.0.1
+   Compiling cc v1.13.0
+   Compiling serde v1.0.229
+   Compiling foldhash v0.2.0
+   Compiling tcl-dialect v0.1.0 (/home/user/wt/g6-2246/rust/tcl-dialect)
+   Compiling num-integer v0.1.47
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling zeroize_derive v1.5.0
+   Compiling allocator-api2 v0.2.22
+   Compiling zeroize v1.9.2
+   Compiling hybrid-array v0.4.15
+   Compiling equivalent v1.0.3
+   Compiling smallvec v1.16.6
+   Compiling cpufeatures v0.3.1
+   Compiling hashbrown v0.17.2
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling tcl-core-types v0.1.0 (/home/user/wt/g6-2246/rust/tcl-core-types)
+   Compiling digest v0.11.3
+   Compiling libm v0.2.16
+   Compiling sha2 v0.11.3
+   Compiling regex-syntax v0.8.12
+   Compiling tcl-lexer v0.1.0 (/home/user/wt/g6-2246/rust/tcl-lexer)
+   Compiling num-bigint v0.5.1
+   Compiling jiff-core v1.1.0
+   Compiling itoa v1.0.19
+   Compiling indexmap v2.14.2
+   Compiling base64ct v1.8.3
+   Compiling tcl-syntax v0.1.0 (/home/user/wt/g6-2246/rust/tcl-syntax)
+   Compiling zmij v1.0.23
+   Compiling pem-rfc7468 v1.0.0
+   Compiling jiff v1.1.0
+   Compiling cpubits v0.1.1
+   Compiling serde_json v1.0.157
+   Compiling crypto-bigint v0.7.12
+   Compiling der v0.8.3
+   Compiling tcl-runtime-api v0.1.0 (/home/user/wt/g6-2246/rust/tcl-runtime-api)
+   Compiling tcl-platform v0.1.0 (/home/user/wt/g6-2246/rust/tcl-platform)
+   Compiling aho-corasick v1.1.5
+   Compiling tinyvec v1.13.3
+   Compiling unicode-normalization v0.1.26
+   Compiling sha1 v0.11.0
+   Compiling regex-automata v0.4.19
+   Compiling md-5 v0.11.0
+   Compiling cobs v0.3.0
+   Compiling once_cell v1.21.4
+   Compiling unicode-segmentation v1.13.3 (/home/user/wt/g6-2246/rust/vendor/unicode-segmentation)
+   Compiling postcard v1.2.0
+   Compiling tcl-cmd-core v0.1.0 (/home/user/wt/g6-2246/rust/tcl-cmd-core)
+   Compiling spki v0.8.1
+   Compiling ff v0.14.0
+   Compiling rustc-hash v2.1.4
+   Compiling num-conv v0.2.2
+   Compiling unicode-general-category v1.1.0
+   Compiling time-core v0.1.9
+   Compiling pkg-config v0.3.34
+   Compiling rustix v1.1.6
+   Compiling regex v1.13.2
+   Compiling time-macros v0.2.32
+   Compiling group v0.14.0
+   Compiling pkcs8 v0.11.0
+   Compiling tcl-bytecode v0.1.0 (/home/user/wt/g6-2246/rust/tcl-bytecode)
+   Compiling hmac v0.13.0
+   Compiling deranged v0.5.9
+   Compiling minimal-lexical v0.2.1
+   Compiling linux-raw-sys v0.12.1
+   Compiling tcl-regex v0.1.0 (/home/user/wt/g6-2246/rust/tcl-regex)
+   Compiling base16ct v1.0.0
+   Compiling powerfmt v0.2.1
+   Compiling untrusted v0.9.0
+   Compiling xxhash-rust v0.8.21
+   Compiling time v0.3.55
+   Compiling tcl-registry v0.1.0 (/home/user/wt/g6-2246/rust/tcl-registry)
+   Compiling sec1 v0.8.1
+   Compiling nom v7.1.3
+   Compiling synstructure v0.13.2
+   Compiling percent-encoding v2.3.2
+   Compiling heck v0.5.0
+   Compiling ref-cast v1.0.27
+   Compiling asn1-rs-derive v0.6.0
+   Compiling rusticata-macros v4.1.0
+   Compiling elliptic-curve v0.14.3
+   Compiling primefield v0.14.0
+   Compiling signature v3.0.0
+   Compiling asn1-rs-impl v0.2.0
+   Compiling displaydoc v0.2.7
+   Compiling ref-cast-impl v1.0.27
+   Compiling wnaf v0.14.1
+   Compiling rfc6979 v0.6.0
+   Compiling ring v0.17.14
+   Compiling base64 v0.23.1
+   Compiling asn1-rs v0.7.2
+   Compiling oid-registry v0.8.1
+   Compiling borrow-or-share v0.2.4
+   Compiling fluent-uri v0.4.1
+   Compiling ecdsa v0.17.0
+   Compiling primeorder v0.14.0
+   Compiling num-bigint v0.4.8
+   Compiling getrandom v0.2.17
+   Compiling strum_macros v0.28.0
+   Compiling der-parser v10.0.0
+   Compiling pkcs1 v0.8.0
+   Compiling crypto-primes v0.7.2
+   Compiling lazy_static v1.5.1
+   Compiling typeid v1.0.3
+   Compiling cfg_aliases v0.2.2
+   Compiling hex v0.4.3
+   Compiling data-encoding v2.11.1
+   Compiling purl v0.1.6
+   Compiling x509-parser v0.18.1
+   Compiling rsa v0.10.0
+   Compiling nix v0.32.0
+   Compiling strum v0.28.0
+   Compiling p384 v0.14.0
+   Compiling p256 v0.14.0
+   Compiling spdx v0.13.7
+   Compiling cyclonedx-bom-macros v0.1.0
+   Compiling cmake v0.1.58
+   Compiling uuid v1.29.3
+   Compiling ordered-float v5.5.1
+   Compiling dunce v1.0.5
+   Compiling base64 v0.22.1
+   Compiling redb v5.0.1
+   Compiling thiserror v1.0.69
+   Compiling fs_extra v1.3.0
+   Compiling xml-rs v0.8.29
+   Compiling aws-lc-sys v0.47.0
+   Compiling thiserror-impl v1.0.69
+   Compiling cyclonedx-bom v0.9.0
+   Compiling ipnet v2.12.3
+   Compiling tcl-userdirs v0.1.0 (/home/user/wt/g6-2246/rust/tcl-userdirs)
+   Compiling pin-project-lite v0.2.19
+   Compiling erased-discriminant v1.0.1
+   Compiling tcl-pkg-model v0.1.0 (/home/user/wt/g6-2246/rust/tcl-pkg-model)
+   Compiling lz4_flex v0.14.2
+   Compiling bytes v1.12.2
+   Compiling tcl-compiler v0.1.0 (/home/user/wt/g6-2246/rust/tcl-compiler)
+   Compiling tcl-cache v0.1.0 (/home/user/wt/g6-2246/rust/tcl-cache)
+   Compiling serde-reflection v0.7.0
+   Compiling tcl-host-native v0.1.0 (/home/user/wt/g6-2246/rust/tcl-host-native)
+   Compiling scopeguard v1.2.0
+   Compiling crc32fast v1.5.6
+   Compiling crossbeam-utils v0.8.23
+   Compiling rustversion v1.0.23
+   Compiling httparse v1.10.1
+   Compiling aws-lc-rs v1.19.0
+   Compiling tcl-vm v0.1.0 (/home/user/wt/g6-2246/rust/tcl-vm)
+   Compiling tcl-engine-api v0.1.0 (/home/user/wt/g6-2246/rust/tcl-engine-api)
+   Compiling log v0.4.35
+   Compiling futures-core v0.3.34
+   Compiling vcpkg v0.2.15
+   Compiling simd-adler32 v0.3.10
+   Compiling futures-sink v0.3.34
+   Compiling libsqlite3-sys v0.40.0
+   Compiling rustls-pki-types v1.16.0
+   Compiling adler2 v2.0.1
+   Compiling utf8parse v0.2.2
+   Compiling anstyle-parse v1.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling constant_time_eq v0.6.2
+   Compiling futures-channel v0.3.34
+   Compiling tracing-core v0.1.36
+   Compiling tracing-attributes v0.1.31
+   Compiling enumflags2_derive v0.7.12
+   Compiling futures-macro v0.3.34
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling portable-atomic v1.15.0
+   Compiling futures-io v0.3.34
+   Compiling zlib-rs v0.6.9
+   Compiling futures-task v0.3.34
+   Compiling anstyle v1.0.15
+   Compiling anstyle-query v1.1.6
+   Compiling slab v0.4.12
+   Compiling rustls v0.23.48
+   Compiling parking_lot_core v0.9.12
+   Compiling filetime v0.2.30
+   Compiling colorchoice v1.0.6
+   Compiling anstream v1.0.1
+   Compiling tcl-sslictcl v0.1.0 (/home/user/wt/g6-2246/rust/tcl-sslictcl)
+   Compiling tcl-irules v0.1.0 (/home/user/wt/g6-2246/rust/tcl-irules)
+   Compiling tcl-bigip v0.1.0 (/home/user/wt/g6-2246/rust/tcl-bigip)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/wt/g6-2246/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/wt/g6-2246/rust/tcl-spec-hooks)
+   Compiling flate2 v1.1.11
+   Compiling futures-util v0.3.34
+   Compiling tracing v0.1.44
+   Compiling enumflags2 v0.7.12
+   Compiling rustls-webpki v0.103.17
+   Compiling lock_api v0.5.0
+   Compiling http v1.6.0
+   Compiling hashlink v0.12.2
+   Compiling parking_lot_core v0.10.0
+   Compiling tokio-macros v2.7.2
+   Compiling fallible-iterator v0.3.0
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling bumpalo v3.20.4
+   Compiling winnow v1.0.5
+   Compiling zopfli v0.8.4
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling tcl-lsp-core v0.1.0 (/home/user/wt/g6-2246/rust/tcl-lsp-core)
+   Compiling tokio v1.54.1
+   Compiling parking_lot v0.13.0
+   Compiling ureq-proto v0.7.2
+   Compiling landlock v0.4.8
+   Compiling webpki-roots v1.0.12
+   Compiling crossbeam-queue v0.3.14
+   Compiling lock_api v0.4.14
+   Compiling xattr v1.7.0
+   Compiling terminal_size v0.4.4
+   Compiling salsa-macros v0.28.7
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling wait-timeout v0.2.1
+   Compiling seccompiler v0.5.0
+   Compiling clap_lex v1.1.2
+   Compiling hashbrown v0.14.5
+   Compiling strsim v0.11.1
+   Compiling unicode-width v0.2.3
+   Compiling intrusive-collections v0.10.3
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling thin-vec v0.2.21
+   Compiling salsa-macro-rules v0.28.7
+   Compiling tcl-version v0.1.0 (/home/user/wt/g6-2246/rust/tcl-version)
+   Compiling inventory v0.3.25
+   Compiling sync_wrapper v1.0.3
+   Compiling typed-path v0.13.0
+   Compiling utf8-zero v0.8.1
+   Compiling tower-layer v0.3.3
+   Compiling tower-service v0.3.3
+   Compiling bytecount v0.6.9
+   Compiling fnv v1.0.7
+   Compiling boxcar v0.2.14
+   Compiling salsa v0.28.7
+   Compiling tcl-spectcl v0.1.0 (/home/user/wt/g6-2246/rust/tcl-spectcl)
+   Compiling zip v9.9.0
+   Compiling papergrid v0.18.0
+   Compiling rusqlite v0.43.0
+   Compiling tower v0.5.3
+   Compiling ureq v3.6.0
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling dashmap v6.2.1
+   Compiling clap_builder v4.6.10
+   Compiling tcl-sandbox v0.1.0 (/home/user/wt/g6-2246/rust/tcl-sandbox)
+   Compiling tar v0.4.46
+   Compiling tokio-util v0.7.20
+   Compiling futures v0.3.34
+   Compiling ls-types v0.0.6
+   Compiling clap_derive v4.6.9
+   Compiling rtoolbox v0.0.6
+   Compiling anyhow v1.0.105
+   Compiling rpassword v7.5.5
+   Compiling tcl-cli v0.1.0 (/home/user/wt/g6-2246/rust/tcl-cli)
+   Compiling clap v4.6.10
+   Compiling tcl-pkg v0.1.0 (/home/user/wt/g6-2246/rust/tcl-pkg)
+   Compiling tabled v0.22.0
+   Compiling tcl-spec-studio v0.1.0 (/home/user/wt/g6-2246/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/home/user/wt/g6-2246/rust/tcl-explorer)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/wt/g6-2246/rust/tcl-lsp-db)
+   Compiling f5-xc v0.1.0 (/home/user/wt/g6-2246/rust/f5-xc)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/wt/g6-2246/rust/tcl-bigip-query)
+   Compiling tower-lsp-server v0.23.0
+   Compiling tcl-diagram v0.1.0 (/home/user/wt/g6-2246/rust/tcl-diagram)
+   Compiling tcl-cli-support v0.1.0 (/home/user/wt/g6-2246/rust/tcl-cli-support)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/wt/g6-2246/rust/tcl-lsp-server)
+   Compiling clap_complete v4.6.12
+   Compiling tcl-test-support v0.1.0 (/home/user/wt/g6-2246/rust/tcl-test-support)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 38s
+     Running tests/cli.rs (/home/user/wt/g6-2246/target/debug/build/tcl-cli/5b9d87fc2380e700/out/cli-5b9d87fc2380e700)
+
+running 1 test
+test diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs ... FAILED
+
+failures:
+
+---- diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs stdout ----
+
+thread 'diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs' (14251) panicked at rust/tcl-cli/tests/cli.rs:1922:5:
+assertion `left == right` failed: set d {a 1}
+dict unset d a
+dict with d {puts $a}
+
+  left: []
+ right: [3]
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:447:23
+   3: core::panicking::assert_failed::<alloc::vec::Vec<u64>, [u64; 1]>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs
+             at ./tests/cli.rs:1922:5
+   5: cli::diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs::{closure#0}
+             at ./tests/cli.rs:1914:69
+   6: <cli::diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 95 filtered out; finished in 1.67s
+
+error: test failed, to rerun pass `-p tcl-cli --test cli`
