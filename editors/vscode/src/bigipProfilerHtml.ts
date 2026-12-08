@@ -26,6 +26,7 @@ interface CountStack {
 interface TraceFrame {
   frame: string;
   subject: string;
+  parent: number | null;
   first_line: number;
   last_line: number | null;
   flow: string;
@@ -55,6 +56,7 @@ interface ReplayObservation {
   command_stacks: CountStack[];
   opcode_stacks: CountStack[];
   frames: TraceFrame[];
+  input_order: "oldest_first" | "newest_first";
   incomplete_events: number;
   malformed_lines: number[];
   unattributed_records: number;
@@ -88,7 +90,8 @@ function runProfiler(): void {
   const content = document.getElementById("content")!;
   let latest: Observation | undefined;
   let unit: "command_stacks" | "opcode_stacks" = "command_stacks";
-  let frameIndex = 0;
+  let eventIndex = 0;
+  let stepIndex = 0;
   const rates = new Map<string, number[]>();
   const show = (value: string | number | null) => (value === null ? "—" : String(value));
 
@@ -257,37 +260,113 @@ function runProfiler(): void {
     paragraph(
       `${data.incomplete_events} incomplete events · ${data.malformed_lines.length} malformed records · ${data.unattributed_records} unattributed records · ${data.capture_notices.length} capture notices`,
     );
-    const frames = [...data.frames].sort((a, b) => a.first_line - b.first_line);
-    const frame = frames[frameIndex];
-    if (frame) {
-      const controls = document.createElement("div");
-      const prev = button("Previous record", () => {
-        frameIndex--;
-        render();
-      });
-      const next = button("Next record", () => {
-        frameIndex++;
-        render();
-      });
-      prev.disabled = frameIndex === 0;
-      next.disabled = frameIndex === frames.length - 1;
-      controls.append(prev, next);
-      content.append(controls);
-      content.append(
-        table(
-          ["Frame", "Subject", "Input lines", "TMM", "Flow"],
-          [
-            [
-              frame.frame,
-              frame.subject,
-              `${frame.first_line} → ${show(frame.last_line)}`,
-              frame.tmm,
-              frame.flow,
-            ],
-          ],
+    renderSequence(data);
+  }
+
+  function renderSequence(data: ReplayObservation): void {
+    interface Boundary {
+      frame: TraceFrame;
+      line: number;
+      depth: number;
+      phase: "Entry" | "Exit";
+    }
+    const groups: { root: TraceFrame; steps: Boundary[] }[] = [];
+    const scope = new Map<number, { group: number; depth: number }>();
+    for (const [index, frame] of data.frames.entries()) {
+      if (frame.frame === "event" && frame.parent === null) {
+        scope.set(index, { group: groups.length, depth: 0 });
+        groups.push({ root: frame, steps: [] });
+      } else if (frame.parent !== null) {
+        const parent = scope.get(frame.parent);
+        if (parent) {
+          scope.set(index, { group: parent.group, depth: parent.depth + 1 });
+        }
+      }
+      const position = scope.get(index);
+      if (!position) {
+        continue;
+      }
+      const { group, depth } = position;
+      groups[group].steps.push({ frame, depth, line: frame.first_line, phase: "Entry" });
+      if (frame.last_line !== null) {
+        groups[group].steps.push({ frame, depth, line: frame.last_line, phase: "Exit" });
+      }
+    }
+
+    if (!groups.length) {
+      paragraph("No event occurrence could be reconstructed.");
+      return;
+    }
+    const direction = data.input_order === "newest_first" ? -1 : 1;
+    groups.sort((a, b) => direction * (a.root.first_line - b.root.first_line));
+    const section = document.createElement("section");
+    section.className = "replay-sequence";
+    const title = document.createElement("h2");
+    title.textContent = "Recorded event sequence";
+    const label = document.createElement("label");
+    const picker = document.createElement("select");
+    label.className = "profiler-picker";
+    label.append("Event occurrence", picker);
+    for (const [index, { root }] of groups.entries()) {
+      picker.add(
+        new Option(
+          `${root.subject} · line ${root.first_line} · TMM ${root.tmm} · ${root.flow}`,
+          String(index),
         ),
       );
     }
+    picker.selectedIndex = eventIndex;
+    const position = document.createElement("p");
+    position.setAttribute("role", "status");
+    const list = document.createElement("ol");
+    list.setAttribute("aria-label", "Frame boundaries in replay order");
+    const previous = button("Previous record", () => {
+      stepIndex--;
+      updateSteps();
+    });
+    const next = button("Next record", () => {
+      stepIndex++;
+      updateSteps();
+    });
+    function updateSteps(): void {
+      const steps = groups[eventIndex].steps;
+      previous.disabled = stepIndex === 0;
+      next.disabled = stepIndex === steps.length - 1;
+      position.textContent = `Record ${stepIndex + 1} of ${steps.length} · capture records`;
+      const start = Math.max(0, Math.min(stepIndex - 4, steps.length - 9));
+      list.start = start + 1;
+      list.replaceChildren();
+      for (const [offset, { frame, line, depth, phase }] of steps
+        .slice(start, start + 9)
+        .entries()) {
+        const row = document.createElement("li");
+        if (start + offset === stepIndex) {
+          row.setAttribute("aria-current", "step");
+        }
+        const lineNumber = document.createElement("span");
+        lineNumber.textContent = `Line ${line}`;
+        const occurrence = document.createElement("span");
+        occurrence.style.setProperty("--frame-depth", String(Math.min(depth, 12)));
+        occurrence.textContent = `${phase} · ${frame.frame.replace(/_/g, " ")} · ${frame.subject}`;
+        if (phase === "Entry" && frame.last_line === null) {
+          occurrence.textContent += " · no recorded exit";
+        }
+        row.append(lineNumber, occurrence);
+        list.append(row);
+      }
+    }
+    function selectEvent(): void {
+      groups[eventIndex].steps.sort((a, b) => direction * (a.line - b.line));
+      updateSteps();
+    }
+    picker.onchange = () => {
+      eventIndex = picker.selectedIndex;
+      stepIndex = 0;
+      selectEvent();
+    };
+    selectEvent();
+    section.append(title, label, position, previous, next, list);
+    content.append(section);
   }
 
   function renderConnections(data: ConnectionObservation): void {
@@ -302,7 +381,7 @@ function runProfiler(): void {
       address === null ? "—" : `${address.includes(":") ? `[${address}]` : address}:${show(port)}`;
     const select = document.createElement("select");
     const label = document.createElement("label");
-    label.className = "connection-picker";
+    label.className = "profiler-picker";
     label.append("Connection ", select);
     const diagram = document.createElement("div");
     diagram.className = "connection-diagram";
@@ -418,7 +497,8 @@ function runProfiler(): void {
       const { reset, status: state, observation } = event.data;
       if (reset) {
         latest = undefined;
-        frameIndex = 0;
+        eventIndex = 0;
+        stepIndex = 0;
         rates.clear();
         render();
       }
@@ -465,8 +545,8 @@ export function profilerHtml(nonce: string): string {
   td { font-variant-numeric: tabular-nums; }
   svg { display: inline-block; vertical-align: middle; width: 120px; height: 34px; padding-left: 8px; }
   polyline { fill: none; stroke: var(--vscode-charts-blue); stroke-width: 2; }
-  .connection-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .connection-picker select { max-width: 100%; color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border)); padding: 5px 8px; }
+  .profiler-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .profiler-picker select { max-width: 100%; color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border)); padding: 5px 8px; }
   .connection-diagram { display: grid; grid-template-columns: repeat(5, minmax(125px, 1fr)); gap: 10px; align-items: center; overflow-x: auto; margin: 14px 0; padding: 8px 0; }
   .connection-actor, .connection-leg { display: grid; gap: 8px; padding: 10px; text-align: center; overflow-wrap: anywhere; }
   .connection-actor { border: 1px solid var(--vscode-panel-border); background: var(--vscode-editor-background); }
@@ -476,6 +556,12 @@ export function profilerHtml(nonce: string): string {
   .connection-arrow::before { content: ""; flex: 1; border-top: 1px solid currentColor; }
   .connection-arrow::after { content: ""; border-block: 4px solid transparent; border-inline-start: 7px solid currentColor; }
   .connection-arrow[data-direction="left"]::after { transform: rotate(180deg); }
+  .replay-sequence h2 { font-size: 1.15em; margin: 22px 0 10px; }
+  .replay-sequence ol { padding-left: 34px; }
+  .replay-sequence li { padding: 5px 8px; overflow-wrap: anywhere; }
+  .replay-sequence li[aria-current="step"] { outline: 1px solid var(--vscode-focusBorder); background: var(--vscode-editor-background); }
+  .replay-sequence li span:first-child { display: inline-block; min-width: 7em; color: var(--vscode-descriptionForeground); }
+  .replay-sequence li span + span { margin-left: calc(var(--frame-depth) * 0.9em); }
   .flame { margin: 12px 0; }
   .flame-row { position: relative; height: 26px; }
   .flame-cell { position: absolute; box-sizing: border-box; height: 24px; padding: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--vscode-panel-border); background-color: hsl(calc(31 + var(--depth) * 18) 68% 63%); color: #201509; }

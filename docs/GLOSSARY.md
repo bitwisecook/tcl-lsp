@@ -1987,6 +1987,13 @@ minimum, average and maximum cycles for an iRule event. A count delta
 between two samples can yield an execution rate when the appliance and
 rule revision match. [Profiler metrics](design/f5/bigip-irule-profiler-v1.md#metrics-and-attribution)
 
+### iRule trace frame
+
+A recorded entry and its matching exit for an event, rule, VM or command.
+The replay sequence uses input line numbers and preserves nesting. It
+marks frames for which the capture contains no matched exit.
+[Trace reconstruction](design/f5/bigip-irule-profiler-v1.md#metrics-and-attribution)
+
 ### BIG-IP connection legs
 
 The client-side and server-side tuples of a BIG-IP connection. Each leg

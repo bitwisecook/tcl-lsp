@@ -72,7 +72,8 @@ Use `f5-query profile timing /Common/example --host bigip.example.net` to
 read event counters. Use `profile replay --file` with a virtual, rule and
 event to inspect a completed capture. The desktop VS Code command
 **Open BIG-IP Profiler** displays these observations using `f5-query`
-on PATH. **Read connections** shows each BIG-IP leg with its directional
+on PATH. Select an event occurrence in **Open trace** to step through
+nested frame entries and exits in replay order. **Read connections** shows each BIG-IP leg with its directional
 packet and byte counters. [Profiler usage](../../design/f5/bigip-irule-profiler-v1.md#use-the-read-only-profiler)
 
 ### Analyse

@@ -1230,7 +1230,8 @@ See [KCS: Proc arg traits](docs/kcs/kcs-qa-when-is-a-proc-parameter-treated-as-a
 ## F5 BIG-IP
 
 Use `f5-query profile` or **Open BIG-IP Profiler** in desktop VS Code
-to inspect iRule timing, replay completed captures and diagram active connections.
+to inspect iRule timing, step through captured event sequences and diagram
+active connections.
 [Read-only profiling](docs/design/f5/bigip-irule-profiler-v1.md#use-the-read-only-profiler)
 
 Use `f5-query estate-plan` to preview a multi-appliance BIG-IP deployment

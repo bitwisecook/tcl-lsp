@@ -47,7 +47,7 @@ from reconstructable groups, and incomplete or unattributed records.
 In desktop VS Code run **Open BIG-IP Profiler**. The panel uses a build of
 `f5-query` with the `profile` command on PATH. It reads CLI credentials
 through the existing host-side credential resolver, displays timing trends,
-a client–BIG-IP–backend connection diagram, VM command and opcode flame graphs, and frame stepping.
+a client–BIG-IP–backend connection diagram, VM command and opcode flame graphs, and event-scoped sequence replay.
 When a saved source file exactly matches the deployed revision, VS Code
 can annotate unique event symbols with execution count and average cycles.
 The overlay clears on local edits or when the source or revision no longer
@@ -57,7 +57,7 @@ below.
 [REST observations](../../../rust/tcl-bigip-rest/src/profile.rs) ·
 [Profiler panel](../../../editors/vscode/src/bigipProfiler.ts)
 
-![Opcode counts and frame stepping in the BIG-IP Profiler](images/bigip-profiler-replay.png)
+![Opcode counts and a nested event sequence in the BIG-IP Profiler](images/bigip-profiler-replay.png)
 
 ![Directional counters for a client and its backend connection](images/bigip-profiler-connections.png)
 
@@ -91,7 +91,9 @@ below.
 
 Use text for device names and generic icons for network roles. Give empty,
 permission-denied, unavailable, partial and reconnect states their own
-messages. In replay the horizontal controls step through record order. An
+messages. In replay, select an event occurrence to step through its frame entries
+and exits in input order. The sequence follows nested frame relationships
+and marks missing exits. Input line numbers refer to the capture file. An
 elapsed-time axis would imply a clock guarantee the input does not carry.
 
 ## REST adapter and privileges
