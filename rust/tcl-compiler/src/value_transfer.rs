@@ -4739,11 +4739,14 @@ pub struct StatementId {
 /// literal. `word` counts the call's words from the command's own (`0`,
 /// never an operand here): a literal word is its text, and a substituted
 /// word its literal runs and variable reads, each read at the statement's
-/// use version, concatenated. A word the lattice holds no exact value for
-/// — a command substitution, a read of a finite set or an unknown value,
-/// an expansion, a word respelled after lowering — is `None`, as is any
-/// word of a statement the solver never reached. Only a whole-word
-/// variable read carries a folded type, the one its definition states.
+/// use version, concatenated. A word that is one whole command
+/// substitution is the value `routes` gives it ([`SubstitutionRoutes`]),
+/// and `None` without them. A word the lattice holds no exact value for
+/// — any other command substitution, a read of a finite set or an unknown
+/// value, an expansion, a word respelled after lowering — is `None`, as is
+/// any word of a statement the solver never reached. Only a whole-word
+/// variable read or command substitution carries a folded type, the one
+/// its definition or its route states.
 /// A read of a name the statement writes is `None` once one of its words'
 /// command substitutions has run: the substitution may have written it,
 /// and the statement holds the one use version from before
@@ -4756,6 +4759,7 @@ pub fn proven_word_value(
     statement: StatementId,
     word: usize,
     config: LexerConfig,
+    routes: Option<&SubstitutionRoutes<'_>>,
 ) -> Option<(ExactValue, Option<FoldedType>)> {
     if !fu.sccp.executable_blocks.contains(&statement.block) {
         return None;
@@ -4790,7 +4794,13 @@ pub fn proven_word_value(
             &crate::word_subst::lifted_calls(tokens.as_ref(), config),
         )
     };
-    proven_argument(argument, (statement.block, &at.uses), &written, fu, config)
+    proven_argument(
+        argument,
+        (statement.block, &at.uses),
+        &written,
+        fu,
+        (config, routes),
+    )
 }
 
 /// Where a command substitution runs: in a statement's words, or in a
@@ -4914,7 +4924,7 @@ pub fn proven_return_word_value(
         (block, versions),
         &HashSet::new(),
         fu,
-        config,
+        (config, None),
     )
 }
 
@@ -4924,14 +4934,15 @@ pub fn proven_return_word_value(
 /// the statement's use versions, under the same rule for a name the
 /// statement writes; a terminator's reads at its block's exit versions,
 /// which the definition point ahead of it has already given every name its
-/// words write.
+/// words write. A word that is one whole command substitution is the value
+/// `routes` gives it there.
 #[must_use]
 pub fn proven_substituted_word_value(
     fu: &crate::compilation_unit::FunctionUnit,
     host: SubstitutionHost,
     calls: &[crate::word_subst::LiftedCall],
     (call, word): (usize, usize),
-    config: LexerConfig,
+    (config, routes): (LexerConfig, Option<&SubstitutionRoutes<'_>>),
 ) -> Option<(ExactValue, Option<FoldedType>)> {
     let tokens = calls.get(call)?.words.as_ref()?;
     let start = tokens.argv.get(word)?.start();
@@ -4959,7 +4970,7 @@ pub fn proven_substituted_word_value(
         versions,
         &written,
         fu,
-        config,
+        (config, routes),
     )
 }
 
@@ -4987,14 +4998,14 @@ fn proven_argument(
     versions: (crate::cfg::BlockId, &HashMap<Symbol, Version>),
     written: &HashSet<Symbol>,
     fu: &crate::compilation_unit::FunctionUnit,
-    config: LexerConfig,
+    reading: (LexerConfig, Option<&SubstitutionRoutes<'_>>),
 ) -> Option<(ExactValue, Option<FoldedType>)> {
     match argument.source {
         OperandSource::BracedLiteral | OperandSource::Literal | OperandSource::QuotedLiteral => {
             Some((ExactValue::from_literal(&argument.text), None))
         }
         OperandSource::Substituted => {
-            proven_substitution(&argument.text, versions, written, fu, config)
+            proven_substitution(&argument.text, versions, written, fu, reading)
         }
         OperandSource::Unknown => None,
     }
@@ -5003,15 +5014,21 @@ fn proven_argument(
 /// [`proven_word_value`] of a substituted word: its literal runs decoded,
 /// each variable read at the use version `uses` gives it, under the
 /// refinements in force in `block` (a loop's exit value among them), and
-/// nothing else.
+/// nothing else — or, for one whole command substitution, what `routes`
+/// evaluate it to over those same reads.
 fn proven_substitution(
     text: &str,
     (block, uses): (crate::cfg::BlockId, &HashMap<Symbol, Version>),
     written: &HashSet<Symbol>,
     fu: &crate::compilation_unit::FunctionUnit,
-    config: LexerConfig,
+    (config, routes): (LexerConfig, Option<&SubstitutionRoutes<'_>>),
 ) -> Option<(ExactValue, Option<FoldedType>)> {
     use tcl_lexer::word_parts::{SubstFlags, WordBody, WordPart as Part, decompose};
+    if let Some(proven) =
+        routes.and_then(|routes| routes.evaluate(text, (block, uses), written, fu))
+    {
+        return Some(proven);
+    }
     let read = |name: &str| -> Option<(ExactValue, ValueKey)> {
         let symbol = fu.ssa.var_symbol(name)?;
         if written.contains(&symbol) {
@@ -5043,6 +5060,91 @@ fn proven_substitution(
         }
     }
     Some((exact_of_bytes(bytes), None))
+}
+
+/// The lattice's own evaluation of a word that is one whole command
+/// substitution, for a reader of proven words ([`proven_word_value`]): the
+/// one command the word holds, run on the route the registry declares for
+/// it as the shared per-unit lattice runs a substitution it folds
+/// ([`LatticeDriver::fold_cmd_subst`]'s declared-route half, effect-free),
+/// under the module's observed command bindings
+/// ([`crate::sccp::FoldTrust::ObservedBindings`]) and the document's
+/// grammar. No procedure of the module runs and no registry `const_fold`
+/// callback, and a command the document declares for itself is not the
+/// builtin, so it is not evaluated.
+pub struct SubstitutionRoutes<'a> {
+    /// The driver every evaluation runs on, under one request's budget.
+    driver: LatticeDriver<'a>,
+    /// The document's command surface.
+    surface: tcl_registry::model::DocumentCommandSurface<'a>,
+}
+
+impl<'a> SubstitutionRoutes<'a> {
+    /// Routes over `surface`'s registry, gated on `mutations` — the unit's
+    /// [`crate::compilation_unit::CompilationUnit::command_mutations`], the
+    /// trust its lattice folded under — reading words under `config`, the
+    /// document's grammar.
+    #[must_use]
+    pub fn new(
+        surface: tcl_registry::model::DocumentCommandSurface<'a>,
+        mutations: &'a crate::command_binding::ModuleCommandMutations,
+        config: LexerConfig,
+    ) -> Self {
+        let registry = surface.commands();
+        let folds = BuiltinFoldInputs {
+            registry,
+            mutations,
+            dialect: None,
+            defining_class: None,
+            registry_engine: false,
+            trust: FoldTrust::ObservedBindings,
+            proven_pure_parameters: false,
+        };
+        Self {
+            driver: LatticeDriver {
+                lexer_config: config,
+                ..LatticeDriver::detached(Some(folds), FoldPolicy::from_registry(registry))
+            },
+            surface,
+        }
+    }
+
+    /// The value the command the whole-word substitution `text` holds
+    /// evaluates to, its words read at `uses` under the refinements in force
+    /// in `block`, never reading a name in `written`; `None` for any other
+    /// word, a command declined here, and a result the route does not prove
+    /// exact.
+    fn evaluate(
+        &self,
+        text: &str,
+        (block, uses): (crate::cfg::BlockId, &HashMap<Symbol, Version>),
+        written: &HashSet<Symbol>,
+        fu: &crate::compilation_unit::FunctionUnit,
+    ) -> Option<(ExactValue, Option<FoldedType>)> {
+        let inner = self.driver.whole_command_substitution(text)?;
+        if self.surface.declares(split_head(inner).0) {
+            return None;
+        }
+        let uses: HashMap<Symbol, Version> = uses
+            .iter()
+            .filter(|&(symbol, _)| !written.contains(symbol))
+            .map(|(&symbol, &version)| (symbol, version))
+            .collect();
+        let values: HashMap<ValueKey, LatticeValue> = uses
+            .iter()
+            .filter_map(|(&symbol, &version)| {
+                let key = (symbol, version);
+                Some((key, fu.sccp.value_at(block, key)?.clone()))
+            })
+            .collect();
+        match self
+            .driver
+            .fold_cmd_subst_routes(inner, &uses, &values, &fu.ssa)?
+        {
+            (LatticeValue::Const(value), folded) => Some((const_to_exact(&value), folded)),
+            _ => None,
+        }
+    }
 }
 
 /// The inputs of an expression a rewrite evaluates outside a solver run:
@@ -8445,8 +8547,8 @@ mod tests {
     /// reading a route's result carries the folded type the route states, a
     /// quoted word is its runs and reads concatenated and a literal word its
     /// text; the `$f` token is never the text `$f`. A word the lattice cannot
-    /// pin is `None`: a command substitution, and the same `$f` after a
-    /// branch redefines it.
+    /// pin is `None`: a command substitution, unless the lattice's routes
+    /// read it, and the same `$f` after a branch redefines it.
     #[test]
     fn proven_word_value_reads_the_lattice_at_the_statement() {
         let source = "proc p {c} {\n    set f %d\n    set n [string length abc]\n    \
@@ -8471,7 +8573,7 @@ mod tests {
         let (first, word) = word_at("format $f $n", "$f");
         assert_eq!(word, 1);
         let value = |statement: StatementId, word: usize| {
-            proven_word_value(function, statement, word, config)
+            proven_word_value(function, statement, word, config, None)
                 .map(|(value, folded)| (String::from_utf8(value.bytes).expect("text"), folded))
         };
         assert_eq!(value(first, 1), Some(("%d".to_owned(), None)));
@@ -8484,6 +8586,18 @@ mod tests {
         assert_eq!(value(first, 3), Some(("x%d".to_owned(), None)));
         assert_eq!(value(first, 4), Some(("7".to_owned(), None)));
         assert_eq!(value(first, 5), None, "a command substitution");
+        let routes = SubstitutionRoutes::new(
+            tcl_registry::model::DocumentCommandSurface::new(registry, None),
+            &unit.command_mutations,
+            config,
+        );
+        let (count, folded) = proven_word_value(function, first, 5, config, Some(&routes))
+            .expect("the route's result");
+        assert_eq!(count.bytes, b"2");
+        assert_eq!(
+            folded.and_then(|folded| folded.intrep),
+            Some(tcl_registry::TclType::Int)
+        );
         assert_eq!(value(first, 0), None, "the command word");
         let (second, word) = word_at("format $f 1", "$f");
         assert_eq!(word, 1);
