@@ -1,0 +1,21 @@
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-08T21:17:39Z  fresh (newest source rust/tcl-registry/src/commands/irules/sharedvar.rs 2026-12-08T21:14:03Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect f5-irules --show-suppressed /tmp/claude-0/s/220740550634/scratchpad/2413/exact.irul /tmp/claude-0/s/220740550634/scratchpad/2413/reversed.irul /tmp/claude-0/s/220740550634/scratchpad/2413/third.irul /tmp/claude-0/s/220740550634/scratchpad/2413/control.irul  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                        DIALECT    LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/220740550634/scratchpad/2413/control.irul   f5-irules  2:9         1:8         hint      W211           Variable 'mode' is set but never used
+/tmp/claude-0/s/220740550634/scratchpad/2413/control.irul   f5-irules  5:8         4:7         warning   W210           Variable 'mode' is read before it is set
+/tmp/claude-0/s/220740550634/scratchpad/2413/control.irul   f5-irules  6:9         5:8         hint      W220           Assignment to 'mode' is never read
+/tmp/claude-0/s/220740550634/scratchpad/2413/control.irul   f5-irules  -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/220740550634/scratchpad/2413/exact.irul     f5-irules  -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/220740550634/scratchpad/2413/reversed.irul  f5-irules  -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/220740550634/scratchpad/2413/third.irul     f5-irules  8:5         7:4         hint      IRULE4003      Variable 'mode': variable set in SERVER_CONNECTED is not yet available in HTTP_REQUEST (fires earlier)
+/tmp/claude-0/s/220740550634/scratchpad/2413/third.irul     f5-irules  12:5        11:4        hint      IRULE5001      'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.
+/tmp/claude-0/s/220740550634/scratchpad/2413/third.irul     f5-irules  -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                        DIALECT    RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/220740550634/scratchpad/2413/control.irul   f5-irules  1         3            1           4
+/tmp/claude-0/s/220740550634/scratchpad/2413/exact.irul     f5-irules  1         0            1           1
+/tmp/claude-0/s/220740550634/scratchpad/2413/reversed.irul  f5-irules  1         0            1           1
+/tmp/claude-0/s/220740550634/scratchpad/2413/third.irul     f5-irules  1         2            1           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)

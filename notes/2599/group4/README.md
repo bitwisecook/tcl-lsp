@@ -44,3 +44,15 @@ clippy::too_many_lines (instance_method_definition 105/100); extracted class_obj
 82 passed, core rerun 3715 passed, make rust-check exit 0, make prep-pr exit 0. KCS references page updated.
 
 Commit 1e8682f0 on claude/group4-2599, PR https://github.com/bitwisecook/tcl-lsp/pull/2797.
+
+## Review round 1 (PR #2797, head 1e8682f0)
+
+Codex P2 (object_methods.rs:421): with `namespace eval user { namespace import ::lib::C; C make }` the class-object scan
+had no import aliases, so references, lens, rename (and, found while checking, definition) missed the call. Oracle
+imp.tcl prints `lib` on 8.6.18, 9.0.5, 9.1.0; the fully renamed imp-renamed.tcl matches.
+
+Red on 1e8682f0 with only the new e2e: `class_object_methods_follow_an_explicit_class_import_2599 ... FAILED left: {}
+right: {(7, 12)}` (red-import-e2e.log). Fix: receivers.import_aliases = explicit_import_aliases(analysis) in the scan;
+class_object_command treats explicit import aliases as candidates and maps them to the source class. tcloo e2e 8
+passed; tcl-lsp-core 3715 passed; tcl-lsp-server 2473 passed 6 ignored; make rust-check 0; make prep-pr 0.
+Commit 189e8377 pushed; replied on the thread and resolved it.

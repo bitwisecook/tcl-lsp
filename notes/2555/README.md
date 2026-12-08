@@ -49,3 +49,13 @@ clears `PATH_NORMALISED` (`shape_unproven`) and stamps only `PATH_JOINED`.
 - Fresh CLI probe (binary mtime 22:05:43Z): exact.tcl → only W313 7:12. Settled LSP (`tcl_probe.py lsp --require-fresh
   --settle diagnostics`): exact.tcl → only W313 7:12 (0-based 6:11); `tcl84.tcl` (`# tcl-dialect: tcl8.4`) keeps T100
   3:1 and W103 3:13.
+
+## Gates and PR
+
+- `cargo test -p tcl-registry` 1469 passed (1m03s), `-p tcl-compiler` 10522 passed (5m20s), `-p tcl-cli` 349 passed
+  (13m09s), one at a time (`/tmp/test-*-group10-2555.log`).
+- `make rust-check` first failed on `cargo fmt` (a stray comment line at the top of security.rs from the edit, and
+  three long lines) and then on clippy `needless_borrows_for_generic_args` (the two closures passed to
+  `pipe_free_channel_path` are Copy); both fixed by amendment, neither changes behaviour. Third run passed (7m23s).
+- `make prep-pr` passed (3m37s), clean tree.
+- Pushed `claude/group10-2555` at df1e6157 (base rust 0f9271d8); PR #2812 into rust.

@@ -66,3 +66,24 @@ Here it decides the result: a value one event writes and the next tests in an `i
 no `variable_scope_note` for CLIENT_ACCEPTED → SERVER_CONNECTED. This is recorded as a new finding because it does
 not involve `sharedvar`. The `sharedvar` fix keeps #2413's writes whether or not this is fixed, because the alias
 set protects the cell.
+
+## Fix — PR https://github.com/bitwisecook/tcl-lsp/pull/2816 (commit c66aee4990 on rust 0f9271d8)
+
+`sharedvar` gains `traits: Traits::CREATES_SCOPE_ALIAS`; its `("sharedvar", LINK)` row leaves `LEFT_POSSIBLY_UNSET`
+(the trait is already a variable-write class). New registry contract
+`a_declaration_that_links_a_local_declares_the_alias` (every plan with an `alias_frame` declares the alias) and CLI
+regression `sharedvar_writes_survive_diag_and_opt`; `docs/design/compiler/value-transfers.md` states the rule.
+
+Red (fix stashed): `cargo test -p tcl-cli --test value_transfers_cli sharedvar_writes_survive_diag_and_opt` →
+FAILED at `value_transfers_cli.rs:2222`; `cargo test -p tcl-registry --test value_transfers
+a_declaration_that_links_a_local_declares_the_alias` → FAILED at `value_transfers.rs:1944` ("sharedvar links its locals
+into Connection but does not declare the alias"). Green: both pass.
+
+After (fresh binary): [after-diag.txt](after-diag.txt) — no W211/W220 on exact/reversed/third (control unchanged);
+[after-opt.txt](after-opt.txt) — `tcl opt` leaves all three unchanged; [after-lsp.txt](after-lsp.txt) — settled LSP: 0
+diagnostics on exact/reversed, IRULE4003 + IRULE5001 hints only on third.
+
+Suites (one command at a time, `scripts/dev/agent-build-env.sh`): `cargo test -p tcl-registry` 1470 passed / 0 failed;
+`cargo test -p tcl-cli` 349 / 0; `cargo test -p tcl-compiler` 10522 / 0. `make rust-check` exit 0. `make prep-pr` exit 0,
+tree unchanged. (A first run of the compiler suite died with `ld terminated with signal 7` when the session disk filled;
+re-run after freeing space.)

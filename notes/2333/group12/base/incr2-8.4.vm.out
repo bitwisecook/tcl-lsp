@@ -1,0 +1,20 @@
+1 {can't read "n": no such variable} NONE
+  can't read "n": no such variable |     while executing | "incr n abc"
+1 {expected integer but got "abc"} NONE
+  expected integer but got "abc" |     while executing | "incr n $z"
+1 {expected integer but got "x"} NONE
+  expected integer but got "x" |     while executing | "incr n abc"
+1 {expected integer but got "x"} NONE
+  expected integer but got "x" |     while executing | "incr n 1"
+1 {can't read "n": no such variable} NONE
+  can't read "n": no such variable |     while executing | "$c n abc"
+1 {can't read "n": no such variable} NONE
+  can't read "n": no such variable |     while executing | "$c n"
+1 {expected integer but got "abc"} NONE
+  expected integer but got "abc" |     while executing | "incr n abc " |     (procedure "p" line 1) |     invoked from within | "p"
+1 {expected integer but got "abc"} NONE
+  expected integer but got "abc" |     while executing | "incr n $z " |     (procedure "q" line 1) |     invoked from within | "q abc"
+1 {expected integer but got "abc"} NONE
+  expected integer but got "abc" |     while executing | "incr n abc " |     (procedure "s" line 1) |     invoked from within | "s"
+1 {can't read "::nope": no such variable} NONE
+  can't read "::nope": no such variable |     while executing | "incr ::nope 2.5"
