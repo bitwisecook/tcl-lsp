@@ -236,8 +236,8 @@
     "note": "Exact regexp -about and regsub -command plus malformed pattern, captures, callback arguments and empty-prefix controls match all five C releases byte-for-byte in fresh TclVM. Standalone regex tests and release-aware registry differential pass. Shared regex command serves both runtimes and direct analysis appropriately declines callbacks. Merged cf781046e through #2146, closed completed, bug/runtime/tclvm."
   },
   "2125": {
-    "status": "other chat",
-    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Shared Unicode folds from merged 874bcc9c4 match Tcl 8.5–9.1 for exact and glob/sorted/search controls. Fresh VM Tcl8.4 still accepts -nocase for lsort and lsearch whereas pinned Tcl rejects. Switch and string comparison 8.4 controls agree. Reopened."
+    "status": "fixing",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08. Fresh TclVM 8.4 sorted with -nocase where tclsh 8.4.20 rejects it. The shared lsort/lsearch cores had one 9.x option table for every release, so 8.4–8.6 also took later options and enumerated them. Per-release C option tables now match pinned Tcl on 20 tclvm comparisons across all five releases, including the escaped non-ASCII -nocase witnesses. tclvm and standalone tests failed first. See notes/2125/group9.md."
   },
   "2126": {
     "status": "verified complete",
@@ -1268,8 +1268,8 @@
     "note": "A fresh bpf-tcl built from rust 210dfb2a6 reports the earliest loop in each of five positioned fixtures, including while-only, mixed ordering and an earlier loop in a false arm. The clean handler passes. The lowerer unit verifies the fallback span for a CFG cycle without a loop node. Shared fix 171fb40cb is present on rust and GitHub is closed completed with bug, compiler and ebpf. See notes/2378/product-verification."
   },
   "2366": {
-    "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status fixing. Exact tcl diag gives I230 from the declared own frame. Optimiser leaves full source unchanged and emits no O101/O107. Frame declarations landed in merged #2457, but CLI optimiser does not forward the declared command surface to compilation. Shared unit-build parity needed. Settled LSP agrees with CLI diag. Pinned Tcl mock executes five on all five profiles. Preserve sidecar path and per-pass directive remapping when forwarding declarations. Candidate forwards the actual document path through CLI/LSP, reuses declared surface parsing, and keeps per-pass policy remapping without a full extra analysis. Includes inline and sidecar override controls."
+    "status": "fixing",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status fixing. Exact tcl diag gives I230 from the declared own frame. Optimiser leaves full source unchanged and emits no O101/O107. Frame declarations landed in merged #2457, but CLI optimiser does not forward the declared command surface to compilation. Shared unit-build parity needed. Settled LSP agrees with CLI diag. Pinned Tcl mock executes five on all five profiles. Preserve sidecar path and per-pass directive remapping when forwarding declarations. Candidate forwards the actual document path through CLI/LSP, reuses declared surface parsing, and keeps per-pass policy remapping without a full extra analysis. Includes inline and sidecar override controls. Group 13 (2026-12-08): reproduced on fresh 79857da2 — tcl opt full unchanged on all five dialects, LSP optimiseDocument returns no rewrites, while diag/LSP give I230; nearest sidecar also ignored by opt. CLI regression red first. Fix: optimiser unit declares inline stubs over a once-read sidecar (optimise_declaring/declared_surface_over); tcl opt and optimiseDocument pass the sidecar. Folds (O112) on 8.4–9.1; original and rewrite agree on all five tclsh. Suites running. See notes/2366/group13."
   },
   "2372": {
     "status": "other chat",
@@ -1424,8 +1424,8 @@
     "note": "Merged #2567 restores exact foreach seeding and pass-through under all five Tcl releases. While residual loops forever. Explorer shows no body may-write in frozen-loop barrier, leaving SCCP stale l#0. Shared projection candidate under review. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2390": {
-    "status": "other chat",
-    "note": "Fresh optimiser still folds away the reported callee unset-variable read, changing the Tcl error to foo. Merged de1eac1cb covers proven raises and explicitly documents the unset-read gap. Division controls in progress. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "status": "fixing",
+    "note": "Fresh optimiser still folds away the reported callee unset-variable read, changing the Tcl error to foo. Merged de1eac1cb covers proven raises and explicitly documents the unset-read gap. Division controls in progress. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. Group 8 (2026-12-08): reproduced on fresh rust 79857da2 CLI — unset read, incr of a non-integer argument, a raising no-def callee call, string index bad index, unbound reads in a condition/nested substitution/expr all fold under O103 on 8.4.20–9.1.0 (division repros already match). Fix in progress on claude/adoring-planck-olsw6e-2390: RunCompletion::unproven gives the exit-reading run a per-statement normal-completion proof with the existence rung. Regression red then green. New finding C147. See notes/2390/group8."
   },
   "2389": {
     "status": "verified complete",
