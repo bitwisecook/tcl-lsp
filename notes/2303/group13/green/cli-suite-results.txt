@@ -1,0 +1,37 @@
+     Running unittests src/lib.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/e179cec15df8c2f7/out/tcl_cli-e179cec15df8c2f7)
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.51s
+     Running unittests src/main.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/21c593b91e15101a/out/tcl-21c593b91e15101a)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/baseline.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/94e7fe55e58cbce6/out/baseline-94e7fe55e58cbce6)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.92s
+     Running tests/cli.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/5b9d87fc2380e700/out/cli-5b9d87fc2380e700)
+test result: ok. 95 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 152.86s
+     Running tests/compile_verbs.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/1052c7503b11f082/out/compile_verbs-1052c7503b11f082)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.66s
+     Running tests/explorer_gui.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/0bdde592a0c55199/out/explorer_gui-0bdde592a0c55199)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+     Running tests/hostname_regex.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/efd1e505f3b83799/out/hostname_regex-efd1e505f3b83799)
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.53s
+     Running tests/irules_parser_recovery.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/639da59a6ffce3af/out/irules_parser_recovery-639da59a6ffce3af)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.25s
+     Running tests/irules_regexp_about.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/4e1a5ca6ca4b1294/out/irules_regexp_about-4e1a5ca6ca4b1294)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.93s
+     Running tests/pkg_build.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/ee1b308107385425/out/pkg_build-ee1b308107385425)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/pkg_verbs.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/2adfa1220a5c550b/out/pkg_verbs-2adfa1220a5c550b)
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.64s
+     Running tests/regex_correctness.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/fd63f8db996f0880/out/regex_correctness-fd63f8db996f0880)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.75s
+     Running tests/report.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/200f082f7e280840/out/report-200f082f7e280840)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.68s
+     Running tests/sarif.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/71fbd748ba47e65c/out/sarif-71fbd748ba47e65c)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.84s
+     Running tests/spec_verbs.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/8cee720627cf99ea/out/spec_verbs-8cee720627cf99ea)
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.49s
+     Running tests/top_level_identity_cli.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/29e1c8dc1bb1f5d7/out/top_level_identity_cli-29e1c8dc1bb1f5d7)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 115.92s
+     Running tests/uri_accessors.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/e08429281e549b2e/out/uri_accessors-e08429281e549b2e)
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.54s
+     Running tests/value_transfers_cli.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/9dbc1ffd7ee32751/out/value_transfers_cli-9dbc1ffd7ee32751)
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 368.14s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

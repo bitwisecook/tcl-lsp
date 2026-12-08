@@ -1,0 +1,10 @@
+server   /home/user/wt-2264/target/debug/tcl-lsp-server  mtime 2026-12-08T21:52:35Z  fresh (newest source rust/tcl-compiler/src/lowering_hooks.rs 2026-12-08T21:38:41Z)
+0 diagnostic(s) (settled publishDiagnostics)
+server   /home/user/wt-2264/target/debug/tcl-lsp-server  mtime 2026-12-08T21:52:35Z  fresh (newest source rust/tcl-compiler/src/lowering_hooks.rs 2026-12-08T21:38:41Z)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE            LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+ctl-unused.tcl  1:17        0:16        hint      W211  Variable 'unused' is set but never used
+server   /home/user/wt-2264/target/debug/tcl-lsp-server  mtime 2026-12-08T21:52:35Z  fresh (newest source rust/tcl-compiler/src/lowering_hooks.rs 2026-12-08T21:38:41Z)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE             LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+ctl-missing.tcl  1:13        0:12        warning   W210  Variable 'missing' is read before it is set

@@ -1,0 +1,65 @@
+   Compiling tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/tcl-lsp/rust/tcl-vm)
+   Compiling tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-hooks)
+   Compiling tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 53.58s
+     Running unittests src/lib.rs (target/debug/build/tcl-spectcl/1f4fd2675639c3b9/out/tcl_spectcl-1f4fd2675639c3b9)
+
+running 2 tests
+test cache::tests::a_load_on_another_thread_stays_out_of_a_redirected_cache ... FAILED
+test bundled::tests::a_pack_loading_test_leaves_no_cache_or_scratch_behind ... FAILED
+
+failures:
+
+---- cache::tests::a_load_on_another_thread_stays_out_of_a_redirected_cache stdout ----
+
+thread 'cache::tests::a_load_on_another_thread_stays_out_of_a_redirected_cache' (22539) panicked at rust/tcl-spectcl/src/cache.rs:1197:9:
+["/tmp/tcl-spectcl-cache-other-thread-22537/58/58b481e9553f2bfc.pack"]
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: tcl_spectcl::cache::tests::a_load_on_another_thread_stays_out_of_a_redirected_cache
+             at ./src/cache.rs:1197:9
+   3: tcl_spectcl::cache::tests::a_load_on_another_thread_stays_out_of_a_redirected_cache::{closure#0}
+             at ./src/cache.rs:1189:66
+   4: <tcl_spectcl::cache::tests::a_load_on_another_thread_stays_out_of_a_redirected_cache::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   5: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- bundled::tests::a_pack_loading_test_leaves_no_cache_or_scratch_behind stdout ----
+
+thread 'bundled::tests::a_pack_loading_test_leaves_no_cache_or_scratch_behind' (22538) panicked at rust/tcl-spectcl/src/bundled.rs:654:9:
+the child wrote the user cache: /tmp/tcl-spectcl-bundled-child-check-22537-ThreadId(2)/cache
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: tcl_spectcl::bundled::tests::a_pack_loading_test_leaves_no_cache_or_scratch_behind
+             at ./src/bundled.rs:654:9
+   3: tcl_spectcl::bundled::tests::a_pack_loading_test_leaves_no_cache_or_scratch_behind::{closure#0}
+             at ./src/bundled.rs:631:63
+   4: <tcl_spectcl::bundled::tests::a_pack_loading_test_leaves_no_cache_or_scratch_behind::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   5: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    bundled::tests::a_pack_loading_test_leaves_no_cache_or_scratch_behind
+    cache::tests::a_load_on_another_thread_stays_out_of_a_redirected_cache
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 250 filtered out; finished in 1.73s
+
+error: test failed, to rerun pass `-p tcl-spectcl --lib`

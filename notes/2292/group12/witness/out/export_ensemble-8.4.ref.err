@@ -1,0 +1,12 @@
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+    while executing
+"namespace ensemble create"
+    (in namespace eval "::e" script line 5)
+    invoked from within
+"namespace eval e {
+    proc a {} {return a}
+    proc b {} {return b}
+    namespace export a
+    namespace ensemble create
+}"
+    (file "export_ensemble.tcl" line 1)

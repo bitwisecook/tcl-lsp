@@ -1,0 +1,4 @@
+unit exit 0
+cli exit 0
+tcl-spectcl suite exit 101
+tcl-cli suite exit 0
