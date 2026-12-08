@@ -42,3 +42,5 @@ Status: other chat.
   Re-run: rust-check exit=0, prep-pr exit=0.
 - Commit 8358870ae0, rebased onto rust f4335bdd2a (the 4 new commits touch none of the files;
   registry-axes --check OK after rebase). PR https://github.com/bitwisecook/tcl-lsp/pull/2786. Awaiting exact-head CI.
+- Exact-head review/CI (8358870ae0): Codex review completed, no findings; no human reviews or review comments.
+  Check runs: 32 success, 17 skipped, 0 failure. mergeable_state clean. Awaiting the owner's merge.

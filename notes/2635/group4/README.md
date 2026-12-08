@@ -44,3 +44,11 @@ cmp.sh: MATCH on 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0 (fixed-cmp.txt); baseline 
 Suites (one Cargo command at a time, CARGO_TARGET_DIR=/home/user/wt-2635/target):
 cargo test -p tcl-lsp-core 3717 passed; -p tcl-lsp-server 2471 passed 6 ignored; -p tcl-mcp 123 passed.
 make rust-check first failed on clippy::maybe_infinite_iter for `(2..).find(...)`; bounded to `2..=used.len()+2` (pigeonhole), core rerun 3717 passed; make rust-check exit 0; make prep-pr exit 0 (logs alongside).
+
+## Review and CI at exact head a55ec019 (2026-12-08)
+
+    gh api repos/bitwisecook/tcl-lsp/actions/runs?head_sha=a55ec019d8da195c775c57b6861f6cdb0dc4f29b --jq '.workflow_runs[]|"\(.name) \(.status) \(.conclusion)"'
+    CI completed success
+    Performance completed success
+
+49 check runs: 32 success, 17 skipped, 0 pending. Codex code review at a55ec01: completed, has_any_findings false. No inline or issue comments. Not merged yet; ancestry in rust and issue closure still to verify after merge.
