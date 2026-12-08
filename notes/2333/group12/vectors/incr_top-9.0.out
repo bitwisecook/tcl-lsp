@@ -1,0 +1,4 @@
+1:expected integer but got "x":while executing
+1:expected integer but got "x":while executing
+1:expected integer but got "abc":(reading increment)
+exit 0
