@@ -54,3 +54,12 @@ SCCP witness (`tcl explore --show sccp`, `proc p {} {set n 1; foreach v [incr n]
 baseline has no `n#2`; fixed gives `n#2 = overdefined`. Not `const(2)`: no host evaluates a nested write's exact
 value yet (`puts [incr n]`, `switch -- [incr n]`, `if {[incr n]}` and `while` conditions all give
 `n#2 = overdefined` on the same build). Precision only; tracked with #2263's ordered-word owner.
+
+## Gates and PR
+
+- `cargo test -p tcl-compiler`: 10521 passed, 0 failed, 6 ignored (69 targets).
+- `cargo test -p tcl-cli`: 349 passed, 0 failed.
+- `make rust-check`: exit 0 (the VSIX stale-source contract's fixture errors are expected; it reports "passed").
+- `make prep-pr`: exit 0, no formatting or codegen changes; re-run after rebasing on ad097fb36 (#2795, codegen and
+  tcl-vm only): exit 0.
+- Commit 27bbc9d1b, branch `claude/group7-2262`, PR https://github.com/bitwisecook/tcl-lsp/pull/2808.
