@@ -1,0 +1,114 @@
+cmd unset {} 0 1 NONE - 1 1
+top unset {} 0 1 NONE - 1 1
+cmd unset 2 0 2 NONE - 1 2
+top unset 2 0 2 NONE - 1 2
+cmd unset abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 0 -
+top unset abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 0 -
+cmd unset 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5" | (reading increment)} 0 -
+top unset 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5" | (reading increment)} 0 -
+cmd unset 99999999999999999999 0 99999999999999999999 NONE - 1 99999999999999999999
+top unset 99999999999999999999 0 99999999999999999999 NONE - 1 99999999999999999999
+cmd unset 0x10 0 16 NONE - 1 16
+top unset 0x10 0 16 NONE - 1 16
+cmd int {} 0 6 NONE - 1 6
+top int {} 0 6 NONE - 1 6
+cmd int 2 0 7 NONE - 1 7
+top int 2 0 7 NONE - 1 7
+cmd int abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1 5
+top int abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1 5
+cmd int 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5" | (reading increment)} 1 5
+top int 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5" | (reading increment)} 1 5
+cmd int 99999999999999999999 0 100000000000000000004 NONE - 1 100000000000000000004
+top int 99999999999999999999 0 100000000000000000004 NONE - 1 100000000000000000004
+cmd int 0x10 0 21 NONE - 1 21
+top int 0x10 0 21 NONE - 1 21
+cmd word {} 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+top word {} 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+cmd word 2 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+top word 2 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+cmd word abc 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+top word abc 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+cmd word 2.5 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+top word 2.5 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+cmd word 99999999999999999999 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+top word 99999999999999999999 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+cmd word 0x10 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+top word 0x10 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+cmd dbl {} 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+top dbl {} 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+cmd dbl 2 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+top dbl 2 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+cmd dbl abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1 1.5
+top dbl abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1 1.5
+cmd dbl 2.5 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+top dbl 2.5 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+cmd dbl 99999999999999999999 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+top dbl 99999999999999999999 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+cmd dbl 0x10 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+top dbl 0x10 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+cmd arr {} 1 {can't set "v": variable is array} NONE {can't set "v": variable is array} 1 -
+top arr {} 1 {can't set "v": variable is array} NONE {can't set "v": variable is array} 1 -
+cmd arr 2 1 {can't set "v": variable is array} NONE {can't set "v": variable is array} 1 -
+top arr 2 1 {can't set "v": variable is array} NONE {can't set "v": variable is array} 1 -
+cmd arr abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1 -
+top arr abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1 -
+cmd arr 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5" | (reading increment)} 1 -
+top arr 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5" | (reading increment)} 1 -
+cmd arr 99999999999999999999 1 {can't set "v": variable is array} NONE {can't set "v": variable is array} 1 -
+top arr 99999999999999999999 1 {can't set "v": variable is array} NONE {can't set "v": variable is array} 1 -
+cmd arr 0x10 1 {can't set "v": variable is array} NONE {can't set "v": variable is array} 1 -
+top arr 0x10 1 {can't set "v": variable is array} NONE {can't set "v": variable is array} 1 -
+cmd big {} 0 100000000000000000000 NONE - 1 100000000000000000000
+top big {} 0 100000000000000000000 NONE - 1 100000000000000000000
+cmd big 2 0 100000000000000000001 NONE - 1 100000000000000000001
+top big 2 0 100000000000000000001 NONE - 1 100000000000000000001
+cmd big abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1 99999999999999999999
+top big abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1 99999999999999999999
+cmd big 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5" | (reading increment)} 1 99999999999999999999
+top big 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5" | (reading increment)} 1 99999999999999999999
+cmd big 99999999999999999999 0 199999999999999999998 NONE - 1 199999999999999999998
+top big 99999999999999999999 0 199999999999999999998 NONE - 1 199999999999999999998
+cmd big 0x10 0 100000000000000000015 NONE - 1 100000000000000000015
+top big 0x10 0 100000000000000000015 NONE - 1 100000000000000000015
+proc unset {} 0 1 NONE - 1 1
+proc unset 2 0 2 NONE - 1 2
+proc unset abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 0 -
+proc unset 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5" | (reading increment)} 0 -
+proc unset 99999999999999999999 0 99999999999999999999 NONE - 1 99999999999999999999
+proc unset 0x10 0 16 NONE - 1 16
+plit unset abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 0
+proc int {} 0 6 NONE - 1 6
+proc int 2 0 7 NONE - 1 7
+proc int abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1 5
+proc int 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5" | (reading increment)} 1 5
+proc int 99999999999999999999 0 100000000000000000004 NONE - 1 100000000000000000004
+proc int 0x10 0 21 NONE - 1 21
+plit int abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1
+proc word {} 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+proc word 2 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+proc word abc 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+proc word 2.5 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+proc word 99999999999999999999 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+proc word 0x10 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1 x
+plit word abc 1 {expected integer but got "x"} {TCL VALUE NUMBER} {expected integer but got "x"} 1
+proc dbl {} 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+proc dbl 2 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+proc dbl abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1 1.5
+proc dbl 2.5 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+proc dbl 99999999999999999999 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+proc dbl 0x10 1 {expected integer but got "1.5"} NONE {expected integer but got "1.5"} 1 1.5
+plit dbl abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1
+proc arr {} 1 {can't set "v": variable is array} NONE {can't set "v": variable is array} 1 -
+proc arr 2 1 {can't set "v": variable is array} NONE {can't set "v": variable is array} 1 -
+proc arr abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1 -
+proc arr 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5" | (reading increment)} 1 -
+proc arr 99999999999999999999 1 {can't set "v": variable is array} NONE {can't set "v": variable is array} 1 -
+proc arr 0x10 1 {can't set "v": variable is array} NONE {can't set "v": variable is array} 1 -
+plit arr abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1
+proc big {} 0 100000000000000000000 NONE - 1 100000000000000000000
+proc big 2 0 100000000000000000001 NONE - 1 100000000000000000001
+proc big abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1 99999999999999999999
+proc big 2.5 1 {expected integer but got "2.5"} NONE {expected integer but got "2.5" | (reading increment)} 1 99999999999999999999
+proc big 99999999999999999999 0 199999999999999999998 NONE - 1 199999999999999999998
+proc big 0x10 0 100000000000000000015 NONE - 1 100000000000000000015
+plit big abc 1 {expected integer but got "abc"} {TCL VALUE NUMBER} {expected integer but got "abc" | (reading increment)} 1

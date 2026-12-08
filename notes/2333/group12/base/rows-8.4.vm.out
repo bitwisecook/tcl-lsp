@@ -1,0 +1,20 @@
+sii 0 1 NONE
+proc:sii 0 1 NONE
+proc:add 0 0.3 NONE
+proc:div 0 0.333333333333 NONE
+proc:mul 0 3.3 NONE
+incr1 1 {can't read "n": no such variable} NONE
+proc:incr1 1 {can't read "n": no such variable} NONE
+proc:incr2 1 {can't read "n": no such variable} NONE
+proc:incr3 1 {can't read "n": no such variable} NONE
+incr4 1 {can't read "n": no such variable} NONE
+proc:incr4 1 {expected integer but got "abc"} NONE
+lrep 0 {a b c x} NONE
+proc:lrep 0 {a b c x} NONE
+proc:lrepv 0 {a b c x} NONE
+lidx 1 {bad index "1+1": must be integer or end?-integer?} NONE
+proc:lidx 1 {bad index "1+1": must be integer or end?-integer?} NONE
+proc:dz 1 {divide by zero} {ARITH DIVZERO {divide by zero}}
+proc:int 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+proc:shl 0 0 NONE
+proc:fmtc 0 1 NONE

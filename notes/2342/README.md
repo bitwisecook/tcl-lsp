@@ -15,8 +15,23 @@ Owner: group 2 agent.
 - C122 fixed (all named "could not find interpreter" sites; `interp delete {}` now C's DELETESELF error; bad list path
   gives the list error). C124 (VM 8.4: trace failure now NONE, callback code left in ::errorCode). C125 fixed in VM
   (publish_swallowed_trace_error publishes the code 8.5+). Runtime C124/C125 NOT fixed (runtime/rust owners).
-- Full suites NOT run: disk filled (0 free) during `cargo test -p tcl-vm` (linker SIGBUS); clippy not run.
 - Left (other owners): runtime/rust all variable codes NONE + unset-elem messages; proc `subst {$x}` gives LOOKUP
   (VM compiler does not intern subst locals); `dict update` on a missing var succeeds; proc `array set q {a 1}` on a
   scalar words per element (codegen); upvar-target ghost cell reads as found; `namespace upvar` LOOKUP NAMESPACE;
   `interp create {nop q}`, `interp target/aliases`, share/transfer stubs; cmd_oo property read.
+
+## 2026-12-08 suites (after coordinator "go")
+
+- First `cargo test -p tcl-vm --no-fail-fast`: 1747 passed, 4 failed. Checked each against pinned tclsh (suite-failures.tcl):
+  - 3 failures (variable_trace_semantics_e2e `unsetting_a_trace_only_array_element_fires_then_reports_it_missing`,
+    `unset_element_miss_kind_survives_parent_mutation_in_its_callback`; opcode_c_parity
+    `unset_array_trace_only_miss_kind_precedes_callback_mutation`) showed the NEW CODE WRONG: C 8.6–9.1 give
+    `TCL UNSET VARNAME` (8.5 NONE) for an unset of a traced, undefined element; my code gave `TCL LOOKUP ELEMENT`.
+    Fixed the code (new `VarMiss::UndefinedElement`, `Vm::element_found`); expectations unchanged.
+  - 1 expectation changed: opcode_c_parity `array_make_over_scalar_errors`, ARRAY_MAKE_STK on `arr(k)`:
+    old `can't array set "arr(k)": variable isn't array`, new `can't set "arr(k)": variable isn't array`.
+    C (8.5–9.1, `set n arr(k); array set $n {}` global and in a proc): `can't set "arr(k)": variable isn't array`,
+    errorCode `TCL LOOKUP VARNAME arr(k)` (8.5 NONE).
+- Final: tcl-vm 1751 passed / 0 failed; tcl-vm-cli 39 / 0; tcl-cmd-core 203 + 1 doctest / 0.
+  `cargo clippy -p tcl-cmd-core -p tcl-vm --lib -- -D warnings` clean (fixed 3 single_match_else into let-else);
+  `cargo fmt` applied.

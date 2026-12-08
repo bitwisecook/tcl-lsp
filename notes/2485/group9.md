@@ -71,3 +71,26 @@ Out of scope, recorded separately:
   before the change; 8.5 now does too, since `format` reads the held rep
   (rows 4 and 7 of `e.tcl`), while the `string equal` and `dict` rows now
   match (rows 6 and 12).
+
+## Regression tests (watched failing first)
+
+Product sources stashed (`git stash push -- runtime/rust/src rust/tcl-cmd-core/src
+rust/tcl-dialect/src rust/tcl-registry/src rust/tcl-syntax/src rust/tcl-vm/src docs`),
+tests kept:
+
+```
+cargo test -p tcl-vm-cli --test top_level_e2e int64_min
+  test int64_min_is_spelled_as_each_release_spells_it ... FAILED
+cargo test -p tcl-cli --test value_transfers_cli opt_formats_int64_min
+  test opt_formats_int64_min_as_the_release_formats_it ... FAILED   (8.5 fold)
+cargo test --locked --features engine --test wide_min_spelling      (runtime/rust)
+  test int64_min_is_spelled_as_each_release_spells_it ... FAILED
+```
+
+Stash popped: all three pass. Unit tests:
+`print_wide_garbles_int64_min_only_where_the_release_does` (tcl-syntax),
+`only_8_5_formats_int64_min_through_its_integer_spelling` (tcl-cmd-core).
+
+`tcl opt --profile full` on `probe/o2.tcl`, original vs rewrite under the
+same file name: 8.5 DIFF before (`puts -9223372036854775808`), SAME after
+(`puts -8`, `puts {-0008 8000000000000000 -8}`); 8.4, 8.6, 9.0, 9.1 SAME both.

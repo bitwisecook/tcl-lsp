@@ -157,9 +157,9 @@
   },
   {
     "key": "C13",
-    "status": "PR open",
+    "status": "verified complete",
     "title": "Tk additive binding syntax suppresses W105 for eval",
-    "evidence": "The #2288 plus-prefix exemption runs for every script role. Tcl 8.6 and 9.0 treat eval +[build] as a normal script and attempt a second substitution; both raise an undefined-variable error. Fresh CLI emits W101 but no W105. Restrict the exemption using registry-declared script syntax. Luna confirmed that the bind registry row declares the body role and timing and has no additive script syntax descriptor. Use a per-position syntax descriptor through the existing invocation surface only for a leading plus. Preserve native and SpecTcl parity. Regular bodies need no extra lookup. See notes/2288/registry-owner.md. 2026-12-08: carved off with #2288 to a separate agent. Owner: group 1 agent. 2026-12-08 group 1: reproduced on fresh d7c1f7b7 — eval +[build] draws W101 but no W105 in CLI (8.4–9.1) and settled LSP; pinned C Tcl 8.4.20–9.1.0 substitutes again; Tk 8.6.18/9.0.5 under xvfb append for bind, canvas bind, text tag bind but not ttk::treeview tag bind. Registry fix in progress (notes/2288/c13-evidence.md). PR https://github.com/bitwisecook/tcl-lsp/pull/2794 (one commit 5764c609 on rust 4f103c7d; Fixes #2288): registry plus_append_args (bind, canvas bind, text tag bind; treeview undeclared per Tk oracle), W105 consults it only for a +-prefixed single command substitution, SpecTcl arg N -plus-appends (vocabulary 2.3) with studio/docs parity; probe cases 23/23, crate suites, rust-check and prep-pr green; W105 fix span corrected (C138). Pending review, CI, merge ancestry and issue closure."
+    "evidence": "The #2288 plus-prefix exemption runs for every script role. Tcl 8.6 and 9.0 treat eval +[build] as a normal script and attempt a second substitution; both raise an undefined-variable error. Fresh CLI emits W101 but no W105. Restrict the exemption using registry-declared script syntax. Luna confirmed that the bind registry row declares the body role and timing and has no additive script syntax descriptor. Use a per-position syntax descriptor through the existing invocation surface only for a leading plus. Preserve native and SpecTcl parity. Regular bodies need no extra lookup. See notes/2288/registry-owner.md. 2026-12-08: carved off with #2288 to a separate agent. Owner: group 1 agent. 2026-12-08 group 1: reproduced on fresh d7c1f7b7 — eval +[build] draws W101 but no W105 in CLI (8.4–9.1) and settled LSP; pinned C Tcl 8.4.20–9.1.0 substitutes again; Tk 8.6.18/9.0.5 under xvfb append for bind, canvas bind, text tag bind but not ttk::treeview tag bind. Registry fix in progress (notes/2288/c13-evidence.md). PR https://github.com/bitwisecook/tcl-lsp/pull/2794 (one commit 5764c609 on rust 4f103c7d; Fixes #2288): registry plus_append_args (bind, canvas bind, text tag bind; treeview undeclared per Tk oracle), W105 consults it only for a +-prefixed single command substitution, SpecTcl arg N -plus-appends (vocabulary 2.3) with studio/docs parity; probe cases 23/23, crate suites, rust-check and prep-pr green; W105 fix span corrected (C138). Pending review, CI, merge ancestry and issue closure. Merged 2026-12-08 as squash e12a99ba (PR #2794, CI 33 pass/16 skipped, mergeable clean); `git merge-base --is-ancestor e12a99ba origin/rust` ok; #2288 closed completed 22:45:53Z."
   },
   {
     "key": "C14",
@@ -559,9 +559,9 @@
   },
   {
     "key": "C55",
-    "status": "fixing",
+    "status": "PR open",
     "title": "Compiled string repeat bypasses the shared value-size and count checks",
-    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner. Owner: group 12 agent (2026-12-08). Group 12: test-first and fix in /home/user/wt/2127 (rust ad097fb368). Op::STR_REPEAT now runs the shared string::repeat_in, so a malformed count is refused (was read as 0) and the wrapped product abc x 6148914691236517206 is refused as 9.x max size (str::repeat panicked with capacity overflow). The release-blind cmd_string.rs pre-charge is gone; the core charges the same value-size limit through admit_value_bytes. See notes/2127/group12."
+    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner. Owner: group 12 agent (2026-12-08). Group 12: PR #2813 open (7e6d4e5a1d). Op::STR_REPEAT runs the shared string::repeat_in, so a malformed count is refused (was read as 0) and the wrapped product abc x 6148914691236517206 is refused as 9.x max size (str::repeat panicked with capacity overflow). The release-blind cmd_string.rs pre-charge is gone; the core charges the same value-size limit through admit_value_bytes. See notes/2127/group12."
   },
   {
     "key": "P40",
@@ -1219,21 +1219,21 @@
   },
   {
     "key": "C138",
-    "status": "PR open",
+    "status": "verified complete",
     "title": "W105 brace-wrap fix drops the closing bracket of a composite word's trailing command substitution",
-    "evidence": "Found under #2288/C13 (group 1). A bare composite body ending in a command substitution (`eval +[build]`, `eval +$x[list puts hi]`, `eval a[list puts hi]`, `eval $x[build]`) gets the fix `eval {+[build]}]`: the word's representative token ends where its last fragment's token does and a CMD token leaves its `]` out, and the edit text used the normalised word (`$x` → `${x}`). Every pinned release (8.4.20–9.1.0) rejects the result with `extra characters after close-brace` (notes/2288/fix-compare-before-span-fix.txt). The composite controls drew W105 before C13, so this predates it; C13 newly offers the fix on `eval +[build]`. Fixed in the #2288 product commit: the W105 edit widens through the lexer word decomposition and braces the written text; LSP-applied fix now parses on all five releases (notes/2288/fix-compare.txt). Owner: group 1 agent. PR https://github.com/bitwisecook/tcl-lsp/pull/2794."
+    "evidence": "Found under #2288/C13 (group 1). A bare composite body ending in a command substitution (`eval +[build]`, `eval +$x[list puts hi]`, `eval a[list puts hi]`, `eval $x[build]`) gets the fix `eval {+[build]}]`: the word's representative token ends where its last fragment's token does and a CMD token leaves its `]` out, and the edit text used the normalised word (`$x` → `${x}`). Every pinned release (8.4.20–9.1.0) rejects the result with `extra characters after close-brace` (notes/2288/fix-compare-before-span-fix.txt). The composite controls drew W105 before C13, so this predates it; C13 newly offers the fix on `eval +[build]`. Fixed in the #2288 product commit: the W105 edit widens through the lexer word decomposition and braces the written text; LSP-applied fix now parses on all five releases (notes/2288/fix-compare.txt). Owner: group 1 agent. PR https://github.com/bitwisecook/tcl-lsp/pull/2794. Merged 2026-12-08 as squash e12a99ba (PR #2794, CI 33 pass/16 skipped, mergeable clean); `git merge-base --is-ancestor e12a99ba origin/rust` ok; #2288 closed completed 22:45:53Z."
   },
   {
     "key": "C139",
     "status": "reproduced",
     "title": "tcl-spectcl cache test fails in the full lib run on rust",
-    "evidence": "Found under #2288 (group 1). `cargo test -p tcl-spectcl --lib` on clean origin/rust d7c1f7b7 (separate worktree and target dir) fails `cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust` at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`), 248 passed 1 failed on two consecutive runs; it passes alone and with only `cache::` tests, so shared cache state across tests is the likely cause. Not fixed here (outside C13)."
+    "evidence": "Found under #2288 (group 1). `cargo test -p tcl-spectcl --lib` on clean origin/rust d7c1f7b7 (separate worktree and target dir) fails `cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust` at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`), 248 passed 1 failed on two consecutive runs; it passes alone and with only `cache::` tests, so shared cache state across tests is the likely cause. Not fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged)."
   },
   {
     "key": "C140",
     "status": "reproduced",
     "title": "W105 is not reported for an unbraced body inside a command substitution",
-    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13)."
+    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged)."
   },
   {
     "key": "C141",
@@ -1381,6 +1381,30 @@
   },
   {
     "key": "C166",
+    "status": "open",
+    "title": "Top-level replay at a nested startCommand inside foreach ends the loop",
+    "evidence": "Found during #2490. tclvm --tcl-version 9.0 on a script file: `proc r {} {rename expr _o; proc expr args {return R}}; foreach i {1 2} {if {$i == 1} {r}; set y [expr {1+1}]; puts y=$y}; puts done` prints `y=R done`; tclsh 8.5.19/8.6.18/9.0.5 print `y=R y=R done`. Pre-existing on origin/rust bb9e91a8 (the `set` form already carries a nested startCommand). Same script inside a proc, or inside `eval` in a proc, matches tclsh. VM runtime semantics (replay of a nested marker in top-level bytecode), outside group 3. #2490 keeps `puts [expr {...}]` as an invoke at top level so it does not inherit the bug; pinned by tcl-vm release_running_bytecode_e2e."
+  },
+  {
+    "key": "C167",
+    "status": "fixing",
+    "title": "Compiled incr reads its increment as a 64-bit integer before the variable",
+    "evidence": "Found by group 12 during #2333 (tclvm rust ad097fb368 + #2127). notes/2333/group12/incrm.tcl: the VM's INCR_* opcodes convert the popped increment with as_int before reading the variable, while cmd_incr reads the variable first. On 8.5-9.1 `incr v 99999999999999999999` at top level or in a proc raises `integer value too large to represent` where tclsh 8.5.19-9.1.0 promote to a bignum (100000000000000000004 for v 5); `set v x; incr v abc` (and v 1.5 with abc/2.5) refuses the increment where TclIncrObj refuses the stored value first; on 8.4 the command path reads the variable first where C reads the increment first. No path adds `(reading increment)` or 8.4's `(reading value of variable to increment)` to errorInfo, which C adds on every release. Fix: one Vm::incr_by owner in C's per-release order, with #2333. Owner: group 12 agent (2026-12-08)."
+  },
+  {
+    "key": "C168",
+    "status": "fixing",
+    "title": "string is wideinteger is bounded to i64 before 9.0, and -failindex reports -1 for a junk-suffixed bignum",
+    "evidence": "Found by group 12 during #2333. notes/2333/group12/siw.tcl, siw85.tcl: tclsh 8.5.19 and 8.6.18 accept `string is wideinteger` up to magnitude 2^64-1 (9223372036854775808, -18446744073709551615, 0xffffffffffffffff), command and 8.6 compiled; tclvm caps at i64 on both. sii3.tcl: for `99999999999999999999x` and `18446744073709551615x` tclsh 8.5-9.1 report -failindex 20 (TclParseNumber's stop), tclvm -1 (string_is::scan_integer refuses a past-wide bignum before checking the tail); 8.4 reports -1 whenever strtol's leading value is outside C int. Fix with #2333's string is width change. Owner: group 12 agent (2026-12-08)."
+  },
+  {
+    "key": "C169",
+    "status": "reproduced",
+    "title": "Standalone runtime lists a trace-created undefined variable in info vars",
+    "evidence": "Found by group 11 on #2311 (standalone runtime). notes/2311/group11/review/undefined-listing.tcl: `trace add variable ::tt::traced write …` on a missing variable, then `namespace eval ::tt {variable declared}`; `info vars ::tt::*` is `::tt::declared` in tclsh 8.4.20-9.1.0 and `::tt::declared ::tt::traced` in run_script and the WASM product (base 79857da2 and the #2311 fix alike; out3-undefined-listing). `vars::ensure_undefined` installs the self-link marker that `variable` uses, which `VarTable::names` lists; C keeps a traced undefined Var in the table without VAR_NAMESPACE_VAR. The #2311 alias hold (VarTable::holds) is the shape a fix could reuse. Owner: group 11 agent (2026-12-08)."
+  },
+  {
+    "key": "C170",
     "status": "PR open",
     "title": "serde 1.0.229 yanked: cargo-deny (a required rust check) fails on every PR",
     "evidence": "Found by group 10 on PR #2812 (cargo-deny job 147876478506, 2026-12-08 22:55Z): error[yanked] for serde, serde_core and serde_derive 1.0.229. crates.io lists 1.0.229 yanked and 1.0.230 published 22:29Z; #2801's cargo-deny passed at 22:02Z, before the yank. All 12 tracked Cargo.lock files on rust a44291bb pin 1.0.229. Branch claude/charming-cerf-i5ca62 (89e6ac7f) moves each lock to 1.0.230 for those three crates only (36 version lines and checksums) via `cargo update --manifest-path <m> -p serde@1.0.229 --precise 1.0.230`; `cargo metadata --locked` resolves for every lock. Opening its PR was refused by this session's permission classifier (not an issue PR); the owner was asked to open it or allow it. Until rust moves the locks, cargo-deny fails on every new PR head."

@@ -76,4 +76,4 @@ diag_trusts_a_normalised_open_path_from_8_5` (a replaced `file` keeps W103 and T
 The diag path's realm is `CommandBindingRealm::none()`, so an `interp alias {} file {} myproc` without a proc is
 still read by spelling there, as every nested word taint already is; not widened here.
 
-`cargo-deny` failed on df1e6157 for the serde yank (C166), not this change; one PR comment says so.
+`cargo-deny` failed on df1e6157 for the serde yank (C170), not this change; one PR comment says so.

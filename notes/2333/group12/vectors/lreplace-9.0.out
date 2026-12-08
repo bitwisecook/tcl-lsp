@@ -1,0 +1,2 @@
+0:a b c x|0:a b c|0:x|0:a b x c|0:a b c x
+exit 0

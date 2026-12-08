@@ -1,0 +1,37 @@
+=== exact
+when CLIENT_ACCEPTED {
+    sharedvar mode
+    set mode 1
+}
+when SERVER_CONNECTED {
+    sharedvar mode
+    if {$mode == 1} { log local0. "one" }
+    set mode 2
+}
+exit=0
+=== reversed
+when SERVER_CONNECTED {
+    sharedvar mode
+    if {$mode == 1} { log local0. "one" }
+    set mode 2
+}
+when CLIENT_ACCEPTED {
+    sharedvar mode
+    set mode 1
+}
+exit=0
+=== third
+when CLIENT_ACCEPTED {
+    sharedvar mode
+    set mode 1
+}
+when SERVER_CONNECTED {
+    sharedvar mode
+    if {$mode == 1} { log local0. "one" }
+    set mode 2
+}
+when HTTP_REQUEST {
+    sharedvar mode
+    log local0. "mode $mode"
+}
+exit=0
