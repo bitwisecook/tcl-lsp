@@ -1071,7 +1071,7 @@
     "key": "C117",
     "status": "fixing",
     "title": "O103 can skip a pristine namespaced registry command",
-    "evidence": "The #2398 candidate rewrites the relative mathop::+ call inside ::tcl through a global procedure. Pinned Tcl 8.6.18 and 9.0.5 print 42 originally and SHADOW after that rewrite. The shared source-key guard and release-sensitive control are staged. See [the issue note](notes/2398/session/local-registry.md). The focused final CLI test passed. The fresh final matrix preserves 42 on Tcl 8.5 through 9.1 and SHADOW on Tcl 8.4.20. The full CLI suite passed. Both local gates passed. [PR #2775](https://github.com/bitwisecook/tcl-lsp/pull/2775) is in CI and review. The revised PR head 2a87e7011 preserved both release outcomes in the fresh product matrix. Revised-head review found no issues. CI is running."
+    "evidence": "The #2398 candidate rewrites the relative mathop::+ call inside ::tcl through a global procedure. Pinned Tcl 8.6.18 and 9.0.5 print 42 originally and SHADOW after that rewrite. The shared source-key guard and release-sensitive control are staged. See [the issue note](notes/2398/session/local-registry.md). The focused final CLI test passed. The fresh final matrix preserves 42 on Tcl 8.5 through 9.1 and SHADOW on Tcl 8.4.20. The full CLI suite passed. Both local gates passed. [PR #2775](https://github.com/bitwisecook/tcl-lsp/pull/2775) is in CI and review. The revised PR head 2a87e7011 preserved both release outcomes in the fresh product matrix. Revised-head review and CI passed. A fresh replay on the combined current-rust tree is running."
   },
   {
     "key": "C118",
@@ -1083,6 +1083,6 @@
     "key": "P66",
     "status": "fixing",
     "title": "O103 candidate invalidates unrelated LSP procedure analysis",
-    "evidence": "Six existing reuse assertions failed in PR #2775 CI. The local body-shift witness also recomputed two function lattices instead of one. Candidate binding baseline keys carried raw procedure bodies. Current replay borrows the definitions and keeps source-order proof on the CFG. The full local LSP database suite passed all six former failures in 146 passing tests. Both push gates passed. The [revised CI shard](https://github.com/bitwisecook/tcl-lsp/actions/runs/48086466997/job/147548506913) passed all 2,785 tests, including the six former reuse failures. Remaining checks are in progress. See [memo reuse](notes/2398/session/memo-reuse.md)."
+    "evidence": "Six existing reuse assertions failed in PR #2775 CI. The local body-shift witness also recomputed two function lattices instead of one. Candidate binding baseline keys carried raw procedure bodies. Current replay borrows the definitions and keeps source-order proof on the CFG. The full local LSP database suite passed all six former failures in 146 passing tests. Both push gates passed. The [revised CI shard](https://github.com/bitwisecook/tcl-lsp/actions/runs/48086466997/job/147548506913) passed all 2,785 tests, including the six former reuse failures. All required PR checks passed. The combined current-rust tree is under verification. See [memo reuse](notes/2398/session/memo-reuse.md)."
   }
 ]
