@@ -1210,5 +1210,11 @@
     "status": "open",
     "title": "runtime/rust foreach does not convert its list value",
     "evidence": "Found while fixing #2484. runtime/rust cmd_control.rs foreach splits the value's bytes without converting the object to a list, so a double survives `foreach` where C 8.4 to 8.6 then read it back from its printed digits (`set v [expr {1.0/3}]; foreach x $v {}; expr {$v*3==1}` gives 0 on tclsh 8.4.20 and 1 in run_script). tclvm matches. Covered by the tclvm-only double_string_reread_precision vector."
+  },
+  {
+    "key": "P67",
+    "status": "investigating",
+    "title": "Debug tcl binary is 2x larger and about 4x slower after workspace test builds",
+    "evidence": "Found while timing #2247. `target/debug/tcl` built by `cargo build -q -p tcl-cli -p tcl-lsp-server` at c509f3bf8 was 120 MB and ran `tcl opt --dialect tcl8.6 tmp/tcl8.6.18/tests/expr.test` in 6.8 s; after `cargo test` runs in the same target dir the rebuilt binary was 242 MB and took 31.9-34.2 s with identical output, both with agent-build-env (CARGO_INCREMENTAL=0, CARGO_PROFILE_DEV_DEBUG=0). Likely Cargo feature unification from dev-dependencies enabling heavier code paths in the product binary. Probes (tcl_probe.py picks the newest target binary) and corpus timings can therefore measure a slower build than users get. Identify the feature, then decide whether test-only features should reach the binary."
   }
 ]

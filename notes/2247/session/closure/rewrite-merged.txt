@@ -1,0 +1,2 @@
+135 comparisons, 7 scripts rewritten, 1 mismatches
+MISMATCH rmw-01-builtins.tcl 8.4 {'stdout': '', 'stderr': 'invalid command name "dict"\n    while executing\n"dict set dd k v"\n    (procedu

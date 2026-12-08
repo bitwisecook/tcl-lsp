@@ -74,3 +74,16 @@ files timed out at 60 s under CPU contention from the suites (5 in the baseline)
 origin/rust moved to f4335bdd2 (#2778, #2781, #2780/#2417). #2417 changes ssa.rs top-level identity
 (`func.top_level` instead of the `::top` name), disjoint from barrier uses. Clean rebase to 9e8c3c789; suites
 and both gates are rerunning on the rebased head.
+
+## Corpus completed for the corrected candidate
+
+diag (fixed2, 49 contention timeouts rerun alone at 120 s): exit codes 258/1325/5 identical to base, 0 diagnostic
+differences over 1588 files. opt: 1581 files byte-identical with matching exit codes; 7 timed out at 60 s
+(chanio, expr, io under 8.6.18 and 9.0.4, safe under 9.0.4). Rerun with a like-for-like head build, all 7 are
+byte-identical to base. Result: 0 differing opt outputs.
+
+Timing: the 7 timeouts first looked like a 4-5x slowdown (expr.test 6.8 s -> 34.2 s), but the base binary was a
+120 MB build and fixed2 a 242 MB build copied after test runs had rebuilt target/debug/tcl. Like-for-like
+(`cargo build -p tcl-cli --bin tcl` at 9e8c3c789 and with the commit reverted, both 242 MB): set 2.25/2.15 s,
+dict 4.42/4.26 s, expr 31.90/32.91 s, safe 30.31/30.60 s, io 40.75/40.99 s (rust/head), identical output. No
+regression from #2247. The build difference is recorded as a separate performance finding.
