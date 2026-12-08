@@ -25,8 +25,8 @@ Performance:
 - Expr operands get cheaper: a held double no longer goes through `print_double` and an error allocation on every read.
 
 Recorded in the audit tracker, not fixed here:
-- C135: runtime/rust ignores `tcl_precision`.
-- C136: runtime/rust's `foreach` reads a value's bytes without converting it to a list.
+- C144: runtime/rust ignores `tcl_precision`.
+- C145: runtime/rust's `foreach` reads a value's bytes without converting it to a list.
 - `append v ""` on 8.4 and 8.5.
 - `binary scan` converting the value to a byte array.
 

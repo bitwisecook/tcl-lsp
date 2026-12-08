@@ -99,7 +99,7 @@
     "key": "C8",
     "status": "reproduced",
     "title": "Missing interpreter warning is silenced by an uncalled creator",
-    "evidence": "The #2289 analyser records every name seen in any procedure’s literal creation. In a standalone witness New is never invoked; both real Tcl versions raise could not find interpreter, but fresh CLI emits no W140 even with suppressed rows shown. Track call effects at the statement that can execute them."
+    "evidence": "The #2289 analyser records every name seen in any procedure’s literal creation. In a standalone witness New is never invoked; both real Tcl versions raise could not find interpreter, but fresh CLI emits no W140 even with suppressed rows shown. Track call effects at the statement that can execute them. Owner: group 12 agent (2026-12-08)."
   },
   {
     "key": "C9",
@@ -537,13 +537,13 @@
     "key": "P37",
     "status": "fixing",
     "title": "Differential backend incorrectly reports a timeout when a healthy child fills its output pipe",
-    "evidence": "The #2202 harness smoke runs a child that writes 262144 bytes immediately, but run_backend reports Timeout after two seconds because both pipes are drained only after try_wait observes exit. Capture must drain concurrently or use existing seekable output without repeated polling copies. Keep stdout, stderr, statuses and timeout semantics. Isolated Unix candidate drains both pipes in bounded reads. Two new baseline failures, all 15 direct harness tests green. Matched large output captured 524289 bytes in 22 ms vs baseline 2 s timeout. Short-run medians 7.91→4.45 and 7.39→4.61 ms. Full Cargo gates and portable non-Unix path remain pending. Windows needs cancellable I/O. The current standard-library and Tokio process pipe wrappers cannot cancel a blocking read on an inherited descendant handle. Portability and regression guards are recorded in p37/portable-review.md."
+    "evidence": "The #2202 harness smoke runs a child that writes 262144 bytes immediately, but run_backend reports Timeout after two seconds because both pipes are drained only after try_wait observes exit. Capture must drain concurrently or use existing seekable output without repeated polling copies. Keep stdout, stderr, statuses and timeout semantics. Isolated Unix candidate drains both pipes in bounded reads. Two new baseline failures, all 15 direct harness tests green. Matched large output captured 524289 bytes in 22 ms vs baseline 2 s timeout. Short-run medians 7.91→4.45 and 7.39→4.61 ms. Full Cargo gates and portable non-Unix path remain pending. Windows needs cancellable I/O. The current standard-library and Tokio process pipe wrappers cannot cancel a blocking read on an inherited descendant handle. Portability and regression guards are recorded in p37/portable-review.md. Owner: group 12 agent (2026-12-08)."
   },
   {
     "key": "P38",
     "status": "performance test",
     "title": "SCF load spends most time compiling source before the parser runs",
-    "evidence": "The #2160 staged Tcl 8.5 reproduction with source and await marker takes around five seconds before the marker under the frozen debug VM, then 0.25 s for the two block scans and lookup. Pinned C Tcl takes around 0.02/0.006 s with matching output. Measure matched release builds and repeated loads before isolating scanner versus compile owner."
+    "evidence": "The #2160 staged Tcl 8.5 reproduction with source and await marker takes around five seconds before the marker under the frozen debug VM, then 0.25 s for the two block scans and lookup. Pinned C Tcl takes around 0.02/0.006 s with matching output. Measure matched release builds and repeated loads before isolating scanner versus compile owner. Owner: group 12 agent (2026-12-08)."
   },
   {
     "key": "P39",
@@ -555,13 +555,13 @@
     "key": "C54",
     "status": "reproduced",
     "title": "Native VM drops break or continue inside a word substitution",
-    "evidence": "The #2160 control found `list [break]` and `list [continue]` return success outside a loop while pinned Tcl errors. Inside a loop, exit/continue is also lost and VM prints 1 2 3 4 where C Tcl prints 1 3. No preceding-loop control reproduces, so stale loop context is not the root cause. Investigate command-substitution completion shared with other retained scripts. Luna reproduced lost codes through exact TclVM set/list substitutions across all five pinned C releases. The isolated loop diverges on all five as well. Mixed word, eval-mediated and nested catch controls agree. Existing-binary receipts and the 8.4-compatible unrun test-first draft are in notes/2160/c54-completion. The shared inline bytecode completion path has another faulty route beyond its targetless list specialisation."
+    "evidence": "The #2160 control found `list [break]` and `list [continue]` return success outside a loop while pinned Tcl errors. Inside a loop, exit/continue is also lost and VM prints 1 2 3 4 where C Tcl prints 1 3. No preceding-loop control reproduces, so stale loop context is not the root cause. Investigate command-substitution completion shared with other retained scripts. Luna reproduced lost codes through exact TclVM set/list substitutions across all five pinned C releases. The isolated loop diverges on all five as well. Mixed word, eval-mediated and nested catch controls agree. Existing-binary receipts and the 8.4-compatible unrun test-first draft are in notes/2160/c54-completion. The shared inline bytecode completion path has another faulty route beyond its targetless list specialisation. Owner: group 12 agent (2026-12-08)."
   },
   {
     "key": "C55",
     "status": "investigating",
     "title": "Compiled string repeat bypasses the shared value-size and count checks",
-    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner."
+    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner. Owner: group 12 agent (2026-12-08)."
   },
   {
     "key": "P40",
@@ -1200,13 +1200,13 @@
     "evidence": "Found while gating #2247 on rust f4335bdd2 + 9e8c3c789. `cargo test -p tcl-lsp-server` failed once: issue2559_index_persistence::a_reopened_tab_restores_complete_diagnostics_and_live_index_facts asserted no 'index: diagnostics restored' notification (issue2559_index_persistence.rs:207). Three isolated runs of all 34 issue2559 tests passed. The machine was loaded (4 cores, corpus run in parallel). Belongs to the excluded #2559 work; recorded for its owner, not fixed here."
   },
   {
-    "key": "C135",
+    "key": "C144",
     "status": "open",
     "title": "runtime/rust ignores tcl_precision",
     "evidence": "Found while fixing #2484 (notes/2484/owner-plan.md section 6). Under 8.4, `set tcl_precision 17; puts [expr {1.0/3}]` prints 0.333333333333 in run_script; tclsh 8.4.20 to 8.6.18 print 17 digits. The double_string_reread_precision parity vector is in runtime.skip for this reason. tclvm already honours tcl_precision."
   },
   {
-    "key": "C136",
+    "key": "C145",
     "status": "open",
     "title": "runtime/rust foreach does not convert its list value",
     "evidence": "Found while fixing #2484. runtime/rust cmd_control.rs foreach splits the value's bytes without converting the object to a list, so a double survives `foreach` where C 8.4 to 8.6 then read it back from its printed digits (`set v [expr {1.0/3}]; foreach x $v {}; expr {$v*3==1}` gives 0 on tclsh 8.4.20 and 1 in run_script). tclvm matches. Covered by the tclvm-only double_string_reread_precision vector."
@@ -1234,5 +1234,23 @@
     "status": "reproduced",
     "title": "W105 is not reported for an unbraced body inside a command substitution",
     "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13)."
+  },
+  {
+    "key": "C141",
+    "status": "reproduced",
+    "title": "iRules cross-event flow misses reads in a branch condition",
+    "evidence": "Found by group 15 while checking #2413. Fresh rust 79857da2: a value CLIENT_ACCEPTED writes and SERVER_CONNECTED reads only in `if {$mode == 1}` draws W211, W210 and W220, and `tcl opt --profile full --dialect f5-irules` deletes both writes (O126, O109). The same program reading `$mode` in a `log` statement keeps both writes and reports none of them. `connection_scope::build_connection_scope` documents that it skips branch-condition reads. Owner: connection_scope event summaries. See notes/2413/README.md."
+  },
+  {
+    "key": "C142",
+    "status": "reproduced",
+    "title": "Standalone interp invokehidden accepts -namespace under Tcl 8.4",
+    "evidence": "Found by group 11 during #2311. Pinned Tcl 8.4.20 rejects `$child invokehidden -namespace ::ns upvar 0 v link` with `bad option \"-namespace\": must be -global or --`; 8.5.19 through 9.1.0 accept it and print scoped. The fresh standalone build at rust 79857da2 accepts the option under --tcl-version 8.4 and prints scoped. Release-gate the option in the runtime's invokehidden option parser from the existing option registry. See notes/C142."
+  },
+  {
+    "key": "C143",
+    "status": "open",
+    "title": "runtime/rust has no 8.4 double range rule",
+    "evidence": "Found while fixing the Codex review on #2795 (#2484). Under 8.4, tclsh 8.4.20 refuses a subnormal double read from a string (`set x 1e-310; expr {$x*1}` -> can't use floating-point value as operand of \"*\"); run_script prints 1e-310. tclvm applies the rule (number::is_out_of_range_double / double_read_rejects_range_error). The subnormal rows of double_string_reread_precision are tclvm-only for this reason."
   }
 ]

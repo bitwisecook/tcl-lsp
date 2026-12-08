@@ -1,0 +1,29 @@
+== exact
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:12:32Z  fresh (newest source rust/tcl-lsp-core/src/code_lens.rs 2026-12-08T21:09:58Z)
+status   OK
+1 lens(es); titles only count after codeLens/resolve
+FILE   START0  END0  TEXT            UNRESOLVED      RESOLVED        COUNT  REFS(excl decl)  AGREE
+t.tcl  2:15    2:27  'StartBrowser'  '0 references'  '0 references'  0      0                yes
+== ctl
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:12:32Z  fresh (newest source rust/tcl-lsp-core/src/code_lens.rs 2026-12-08T21:09:58Z)
+status   OK
+1 lens(es); titles only count after codeLens/resolve
+FILE   START0  END0  TEXT            UNRESOLVED     RESOLVED       COUNT  REFS(excl decl)  AGREE
+t.tcl  2:15    2:27  'StartBrowser'  '1 reference'  '1 reference'  1      1                yes
+== lit
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:12:32Z  fresh (newest source rust/tcl-lsp-core/src/code_lens.rs 2026-12-08T21:09:58Z)
+status   OK
+2 lens(es); titles only count after codeLens/resolve
+FILE   START0  END0  TEXT     UNRESOLVED  RESOLVED        COUNT  REFS(excl decl)  AGREE
+t.tcl  0:17    0:18  'A'      None        '1 reference'   1      1                yes
+t.tcl  1:11    1:16  'start'  None        '0 references'  0      0                yes
+== cmd
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:12:32Z  fresh (newest source rust/tcl-lsp-core/src/code_lens.rs 2026-12-08T21:09:58Z)
+status   OK
+1 lens(es); titles only count after codeLens/resolve
+FILE   START0  END0  TEXT  UNRESOLVED  RESOLVED       COUNT  REFS(excl decl)  AGREE
+t.tcl  0:5     0:7   'mk'  None        '1 reference'  1      1                yes
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+t.tcl  0:8     0:9   decl  'n'
+t.tcl  1:21    1:23        '$n'
