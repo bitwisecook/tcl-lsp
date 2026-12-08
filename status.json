@@ -984,8 +984,8 @@
     "note": "Fresh standalone reproduced all 15 failures. WASM 8.6/9.1 reproduced the exact index error and outer-flags guards. Both lexer regressions and the standalone test failed before the change. The shared lexer uses full flags within recognised indices. Rebuilt standalone and VM each matched 15 pinned Tcl cases, and WASM matched all eight Tcl 8.6/9.1 probes. Full lexer (712) and standalone runtime (977) suites and strict Clippy passed. Commit be4985ecb passed prep-pr with the native target set explicitly. PR #2708 is open against rust. Merged at 4df95ee01 after 32 successful CI checks. GitHub closed completed with bug, compiler and wasm-runtime."
   },
   "2273": {
-    "status": "other chat",
-    "note": "All five pinned Tcl releases return 1, 0, 1 for the original nested safe interpreter. VM returns 0 and could not find interpreter. Direct, current and truly missing controls pass. Candidate reuses the established interpreter-path owner. Candidate and test-first ready for all five releases, including nested hide/invoke/expose and release-specific children/slaves. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM)."
+    "status": "fixing",
+    "note": "All five pinned Tcl releases return 1, 0, 1 for the original nested safe interpreter. VM returns 0 and could not find interpreter. Direct, current and truly missing controls pass. Candidate reuses the established interpreter-path owner. Candidate and test-first ready for all five releases, including nested hide/invoke/expose and release-specific children/slaves. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: re-reproduced on fresh tclvm at rust d7c1f7b7 against pinned 8.4.20–9.1.0 (notes/2273/controls-before.txt). The archived draft (base 559c1d2a7) no longer applies; reimplementing on current rust through resolve_interp_path, with C45."
   },
   "2274": {
     "status": "verified complete",
