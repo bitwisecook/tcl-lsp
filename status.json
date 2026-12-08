@@ -1337,7 +1337,7 @@
   },
   "2417": {
     "status": "fixing",
-    "note": "Exact fresh diag and explore each exit 101 with SSA variable index panic in the top-named procedure. Settled LSP still publishes W211. Shared interprocedural unit identity collision suspected. Renamed-procedure control pending. Renaming the procedure passes. Exact --source diag confirms the same exit 101. Candidate and red test use typed unit ownership for shared taint consumers. Other name-based consumers still need seam review."
+    "note": "Exact fresh diag and explore each exit 101 with SSA variable index panic in the top-named procedure. Settled LSP still publishes W211. Shared interprocedural unit identity collision suspected. Renamed-procedure control pending. Renaming the procedure passes. Exact --source diag confirms the same exit 101. Candidate and red test use typed unit ownership for shared taint consumers. Other name-based consumers still need seam review. Sol reconfirmed both draft patches apply to rust 755641f7. The available CLI reproduces the SSA panic via dataflow JSON and the renamed control retains root/parameter taint. Tcl Probe refused fresh diagnostic claims. The shared `FunctionUnit` lookup applies to all four taint consumers. An off-tree JSON graph regression and separate CFG specialisation finding P65 are in notes/2417/current-review."
   },
   "2423": {
     "status": "partly fixed",

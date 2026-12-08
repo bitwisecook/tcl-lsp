@@ -1048,5 +1048,11 @@
     "status": "performance test",
     "title": "Interpolation escape checks rescan growing prefixes after declined folds",
     "evidence": "The existing O129 escape guard copies and scans `inside[last..start]`. Repeated unsafe candidates can leave `last` at zero and repeatedly visit the same prefix, giving quadratic work. Retained word parts allow the check to use the immediately preceding source-backed text only. The staged #2425 candidate uses that bound. Measure paired runs before making a timing claim."
+  },
+  {
+    "key": "P65",
+    "status": "performance test",
+    "title": "User procedure named top loses catch bytecode specialisation",
+    "evidence": "Sol traced the synthetic-script identity to CFG checks that compare the display name. Both pinned Tcl 8.6.18 and 9.0.5 print `A A` for identical top and control procedures. The available CLI disassembly invokes catch generically in top and inlines it in control. The separate #2417 taint lookup fix will leave CFG semantics independent. Capture fresh equivalent disassembly and a paired cost before changing CFG ownership. See notes/2417/current-review."
   }
 ]

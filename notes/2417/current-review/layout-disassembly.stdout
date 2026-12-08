@@ -1,0 +1,93 @@
+ByteCode ::top, 23 instructions, 57 bytes, 7 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "top"
+    2: ""
+    3: "catch {set x A} result; return $result"
+    4: "control"
+    5: "puts"
+    6: "list"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "proc"
+    (2) push1 1	# "top"
+    (4) push1 2	# ""
+    (6) push1 3	# "catch {set x A} result; return $result"
+    (8) invokeStk1 4	# proc
+    (10) pop
+    (11) push1 0	# "proc"
+    (13) push1 4	# "control"
+    (15) push1 2	# ""
+    (17) push1 3	# "catch {set x A} result; return $result"
+    (19) invokeStk1 4	# proc
+  # cmd_end_0:
+    (21) pop
+    (22) push1 5	# "puts"
+    (24) push1 6	# "list"
+    (26) startCommand +13 1	# next cmd at pc 39, 1 cmds start here
+    (35) push1 1	# "top"
+    (37) invokeStk1 1
+  # cmd_end_2:
+    (39) startCommand +13 1	# next cmd at pc 52, 1 cmds start here
+    (48) push1 4	# "control"
+    (50) invokeStk1 1
+  # cmd_end_3:
+    (52) invokeStk1 3
+    (54) invokeStk1 2	# puts
+  # cmd_end_1:
+  # exit_2:
+    (56) done
+
+ByteCode ::control, 16 instructions, 38 bytes, 2 literals, 2 variables
+  Literals:
+    0: "A"
+    1: "0"
+  Local variables:
+    %v0: "result"
+    %v1: "x"
+  Instructions:
+  # catch_body_2:
+  # entry_1:
+    (0) beginCatch4 0
+    (5) push1 0	# "A"
+    (7) storeScalar1 %v1	# var "x"
+    (9) push1 1	# "0"
+    (11) jump1 +4	# pc 15
+  # catch_handler_0:
+    (13) pushResult
+    (14) pushReturnCode
+  # catch_converge_1:
+    (15) endCatch
+    (16) reverse 2
+    (21) storeScalar1 %v0	# var "result"
+    (23) pop
+    (24) pop
+  # catch_end_3:
+    (25) startCommand +12 1	# next cmd at pc 37, 1 cmds start here
+    (34) loadScalar1 %v0	# var "result"
+    (36) done
+  # ret_end_2:
+    (37) done
+
+ByteCode ::top, 10 instructions, 31 bytes, 3 literals, 2 variables
+  Literals:
+    0: "catch"
+    1: "set x A"
+    2: "result"
+  Local variables:
+    %v0: "result"
+    %v1: "x"
+  Instructions:
+  # entry_1:
+    (0) startCommand +17 1	# next cmd at pc 17, 1 cmds start here
+    (9) push1 0	# "catch"
+    (11) push1 1	# "set x A"
+    (13) push1 2	# "result"
+    (15) invokeStk1 3	# catch
+  # cmd_end_0:
+    (17) pop
+    (18) startCommand +12 1	# next cmd at pc 30, 1 cmds start here
+    (27) loadScalar1 %v0	# var "result"
+    (29) done
+  # ret_end_1:
+    (30) done

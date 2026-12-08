@@ -1,0 +1,7 @@
+# Independent #2417 owner review
+
+Both staged patches apply to rust 755641f7. The shared interprocedural taint lookup currently addresses the root and the user procedure by the same printable name. Returning the taint facts for a concrete `FunctionUnit` separates those units without renaming user procedures or adding a scan. The staged patch migrates four consumers. The staged product test covers the exact program, namespace and enclosing procedure variants, and continued taint propagation. The new Explorer JSON test fragment covers the graph consumer's per-unit data.
+
+Tcl Probe refused the available CLI for diagnostics because a source dependency is newer. The available binary's `tcl dataflow --json` reproducibly exited 101 on `top`, while `top2` exited 0 and retained root input and procedure parameter taint. Record this as existing-binary evidence. The checksum and raw JSON/stderr are in this directory. No production test has been run in this review.
+
+A separate CFG optimisation gap is visible in the disassembly of `layout.tcl`. The user procedure `::top` and `::control` have the same body. Tcl 8.6.18 and 9.0.5 print `A A`, with exit zero. The available CLI emits generic `invokeStk1` for catch in the user procedure `top` and `beginCatch4`/`endCatch` in the renamed control. CFG construction tests the same printable string to decide root-script status. Track the codegen cost separately from the exact taint panic. Other source-only same-name uses in widget-option SSA enrichment and W307 need product witnesses before they can be classified.

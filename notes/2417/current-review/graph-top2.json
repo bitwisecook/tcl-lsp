@@ -1,0 +1,39 @@
+{
+  "taint_warnings": [
+    {
+      "code": "T100",
+      "line": 1,
+      "message": "Tainted variable $x flows into exec; possible code injection",
+      "variable": "x",
+      "sink_command": "exec"
+    },
+    {
+      "code": "T102",
+      "line": 1,
+      "message": "Tainted variable $x in option position of 'exec' without '--' terminator; risk of option injection",
+      "variable": "x",
+      "sink_command": "exec"
+    }
+  ],
+  "tainted_variables": [
+    {
+      "scope": "<top-level>",
+      "variable": "input"
+    }
+  ],
+  "proc_effects": [
+    {
+      "name": "::top2",
+      "pure": false,
+      "reads": "UNKNOWN_STATE",
+      "writes": "UNKNOWN_STATE",
+      "has_barrier": false
+    }
+  ],
+  "summary": {
+    "total_taint_warnings": 2,
+    "tainted_variable_count": 1,
+    "pure_proc_count": 0,
+    "impure_proc_count": 1
+  }
+}
