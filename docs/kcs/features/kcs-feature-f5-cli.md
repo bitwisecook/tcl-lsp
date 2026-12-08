@@ -51,7 +51,7 @@ f5 extract device.ucs > device.scf
 `fetch` defaults to caching under `$XDG_CACHE_HOME/f5/<host>/<UTC-timestamp>/`
 with a `latest` symlink alongside.  `--output -` streams the SCF to stdout.
 `--format ucs|both` keeps the UCS bytes too. With `--transport auto`, an
-initial REST connection failure can fall back to SSH. Once BIG-IP
+initial REST connection failure can fall back to SSH when no request bytes were sent, including a connect-phase timeout. Once BIG-IP
 acknowledges the REST save, the command reports any download failure
 directly so it does not start a second archive job. An incomplete UCS transfer
 is reported as a fetch error.

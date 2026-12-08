@@ -19,6 +19,7 @@
 //! Typed iControl REST protocol operations over any transport.
 
 use std::fmt::Write as _;
+use std::time::{Duration, SystemTime};
 
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -296,8 +297,47 @@ impl<T: Transport> Api<T> {
         let request = request
             .body(body)
             .map_err(|error| transport::Error::Request(error.to_string()))?;
+        let read = request.method() == Method::GET;
+        for _ in 0..2 {
+            match self.transport.send(request.clone()) {
+                Err(transport::Error::Connect(_)) if read => {}
+                Ok(response) if read => {
+                    let detail = serde_json::from_slice::<Value>(response.body()).ok();
+                    let error = ApplianceError::from_response(
+                        request.method().clone(),
+                        path,
+                        &response,
+                        detail.as_ref(),
+                    );
+                    let Some(delay) = busy_delay(&error) else {
+                        return Ok(response);
+                    };
+                    if delay > Duration::from_secs(5) {
+                        return Ok(response);
+                    }
+                    std::thread::sleep(delay);
+                }
+                result => return Ok(result?),
+            }
+        }
         Ok(self.transport.send(request)?)
     }
+}
+
+fn busy_delay(error: &ApplianceError) -> Option<Duration> {
+    if error.class != Class::Busy {
+        return None;
+    }
+    error
+        .retry_after
+        .as_deref()
+        .map_or(Some(Duration::from_millis(250)), |value| {
+            value.parse().map(Duration::from_secs).ok().or_else(|| {
+                httpdate::parse_http_date(value)
+                    .ok()
+                    .map(|date| date.duration_since(SystemTime::now()).unwrap_or_default())
+            })
+        })
 }
 
 /// Expected identity and projection of a single object exchange.

@@ -137,6 +137,7 @@ fn wait() -> TransactionWait {
     TransactionWait {
         timeout: Duration::from_secs(1),
         poll_interval: Duration::ZERO,
+        ..TransactionWait::default()
     }
 }
 

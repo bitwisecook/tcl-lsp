@@ -53,6 +53,9 @@ pub(in crate::commands) fn api(
         &Options {
             verify_tls: !insecure,
             timeout,
+            connect_timeout: timeout.map_or(Duration::from_secs(5), |value| {
+                value.min(Duration::from_secs(5))
+            }),
             response_limit: 256 * 1024 * 1024,
         },
     )?))

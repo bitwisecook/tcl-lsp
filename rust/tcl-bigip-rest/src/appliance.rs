@@ -22,6 +22,7 @@ mod artefacts;
 
 pub use artefacts::{UcsCollectionError, UcsName};
 
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::{Serialize, de::DeserializeOwned};
@@ -67,10 +68,11 @@ pub enum WriteProtection {
     VerifiedTransactionalIfMatch,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct TransactionWait {
     pub timeout: Duration,
     pub poll_interval: Duration,
+    pub cancellation: Cancellation,
 }
 
 impl Default for TransactionWait {
@@ -78,7 +80,30 @@ impl Default for TransactionWait {
         Self {
             timeout: Duration::from_secs(30),
             poll_interval: Duration::from_millis(250),
+            cancellation: Cancellation::default(),
         }
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Cancellation(Arc<(Mutex<bool>, Condvar)>);
+
+impl Cancellation {
+    pub fn cancel(&self) {
+        let (cancelled, wake) = &*self.0;
+        if let Ok(mut cancelled) = cancelled.lock() {
+            *cancelled = true;
+            wake.notify_all();
+        }
+    }
+
+    fn wait(&self, duration: Duration) -> bool {
+        let (cancelled, wake) = &*self.0;
+        let Ok(cancelled) = cancelled.lock() else {
+            return false;
+        };
+        wake.wait_timeout_while(cancelled, duration, |cancelled| !*cancelled)
+            .is_ok_and(|(cancelled, _)| !*cancelled)
     }
 }
 
@@ -404,7 +429,16 @@ impl<T: Transport> Appliance<T> {
                     "transaction did not reach a terminal state before the deadline".into(),
                 ));
             }
-            std::thread::sleep(remaining.min(wait.poll_interval));
+            if !wait.cancellation.wait(remaining.min(wait.poll_interval)) {
+                return Err(api::Error::Response(
+                    "transaction polling was cancelled".into(),
+                ));
+            }
+            if started.elapsed() >= wait.timeout {
+                return Err(api::Error::Response(
+                    "transaction did not reach a terminal state before the deadline".into(),
+                ));
+            }
             transaction = self.api.transaction_state(id)?;
         }
     }

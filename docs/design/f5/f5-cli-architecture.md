@@ -249,3 +249,8 @@ rust/tcl-bigip-query/src/             ← the f5 query DSL engine
    a unit test in the owning crate.
 5. Document the new verb in `docs/kcs/features/kcs-feature-f5-cli.md`
    and `README.md`.
+
+The `auto` transport permits the existing SSH fallback after a confirmed
+pre-send REST connection failure, such as a DNS failure, TCP refusal or
+connect timeout. An overall deadline or a response-body failure leaves
+delivery uncertain and does not qualify for fallback.

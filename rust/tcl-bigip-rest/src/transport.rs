@@ -18,12 +18,18 @@
 
 //! Origin-bound HTTP transport for iControl REST.
 
-use std::time::Duration;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use serde::Deserialize;
+use serde_json::{Value, json};
 
 use base64::Engine as _;
 use ureq::http::header::{AUTHORIZATION, HOST, HeaderValue};
 use ureq::http::uri::Authority;
-use ureq::http::{Request, Response, Uri};
+use ureq::http::{Method, Request, Response, Uri};
+
+use crate::response::ApplianceError;
 
 /// Raw origin-relative HTTP requests, with status, headers and body preserved.
 pub trait Transport {
@@ -49,6 +55,8 @@ pub enum Error {
     Connect(String),
     #[error("REST exchange failed: {0}")]
     Exchange(String),
+    #[error(transparent)]
+    Authentication(Box<ApplianceError>),
     #[error("REST response body could not be read: {0}")]
     Body(String),
 }
@@ -59,6 +67,7 @@ impl Error {
         match self {
             Self::Connect(_) | Self::Request(_) => Delivery::NotSent,
             Self::Exchange(_) | Self::Body(_) => Delivery::MaybeDelivered,
+            Self::Authentication(_) => Delivery::Answered,
         }
     }
 }
@@ -67,13 +76,22 @@ impl Error {
 #[derive(Clone, Copy)]
 pub enum Authentication<'a> {
     Anonymous,
-    Basic { user: &'a str, password: &'a str },
+    Basic {
+        user: &'a str,
+        password: &'a str,
+    },
     Token(&'a str),
+    ManagedToken {
+        user: &'a str,
+        password: &'a str,
+        provider: &'a str,
+    },
 }
 
 pub struct Options {
     pub verify_tls: bool,
     pub timeout: Option<Duration>,
+    pub connect_timeout: Duration,
     pub response_limit: u64,
 }
 
@@ -82,6 +100,7 @@ impl Default for Options {
         Self {
             verify_tls: true,
             timeout: Some(Duration::from_secs(30)),
+            connect_timeout: Duration::from_secs(5),
             response_limit: 16 * 1024 * 1024,
         }
     }
@@ -91,7 +110,7 @@ impl Default for Options {
 pub struct Client {
     authority: Authority,
     agent: ureq::Agent,
-    authentication: Option<(ureq::http::HeaderName, HeaderValue)>,
+    session: Mutex<Session>,
     response_limit: u64,
 }
 
@@ -117,24 +136,25 @@ impl Client {
                     Error::Request("invalid management authority".into())
                 })?;
         let authentication = match authentication {
-            Authentication::Anonymous => None,
+            Authentication::Anonymous => Session::Fixed(None),
             Authentication::Basic { user, password } => {
                 let encoded =
                     base64::engine::general_purpose::STANDARD.encode(format!("{user}:{password}"));
-                Some((AUTHORIZATION, format!("Basic {encoded}")))
+                Session::Fixed(Some((
+                    AUTHORIZATION,
+                    sensitive(&format!("Basic {encoded}"))?,
+                )))
             }
-            Authentication::Token(token) => Some((
-                "x-f5-auth-token".parse().expect("static header name"),
-                token.to_owned(),
-            )),
-        }
-        .map(|(name, value)| {
-            let mut value = HeaderValue::from_str(&value)
-                .map_err(|_| Error::Request("invalid authentication header".into()))?;
-            value.set_sensitive(true);
-            Ok((name, value))
-        })
-        .transpose()?;
+            Authentication::Token(token) => Session::Fixed(Some((TOKEN_HEADER, sensitive(token)?))),
+            Authentication::ManagedToken {
+                user,
+                password,
+                provider,
+            } => Session::Managed(ManagedSession {
+                login: json!({"username": user, "password": password, "loginProviderName": provider}),
+                token: None,
+            }),
+        };
         let tls = ureq::tls::TlsConfig::builder()
             .disable_verification(!options.verify_tls)
             .build();
@@ -144,11 +164,13 @@ impl Client {
             .max_redirects(0)
             .max_redirects_will_error(false)
             .timeout_global(options.timeout)
+            .timeout_connect(Some(options.connect_timeout))
+            .timeout_resolve(Some(options.connect_timeout))
             .build();
         Ok(Self {
             authority,
             agent: ureq::Agent::new_with_config(config),
-            authentication,
+            session: Mutex::new(authentication),
             response_limit: options.response_limit,
         })
     }
@@ -166,13 +188,97 @@ impl Client {
             .build()
             .map_err(|error| Error::Request(error.to_string()))
     }
-}
+    /// Revoke the current managed token. Call before dropping the client.
+    ///
+    /// # Errors
+    /// Returns an error when the revocation could not be verified.
+    pub fn close(&mut self) -> Result<(), Error> {
+        let session = self.session.get_mut().map_err(|_| poisoned_session())?;
+        let token = match std::mem::replace(session, Session::Closed) {
+            Session::Managed(session) => session.token,
+            _ => None,
+        };
+        if let Some(token) = token {
+            self.revoke(&token)?;
+        }
+        Ok(())
+    }
 
-impl Transport for Client {
-    fn send(&self, mut request: Request<Vec<u8>>) -> Result<Response<Vec<u8>>, Error> {
+    fn authenticate(&self, session: &mut ManagedSession) -> Result<HeaderValue, Error> {
+        if let Some(token) = &session.token
+            && Instant::now() < token.refresh_at
+        {
+            return Ok(token.header.clone());
+        }
+        if let Some(token) = &session.token {
+            self.revoke(token)?;
+            session.token = None;
+        }
+        let request = Request::post(LOGIN)
+            .header("content-type", "application/json")
+            .body(session.login.to_string().into_bytes())
+            .map_err(|error| Error::Request(error.to_string()))?;
+        let response = self.exchange(request, None)?;
+        let value = serde_json::from_slice::<Value>(response.body()).ok();
+        let token = value
+            .as_ref()
+            .and_then(|body| body.get("token"))
+            .and_then(|token| serde_json::from_value::<LoginToken>(token.clone()).ok());
+        let Some(token) = token.filter(|token| {
+            response.status().is_success()
+                && token.kind == "shared:authz:tokens:authtokenitemstate"
+                && token.timeout > 0
+        }) else {
+            return Err(Error::Authentication(Box::new(
+                ApplianceError::from_response(Method::POST, LOGIN, &response, value.as_ref()),
+            )));
+        };
+        let header = sensitive(&token.token)?;
+        let lifetime = Duration::from_secs(token.timeout.min(1200));
+        session.token = Some(ManagedToken {
+            header: header.clone(),
+            refresh_at: Instant::now() + lifetime.mul_f64(0.9),
+        });
+        Ok(header)
+    }
+
+    fn revoke(&self, token: &ManagedToken) -> Result<(), Error> {
+        let value = token
+            .header
+            .to_str()
+            .map_err(|_| Error::Request("invalid token".into()))?;
+        let path = crate::api::object_path(TOKENS, value);
+        let request = Request::delete(path)
+            .body(Vec::new())
+            .map_err(|_| Error::Request("invalid token path".into()))?;
+        let response = self.exchange(request, Some((&TOKEN_HEADER, &token.header)))?;
+        let detail = serde_json::from_slice::<Value>(response.body()).ok();
+        if response.status().is_success()
+            && detail.as_ref().is_some_and(|body| {
+                body.get("kind").and_then(Value::as_str)
+                    == Some("shared:authz:tokens:authtokenitemstate")
+                    && body.get("token").and_then(Value::as_str) == Some(value)
+                    && body.get("apiError").is_none()
+            })
+        {
+            return Ok(());
+        }
+        let mut error =
+            ApplianceError::from_response(Method::DELETE, TOKENS, &response, detail.as_ref());
+        error.message = error.message.replace(value, "<token>");
+        Err(Error::Authentication(Box::new(error)))
+    }
+
+    fn exchange(
+        &self,
+        mut request: Request<Vec<u8>>,
+        authentication: Option<(&ureq::http::HeaderName, &HeaderValue)>,
+    ) -> Result<Response<Vec<u8>>, Error> {
         *request.uri_mut() = self.origin_uri(request.uri())?;
         request.headers_mut().remove(HOST);
-        if let Some((name, value)) = &self.authentication {
+        request.headers_mut().remove(AUTHORIZATION);
+        request.headers_mut().remove(TOKEN_HEADER);
+        if let Some((name, value)) = authentication {
             request.headers_mut().insert(name.clone(), value.clone());
         }
         let response = self
@@ -189,12 +295,70 @@ impl Transport for Client {
     }
 }
 
+const LOGIN: &str = "/mgmt/shared/authn/login";
+const TOKENS: &str = "/mgmt/shared/authz/tokens";
+const TOKEN_HEADER: ureq::http::HeaderName = ureq::http::HeaderName::from_static("x-f5-auth-token");
+
+enum Session {
+    Fixed(Option<(ureq::http::HeaderName, HeaderValue)>),
+    Managed(ManagedSession),
+    Closed,
+}
+
+struct ManagedSession {
+    login: Value,
+    token: Option<ManagedToken>,
+}
+
+struct ManagedToken {
+    header: HeaderValue,
+    refresh_at: Instant,
+}
+
+#[derive(Deserialize)]
+struct LoginToken {
+    token: String,
+    timeout: u64,
+    kind: String,
+}
+
+fn sensitive(value: &str) -> Result<HeaderValue, Error> {
+    let mut value = HeaderValue::from_str(value)
+        .map_err(|_| Error::Request("invalid authentication header".into()))?;
+    value.set_sensitive(true);
+    Ok(value)
+}
+
+fn poisoned_session() -> Error {
+    Error::Request("REST authentication state is unavailable".into())
+}
+
+impl Transport for Client {
+    fn send(&self, request: Request<Vec<u8>>) -> Result<Response<Vec<u8>>, Error> {
+        self.origin_uri(request.uri())?;
+        let mut session = self.session.lock().map_err(|_| poisoned_session())?;
+        match &mut *session {
+            Session::Fixed(authentication) => self.exchange(
+                request,
+                authentication.as_ref().map(|(name, value)| (name, value)),
+            ),
+            Session::Managed(session) => {
+                let token = self.authenticate(session)?;
+                self.exchange(request, Some((&TOKEN_HEADER, &token)))
+            }
+            Session::Closed => Err(Error::Request("REST client is closed".into())),
+        }
+    }
+}
+
 fn exchange_error(error: &ureq::Error) -> Error {
     use std::io::ErrorKind;
     match error {
-        ureq::Error::HostNotFound | ureq::Error::ConnectionFailed => {
-            Error::Connect(error.to_string())
-        }
+        ureq::Error::HostNotFound
+        | ureq::Error::ConnectionFailed
+        | ureq::Error::Timeout(ureq::Timeout::Connect | ureq::Timeout::Resolve)
+        | ureq::Error::Tls(_)
+        | ureq::Error::Rustls(_) => Error::Connect(error.to_string()),
         ureq::Error::Io(io)
             if matches!(
                 io.kind(),

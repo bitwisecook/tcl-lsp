@@ -166,8 +166,11 @@ Surface `X-F5-Api-Status` values as warnings on the reading. Re-pin
 
 ## Current conformance
 
-- Transport currently configures only the global timeout and lacks token
-  lifecycle, bounded read retries, concurrency limits and cancellation.
+- Managed tokens use the lab login and revocation shapes. The invalid or
+  expired-token 401 signature is pending capture, so that response does not
+  yet trigger a resend. Remote authentication is untested.
+- The configured request deadline bounds in-flight operations, while
+  cancellation interrupts waits between transaction polls.
 - The adapter does not yet expose collection pagination or a general command
   decoder. The UCS save command's success shape needs a transcript.
 - No exact mcpd not-found code is enabled. Unknown 404s stop discard and

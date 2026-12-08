@@ -122,19 +122,23 @@ pub fn run_fetch(args: &FetchArgs) -> u8 {
 }
 
 /// Dispatch the transport. `auto` tries REST first and falls back to SSH only
-/// when REST cannot connect ([`transport::Error::Connect`]) — any other REST failure
-/// (a non-2xx status, a read error) propagates rather than masking the device's
-/// response behind an SSH attempt.
+/// after the transport confirms that the initial REST request was never sent.
 fn fetch_scf(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, String> {
     match args.transport {
         "rest" => via_rest(creds, args).map_err(|error| error.to_string()),
         "ssh" => via_ssh(creds, args),
         _ => match via_rest(creds, args) {
             Ok(r) => Ok(r),
-            Err(RestError::Transport(transport::Error::Connect(_))) => via_ssh(creds, args),
+            Err(error) if can_fall_back(&error) => via_ssh(creds, args),
             Err(other) => Err(other.to_string()),
         },
     }
+}
+
+fn can_fall_back(error: &RestError) -> bool {
+    matches!(error, RestError::Transport(source)
+        if source.delivery() == transport::Delivery::NotSent
+            && matches!(source, transport::Error::Connect(_)))
 }
 
 /// Build the remote artefact name for a fetch started at `fetched_at`.
@@ -180,10 +184,7 @@ fn via_rest(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, RestEr
     let ucs_data = appliance
         .collect_ucs(&name, Duration::from_secs(60))
         .map_err(|error| match error {
-            UcsCollectionError::Save {
-                source: source @ RestError::Transport(transport::Error::Connect(_)),
-                ..
-            } => source,
+            UcsCollectionError::Save { source, .. } if can_fall_back(&source) => source,
             other => RestError::Response(other.to_string()),
         })?;
     let scf_text = tcl_bigip_io::ucs_to_scf(&ucs_data, false)
