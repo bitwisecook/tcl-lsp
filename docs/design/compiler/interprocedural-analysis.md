@@ -99,7 +99,23 @@ and no statement the flow graph keeps whole may run a `return` of its own
 (`sccp::ModuleRun::reads_exits`), so a statement it proves raises where no
 handler takes the throw ends its path in any block, and a run that holds
 one, or a call to a procedure of the module whose completion no re-run
-decided, gives no value (`sccp::RunCompletion`). The stage follows the
+decided, gives no value (`sccp::RunCompletion`). Nor does a run with a
+statement it cannot prove completes (`RunCompletion::unproven`, #2390): every
+variable the statement substitutes must be bound as a scalar on the existence
+rung, which the run computes from the parameters
+(`ExistenceEntry::of_procedure`), and the statement must be a plain local
+store of a literal or of such a read, a call whose re-run decided, a command
+whose route answers every outcome normal (an `expr` statement included), a
+statement whose every definition is exact, or an `upvar` the run can place
+(`LatticeDriver::link_completes`: a literal `1` or `#0` level, alias pairs,
+each other name exact and unqualified, each local a plain name the function
+wrote nothing to before it that is unbound there or a caller place the run
+links on entry). A branch must be decided over
+bound reads, a `return` word must read only bound scalars and substitute no
+command, and a barrier is never proved. A loop the solver ran to a normal
+exit proves every statement and condition inside it
+(`EnumeratedLoop::completes`). A call that defines nothing is re-run too, so
+its raise is seen. The stage follows the
 purity fixpoint, which decides whose returns may fold, and holds the
 module's procedures: a call to one is applied as its transfer summary says
 (§ *Transfer summaries* below), its `Name` places taking what a re-run of
@@ -113,7 +129,8 @@ Only the compilation unit's entry
 (`build_interprocedural_analysis_for_unit`, which `with_interprocedural` and
 the optimiser call) has the lattices to run, and a procedure the complexity
 guard stopped is not run; `build_interprocedural_analysis`, from IR alone,
-answers from the return shapes, as does every procedure no run was made for.
+answers from the return shapes, as does every procedure no run was made for
+whose body `ProcSummary::completes` proves (Step 2c).
 
 **Step 2c — Completion (`interprocedural/completion.rs`):**
 

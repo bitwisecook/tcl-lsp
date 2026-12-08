@@ -1777,8 +1777,18 @@ fn materialise_summaries(
         let writes_global = transitive_flag(|f| f.writes_global);
         let has_unknown_calls = transitive_flag(|f| f.has_unknown_calls);
 
+        // Where the module's procedures were run, one the complexity guard
+        // stopped has only its return shapes, which say what it returns if it
+        // reaches a `return`, not that it does: they answer only where the
+        // completion proof holds.
+        let answer = match SeedlessAnswer::of(seedless, qname) {
+            SeedlessAnswer::NotRun if completes.get(qname) == Some(&false) => {
+                SeedlessAnswer::NoValue
+            }
+            answer => answer,
+        };
         let (returns_constant, constant_return, passthrough, depends) =
-            summarise_returns(&facts.returns, SeedlessAnswer::of(seedless, qname));
+            summarise_returns(&facts.returns, answer);
         // A proc is foldable at a call site when its return is
         // fully determined by the static call — that means pure
         // AND (constant return OR passthrough of a param).
@@ -3504,7 +3514,8 @@ fn seedless_returns(
         .procedures
         .iter()
         .filter(|(qname, fu)| pure.get(*qname).copied().unwrap_or(false) && !fu.complexity_guarded)
-        .map(|(qname, fu)| {
+        .filter_map(|(qname, fu)| Some((qname, fu, &ir_module.procedures.get(qname)?.params)))
+        .map(|(qname, fu, params)| {
             let result = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
                 cfg: &fu.cfg,
                 ssa: &fu.ssa,
@@ -3512,7 +3523,16 @@ fn seedless_returns(
                 param_constants: None,
                 policy,
                 extra_escaping: &HashSet::new(),
-                trace,
+                // Reading how the procedure completes needs the existence
+                // rung: a variable it substitutes may be unbound.
+                trace: crate::sccp::TraceInputs {
+                    existence: Some(crate::sccp::ExistenceEntry::of_procedure(
+                        params,
+                        &trace,
+                        module.lexer_config(),
+                    )),
+                    ..trace
+                },
                 folds: Some(reading.folds),
                 module: crate::sccp::ModuleRun {
                     reads_exits: true,
