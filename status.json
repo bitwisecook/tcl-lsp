@@ -244,8 +244,8 @@
     "note": "Fresh Explorer under all five pinned Tcl profiles agrees on legacy octal and later decimal indices. Merged #2465 passes explicit number policy through shared index/range/word bounds. Closed completed and labels checked."
   },
   "2127": {
-    "status": "partly fixed",
-    "note": "Under a 2 GiB process limit exact repeat and small successful control match pinned Tcl9.x, avoiding host overcommit. Frozen VM Tcl8.4–8.6 now returns size-overflow instead of rejecting the count with release-specific integer-width error. Shared core reserve is merged, entry count policy remains. Reopened."
+    "status": "other chat",
+    "note": "Under a 2 GiB process limit exact repeat and small successful control match pinned Tcl9.x, avoiding host overcommit. Frozen VM Tcl8.4–8.6 now returns size-overflow instead of rejecting the count with release-specific integer-width error. Shared core reserve is merged, entry count policy remains. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status partly fixed."
   },
   "2128": {
     "status": "verified complete",
@@ -524,12 +524,12 @@
     "note": "Exact compiled/runtime index distinction matches native VM and all five pinned Tcl releases. Merged #2465 owns both index kinds in shared release policy. Closed completed and labels checked."
   },
   "2443": {
-    "status": "investigating",
-    "note": "Merged #2464 covers catch/exhausted budgets in exact test source. Current matched product does not expose a general engine-budget harness. Runtime execution still pending."
+    "status": "other chat",
+    "note": "Merged #2464 covers catch/exhausted budgets in exact test source. Current matched product does not expose a general engine-budget harness. Runtime execution still pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status investigating."
   },
   "2444": {
-    "status": "investigating",
-    "note": "Merged #2464 enforces typed budget on string cat/lrepeat with below-cap controls in exact source tests. Matching general engine product harness unavailable so runtime replay remains pending."
+    "status": "other chat",
+    "note": "Merged #2464 enforces typed budget on string cat/lrepeat with below-cap controls in exact source tests. Matching general engine product harness unavailable so runtime replay remains pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status investigating."
   },
   "2456": {
     "status": "performance test",
@@ -808,8 +808,8 @@
     "note": "The exact historical source is W105-clean. Fresh CLI and LSP agree on the additive binding and real Tk under Tcl 8.6.18 and 9.0.4 runs both handlers and removes the object. The merged generic W105 exemption applies to every script consumer, including eval where + is not a callback modifier. Keep open until the registry owns this syntax. 2026-12-08: carved off to a separate agent with C13 (notes/handoff/2026-12-08-parallel-groups.md group 1). Owner: group 1 agent. 2026-12-08 group 1: reproduced on fresh d7c1f7b7 — eval +[build] draws W101 but no W105 in CLI (8.4–9.1) and settled LSP; pinned C Tcl 8.4.20–9.1.0 substitutes again; Tk 8.6.18/9.0.5 under xvfb append for bind, canvas bind, text tag bind but not ttk::treeview tag bind. Registry fix in progress (notes/2288/c13-evidence.md). PR https://github.com/bitwisecook/tcl-lsp/pull/2794 (one commit 5764c609 on rust 4f103c7d; Fixes #2288): registry plus_append_args (bind, canvas bind, text tag bind; treeview undeclared per Tk oracle), W105 consults it only for a +-prefixed single command substitution, SpecTcl arg N -plus-appends (vocabulary 2.3) with studio/docs parity; probe cases 23/23, crate suites, rust-check and prep-pr green; W105 fix span corrected (C138). Pending review, CI, merge ancestry and issue closure."
   },
   "2289": {
-    "status": "partly fixed",
-    "note": "The historical source is clean in fresh CLI. A reduced called New prints VALUE with no warning, and a missing interpreter with no declaration warns. The fix records literal creations anywhere in a procedure. Removing the New call leaves W140 missing even though Tcl 8.6 and 9.0 both fail. See C8."
+    "status": "other chat",
+    "note": "The historical source is clean in fresh CLI. A reduced called New prints VALUE with no warning, and a missing interpreter with no declaration warns. The fix records literal creations anywhere in a procedure. Removing the New call leaves W140 missing even though Tcl 8.6 and 9.0 both fail. See C8. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status partly fixed."
   },
   "2290": {
     "status": "other chat",
@@ -1196,8 +1196,8 @@
     "note": "DCE retains the exact substituted assignment target but stale value folding still changes zero/nonzero observation and a returned counter on all five pinned Tcl releases. Braced literal and combined effect controls agree. Shared ordered assignment-target effect handling needs review. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2292": {
-    "status": "investigating",
-    "note": "Shared VM namespace unknown mutation still omits lookup epoch invalidation. Existing guard controls pass in both adapters. Exact event-matrix product replay remains pending."
+    "status": "other chat",
+    "note": "Shared VM namespace unknown mutation still omits lookup epoch invalidation. Existing guard controls pass in both adapters. Exact event-matrix product replay remains pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status investigating."
   },
   "2300": {
     "status": "verified complete",
@@ -1212,12 +1212,12 @@
     "note": "Emitter stamps the analysis profile in module identity, and VM validates pointer identity. Existing frozen Tk augmentation and Tcl 8.6 identity tests pass, but exact Tk compiled-module execution host still needed."
   },
   "2315": {
-    "status": "investigating",
-    "note": "Code still has release-subcommand, surface point and gate-profile routing. Existing vendor trace-profile control passes. Checking whether typed surface owner can unify the structural contract without changing deliberate exceptions."
+    "status": "other chat",
+    "note": "Code still has release-subcommand, surface point and gate-profile routing. Existing vendor trace-profile control passes. Checking whether typed surface owner can unify the structural contract without changing deliberate exceptions. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status investigating."
   },
   "2316": {
-    "status": "investigating",
-    "note": "Worker and pool ordinary profile controls pass. Both worker pin paths still store profile and surface only, omitting full context. Exact overlay/package-floor worker execution remains pending."
+    "status": "other chat",
+    "note": "Worker and pool ordinary profile controls pass. Both worker pin paths still store profile and surface only, omitting full context. Exact overlay/package-floor worker execution remains pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status investigating."
   },
   "2334": {
     "status": "verified complete",
@@ -1540,12 +1540,12 @@
     "note": "Frozen VM and supplemental standalone regexp both replace failed whole-match/capture variable stores with the wrong error. Pinned Tcl 8.4/8.5 names the variable, later releases preserve variable code. Match/no-match controls agree. Reopened. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: fresh tclvm misses the 8.4/8.5 wrap couldn't set variable \"NAME\" for regexp and regsub stores and carries NONE on 8.6+ (the #2342 builder); runtime/rust regexp still says couldn't set match variable on every release and regsub lacks the 8.4/8.5 wrap (notes/2349/probe.tcl, c-*.txt, vm-before.txt, runtime-before.txt). Follows #2342."
   },
   "2160": {
-    "status": "fixing",
-    "note": "Original nesting regression and 219 controls match, but bare SCF virtual info still loses nested SNAT values. Framework approximation reaches loader-ready then stalls. Reduced fresh native VM skips an inner foreach in a switch arm. Shared complex foreach edge compares unrelated headers. Candidate and precise framework timing in progress. Reopened."
+    "status": "other chat",
+    "note": "Original nesting regression and 219 controls match, but bare SCF virtual info still loses nested SNAT values. Framework approximation reaches loader-ready then stalls. Reduced fresh native VM skips an inner foreach in a switch arm. Shared complex foreach edge compares unrelated headers. Candidate and precise framework timing in progress. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status fixing."
   },
   "2202": {
-    "status": "fixing",
-    "note": "Nearby suffix verdicts match frozen VM and pinned Tcl 9.0.4. The completed work-branch runner commit is absent on rust. A benign SIGTERM/exit control confirms the shared harness conflates termination with an ordinary error and files a false subject mismatch. Test-first candidate queued. Reopened."
+    "status": "other chat",
+    "note": "Nearby suffix verdicts match frozen VM and pinned Tcl 9.0.4. The completed work-branch runner commit is absent on rust. A benign SIGTERM/exit control confirms the shared harness conflates termination with an ordinary error and files a false subject mismatch. Test-first candidate queued. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status fixing."
   },
   "2133": {
     "status": "verified complete",
@@ -1564,8 +1564,8 @@
     "note": "Exact expanded callback and direct form are W241-clean, actual infinite control warns. Pinned Tcl/Tk 8.6 executes the expanded callback, exits the loop and prints 1. Merged a47701ee1 handles expanded callback facts in shared deferred-write scan. Closed and labelled."
   },
   "2333": {
-    "status": "partly fixed",
-    "note": "All 11 report rows checked on five pinned Tcl releases. string is integer still differs on Tcl 8.4–8.6, unset incr on 8.4 and out-of-range lreplace on Tcl 8.4/8.5. Other listed numbers and 9.x controls match. Reopened."
+    "status": "other chat",
+    "note": "All 11 report rows checked on five pinned Tcl releases. string is integer still differs on Tcl 8.4–8.6, unset incr on 8.4 and out-of-range lreplace on Tcl 8.4/8.5. Other listed numbers and 9.x controls match. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status partly fixed."
   },
   "2353": {
     "status": "verified complete",
