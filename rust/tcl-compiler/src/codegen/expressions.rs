@@ -1425,6 +1425,30 @@ mod tests {
         assert_eq!(modern.literals.entries()[0], "8");
     }
 
+    #[test]
+    fn irules_comparisons_encode_as_native_tmm_opcodes() {
+        let registry = CommandRegistry::build_default();
+        let profile = &tcl_bytecode::tmm::BIGIP_21_1_0_1_0_0_26;
+        for (operator, byte) in [
+            (BinOp::Contains, 0x62),
+            (BinOp::StartsWith, 0x63),
+            (BinOp::EndsWith, 0x64),
+            (BinOp::MatchesRegex, 0x65),
+        ] {
+            let mut ctx = ctx_for(&registry, tcl_dialect::DialectProfile::irules());
+            assert!(ctx.emit_expr(&binary(operator)));
+            let asm = tcl_bytecode::FunctionAsm {
+                instructions: ctx.instructions,
+                ..tcl_bytecode::FunctionAsm::default()
+            };
+            assert_eq!(
+                profile.encode_function(&asm).unwrap(),
+                [0x0a, 0x00, 0x0a, 0x01, byte],
+                "{operator:?}"
+            );
+        }
+    }
+
     /// The other axis: the iRules word operators are gated by dialect
     /// *identity*, not by a version floor, and iRules is a Tcl 8.4 runtime —
     /// so a release-only gate would either lose them or admit 8.5 operators

@@ -90,14 +90,15 @@ impl CodegenCtx<'_> {
                 .fold_cmd_subst_resolved(inner)
             })
             .filter(|fold| {
-                // Only a list literal keeps a list result's reading as a
-                // script; any other literal leaves such a result to its
-                // command.
-                fold.inline_codegen_hook == Some(tcl_registry::hooks::InlineCodegenHookId::List)
-                    || !crate::const_subst::folded_literal_reads_apart(
-                        &fold.value,
-                        self.vm_release(),
-                    )
+                if fold.inline_codegen_hook == Some(tcl_registry::hooks::InlineCodegenHookId::List)
+                {
+                    // A list literal stores its elements as strings. Keep
+                    // nested command results as objects by building the list
+                    // at runtime when it has substitutions.
+                    fold.invocations.len() == 1
+                } else {
+                    !crate::const_subst::folded_literal_reads_apart(&fold.value, self.vm_release())
+                }
             });
         if let Some(fold) = fold {
             for invocation in &fold.invocations {

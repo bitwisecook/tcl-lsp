@@ -46,6 +46,9 @@ completion, arity checks, per-event command validity, and side-effect
 classification all come from one source of truth. See
 [kcs-feature-event-registry.md](docs/kcs/features/kcs-feature-event-registry.md).
 
+The Rust bytecode library can decode native BIG-IP TMM instruction streams
+for 21.1.0.1 build 0.0.26. See the [TMM instruction encoding](docs/design/f5/bigip-tmm-bytecode.md).
+
 ## BIG-IP configuration support
 
 Open a BIG-IP `.conf` or `.scf` file to get syntax highlighting, object
@@ -450,6 +453,15 @@ The `generate-test` Claude Code skill and the `generate_irule_test` MCP tool ana
 iRule's control-flow graph to produce test cases automatically.  For iRules
 with CMP-sensitive patterns (`static::` writes in hot events, `table` shared
 state), multi-TMM scenarios using fakeCMP distribution are included.
+
+Use the session table to test shared counters across TMMs, timeouts, and
+which entries survive a simulated worker failure. The test runner can
+simulate cluster copies and traffic-group peer promotion.
+[Testing SessionDB failover](docs/kcs/kcs-howto-test-sessiondb-failover.md)
+
+For `llookup` tests in the in-process runner, build the multimap and each
+pair with `list`. A single match returns its value directly, including
+values that contain spaces. [Testing `llookup`](docs/kcs/kcs-howto-test-irules-llookup.md)
 
 ## iRules diagnostic codes
 

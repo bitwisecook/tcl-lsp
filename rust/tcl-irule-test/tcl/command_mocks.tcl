@@ -1406,65 +1406,72 @@ namespace eval ::itest::cmd {
 
     proc cmd_table {args} {
         set subcmd [lindex $args 0]
-        set rest [lrange $args 1 end]
+        set words [lrange $args 1 end]
+        set subtable {}
+        set flags {}
+        switch -exact -- $subcmd {
+            set { set allowed {-notouch -mustexist -excl}; set min 2; set max 4 }
+            add - replace { set allowed {-notouch}; set min 2; set max 4 }
+            lookup { set allowed {-notouch}; set min 1; set max 1 }
+            incr { set allowed {-notouch -mustexist}; set min 1; set max 2 }
+            append { set allowed {-notouch -mustexist}; set min 2; set max 2 }
+            delete { set allowed {-all}; set min 1; set max 1 }
+            keys { set allowed {-notouch -count}; set min 0; set max 1 }
+            timeout - lifetime { set allowed {-remaining}; set min 1; set max 2 }
+            default { error "unknown table subcommand \"$subcmd\"" }
+        }
 
-        # Parse -subtable option
-        set subtable ""
-        set filtered_rest [list]
         set i 0
-        while {$i < [llength $rest]} {
-            set a [lindex $rest $i]
-            if {$a eq "-subtable"} {
+        while {$i < [llength $words]} {
+            set option [lindex $words $i]
+            if {$option eq "--"} { incr i; break }
+            if {$option eq "-subtable"} {
                 incr i
-                set subtable [lindex $rest $i]
+                if {$i >= [llength $words]} { error "table -subtable requires a name" }
+                set subtable [list [lindex $words $i]]
+            } elseif {$option eq "-georedundancy"} {
+                error "the iRules emulator does not model table -georedundancy"
+            } elseif {[lsearch -exact $allowed $option] >= 0} {
+                dict set flags $option 1
             } else {
-                lappend filtered_rest $a
+                break
             }
             incr i
         }
-        set rest $filtered_rest
 
+        set words [lrange $words $i end]
+        if {[dict exists $flags -all]} {
+            if {[llength $subtable] == 0} { error "table delete -all requires -subtable" }
+            set min 0
+            set max 0
+        }
+        if {[llength $words] < $min || [llength $words] > $max} {
+            error "wrong number of arguments for table $subcmd"
+        }
+        if {[dict exists $flags -mustexist] && [dict exists $flags -excl]} {
+            error "table -mustexist and -excl are mutually exclusive"
+        }
+        if {$subcmd eq "add"} {
+            set subcmd set
+            dict set flags -excl 1
+        } elseif {$subcmd eq "replace"} {
+            set subcmd set
+            dict set flags -mustexist 1
+        }
+
+        set result [::state::table::execute $subcmd $subtable $flags $words]
+        set name [lindex $subtable 0]
+        set key [lindex $words 0]
         switch -exact -- $subcmd {
-            set {
-                set key [lindex $rest 0]
-                set value [lindex $rest 1]
-                set timeout 0
-                set lifetime 0
-                # Parse -notouch, -indef, timeout, lifetime
-                if {[llength $rest] > 2} { set timeout [lindex $rest 2] }
-                if {[llength $rest] > 3} { set lifetime [lindex $rest 3] }
-                ::state::table::set_entry $subtable $key $value $timeout $lifetime
-                ::itest::log_decision table set [list $subtable $key $value]
-                return $value
-            }
-            lookup {
-                set key [lindex $rest 0]
-                return [::state::table::lookup $subtable $key]
-            }
-            delete {
-                set key [lindex $rest 0]
-                ::state::table::delete_entry $subtable $key
-                ::itest::log_decision table delete [list $subtable $key]
-                return
-            }
+            set { ::itest::log_decision table set [list $name $key [lindex $words 1]] }
+            delete { ::itest::log_decision table delete [list $name $key] }
             incr {
-                set key [lindex $rest 0]
                 set amount 1
-                if {[llength $rest] > 1} { set amount [lindex $rest 1] }
-                set result [::state::table::incr_entry $subtable $key $amount]
-                ::itest::log_decision table incr [list $subtable $key $amount]
-                return $result
-            }
-            keys {
-                if {[llength $rest] > 0} {
-                    return [::state::table::keys $subtable [lindex $rest 0]]
-                }
-                return [::state::table::keys $subtable]
-            }
-            default {
-                error "unknown table subcommand \"$subcmd\""
+                if {[llength $words] == 2} { set amount [lindex $words 1] }
+                ::itest::log_decision table incr [list $name $key $amount]
             }
         }
+        return $result
     }
 
     # ── persist command ───────────────────────────────────────────────
@@ -1687,7 +1694,8 @@ namespace eval ::itest::cmd {
             # Use _orig_info to bypass the TMM shim's info filter
             # (which hides ::itest::* from info commands).
             if {[llength [::tmm::_orig_info commands $mock]]} {
-                ::itest::register_command $irule_cmd $mock
+                # A list prefix lets eval pass the original argument objects.
+                ::itest::register_command $irule_cmd [list $mock]
             } else {
                 set tail [namespace tail $mock]
                 if {[info exists ::itest::cmd::_stub_actions($tail)]} {

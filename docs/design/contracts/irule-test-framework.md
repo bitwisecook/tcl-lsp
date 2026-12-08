@@ -110,12 +110,21 @@ The Rust modules are:
     *re-encoding* of a multibyte character string — the S110 diagnostic
     covers that pattern at author time instead.
 
+11. **Object-sensitive `llookup`**: the in-process runner registers a native
+    mock that reads existing list representations for both the multimap and
+    its pairs. Command prefixes for named mocks are Tcl lists so dispatch
+    preserves the argument objects. The lookup compares key bytes, returns the
+    original object for a single match, and puts multiple matches in a list
+    in input order. Any malformed pair makes the result empty. The standalone
+    `tclsh` runner uses the generic mock for this command.
+
 ## File-path anchors
 
 ### Framework core (Tcl)
 - `rust/tcl-irule-test/tcl/orchestrator.tcl` — event orchestrator, flow chains, assertion DSL, `_fakecmp_hash`
 - `rust/tcl-irule-test/tcl/command_mocks.tcl` — hand-written command mocks
 - `rust/tcl-irule-test/tcl/state_layers.tcl` — protocol state namespaces
+- `rust/tcl-irule-test/tcl/sessiondb.tcl` — SessionDB placement, replication and expiry
 - `rust/tcl-irule-test/tcl/itest_core.tcl` — iRule loader and event firer
 - `rust/tcl-irule-test/tcl/tmm_shim.tcl` — TMM environment simulation
 - `rust/tcl-irule-test/tcl/expr_ops.tcl` — TMM expression operators
@@ -134,7 +143,7 @@ The Rust modules are:
 
 ### AI and editor integration
 - `rust/tcl-mcp/src/irule_gen.rs` — the `generate_irule_test` MCP tool
-- `rust/tcl-mcp/src/fakecmp.rs` — `fakecmp_which_tmm` / `fakecmp_suggest_sources`, kept byte-for-byte in sync with the Tcl `_fakecmp_hash` (agreement is tested)
+- `rust/tcl-mcp/src/fakecmp.rs` — `fakecmp_which_tmm` / `fakecmp_suggest_sources`, agrees with the Tcl `_fakecmp_hash` for fully live layouts
 - `editors/vscode/src/chat/commands/test.ts` — the VS Code `/test` chat command
 - The `generate-test` skill drives test generation from an iRule.
 
@@ -317,15 +326,14 @@ set count [table incr -subtable rate_limits [IP::client_addr]]
 if { $count > $static::rate_limit } { reject }
 ```
 
-See `example_multi_tmm_test.tcl` for the complete bug/fix pair with
-passing and failing tests side by side.
+See `example_multi_tmm_test.tcl` for tests that check both outcomes.
 
 ### Scoping model
 
 | Scope | Per-TMM? | Reset | Real BIG-IP equivalent |
 |-------|----------|-------|----------------------|
 | `static::` | Yes | RULE_INIT per TMM | Per-TMM memory |
-| `table` | No (CMP shared) | `reset_all` | Shared session DB |
+| `table` | One owning TMM per entry | `reset_all` | SessionDB scoped to a traffic group |
 | `data groups` | No (shared config) | `reset_all` | Config partition |
 | `connection` | Per-TMM (one conn per TMM select) | `tmm_select` | CMP connection affinity |
 
@@ -333,17 +341,64 @@ passing and failing tests side by side.
 
 - `::orch::tmm_select N` — switch to TMM N (fires RULE_INIT on first use)
 - `::orch::tmm_get_static N varname` — read a static var from TMM N
-- `::orch::tmm_ids` — list all TMM indices
-- `::orch::tmm_current` — current TMM index
+- `::orch::tmm_ids` — list live TMM IDs in sorted order
+- `::orch::tmm_down ids ?dag?` and `::orch::tmm_up id ?dag?` — change live membership
+- `::orch::tmm_current` — current TMM ID or empty immediately after its failure
 - `::orch::assert_that tmm_var N varname verb expected` — fluent assertion
 - `-tmm_select auto` — **fakeCMP** auto-select mode (see below)
+
+### SessionDB placement and failure
+
+`table` is available from every live worker. Root entries route by their key
+and named subtables route by the subtable name, so all keys in that subtable
+have the same owner. A stored record belongs to one traffic group and keeps
+its idle timeout, last access, lifetime and creation time as ownership changes.
+The emulator clock starts at zero. `::orch::sessiondb_advance seconds` advances
+it without sleeping. Normal reads refresh idle time, and `-notouch` and
+`keys -count` preserve it.
+
+The default selector applies a deterministic 32-bit test hash to the UTF-8
+placement bytes and uses modulo over sorted live TMM IDs. The appliance's
+legacy CityHash variant needs an exact implementation or hash fixture.
+`::orch::sessiondb_hash prefix` installs a placement hash before records exist.
+The prefix receives the bytes as its final argument and returns an integer
+whose low 32 bits drive placement. Connection routing uses fakeCMP.
+
+A decoded topology can be passed to `::orch::sessiondb_placement dag`. Its
+three fields are the 32-bit hash mask, an ordered list of `{blade first_lane
+lane_count}` buckets, and a dictionary mapping `{blade lane}` to live TMM IDs.
+The selector masks the hash, chooses the bucket with bits 10–25 modulo the
+bucket count, and chooses the lane with the low ten bits modulo the lane
+count. Passing a replacement `dag` to `tmm_down` or `tmm_up` validates the
+layout against the new membership before applying the transition. Omitting
+the map selects modulo for the new layout.
+
+Select a traffic group with `::orch::sessiondb_scope name`. The default is
+`traffic-group-1`. Set its replication policy with
+`::orch::sessiondb_mirror none|cluster|peer|both`. Cluster mirroring copies
+each record to the next live TMM in ID order, wrapping at the end. An optional
+owner-to-replica dictionary passed after the mode names specific targets.
+Pass a list of IDs to `tmm_down` to lose several workers in one transition.
+A membership change discards copies on failed TMMs, finds the newest surviving
+copy of each identity, and redistributes unexpired entries. A recovered TMM
+starts with fresh per-TMM statics. When every TMM is down, table lookups and
+owner queries return empty and connection routing has no worker.
+
+Peer copies are held separately per traffic group.
+`::orch::sessiondb_failover` promotes the selected group's unexpired peer
+copies into the current live layout. Other traffic groups retain their data.
+This models the settled result with synchronous copies and an explicit
+promotion step. Peer replication timing and device-level election are
+outside the simulation. An explicit delete clears its copies across all
+stores. `::orch::sessiondb_owner key ?subtable?` reports the current owner
+without reading or changing the record.
 
 ### fakeCMP: simulated CMP hash
 
 With `-tmm_select auto`, the framework uses **fakeCMP** — a deterministic
 simulated hash (NOT the real BIG-IP CMP algorithm) — to pick which TMM
 handles each connection based on `(src_ip, src_port, dst_ip, dst_port)`.
-Same tuple always lands on the same TMM.
+A tuple lands on the same TMM while the live membership stays the same.
 
 **Planning tools** — figure out the distribution before writing the test:
 
@@ -364,8 +419,7 @@ Example using `fakecmp_suggest_sources` to guarantee all TMMs get traffic:
 set plan [::orch::fakecmp_suggest_sources -count 2]
 
 # Send traffic using the planned sources
-foreach tmm_id [::orch::tmm_ids] {
-    set sources [dict get $plan $tmm_id]
+foreach {tmm_id sources} $plan {
     foreach {addr port} $sources {
         ::orch::configure -client_addr $addr -client_port $port
         ::orch::run_http_request -host app.example.com

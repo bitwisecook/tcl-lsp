@@ -15,6 +15,8 @@
 # The orchestrator resets per-request state between HTTP transactions
 # while preserving connection-scoped state.
 
+source [file join [file dirname [info script]] sessiondb.tcl]
+
 namespace eval ::state {
 
     # ── Connection layer (L4) ─────────────────────────────────────────
@@ -477,82 +479,6 @@ namespace eval ::state {
         proc set_node_status {addr_port status} {
             variable node_status
             set node_status($addr_port) $status
-        }
-    }
-
-    # ── Table command state ───────────────────────────────────────────
-    #
-    # Simulates the session table (table command).
-    # Persistent across connection boundaries.
-
-    namespace eval table {
-        # table_name -> {key -> {value timeout lifetime}}
-        variable tables
-        array set tables {}
-
-        proc reset {} {
-            variable tables
-            array unset tables
-        }
-
-        proc set_entry {subtable key value {timeout 0} {lifetime 0}} {
-            variable tables
-            if {![info exists tables($subtable)]} {
-                set tables($subtable) [dict create]
-            }
-            dict set tables($subtable) $key [list $value $timeout $lifetime]
-        }
-
-        proc get_entry {subtable key} {
-            variable tables
-            if {[info exists tables($subtable)] &&
-                [dict exists $tables($subtable) $key]} {
-                return [lindex [dict get $tables($subtable) $key] 0]
-            }
-            return ""
-        }
-
-        proc delete_entry {subtable key} {
-            variable tables
-            if {[info exists tables($subtable)] &&
-                [dict exists $tables($subtable) $key]} {
-                dict unset tables($subtable) $key
-            }
-        }
-
-        proc lookup {subtable key} {
-            return [get_entry $subtable $key]
-        }
-
-        proc keys {subtable args} {
-            variable tables
-            if {![info exists tables($subtable)]} {
-                return {}
-            }
-            set all_keys [dict keys $tables($subtable)]
-            if {[llength $args] > 0} {
-                # Filter by pattern
-                set pattern [lindex $args 0]
-                set filtered {}
-                foreach k $all_keys {
-                    if {[string match $pattern $k]} {
-                        lappend filtered $k
-                    }
-                }
-                return $filtered
-            }
-            return $all_keys
-        }
-
-        proc incr_entry {subtable key {amount 1}} {
-            variable tables
-            set current [get_entry $subtable $key]
-            if {$current eq ""} {
-                set current 0
-            }
-            set new_val [expr {$current + $amount}]
-            set_entry $subtable $key $new_val
-            return $new_val
         }
     }
 
