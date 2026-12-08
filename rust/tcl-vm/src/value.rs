@@ -421,6 +421,10 @@ impl Value {
             IntRep::Str | IntRep::List(_) | IntRep::ParsedList(_) | IntRep::Dict(_) => {}
         }
         let s = self.to_str();
+        if let Some(value) = number::refused_range_double(&s, number::runtime_syntax()) {
+            let (message, code) = tcl_syntax::expr::errors::float_range_error(value);
+            return Err(TclError::with_error_code(message, code));
+        }
         match number::parse_whole(&s) {
             Some(Number::Int(n)) => Ok(n as f64),
             Some(Number::Double(f)) => Ok(f),

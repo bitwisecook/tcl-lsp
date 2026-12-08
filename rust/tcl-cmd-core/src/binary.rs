@@ -672,6 +672,10 @@ pub fn format(fmt: &[u8], args: &[&[u8]]) -> Result<Vec<u8>, CmdError> {
                 let elems = split_field(arg)?;
                 let n = field_count(&count, elems.len())?;
                 for e in &elems[..n] {
+                    let syntax = tcl_syntax::number::runtime_syntax();
+                    if let Some(value) = tcl_syntax::number::refused_range_double(e, syntax) {
+                        return Err(tcl_syntax::value::ValueError::float_range(value).into());
+                    }
                     let v = e.trim().parse::<f64>().map_err(|_| {
                         CmdError::new(format!("expected floating-point number but got \"{e}\""))
                     })?;

@@ -218,6 +218,9 @@ impl ValueOps for Interp {
         }
         let bytes = obj_bytes(*v);
         let s = String::from_utf8_lossy(&bytes);
+        if let Some(value) = number::refused_range_double(&s, number::runtime_syntax()) {
+            return Err(ValueError::float_range(value));
+        }
         match number::parse_whole(s.trim()) {
             Some(Number::Int(n)) => Ok(n as f64),
             Some(Number::Double(f)) => Ok(f),

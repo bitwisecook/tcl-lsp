@@ -516,3 +516,103 @@ z
         ),
     );
 }
+
+/// #2483: 8.4's `Tcl_GetDoubleFromObj` refuses a spelling `strtod` reads
+/// only with `ERANGE`, so `format`, `lsort -real`, `lsearch -real` and
+/// `binary format` raise the range error, arithmetic and math functions
+/// find no number and `<` compares strings, while the boolean read takes
+/// the rounded double. Later releases read each as a number. Measured on
+/// tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0.
+#[test]
+fn an_out_of_range_double_string_reads_as_the_release_reads_it() {
+    let script = r#"proc probe {x} {
+    foreach s {
+        {expr {$x * 1}} {expr {sin($x)}} {format %f $x} {lsort -real [list $x 1]}
+        {lsearch -exact -real [list $x 1] 1} {string length [binary format d $x]}
+        {expr {$x < 1}} {expr {!$x}}
+    } {
+        set ::errorCode NONE
+        set rc [catch $s r]
+        puts "$x | $s | $rc $r | $::errorCode"
+    }
+}
+foreach v {1e-320 1e-400 1e400} {
+    probe $v
+    puts "$v | top < | [expr {$v < 1}]"
+}
+"#;
+    assert_releases(
+        &["8.4"],
+        script,
+        false,
+        (
+            r#"1e-320 | expr {$x * 1} | 1 can't use floating-point value as operand of "*" | NONE
+1e-320 | expr {sin($x)} | 1 argument to math function didn't have numeric value | NONE
+1e-320 | format %f $x | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e-320 | lsort -real [list $x 1] | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e-320 | lsearch -exact -real [list $x 1] 1 | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e-320 | string length [binary format d $x] | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e-320 | expr {$x < 1} | 0 0 | NONE
+1e-320 | expr {!$x} | 0 0 | NONE
+1e-320 | top < | 0
+1e-400 | expr {$x * 1} | 1 can't use non-numeric string as operand of "*" | NONE
+1e-400 | expr {sin($x)} | 1 argument to math function didn't have numeric value | NONE
+1e-400 | format %f $x | 1 floating-point value too small to represent | ARITH UNDERFLOW {floating-point value too small to represent}
+1e-400 | lsort -real [list $x 1] | 1 floating-point value too small to represent | ARITH UNDERFLOW {floating-point value too small to represent}
+1e-400 | lsearch -exact -real [list $x 1] 1 | 1 floating-point value too small to represent | ARITH UNDERFLOW {floating-point value too small to represent}
+1e-400 | string length [binary format d $x] | 1 floating-point value too small to represent | ARITH UNDERFLOW {floating-point value too small to represent}
+1e-400 | expr {$x < 1} | 0 0 | NONE
+1e-400 | expr {!$x} | 0 1 | NONE
+1e-400 | top < | 0
+1e400 | expr {$x * 1} | 1 can't use non-numeric string as operand of "*" | NONE
+1e400 | expr {sin($x)} | 1 argument to math function didn't have numeric value | NONE
+1e400 | format %f $x | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e400 | lsort -real [list $x 1] | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e400 | lsearch -exact -real [list $x 1] 1 | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e400 | string length [binary format d $x] | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e400 | expr {$x < 1} | 0 0 | NONE
+1e400 | expr {!$x} | 0 0 | NONE
+1e400 | top < | 0
+"#,
+            "",
+            0,
+        ),
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            r"1e-320 | expr {$x * 1} | 0 1e-320 | NONE
+1e-320 | expr {sin($x)} | 0 1e-320 | NONE
+1e-320 | format %f $x | 0 0.000000 | NONE
+1e-320 | lsort -real [list $x 1] | 0 1e-320 1 | NONE
+1e-320 | lsearch -exact -real [list $x 1] 1 | 0 1 | NONE
+1e-320 | string length [binary format d $x] | 0 8 | NONE
+1e-320 | expr {$x < 1} | 0 1 | NONE
+1e-320 | expr {!$x} | 0 0 | NONE
+1e-320 | top < | 1
+1e-400 | expr {$x * 1} | 0 0.0 | NONE
+1e-400 | expr {sin($x)} | 0 0.0 | NONE
+1e-400 | format %f $x | 0 0.000000 | NONE
+1e-400 | lsort -real [list $x 1] | 0 1e-400 1 | NONE
+1e-400 | lsearch -exact -real [list $x 1] 1 | 0 1 | NONE
+1e-400 | string length [binary format d $x] | 0 8 | NONE
+1e-400 | expr {$x < 1} | 0 1 | NONE
+1e-400 | expr {!$x} | 0 1 | NONE
+1e-400 | top < | 1
+1e400 | expr {$x * 1} | 0 Inf | NONE
+1e400 | expr {sin($x)} | 1 domain error: argument not in valid range | ARITH DOMAIN {domain error: argument not in valid range}
+1e400 | format %f $x | 0 inf | NONE
+1e400 | lsort -real [list $x 1] | 0 1 1e400 | NONE
+1e400 | lsearch -exact -real [list $x 1] 1 | 0 1 | NONE
+1e400 | string length [binary format d $x] | 0 8 | NONE
+1e400 | expr {$x < 1} | 0 0 | NONE
+1e400 | expr {!$x} | 0 0 | NONE
+1e400 | top < | 0
+",
+            "",
+            0,
+        ),
+    );
+}
