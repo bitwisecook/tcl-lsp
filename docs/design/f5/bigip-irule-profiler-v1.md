@@ -47,7 +47,7 @@ from reconstructable groups, and incomplete or unattributed records.
 In desktop VS Code run **Open BIG-IP Profiler**. The panel uses a build of
 `f5-query` with the `profile` command on PATH. It reads CLI credentials
 through the existing host-side credential resolver, displays timing trends,
-connection tuples, VM command and opcode flame graphs, and frame stepping.
+a client–BIG-IP–backend connection diagram, VM command and opcode flame graphs, and frame stepping.
 When a saved source file exactly matches the deployed revision, VS Code
 can annotate unique event symbols with execution count and average cycles.
 The overlay clears on local edits or when the source or revision no longer
@@ -58,6 +58,8 @@ below.
 [Profiler panel](../../../editors/vscode/src/bigipProfiler.ts)
 
 ![Opcode counts and frame stepping in the BIG-IP Profiler](images/bigip-profiler-replay.png)
+
+![Directional counters for a client and its backend connection](images/bigip-profiler-connections.png)
 
 ## Editor workflow
 
@@ -83,6 +85,9 @@ below.
    when the response identifies them and label ambiguous candidates. A
    unique, scope-checked tuple match can suggest a trace connection. An
    active connection row does not establish a request or stream identity.
+   Select an observed connection to see both tuples and their cumulative
+   directional byte and packet counters. The diagram has no time axis.
+   [Connection response](bigip-21-rest-api-roles.md#step-4-network-observations)
 
 Use text for device names and generic icons for network roles. Give empty,
 permission-denied, unavailable, partial and reconnect states their own

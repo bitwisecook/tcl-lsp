@@ -1987,6 +1987,12 @@ minimum, average and maximum cycles for an iRule event. A count delta
 between two samples can yield an execution rate when the appliance and
 rule revision match. [Profiler metrics](design/f5/bigip-irule-profiler-v1.md#metrics-and-attribution)
 
+### BIG-IP connection legs
+
+The client-side and server-side tuples of a BIG-IP connection. Each leg
+reports cumulative bytes and packets in both directions.
+[Connection evidence](design/f5/bigip-21-rest-api-roles.md#step-4-network-observations)
+
 ### Estate journal
 
 The encrypted record of a BIG-IP estate plan's intent, observations and

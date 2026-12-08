@@ -68,6 +68,8 @@ interface ConnectionLeg {
   server_port: number | null;
   bytes_in: string | null;
   bytes_out: string | null;
+  packets_in: string | null;
+  packets_out: string | null;
 }
 
 interface ConnectionObservation {
@@ -298,28 +300,102 @@ function runProfiler(): void {
     }
     const endpoint = (address: string | null, port: number | null) =>
       address === null ? "—" : `${address.includes(":") ? `[${address}]` : address}:${show(port)}`;
-    const counters = (leg: ConnectionLeg) =>
-      `${show(leg.bytes_in)} in · ${show(leg.bytes_out)} out`;
-    content.append(
-      table(
-        [
-          "Client",
-          "BIG-IP listener",
-          "BIG-IP server-side source",
-          "Backend",
-          "Client-side bytes",
-          "Server-side bytes",
-        ],
-        data.connections.map(({ client_side: front, server_side: back }) => [
-          endpoint(front.client_address, front.client_port),
-          endpoint(front.server_address, front.server_port),
-          endpoint(back.client_address, back.client_port),
-          endpoint(back.server_address, back.server_port),
-          counters(front),
-          counters(back),
-        ]),
-      ),
+    const select = document.createElement("select");
+    const label = document.createElement("label");
+    label.className = "connection-picker";
+    label.append("Connection ", select);
+    const diagram = document.createElement("div");
+    diagram.className = "connection-diagram";
+    diagram.setAttribute("role", "group");
+    diagram.setAttribute("aria-label", "Client, BIG-IP and backend connection");
+    for (const [index, { client_side: front, server_side: back }] of data.connections.entries()) {
+      select.add(
+        new Option(
+          `${index + 1}. ${endpoint(front.client_address, front.client_port)} → ${endpoint(back.server_address, back.server_port)}`,
+          String(index),
+        ),
+      );
+    }
+
+    function actor(name: string, ...addresses: string[]): HTMLElement {
+      const node = document.createElement("div");
+      node.className = "connection-actor";
+      const title = document.createElement("strong");
+      title.textContent = name;
+      node.append(title);
+      for (const address of addresses) {
+        const line = document.createElement("span");
+        line.textContent = address;
+        node.append(line);
+      }
+      return node;
+    }
+
+    function leg(name: string, traffic: ConnectionLeg, clientFacing: boolean): HTMLElement {
+      const node = document.createElement("div");
+      node.className = "connection-leg";
+      const title = document.createElement("strong");
+      title.textContent = name;
+      node.append(title);
+      for (const forward of [true, false]) {
+        const incoming = forward === clientFacing;
+        const row = document.createElement("div");
+        row.className = "connection-direction";
+        const text = document.createElement("span");
+        text.textContent = `${show(incoming ? traffic.bytes_in : traffic.bytes_out)} bytes · ${show(incoming ? traffic.packets_in : traffic.packets_out)} packets`;
+        const arrow = document.createElement("span");
+        arrow.className = "connection-arrow";
+        arrow.dataset.direction = forward ? "right" : "left";
+        arrow.setAttribute("aria-hidden", "true");
+        const direction = clientFacing
+          ? forward
+            ? "Client to BIG-IP"
+            : "BIG-IP to client"
+          : forward
+            ? "BIG-IP to backend"
+            : "Backend to BIG-IP";
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", direction);
+        row.append(text, arrow);
+        node.append(row);
+      }
+      return node;
+    }
+
+    const updateDiagram = () => {
+      const { client_side: front, server_side: back } = data.connections[select.selectedIndex];
+      diagram.replaceChildren(
+        actor("Client", endpoint(front.client_address, front.client_port)),
+        leg("Client side", front, true),
+        actor(
+          "BIG-IP",
+          `Listener ${endpoint(front.server_address, front.server_port)}`,
+          `Server-side source ${endpoint(back.client_address, back.client_port)}`,
+        ),
+        leg("Server side", back, false),
+        actor("Backend", endpoint(back.server_address, back.server_port)),
+      );
+    };
+    select.onchange = updateDiagram;
+    updateDiagram();
+    content.append(label, diagram);
+    paragraph(
+      "Counters are cumulative for this connection. The API supplies no request timestamps.",
     );
+
+    if (data.connections.length > 1) {
+      content.append(
+        table(
+          ["Client", "BIG-IP listener", "BIG-IP server-side source", "Backend"],
+          data.connections.map(({ client_side: front, server_side: back }) => [
+            endpoint(front.client_address, front.client_port),
+            endpoint(front.server_address, front.server_port),
+            endpoint(back.client_address, back.client_port),
+            endpoint(back.server_address, back.server_port),
+          ]),
+        ),
+      );
+    }
   }
 
   function render(): void {
@@ -389,6 +465,17 @@ export function profilerHtml(nonce: string): string {
   td { font-variant-numeric: tabular-nums; }
   svg { display: inline-block; vertical-align: middle; width: 120px; height: 34px; padding-left: 8px; }
   polyline { fill: none; stroke: var(--vscode-charts-blue); stroke-width: 2; }
+  .connection-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .connection-picker select { max-width: 100%; color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border)); padding: 5px 8px; }
+  .connection-diagram { display: grid; grid-template-columns: repeat(5, minmax(125px, 1fr)); gap: 10px; align-items: center; overflow-x: auto; margin: 14px 0; padding: 8px 0; }
+  .connection-actor, .connection-leg { display: grid; gap: 8px; padding: 10px; text-align: center; overflow-wrap: anywhere; }
+  .connection-actor { border: 1px solid var(--vscode-panel-border); background: var(--vscode-editor-background); }
+  .connection-direction { display: grid; gap: 3px; font-size: .9em; font-variant-numeric: tabular-nums; }
+  .connection-arrow { display: flex; align-items: center; justify-content: flex-end; color: var(--vscode-charts-blue); }
+  .connection-arrow[data-direction="left"] { flex-direction: row-reverse; color: var(--vscode-charts-green); }
+  .connection-arrow::before { content: ""; flex: 1; border-top: 1px solid currentColor; }
+  .connection-arrow::after { content: ""; border-block: 4px solid transparent; border-inline-start: 7px solid currentColor; }
+  .connection-arrow[data-direction="left"]::after { transform: rotate(180deg); }
   .flame { margin: 12px 0; }
   .flame-row { position: relative; height: 26px; }
   .flame-cell { position: absolute; box-sizing: border-box; height: 24px; padding: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--vscode-panel-border); background-color: hsl(calc(31 + var(--depth) * 18) 68% 63%); color: #201509; }
