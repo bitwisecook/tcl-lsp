@@ -1,0 +1,9 @@
+---- opt_keeps_the_condition_of_a_for_that_runs_once stdout ----
+
+thread 'opt_keeps_the_condition_of_a_for_that_runs_once' (13547) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:1464:13:
+tcl8.4:
+for {set i 0} {0} {incr i} { set r q }
+puts $r
+
+
+stack backtrace:

@@ -1,0 +1,1 @@
+stub db_query {sql} -frame caller

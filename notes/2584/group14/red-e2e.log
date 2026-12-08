@@ -1,0 +1,4 @@
+thread 'tcloo_class_references::substituted_class_name_has_no_class_lens_2584' (11015) panicked at rust/tcl-lsp-server/tests/e2e/tcloo_class_references.rs:239:5:
+assertion `left == right` failed: only the method word is a lens anchor: [Object {"range": Object {"start": Object {"line": Number(1), "character": Number(21)}, "end": Object {"line": Number(1), "character": Number(23)}}, "command": Object {"title": String("1 reference"), "command": String("")}}, Object {"range": Object {"start": Object {"line": Number(2), "character": Number(15)}, "end": Object {"line": Number(2), "character": Number(20)}}, "command": Object {"title": String("1 reference"), "command": String("")}}]
+  left: [1, 2]
+ right: [2]

@@ -1,0 +1,32 @@
+    Blocking waiting for file lock on build directory
+    Finished `test` profile [unoptimized] target(s) in 1m 11s
+     Running tests/tclsh_parity.rs (/home/user/tcl-lsp/target/debug/build/tcl-runtime/128ff396ede9cdd5/out/tclsh_parity-128ff396ede9cdd5)
+
+running 1 test
+test the_runtime_reads_each_script_as_each_tclsh_does ... FAILED
+
+failures:
+
+---- the_runtime_reads_each_script_as_each_tclsh_does stdout ----
+
+thread 'the_runtime_reads_each_script_as_each_tclsh_does' (9959) panicked at tests/tclsh_parity.rs:194:17:
+assertion `left == right` failed: upvar_frame_scope on V8_4 from File
+  left: "can't read \"v\": no such variable\n    while executing\n\"return $v\"\n    (procedure \"up\" line 1)\n    invoked from within\n\"up x\"\n    (in namespace eval \"::ns\" script line 4)\n    invoked from within\n\"namespace eval ns {\n    set x world\n    proc up {vn} {upvar 1 $vn v; return $v}\n    puts [up x]\n}\"\n    (file \"parity.tcl\" line 1)\n"
+ right: "world\n{world seen} global {names seen}\nglobal globe {world seen} {names seen}\nlocal seen\n0 root\nworld seen\ncaller-qualified\n1 0\nnsy\nworld seen\n"
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<alloc::string::String, alloc::string::String>
+   4: tclsh_parity::the_runtime_reads_each_script_as_each_tclsh_does
+   5: tclsh_parity::the_runtime_reads_each_script_as_each_tclsh_does::{closure#0}
+   6: <tclsh_parity::the_runtime_reads_each_script_as_each_tclsh_does::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    the_runtime_reads_each_script_as_each_tclsh_does
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.19s
+
+error: test failed, to rerun pass `--test tclsh_parity`
