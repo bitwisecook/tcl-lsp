@@ -1,0 +1,110 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/workspace/tcl-lsp/target/x86_64-unknown-linux-gnu/debug/tcl",
+    "mtime": "2026-12-08T10:39:39Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/optimiser/propagation.rs",
+    "newest_source_mtime": "2026-12-08T10:12:14Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl9.0",
+      "command": "/workspace/tcl-lsp/target/x86_64-unknown-linux-gnu/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/tcl-since-225/2417-product-session/control.tcl",
+      "exit_code": 0,
+      "files": [
+        "/tmp/tcl-since-225/2417-product-session/control.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/tmp/tcl-since-225/2417-product-session/control.tcl",
+      "dialect": "tcl9.0",
+      "line1": 1,
+      "col1": 5,
+      "line0": 0,
+      "col0": 4,
+      "severity": "hint",
+      "code": "W211",
+      "message": "Variable 'g' is set but never used",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/tcl-since-225/2417-product-session/control.tcl",
+      "dialect": "tcl9.0",
+      "line1": null,
+      "col1": null,
+      "line0": null,
+      "col0": null,
+      "severity": null,
+      "code": null,
+      "message": "optimiser not run on this surface",
+      "suppressed": true,
+      "reason": "optimiser-off",
+      "producer": "optimiser",
+      "codes": [
+        "O101",
+        "O102",
+        "O103",
+        "O104",
+        "O107",
+        "O108",
+        "O109",
+        "O110",
+        "O112",
+        "O113",
+        "O114",
+        "O115",
+        "O116",
+        "O117",
+        "O118",
+        "O119",
+        "O120",
+        "O121",
+        "O122",
+        "O123",
+        "O124",
+        "O125",
+        "O126",
+        "O127",
+        "O128",
+        "O129",
+        "O130"
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "file": "/tmp/tcl-since-225/2417-product-session/control.tcl",
+      "dialect": "tcl9.0",
+      "exit_code": 0,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 2
+    }
+  ],
+  "oracle": [
+    {
+      "file": "/tmp/tcl-since-225/2417-product-session/control.tcl",
+      "dialect": "tcl9.0",
+      "tclsh": "/tmp/tcl-since-225/2189/review/ref-bin-9.0.5/tclsh9.0",
+      "status": "ok",
+      "exit_code": 0,
+      "first_line": null,
+      "error_line1": null,
+      "stdout": "",
+      "stderr": "",
+      "verdict": "RUNS_OK (non-error diagnostics)"
+    }
+  ]
+}

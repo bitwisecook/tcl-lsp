@@ -1,0 +1,3 @@
+tcl-probe: error: `/workspace/tcl-lsp/target/x86_64-unknown-linux-gnu/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/tcl-since-225/2417-product-session/witness.tcl` exited 101: thread '<unnamed>' (3012707) panicked at rust/tcl-compiler/src/ssa.rs:347:24:
+index out of bounds: the len is 0 but the index is 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
