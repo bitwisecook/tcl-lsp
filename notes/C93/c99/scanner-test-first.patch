@@ -1,0 +1,87 @@
+--- a/rust/tcl-lexer/src/ranges.rs
++++ b/rust/tcl-lexer/src/ranges.rs
+@@ -181,6 +181,20 @@
+     }
+ }
+
++/// Observe complete command substitutions in an array index.
++///
++/// Observations are provisional until the final scan is closed and valid.
++#[must_use]
++pub fn scan_array_index_observed(
++    source: &[u8],
++    open_parenthesis: usize,
++    syntax: ArrayIndexSyntax,
++    braced_var: BracedVarStyle,
++    _observe: impl FnMut(usize, usize),
++) -> ArrayIndexScan {
++    scan_array_index(source, open_parenthesis, syntax, braced_var)
++}
++
+ fn scan_bare_var_name(source: &[u8], mut position: usize) -> usize {
+     while position < source.len() {
+         let byte = source[position];
+@@ -913,6 +927,52 @@
+     use crate::{Lexer, SourceMap, Span, TokenType};
+
+     #[test]
++    fn array_index_observes_complete_command_spans() {
++        for (source, expected) in [
++            ("$a([string le])", vec!["[string le]"]),
++            ("$a($b([clock s]))", vec!["[clock s]"]),
++            ("$a([list {]}]x[set k])", vec!["[list {]}]", "[set k]"]),
++            (r"$a(\[clock s])", vec![]),
++        ] {
++            let mut spans = Vec::new();
++            let result = scan_array_index_observed(
++                source.as_bytes(),
++                2,
++                ArrayIndexSyntax::Tcl9,
++                BracedVarStyle::Tcl9Nesting,
++                |start, end| spans.push(&source[start..end]),
++            );
++            assert_eq!(result.end, ArrayIndexEnd::Closed(source.len()));
++            assert_eq!(result.invalid, None);
++            assert_eq!(spans, expected, "{source}");
++        }
++    }
++
++    #[test]
++    fn array_index_observations_require_successful_outer_scan() {
++        for (source, expected) in [
++            ("$a([set k]", vec![(3, 10)]),
++            ("$a([set k]{)", vec![(3, 10)]),
++            ("$a([set k", vec![]),
++        ] {
++            let mut spans = Vec::new();
++            let result = scan_array_index_observed(
++                source.as_bytes(),
++                2,
++                ArrayIndexSyntax::Tcl9,
++                BracedVarStyle::Tcl9Nesting,
++                |start, end| spans.push((start, end)),
++            );
++            assert!(
++                result.invalid.is_some() || result.end == ArrayIndexEnd::Unterminated,
++                "{source}"
++            );
++            // Even earlier complete observations are provisional on failure.
++            assert_eq!(spans, expected, "{source}");
++        }
++    }
++
++    #[test]
+     fn array_index_source_mask_follows_the_release() {
+         let scan = |source: &str, syntax| {
+             scan_array_index(source.as_bytes(), 2, syntax, BracedVarStyle::Tcl9Nesting)
+--- a/rust/tcl-lexer/src/lib.rs
++++ b/rust/tcl-lexer/src/lib.rs
+@@ -90,7 +90,7 @@
+ pub use ranges::{
+     ArrayIndexEnd, ArrayIndexScan, BracedVarEnd, INVALID_CHARACTER_IN_ARRAY_INDEX,
+     MISSING_CLOSE_BRACE_FOR_VAR, braced_var_name_end, close_quote_offset, command_substitution_end,
+-    scan_array_index, word_append_offset, word_closer_offset, word_closer_offset_at,
++    scan_array_index, scan_array_index_observed, word_append_offset, word_closer_offset, word_closer_offset_at,
+     word_end_position, word_span, word_span_at,
+ };
+ pub use script::{CommandSpan, WordKind, WordSpan, group_commands};

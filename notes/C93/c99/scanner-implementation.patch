@@ -1,0 +1,55 @@
+--- a/rust/tcl-lexer/src/ranges.rs
++++ b/rust/tcl-lexer/src/ranges.rs
+@@ -116,6 +116,23 @@
+     syntax: ArrayIndexSyntax,
+     braced_var: BracedVarStyle,
+ ) -> ArrayIndexScan {
++    scan_array_index_observed(source, open_parenthesis, syntax, braced_var, |_, _| {})
++}
++
++/// Scan an array index while observing complete command substitutions.
++///
++/// The callback receives half-open source byte offsets including both brackets.
++/// Observations are provisional: callers must discard them if the final scan
++/// is unterminated or reports an invalid source byte. Substitutions nested in
++/// an observed command belong to that command's own script walk.
++#[must_use]
++pub fn scan_array_index_observed(
++    source: &[u8],
++    open_parenthesis: usize,
++    syntax: ArrayIndexSyntax,
++    braced_var: BracedVarStyle,
++    mut observe: impl FnMut(usize, usize),
++) -> ArrayIndexScan {
+     if source.get(open_parenthesis) != Some(&b'(') {
+         return ArrayIndexScan {
+             end: ArrayIndexEnd::Unterminated,
+@@ -145,6 +162,7 @@
+                         invalid: first_invalid,
+                     };
+                 };
++                observe(position, end);
+                 position = end;
+             }
+             b'$' => {
+@@ -181,20 +199,6 @@
+     }
+ }
+
+-/// Observe complete command substitutions in an array index.
+-///
+-/// Observations are provisional until the final scan is closed and valid.
+-#[must_use]
+-pub fn scan_array_index_observed(
+-    source: &[u8],
+-    open_parenthesis: usize,
+-    syntax: ArrayIndexSyntax,
+-    braced_var: BracedVarStyle,
+-    _observe: impl FnMut(usize, usize),
+-) -> ArrayIndexScan {
+-    scan_array_index(source, open_parenthesis, syntax, braced_var)
+-}
+-
+ fn scan_bare_var_name(source: &[u8], mut position: usize) -> usize {
+     while position < source.len() {
+         let byte = source[position];
