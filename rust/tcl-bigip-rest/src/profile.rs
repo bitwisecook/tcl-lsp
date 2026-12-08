@@ -20,7 +20,9 @@
 
 mod replay;
 
-pub use replay::{Frame, Occurrence, RecordOrder, Replay, ReplayScope, StackCount, replay};
+pub use replay::{
+    Frame, Occurrence, OpcodeOccurrence, RecordOrder, Replay, ReplayScope, StackCount, replay,
+};
 
 use std::{collections::BTreeSet, time::Duration};
 

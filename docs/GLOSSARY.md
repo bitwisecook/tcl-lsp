@@ -1991,7 +1991,8 @@ rule revision match. [Profiler metrics](design/f5/bigip-irule-profiler-v1.md#met
 
 A recorded entry and its matching exit for an event, rule, VM or command.
 The replay sequence uses input line numbers and preserves nesting. It
-marks frames for which the capture contains no matched exit.
+marks frames for which the capture contains no matched exit. Individual
+opcode occurrences identify their capture line and enclosing frame.
 [Trace reconstruction](design/f5/bigip-irule-profiler-v1.md#metrics-and-attribution)
 
 ### BIG-IP connection legs

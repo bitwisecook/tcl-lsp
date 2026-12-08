@@ -144,9 +144,41 @@ fn replay_counts_completed_scoped_frames_in_either_delivery_order() {
             .iter()
             .any(|row| row.stack.last().unwrap() == "push1" && row.count == Counter(3))
     );
+    let instructions: Vec<_> = result
+        .instructions
+        .iter()
+        .map(|step| (step.line, step.opcode.as_str()))
+        .collect();
+    assert_eq!(
+        instructions,
+        [
+            (4, "push1"),
+            (5, "push1"),
+            (6, "invokeStk1"),
+            (11, "push1"),
+            (12, "starts_with"),
+            (13, "storeScalarStk"),
+            (15, "done"),
+        ],
+    );
+    let two_events = format!("{}\n{REPLAY_CAPTURE}", REPLAY_CAPTURE.trim_end());
+    let twice = replay(&two_events, &scope, RecordOrder::OldestFirst);
+    assert_eq!(twice.instructions.len(), 14);
+    let next = &twice.instructions[7];
+    assert_eq!(next.line, REPLAY_CAPTURE.lines().count() + 4);
+    assert_eq!(
+        next.parent,
+        result.frames.len() + result.instructions[0].parent
+    );
+    assert_eq!(twice.frames[next.parent].first_line, next.line - 1);
     let newest = REPLAY_CAPTURE.lines().rev().collect::<Vec<_>>().join("\n");
     let reverse = replay(&newest, &scope, RecordOrder::NewestFirst);
     assert_eq!(reverse.command_stacks[0].count, Counter(1));
+    assert_eq!(reverse.instructions[0].opcode, "push1");
+    assert_eq!(
+        reverse.instructions[0].line,
+        REPLAY_CAPTURE.lines().count() - 3
+    );
     let incomplete = REPLAY_CAPTURE
         .lines()
         .take(7)
@@ -156,4 +188,5 @@ fn replay_counts_completed_scoped_frames_in_either_delivery_order() {
     assert_eq!(result.incomplete_events, 1);
     assert_eq!(result.command_stacks.len(), 0);
     assert_eq!(result.opcode_stacks.len(), 0);
+    assert_eq!(result.instructions.len(), 3);
 }

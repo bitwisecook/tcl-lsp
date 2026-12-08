@@ -92,7 +92,8 @@ below.
 Use text for device names and generic icons for network roles. Give empty,
 permission-denied, unavailable, partial and reconnect states their own
 messages. In replay, select an event occurrence to step through its frame entries
-and exits in input order. The sequence follows nested frame relationships
+and exits and individual recorded opcodes. The sequence follows the declared
+file direction and nested frame relationships
 and marks missing exits. Input line numbers refer to the capture file. An
 elapsed-time axis would imply a clock guarantee the input does not carry.
 
@@ -199,7 +200,10 @@ supported by boundaries. [PERF-3 reconstruction limits](https://github.com/bitwi
 
 **Counts and source.** Count observed command entries once per invocation;
 keep native entry/exit as a distinct layer of the same replay. Keep opcode
-occurrences in a separate count. For the flamegraph, aggregate represented
+occurrences in a separate count. Retain each observed opcode with its own
+input line and enclosing frame for stepping. A partial event may expose
+its attributable prefix in replay. Only complete groups contribute to
+aggregate counts. For the flamegraph, aggregate represented
 occurrences by stack path, adding each weight to its ancestors once.
 Default to command-VM invocation count, with an opcode count toggle if
 available. Mark incomplete and ambiguous groups and restrict folded export

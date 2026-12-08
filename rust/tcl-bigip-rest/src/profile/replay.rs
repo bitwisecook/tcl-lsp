@@ -59,6 +59,13 @@ pub struct Occurrence {
 }
 
 #[derive(Debug, Serialize)]
+pub struct OpcodeOccurrence {
+    pub opcode: String,
+    pub parent: usize,
+    pub line: usize,
+}
+
+#[derive(Debug, Serialize)]
 pub struct StackCount {
     pub stack: Vec<String>,
     pub count: Counter,
@@ -67,6 +74,7 @@ pub struct StackCount {
 #[derive(Debug, Serialize)]
 pub struct Replay {
     pub frames: Vec<Occurrence>,
+    pub instructions: Vec<OpcodeOccurrence>,
     pub command_stacks: Vec<StackCount>,
     pub opcode_stacks: Vec<StackCount>,
     pub malformed_lines: Vec<usize>,
@@ -81,6 +89,7 @@ type Counts = BTreeMap<Vec<String>, u64>;
 struct Event {
     frames: Vec<Occurrence>,
     open: Vec<usize>,
+    instructions: Vec<OpcodeOccurrence>,
     commands: Counts,
     opcodes: Counts,
     last_time: u64,
@@ -159,6 +168,7 @@ impl<'a> Record<'a> {
 pub fn replay(log: &str, scope: &ReplayScope<'_>, order: RecordOrder) -> Replay {
     let mut output = Replay {
         frames: Vec::new(),
+        instructions: Vec::new(),
         command_stacks: Vec::new(),
         opcode_stacks: Vec::new(),
         malformed_lines: Vec::new(),
@@ -328,6 +338,13 @@ impl Event {
                 }
             }
             Kind::Opcode => {
+                if let Some(&parent) = self.open.last() {
+                    self.instructions.push(OpcodeOccurrence {
+                        opcode: record.subject.into(),
+                        parent,
+                        line: record.number,
+                    });
+                }
                 let mut path = self.stack();
                 path.push(record.subject.into());
                 *self.opcodes.entry(path).or_default() += 1;
@@ -364,6 +381,12 @@ fn finish(
         }
     }
     let base = result.frames.len();
+    result
+        .instructions
+        .extend(event.instructions.into_iter().map(|mut instruction| {
+            instruction.parent += base;
+            instruction
+        }));
     result
         .frames
         .extend(event.frames.into_iter().map(|mut frame| {

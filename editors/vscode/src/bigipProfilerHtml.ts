@@ -56,6 +56,7 @@ interface ReplayObservation {
   command_stacks: CountStack[];
   opcode_stacks: CountStack[];
   frames: TraceFrame[];
+  instructions?: { opcode: string; parent: number; line: number }[];
   input_order: "oldest_first" | "newest_first";
   incomplete_events: number;
   malformed_lines: number[];
@@ -264,13 +265,12 @@ function runProfiler(): void {
   }
 
   function renderSequence(data: ReplayObservation): void {
-    interface Boundary {
-      frame: TraceFrame;
+    interface TraceStep {
+      label: string;
       line: number;
       depth: number;
-      phase: "Entry" | "Exit";
     }
-    const groups: { root: TraceFrame; steps: Boundary[] }[] = [];
+    const groups: { root: TraceFrame; steps: TraceStep[] }[] = [];
     const scope = new Map<number, { group: number; depth: number }>();
     for (const [index, frame] of data.frames.entries()) {
       if (frame.frame === "event" && frame.parent === null) {
@@ -287,9 +287,25 @@ function runProfiler(): void {
         continue;
       }
       const { group, depth } = position;
-      groups[group].steps.push({ frame, depth, line: frame.first_line, phase: "Entry" });
+      const label = `${frame.frame.replace(/_/g, " ")} · ${frame.subject}`;
+      const missing = frame.last_line === null ? " · no recorded exit" : "";
+      groups[group].steps.push({
+        label: `Entry · ${label}${missing}`,
+        depth,
+        line: frame.first_line,
+      });
       if (frame.last_line !== null) {
-        groups[group].steps.push({ frame, depth, line: frame.last_line, phase: "Exit" });
+        groups[group].steps.push({ label: `Exit · ${label}`, depth, line: frame.last_line });
+      }
+    }
+    for (const instruction of data.instructions ?? []) {
+      const parent = scope.get(instruction.parent);
+      if (parent) {
+        groups[parent.group].steps.push({
+          label: `Opcode · ${instruction.opcode}`,
+          line: instruction.line,
+          depth: parent.depth + 1,
+        });
       }
     }
 
@@ -319,7 +335,7 @@ function runProfiler(): void {
     const position = document.createElement("p");
     position.setAttribute("role", "status");
     const list = document.createElement("ol");
-    list.setAttribute("aria-label", "Frame boundaries in replay order");
+    list.setAttribute("aria-label", "Trace records in replay order");
     const previous = button("Previous record", () => {
       stepIndex--;
       updateSteps();
@@ -336,9 +352,7 @@ function runProfiler(): void {
       const start = Math.max(0, Math.min(stepIndex - 4, steps.length - 9));
       list.start = start + 1;
       list.replaceChildren();
-      for (const [offset, { frame, line, depth, phase }] of steps
-        .slice(start, start + 9)
-        .entries()) {
+      for (const [offset, { label, line, depth }] of steps.slice(start, start + 9).entries()) {
         const row = document.createElement("li");
         if (start + offset === stepIndex) {
           row.setAttribute("aria-current", "step");
@@ -347,10 +361,7 @@ function runProfiler(): void {
         lineNumber.textContent = `Line ${line}`;
         const occurrence = document.createElement("span");
         occurrence.style.setProperty("--frame-depth", String(Math.min(depth, 12)));
-        occurrence.textContent = `${phase} · ${frame.frame.replace(/_/g, " ")} · ${frame.subject}`;
-        if (phase === "Entry" && frame.last_line === null) {
-          occurrence.textContent += " · no recorded exit";
-        }
+        occurrence.textContent = label;
         row.append(lineNumber, occurrence);
         list.append(row);
       }

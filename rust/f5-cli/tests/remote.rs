@@ -283,4 +283,6 @@ fn profiler_replays_a_capture_without_credentials() {
     let result: serde_json::Value = serde_json::from_str(&out).unwrap();
     assert_eq!(result["schema_version"], 1);
     assert_eq!(result["data"]["command_stacks"][0]["count"], "1");
+    assert_eq!(result["data"]["instructions"][0]["opcode"], "push1");
+    assert_eq!(result["data"]["instructions"][0]["line"], 4);
 }
