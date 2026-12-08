@@ -958,5 +958,11 @@
     "status": "reproduced",
     "title": "Tcl 9 package files lacks loader source provenance",
     "evidence": "Pinned Tcl 9.0.5 and 9.1.0 report the registration and provider filenames for a successfully sourced package and clear the list on forget. TclVM returns an empty list even after the source. The standalone runtime rejects the subcommand. Attribute source events to active package loading through the existing loader and source boundary. Verify nested loaders and errors without scanning completed scripts. See notes/2189-c88/files."
+  },
+  {
+    "key": "P62",
+    "status": "investigating",
+    "title": "BPF cycle detection converts dense block IDs to names and back",
+    "evidence": "The BPF lowerer clones and hashes display names during its CFG scan, then resolves them back to the dense IDs already present on the edges. Benchmark acyclic handlers and early or late back edges against typed traversal. Keep the positioned #2378 controls and inspect the existing successor owner before changing the traversal. See notes/2378/traversal-cost.md."
   }
 ]
