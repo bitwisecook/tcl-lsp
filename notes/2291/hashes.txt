@@ -1,0 +1,3 @@
+779424e4f5fa9d0bb6f28a90e2f1448ecc947e140ea4f66c4b32b68dbf789395  /workspace/tcl-lsp/target/debug/tclvm
+2c1caf34c708993ffee81867aefa18587029d74150e337a52deb6911b9114bad  /tmp/c2291-review.UE7edG/return-words.tcl
+2026-12-08 05:13:35.255326664 +0000 27659752 /workspace/tcl-lsp/target/debug/tclvm
