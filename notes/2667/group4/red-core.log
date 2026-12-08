@@ -1,0 +1,130 @@
+   Compiling libc v0.2.191
+   Compiling syn v3.0.10
+   Compiling memchr v2.8.4
+   Compiling syn v2.0.119
+   Compiling hashbrown v0.17.2
+   Compiling nom v7.1.3
+   Compiling getrandom v0.4.4
+   Compiling crypto-common v0.2.2
+   Compiling digest v0.11.3
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling crypto-bigint v0.7.12
+   Compiling thiserror v2.0.21
+   Compiling sha2 v0.11.3
+   Compiling tcl-lexer v0.1.0 (/home/user/tcl-lsp/rust/tcl-lexer)
+   Compiling serde v1.0.229
+   Compiling tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+   Compiling hmac v0.13.0
+   Compiling cobs v0.3.0
+   Compiling tcl-runtime-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-runtime-api)
+   Compiling synstructure v0.13.2
+   Compiling md-5 v0.11.0
+   Compiling sha1 v0.11.0
+   Compiling indexmap v2.14.2
+   Compiling aho-corasick v1.1.5
+   Compiling elliptic-curve v0.14.3
+   Compiling serde_json v1.0.157
+   Compiling tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+   Compiling regex-automata v0.4.19
+   Compiling asn1-rs-derive v0.6.0
+   Compiling postcard v1.2.0
+   Compiling primefield v0.14.0
+   Compiling asn1-rs-impl v0.2.0
+   Compiling rusticata-macros v4.1.0
+   Compiling signature v3.0.0
+   Compiling displaydoc v0.2.7
+   Compiling wnaf v0.14.1
+   Compiling rfc6979 v0.6.0
+   Compiling smallvec v1.16.6
+   Compiling ecdsa v0.17.0
+   Compiling asn1-rs v0.7.2
+   Compiling tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+   Compiling regex v1.13.2
+   Compiling tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+   Compiling primeorder v0.14.0
+   Compiling tcl-bytecode v0.1.0 (/home/user/tcl-lsp/rust/tcl-bytecode)
+   Compiling getrandom v0.2.17
+   Compiling der-parser v10.0.0
+   Compiling ring v0.17.14
+   Compiling oid-registry v0.8.1
+   Compiling crypto-primes v0.7.2
+   Compiling ref-cast-impl v1.0.27
+   Compiling x509-parser v0.18.1
+   Compiling rsa v0.10.0
+   Compiling ref-cast v1.0.27
+   Compiling p384 v0.14.0
+   Compiling p256 v0.14.0
+   Compiling thiserror-impl v1.0.69
+   Compiling fluent-uri v0.4.1
+   Compiling redb v5.0.1
+   Compiling thiserror v1.0.69
+   Compiling serde-reflection v0.7.0
+   Compiling tcl-pkg-model v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg-model)
+   Compiling tcl-cache v0.1.0 (/home/user/tcl-lsp/rust/tcl-cache)
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 13s
+     Running tests/minify_residual.rs (/home/user/tcl-lsp/target/debug/build/tcl-lsp-core/68f3af407a20544b/out/minify_residual-68f3af407a20544b)
+
+running 2 tests
+test minify_keeps_tcl84_variable_braces_before_low_byte_punctuation ... FAILED
+test compact_keeps_tcl84_bare_variable_prefix_in_sync ... FAILED
+
+failures:
+
+---- minify_keeps_tcl84_variable_braces_before_low_byte_punctuation stdout ----
+
+thread 'minify_keeps_tcl84_variable_braces_before_low_byte_punctuation' (18755) panicked at rust/tcl-lsp-core/tests/minify_residual.rs:970:5:
+assertion `left == right` failed
+  left: "set a A;puts $a‰"
+ right: "set a A;puts ${a}‰"
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:452:17
+   3: core::panicking::assert_failed::<alloc::string::String, &str>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: minify_residual::minify_keeps_tcl84_variable_braces_before_low_byte_punctuation
+             at ./tests/minify_residual.rs:970:5
+   5: minify_residual::minify_keeps_tcl84_variable_braces_before_low_byte_punctuation::{closure#0}
+             at ./tests/minify_residual.rs:969:68
+   6: <minify_residual::minify_keeps_tcl84_variable_braces_before_low_byte_punctuation::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- compact_keeps_tcl84_bare_variable_prefix_in_sync stdout ----
+
+thread 'compact_keeps_tcl84_bare_variable_prefix_in_sync' (18754) panicked at rust/tcl-lsp-core/tests/minify_residual.rs:1027:13:
+proc p {} {set b local;set a prefix;puts $متغير};p
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: compact_keeps_tcl84_bare_variable_prefix_in_sync
+             at ./tests/minify_residual.rs:1027:13
+   3: minify_residual::compact_keeps_tcl84_bare_variable_prefix_in_sync::{closure#0}
+             at ./tests/minify_residual.rs:1009:54
+   4: <minify_residual::compact_keeps_tcl84_bare_variable_prefix_in_sync::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   5: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    compact_keeps_tcl84_bare_variable_prefix_in_sync
+    minify_keeps_tcl84_variable_braces_before_low_byte_punctuation
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.21s
+
+error: test failed, to rerun pass `-p tcl-lsp-core --test minify_residual`
