@@ -2104,6 +2104,33 @@ fn an_index_site_is_reported_once() {
     }
 }
 
+/// A loop's counter is its exit value where the loop leaves to, inside a
+/// quoted word too, and a slice that starts past the end selects nothing
+/// whatever its last index is.
+#[test]
+fn a_loop_exit_index_is_read_wherever_the_word_sits() {
+    let looped = "set l {a b c}\nfor {set i 0} {$i < 5} {incr i} {}\n";
+    let rows: [(&str, DiagCode, &[&str]); 5] = [
+        (
+            "puts \"<[lindex $l $i]>\"\nset r [lindex $l $i]\n",
+            DiagCode::W230,
+            &["$i", "set r [lindex $l $i]"],
+        ),
+        (
+            "puts \"<[lrange $l $i end]>\"\n",
+            DiagCode::W230,
+            &["$i end"],
+        ),
+        ("set r [lrange $l $i end]\n", DiagCode::W230, &["$i end"]),
+        ("puts [lrange $l $i 1]\n", DiagCode::W230, &["$i 1"]),
+        ("puts [lrange $l 1 $i]\n", DiagCode::W230, &[]),
+    ];
+    for (tail, code, anchors) in rows {
+        let src = format!("{looped}{tail}");
+        assert_eq!(index_findings(&src, code), anchors, "{code}: {src}");
+    }
+}
+
 /// A call nested in a command substitution is checked over the value its
 /// host proves, wherever the host sits: a call's words, an assignment's, a
 /// branch condition or a `return` value.
