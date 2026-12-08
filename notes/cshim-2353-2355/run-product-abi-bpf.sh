@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd /workspace/tcl-lsp
 session=/tmp/tcl-since-225/2189/c88-session
-test -s "$session/pushed-head.txt"
+test -s "$session/pr-url.txt"
 test -z "$(git status --porcelain)"
 git fetch origin rust
 git checkout -B codex/verify-abi-bpf-166b8926 origin/rust
