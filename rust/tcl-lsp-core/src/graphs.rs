@@ -28,7 +28,7 @@
 
 use serde_json::{Map, Value, json};
 use tcl_compiler::analyser::{Analyser, AnalysisResult, ProcDef, Scope, ScopeKind, VarDef};
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit, FunctionUnitIdentity};
 use tcl_compiler::dataflow_graph::{FunctionInputs, extract_dataflow_graph};
 use tcl_compiler::ir::Module as IrModule;
 use tcl_compiler::path_concat::find_path_concat_warnings;
@@ -37,7 +37,7 @@ use tcl_compiler::taint::{
     find_destructive_file_warnings, find_setter_constraint_warnings,
     find_taint_warnings_for_function, is_irules_dialect,
 };
-use tcl_compiler::uri_split::find_uri_split_suggestions;
+use tcl_compiler::uri_split::find_uri_split_suggestions_for_function;
 use tcl_lexer::{LineIndex, Span};
 use tcl_registry::CommandRegistry;
 
@@ -587,6 +587,7 @@ pub fn call_graph(
 /// single argument (keeping the collector under clippy's argument ceiling).
 #[derive(Clone, Copy)]
 struct TaintWarnCtx<'a> {
+    unit: &'a CompilationUnit,
     /// The analysis dialect's command registry.
     registry: &'a CommandRegistry,
     /// The dialect string (drives iRules-only warning families + octal reads).
@@ -618,6 +619,7 @@ fn collect_taint_warnings(
     out: &mut Vec<Value>,
 ) {
     let TaintWarnCtx {
+        unit,
         registry,
         dialect,
         shadow_proc_qnames,
@@ -691,14 +693,7 @@ fn collect_taint_warnings(
                 &w.sink_command,
             );
         }
-        for w in find_uri_split_suggestions(
-            &fu.cfg,
-            &fu.ssa,
-            Some(&fu.sccp.values),
-            &fu.sccp.executable_blocks,
-            registry,
-            Some(profile),
-        ) {
+        for w in find_uri_split_suggestions_for_function(fu, registry, Some(profile), unit) {
             push(
                 w.code.as_str(),
                 w.span,
@@ -826,6 +821,7 @@ pub fn dataflow_graph(
         deferred_writes: &cu.ir_module.deferred_writes,
     };
     let taint_ctx = TaintWarnCtx {
+        unit: &cu,
         registry,
         dialect,
         shadow_proc_qnames: &shadow_proc_qnames,
@@ -835,7 +831,7 @@ pub fn dataflow_graph(
     let mut taint_warnings: Vec<Value> = Vec::new();
     collect_taint_warnings(
         &cu.top_level,
-        solved.taints_for(&cu.top_level.name, &cu.top_level.taints),
+        solved.taints_for(FunctionUnitIdentity::TopLevel, &cu.top_level.taints),
         taint_ctx,
         &mut taint_warnings,
     );
@@ -843,7 +839,7 @@ pub fn dataflow_graph(
         let fu = &cu.procedures[*qname];
         collect_taint_warnings(
             fu,
-            solved.taints_for(&fu.name, &fu.taints),
+            solved.taints_for(FunctionUnitIdentity::Procedure(qname), &fu.taints),
             taint_ctx,
             &mut taint_warnings,
         );
@@ -974,6 +970,7 @@ pub fn def_use_graph(
     fn build_inputs(fu: &FunctionUnit) -> FunctionInputs<'_> {
         FunctionInputs {
             name: fu.name.as_str(),
+            top_level: fu.cfg.top_level,
             ssa: &fu.ssa,
             du: &fu.def_use,
             sccp: Some(&fu.sccp),

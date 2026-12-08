@@ -949,6 +949,30 @@ fn irules_equals() {
     );
 }
 
+#[test]
+fn irules_math_folding_defers_functions_with_tmm_unavailability_evidence() {
+    assert_eq!(eval_str("sin(0)"), Some(float(0.0)));
+    assert_eq!(eval_irules("sin(0)"), None);
+    assert_eq!(eval_irules("abs(-1)"), Some(int(1)));
+}
+
+#[test]
+fn irules_bare_matches_folds_glob_and_word_logical_precedence() {
+    // Measured on BIG-IP VE 21.1.0.1 in follow-up RE-3.
+    for (expression, want) in [
+        (r#""abcd" matches "bc""#, 0),
+        (r#""abcd" matches "ab*""#, 1),
+        (r#""abcd" matches "abcd""#, 1),
+        ("1 or 0 matches 0", 1),
+        ("(1 or 0) matches 0", 0),
+        ("0 and 0 matches 0", 0),
+        ("(0 and 0) matches 0", 1),
+    ] {
+        assert_eq!(eval_irules(expression), Some(int(want)), "{expression}");
+        assert_eq!(eval_str(expression), None, "{expression}");
+    }
+}
+
 // iRules `matches_glob`
 
 #[test]

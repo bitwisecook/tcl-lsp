@@ -969,7 +969,7 @@ mod tests {
     #[test]
     fn const_with_slash_gets_starts_with_slash() {
         let cu = CompilationUnit::build_for("set path /etc/hosts", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let p = fu
             .rendered_props
             .iter()
@@ -982,7 +982,7 @@ mod tests {
     #[test]
     fn const_with_dash_gets_starts_with_dash() {
         let cu = CompilationUnit::build_for("set flag -x", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let p = fu
             .rendered_props
             .iter()
@@ -995,7 +995,7 @@ mod tests {
     fn pure_var_ref_inherits_props() {
         let cu =
             CompilationUnit::build_for("set path /etc/hosts\nset copy $path", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let copy = fu
             .rendered_props
             .iter()
@@ -1008,7 +1008,7 @@ mod tests {
     #[test]
     fn expr_result_is_numeric_no_props() {
         let cu = CompilationUnit::build_for("set n [expr {1 + 2}]", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         // n should have neither forward slash nor starts-with bits.
         if let Some(((_, _), p)) = fu
             .rendered_props
@@ -1081,7 +1081,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         // The phi'd version of x has HAS_FORWARD_SLASH (may-union)
         // but neither STARTS_WITH_SLASH nor STARTS_WITH_DASH
         // (must-intersection).

@@ -20,9 +20,9 @@
 //!
 //! A [`Position`] is `(line, character, offset)` where `character` is a
 //! 0-based UTF-16 code-unit column (LSP convention) and `offset` is the
-//! byte offset into the source. [`Range`] pairs an inclusive start/end.
+//! Unicode scalar index into the source. [`Range`] pairs an inclusive start/end.
 
-use tcl_lexer::LineIndex;
+use tcl_lexer::{LineIndex, Span, Utf16Col};
 
 /// A position in source text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -31,7 +31,7 @@ pub struct Position {
     pub line: u32,
     /// 0-based column in UTF-16 code units (LSP spec).
     pub character: u32,
-    /// Byte offset into the source string.
+    /// Unicode scalar index into the source string.
     pub offset: u32,
 }
 
@@ -40,7 +40,7 @@ pub struct Position {
 pub struct Range {
     /// Start position (inclusive).
     pub start: Position,
-    /// End position (inclusive — the last covered byte).
+    /// End position (inclusive — the last covered character).
     pub end: Position,
 }
 
@@ -82,6 +82,21 @@ impl Range {
             end: position_at(source, line_index, safe_end),
         }
     }
+
+    /// Translate the inclusive positions into a half-open byte span.
+    #[must_use]
+    pub fn to_span(self, source: &str, lines: &LineIndex) -> Span {
+        let byte = |position: Position| {
+            lines.offset_at_utf16(position.line, Utf16Col::new(position.character), source)
+        };
+        let start = byte(self.start);
+        let end = byte(self.end).max(start);
+        let width = source
+            .get(end as usize..)
+            .and_then(|tail| tail.chars().next())
+            .map_or(0, |ch| u32::try_from(ch.len_utf8()).unwrap_or_default());
+        Span::new(start, end.saturating_add(width))
+    }
 }
 
 /// Resolve a byte offset to a [`Position`] via the line index (UTF-16 column).
@@ -91,9 +106,8 @@ fn position_at(source: &str, line_index: &LineIndex, offset: usize) -> Position 
     // The `offset` field is a code-point index, not a byte offset — count
     // code points up to the byte offset so non-ASCII sources are handled
     // correctly.
-    let codepoint_offset = source
-        .get(..offset.min(source.len()))
-        .map_or(0, |s| s.chars().count());
+    let boundary = source.floor_char_boundary(offset.min(source.len()));
+    let codepoint_offset = source[..boundary].chars().count();
     Position {
         line: sp.line,
         character: sp.character.get(),

@@ -92,6 +92,25 @@ if printf '%s\n' "$archive$partition$aggregate" | grep -Fq "needs.channel.output
     exit 1
 fi
 
+# Re-running a failed job uploads a second artifact under the same name; without
+# overwrite the aggregate can download the stale attempt and stay red forever.
+upload_overwrites() {
+    awk -v wanted="$1" '
+        /^      - name:/ { if (found) exit; in_upload = 0 }
+        /uses: actions\/upload-artifact@/ { in_upload = 1 }
+        in_upload && $0 == "          name: " wanted { found = 1 }
+        found && $0 == "          overwrite: true" { ok = 1 }
+        END { exit !(found && ok) }
+    ' "$WORKFLOW"
+}
+for artifact in lsp-e2e-archive lsp-e2e-proof 'lsp-e2e-result-${{ matrix.artifact }}'
+do
+    upload_overwrites "$artifact" || {
+        echo "lsp-e2e artifact upload $artifact must set overwrite: true so job reruns replace it" >&2
+        exit 1
+    }
+done
+
 case "$workflow" in *'NEXTEST_BIN_EXE_tcl-lsp-server'*) ;; *) echo "workflow/docs do not name the runtime server path" >&2; exit 1 ;; esac
 case "$(cat "$REPO_ROOT/rust/tcl-lsp-server/tests/e2e/common/mod.rs")" in
     *'NEXTEST_BIN_EXE_tcl-lsp-server'*'CARGO_BIN_EXE_tcl-lsp-server'*) ;;

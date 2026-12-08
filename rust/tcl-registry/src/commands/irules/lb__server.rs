@@ -20,6 +20,10 @@
 use crate::prelude::*;
 use tcl_dialect::model::SpecSurface;
 
+const POOL_FIELD: &str = "pool";
+const ADDRESS_FIELD: &str = "addr";
+const PORT_FIELD: &str = "port";
+
 /// The command's subcommands.
 const SUBCOMMANDS: &[SubCommand] = &[
     SubCommand {
@@ -38,7 +42,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
         ..SubCommand::DEFAULT
     },
     SubCommand {
-        name: "pool",
+        name: POOL_FIELD,
         arity: Arity::exact(0),
         detail: "Get pool name.",
         synopsis: "LB::server pool",
@@ -68,7 +72,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
         ..SubCommand::DEFAULT
     },
     SubCommand {
-        name: "addr",
+        name: ADDRESS_FIELD,
         arity: Arity::exact(0),
         detail: "Get server address.",
         synopsis: "LB::server addr",
@@ -83,7 +87,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
         ..SubCommand::DEFAULT
     },
     SubCommand {
-        name: "port",
+        name: PORT_FIELD,
         arity: Arity::exact(0),
         detail: "Get server port.",
         synopsis: "LB::server port",
@@ -163,6 +167,11 @@ pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "LB::server",
         surface: Some(SpecSurface::IRULES),
+        irules_pool_selection: Some(crate::events::IrulesPoolSelection::ReadSelected {
+            pool_field: POOL_FIELD,
+            address_field: ADDRESS_FIELD,
+            port_field: PORT_FIELD,
+        }),
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {
             summary: "Returns information about the currently selected server.",

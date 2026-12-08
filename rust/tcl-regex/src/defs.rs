@@ -133,6 +133,27 @@ pub enum Err {
 }
 
 impl Err {
+    /// Whether the parser rejected the pattern's syntax or meaning, rather
+    /// than stopping for a resource limit or an internal error.
+    #[must_use]
+    pub const fn is_pattern_error(self) -> bool {
+        matches!(
+            self,
+            Self::Badpat
+                | Self::Ecollate
+                | Self::Ectype
+                | Self::Eescape
+                | Self::Esubreg
+                | Self::Ebrack
+                | Self::Eparen
+                | Self::Ebrace
+                | Self::Badbr
+                | Self::Erange
+                | Self::Badrpt
+                | Self::Badopt
+        )
+    }
+
     /// The numeric `REG_*` code (the value a C caller / shim expects). `Okay`
     /// is `0`; the rest match `regex.h`.
     #[must_use]

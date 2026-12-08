@@ -163,6 +163,8 @@ pub struct SourceArgs {
     pub file: usize,
     /// The explicit encoding name word, if supplied.
     pub encoding: Option<usize>,
+    /// Tcl 9's `-nopkg`: the file is not recorded for `package files`.
+    pub nopkg: bool,
 }
 
 /// Validate the release's source invocation. The option word is requested
@@ -179,6 +181,7 @@ pub fn parse_source_args(
         return Ok(SourceArgs {
             file: 0,
             encoding: None,
+            nopkg: false,
         });
     }
     let usage = match version {
@@ -202,6 +205,7 @@ pub fn parse_source_args(
     Ok(SourceArgs {
         file: argc - 1,
         encoding,
+        nopkg: encoding.is_none(),
     })
 }
 

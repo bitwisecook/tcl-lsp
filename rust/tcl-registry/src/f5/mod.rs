@@ -55,6 +55,29 @@
 //! appliance is a recorded, asserted corpus row instead of tribal
 //! knowledge.
 
+/// BIG-IP module owning an embedded iRule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IruleModule {
+    /// Local Traffic Manager.
+    Ltm,
+    /// Global Traffic Manager (BIG-IP DNS).
+    Gtm,
+}
+
+impl IruleModule {
+    /// The module's spelling in a tmsh configuration stanza.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Ltm => "ltm",
+            Self::Gtm => "gtm",
+        }
+    }
+}
+
+pub mod dns_name;
+pub use dns_name::{DnsNameGetterValidity, dns_name_getter};
+
 pub mod corpus;
 pub mod evidence;
 pub mod execution_context;
@@ -72,7 +95,8 @@ pub use evidence::{
     BigIpBuild, CommandPresence, DiscriminatorBehaviour, EMBEDDED_RUNTIME_EVIDENCE,
     EmbeddedRuntimeEvidence, EvidenceProvenance, EvidenceResolution, EvidenceSource, GlobalValue,
     MEASURED_BUILDS, PlatformShape, ProbeSetId, RELEASE_DISCRIMINATORS, ResolutionTime,
-    RuntimeFact, RuntimeFactKind, UnknownReason, assistance_fact, evidence_for, measured_fact,
+    RuleInitCommandForm, RuleInitLoadOutcome, RuleInitRuntimeOutcome, RuntimeFact, RuntimeFactKind,
+    UnknownReason, assistance_fact, evidence_for, measured_fact, rule_init_command_evidence,
 };
 pub use execution_context::{BigIpExecutionContext, ContextMeasurement};
 pub use iapp_metadata::{

@@ -35,7 +35,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
-use tcl_core_types::DiagCode;
+use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::model::Family;
 
 use tcl_lexer::Span;
@@ -43,13 +43,15 @@ use tcl_registry::events::{
     CollectionReleaseRequirement, DataCollectionAction, EventRegistry, PayloadCollectionRequirement,
 };
 use tcl_registry::side_effects::{ConnectionSide, SideEffectTarget};
-use tcl_registry::{CommandRegistry, Traits};
+use tcl_registry::{CommandRegistry, SemanticOperationId, Traits, hooks::LoweringHookId};
 
 use crate::cfg_builder::build_cfg_with_registry_and_config;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::{Script, Statement};
+use crate::ir::{Provenance, Script, Statement, WordExpr};
 use crate::lowering::lower_to_ir_with_config;
+use crate::registry_invocation::{RegistryInvocationResolution, resolve_word_exprs};
 use crate::sccp::cfg_order;
+use crate::ssa::{SsaStatement, ValueKey};
 use crate::value_shapes::parse_command_substitution_with_config;
 use tcl_dialect::model::SurfaceQuery;
 
@@ -102,6 +104,9 @@ fn requires_http_context_commands() -> &'static HashSet<String> {
     })
 }
 
+/// Canonical spelling of the request getter's normalization option.
+pub(crate) const NORMALIZED_OPTION: &str = "-normalized";
+
 /// Whether `cmd` is a registered iRules getter that carries the
 /// `-normalized` option in its [`tcl_registry::CommandSpec`].
 ///
@@ -109,10 +114,16 @@ fn requires_http_context_commands() -> &'static HashSet<String> {
 /// the registry's own option list is the single source of truth, so
 /// adding `-normalized` to a new command's spec automatically
 /// extends the IRULE3102 surface.
-fn supports_normalized_flag(registry: &CommandRegistry, cmd: &str) -> bool {
-    registry
-        .get(cmd)
-        .is_some_and(|spec| spec.options.iter().any(|opt| opt.name == "-normalized"))
+pub(crate) fn supports_normalized_flag(
+    registry: &CommandRegistry,
+    cmd: &str,
+    bigip_version: Option<&str>,
+) -> bool {
+    registry.get(cmd).is_some_and(|spec| {
+        spec.options
+            .iter()
+            .any(|opt| opt.name == NORMALIZED_OPTION && opt.lifecycle.available_at(bigip_version))
+    })
 }
 
 /// How much a [`CodeFix`] changes the behaviour of the program it rewrites.
@@ -283,21 +294,23 @@ pub struct IrulesCheckWarning {
     pub fixes: Vec<CodeFix>,
 }
 
-/// Return `true` when `args` suggests a *getter* invocation — no args,
-/// or every arg starts with `-` (all flags, no positional value).
-/// Resolving a getter form properly would need a form-kind model on the
-/// command registry, which it does not have yet, so this is a
-/// conservative approximation. `HTTP::path /foo` (setter) is excluded
-/// because `/foo` is a non-flag first arg.
-fn is_getter_form(args: &[String]) -> bool {
-    args.iter().all(|a| a.starts_with('-'))
+impl IrulesCheckWarning {
+    /// Severity shared by diagnostic clients and flow inspection views.
+    #[must_use]
+    pub fn severity(&self) -> Severity {
+        match self.code {
+            DiagCode::Irule1007 | DiagCode::Irule1008 => Severity::Error,
+            DiagCode::Irule4004 | DiagCode::Irule4006 => Severity::Info,
+            _ => Severity::Warning,
+        }
+    }
 }
 
 /// Format the IRULE3102 message for `cmd`.
 pub(crate) fn format_message(cmd: &str) -> String {
     format!(
-        "Use '{cmd} -normalized' for canonicalized request data; \
-         non-normalized values may allow URL evasion patterns."
+        "'{cmd}' reads the original request data. Use '{cmd} -normalized' \
+         when routing or access checks expect a canonical representation."
     )
 }
 
@@ -307,14 +320,50 @@ pub(crate) fn is_unnormalised_getter(
     registry: &CommandRegistry,
     cmd: &str,
     args: &[String],
+    bigip_version: Option<&str>,
 ) -> bool {
-    if !supports_normalized_flag(registry, cmd) {
+    // The supported accessors use zero arguments for raw reads. An argument
+    // selects either the normalized read or a setter, which may be a literal
+    // beginning with a dash.
+    args.is_empty() && supports_normalized_flag(registry, cmd, bigip_version)
+}
+
+/// Prove that a single substitution is the complete message of a local log call.
+pub(crate) fn direct_log_message(
+    registry: &CommandRegistry,
+    command: &str,
+    args: &[String],
+    kinds: &[tcl_lexer::TokenType],
+    single: &[bool],
+) -> bool {
+    single == [true, true]
+        && matches!(kinds, [facility, tcl_lexer::TokenType::Cmd]
+            if local_log_message(registry, command, args, *facility))
+}
+
+pub(crate) fn local_log_message(
+    registry: &CommandRegistry,
+    command: &str,
+    args: &[String],
+    facility_kind: tcl_lexer::TokenType,
+) -> bool {
+    let [facility, _] = args else {
         return false;
-    }
-    if args.iter().any(|a| a == "-normalized") {
-        return false;
-    }
-    is_getter_form(args)
+    };
+    matches!(
+        facility_kind,
+        tcl_lexer::TokenType::Esc | tcl_lexer::TokenType::Str
+    ) && facility.strip_prefix("local").is_some_and(|suffix| {
+        matches!(suffix.as_bytes(), [b'0'..=b'7', b'.', level @ ..]
+                if level.iter().all(u8::is_ascii_alphabetic))
+    }) && registry.get(command).is_some_and(|spec| {
+        spec.taint_log_sink.is_some()
+            && !spec.side_effects.is_empty()
+            && spec
+                .side_effects
+                .iter()
+                .all(|effect| effect.target == SideEffectTarget::LogIo)
+    })
 }
 
 /// Whether this point stands on the iRules surface.
@@ -354,6 +403,7 @@ pub fn find_unnormalised_getter_warnings(
         return out;
     }
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+    let bigip_version = dialect.and_then(|q| q.core.nearest()?.1);
 
     for fu in cu.analysable_functions() {
         for bn in cfg_order(&fu.cfg) {
@@ -374,7 +424,7 @@ pub fn find_unnormalised_getter_warnings(
                     } => {
                         // Direct getter call — e.g. `if {[HTTP::uri] eq …}`
                         // lowers to a `Call` whose command *is* the getter.
-                        if is_unnormalised_getter(registry, command, args) {
+                        if is_unnormalised_getter(registry, command, args, bigip_version) {
                             out.push(IrulesCheckWarning {
                                 span: fu.abs_span(*span),
                                 code: DiagCode::Irule3102,
@@ -400,7 +450,21 @@ pub fn find_unnormalised_getter_warnings(
                             else {
                                 continue;
                             };
-                            if is_unnormalised_getter(registry, &cmd, &sub_args) {
+                            if is_unnormalised_getter(registry, &cmd, &sub_args, bigip_version) {
+                                let logged_directly = i == 1
+                                    && tokens.as_ref().is_some_and(|site| {
+                                        site.expand_word.is_none()
+                                            && direct_log_message(
+                                                registry,
+                                                command,
+                                                args,
+                                                site.argv_kinds.get(1..).unwrap_or_default(),
+                                                site.single_token_word.get(1..).unwrap_or_default(),
+                                            )
+                                    });
+                                if logged_directly {
+                                    continue;
+                                }
                                 let arg_span = tokens
                                     .as_ref()
                                     .and_then(|t| t.argv.get(i + 1).copied())
@@ -421,7 +485,7 @@ pub fn find_unnormalised_getter_warnings(
                         else {
                             continue;
                         };
-                        if is_unnormalised_getter(registry, &cmd, &sub_args) {
+                        if is_unnormalised_getter(registry, &cmd, &sub_args, bigip_version) {
                             out.push(IrulesCheckWarning {
                                 span: fu.abs_span(*span),
                                 code: DiagCode::Irule3102,
@@ -1658,6 +1722,318 @@ pub fn find_hoistable_set_warnings(
     out
 }
 
+struct DecodeAssignment<'a> {
+    command: String,
+    setter: String,
+    span: Span,
+    output: &'a str,
+    value: ValueKey,
+}
+
+impl DecodeAssignment<'_> {
+    fn repeated_warning(&self, fu: &FunctionUnit, event: &str) -> IrulesCheckWarning {
+        IrulesCheckWarning {
+            span: fu.abs_span(self.span),
+            code: DiagCode::Irule4006,
+            message: format!(
+                "`{}` decodes the same value again in {event}. Consider reusing the first result.",
+                self.command,
+            ),
+            replacement: None,
+            fixes: Vec::new(),
+        }
+    }
+}
+
+// Accept only the simple bare spelling on both sides of the assignment.
+fn bare_local(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+}
+
+fn decode_assignment<'a>(
+    stmt: &'a SsaStatement,
+    fu: &FunctionUnit,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+) -> Option<DecodeAssignment<'a>> {
+    let Statement::AssignValue {
+        name,
+        tokens: Some(tokens),
+        ..
+    } = &stmt.statement
+    else {
+        return None;
+    };
+    let [
+        WordExpr::Literal { text: set, .. },
+        WordExpr::Literal { text: output, .. },
+        WordExpr::CommandSubstitution { spelling, source },
+    ] = tokens.word_exprs.as_slice()
+    else {
+        return None;
+    };
+    if !bare_local(name) || output != name || source.provenance != Provenance::Source {
+        return None;
+    }
+    let nested = crate::word_subst::nested_command_words(spelling, source, config).ok()?;
+    let [
+        WordExpr::Literal { text: head, source },
+        WordExpr::Variable { spelling, .. },
+    ] = nested.word_exprs.as_slice()
+    else {
+        return None;
+    };
+    // The word model canonicalises a simple scalar read to `${name}`.
+    let input = spelling.strip_prefix("${")?.strip_suffix('}')?;
+    if !bare_local(input) || input == name || source.provenance != Provenance::Source {
+        return None;
+    }
+    let symbol = fu.ssa.var_symbol(input)?;
+    let version = *stmt.uses.get(&symbol)?;
+    if version == 0 {
+        return None;
+    }
+    let RegistryInvocationResolution::Resolved(facts) =
+        resolve_word_exprs(registry, fu.semantic_facts.context(), &nested.word_exprs).ok()?
+    else {
+        return None;
+    };
+    if head.trim_start_matches("::") != facts.canonical_command
+        || !facts.traits.contains(Traits::IS_UNESCAPE)
+        || !crate::gvn::resolved_invocation_is_gvn_candidate(&facts)
+    {
+        return None;
+    }
+    let RegistryInvocationResolution::Resolved(setter) =
+        resolve_word_exprs(registry, fu.semantic_facts.context(), &tokens.word_exprs).ok()?
+    else {
+        return None;
+    };
+    if setter.operation != SemanticOperationId::StructuredLowering(LoweringHookId::Set)
+        || set.trim_start_matches("::") != setter.canonical_command
+    {
+        return None;
+    }
+    Some(DecodeAssignment {
+        command: facts.canonical_command,
+        setter: setter.canonical_command,
+        span: source.span,
+        output,
+        value: (symbol, version),
+    })
+}
+
+fn input_assignment(fu: &FunctionUnit, (symbol, version): ValueKey) -> Option<&SsaStatement> {
+    let input = fu.ssa.var_name(symbol);
+    let definition = &fu.def_use.chain_for(input, version)?.definition;
+    let id = fu.ssa.block_id(&definition.block)?;
+    let index = usize::try_from(definition.statement_index).ok()?;
+    let statement = fu.ssa.blocks.get(&id)?.statements.get(index)?;
+    matches!(
+        &statement.statement,
+        Statement::AssignConst { name, .. }
+            | Statement::AssignValue { name, .. }
+            | Statement::AssignExpr { name, .. }
+            if name == input
+    )
+    .then_some(statement)
+}
+
+fn decode_input_origin(
+    fu: &FunctionUnit,
+    mut value: ValueKey,
+    registry: &CommandRegistry,
+    trusted_copy: &impl Fn(&str) -> bool,
+    observable: &impl Fn(&str) -> bool,
+) -> Option<ValueKey> {
+    const MAX_COPY_STEPS: usize = 16;
+    for _ in 0..MAX_COPY_STEPS {
+        let name = fu.ssa.var_name(value.0);
+        if value.1 == 0 || !bare_local(name) || observable(name) {
+            return None;
+        }
+        let definition = input_assignment(fu, value)?;
+        if !definition.may_defs.is_empty()
+            || definition.defs.len() != 1
+            || definition.defs.get(&value.0) != Some(&value.1)
+        {
+            return None;
+        }
+        let Statement::AssignValue {
+            tokens: Some(tokens),
+            ..
+        } = &definition.statement
+        else {
+            return Some(value);
+        };
+        let [
+            WordExpr::Literal { text: setter, .. },
+            WordExpr::Literal { text: output, .. },
+            WordExpr::Variable { spelling, .. },
+        ] = tokens.words()
+        else {
+            return Some(value);
+        };
+        if output != name
+            || registry.get(setter)?.lowering_hook != Some(LoweringHookId::Set)
+            || !trusted_copy(setter)
+            || definition.uses.len() != 1
+        {
+            return None;
+        }
+        let input = crate::value_provenance::pure_copy_source(spelling)?;
+        let symbol = fu.ssa.var_symbol(input)?;
+        if definition.quoted_uses.contains(&symbol) || definition.name_only_uses.contains(&symbol) {
+            return None;
+        }
+        value = (symbol, *definition.uses.get(&symbol)?);
+    }
+    None
+}
+
+fn same_decode_input(
+    fu: &FunctionUnit,
+    registry: &CommandRegistry,
+    first: ValueKey,
+    second: ValueKey,
+    trusted_copy: &impl Fn(&str) -> bool,
+    observable: &impl Fn(&str) -> bool,
+) -> bool {
+    if first == second {
+        return !observable(fu.ssa.var_name(first.0)) && input_assignment(fu, first).is_some();
+    }
+    decode_input_origin(fu, first, registry, trusted_copy, observable).is_some_and(|first| {
+        decode_input_origin(fu, second, registry, trusted_copy, observable) == Some(first)
+    })
+}
+
+fn written_literal_target(stmt: &SsaStatement) -> Option<&str> {
+    match &stmt.statement {
+        Statement::AssignConst {
+            name,
+            value_span: Some(_),
+            ..
+        } => Some(name),
+        Statement::AssignValue {
+            name,
+            tokens: Some(tokens),
+            value_needs_backsubst: false,
+            ..
+        } if matches!(
+            tokens.words(),
+            [WordExpr::Literal { .. }, WordExpr::Literal { text, .. }, WordExpr::Literal { .. }]
+                if text == name
+        ) =>
+        {
+            Some(name)
+        }
+        _ => None,
+    }
+}
+
+/// Find repeated decoding of the same value in executable per-request blocks.
+#[must_use]
+pub fn find_repeated_decode_warnings(
+    cu: &CompilationUnit,
+    registry: &CommandRegistry,
+    dialect: Option<SurfaceQuery<'_>>,
+) -> Vec<IrulesCheckWarning> {
+    let mut out = Vec::new();
+    if !is_irules(dialect)
+        || cu.ir_module.has_dynamic_variable_trace
+        || cu.command_mutations.changes_command_resolution()
+        || cu.command_mutations.assignment_may_be_traced()
+    {
+        return out;
+    }
+    let surface =
+        tcl_registry::model::DocumentCommandSurface::new(registry, Some(&cu.declared_commands));
+    let trusted = |name: &str| cu.command_mutations.trusts(name) && !surface.declares(name);
+    let trusted_copy = |name: &str| {
+        trusted(name)
+            && cu.command_mutations.trusts_proc_binding(name)
+            && !cu.procedures.keys().any(|proc| {
+                proc.strip_suffix(name.trim_start_matches("::"))
+                    .is_some_and(|prefix| prefix.ends_with("::"))
+            })
+    };
+    let events = EventRegistry::build();
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+    for fu in cu.analysable_functions() {
+        if !fu.name.starts_with("::when::")
+            || cu
+                .ir_module
+                .procedures
+                .get(&fu.name)
+                .is_none_or(|proc| proc.body_source.is_some())
+        {
+            continue;
+        }
+        let event = crate::ir::when_event_name(&fu.name);
+        if !events.is_per_request(event) || !fu.dynamic_names.is_clear() {
+            continue;
+        }
+        let escaping = std::cell::OnceCell::new();
+        let observable = |name: &str| {
+            cu.ir_module.traced_variables.contains(name)
+                || fu.cfg.alias_observed_vars.contains(name)
+                || escaping
+                    .get_or_init(|| {
+                        crate::var_observability::analyse_var_observability(&fu.cfg, registry)
+                            .escaping_var_names()
+                    })
+                    .contains(name)
+        };
+        for (id, block) in &fu.ssa.blocks {
+            if !fu.sccp.executable_blocks.contains(id) {
+                continue;
+            }
+            let mut previous: Option<DecodeAssignment<'_>> = None;
+            for stmt in &block.statements {
+                // A written literal assignment to an unobservable, unrelated
+                // scalar cannot replace the input or the stored decode result.
+                if let Some(first) = &previous
+                    && let Some(name) = written_literal_target(stmt)
+                    && bare_local(name)
+                    && name != first.output
+                    && name != fu.ssa.var_name(first.value.0)
+                    && stmt.defs.len() == 1
+                    && stmt.uses.is_empty()
+                    && stmt.may_defs.is_empty()
+                    && trusted(&first.setter)
+                    && !observable(name)
+                {
+                    continue;
+                }
+                let current = decode_assignment(stmt, fu, registry, config);
+                if let (Some(first), Some(second)) = (&previous, &current)
+                    && first.command == second.command
+                    && trusted(&first.setter)
+                    && trusted(&second.setter)
+                    && trusted(&second.command)
+                    && !observable(first.output)
+                    && !observable(second.output)
+                    && same_decode_input(
+                        fu,
+                        registry,
+                        first.value,
+                        second.value,
+                        &trusted_copy,
+                        &observable,
+                    )
+                {
+                    out.push(second.repeated_warning(fu, event));
+                }
+                previous = current;
+            }
+        }
+    }
+    out
+}
+
 // IRULE4002 — generic `static::` variable name that will collide
 //
 // Walks every `::when::` CFG body for statements that define a
@@ -1843,9 +2219,10 @@ mod tests {
 
     #[test]
     fn irule3102_setter_form_not_flagged() {
-        // `HTTP::path /x` — first arg `/x` is non-flag → setter form → no warning.
-        let w = warnings_for_irules("HTTP::path /x");
-        assert!(w.is_empty(), "expected no IRULE3102 on setter, got {w:?}");
+        for source in ["HTTP::path /x", "HTTP::query {-mode=value}"] {
+            let w = warnings_for_irules(source);
+            assert!(w.is_empty(), "expected no IRULE3102 on setter, got {w:?}");
+        }
     }
 
     #[test]
@@ -1908,17 +2285,6 @@ mod tests {
         assert!(w[0].message.contains("HTTP::path"));
     }
 
-    #[test]
-    fn is_getter_form_recognises_flags_only() {
-        assert!(is_getter_form(&[]));
-        assert!(is_getter_form(&["-normalized".to_owned()]));
-        assert!(!is_getter_form(&["/foo".to_owned()]));
-        assert!(!is_getter_form(&[
-            "foo".to_owned(),
-            "-normalized".to_owned()
-        ]));
-    }
-
     /// IRULE3102 must derive its command set from the
     /// registry's `OptionSpec` table (not a hardcoded list). When
     /// the registry-side option is present, the check fires; when
@@ -1931,15 +2297,19 @@ mod tests {
         // the `-normalized` option in their command spec.
         for name in ["HTTP::uri", "HTTP::path", "HTTP::query"] {
             assert!(
-                supports_normalized_flag(&registry, name),
+                supports_normalized_flag(&registry, name, Some("12.1.0")),
                 "{name} should declare -normalized in its registry OptionSpec",
+            );
+            assert!(
+                !supports_normalized_flag(&registry, name, Some("12.0.0")),
+                "{name} did not offer -normalized on BIG-IP 12.0.0",
             );
         }
         // A registered iRules command without `-normalized` is not a
         // candidate (e.g. `HTTP::header`, which has no
         // `-normalized` option).
         assert!(
-            !supports_normalized_flag(&registry, "HTTP::header"),
+            !supports_normalized_flag(&registry, "HTTP::header", None),
             "HTTP::header has no -normalized option in the registry",
         );
 
@@ -2890,6 +3260,64 @@ mod tests {
         // response — derived from the registry's ResponseCommit side-effect.
         assert!(commits_response_commands().contains("redirect"));
         assert!(commits_response_commands().contains("HTTP::respond"));
+    }
+
+    // IRULE4006
+
+    #[test]
+    fn irule4006_requires_a_stable_input_and_reusable_result() {
+        let registry = registry();
+        let profile =
+            tcl_registry::model::ingress::resolve_environment("f5-irules").analyser_profile();
+        let warnings = |source: &str| {
+            let cu = CompilationUnit::build_for_profile(source, &registry, false, profile);
+            find_repeated_decode_warnings(&cu, &registry, Some(profile.surface_query()))
+        };
+        let positive = "when HTTP_REQUEST { set uri [HTTP::uri]; set a [URI::decode $uri]; set b [URI::decode $uri] }";
+        let result = warnings(positive);
+        assert_eq!(result.len(), 1, "{result:?}");
+        assert_eq!(
+            result[0].span.start() as usize,
+            positive.rfind("URI::decode").unwrap()
+        );
+        assert!(result[0].fixes.is_empty() && result[0].replacement.is_none());
+        assert_eq!(warnings(&positive.replace("set b", "set a")).len(), 1);
+        assert_eq!(
+            warnings(&positive.replace("set b", "set unrelated green; set b")).len(),
+            1
+        );
+        let copy = "when HTTP_REQUEST { set uri [HTTP::uri]; set copy $uri; set copy2 ${copy}; set a [URI::decode $uri]; set b [URI::decode $copy2] }";
+        let result = warnings(copy);
+        assert_eq!(result.len(), 1, "{result:?}");
+        assert_eq!(
+            result[0].span.start() as usize,
+            copy.rfind("URI::decode").unwrap()
+        );
+
+        for source in [
+            "when HTTP_REQUEST { set uri [HTTP::uri]; set copy $uri; set uri [HTTP::path]; set a [URI::decode $uri]; set b [URI::decode $copy] }",
+            "when HTTP_REQUEST { set uri [HTTP::uri]; set copy $uri; trace variable copy r callback; set a [URI::decode $uri]; set b [URI::decode $copy] }",
+            "when HTTP_REQUEST { set uri [HTTP::uri]; set copy $uri; set a [URI::decode $uri]; set a replaced; set b [URI::decode $copy] }",
+            "when HTTP_REQUEST { if {$flag} { set copy $uri } else { set copy $other }; set a [URI::decode $uri]; set b [URI::decode $copy] }",
+            "when HTTP_REQUEST { set uri [HTTP::uri]; set a [URI::decode $uri]; set uri /changed; set b [URI::decode $uri] }",
+            "when HTTP_REQUEST { set uri [HTTP::uri]; set a [URI::decode $uri]; set a overwritten; set b [URI::decode $uri] }",
+            "when HTTP_REQUEST { set uri [HTTP::uri]; set a [URI::decode $uri]; set unrelated [HTTP::uri]; set b [URI::decode $uri] }",
+            "when HTTP_REQUEST { set uri [HTTP::uri]; set uri [URI::decode $uri]; set b [URI::decode $uri] }",
+            "when HTTP_REQUEST { set uri [HTTP::uri]; unset uri; set a [URI::decode $uri]; set b [URI::decode $uri] }",
+            "when HTTP_REQUEST { set a [URI::decode $uri]; set b [URI::decode $uri] }",
+            "when HTTP_REQUEST { set uri [HTTP::uri]; upvar 0 uri a; set a [URI::decode $uri]; set b [URI::decode $uri] }",
+            "when HTTP_REQUEST { set uri [HTTP::uri]; set a [URI::decode $uri]; $command; set b [URI::decode $uri] }",
+            "when HTTP_REQUEST { set uri [HTTP::uri]; if {0} { set a [URI::decode $uri]; set b [URI::decode $uri] } }",
+            "when HTTP_REQUEST { set uri [HTTP::uri]; if {$condition} { set a [URI::decode $uri] }; set b [URI::decode $uri] }",
+            "when CLIENT_ACCEPTED { set uri /a; set a [URI::decode $uri]; set b [URI::decode $uri] }",
+            "proc ::when::HTTP_REQUEST {} { set uri /a; set a [URI::decode $uri]; set b [URI::decode $uri] }",
+            "proc URI::decode {uri} { return $uri }; when HTTP_REQUEST { set uri [HTTP::uri]; set a [URI::decode $uri]; set b [URI::decode $uri] }",
+            "proc set {args} { return }; when HTTP_REQUEST { set uri [HTTP::uri]; set a [URI::decode $uri]; set b [URI::decode $uri] }",
+            "when HTTP_REQUEST { set uri [HTTP::uri]; trace variable a w callback; set a [URI::decode $uri]; set b [URI::decode $uri] }",
+            "when HTTP_REQUEST { set uri [HTTP::uri]; set a {[URI::decode $uri]}; set b [URI::decode $uri] }",
+        ] {
+            assert!(warnings(source).is_empty(), "{source}");
+        }
     }
 
     // IRULE4004

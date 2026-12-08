@@ -266,15 +266,14 @@ namespace eval ::tmm::expr_ops {
     # measured in docs/design/f5/bigip-irule-parser-measurements.md (§4a).
     #
     # _gen_operators is the subset the rewriter turns into helper-proc
-    # calls: the string comparisons that have no plain-Tcl spelling.  The
-    # trunk's tenth word form, the bare `matches`, is deliberately absent --
-    # its semantics are an open measurement (§12 of the same document), so
-    # the harness does not guess one.
+    # calls: the string comparisons that have no plain-Tcl spelling.
+    # BIG-IP 21.1 follow-up RE-3 confirms `matches` is a glob operator.
 
     variable _gen_operators {
         contains
         ends_with
         equals
+        matches
         matches_glob
         matches_regex
         starts_with
@@ -307,6 +306,7 @@ namespace eval ::tmm::expr_ops {
         contains
         ends_with
         equals
+        matches
         matches_glob
         matches_regex
         not

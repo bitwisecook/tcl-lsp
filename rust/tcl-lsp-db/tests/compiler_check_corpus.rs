@@ -441,3 +441,42 @@ fn compiler_check_memo_matches_uncached_for_irules_flow_checks() {
         DiagCode::Irule4004
     ));
 }
+
+/// #2417: the memoised path keys per-procedure lattices by procedure name. The
+/// top-level script has none, so a procedure called `top` must neither panic
+/// the diagnostics nor lend the script its memoised checks.
+#[test]
+fn compiler_check_memo_matches_uncached_with_a_proc_named_top() {
+    let dialect = "tcl8.6";
+    for source in [
+        "set g 1\nproc top {} {}\n",
+        "set g 1\nproc ::top {} {}\ntop\n",
+        "proc top {x} {set y [expr {1 + 2}]; if {1} {return $x}}\nset z [top 1]\nputs $z\n",
+        "proc top {} {catch {set x A} r; return $r}\nputs [top]\nwhile {0} {puts never}\n",
+        "proc helper {x} {return $x}\nproc top {} {set cmd helper; $cmd B}\nset cmd helper\nputs [$cmd A]\nputs [top]\n",
+    ] {
+        let db = TclDatabase::default();
+        let file = SourceFile::new(&db, source.to_owned(), dialect.to_owned(), None);
+        let got = compiler_check_diagnostics(&db, file, default_config(&db));
+        let registry = db.registry(dialect);
+        let want = compiler_check_diagnostics_uncached(source, registry, dialect, None, None);
+        assert_eq!(got.checks, want.checks, "{source:?}: checks diverge");
+        assert_eq!(
+            got.optimisations, want.optimisations,
+            "{source:?}: optimisations diverge"
+        );
+        let renamed = source.replace("top", "top2");
+        let control = compiler_check_diagnostics_uncached(&renamed, registry, dialect, None, None);
+        let codes = |checks: &[tcl_compiler::compiler_checks::Diagnostic]| {
+            checks
+                .iter()
+                .map(|check| format!("{:?}", check.code))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            codes(&got.checks),
+            codes(&control.checks),
+            "{source:?}: a proc named `top` reports like `top2`"
+        );
+    }
+}

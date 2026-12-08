@@ -175,7 +175,7 @@ fn pre_invocation_operand_version(
 /// exactly one scalar substitution (`$name` / `${name}`) and nothing
 /// else.  An array element (`$a(k)`), a compound word, or any extra
 /// text disqualifies it.
-fn pure_copy_source(value: &str) -> Option<&str> {
+pub(crate) fn pure_copy_source(value: &str) -> Option<&str> {
     let rest = value.strip_prefix('$')?;
     let name = rest
         .strip_prefix('{')

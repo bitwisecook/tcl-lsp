@@ -374,7 +374,7 @@ impl<'a> Defined<'a> {
         if runtime_namespace {
             return Self::Nothing;
         }
-        if fu.name == "::top" {
+        if fu.cfg.top_level {
             return Self::Before;
         }
         if let Some(module) = ctx.ir_module
@@ -458,7 +458,7 @@ impl<'a> RaiseProof<'a> {
             deferred_reads: ctx.ir_module.and_then(|module| {
                 module
                     .top_level_deferred_reads()
-                    .filter(|_| fu.name == "::top")
+                    .filter(|_| fu.cfg.top_level)
             }),
             incr_creates_absent: ctx
                 .registry
@@ -794,7 +794,7 @@ fn pure_call_targets(ctx: &PassContext<'_>) -> (HashSet<String>, HashSet<String>
 /// Run the elimination pass — emits O107, O108, O109, O126
 /// across every function in `cu`.
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
-    let is_top_level = |fu: &FunctionUnit| fu.name == "::top";
+    let is_top_level = |fu: &FunctionUnit| fu.cfg.top_level;
     // O109/O126 closure: the user-proc / TclOO-method purity sets
     // that gate RHS-side-effect-safe deletion (owned so the `&mut ctx`
     // calls below don't alias `ctx.interproc`).
@@ -1011,8 +1011,11 @@ fn unreachable_blocks(cfg: &CfgFunction, sccp: &SccpResult) -> HashSet<crate::cf
 /// `cfgPostSsa` analysis block, dead-store callouts, and `stats`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeadStore {
-    /// The owning function's qualified name (`::top`, `::add`, …).
+    /// The owning function's name (`::add`, …, or the `::top` label).
     pub function: String,
+    /// Whether the owner is the top-level script, which a procedure named
+    /// `::top` shares its label with.
+    pub top_level: bool,
     /// The CFG block holding the dead store.
     pub block: String,
     /// The statement's index within its block.
@@ -1378,6 +1381,7 @@ fn emit_dse_entries(
         if e.code == DiagCode::O109 {
             ctx.dead_stores.push(DeadStore {
                 function: fu.name.clone(),
+                top_level: fu.cfg.top_level,
                 block: e.block.clone(),
                 statement_index: e.statement_index,
                 variable: e.key.0.clone(),

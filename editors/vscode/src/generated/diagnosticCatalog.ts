@@ -74,6 +74,18 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     defaultEnabled: true,
   },
   {
+    code: "E208",
+    section: "error",
+    description: "Invalid literal regular expression.",
+    defaultEnabled: true,
+  },
+  {
+    code: "E209",
+    section: "error",
+    description: "Malformed literal iRules expression.",
+    defaultEnabled: true,
+  },
+  {
     code: "W001",
     section: "warning",
     description: "Unknown subcommand.",
@@ -456,6 +468,31 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     defaultEnabled: true,
   },
   {
+    code: "W316",
+    section: "warning",
+    description: "Wildcard separator or bracket expression in an address or hostname regex.",
+    defaultEnabled: true,
+  },
+  {
+    code: "W317",
+    section: "warning",
+    description:
+      "Regular-expression replacement refers to a capture group that does not exist or can never participate.",
+    defaultEnabled: true,
+  },
+  {
+    code: "W318",
+    section: "warning",
+    description: "A regular-expression assertion cannot hold in its branch.",
+    defaultEnabled: true,
+  },
+  {
+    code: "W320",
+    section: "warning",
+    description: "Every subject matched by this switch regex arm is matched by an earlier arm.",
+    defaultEnabled: true,
+  },
+  {
     code: "W210",
     section: "variable",
     description: "Variable read before set.",
@@ -560,7 +597,7 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
   {
     code: "W303",
     section: "security",
-    description: "Regexp vulnerable to catastrophic backtracking (ReDoS).",
+    description: "Ambiguous unbounded regex repetition merits a matching-cost review (ReDoS).",
     defaultEnabled: true,
   },
   {
@@ -637,6 +674,12 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     description:
       "Loop termination cannot be proven — counter not provably modified by the loop body or step.",
     defaultEnabled: false,
+  },
+  {
+    code: "W319",
+    section: "hint",
+    description: "A regular-expression alternation includes an explicitly empty branch.",
+    defaultEnabled: true,
   },
   {
     code: "S100",
@@ -791,8 +834,19 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
   {
     code: "IRULE2101",
     section: "irules",
-    description:
-      "Heavy `regexp` in a high-frequency event — consider `string match` or data-group.",
+    description: "Regular-expression performance or simplification in a high-frequency event.",
+    defaultEnabled: true,
+  },
+  {
+    code: "IRULE2102",
+    section: "irules",
+    description: "Separate iRules switch pattern and body arguments.",
+    defaultEnabled: false,
+  },
+  {
+    code: "IRULE2201",
+    section: "irules",
+    description: "iRule source exceeds the BIG-IP size limit.",
     defaultEnabled: true,
   },
   {
@@ -829,6 +883,12 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     code: "IRULE5007",
     section: "irules",
     description: "Executable command used on iRules' declaration-only top level.",
+    defaultEnabled: true,
+  },
+  {
+    code: "IRULE2005",
+    section: "irules_security",
+    description: "iRules command form covered by an F5 security advisory.",
     defaultEnabled: true,
   },
   {
@@ -897,6 +957,12 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     section: "irules_variable",
     description:
       "Potential race — `static::` variable written outside `RULE_INIT` and read in another event.",
+    defaultEnabled: true,
+  },
+  {
+    code: "IRULE4006",
+    section: "irules_variable",
+    description: "Per-request handler decodes the same value twice.",
     defaultEnabled: true,
   },
   {
@@ -995,6 +1061,59 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     code: "BIGIP6039",
     section: "bigip",
     description: "A virtual server attaches incompatible profile types.",
+    defaultEnabled: true,
+  },
+  {
+    code: "BIGIP6040",
+    section: "bigip",
+    description: "An HTTP request read can follow response commitment in an earlier handler.",
+    defaultEnabled: true,
+  },
+  {
+    code: "BIGIP6041",
+    section: "bigip",
+    description:
+      "An HTTP URI or header value read in a timer callback requires a cached HTTP header.",
+    defaultEnabled: true,
+  },
+  {
+    code: "BIGIP6042",
+    section: "bigip",
+    description:
+      "An HTTP request collector can lower an earlier pending collection and raise ERR_ARG.",
+    defaultEnabled: true,
+  },
+  {
+    code: "BIGIP6043",
+    section: "bigip",
+    description:
+      "An iRule data-group prefix search can return different values depending on record order.",
+    defaultEnabled: true,
+  },
+  {
+    code: "BIGIP6044",
+    section: "bigip",
+    description: "HTTP retry can re-enter a response handler without an in-rule limit.",
+    defaultEnabled: true,
+  },
+  {
+    code: "BIGIP6045",
+    section: "bigip",
+    description: "An iRule exact search materializes all names of a data group.",
+    defaultEnabled: true,
+  },
+  {
+    code: "BIGIP6046",
+    section: "bigip",
+    description:
+      "A bare load-balancer reselection can choose the same pinned member after a failure.",
+    defaultEnabled: true,
+  },
+  {
+    code: "BIGIP6047",
+    section: "bigip",
+    description:
+      "A member read in LB_FAILED observes the failed member before queued reselection takes effect.",
     defaultEnabled: true,
   },
   {

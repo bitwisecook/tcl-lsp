@@ -320,8 +320,8 @@ pub fn find_shimmer_warnings_for_cu(
 /// The "first used as" intrep pushback for every function unit: variables
 /// whose def is **pure** (a literal / interpolation / string-command result)
 /// and whose every executable typed read committed the **same** intrep map to
-/// that intrep, keyed by function name then variable name (all versions must
-/// agree).  Consumed by hover to surface e.g. "pure string — first used as:
+/// that intrep, keyed by [scope key](crate::cfg::Function::scope_key) then
+/// variable name (all versions must agree).  Consumed by hover to surface e.g. "pure string — first used as:
 /// list" at the creation site.
 #[must_use]
 pub fn first_use_commitments_for_cu(
@@ -361,7 +361,7 @@ pub fn first_use_commitments_for_cu(
             .filter_map(|(name, t)| t.map(|t| (name, t)))
             .collect();
         if !agreed.is_empty() {
-            out.insert(fu.name.clone(), agreed);
+            out.insert(fu.cfg.scope_key().to_owned(), agreed);
         }
     }
     out

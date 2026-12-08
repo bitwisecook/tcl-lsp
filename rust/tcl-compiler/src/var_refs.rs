@@ -37,8 +37,8 @@ use tcl_registry::{ArgRole, CommandRegistry};
 use crate::expr_ast::ExprNode;
 use crate::segmenter::SegmentedCommand;
 use crate::tcl_expr_eval::{
-    ConditionReading, FoldPolicy, changes_no_place, condition_edge_facts, constant_condition,
-    short_circuit_rhs, trusted_existence_query,
+    ConditionReading, ExpressionSuccess, FoldPolicy, changes_no_place, condition_edge_facts,
+    constant_condition, literal_arithmetic_raises, short_circuit_rhs, trusted_existence_query,
 };
 use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
 
@@ -333,10 +333,19 @@ impl VarReferenceScanner {
         let walk = ExpressionWalk {
             policy: reading.policy,
             place: Some((name, reading)),
+            stop_at_error: false,
         };
         let mut guarded = false;
         let mut unguarded = false;
-        walk.visit(expr, false, false, 0, &mut |operand, bound, _| {
+        walk.visit(expr, false, false, 0, &mut |step| {
+            let ExpressionStep::Operand {
+                node: operand,
+                bound,
+                ..
+            } = step
+            else {
+                return false;
+            };
             if self
                 .scan_operand(operand, reading.registry, 0)
                 .contains(name)
@@ -345,6 +354,7 @@ impl VarReferenceScanner {
                 guarded |= safe;
                 unguarded |= !safe;
             }
+            false
         });
         guarded && !unguarded
     }
@@ -455,6 +465,26 @@ fn query_observes_name(operand: &ExprNode, name: &str, reading: ConditionReading
         .is_some_and(|(query, _)| query == name && !query.contains(['$', '[']))
 }
 
+/// Whether an expression uses only builtin operators between its operands.
+/// A math-function application can dispatch to a Tcl procedure.
+pub(crate) fn condition_has_builtin_operators(node: &ExprNode, depth: u32) -> bool {
+    if crate::depth_guard::MAX_EXPR_NODE_DEPTH.exceeded(depth) {
+        return false;
+    }
+    let builtin = |node| condition_has_builtin_operators(node, depth + 1);
+    match node {
+        ExprNode::Binary { left, right, .. } => builtin(left) && builtin(right),
+        ExprNode::Unary { operand, .. } => builtin(operand),
+        ExprNode::Ternary {
+            condition,
+            true_branch,
+            false_branch,
+        } => builtin(condition) && builtin(true_branch) && builtin(false_branch),
+        ExprNode::Call { .. } | ExprNode::Raw { .. } | ExprNode::CompiledWord { .. } => false,
+        _ => true,
+    }
+}
+
 /// Visit reachable operands in evaluation order. The callback's second
 /// argument marks operands reached only on some outcomes of a condition.
 /// A branch node visited as a leaf indicates a recursion-limit hit.
@@ -463,18 +493,80 @@ pub(crate) fn visit_expression_operands<'a>(
     policy: FoldPolicy,
     visit: &mut impl FnMut(&'a ExprNode, bool),
 ) {
+    visit_expression_operands_with(expr, policy, false, &mut |operand, conditional| {
+        visit(operand, conditional);
+        false
+    });
+}
+
+/// Visit operands reached before a proven evaluation error. The caller can
+/// return `true` when a visited operand itself must complete with an error.
+pub(crate) fn visit_expression_operands_before_error<'a>(
+    expr: &'a ExprNode,
+    policy: FoldPolicy,
+    visit: &mut impl FnMut(&'a ExprNode, bool) -> bool,
+) {
+    visit_expression_operands_with(expr, policy, true, visit);
+}
+
+fn visit_expression_operands_with<'a>(
+    expr: &'a ExprNode,
+    policy: FoldPolicy,
+    stop_at_error: bool,
+    visit: &mut impl FnMut(&'a ExprNode, bool) -> bool,
+) {
+    walk_expression_paths(expr, policy, stop_at_error, &mut |step| match step {
+        ExpressionStep::Operand {
+            node, conditional, ..
+        } => visit(node, conditional),
+        _ => false,
+    });
+}
+
+/// The ordered operand walk can expose alternative ternary paths to callers
+/// tracking changes between reads. Operand callbacks can report certain errors.
+#[derive(Clone, Copy)]
+pub(crate) enum ExpressionStep<'a> {
+    Operand {
+        node: &'a ExprNode,
+        bound: bool,
+        conditional: bool,
+    },
+    Fork,
+    Alternate {
+        completes: bool,
+    },
+    Merge {
+        completes: bool,
+    },
+}
+
+pub(crate) fn visit_expression_paths_before_error<'a>(
+    expr: &'a ExprNode,
+    policy: FoldPolicy,
+    visit: &mut impl FnMut(ExpressionStep<'a>) -> bool,
+) {
+    walk_expression_paths(expr, policy, true, visit);
+}
+
+fn walk_expression_paths<'a>(
+    expr: &'a ExprNode,
+    policy: FoldPolicy,
+    stop_at_error: bool,
+    visit: &mut impl FnMut(ExpressionStep<'a>) -> bool,
+) {
     ExpressionWalk {
         policy,
         place: None,
+        stop_at_error,
     }
-    .visit(expr, false, false, 0, &mut |operand, _, conditional| {
-        visit(operand, conditional);
-    });
+    .visit(expr, false, false, 0, visit);
 }
 
 struct ExpressionWalk<'a> {
     policy: FoldPolicy,
     place: Option<(&'a str, ConditionReading<'a>)>,
+    stop_at_error: bool,
 }
 
 impl ExpressionWalk<'_> {
@@ -484,57 +576,155 @@ impl ExpressionWalk<'_> {
         bound: bool,
         conditional: bool,
         depth: u32,
-        visit: &mut impl FnMut(&'a ExprNode, bool, bool),
-    ) {
+        visit: &mut impl FnMut(ExpressionStep<'a>) -> bool,
+    ) -> ExpressionSuccess {
+        use ExpressionSuccess::{NoValue, Truth, Unknown};
+
         if crate::depth_guard::MAX_EXPR_NODE_DEPTH.exceeded(depth) {
-            visit(node, false, true);
-            return;
+            visit(ExpressionStep::Operand {
+                node,
+                bound: false,
+                conditional: true,
+            });
+            return Unknown;
         }
-        let mut descend = |operand, bound, conditional| {
-            self.visit(operand, bound, conditional, depth + 1, visit);
+        let descend = |operand, bound, conditional, visit: &mut _| {
+            self.visit(operand, bound, conditional, depth + 1, visit)
         };
         match node {
             ExprNode::Binary { op, left, right } => {
-                descend(left, bound, conditional);
-                let required = short_circuit_rhs(*op);
-                let decision = required.and_then(|_| constant_condition(left, self.policy));
-                if decision.is_some() && decision != required {
-                    return;
+                let left_outcome = descend(left, bound, conditional, visit);
+                if left_outcome == NoValue {
+                    return NoValue;
                 }
-                descend(
+                let required = short_circuit_rhs(*op);
+                let decision = required.and_then(|_| self.condition_truth(left_outcome, left));
+                if let Some(decision) = decision
+                    && Some(decision) != required
+                {
+                    return Truth(decision);
+                }
+                let right_outcome = descend(
                     right,
                     self.bound_after(left, bound, required),
                     conditional || (required.is_some() && decision.is_none()),
+                    visit,
                 );
+                if !self.stop_at_error {
+                    return Unknown;
+                }
+                if let Some(required) = required {
+                    let outcome = right_outcome.as_condition(right, self.policy);
+                    return if decision.is_some() {
+                        outcome
+                    } else {
+                        outcome.either(Truth(!required))
+                    };
+                }
+                if right_outcome == NoValue || literal_arithmetic_raises(node, self.policy) {
+                    NoValue
+                } else {
+                    Unknown
+                }
             }
             ExprNode::Ternary {
                 condition,
                 true_branch,
                 false_branch,
-            } => {
-                descend(condition, bound, conditional);
-                let decision = constant_condition(condition, self.policy);
-                for (outcome, arm) in [(true, true_branch), (false, false_branch)] {
-                    if decision != Some(!outcome) {
-                        descend(
-                            arm,
-                            self.bound_after(condition, bound, Some(outcome)),
-                            conditional || decision.is_none(),
-                        );
-                    }
+            } => self.visit_ternary(
+                [condition, true_branch, false_branch],
+                bound,
+                conditional,
+                depth + 1,
+                visit,
+            ),
+            ExprNode::Unary { op, operand } => {
+                let outcome = descend(operand, bound, conditional, visit);
+                if self.stop_at_error && op.yields_boolean() {
+                    outcome.as_condition(operand, self.policy).negate()
+                } else if outcome == NoValue {
+                    NoValue
+                } else {
+                    Unknown
                 }
             }
-            ExprNode::Unary { operand, .. } => descend(operand, bound, conditional),
             ExprNode::Call { args, .. } => {
                 let mut bound = bound;
                 for arg in args {
-                    descend(arg, bound, conditional);
+                    if descend(arg, bound, conditional, visit) == NoValue {
+                        return NoValue;
+                    }
                     bound = self.bound_after(arg, bound, None);
                 }
+                Unknown
             }
             // A compound operand can change the binding during its own
             // substitution. Preserve the proof only for stable operands.
-            _ => visit(node, self.bound_after(node, bound, None), conditional),
+            _ => {
+                if visit(ExpressionStep::Operand {
+                    node,
+                    bound: self.bound_after(node, bound, None),
+                    conditional,
+                }) {
+                    NoValue
+                } else {
+                    Unknown
+                }
+            }
+        }
+    }
+
+    fn visit_ternary<'a>(
+        &self,
+        [condition, true_branch, false_branch]: [&'a ExprNode; 3],
+        bound: bool,
+        conditional: bool,
+        depth: u32,
+        visit: &mut impl FnMut(ExpressionStep<'a>) -> bool,
+    ) -> ExpressionSuccess {
+        use ExpressionSuccess::{NoValue, Unknown};
+
+        let condition_outcome = self.visit(condition, bound, conditional, depth, visit);
+        if condition_outcome == NoValue {
+            return NoValue;
+        }
+        let decision = self.condition_truth(condition_outcome, condition);
+        let branches = self.stop_at_error && decision.is_none();
+        if branches {
+            visit(ExpressionStep::Fork);
+        }
+        let mut result = NoValue;
+        for (outcome, arm) in [(true, true_branch), (false, false_branch)] {
+            if decision == Some(!outcome) {
+                continue;
+            }
+            let arm_outcome = self.visit(
+                arm,
+                self.bound_after(condition, bound, Some(outcome)),
+                conditional || decision.is_none(),
+                depth,
+                visit,
+            );
+            if branches {
+                let completes = arm_outcome != NoValue;
+                visit(if outcome {
+                    ExpressionStep::Alternate { completes }
+                } else {
+                    ExpressionStep::Merge { completes }
+                });
+            }
+            if self.stop_at_error {
+                result = result.either(arm_outcome.as_condition(arm, self.policy));
+            }
+        }
+        if self.stop_at_error { result } else { Unknown }
+    }
+
+    fn condition_truth(&self, outcome: ExpressionSuccess, node: &ExprNode) -> Option<bool> {
+        if self.stop_at_error {
+            outcome.as_condition(node, self.policy).truth()
+        } else {
+            constant_condition(node, self.policy)
         }
     }
 

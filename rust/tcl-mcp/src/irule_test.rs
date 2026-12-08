@@ -32,6 +32,7 @@
 //! pulling in a regex dependency.
 
 use serde_json::{Map, Value, json};
+use tcl_registry::{CaseListSpec, CaseMatchMode};
 
 const IRULES_DIALECT: &str = "f5-irules";
 
@@ -61,9 +62,35 @@ const TAINTED_REFS: &[&str] = &[
 
 /// One condition on the way to a terminal action: either an `if` branch or a
 /// `switch` arm. Carries only the fields the condition dicts expose.
+#[derive(Clone)]
 enum Condition {
-    If { condition: String, branch: Branch },
-    Switch { subject: String, pattern: String },
+    If {
+        condition: String,
+        branch: Branch,
+    },
+    Switch {
+        subject: String,
+        pattern: String,
+        context: Option<SwitchContext>,
+    },
+}
+
+#[derive(Clone)]
+struct SwitchContext {
+    mode: CaseMatchMode,
+    nocase: bool,
+    subject_braced: bool,
+    default_arm: bool,
+    pattern_values: Option<Vec<String>>,
+    earlier_patterns: Option<Vec<String>>,
+}
+
+pub(crate) fn switch_mode(node: &Value) -> Option<CaseMatchMode> {
+    CaseMatchMode::from_spelling(node.get("mode")?.as_str()?)
+}
+
+pub(crate) fn switch_default_label(pattern: &str) -> bool {
+    CaseListSpec::SWITCH.keyword_patterns.contains(&pattern)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -86,7 +113,9 @@ impl Condition {
     fn label_part(&self) -> String {
         match self {
             Self::If { condition, branch } => format!("{condition} ({})", branch.as_str()),
-            Self::Switch { subject, pattern } => format!("switch {subject} = {pattern}"),
+            Self::Switch {
+                subject, pattern, ..
+            } => format!("switch {subject} = {pattern}"),
         }
     }
 
@@ -106,8 +135,15 @@ impl Condition {
                 Branch::Else => "no prior conditions match".to_owned(),
                 Branch::True => condition.clone(),
             },
-            Self::Switch { subject, pattern } => {
-                if pattern == "default" {
+            Self::Switch {
+                subject,
+                pattern,
+                context,
+            } => {
+                if context
+                    .as_ref()
+                    .map_or_else(|| switch_default_label(pattern), |ctx| ctx.default_arm)
+                {
                     format!("{subject} doesn't match other cases")
                 } else {
                     format!("{subject} matches '{pattern}'")
@@ -124,26 +160,23 @@ impl Condition {
                 "condition": condition,
                 "branch": branch.as_str(),
             }),
-            Self::Switch { subject, pattern } => json!({
-                "kind": "switch",
-                "subject": subject,
-                "pattern": pattern,
-            }),
-        }
-    }
-
-    /// Deep-copy (the walk holds conditions by reference; each collected path
-    /// needs its own owned copy).
-    fn clone_owned(&self) -> Self {
-        match self {
-            Self::If { condition, branch } => Self::If {
-                condition: condition.clone(),
-                branch: *branch,
-            },
-            Self::Switch { subject, pattern } => Self::Switch {
-                subject: subject.clone(),
-                pattern: pattern.clone(),
-            },
+            Self::Switch {
+                subject,
+                pattern,
+                context,
+            } => {
+                let mut output =
+                    json!({ "kind": "switch", "subject": subject, "pattern": pattern });
+                if let Some(context) = context {
+                    output["mode"] = json!(context.mode.spelling());
+                    output["nocase"] = json!(context.nocase);
+                    output["subject_braced"] = json!(context.subject_braced);
+                    output["default_arm"] = json!(context.default_arm);
+                    output["pattern_values"] = json!(context.pattern_values);
+                    output["earlier_patterns"] = json!(context.earlier_patterns);
+                }
+                output
+            }
         }
     }
 }
@@ -365,19 +398,7 @@ fn walk_flow(
                     conditions.pop();
                 }
             }
-            Some("switch") => {
-                let subject = node.get("subject").and_then(Value::as_str).unwrap_or("");
-                let arms = node.get("arms").and_then(Value::as_array);
-                for arm in arms.into_iter().flatten() {
-                    let pattern = arm.get("pattern").and_then(Value::as_str).unwrap_or("");
-                    conditions.push(Condition::Switch {
-                        subject: subject.to_owned(),
-                        pattern: pattern.to_owned(),
-                    });
-                    walk_flow(child_body(arm, "body"), event, conditions, taints, out);
-                    conditions.pop();
-                }
-            }
+            Some("switch") => walk_switch_paths(node, event, conditions, taints, out),
             // Loops / catch / try: descend into the body without adding a
             // condition.
             Some("loop" | "catch" | "try") => {
@@ -385,6 +406,61 @@ fn walk_flow(
             }
             _ => {}
         }
+    }
+}
+
+fn walk_switch_paths(
+    node: &Value,
+    event: &str,
+    conditions: &mut Vec<Condition>,
+    taints: &[Taint],
+    out: &mut Vec<PathInfo>,
+) {
+    const MAX_REGEX_ARMS: usize = 12;
+    let subject = node.get("subject").and_then(Value::as_str).unwrap_or("");
+    let mode = switch_mode(node);
+    let mut earlier = (mode == Some(CaseMatchMode::Regexp)).then(Vec::new);
+    for arm in node
+        .get("arms")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let pattern = arm.get("pattern").and_then(Value::as_str).unwrap_or("");
+        let values: Option<Vec<_>> = arm
+            .get("pattern_values")
+            .and_then(Value::as_array)
+            .filter(|values| values.len() <= MAX_REGEX_ARMS)
+            .and_then(|values| {
+                values
+                    .iter()
+                    .map(|value| value.as_str().map(str::to_owned))
+                    .collect()
+            });
+        let context = mode.and_then(|mode| {
+            Some(SwitchContext {
+                mode,
+                nocase: node.get("nocase")?.as_bool()?,
+                subject_braced: node.get("subject_braced")?.as_bool()?,
+                default_arm: arm.get("default").and_then(Value::as_bool).unwrap_or(false),
+                pattern_values: values.clone(),
+                earlier_patterns: earlier.clone(),
+            })
+        });
+        conditions.push(Condition::Switch {
+            subject: subject.to_owned(),
+            pattern: pattern.to_owned(),
+            context,
+        });
+        walk_flow(child_body(arm, "body"), event, conditions, taints, out);
+        conditions.pop();
+        earlier = earlier.zip(values).and_then(|(mut earlier, values)| {
+            if earlier.len() + values.len() > MAX_REGEX_ARMS {
+                return None;
+            }
+            earlier.extend(values);
+            Some(earlier)
+        });
     }
 }
 
@@ -449,7 +525,7 @@ fn build_path(
 
     PathInfo {
         event: event.to_owned(),
-        conditions: conditions.iter().map(Condition::clone_owned).collect(),
+        conditions: conditions.to_vec(),
         action,
         path_label,
         priority,
@@ -570,11 +646,22 @@ fn fallback_question(conditions: &[Condition]) -> Option<Value> {
             "fallback_input",
             &Value::Null,
         )),
-        Condition::Switch { subject, pattern } if pattern == "default" => Some(question(
-            &format!("What input value should trigger the 'default' case of switch on {subject}?"),
-            "default_input",
-            &Value::Null,
-        )),
+        Condition::Switch {
+            subject,
+            pattern,
+            context,
+        } if context
+            .as_ref()
+            .map_or_else(|| switch_default_label(pattern), |ctx| ctx.default_arm) =>
+        {
+            Some(question(
+                &format!(
+                    "What input value should trigger the 'default' case of switch on {subject}?"
+                ),
+                "default_input",
+                &Value::Null,
+            ))
+        }
         _ => None,
     })
 }

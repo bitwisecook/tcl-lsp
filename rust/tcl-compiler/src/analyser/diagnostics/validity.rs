@@ -274,11 +274,14 @@ fn relation_span(
             }
         }
     };
-    let spans: Vec<tcl_lexer::Span> = present.iter().copied().filter_map(span_of).collect();
-    match (spans.first(), spans.last()) {
-        (Some(first), Some(last)) => tcl_lexer::Span::new(first.start(), last.end()),
-        _ => fallback,
-    }
+    present
+        .iter()
+        .copied()
+        .filter_map(span_of)
+        .reduce(|span, next| {
+            tcl_lexer::Span::new(span.start().min(next.start()), span.end().max(next.end()))
+        })
+        .unwrap_or(fallback)
 }
 
 /// **The whole E-R14 consumer**, shared by the ordinary command path and the
@@ -5419,7 +5422,7 @@ fn w003_tip_string(spelling: &str) -> &'static str {
     match spelling {
         "**" => "Tcl 8.5+ (TIP 123)",
         "in" | "ni" => "Tcl 8.5+ (TIP 201)",
-        "and" | "or" | "not" | "contains" | "starts_with" | "ends_with" | "equals"
+        "and" | "or" | "not" | "contains" | "starts_with" | "ends_with" | "equals" | "matches"
         | "matches_glob" | "matches_regex" => "the iRules/BIG-IP Tcl dialect",
         // "lt" | "le" | "gt" | "ge", and the fallback `gated_expr_ops()`
         // itself guarantees no other spelling ever reaches this function.
@@ -5485,7 +5488,7 @@ fn gated_expr_ops() -> &'static [GatedExprOp] {
 /// obviously can't trigger W003. Word-boundary matching is whitespace-aware:
 /// any non-identifier byte (parentheses, operators, …) counts as a boundary,
 /// matching Tcl expr's tolerance for arbitrary whitespace between tokens.
-pub(super) fn contains_gated_word(text: &str) -> bool {
+pub(in crate::analyser) fn contains_gated_word(text: &str) -> bool {
     let bytes = text.as_bytes();
     for g in gated_expr_ops() {
         let needle = g.op.as_bytes();

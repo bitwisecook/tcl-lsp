@@ -81,7 +81,10 @@ The returned `WasmCompilation` retains `WasmCodegenPlan`:
 Explorer serialises this evidence as `codegenPlan` on the synthetic WASM module
 header. It uses stable plan, reason, detail, and operation-category spellings,
 not Rust debug output. `codegenPlan.nativeLowering` carries the native tier's
-record: per function `lowered` or `declined` with its reason, and per
+record: the top-level script under `topLevel` and each procedure under
+`functions` by qualified name (the script has no procedure name, so a
+procedure called `::top` keeps its own entry), each `lowered` or `declined`
+with its reason, and per
 statement the outcome (`native`, `native-intrinsic`, `native-completion`,
 `generic-invoke`, `eval-source` with its reason, `empty`), the representation
 kinds of the values it defines, and every cell access with its storage, its
@@ -542,7 +545,9 @@ specialisation.
 ## Module and package layout
 
 Runtime functions are imported before defined functions. General-plan modules
-export `::top` first, followed by procedures in qualified-name order. Current
+export `::top` first, followed by procedures in qualified-name order. The
+entry point owns the `::top` export, so a procedure called `::top` is not
+exported; the runtime reaches it through the table, like every procedure. Current
 generic modules export the selected semantic function as `::top` with the full
 completion-triple signature. Runtime-linked constant data occupies the reserved
 window below the Rust runtime's data/heap.

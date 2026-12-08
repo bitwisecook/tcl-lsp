@@ -113,9 +113,16 @@ pub fn collect_iapp_diagnostic_evidence(uri: &str, sources: &[Source]) -> J {
     }
 }
 
-fn f5_diagnostic_json(diagnostic: &tcl_bigip::validator::ConfigDiagnostic) -> J {
+fn f5_diagnostic_json(
+    diagnostic: &tcl_bigip::validator::ConfigDiagnostic,
+    source: &str,
+    lines: &tcl_lexer::LineIndex,
+) -> J {
     use tcl_bigip::validator::DiagSeverity;
 
+    // Reports use the same half-open UTF-16 ranges for model and Tcl findings.
+    let span = diagnostic.range.to_span(source, lines);
+    let end = lines.position_at_utf16(span.end(), source);
     serde_json::json!({
         "code": diagnostic.code,
         "message": diagnostic.message,
@@ -125,6 +132,8 @@ fn f5_diagnostic_json(diagnostic: &tcl_bigip::validator::ConfigDiagnostic) -> J 
         },
         "line": diagnostic.range.start.line + 1,
         "column": diagnostic.range.start.character + 1,
+        "endLine": end.line + 1,
+        "endColumn": end.character.get() + 1,
         "tab": diagnostic.subject.report_tab(),
     })
 }
@@ -134,10 +143,11 @@ fn f5_diagnostic_json(diagnostic: &tcl_bigip::validator::ConfigDiagnostic) -> J 
 /// let the template render findings in the tab where they are actionable.
 #[must_use]
 pub fn collect_config_diagnostics(source: &str) -> J {
+    let lines = tcl_lexer::LineIndex::new(source);
     J::Array(
         tcl_bigip::validator::validate_bigip_source(source, "Common")
             .iter()
-            .map(f5_diagnostic_json)
+            .map(|diagnostic| f5_diagnostic_json(diagnostic, source, &lines))
             .collect(),
     )
 }
@@ -148,6 +158,9 @@ pub fn collect_config_diagnostics(source: &str) -> J {
 /// [`collect_iapp_diagnostic_evidence`].
 #[must_use]
 pub fn collect_report_diagnostics(uri: &str, source: &str, sources: &[Source]) -> J {
+    use tcl_bigip::validator::ConfigDiagnosticSubject;
+    use tcl_lsp_core::diagnostic_report::embedded_irule_findings;
+
     let mut diagnostics = tcl_bigip::validator::validate_bigip_source(source, "Common");
     if is_iapp_presentation_uri(uri) {
         let model = tcl_bigip::apl::parse_apl(source);
@@ -168,7 +181,93 @@ pub fn collect_report_diagnostics(uri: &str, source: &str, sources: &[Source]) -
             tcl_registry::model::ingress::resolve_environment("f5-iapps").analyser_profile(),
         ));
     }
-    J::Array(diagnostics.iter().map(f5_diagnostic_json).collect())
+    let lines = tcl_lexer::LineIndex::new(source);
+    let rules = embedded_irule_findings(source, None);
+    let mut output: Vec<J> = diagnostics
+        .iter()
+        .map(|diagnostic| {
+            let mut row = f5_diagnostic_json(diagnostic, source, &lines);
+            row["source"] = uri.into();
+            if diagnostic.subject == ConfigDiagnosticSubject::IRule {
+                let span = diagnostic.range.to_span(source, &lines);
+                if let Some(rule) = rules.iter().find(|rule| {
+                    span.start() >= rule.body_span.start() && span.end() <= rule.body_span.end()
+                }) {
+                    row["rule"] = rule.full_path.as_str().into();
+                    row["ruleModule"] = rule.module.into();
+                }
+            }
+            row
+        })
+        .collect();
+    output.extend(report_irule_diagnostics(uri, source, &lines, rules));
+    J::Array(output)
+}
+
+fn report_irule_diagnostics(
+    uri: &str,
+    source: &str,
+    lines: &tcl_lexer::LineIndex,
+    rules: Vec<tcl_lsp_core::diagnostic_report::EmbeddedIruleFindings>,
+) -> impl Iterator<Item = J> {
+    use tcl_lsp_core::diagnostic_policy::{FindingData, Policy, apply};
+
+    let policy = Policy::default();
+    rules.into_iter().flat_map(move |rule| {
+        let report = apply(rule.findings, &policy);
+        report
+            .shown()
+            .map(|shown| {
+                let finding = shown.finding;
+                let start = lines.position_at_utf16(finding.span.start(), source);
+                let end = lines.position_at_utf16(finding.span.end(), source);
+                let mut row = serde_json::json!({
+                    "code": finding.code.as_str(),
+                    "message": finding.message,
+                    "severity": format!("{:?}", shown.severity).to_ascii_lowercase(),
+                    "source": uri,
+                    "rule": rule.full_path,
+                    "ruleModule": rule.module,
+                    "line": start.line + 1,
+                    "column": start.character.get() + 1,
+                    "endLine": end.line + 1,
+                    "endColumn": end.character.get() + 1,
+                    "tab": "rules",
+                });
+                if let Some(FindingData::IrulesAdvisory(assessment)) = &finding.data {
+                    row["advisory"] = serde_json::json!({
+                        "cve": assessment.advisory.cve,
+                        "article": assessment.advisory.article,
+                        "url": assessment.advisory.article_url(),
+                        "applicability": assessment.applicability.as_str(),
+                        "targetVersion": assessment.target_version,
+                    });
+                }
+                row
+            })
+            .collect::<Vec<_>>()
+    })
+}
+
+/// GTM iRules in the same display format as LTM rules. The configuration
+/// extractor supplies their bodies and paths before query projection.
+#[must_use]
+pub fn collect_gtm_rules(source: &str) -> J {
+    let empty = HashMap::new();
+    J::Array(
+        tcl_bigip::rule_extract::find_embedded_rules(source)
+            .into_iter()
+            .filter(|rule| rule.header.starts_with("gtm"))
+            .map(|rule| {
+                let fields = Map::from_iter([
+                    ("name".to_owned(), J::String(rule.name)),
+                    ("full-path".to_owned(), J::String(rule.full_path)),
+                    ("body".to_owned(), J::String(rule.body)),
+                ]);
+                shape_rule(&fields, &empty)
+            })
+            .collect(),
+    )
 }
 
 fn add_config_diagnostics(
@@ -1691,6 +1790,7 @@ fn collect_device(
         ),
     );
     add_config_diagnostics(&mut device, uri, source, all_sources);
+    device.insert("gtmRules".into(), collect_gtm_rules(source));
 
     for (key, container) in CONTAINERS {
         let rows = fields_of(query(&format!("{container}[]"), &sources).unwrap_or_default());
@@ -2043,6 +2143,11 @@ fn collect_device(
                 .filter(|o| o.get("isDefault").and_then(J::as_bool) != Some(true))
                 .count()
         });
+        let n = if *key == "rules" {
+            n + barr(&device, "gtmRules").len()
+        } else {
+            n
+        };
         counts.insert((*key).into(), J::from(n));
     }
     let pool_members: usize = barr(&device, "pools")
@@ -2431,6 +2536,21 @@ mod config_diagnostic_tests {
         assert!(codes("poolDiagnostics").contains(&"BIGIP6008"));
         assert!(codes("dataGroupDiagnostics").contains(&"BIGIP6011"));
         assert!(codes("virtualDiagnostics").contains(&"BIGIP6012"));
+        let range = tcl_bigip::validator::validate_bigip_source(source, "Common")
+            .into_iter()
+            .find(|diagnostic| diagnostic.code == "BIGIP6011")
+            .expect("invalid data-group record")
+            .range;
+        let finding = device["dataGroupDiagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|diagnostic| diagnostic["code"] == "BIGIP6011")
+            .unwrap();
+        let lines = tcl_lexer::LineIndex::new(source);
+        let end = lines.position_at_utf16(range.to_span(source, &lines).end(), source);
+        assert_eq!(finding["endLine"], end.line + 1);
+        assert_eq!(finding["endColumn"], end.character.get() + 1);
         assert_eq!(
             device["configDiagnostics"].as_array().map(Vec::len),
             Some(

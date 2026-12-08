@@ -2618,6 +2618,7 @@ mod tests {
         // from the analyser's diagnostic emitters.
         let mut r = AnalysisResult::default();
         r.diagnostics.push(Diagnostic {
+            irules_advisory: None,
             code: DiagCode::W210,
             message: "Variable read before set".to_string(),
             severity: tcl_compiler::analyser::Severity::Warning,
@@ -2649,6 +2650,7 @@ mod tests {
     fn no_action_when_range_outside_diagnostic() {
         let mut r = AnalysisResult::default();
         r.diagnostics.push(Diagnostic {
+            irules_advisory: None,
             code: DiagCode::W210,
             message: "msg".to_string(),
             severity: tcl_compiler::analyser::Severity::Warning,
@@ -2677,6 +2679,7 @@ mod tests {
     fn empty_description_falls_back_to_diagnostic_message() {
         let mut r = AnalysisResult::default();
         r.diagnostics.push(Diagnostic {
+            irules_advisory: None,
             code: DiagCode::W210,
             message: "Variable read before set".to_string(),
             severity: tcl_compiler::analyser::Severity::Warning,
@@ -2726,6 +2729,7 @@ mod tests {
     fn multiple_fixes_on_one_diagnostic_each_become_an_action() {
         let mut r = AnalysisResult::default();
         r.diagnostics.push(Diagnostic {
+            irules_advisory: None,
             code: DiagCode::W210,
             message: "msg".to_string(),
             severity: tcl_compiler::analyser::Severity::Warning,

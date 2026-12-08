@@ -1572,13 +1572,7 @@ fn cross_file_arity_diagnostic(
     } else {
         return None;
     };
-    Some(Diagnostic {
-        code,
-        span,
-        message,
-        severity: Severity::Error,
-        fixes: Vec::new(),
-    })
+    Some(Diagnostic::new(code, span, message, Severity::Error))
 }
 
 /// Diagnose one exact callback argument count when no visible proc candidate
@@ -1602,15 +1596,14 @@ fn callback_exact_arity_diagnostic(
     if let Some(diag) = cross_file_arity_diagnostic(name, span, (argc, Some(argc)), candidates) {
         return Some(diag);
     }
-    Some(Diagnostic {
-        code: DiagCode::E005,
+    Some(Diagnostic::new(
+        DiagCode::E005,
         span,
-        message: format!(
+        format!(
             "Wrong argument count for callback '{name}': no visible definition accepts {argc} arguments"
         ),
-        severity: Severity::Error,
-        fixes: Vec::new(),
-    })
+        Severity::Error,
+    ))
 }
 
 /// Legacy standalone project resolution: a W123 (unknown
@@ -3030,7 +3023,10 @@ pub fn proc_taint_solve<'db>(
     // (no offset add).
     let mut fn_checks: Vec<CompilerCheck> = Vec::new();
     for fu in cu.analysable_functions() {
-        match memo_key(db, &lattice_keys, &fu.name) {
+        // Lattice keys name procedures; the top-level script has none, even
+        // when a procedure is called `::top` (#2417).
+        let key = (!fu.cfg.top_level).then(|| memo_key(db, &lattice_keys, &fu.name));
+        match key.flatten() {
             Some(key) => {
                 let body_offset = cu
                     .ir_module
@@ -3048,14 +3044,12 @@ pub fn proc_taint_solve<'db>(
                 // or built afresh) carry **absolute** spans already
                 // (`base_offset == 0`), so the per-function checks need no
                 // rebase.
-                for d in tcl_compiler::compiler_checks::function_nontaint_checks(
+                fn_checks.extend(tcl_compiler::compiler_checks::function_nontaint_checks(
                     fu,
                     registry,
                     dialect_opt,
                     None::<&std::collections::HashSet<String>>,
-                ) {
-                    fn_checks.push(d);
-                }
+                ));
             }
         }
     }
@@ -4165,14 +4159,16 @@ fn compiler_diagnostics_from_unit(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     generic_patterns: Option<&[String]>,
+    bigip_version: Option<&str>,
 ) -> CompilerDiagnostics {
     let dialect_opt = dialect;
     CompilerDiagnostics {
-        checks: tcl_compiler::compiler_checks::run_all_checks_with_generic_patterns(
+        checks: tcl_compiler::compiler_checks::run_all_checks_with_options(
             cu,
             registry,
             dialect_opt,
             generic_patterns,
+            bigip_version,
         ),
         optimisations: tcl_compiler::optimiser::optimise_unit(cu, registry, dialect_opt),
     }
@@ -4203,6 +4199,7 @@ pub fn compiler_check_diagnostics(
     };
     let registry: &CommandRegistry = &registry;
     let generic_patterns = config.generic_variable_patterns(db).as_deref();
+    let bigip_version = config.bigip_version(db).as_deref();
     #[cfg(not(target_family = "wasm"))]
     let saved = db.call_site_snapshots().and_then(|store| {
         use tcl_lsp_core::workspace_index::persistence::digest;
@@ -4215,7 +4212,7 @@ pub fn compiler_check_diagnostics(
         let external = file.external_call_sites(db);
         let surface = declared_command_surface(db, file);
         let key = digest(
-            format!("{source}/{dialect:?}/{overlay}/{external:?}/{surface:?}/{generic_patterns:?}")
+            format!("{source}/{dialect:?}/{overlay}/{external:?}/{surface:?}/{generic_patterns:?}/{bigip_version:?}")
                 .as_bytes(),
         );
         Some((store, path, key, source, text.len()))
@@ -4247,13 +4244,14 @@ pub fn compiler_check_diagnostics(
         return abstain_diagnostics();
     };
     let mut checks = solve.fn_checks.clone();
-    tcl_compiler::compiler_checks::push_taint_and_module_checks(
+    tcl_compiler::compiler_checks::push_taint_and_module_checks_with_version(
         &cu,
         registry,
         dialect_opt,
         &solve.taints,
         generic_patterns,
         &mut checks,
+        bigip_version,
     );
     tcl_compiler::compiler_checks::sort_diagnostics(&mut checks);
     let findings = Arc::new(CompilerDiagnostics {
@@ -4277,6 +4275,26 @@ pub fn compiler_check_diagnostics_uncached(
     dialect: &str,
     generic_patterns: Option<&[String]>,
     external_call_sites: Option<&CallSiteEvidence>,
+) -> CompilerDiagnostics {
+    compiler_check_diagnostics_uncached_with_version(
+        text,
+        registry,
+        dialect,
+        generic_patterns,
+        external_call_sites,
+        None,
+    )
+}
+
+/// Run uncached checks with an optional BIG-IP target release.
+#[must_use]
+pub fn compiler_check_diagnostics_uncached_with_version(
+    text: &str,
+    registry: &CommandRegistry,
+    dialect: &str,
+    generic_patterns: Option<&[String]>,
+    external_call_sites: Option<&CallSiteEvidence>,
+    bigip_version: Option<&str>,
 ) -> CompilerDiagnostics {
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(dialect);
     // No `SourceFile` here means no path, so only the document's own inline
@@ -4302,6 +4320,7 @@ pub fn compiler_check_diagnostics_uncached(
         registry,
         tcl_lsp_core::stated_profile_for_dialect(dialect),
         generic_patterns,
+        bigip_version,
     )
 }
 
@@ -6132,6 +6151,82 @@ mod tests {
                 "optimisations differ for ({dialect}):\n{src}"
             );
         }
+    }
+
+    #[test]
+    fn compiler_check_release_change_matches_uncached() {
+        use salsa::Setter as _;
+
+        #[derive(Default)]
+        struct DiagnosticsCache(std::sync::Mutex<HashMap<u128, Arc<CompilerDiagnostics>>>);
+
+        impl CallSiteSnapshots for DiagnosticsCache {
+            fn get(&self, _: &str, _: u128) -> Option<Arc<CallSiteEvidence>> {
+                None
+            }
+
+            fn record(&self, _: &str, _: u128, _: u128, _: Arc<CallSiteEvidence>) {}
+
+            fn diagnostics_enabled(&self, _: u64) -> bool {
+                true
+            }
+
+            fn get_diagnostics(
+                &self,
+                _: &str,
+                key: u128,
+                _: usize,
+            ) -> Option<Arc<CompilerDiagnostics>> {
+                self.0.lock().unwrap().get(&key).cloned()
+            }
+
+            fn record_diagnostics(
+                &self,
+                _: &str,
+                key: u128,
+                _: u128,
+                findings: Arc<CompilerDiagnostics>,
+            ) {
+                self.0.lock().unwrap().insert(key, findings);
+            }
+        }
+
+        let cache = Arc::new(DiagnosticsCache::default());
+        let mut db = TclDatabase::default();
+        db.set_call_site_snapshots(Some(cache.clone()));
+        let source = "when HTTP_REQUEST { set q [URI::query [HTTP::path -normalized]] }";
+        let file = SourceFile::new(
+            &db,
+            source.to_owned(),
+            "f5-irules".to_owned(),
+            Some("query.irule".to_owned()),
+        );
+        let config = cfg(&db);
+        for (release, expected) in [("12.0.0", 0), ("12.1.0", 1), ("12.0.0", 0)] {
+            config
+                .set_bigip_version(&mut db)
+                .to(Some(release.to_owned()));
+            let actual = compiler_check_diagnostics(&db, file, config);
+            let fresh = compiler_check_diagnostics_uncached_with_version(
+                source,
+                db.registry("f5-irules"),
+                "f5-irules",
+                None,
+                None,
+                Some(release),
+            );
+            assert_eq!(actual.checks, fresh.checks);
+            assert_eq!(
+                actual
+                    .checks
+                    .iter()
+                    .filter(|d| d.code.as_str() == "IRULE3103")
+                    .count(),
+                expected
+            );
+        }
+        #[cfg(not(target_family = "wasm"))]
+        assert_eq!(cache.0.lock().unwrap().len(), 2);
     }
 
     /// A `TclOO` method body / `namespace eval` body / `apply` lambda is not a

@@ -76,7 +76,7 @@ impl<'n> Program<'n> {
             Node::Set(set) => {
                 self.push(Inst::Set(set))?;
             }
-            Node::Anchor(anchor) => {
+            Node::Anchor(anchor, _) => {
                 self.push(Inst::Assert(*anchor))?;
             }
             Node::Look { .. } | Node::Backref { .. } => return None,

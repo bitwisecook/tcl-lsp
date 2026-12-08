@@ -482,7 +482,7 @@ fn condition_to_path_match(node: &ExprNode) -> Option<XCPathMatch> {
         BinOp::MatchesRegex if getter_is_path(left) => {
             expr_string_value(right).map(|v| pair("regex", v))
         }
-        BinOp::MatchesGlob if getter_is_path(left) => {
+        BinOp::Matches | BinOp::MatchesGlob if getter_is_path(left) => {
             expr_string_value(right).map(|v| pair("regex", glob_to_regex(&v)))
         }
         _ => None,

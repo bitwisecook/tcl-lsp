@@ -29,6 +29,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod baseline;
 pub mod chrome;
 pub mod difflib;
 pub mod environment;
@@ -36,13 +37,15 @@ mod highlight;
 mod input;
 mod output;
 pub mod prompt;
+pub mod sarif;
 pub mod secret_input;
 pub mod spec_import;
 
 pub use highlight::{highlight_ansi, highlight_html};
 pub use input::{
     CliError, InputDocument, combine_sources, combine_texts, combined_effective_dialect,
-    read_input_documents, resolve_dialect,
+    discover_files, parse_source_extension, read_diagnostic_documents, read_input_documents,
+    read_input_documents_with_extensions, resolve_dialect,
 };
 pub use output::{
     OutputTarget, ensure_ascii, expand_tabs, resolve_use_colour, write_binary_output,

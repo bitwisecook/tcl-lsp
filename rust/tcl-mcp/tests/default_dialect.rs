@@ -63,6 +63,27 @@ fn fresh_mcp_session_uses_tcl86() {
         }),
     );
     send("notifications/initialized", None, json!({}));
+    let catalogue = send("tools/list", Some(4), json!({})).unwrap();
+    for name in ["analyze", "validate", "review", "find-legacy"] {
+        let tool = catalogue["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|tool| tool["name"] == name)
+            .expect("diagnostic tool advertised");
+        assert_eq!(tool["outputSchema"]["type"], "object");
+        assert_eq!(
+            tool["outputSchema"]["$defs"]["diagnostic"]["properties"]["range"]["$ref"],
+            "#/$defs/Range"
+        );
+    }
+    let resource_uri = "skill://tcl-analysis/SKILL.md";
+    let resources = send("resources/list", Some(5), json!({})).unwrap();
+    assert_eq!(resources["result"]["resources"][0]["uri"], resource_uri);
+    let resource = send("resources/read", Some(6), json!({"uri": resource_uri})).unwrap();
+    let guide = resource["result"]["contents"][0]["text"].as_str().unwrap();
+    assert!(guide.contains("name: tcl-analysis"), "{resource}");
+
     let mut call_tool = |id, name, arguments| {
         let reply = send(
             "tools/call",
@@ -73,7 +94,11 @@ fn fresh_mcp_session_uses_tcl86() {
         let text = reply["result"]["content"][0]["text"]
             .as_str()
             .expect("tool response text");
-        serde_json::from_str::<Value>(text).expect("tool result JSON")
+        let result = serde_json::from_str::<Value>(text).expect("tool result JSON");
+        if name == "analyze" {
+            assert_eq!(reply["result"]["structuredContent"], result);
+        }
+        result
     };
 
     let result = call_tool(2, "analyze", json!({"source": source}));

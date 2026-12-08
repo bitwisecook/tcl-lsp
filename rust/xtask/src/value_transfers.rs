@@ -86,6 +86,7 @@ const CLEAN_FILES: &[&str] = &[
     "rust/tcl-compiler/src/analyser/commands.rs",
     "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
     "rust/tcl-compiler/src/analyser/diagnostics/helpers.rs",
+    "rust/tcl-compiler/src/analyser/diagnostics/security.rs",
     "rust/tcl-compiler/src/analyser/diagnostics/usage.rs",
     "rust/tcl-compiler/src/analyser/diagnostics/var_command.rs",
     "rust/tcl-compiler/src/analyser/param_traits.rs",
@@ -122,9 +123,8 @@ const CLEAN_FILES: &[&str] = &[
 /// new file is reviewed there.
 const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-compiler/src/analyser/class_lattice.rs", 3),
-    ("rust/tcl-compiler/src/analyser/diagnostics/security.rs", 2),
     ("rust/tcl-compiler/src/analyser/diagnostics/validity.rs", 2),
-    ("rust/tcl-compiler/src/analyser/irules_event_checks.rs", 6),
+    ("rust/tcl-compiler/src/analyser/irules_event_checks.rs", 5),
     ("rust/tcl-compiler/src/codegen/cmd_subst.rs", 3),
     ("rust/tcl-compiler/src/codegen/emitter/bytecoded.rs", 4),
     ("rust/tcl-compiler/src/codegen/emitter/loop_blocks.rs", 2),

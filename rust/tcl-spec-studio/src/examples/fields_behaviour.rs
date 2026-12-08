@@ -803,6 +803,20 @@ append log $line",
         },
     ),
     (
+        "irules_pool_selection",
+        Example {
+            code: "when HTTP_REQUEST {\n    pool /Common/site_pool\n}\nwhen LB_SELECTED {\n    log local0. [LB::server addr]\n}",
+            focuses: &[
+                focus(
+                    1,
+                    "pool /Common/site_pool",
+                    "selects the pool for this request",
+                ),
+                focus(4, "LB::server addr", "reads the selected member's address"),
+            ],
+        },
+    ),
+    (
         "body_kind",
         Example {
             code: "if {$ok} { set status ready }\nproc run {} { set status ready }\nputs $status",

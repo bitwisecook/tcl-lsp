@@ -30,6 +30,12 @@ use std::path::Path;
 
 use tcl_bigip::lint::{Finding, SEVERITIES, run_lint};
 use tcl_cli_support::{OutputTarget, write_text_output};
+use tcl_lsp_core::diagnostic_policy::Reason;
+
+pub(crate) struct SuppressedFinding {
+    pub finding: Finding,
+    pub reason: Reason,
+}
 
 /// Run the lint rules over `inputs` and emit findings in the requested format.
 ///
@@ -69,12 +75,13 @@ pub fn run_validate(
     let configs: Vec<(String, &tcl_bigip::parser::BigipConfig)> =
         loaded.iter().map(|l| (l.uri.clone(), &l.config)).collect();
 
-    let findings = run_lint(&configs, &sources, category, severity);
+    let mut findings = run_lint(&configs, &sources, category, severity);
+    label_extracted_findings(&loaded, &mut findings);
 
     let output_text = match format {
-        "json" => to_json(&findings),
-        "sarif" => to_sarif(&findings),
-        _ => to_text(&findings),
+        "json" => json_report(&findings, None),
+        "sarif" => sarif_report(&findings, &[], None, Some("stdin.conf")),
+        _ => text_report(&findings, &[]),
     };
 
     write_text_output(&OutputTarget::from_arg(output), &output_text)?;
@@ -91,11 +98,37 @@ pub fn run_validate(
     }
 }
 
+fn label_extracted_findings(loaded: &[tcl_bigip_io::LoadedConfig], findings: &mut [Finding]) {
+    use std::fmt::Write as _;
+
+    let archives: std::collections::HashSet<_> = loaded
+        .iter()
+        .filter(|input| input.extracted_from_ucs)
+        .map(|input| input.uri.as_str())
+        .collect();
+    for finding in findings {
+        if let Some(location) = &finding.location
+            && archives.contains(location.uri.as_str())
+        {
+            let _ = write!(
+                finding.message,
+                " In the SCF extracted from {}, the range is {}:{} to {}:{} (end exclusive).",
+                location.uri,
+                location.line,
+                location.column,
+                location.end_line,
+                location.end_column,
+            );
+            finding.location = None;
+        }
+    }
+}
+
 /// Render the text report, with a trailing newline.
 ///
 /// `pub(crate)` so the `irule lint` verb can reuse the exact same formatter.
-pub(crate) fn to_text(findings: &[Finding]) -> String {
-    if findings.is_empty() {
+pub(crate) fn text_report(findings: &[Finding], suppressed: &[SuppressedFinding]) -> String {
+    if findings.is_empty() && suppressed.is_empty() {
         return "validate: no findings\n".to_owned();
     }
     // Per-severity buckets in first-seen order (only used for counts +
@@ -115,20 +148,40 @@ pub(crate) fn to_text(findings: &[Finding]) -> String {
         let mut bucket: Vec<&Finding> = findings.iter().filter(|f| f.severity == sev).collect();
         bucket.sort_by(|a, b| (&a.rule_id, &a.full_path).cmp(&(&b.rule_id, &b.full_path)));
         for f in bucket {
-            lines.push(format!(
-                "  [{}] {}: {}: {}",
-                f.severity, f.rule_id, f.full_path, f.message
-            ));
+            lines.push(finding_text(f));
         }
     }
+    for row in suppressed {
+        lines.push(format!(
+            "{} [suppressed: {}]",
+            finding_text(&row.finding),
+            row.reason
+        ));
+    }
     lines.join("\n") + "\n"
+}
+
+fn finding_text(finding: &Finding) -> String {
+    let position = finding
+        .location
+        .as_ref()
+        .map_or_else(String::new, |location| {
+            format!("{}:{}:{}: ", location.uri, location.line, location.column)
+        });
+    format!(
+        "  [{}] {}: {position}{}: {}",
+        finding.severity, finding.rule_id, finding.full_path, finding.message,
+    )
 }
 
 /// Render the JSON report as 2-space-indented JSON, in a fixed key order and
 /// emitting findings in run order.
 ///
 /// `pub(crate)` so the `irule lint` verb can reuse the exact same formatter.
-pub(crate) fn to_json(findings: &[Finding]) -> String {
+pub(crate) fn json_report(
+    findings: &[Finding],
+    suppressed: Option<&[SuppressedFinding]>,
+) -> String {
     use std::fmt::Write as _;
 
     use tcl_bigip::jsonfmt::json_string as q;
@@ -147,107 +200,134 @@ pub(crate) fn to_json(findings: &[Finding]) -> String {
     out.push_str("    }\n");
     out.push_str("  },\n");
 
-    out.push_str("  \"findings\": [");
-    for (i, f) in findings.iter().enumerate() {
-        out.push_str(if i == 0 { "\n" } else { ",\n" });
+    out.push_str("  \"findings\": ");
+    write_json_findings(&mut out, findings.iter().map(|finding| (finding, None)));
+    if let Some(suppressed) = suppressed {
+        out.push_str(",\n  \"suppressed\": ");
+        write_json_findings(
+            &mut out,
+            suppressed
+                .iter()
+                .map(|row| (&row.finding, Some(row.reason))),
+        );
+    }
+    out.push_str("\n}\n");
+    out
+}
+
+fn write_json_findings<'a>(
+    out: &mut String,
+    findings: impl Iterator<Item = (&'a Finding, Option<Reason>)>,
+) {
+    use std::fmt::Write as _;
+
+    use tcl_bigip::jsonfmt::json_string as q;
+
+    out.push('[');
+    let mut has_rows = false;
+    for (f, reason) in findings {
+        out.push_str(if has_rows { ",\n" } else { "\n" });
+        has_rows = true;
         let _ = write!(
             out,
-            "    {{\n      \"ruleId\": {},\n      \"severity\": {},\n      \"category\": {},\n      \"fullPath\": {},\n      \"message\": {}\n    }}",
+            "    {{\n      \"ruleId\": {},\n      \"severity\": {},\n      \"category\": {},\n      \"fullPath\": {},\n      \"message\": {}",
             q(&f.rule_id),
             q(f.severity),
             q(f.category.as_str()),
             q(&f.full_path),
             q(&f.message),
         );
-    }
-    out.push_str(if findings.is_empty() {
-        "]\n"
-    } else {
-        "\n  ]\n"
-    });
-    out.push_str("}\n");
-    out
-}
-
-/// Map a finding severity to a SARIF level.
-fn sarif_level(severity: &str) -> &'static str {
-    match severity {
-        "error" => "error",
-        "warning" => "warning",
-        _ => "note",
-    }
-}
-
-/// Render the SARIF 2.1.0 report as 2-space-indented JSON.
-fn to_sarif(findings: &[Finding]) -> String {
-    use std::fmt::Write as _;
-
-    use tcl_bigip::jsonfmt::json_string as q;
-
-    // Unique rules in first-seen order.
-    let mut rule_order: Vec<&str> = Vec::new();
-    let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
-    for f in findings {
-        if seen.insert(f.rule_id.as_str()) {
-            rule_order.push(f.rule_id.as_str());
+        if let Some(location) = &f.location {
+            let _ = write!(
+                out,
+                ",\n      \"source\": {},\n      \"line\": {},\n      \"column\": {},\n      \"endLine\": {},\n      \"endColumn\": {}",
+                q(&location.uri),
+                location.line,
+                location.column,
+                location.end_line,
+                location.end_column,
+            );
         }
+        if let Some(reason) = reason {
+            let _ = write!(out, ",\n      \"reason\": {}", q(&reason.to_string()));
+        }
+        out.push_str("\n    }");
     }
-    // The level recorded against each rule is the first finding's level.
-    let rule_level = |rule_id: &str| -> &'static str {
-        findings
-            .iter()
-            .find(|f| f.rule_id == rule_id)
-            .map_or("note", |f| sarif_level(f.severity))
-    };
+    out.push_str(if has_rows { "\n  ]" } else { "]" });
+}
 
-    let mut out = String::new();
-    out.push_str("{\n");
-    out.push_str("  \"version\": \"2.1.0\",\n");
-    out.push_str("  \"$schema\": \"https://json.schemastore.org/sarif-2.1.0.json\",\n");
-    out.push_str("  \"runs\": [\n");
-    out.push_str("    {\n");
-    out.push_str("      \"tool\": {\n");
-    out.push_str("        \"driver\": {\n");
-    out.push_str("          \"name\": \"f5-validate\",\n");
-    out.push_str("          \"rules\": [");
-    for (i, rule_id) in rule_order.iter().enumerate() {
-        out.push_str(if i == 0 { "\n" } else { ",\n" });
-        let short = rule_id.replace('-', " ");
-        let _ = write!(
-            out,
-            "            {{\n              \"id\": {},\n              \"shortDescription\": {{\n                \"text\": {}\n              }},\n              \"defaultConfiguration\": {{\n                \"level\": {}\n              }}\n            }}",
-            q(rule_id),
-            q(&short),
-            q(rule_level(rule_id)),
-        );
-    }
-    out.push_str(if rule_order.is_empty() {
-        "]\n"
-    } else {
-        "\n          ]\n"
-    });
-    out.push_str("        }\n");
-    out.push_str("      },\n");
+/// Render findings with the shared SARIF adapter.
+pub(crate) fn sarif_report(
+    findings: &[Finding],
+    suppressed: &[SuppressedFinding],
+    prefix: Option<&str>,
+    stdin_name: Option<&str>,
+) -> String {
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let entries = sarif_entries(findings, suppressed, stdin_name, &cwd);
+    tcl_cli_support::sarif::render(
+        "f5-validate",
+        &entries,
+        prefix,
+        tcl_cli_support::sarif::repository_root(&cwd),
+    )
+}
 
-    out.push_str("      \"results\": [");
-    for (i, f) in findings.iter().enumerate() {
-        out.push_str(if i == 0 { "\n" } else { ",\n" });
-        let _ = write!(
-            out,
-            "        {{\n          \"ruleId\": {},\n          \"level\": {},\n          \"message\": {{\n            \"text\": {}\n          }},\n          \"locations\": [\n            {{\n              \"physicalLocation\": {{\n                \"artifactLocation\": {{\n                  \"uri\": {}\n                }}\n              }}\n            }}\n          ]\n        }}",
-            q(&f.rule_id),
-            q(sarif_level(f.severity)),
-            q(&f.message),
-            q(&f.full_path),
-        );
-    }
-    out.push_str(if findings.is_empty() {
-        "]\n"
-    } else {
-        "\n      ]\n"
-    });
-    out.push_str("    }\n");
-    out.push_str("  ]\n");
-    out.push_str("}\n");
-    out
+pub(crate) fn sarif_entries(
+    findings: &[Finding],
+    suppressed: &[SuppressedFinding],
+    stdin_name: Option<&str>,
+    cwd: &Path,
+) -> Vec<tcl_cli_support::sarif::ResultEntry> {
+    use tcl_cli_support::sarif::{Location, Region, ResultEntry, Suppression};
+    findings
+        .iter()
+        .map(|finding| (finding, None))
+        .chain(
+            suppressed
+                .iter()
+                .map(|row| (&row.finding, Some(row.reason))),
+        )
+        .map(|(finding, reason)| {
+            let locations = finding.location.iter().map(|location| {
+                let uri = location.uri.as_str();
+                let path = if uri == "stdin://input" {
+                    stdin_name.unwrap_or("stdin.irule").to_owned()
+                } else if let Some(index) = uri.strip_prefix("inline://") {
+                    format!("inline-{index}.irule")
+                } else {
+                    let local =
+                        super::query::ucs_uri_to_path(uri).unwrap_or_else(|| uri.to_owned());
+                    tcl_cli_support::sarif::input_path(&local, cwd)
+                };
+                Location {
+                    path,
+                    region: Some(Region {
+                        start_line: location.line,
+                        start_column: location.column,
+                        end_line: location.end_line,
+                        end_column: location.end_column,
+                    }),
+                }
+            });
+            ResultEntry {
+                rule_id: finding.rule_id.clone(),
+                severity: finding.severity.into(),
+                message: finding.message.clone(),
+                locations: locations.collect(),
+                logical_location: finding
+                    .location
+                    .is_none()
+                    .then(|| finding.full_path.clone()),
+                suppression: reason.map(|reason| Suppression {
+                    in_source: matches!(
+                        reason,
+                        Reason::FileDirective | Reason::InlineDirective { .. }
+                    ),
+                    justification: reason.to_string(),
+                }),
+                fixes: Vec::new(),
+            }
+        })
+        .collect()
 }

@@ -561,3 +561,86 @@ fn tcl84_package_require_rejects_malformed_arity_before_callback() {
         );
     }
 }
+
+#[test]
+fn package_forget_matches_pinned_tcl_releases() {
+    const SCRIPT: &str =
+        include_str!("../../../runtime/rust/tests/fixtures/c101_package_forget.tcl");
+    const EXPECTED: [(TclVersion, &str); 5] = [
+        (
+            TclVersion::V8_4,
+            include_str!("../../../runtime/rust/tests/fixtures/c101_package_forget/8.4.expected"),
+        ),
+        (
+            TclVersion::V8_5,
+            include_str!("../../../runtime/rust/tests/fixtures/c101_package_forget/8.5.expected"),
+        ),
+        (
+            TclVersion::V8_6,
+            include_str!("../../../runtime/rust/tests/fixtures/c101_package_forget/8.6.expected"),
+        ),
+        (
+            TclVersion::V9_0,
+            include_str!("../../../runtime/rust/tests/fixtures/c101_package_forget/9.0.expected"),
+        ),
+        (
+            TclVersion::V9_1,
+            include_str!("../../../runtime/rust/tests/fixtures/c101_package_forget/9.1.expected"),
+        ),
+    ];
+    for (release, expected) in EXPECTED {
+        assert_eq!(
+            run_for_version(SCRIPT, release),
+            expected.trim_end_matches('\n'),
+            "{release:?}"
+        );
+    }
+}
+
+#[test]
+fn package_files_matches_pinned_tcl_releases() {
+    const DIR: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../runtime/rust/tests/fixtures/c102_package_files"
+    );
+    const EXPECTED: [(TclVersion, &str); 5] = [
+        (
+            TclVersion::V8_4,
+            include_str!(
+                "../../../runtime/rust/tests/fixtures/c102_package_files/expected/8.4.expected"
+            ),
+        ),
+        (
+            TclVersion::V8_5,
+            include_str!(
+                "../../../runtime/rust/tests/fixtures/c102_package_files/expected/8.5.expected"
+            ),
+        ),
+        (
+            TclVersion::V8_6,
+            include_str!(
+                "../../../runtime/rust/tests/fixtures/c102_package_files/expected/8.6.expected"
+            ),
+        ),
+        (
+            TclVersion::V9_0,
+            include_str!(
+                "../../../runtime/rust/tests/fixtures/c102_package_files/expected/9.0.expected"
+            ),
+        ),
+        (
+            TclVersion::V9_1,
+            include_str!(
+                "../../../runtime/rust/tests/fixtures/c102_package_files/expected/9.1.expected"
+            ),
+        ),
+    ];
+    let script = format!("set ::base {{{DIR}}}\nsource [file join $::base cases.tcl]");
+    for (release, expected) in EXPECTED {
+        assert_eq!(
+            run_for_version(&script, release),
+            expected.trim_end_matches('\n'),
+            "{release:?}"
+        );
+    }
+}

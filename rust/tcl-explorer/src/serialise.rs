@@ -27,8 +27,10 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
 
+use tcl_compiler::analyser::Analyser;
 use tcl_compiler::cfg::{Function, Terminator};
 use tcl_compiler::cfg_layout::{build_cfg_edges, ordered_block_names};
+use tcl_compiler::compiler_checks::DiagCode;
 use tcl_compiler::dataflow_graph::extract_function_dataflow;
 use tcl_compiler::effect_ssa::WorldStateIntentKind;
 use tcl_compiler::executable_ir::{
@@ -46,7 +48,7 @@ use tcl_compiler::intervals::compute_intervals;
 use tcl_compiler::ir::{Module, Script, Statement};
 use tcl_compiler::irules_checks::{
     find_collect_flow_warnings, find_hoistable_set_warnings, find_http_flow_warnings,
-    find_unguarded_drop_warnings, find_unnormalised_getter_warnings,
+    find_repeated_decode_warnings, find_unguarded_drop_warnings,
 };
 use tcl_compiler::loops::{build_loop_forest, dominates};
 use tcl_compiler::memory_ssa::{MemoryLocationKind, MemoryOpKind, MemorySsaFunction};
@@ -412,63 +414,64 @@ fn serialise_wasm_with_options(
 /// lowered and every cell-framing decision taken for it. Stable spellings
 /// throughout.
 fn serialise_native_tier(report: &tcl_compiler::native_lowering::NativeTierReport) -> Value {
-    use tcl_compiler::native_lowering::{FunctionStatus, StatementOutcome};
     let functions: serde_json::Map<String, Value> = report
         .functions
         .iter()
-        .map(|(name, function)| {
-            let (status, reason, detail) = match &function.status {
-                FunctionStatus::Lowered => ("lowered", Value::Null, Value::Null),
-                FunctionStatus::Declined(decline) => (
-                    "declined",
-                    json!(decline.as_str()),
-                    decline.detail().map_or(Value::Null, |detail| json!(detail)),
-                ),
-            };
-            let statements: Vec<Value> = function
-                .statements
-                .iter()
-                .map(|statement| {
-                    let reason = match statement.outcome {
-                        StatementOutcome::EvalSource(reason) => json!(reason.as_str()),
-                        _ => Value::Null,
-                    };
-                    json!({
-                        "node": statement.node.as_ref().map(|node| node.path().to_vec()),
-                        "instruction": statement.instruction,
-                        "outcome": statement.outcome.as_str(),
-                        "reason": reason,
-                        "representations": statement.representations,
-                        "cells": statement.cells.iter().map(|cell| json!({
-                            "place": cell.place,
-                            "access": cell.access.as_str(),
-                            "storage": cell.storage.storage.as_str(),
-                            "storageReason": cell.storage.reason.as_str(),
-                            "barrier": cell.barrier.as_str(),
-                            "shadowed": cell.shadowed,
-                        })).collect::<Vec<_>>(),
-                    })
-                })
-                .collect();
-            (
-                name.clone(),
-                json!({
-                    "status": status,
-                    "reason": reason,
-                    "detail": detail,
-                    "binding": function.binding.as_str(),
-                    "bindingReason": function
-                        .binding
-                        .reason()
-                        .map_or(Value::Null, |reason| json!(reason.as_str())),
-                    "statements": statements,
-                }),
-            )
-        })
+        .map(|(name, function)| (name.clone(), serialise_native_function(function)))
         .collect();
     json!({
         "enabled": report.enabled,
+        "topLevel": report.top_level.as_ref().map_or(Value::Null, serialise_native_function),
         "functions": Value::Object(functions),
+    })
+}
+
+/// One function's native-tier record.
+fn serialise_native_function(function: &tcl_compiler::native_lowering::FunctionReport) -> Value {
+    use tcl_compiler::native_lowering::{FunctionStatus, StatementOutcome};
+    let (status, reason, detail) = match &function.status {
+        FunctionStatus::Lowered => ("lowered", Value::Null, Value::Null),
+        FunctionStatus::Declined(decline) => (
+            "declined",
+            json!(decline.as_str()),
+            decline.detail().map_or(Value::Null, |detail| json!(detail)),
+        ),
+    };
+    let statements: Vec<Value> = function
+        .statements
+        .iter()
+        .map(|statement| {
+            let reason = match statement.outcome {
+                StatementOutcome::EvalSource(reason) => json!(reason.as_str()),
+                _ => Value::Null,
+            };
+            json!({
+                "node": statement.node.as_ref().map(|node| node.path().to_vec()),
+                "instruction": statement.instruction,
+                "outcome": statement.outcome.as_str(),
+                "reason": reason,
+                "representations": statement.representations,
+                "cells": statement.cells.iter().map(|cell| json!({
+                    "place": cell.place,
+                    "access": cell.access.as_str(),
+                    "storage": cell.storage.storage.as_str(),
+                    "storageReason": cell.storage.reason.as_str(),
+                    "barrier": cell.barrier.as_str(),
+                    "shadowed": cell.shadowed,
+                })).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    json!({
+        "status": status,
+        "reason": reason,
+        "detail": detail,
+        "binding": function.binding.as_str(),
+        "bindingReason": function
+            .binding
+            .reason()
+            .map_or(Value::Null, |reason| json!(reason.as_str())),
+        "statements": statements,
     })
 }
 
@@ -521,7 +524,7 @@ fn native_decline_detail(decline: &tcl_compiler::common_aot_plan::NativeDecline)
 
 fn direct_site_identity(site: &tcl_compiler::common_aot_plan::DirectCallSiteId) -> Value {
     json!({
-        "function": site.function,
+        "function": site.function.to_string(),
         "block": site.block.0,
         "statementIndex": site.statement_index,
         "nestedArgument": site.nested_argument,
@@ -1479,7 +1482,7 @@ pub fn serialise_taint_tracking(result: &ExplorerResult) -> Value {
                     json!({ "variable": ssa.var_name(key.0), "version": key.1, "taint": format_taint(tl) })
                 })
                 .collect();
-            (!entries.is_empty()).then(|| json!({ "name": snap.name, "entries": entries }))
+            (!entries.is_empty()).then(|| json!({ "name": snap.name, "kind": snap.kind.as_str(), "entries": entries }))
         })
         .collect();
     Value::Array(funcs)
@@ -2488,49 +2491,49 @@ fn serialise_memory_ssa(memory: &MemorySsaFunction) -> Value {
     })
 }
 
-/// Serialise the `irulesFlow` view: iRules flow / performance warnings —
-/// `{code, message, range, severity}`, composing the five `irules_checks`
-/// finders. Empty for non-iRules dialects (an empty list on the tcl corpus).
+/// Serialise the `irulesFlow` view from the command walk and shared iRules
+/// flow checks. The explorer already owns the compilation unit for flow
+/// checks, so the getter diagnostics only require the analyser's source walk.
 #[must_use]
 pub fn serialise_irules_flow(result: &ExplorerResult, li: &LineIndex, source: &str) -> Value {
+    let Some(profile) = crate::environment::known_profile_for_dialect(&result.dialect) else {
+        return json!([]);
+    };
+    if !profile.is_irules() {
+        return json!([]);
+    }
     let registry_held = registry_for_dialect(&result.dialect);
     let registry = &*registry_held;
-    let dialect = crate::environment::known_profile_for_dialect(&result.dialect);
+    let dialect = Some(profile.surface_query());
     let cu = &result.unit;
-    let mut warnings = find_unnormalised_getter_warnings(
-        cu,
-        registry,
-        dialect.map(tcl_dialect::DialectProfile::surface_query),
-    );
-    warnings.extend(find_unguarded_drop_warnings(
-        cu,
-        dialect.map(tcl_dialect::DialectProfile::surface_query),
-    ));
-    warnings.extend(find_collect_flow_warnings(
-        cu,
-        registry,
-        dialect.map(tcl_dialect::DialectProfile::surface_query),
-    ));
-    warnings.extend(find_http_flow_warnings(
-        cu,
-        dialect.map(tcl_dialect::DialectProfile::surface_query),
-    ));
-    warnings.extend(find_hoistable_set_warnings(
-        cu,
-        dialect.map(tcl_dialect::DialectProfile::surface_query),
-    ));
+    let mut warnings = find_unguarded_drop_warnings(cu, dialect);
+    warnings.extend(find_collect_flow_warnings(cu, registry, dialect));
+    warnings.extend(find_http_flow_warnings(cu, dialect));
+    warnings.extend(find_hoistable_set_warnings(cu, dialect));
+    warnings.extend(find_repeated_decode_warnings(cu, registry, dialect));
 
-    let out: Vec<Value> = warnings
+    let source_diagnostics = Analyser::new().analyse_source_walk(source, &result.dialect);
+    let mut out: Vec<Value> = source_diagnostics
+        .diagnostics
         .iter()
-        .map(|w| {
+        .filter(|diagnostic| diagnostic.code == DiagCode::Irule3102)
+        .map(|diagnostic| {
             json!({
-                "code": w.code.as_str(),
-                "message": w.message,
-                "range": range_dict(w.span, li, source),
-                "severity": "warning",
+                "code": diagnostic.code.as_str(),
+                "message": diagnostic.message,
+                "range": range_dict(diagnostic.span, li, source),
+                "severity": diagnostic.severity.as_str(),
             })
         })
         .collect();
+    out.extend(warnings.iter().map(|w| {
+        json!({
+            "code": w.code.as_str(),
+            "message": w.message,
+            "range": range_dict(w.span, li, source),
+            "severity": w.severity().as_str(),
+        })
+    }));
     Value::Array(out)
 }
 
@@ -3093,7 +3096,7 @@ fn serialise_source_map_units(result: &ExplorerResult) -> Value {
 /// standalone liveness pass) and the warning counts come from the Rust
 /// analyses. `dataflow*` counts are omitted — `dataflow` is not implemented,
 /// and such counts only apply when a dataflow graph is present.
-fn serialise_stats(result: &ExplorerResult) -> Value {
+fn serialise_stats(result: &ExplorerResult, irules_flow_count: usize) -> Value {
     let registry_held = registry_for_dialect(&result.dialect);
     let registry = &*registry_held;
     let dialect = crate::environment::known_profile_for_dialect(&result.dialect);
@@ -3136,7 +3139,7 @@ fn serialise_stats(result: &ExplorerResult) -> Value {
         "shimmerWarnings": shimmer,
         "gvnWarnings": gvn.len(),
         "taintWarnings": taint,
-        "irulesFlowWarnings": 0,
+        "irulesFlowWarnings": irules_flow_count,
     })
 }
 
@@ -3228,7 +3231,11 @@ fn serialise_annotations(result: &ExplorerResult, li: &LineIndex, source: &str) 
     // pass), constant branches, and unreachable blocks, per function.
     let dead_stores = find_dead_stores(&result.unit, registry, dialect);
     for snap in result.all_snapshots() {
-        for dead in dead_stores.iter().filter(|d| d.function == snap.name) {
+        let top_level = snap.kind == crate::FunctionSnapshotKind::TopLevel;
+        for dead in dead_stores
+            .iter()
+            .filter(|d| d.top_level == top_level && d.function == snap.name)
+        {
             let Some(block) = snap.unit.cfg.block_by_name(&dead.block) else {
                 continue;
             };
@@ -3535,10 +3542,9 @@ pub fn serialise_result_with_optimisations(
     // coverage-gated descriptor yet.
     out.insert("taintTracking".to_owned(), taint_facts);
     out.insert("dataflow".to_owned(), serialise_dataflow(result));
-    out.insert(
-        "irulesFlow".to_owned(),
-        serialise_irules_flow(result, &li, &result.source),
-    );
+    let irules_flow = serialise_irules_flow(result, &li, &result.source);
+    let irules_flow_count = irules_flow.as_array().map_or(0, Vec::len);
+    out.insert("irulesFlow".to_owned(), irules_flow);
     out.insert(
         "connectionScope".to_owned(),
         serialise_connection_scope(result),
@@ -3605,7 +3611,10 @@ pub fn serialise_result_with_optimisations(
     let (annotations, by_line) = serialise_annotations(result, &li, &result.source);
     out.insert("annotations".to_owned(), annotations);
     out.insert("annotationsByLine".to_owned(), by_line);
-    out.insert("stats".to_owned(), serialise_stats(result));
+    out.insert(
+        "stats".to_owned(),
+        serialise_stats(result, irules_flow_count),
+    );
     Value::Object(out)
 }
 
@@ -3897,7 +3906,7 @@ mod tests {
         let plan = &wasm.as_array().expect("WASM entries")[0]["codegenPlan"];
         let native = &plan["nativeLowering"];
         assert_eq!(native["enabled"], true);
-        let top = &native["functions"]["::top"];
+        let top = &native["topLevel"];
         assert_eq!(top["status"], "lowered");
         let statements = top["statements"].as_array().expect("statement records");
         assert!(statements.iter().any(|statement| {

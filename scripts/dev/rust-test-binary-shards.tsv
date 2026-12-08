@@ -25,6 +25,9 @@
 2	tcl-bigip-io	lib	tcl-bigip-io	tcl_bigip_io
 2	tcl-bigip-query	lib	tcl-bigip-query	tcl_bigip_query
 2	tcl-bigip::integration	test	tcl-bigip	integration
+2	tcl-bigip::request_collection	test	tcl-bigip	request_collection
+2	tcl-bigip::retry_reentry	test	tcl-bigip	retry_reentry
+2	tcl-bigip::timer_context	test	tcl-bigip	timer_context
 2	tcl-cache	lib	tcl-cache	tcl_cache
 2	tcl-cli::value_transfers_cli	test	tcl-cli	value_transfers_cli
 2	tcl-compiler::alias_scoping	test	tcl-compiler	alias_scoping
@@ -125,6 +128,8 @@
 3	bpf-tcl::templates	test	bpf-tcl	templates
 3	f5-xc	lib	f5-xc	f5_xc
 3	tcl-cli::compile_verbs	test	tcl-cli	compile_verbs
+3	tcl-cli::hostname_regex	test	tcl-cli	hostname_regex
+3	tcl-cli::irules_parser_recovery	test	tcl-cli	irules_parser_recovery
 3	tcl-cmd-core	lib	tcl-cmd-core	tcl_cmd_core
 3	tcl-compiler::body_command_dis_oracle	test	tcl-compiler	body_command_dis_oracle
 3	tcl-compiler::command_resolution_conformance	test	tcl-compiler	command_resolution_conformance
@@ -224,6 +229,8 @@
 4	tcl-cli-support	lib	tcl-cli-support	tcl_cli_support
 4	tcl-cli::bin/tcl	bin	tcl-cli	tcl
 4	tcl-cli::cli	test	tcl-cli	cli
+4	tcl-cli::irules_regexp_about	test	tcl-cli	irules_regexp_about
+4	tcl-cli::regex_correctness	test	tcl-cli	regex_correctness
 4	tcl-compiler::analyser	test	tcl-compiler	analyser
 4	tcl-compiler::caller_frame_effects	test	tcl-compiler	caller_frame_effects
 4	tcl-compiler::codegen_depth	test	tcl-compiler	codegen_depth
@@ -309,11 +316,15 @@
 5	bpf-tcl::xdp	test	bpf-tcl	xdp
 5	tcl-bigip-query::integration	test	tcl-bigip-query	integration
 5	tcl-bigip-query::x509_only	test	tcl-bigip-query	x509_only
+5	tcl-cli::baseline	test	tcl-cli	baseline
 5	tcl-cli::explorer_gui	test	tcl-cli	explorer_gui
 5	tcl-cli::pkg_build	test	tcl-cli	pkg_build
 5	tcl-cli::pkg_verbs	test	tcl-cli	pkg_verbs
 5	tcl-cli::report	test	tcl-cli	report
+5	tcl-cli::sarif	test	tcl-cli	sarif
 5	tcl-cli::spec_verbs	test	tcl-cli	spec_verbs
+5	tcl-cli::top_level_identity_cli	test	tcl-cli	top_level_identity_cli
+5	tcl-cli::uri_accessors	test	tcl-cli	uri_accessors
 5	tcl-compiler::cfg	test	tcl-compiler	cfg
 5	tcl-compiler::checks	test	tcl-compiler	checks
 5	tcl-compiler::codegen_integration	test	tcl-compiler	codegen_integration

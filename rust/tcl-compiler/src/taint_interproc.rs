@@ -44,7 +44,7 @@ use tcl_lexer::{Lexer, SourceMap, TokenType};
 use tcl_registry::{Arity, CommandRegistry};
 
 use crate::cfg::Terminator;
-use crate::compilation_unit::{CompilationUnit, FunctionUnit};
+use crate::compilation_unit::{CompilationUnit, FunctionUnit, FunctionUnitIdentity};
 use crate::interprocedural::resolve_call_target;
 use crate::naming::normalise_var_name;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
@@ -766,18 +766,19 @@ pub struct InterprocTaintResult {
 }
 
 impl InterprocTaintResult {
-    /// The solved taints for `name`, falling back to `fallback` (the bare
-    /// per-function taints) when the function was not part of the solve.
+    /// Solved taints for the specified unit, or its own taints when the
+    /// interprocedural solve does not include that unit.
     #[must_use]
     pub fn taints_for<'a>(
         &'a self,
-        name: &str,
+        identity: FunctionUnitIdentity<'_>,
         fallback: &'a HashMap<ValueKey, TaintLattice>,
     ) -> &'a HashMap<ValueKey, TaintLattice> {
-        if name == "::top" {
-            return &self.top_taints;
+        match identity {
+            FunctionUnitIdentity::TopLevel => &self.top_taints,
+            FunctionUnitIdentity::Procedure(name) => self.proc_taints.get(name).unwrap_or(fallback),
+            FunctionUnitIdentity::Other => fallback,
         }
-        self.proc_taints.get(name).unwrap_or(fallback)
     }
 }
 
@@ -1258,6 +1259,41 @@ mod tests {
         let reg = CommandRegistry::build_default();
         let cu = CompilationUnit::build_for(src, &reg, false).with_interprocedural(&reg, None);
         crate::taint::find_taint_warnings_for_cu(&cu, &reg, None)
+    }
+
+    #[test]
+    fn top_level_and_named_top_have_distinct_taint_units() {
+        let registry = CommandRegistry::build_default();
+        let cu = CompilationUnit::build_for(
+            "set g 1\nproc top {} {}\nnamespace eval n {set x 1}\n",
+            &registry,
+            false,
+        );
+        let mut units = cu.analysable_body_units_with_identity();
+        let (script_role, script) = units.next().expect("script");
+        let (procedure_role, procedure) = units.next().expect("named procedure");
+        let (body_role, body) = units.next().expect("namespace body");
+        assert_eq!(script_role, FunctionUnitIdentity::TopLevel);
+        assert_eq!(procedure_role, FunctionUnitIdentity::Procedure("::top"));
+        assert_eq!(body_role, FunctionUnitIdentity::Other);
+        assert!(std::ptr::eq(script, &raw const cu.top_level));
+        assert!(std::ptr::eq(procedure, &raw const cu.procedures["::top"]));
+        let solved = InterprocTaintResult {
+            top_taints: HashMap::new(),
+            proc_taints: HashMap::from([("::top".to_owned(), HashMap::new())]),
+        };
+        assert!(std::ptr::eq(
+            solved.taints_for(script_role, &script.taints),
+            &raw const solved.top_taints,
+        ));
+        assert!(std::ptr::eq(
+            solved.taints_for(procedure_role, &procedure.taints),
+            &raw const solved.proc_taints["::top"],
+        ));
+        assert!(std::ptr::eq(
+            solved.taints_for(body_role, &body.taints),
+            body.taints.as_ref(),
+        ));
     }
 
     #[test]

@@ -24,6 +24,9 @@ pub const fn spec() -> CommandSpec {
         name: "pool",
         traits: Traits::DIAGRAM_ACTION,
         surface: Some(SpecSurface::IRULES),
+        irules_pool_selection: Some(crate::events::IrulesPoolSelection::SelectPool {
+            member_selector: "member",
+        }),
         // The optional member form includes the literal `member` selector:
         // `pool POOL member ADDRESS PORT`.  It is therefore four words after
         // the command name, not three.

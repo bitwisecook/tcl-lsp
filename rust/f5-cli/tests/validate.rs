@@ -27,8 +27,9 @@
 //! model directly (reusing `tcl-bigip`'s model, the `tcl-irules` object-ref
 //! walker, and the `tcl-registry` event set) rather than the query DSL.
 
+use std::io::Write as _;
 use std::path::PathBuf;
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 fn fixtures_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
@@ -100,4 +101,267 @@ fn missing_file_errors() {
         stderr, "error: not a file: /nonexistent/does-not-exist.conf\n",
         "stderr mismatch on input error"
     );
+}
+
+#[test]
+fn source_findings_use_the_winning_rule_file_and_keep_their_precise_range() {
+    let dir = std::env::temp_dir().join(format!("f5-validate-origin-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let virtuals = dir.join("virtuals.conf");
+    let rules = dir.join("active rules.conf");
+    std::fs::write(
+        &virtuals,
+        "#TMSH-VERSION: 21.1.0.1\n\
+         ltm rule /Common/timer { when HTTP_REQUEST { return } }\n\
+         ltm virtual /Common/web {\n\
+             ip-protocol tcp\n\
+             profiles { /Common/http { } /Common/tcp { } }\n\
+             rules { /Common/timer }\n\
+         }\n",
+    )
+    .unwrap();
+    let callback = r#"        after 50 {set mark "😀"; log local0. [HTTP::header value "X-Mark"]}"#;
+    std::fs::write(
+        &rules,
+        format!("ltm rule /Common/timer {{\n    when HTTP_REQUEST {{\n{callback}\n    }}\n}}\n"),
+    )
+    .unwrap();
+    let first = virtuals.to_str().unwrap();
+    let second = rules.to_str().unwrap();
+    let (code, json, stderr) = run(&["validate", first, second, "--format", "json"]);
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    let report: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let matches: Vec<_> = report["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["ruleId"] == "BIGIP6041")
+        .collect();
+    let [finding] = matches.as_slice() else {
+        panic!("expected one timer finding: {json}");
+    };
+    let start = callback.find("HTTP::header").unwrap();
+    let column = callback[..start].encode_utf16().count() + 1;
+    let end_column = column + r#"HTTP::header value "X-Mark""#.len();
+    assert!(
+        finding["source"]
+            .as_str()
+            .unwrap()
+            .ends_with("/active%20rules.conf")
+    );
+    assert_eq!(finding["category"], "irule");
+    assert_eq!(finding["severity"], "info");
+    assert_eq!(finding["fullPath"], "/Common/timer");
+    assert_eq!(finding["line"], 3);
+    assert_eq!(finding["column"], column);
+    assert_eq!(finding["endLine"], 3);
+    assert_eq!(finding["endColumn"], end_column);
+
+    let (_, sarif, _) = run(&["validate", first, second, "--format", "sarif"]);
+    let report: serde_json::Value = serde_json::from_str(&sarif).unwrap();
+    let results = report["runs"][0]["results"].as_array().unwrap();
+    let timer = results
+        .iter()
+        .find(|row| row["ruleId"] == "BIGIP6041")
+        .unwrap();
+    let location = &timer["locations"][0]["physicalLocation"];
+    assert!(
+        location["artifactLocation"]["uri"]
+            .as_str()
+            .unwrap()
+            .ends_with("/active%20rules.conf")
+    );
+    assert_eq!(location["region"]["startColumn"], column);
+    assert_eq!(location["region"]["endColumn"], end_column);
+
+    for filters in [["--category", "config"], ["--severity", "warning"]] {
+        let (_, stdout, _) = run(&["validate", first, second, filters[0], filters[1]]);
+        assert!(!stdout.contains("BIGIP6041"), "{stdout}");
+    }
+    let (_, reverse, _) = run(&["validate", second, first]);
+    assert!(!reverse.contains("BIGIP6041"), "{reverse}");
+
+    let compiled = std::fs::read_to_string(&rules).unwrap();
+    std::fs::write(&rules, format!("#TMSH-VERSION: 21.1.0.2\n{compiled}")).unwrap();
+    let (_, conflict, _) = run(&["validate", first, second]);
+    assert!(!conflict.contains("BIGIP6041"), "{conflict}");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn virtual_profile_findings_use_the_winning_virtual_and_cross_file_rule() {
+    let dir =
+        std::env::temp_dir().join(format!("f5-validate-virtual-origin-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let base = dir.join("base-virtual.conf");
+    let rule = dir.join("split-rule.conf");
+    let winner = dir.join("winning-virtual.conf");
+    std::fs::write(
+        &base,
+        "ltm virtual /Common/web {\n    profiles { /Common/http { } /Common/tcp { } }\n    rules { /Common/split_rule }\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        &rule,
+        "ltm rule /Common/split_rule {\n    when HTTP_REQUEST { return }\n}\n",
+    )
+    .unwrap();
+    let winner_source = "# winning definition\nltm virtual /Common/web {\n    profiles { /Common/tcp { } }\n    rules { /Common/split_rule }\n    description {😀 route} }";
+    std::fs::write(&winner, winner_source).unwrap();
+
+    let base = base.to_str().unwrap();
+    let rule = rule.to_str().unwrap();
+    let winner = winner.to_str().unwrap();
+    let (code, json, stderr) = run(&[
+        "validate",
+        base,
+        rule,
+        winner,
+        "--format",
+        "json",
+        "--category",
+        "config",
+    ]);
+    assert_eq!((code, stderr.as_str()), (1, ""));
+    let report: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let matches: Vec<_> = report["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["ruleId"] == "BIGIP6038")
+        .collect();
+    let [finding] = matches.as_slice() else {
+        panic!("expected one BIGIP6038 finding from the merged rule and winning virtual: {json}");
+    };
+    assert_eq!(finding["category"], "config");
+    assert_eq!(finding["fullPath"], "/Common/web");
+    assert!(
+        finding["source"]
+            .as_str()
+            .unwrap()
+            .ends_with("/winning-virtual.conf")
+    );
+    assert_eq!(finding["line"], 2);
+    let body_start = winner_source.lines().nth(1).unwrap();
+    let open_brace = body_start.find('{').unwrap();
+    let start_column = body_start[..open_brace].encode_utf16().count() + 1;
+    assert_eq!(finding["column"], start_column);
+    assert_eq!(finding["endLine"], 5);
+    let end_column = winner_source.lines().nth(4).unwrap().encode_utf16().count() + 1;
+    assert_eq!(finding["endColumn"], end_column);
+
+    // The earlier definition names the factory /Common/http profile without
+    // declaring its stanza. Reversing the winner uses that canonical factory
+    // identity and suppresses the event/profile diagnostic.
+    let (code, reversed, stderr) = run(&[
+        "validate",
+        winner,
+        rule,
+        base,
+        "--format",
+        "json",
+        "--category",
+        "config",
+    ]);
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    assert!(!reversed.contains("BIGIP6038"), "{reversed}");
+
+    std::fs::write(
+        winner,
+        winner_source.replace("/Common/tcp", "/Common/vendor_profile"),
+    )
+    .unwrap();
+    let (code, unresolved, stderr) = run(&[
+        "validate",
+        base,
+        rule,
+        winner,
+        "--format",
+        "json",
+        "--category",
+        "config",
+    ]);
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    assert!(!unresolved.contains("BIGIP6038"), "{unresolved}");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn source_findings_resolve_data_groups_from_other_inputs_without_a_release_header() {
+    let dir = std::env::temp_dir().join(format!("f5-validate-datagroup-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let group = dir.join("group.conf");
+    let rule = dir.join("rule.conf");
+    std::fs::write(
+        &group,
+        "ltm data-group internal /Common/routes {\n\
+             type string\n\
+             records { /foo { data one } /bar { data two } }\n\
+         }\n",
+    )
+    .unwrap();
+    std::fs::write(
+        &rule,
+        "ltm rule /Common/router {\n\
+             when HTTP_REQUEST {\n\
+                 set names_index [lsearch -exact [class names /Common/routes] /foo]\n\
+             }\n\
+         }\n",
+    )
+    .unwrap();
+    let (code, json, stderr) = run(&[
+        "validate",
+        rule.to_str().unwrap(),
+        group.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    std::fs::remove_dir_all(dir).unwrap();
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    let report: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let findings = report["findings"].as_array().unwrap();
+    let [finding] = findings.as_slice() else {
+        panic!("expected one enumeration finding: {json}");
+    };
+    assert_eq!(finding["ruleId"], "BIGIP6045");
+    assert_eq!(finding["fullPath"], "/Common/router");
+    assert_eq!(finding["line"], 3);
+    assert!(finding["source"].as_str().unwrap().ends_with("/rule.conf"));
+}
+
+#[test]
+fn repeated_stdin_retains_the_first_document_and_version_uses_only_file_headers() {
+    let model = "ltm rule /Common/timer {\n\
+                     when HTTP_REQUEST {\n\
+                         #TMSH-VERSION: 21.1.0.1\n\
+                         after 50 {log local0. [HTTP::uri]}\n\
+                     }\n\
+                 }\n\
+                 ltm virtual /Common/web {\n\
+                     ip-protocol tcp\n\
+                     profiles { /Common/http { } /Common/tcp { } }\n\
+                     rules { /Common/timer }\n\
+                 }\n";
+    for (header, expected) in [
+        ("#TMSH-VERSION: 21.1.0.1\n", true),
+        ("#TMSH-VERSION: 21.1.0.1\n#TMSH-VERSION: 21.1.0.2\n", false),
+        ("", false),
+    ] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+            .args(["validate", "-", "-", "--format", "json"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut input = command.stdin.take().unwrap();
+        write!(input, "{header}{model}").unwrap();
+        drop(input);
+        let output = command.wait_with_output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        assert_eq!(stdout.contains("BIGIP6041"), expected, "{stdout}");
+        if expected {
+            assert!(stdout.contains("stdin://input"), "{stdout}");
+        }
+    }
 }

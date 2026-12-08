@@ -466,6 +466,142 @@ fn configuration_diagnostics_render_in_their_object_tabs() {
 }
 
 #[test]
+fn rendered_rule_diagnostics_keep_gtm_source_ranges_and_device_links() {
+    let dns = r"gtm rule /Common/shared {
+    when DNS_REQUEST {
+        set found [regsub {(a)} input {😀\2}]
+    }
+}
+";
+    let ltm = r"ltm rule /Common/shared {
+    when HTTP_REQUEST {
+        # noqa: W317
+        set found [regsub {(a)} input {\2}]
+    }
+}
+";
+    let sources = vec![
+        ("memory://dns.conf".to_owned(), dns.to_owned()),
+        ("memory://ltm.conf".to_owned(), ltm.to_owned()),
+    ];
+    let options = RenderOptions {
+        embed_console: false,
+        ..RenderOptions::default()
+    };
+    let html = build_report(&sources, &options).expect("render rules");
+    let (_, model) = html
+        .split_once("<script id=\"f5-model\" type=\"application/json\">")
+        .expect("embedded model");
+    let (model, _) = model.split_once("</script>").expect("model end");
+    let model: J = serde_json::from_str(model).expect("model JSON");
+    let devices = arr(&model, "devices");
+    assert_eq!(devices.len(), 2);
+    let findings: Vec<_> = devices
+        .iter()
+        .enumerate()
+        .flat_map(|(index, device)| {
+            arr(device, "ruleDiagnostics")
+                .iter()
+                .map(move |row| (index, row))
+        })
+        .filter(|(_, row)| row["code"] == "W317")
+        .collect();
+    let [(device, finding)] = findings.as_slice() else {
+        panic!("expected the GTM finding only: {findings:?}");
+    };
+    assert_eq!(*device, 0);
+    assert_eq!(finding["ruleModule"], "gtm");
+    assert_eq!(finding["rule"], "/Common/shared");
+    assert_eq!(finding["source"], "memory://dns.conf");
+    assert_eq!(finding["line"], 3);
+    assert_eq!(finding["severity"], "warning");
+    let (before_reference, _) = dns.lines().nth(2).unwrap().split_once(r"\2").unwrap();
+    let column = u64::try_from(before_reference.encode_utf16().count()).unwrap() + 1;
+    assert_eq!(finding["column"], column);
+    assert_eq!(finding["endColumn"], column + 2);
+    let html = html.replace("&#x2f;", "/");
+    assert!(html.contains("href=\"#irule-0-gtm-/Common/shared\""));
+    assert!(html.contains("id=\"irule-0-gtm-/Common/shared\""));
+    assert!(html.contains(&format!("memory://dns.conf:3:{column}")));
+}
+
+#[test]
+fn rendered_model_irule_hint_keeps_its_source_and_rule_link() {
+    let source = "ltm data-group internal /Common/known {
+    type string
+    records { /api/ { data app } }
+}
+ltm rule /Common/search {
+    when HTTP_REQUEST {
+        set note {😀}; set found [lsearch -exact [class names /Common/known] [HTTP::path]]
+    }
+}
+";
+    let options = RenderOptions {
+        embed_console: false,
+        ..RenderOptions::default()
+    };
+    let html = build_report(&[("search.scf".to_owned(), source.to_owned())], &options).unwrap();
+    let (_, model) = html
+        .split_once("<script id=\"f5-model\" type=\"application/json\">")
+        .expect("embedded model");
+    let (model, _) = model.split_once("</script>").expect("model end");
+    let model: J = serde_json::from_str(model).expect("model JSON");
+    let hint = arr(&arr(&model, "devices")[0], "ruleDiagnostics")
+        .iter()
+        .find(|row| row["code"] == "BIGIP6045")
+        .expect("data-group enumeration hint");
+    let command = "class names /Common/known";
+    let (before, _) = source.lines().nth(6).unwrap().split_once(command).unwrap();
+    let column = before.encode_utf16().count() + 1;
+    assert_eq!(hint["source"], "search.scf");
+    assert_eq!(hint["rule"], "/Common/search");
+    assert_eq!(hint["ruleModule"], "ltm");
+    assert_eq!(hint["line"], 7);
+    assert_eq!(hint["column"], column);
+    assert_eq!(hint["endColumn"], column + command.len());
+    let html = html.replace("&#x2f;", "/");
+    assert!(html.contains("href=\"#irule-0-ltm-/Common/search\""));
+    assert!(html.contains("id=\"irule-0-ltm-/Common/search\""));
+    assert!(html.contains(&format!("search.scf:7:{column}")));
+}
+
+#[test]
+fn rendered_irule_advisory_keeps_version_evidence_and_vendor_link() {
+    let source = "#TMSH-VERSION: 21.1.0.1\n\
+                  gtm rule /Common/inspect_dns {\n\
+                      when DNS_REQUEST { DNS::scrape }\n\
+                  }\n";
+    let opts = RenderOptions {
+        embed_console: false,
+        ..RenderOptions::default()
+    };
+    let html = build_report(&[("dns.conf".to_owned(), source.to_owned())], &opts).unwrap();
+    let model = html
+        .split_once("<script id=\"f5-model\" type=\"application/json\">")
+        .unwrap()
+        .1
+        .split_once("</script>")
+        .unwrap()
+        .0;
+    let model: J = serde_json::from_str(model).unwrap();
+    let findings = arr(&arr(&model, "devices")[0], "ruleDiagnostics");
+    let finding = findings
+        .iter()
+        .find(|row| row["code"] == "IRULE2005")
+        .unwrap();
+    assert_eq!(finding["line"], 3);
+    assert_eq!(finding["severity"], "warning");
+    assert_eq!(finding["rule"], "/Common/inspect_dns");
+    assert_eq!(finding["advisory"]["cve"], "CVE-2026-120722");
+    assert_eq!(finding["advisory"]["targetVersion"], "21.1.0.1");
+    assert_eq!(finding["advisory"]["applicability"], "affected-release");
+    let html = html.replace("&#x2f;", "/");
+    assert!(html.contains("href=\"https://my.f5.com/manage/s/article/K000163945\""));
+    assert!(html.contains("href=\"#irule-0-gtm-/Common/inspect_dns\""));
+}
+
+#[test]
 fn iapp_diagnostics_render_globally_and_in_the_apps_view() {
     let sources = vec![
         (

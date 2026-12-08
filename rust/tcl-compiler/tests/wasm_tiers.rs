@@ -706,9 +706,12 @@ fn a_failed_native_add_names_every_rejected_premise() {
     assert_eq!(
         call.sites
             .iter()
-            .map(|site| (site.function.as_str(), site.nested_argument))
+            .map(|site| (site.function.clone(), site.nested_argument))
             .collect::<Vec<_>>(),
-        [("::top", Some(0))],
+        [(
+            tcl_compiler::common_aot_plan::AotFunction::TopLevel,
+            Some(0)
+        )],
         "the decline names the call it concerns"
     );
 }

@@ -274,7 +274,7 @@ pub fn tokenise_expr_checked_with_grammar(
 ) -> (Vec<ExprToken>, bool) {
     let mut lex = Inner::from_grammar(source, grammar, None, None);
     let tokens = lex.run();
-    (tokens, lex.unknown)
+    (tokens, lex.first_error.is_some())
 }
 
 /// Tokenise under an already-resolved profile and report skipped characters.
@@ -285,7 +285,28 @@ pub fn tokenise_expr_checked_for_profile(
 ) -> (Vec<ExprToken>, bool) {
     let mut lex = Inner::new(source, profile);
     let tokens = lex.run();
-    (tokens, lex.unknown)
+    (tokens, lex.first_error.is_some())
+}
+
+/// First lexical fault in a tokenised expression.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ExprLexError {
+    /// Byte offset of the invalid character or unmatched opener.
+    pub offset: usize,
+    /// Explanation for a fault involving a delimiter or variable reference.
+    /// A skipped character has no additional explanation.
+    pub detail: Option<&'static str>,
+}
+
+/// Tokenise a literal expression and retain the first lexical fault's position.
+#[must_use]
+pub fn tokenise_expr_diagnosed_for_profile(
+    source: &str,
+    profile: &tcl_dialect::DialectProfile,
+) -> (Vec<ExprToken>, Option<ExprLexError>) {
+    let mut lex = Inner::new(source, profile);
+    let tokens = lex.run();
+    (tokens, lex.first_error)
 }
 
 // Dialect-derived grammar knobs plus one output flag, not a state machine.
@@ -338,7 +359,7 @@ struct Inner<'s> {
     /// C's successful explicit-radix path recursively starts a fresh lexeme at
     /// this point, so a word operator then has only a right-side boundary.
     numeric_suffix_probe: bool,
-    unknown: bool,
+    first_error: Option<ExprLexError>,
 }
 
 impl<'s> Inner<'s> {
@@ -372,8 +393,13 @@ impl<'s> Inner<'s> {
             array_index: grammar.array_index,
             expr_grammar_base,
             numeric_suffix_probe: false,
-            unknown: false,
+            first_error: None,
         }
+    }
+
+    fn report(&mut self, offset: usize, detail: Option<&'static str>) {
+        self.first_error
+            .get_or_insert(ExprLexError { offset, detail });
     }
 
     fn tok(&self, kind: ExprTokenType, start: usize) -> ExprToken {
@@ -480,7 +506,7 @@ impl<'s> Inner<'s> {
             } else if ch == b'{' {
                 out.push(self.braced());
             } else {
-                self.unknown = true;
+                self.report(self.i, None);
                 self.i += 1;
             }
         }
@@ -537,7 +563,7 @@ impl<'s> Inner<'s> {
                     // variable whose `${…}` closer is absent cannot participate
                     // in an executable expression.
                     self.i = self.b.len();
-                    self.unknown = true;
+                    self.report(start + 1, Some(crate::MISSING_CLOSE_BRACE_FOR_VAR));
                 }
             }
         } else {
@@ -557,20 +583,22 @@ impl<'s> Inner<'s> {
                 }
             }
             if self.i < self.b.len() && self.b[self.i] == b'(' {
-                let scan =
-                    crate::scan_array_index(self.b, self.i, self.array_index, self.braced_var);
+                let open = self.i;
+                let scan = crate::scan_array_index(self.b, open, self.array_index, self.braced_var);
                 self.i = match scan.end {
                     crate::ArrayIndexEnd::Closed(end) => end,
-                    crate::ArrayIndexEnd::Unterminated => self.b.len(),
+                    crate::ArrayIndexEnd::Unterminated => {
+                        self.report(open, Some("missing close-parenthesis in array index"));
+                        self.b.len()
+                    }
                 };
-                // The expression parser has no diagnostic channel, so any
-                // malformed index makes this recovery token inexecutable.
-                self.unknown |= scan.invalid.is_some()
-                    || matches!(scan.end, crate::ArrayIndexEnd::Unterminated);
+                if let Some(invalid) = scan.invalid {
+                    self.report(invalid, Some(crate::INVALID_CHARACTER_IN_ARRAY_INDEX));
+                }
             } else if self.i == start + 1 && !lone_dollar_is_text(self.expr_grammar_base) {
                 // `Tcl_ParseVarName` reads a `$` with no name as text, which
                 // an expression from 8.5 refuses as an invalid character.
-                self.unknown = true;
+                self.report(start, None);
                 return None;
             }
         }
@@ -586,7 +614,7 @@ impl<'s> Inner<'s> {
             // source slice, but make `tokenise_expr_checked`/`parse_expr`
             // reject it. A missing `]` cannot execute a command.
             self.i = self.b.len();
-            self.unknown = true;
+            self.report(start, Some("missing close-bracket"));
         }
         self.tok(ExprTokenType::Command, start)
     }
@@ -599,7 +627,7 @@ impl<'s> Inner<'s> {
             // As with an unterminated command substitution, retain the
             // recovery token but reject the expression as non-executable.
             self.i = self.b.len();
-            self.unknown = true;
+            self.report(start, Some("missing close-quote"));
         }
         self.tok(ExprTokenType::String, start)
     }
@@ -661,6 +689,7 @@ impl<'s> Inner<'s> {
             self.i += 1;
         }
         if lvl != 0 {
+            self.report(start, Some("missing close-brace"));
             self.i = saved;
             return ExprToken {
                 kind: ExprTokenType::String,

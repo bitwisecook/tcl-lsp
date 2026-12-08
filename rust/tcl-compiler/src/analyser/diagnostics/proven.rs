@@ -43,6 +43,7 @@ use tcl_lexer::{Span, Token, TokenType};
 
 use crate::analyser::state::Analyser;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
+use crate::value_provenance::{ValueContributor, const_contributors_for_version, pure_copy_source};
 use crate::value_transfer::{
     StatementId, SubstitutionHost, proven_return_word_value, proven_substituted_word_value,
     proven_word_value, return_command_tokens, substitution_calls,
@@ -50,7 +51,7 @@ use crate::value_transfer::{
 use crate::word_subst::LiftedCall;
 
 /// The codes the pass may report, each at a proven word.
-const PROVEN_CODES: [DiagCode; 10] = [
+const PROVEN_CODES: [DiagCode; 9] = [
     DiagCode::W121,
     DiagCode::W127,
     DiagCode::W137,
@@ -60,7 +61,6 @@ const PROVEN_CODES: [DiagCode; 10] = [
     DiagCode::W146,
     DiagCode::W200,
     DiagCode::W202,
-    DiagCode::W303,
 ];
 
 /// A dispatch site's words as the walk reads them, borrowed.
@@ -112,7 +112,7 @@ impl ProvenSite {
 }
 
 /// A site's words with every proven word substituted.
-struct ProvenWords {
+struct ProvenWords<'a> {
     args: Vec<String>,
     arg_tokens: Vec<Token>,
     arg_single: Vec<bool>,
@@ -124,6 +124,9 @@ struct ProvenWords {
     /// The absolute span of the statement or terminator whose words the
     /// site's are, where the interval checks anchor a finding.
     host: Option<Span>,
+    /// Exact SSA use point for direct calls. Nested calls can still prove a
+    /// value without associating it with a direct statement's provenance.
+    statement: Option<(&'a FunctionUnit, StatementId)>,
 }
 
 /// Where a call word sits in a unit the solver reached.
@@ -350,7 +353,11 @@ impl ProvenSite {
 
     /// The site's words with each word the lattice proves at its statement
     /// substituted, or `None` when it proves none.
-    fn proven(&self, index: &WordIndex<'_>, config: tcl_lexer::LexerConfig) -> Option<ProvenWords> {
+    fn proven<'a>(
+        &self,
+        index: &WordIndex<'a>,
+        config: tcl_lexer::LexerConfig,
+    ) -> Option<ProvenWords<'a>> {
         let mut words = ProvenWords {
             args: self.args.clone(),
             arg_tokens: self.arg_tokens.clone(),
@@ -358,6 +365,7 @@ impl ProvenSite {
             proven: Vec::new(),
             at: Vec::new(),
             host: None,
+            statement: None,
         };
         let mut site = None;
         for (at, token) in self.arg_tokens.iter().enumerate() {
@@ -398,6 +406,9 @@ impl ProvenSite {
             };
             site = Some(call);
             words.host = host;
+            if let WordAddress::Statement(id, _) = address {
+                words.statement = Some((fu, id));
+            }
             words.args[at] = text;
             words.arg_tokens[at] = Token::new(TokenType::Str, token.span);
             if let Some(single) = words.arg_single.get_mut(at) {
@@ -407,6 +418,37 @@ impl ProvenSite {
             words.at.push(at);
         }
         (!words.at.is_empty()).then_some(words)
+    }
+
+    /// A single source span must account for every reaching definition.
+    /// Check the witness against the independently proven runtime value.
+    fn proven_literal_origin(
+        &self,
+        words: &ProvenWords<'_>,
+        index: usize,
+        config: tcl_lexer::LexerConfig,
+    ) -> Option<Span> {
+        let (fu, id) = words.statement?;
+        let name = pure_copy_source(self.args.get(index)?)?;
+        let symbol = fu.ssa.var_symbol(name)?;
+        let version = *fu
+            .ssa
+            .blocks
+            .get(&id.block)?
+            .statements
+            .get(id.index)?
+            .uses
+            .get(&symbol)?;
+        let contributors = const_contributors_for_version(fu, name, version, config)?;
+        match contributors.as_slice() {
+            [
+                ValueContributor {
+                    value,
+                    literal_span,
+                },
+            ] if value == words.args.get(index)? => *literal_span,
+            _ => None,
+        }
     }
 }
 
@@ -455,7 +497,7 @@ impl Analyser {
         let mut wanted: Vec<u32> = sites.iter().flat_map(ProvenSite::candidates).collect();
         wanted.sort_unstable();
         let index = WordIndex::build(cu, &wanted, (&self.source, config), &surface);
-        let proven: Vec<(&ProvenSite, ProvenWords)> = sites
+        let proven: Vec<(&ProvenSite, ProvenWords<'_>)> = sites
             .iter()
             .filter_map(|site| site.proven(&index, config).map(|words| (site, words)))
             .collect();
@@ -472,7 +514,7 @@ impl Analyser {
     fn rerun_literal_checks(
         &mut self,
         site: &ProvenSite,
-        words: &ProvenWords,
+        words: &ProvenWords<'_>,
         facts: &super::validity::UserResolutionFacts,
     ) {
         let marks = (
@@ -490,7 +532,6 @@ impl Analyser {
         );
         self.record_dsl_format_sites(cmd_name, site.cmd_tok, &words.args, &words.arg_tokens);
         self.emit_w121_invalid_subnet_mask(cmd_name, &words.args, &words.arg_tokens);
-        self.emit_w303_redos(cmd_name, &words.args, &words.arg_tokens);
         self.emit_w127_closed_value_args(cmd_name, &words.args, &words.arg_tokens, site.cmd_tok);
         self.emit_w127_closed_option_values(cmd_name, &words.args, &words.arg_tokens, site.cmd_tok);
         self.emit_w146_literal_argument_validation(
@@ -553,13 +594,27 @@ impl Analyser {
         });
         self.settle_builtin_verdicts(facts, relations);
         self.rerun_index_checks(site, words);
+        let config = self.lexer_config();
+        self.emit_regex_command_diagnostics(
+            CallWords {
+                cmd_name,
+                cmd_tok: site.cmd_tok,
+                args: &words.args,
+                arg_tokens: &words.arg_tokens,
+                arg_single: &words.arg_single,
+                arg_expand_in: &site.arg_expand_in,
+                scope_path: &site.scope_path,
+            },
+            &words.at,
+            |index| site.proven_literal_origin(words, index, config),
+        );
     }
 
     /// W230 and W232 over the proven words: an index the written list or
     /// string could not be checked against is checked against the proven
     /// one, and what the written words or the interval checks already drew
     /// is not drawn again.
-    fn rerun_index_checks(&mut self, site: &ProvenSite, words: &ProvenWords) {
+    fn rerun_index_checks(&mut self, site: &ProvenSite, words: &ProvenWords<'_>) {
         let numbers = self.grammar().numbers;
         let config = self.lexer_config();
         let context = self.analysis_context();

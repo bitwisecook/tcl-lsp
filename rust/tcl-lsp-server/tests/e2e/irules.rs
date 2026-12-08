@@ -959,6 +959,32 @@ fn irule_quickfixes_for_code(lsp: &mut Lsp, source: &str, code: &str) -> Value {
     code_actions_only(lsp, &uri, rng, json!(matching), &["quickfix"])
 }
 
+#[test]
+fn irule2101_exact_repetition_quickfix_preserves_surrounding_expression() {
+    let mut lsp = Lsp::irules();
+    let source = "when HTTP_REQUEST { if {[HTTP::path] matches_regex {^(?:ab){2}c$}} {} }\n";
+    let actions = irule_quickfixes_for_code(&mut lsp, source, "IRULE2101");
+    assert_fix_applies(
+        &actions,
+        source,
+        "Replace 'matches_regex' with 'equals'",
+        "when HTTP_REQUEST { if {[HTTP::path] equals {ababc}} {} }\n",
+    );
+}
+
+#[test]
+fn irule2101_nested_alternatives_offer_a_covering_prefix_fix() {
+    let mut lsp = Lsp::irules();
+    let source = "when HTTP_REQUEST { if {[HTTP::path] matches_regex {^/api/|^/api/(?:health|metrics)$}} {} }\n";
+    let actions = irule_quickfixes_for_code(&mut lsp, source, "IRULE2101");
+    assert_fix_applies(
+        &actions,
+        source,
+        "Replace 'matches_regex' with 'starts_with'",
+        "when HTTP_REQUEST { if {[HTTP::path] starts_with {/api/}} {} }\n",
+    );
+}
+
 /// IRULE2001: the deprecated 3-arg `matchclass` carries a whole-command
 /// rewrite to `class match`, preserving item / operator / class verbatim
 /// (including the `[HTTP::uri]` substitution and its closing bracket).
@@ -1401,6 +1427,51 @@ fn diags_until(lsp: &mut Lsp, source: &str, marker: &str) -> Vec<Value> {
         std::thread::sleep(Duration::from_millis(200));
     }
     panic!("{marker} never published; saw {:?}", irules_codes(&diags));
+}
+
+#[test]
+fn repeated_uri_decode_highlights_only_the_second_command() {
+    let mut lsp = Lsp::irules();
+    let source = "when HTTP_REQUEST {\n    set uri [HTTP::uri]\n    set first [URI::decode $uri]\n    set unrelated green\n    set second [URI::decode $uri]\n}\n";
+    let diagnostics = diags_until(&mut lsp, source, "IRULE4006");
+    let repeated: Vec<_> = diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic["code"] == "IRULE4006")
+        .collect();
+    assert_eq!(repeated.len(), 1, "{diagnostics:?}");
+    assert_eq!(repeated[0]["range"], range((4, 16), (4, 27)));
+    assert_eq!(repeated[0]["severity"], 3);
+    assert!(!irules_codes(&diagnostics).contains("O105"));
+}
+
+#[test]
+fn repeated_uri_decode_follows_a_known_scalar_copy() {
+    let source = "when HTTP_REQUEST {\n    set uri [HTTP::uri]\n    set saved $uri\n    set first [URI::decode $uri]\n    set note {😀}; set second [URI::decode ${saved}]\n}\n";
+    let mut lsp = Lsp::irules();
+    let uri = unique_uri("irule");
+    lsp.open_ready_lang(&uri, source, "tcl-irule");
+    let timeout = scaled_timeout(Duration::from_secs(25));
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let repeated: Vec<_> = diagnostics
+        .iter()
+        .filter(|diagnostic| code_str(diagnostic) == "IRULE4006")
+        .collect();
+    assert_eq!(repeated.len(), 1, "{diagnostics:?}");
+    let line = source.lines().nth(4).unwrap();
+    let byte = line.find("URI::decode").unwrap();
+    let start = u32::try_from(line[..byte].encode_utf16().count()).unwrap();
+    assert_eq!(repeated[0]["range"], range((4, start), (4, start + 11)));
+
+    lsp.replace_document(
+        &uri,
+        2,
+        &source.replace("set saved $uri", "set saved [HTTP::path]"),
+    );
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert!(
+        !irules_codes(&diagnostics).contains("IRULE4006"),
+        "{diagnostics:?}"
+    );
 }
 
 #[test]

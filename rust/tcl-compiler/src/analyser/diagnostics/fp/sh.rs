@@ -1590,7 +1590,7 @@ fn fp_sh_23_bignum_folds_are_exact() {
         &registry,
         false,
     );
-    let fu = cu.function("::top").unwrap();
+    let fu = &cu.top_level;
     let next_const = fu
         .sccp
         .values

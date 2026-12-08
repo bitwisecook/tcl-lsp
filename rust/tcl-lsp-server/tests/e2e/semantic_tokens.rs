@@ -812,6 +812,58 @@ fn test_regexp_pattern_braced() {
 }
 
 #[test]
+fn regexp_expanded_comments_do_not_highlight_metacharacters() {
+    let mut lsp = Lsp::tcl();
+    let lg = legend(&lsp);
+    let source = "regexp -expanded {a # (ignored)\n b+} xyz";
+    let uri = open_doc(&mut lsp, source);
+    let tokens = typed(&mut lsp, &lg, &uri);
+    assert!(
+        !tokens.iter().any(|token| token.ttype == "regexpGroup"),
+        "parentheses in the regex comment are not groups: {tokens:?}"
+    );
+    assert!(
+        tokens.iter().any(|token| token.ttype == "regexpQuantifier"
+            && token.line == 1
+            && covered(source, token) == "+"),
+        "the quantifier after the newline remains highlighted: {tokens:?}"
+    );
+}
+
+#[test]
+fn incomplete_regex_highlights_only_parser_recognized_constructs() {
+    let mut lsp = Lsp::tcl();
+    let lg = legend(&lsp);
+    let source = "regexp {😀prefix(?=a[bc]+} input\n";
+    let uri = open_doc(&mut lsp, source);
+    let tokens = typed(&mut lsp, &lg, &uri);
+    let regex_tokens: Vec<_> = tokens
+        .iter()
+        .filter(|token| is_re_type(&token.ttype))
+        .collect();
+    assert!(
+        regex_tokens
+            .iter()
+            .any(|token| token.ttype == "regexpGroup")
+    );
+    assert!(
+        regex_tokens
+            .iter()
+            .any(|token| token.ttype == "regexpCharClass")
+    );
+    assert!(
+        regex_tokens
+            .iter()
+            .any(|token| token.ttype == "regexpQuantifier")
+    );
+    assert!(
+        regex_tokens
+            .iter()
+            .all(|token| token.line == 0 && token.char >= 8 && token.char + token.length <= 25)
+    );
+}
+
+#[test]
 fn test_regexp_pattern_bare() {
     let mut lsp = Lsp::tcl();
     let lg = legend(&lsp);
@@ -842,6 +894,42 @@ fn test_regsub_pattern() {
         .collect();
     assert!(cc.iter().any(|t| t.length == 2));
     assert!(tokens.iter().any(|t| t.ttype == "regexpQuantifier"));
+}
+
+#[test]
+fn test_regsub_references_follow_quoted_tcl_cooking_and_narrow_projection() {
+    let mut lsp = Lsp::tcl();
+    let lg = legend(&lsp);
+    let source = r#"regsub {(a)} $s "😀\\1" out
+regsub {(a)} $s "\1" out
+regsub {(a)} $s \\1 out
+regsub {(a)} $s \1 out
+"#;
+    let uri = open_doc(&mut lsp, source);
+    let tokens = typed(&mut lsp, &lg, &uri);
+    let references: Vec<_> = tokens
+        .iter()
+        .filter(|token| token.ttype == "number")
+        .collect();
+    assert_eq!(references.len(), 2, "{tokens:?}");
+    assert_eq!(
+        references[0].line, 0,
+        "the Tcl octal escape on line 1 is not a reference"
+    );
+    assert_eq!(
+        references[0].char, 19,
+        "emoji before the escape is measured in UTF-16"
+    );
+    assert_eq!(
+        references[0].length, 3,
+        "the source `\\` escape is highlighted as a whole"
+    );
+    assert_eq!(
+        references[1].line, 2,
+        "the bare Tcl escape is cooked before scanning"
+    );
+    assert_eq!(references[1].char, 16);
+    assert_eq!(references[1].length, 3);
 }
 
 #[test]

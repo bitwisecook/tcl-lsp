@@ -9,13 +9,16 @@
         "E003",
         "E005",
         "E006",
-        "E200"
+        "E200",
+        "E208",
+        "E209"
       ]
     },
     {
       "key": "security",
       "label": "Security",
       "codes": [
+        "IRULE2005",
         "IRULE3001",
         "IRULE3002",
         "IRULE3003",
@@ -70,7 +73,8 @@
         "IRULE4002",
         "IRULE4003",
         "IRULE4004",
-        "IRULE4005"
+        "IRULE4005",
+        "IRULE4006"
       ]
     },
     {
@@ -178,7 +182,12 @@
         "W304",
         "W308",
         "W314",
-        "W315"
+        "W315",
+        "W316",
+        "W317",
+        "W318",
+        "W319",
+        "W320"
       ]
     },
     {
@@ -206,6 +215,14 @@
         "BIGIP6014",
         "BIGIP6038",
         "BIGIP6039",
+        "BIGIP6040",
+        "BIGIP6041",
+        "BIGIP6042",
+        "BIGIP6043",
+        "BIGIP6044",
+        "BIGIP6045",
+        "BIGIP6046",
+        "BIGIP6047",
         "IAPP7001",
         "IAPP7002",
         "IAPP7003",
@@ -216,6 +233,8 @@
         "IRULE2002",
         "IRULE2003",
         "IRULE2004",
+        "IRULE2102",
+        "IRULE2201",
         "IRULE5002",
         "IRULE5004",
         "IRULE5005",

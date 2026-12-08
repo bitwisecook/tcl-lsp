@@ -2184,6 +2184,26 @@ fn command_irules_events(d: &mut Draft, spec: &CommandSpec, lost: &mut Unrecover
             spec.irules_top_level_effect.is_some(),
         ),
     );
+    let selection = match spec.irules_pool_selection {
+        Some(tcl_registry::events::IrulesPoolSelection::SelectPool { member_selector }) => format!(
+            "Some(crate::events::IrulesPoolSelection::SelectPool {{ member_selector: {member_selector:?} }})"
+        ),
+        Some(tcl_registry::events::IrulesPoolSelection::Reselect {
+            pool_selector,
+            member_selector,
+        }) => format!(
+            "Some(crate::events::IrulesPoolSelection::Reselect {{ pool_selector: {pool_selector:?}, member_selector: {member_selector:?} }})"
+        ),
+        Some(tcl_registry::events::IrulesPoolSelection::ReadSelected {
+            pool_field,
+            address_field,
+            port_field,
+        }) => format!(
+            "Some(crate::events::IrulesPoolSelection::ReadSelected {{ pool_field: {pool_field:?}, address_field: {address_field:?}, port_field: {port_field:?} }})"
+        ),
+        None => String::new(),
+    };
+    d.insert("irules_pool_selection".into(), json!(selection));
 }
 
 /// Options, enumerable values, and availability gating.

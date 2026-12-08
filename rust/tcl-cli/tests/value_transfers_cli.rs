@@ -584,6 +584,14 @@ const RELEASES: [&str; 5] = ["8.4", "8.5", "8.6", "9.0", "9.1"];
 /// what it printed. A script run from a file exits non-zero on an error,
 /// where one read from stdin does not.
 fn run_tclsh(tclsh: &str, script: &str) -> Option<(bool, String)> {
+    let output = run_tclsh_file(Path::new(tclsh), script)?;
+    Some((
+        output.success(),
+        String::from_utf8_lossy(&output.stdout).into_owned(),
+    ))
+}
+
+fn run_tclsh_file(tclsh: &Path, script: &str) -> Option<tcl_test_support::ScriptOutcome> {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let path = std::env::temp_dir().join(format!(
         "value-transfers-cli-{}-{}.tcl",
@@ -591,13 +599,18 @@ fn run_tclsh(tclsh: &str, script: &str) -> Option<(bool, String)> {
         NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
     std::fs::write(&path, script).ok()?;
-    let output = Command::new(tclsh).arg(&path).output();
+    // Tcl reads a script in the system encoding, which follows the locale.
+    let output = Command::new(tclsh)
+        .arg(&path)
+        .env("LC_ALL", "C.UTF-8")
+        .output();
     let _ = std::fs::remove_file(&path);
     let output = output.ok()?;
-    Some((
-        output.status.success(),
-        String::from_utf8_lossy(&output.stdout).into_owned(),
-    ))
+    Some(tcl_test_support::ScriptOutcome {
+        exit_code: output.status.code(),
+        stdout: output.stdout,
+        stderr: output.stderr,
+    })
 }
 
 /// Every release from `first` on with its reference interpreter, oldest
@@ -1431,6 +1444,87 @@ fn the_eleven_loop_witnesses() {
     }
 }
 
+#[test]
+fn opt_preserves_command_substitution_boundaries_in_interpolation() {
+    use tcl_test_support::witness_tclsh;
+
+    let cases = [
+        ("puts \"x[string length {a]b}]y\"\n", Some("x3y\n")),
+        (
+            r#"puts "q[string length "a]b"]r"
+puts "u[string length {a[b}]v"
+puts "e[string length a\]b]f"
+puts "m[string length {a]b}]/[string length "a]b"]n"
+puts [string match -nocase {a]€} {€a}]
+puts [string length {a]€}]
+puts [string length abc]
+puts {z[string length abc]w}
+"#,
+            Some("q3r\nu3v\ne3f\nm3/3n\n0\n3\n3\nz[string length abc]w\n"),
+        ),
+        (
+            "set {x[string length abc]} [info patchlevel]\nputs \"v=${x[string length abc]}\"\n",
+            None,
+        ),
+        (
+            "set {x[string length abc]} marker\nputs \"[expr {${x[string length abc]} eq {marker}}]:[string length abc]\"\n",
+            Some("1:3\n"),
+        ),
+        (
+            "puts \"x[string length abc]a[\n\\\n# ] comment\nset y \"b\"\n]c\"\n",
+            Some("x3abc\n"),
+        ),
+        (
+            "puts pre[string length {a]b}]post\nputs [string length abc][string length xyz]\nputs x[string length abc]\n",
+            Some("pre3post\n33\nx3\n"),
+        ),
+        (
+            "set x 1\nputs \"[string range {a]} $x 1]\"\nputs \"p[string range {a]} $x 1]q$x\"\n",
+            Some("]\np]q1\n"),
+        ),
+        ("puts a\"x[string length abc]y\n", Some("a\"x3y\n")),
+        ("puts a[string length abc]\\", Some("a3\\\n")),
+        ("puts \"$[string length abc]\"\n", Some("$3\n")),
+        ("puts \"$:[string toupper :bar]\"\n", Some("$::BAR\n")),
+        ("puts \"\\x[string range abc 2 1]3\"\n", Some("x3\n")),
+        (
+            "proc p {x} {puts \"$x[string length abc]\"; puts \"$x[string range abc 2 1]3\"}; p A\n",
+            Some("A3\nA3\n"),
+        ),
+    ];
+    for series in RELEASES {
+        let version = tcl_dialect::TclVersion::from_version_string(series).unwrap();
+        let tclsh = witness_tclsh(version);
+        for (index, (source, expected)) in cases.into_iter().enumerate() {
+            let output = absent_config_home().with_extension("tcl");
+            run_tcl(&[
+                "opt",
+                "--source",
+                source,
+                "--profile",
+                "full",
+                "--dialect",
+                &format!("tcl{series}"),
+                "--output",
+                output.to_str().expect("UTF-8 output path"),
+            ]);
+            let rewritten = std::fs::read_to_string(&output).expect("read optimised script");
+            std::fs::remove_file(output).expect("remove optimised script");
+            if index == 0 {
+                assert_eq!(rewritten.trim_end(), r#"puts "x3y""#, "tcl{series}");
+            }
+            let Some(tclsh) = &tclsh else { continue };
+            let before = run_tclsh_file(&tclsh.path, source).expect("run original");
+            let expected =
+                expected.map_or_else(|| format!("v={}\n", tclsh.patchlevel), str::to_owned);
+            assert!(before.success() && before.stderr.is_empty(), "{before:?}");
+            assert_eq!(before.stdout, expected.as_bytes(), "tcl{series}: {source}");
+            let after = run_tclsh_file(&tclsh.path, &rewritten).expect("run optimised");
+            assert_eq!(after, before, "tcl{series}:\n{source}\n{rewritten}");
+        }
+    }
+}
+
 /// Through the shipped binary, `tcl opt --profile
 /// full` folds `[p]` to `foo` — `p`'s return computed, the constant read
 /// from its seedless lattice — and `tcl explore --show interproc` prints the
@@ -1811,6 +1905,122 @@ fn rewrite_behaves_alike(source: &str, series: &str, tclsh: &str) -> String {
         "tclsh{series}:\n{source}\n---\n{optimised}"
     );
     optimised
+}
+
+fn assert_tclsh_output(tclsh: &str, program: &str, expected: &str, context: &str) {
+    let output = run_tclsh_file(Path::new(tclsh), program).expect("run pinned Tcl");
+    assert_eq!(output.exit_code, Some(0), "{context}: {program}");
+    assert!(output.stderr.is_empty(), "{context}: {:?}", output.stderr);
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        expected,
+        "{context}: {program}"
+    );
+}
+
+#[test]
+fn opt_preserves_procedure_binding_at_each_call() {
+    let cases = [
+        (
+            "builtin before and after replacement",
+            "proc p {} { set x [string range foobar 0 2]; return $x }\nputs [p]\nproc string {args} { return SHADOW }\nputs [p]\n",
+            "foo\nSHADOW\n",
+            None,
+        ),
+        (
+            "rooted builtin before and after replacement",
+            "proc p {} {set x [::string range foobar 0 2]; return $x}\nputs [p]\nproc string {args} {return SHADOW}\nputs [p]\n",
+            "foo\nSHADOW\n",
+            None,
+        ),
+        (
+            "global builtin before namespace replacement",
+            "namespace eval ops {proc p {} {set x [string range foobar 0 2]; return $x}}\nputs [ops::p]\nproc ops::string {args} {return SHADOW}\nputs [ops::p]\n",
+            "foo\nSHADOW\n",
+            None,
+        ),
+        (
+            "failed redefinition",
+            "proc p {} {set x [string range foobar 0 2]; return $x}\nputs [catch {proc string {{name x y}} {return SHADOW}}]\nputs [p]\n",
+            "1\nfoo\n",
+            None,
+        ),
+        (
+            "replacement already installed",
+            "proc string {args} {return SHADOW}\nproc p {} {set x [string range foobar 0 2]; return $x}\nputs [p]\nputs [p]\n",
+            "SHADOW\nSHADOW\n",
+            None,
+        ),
+        (
+            "fully qualified noncollision",
+            "namespace eval ops {proc string {args} {return LOCAL}}\nputs [::ops::string range foobar 0 2]\n",
+            "LOCAL\n",
+            Some("puts LOCAL"),
+        ),
+        (
+            "ordinary pure procedure",
+            "proc answer {} {return 42}\nputs [answer]\n",
+            "42\n",
+            Some("puts 42"),
+        ),
+        (
+            "nested call before definition",
+            "proc p {} {set x [answer]; return $x}\nputs [catch {p}]\nproc answer {} {return 42}\nputs [p]\n",
+            "1\n42\n",
+            None,
+        ),
+        (
+            "global procedure before later namespace definition",
+            "proc answer {} {return GLOBAL}\nnamespace eval ops {proc p {} {set x [answer]; return $x}}\nputs [ops::p]\nproc ops::answer {} {return LOCAL}\nputs [ops::p]\n",
+            "GLOBAL\nLOCAL\n",
+            None,
+        ),
+        (
+            "namespace shadow can be absent",
+            "proc answer {} {return GLOBAL}\nnamespace eval ops {proc p {} {set x [answer]; return $x}}\nputs [ops::p]\nif {[pid] < 0} {proc ops::answer {} {return LOCAL}}\nputs [ops::p]\n",
+            "GLOBAL\nGLOBAL\n",
+            None,
+        ),
+        (
+            "namespace shadow can be installed",
+            "proc answer {} {return GLOBAL}\nnamespace eval ops {proc p {} {set x [answer]; return $x}}\nputs [ops::p]\nif {[pid] > 0} {proc ops::answer {} {return LOCAL}}\nputs [ops::p]\n",
+            "GLOBAL\nLOCAL\n",
+            None,
+        ),
+    ];
+    let witnesses = tclshs_from("8.4");
+    for (label, source, expected, required_fold) in cases {
+        for series in RELEASES {
+            let optimised = opt_under(source, series);
+            if let Some(required) = required_fold {
+                assert!(
+                    statements_of(&optimised).contains(required),
+                    "{label} tcl{series}: expected {required}\n{optimised}"
+                );
+            }
+            if let Some((_, tclsh)) = witnesses.iter().find(|(release, _)| *release == series) {
+                for program in [source, optimised.as_str()] {
+                    assert_tclsh_output(tclsh, program, expected, &format!("{label} tcl{series}"));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn opt_preserves_local_registry_command_over_global_procedure() {
+    let source = concat!(
+        "namespace eval ::mathop {proc + args {return SHADOW}}\n",
+        "namespace eval ::tcl {proc proof {} {set v [mathop::+ 40 2]; return $v}}\n",
+        "puts [::tcl::proof]\n",
+    );
+    for (release, tclsh) in tclshs_from("8.4") {
+        let expected = if release == "8.4" { "SHADOW\n" } else { "42\n" };
+        let optimised = opt_under(source, release);
+        for program in [source, optimised.as_str()] {
+            assert_tclsh_output(&tclsh, program, expected, &format!("tcl{release}"));
+        }
+    }
 }
 
 #[test]

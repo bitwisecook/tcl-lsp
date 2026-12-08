@@ -35,8 +35,10 @@ use regex::Regex;
 use serde_json::{Value, json};
 use tcl_registry::events::EventRegistry;
 use tcl_registry::value_transfer::{EvalRoute, NativeEvalId};
-use tcl_registry::{ArgRole, CommandRegistry, InvocationWord, InvocationWords};
+use tcl_registry::{ArgRole, CaseMatchMode, CommandRegistry, InvocationWord, InvocationWords};
 use tcl_syntax::list::list_element;
+
+use crate::irule_test::{switch_default_label, switch_mode};
 
 /// The prose emitted for `multi_tmm_hint` when multi-TMM patterns are detected.
 const MULTI_TMM_HINT: &str = "This iRule uses patterns that behave differently across TMMs \
@@ -582,6 +584,17 @@ fn build_test_body(event_name: &str, path: &Value) -> Vec<String> {
         .get("conditions")
         .and_then(Value::as_array)
         .map_or_default(|a| a.iter().collect());
+    if conditions
+        .iter()
+        .any(|c| switch_mode(c) == Some(CaseMatchMode::Regexp))
+    {
+        let mut body = regex_switch_request(event_name, &conditions).map_or_else(
+            || build_request_setup(event_name, &[]),
+            |request| vec![request],
+        );
+        body.push("# Review the request and add an assertion for the expected action.".to_owned());
+        return body;
+    }
 
     let mut body: Vec<String> = Vec::new();
     if !conditions.is_empty() {
@@ -642,30 +655,20 @@ fn build_assertion(cmd: &str, args: &[String]) -> Vec<String> {
 
 /// Build request-setup lines based on path conditions (`_build_request_setup`).
 fn build_request_setup(event_name: &str, conditions: &[&Value]) -> Vec<String> {
-    // The *pattern-bearing* word operators are `matches_glob` /
-    // `matches_regex` (`tcl_syntax::expr::ast::BinOp`'s
-    // `MatchesGlob`/`MatchesRegex`), so a condition like `HTTP::uri
-    // matches_glob "/api/*"` must yield "/api/*" rather than falling
-    // through to the bare-value fallback below. The F5 trunk does also
-    // carry a bare `matches` (`BinOp::Matches`, measured present in
-    // `docs/design/f5/bigip-irule-parser-measurements.md` §4a), but it is
-    // deliberately **not** in this alternation: it carries no pattern to
-    // synthesise an example from, and a bare `matches` branch would also
-    // shadow the two longer spellings in the regex alternation below.
-    // Derived from `BinOp` rather than hand-typed so the spelling cannot
-    // drift.
+    // Derived from `BinOp` so this spelling list follows the parser.
     let uri_ops = [
         tcl_syntax::expr::ast::BinOp::StrEq.as_str(),
         tcl_syntax::expr::ast::BinOp::StartsWith.as_str(),
         tcl_syntax::expr::ast::BinOp::MatchesGlob.as_str(),
         tcl_syntax::expr::ast::BinOp::MatchesRegex.as_str(),
+        tcl_syntax::expr::ast::BinOp::Matches.as_str(),
     ]
     .join("|");
     let host_re = Regex::new(r#"eq\s+"([^"]+)""#).expect("valid regex");
     let host_bare_re = Regex::new(r"eq\s+(\S+)").expect("valid regex");
     // Captures the operator too (group 1), not just the pattern (group 2):
-    // `matches_glob`/`matches_regex` need the pattern *synthesised* into a
-    // concrete example (see `synthesize_uri_example`), not reused verbatim.
+    // The match operators need the pattern synthesised into a
+    // concrete example (see `synthesize_uri_example_from_word`).
     let uri_re = Regex::new(&format!(r#"({uri_ops})\s+"([^"]+)""#)).expect("valid regex");
     let uri_bare_re = Regex::new(&format!(r"({uri_ops})\s+(\S+)")).expect("valid regex");
     let header_re = Regex::new(r#"HTTP::header\s+"?([^"\s]+)"?"#).expect("valid regex");
@@ -678,9 +681,8 @@ fn build_request_setup(event_name: &str, conditions: &[&Value]) -> Vec<String> {
         let kind = c.get("kind").and_then(Value::as_str);
         if kind == Some("switch") {
             let subject = cond_field(c, "subject");
-            let pattern = cond_field(c, "pattern");
             let subj_lower = subject.to_lowercase();
-            let value = cfg_pattern_to_value(pattern);
+            let value = cfg_pattern_to_value(c);
             if subj_lower.contains("host") {
                 host_hint = value;
             } else if subj_lower.contains("uri") || subject.contains("HTTP::path") {
@@ -709,11 +711,16 @@ fn build_request_setup(event_name: &str, conditions: &[&Value]) -> Vec<String> {
         }
         if uri_related && uri_hint.is_none() {
             if let Some(m) = uri_re.captures(cond_text) {
-                uri_hint = Some(synthesize_uri_example(&m[1], &m[2]));
+                uri_hint = Some(synthesize_uri_example_from_word(&m[1], &m[2], false));
             } else if let Some(m) = uri_bare_re.captures(cond_text) {
                 let v = &m[2];
                 if !v.starts_with('$') {
-                    uri_hint = Some(synthesize_uri_example(&m[1], trim_quotes_braces(v)));
+                    let braced = v.trim_start().starts_with('{');
+                    uri_hint = Some(synthesize_uri_example_from_word(
+                        &m[1],
+                        trim_quotes_braces(v),
+                        braced,
+                    ));
                 }
             }
         }
@@ -764,52 +771,186 @@ fn trim_quotes_braces(s: &str) -> &str {
 /// `regexp {^/api/.*$} {^/api/.*$}` is false — the literal pattern text
 /// starts with `^`, not `/api/`). This substitutes each wildcard with a
 /// concrete placeholder instead: `matches_glob`'s `*`/`?` each become `x`;
-/// `matches_regex`'s anchors (`^`/`$`) are stripped and its `.*`/`.+`/`.`
-/// spans each become `x` too. This is a heuristic, not a full glob/regex
-/// solver — good enough for the common single-wildcard URI patterns this
-/// generator actually sees, not a claim to handle arbitrary regex.
-fn synthesize_uri_example(op: &str, pattern: &str) -> String {
+/// `matches_regex` patterns use parsed Tcl ARE evidence for simple linear
+/// patterns. Patterns with structure this generator cannot prove keep the
+/// original text as the fallback, preserving the existing response shape.
+fn synthesize_uri_example_from_word(op: &str, pattern: &str, braced: bool) -> String {
     use tcl_syntax::expr::ast::BinOp;
-    if op == BinOp::MatchesGlob.as_str() {
+    if op == BinOp::Matches.as_str() || op == BinOp::MatchesGlob.as_str() {
         pattern
             .chars()
             .map(|c| if matches!(c, '*' | '?') { 'x' } else { c })
             .collect()
     } else if op == BinOp::MatchesRegex.as_str() {
-        let stripped = pattern.strip_prefix('^').unwrap_or(pattern);
-        let stripped = stripped.strip_suffix('$').unwrap_or(stripped);
-        let mut out = String::with_capacity(stripped.len());
-        let mut chars = stripped.chars().peekable();
-        while let Some(c) = chars.next() {
-            if c == '.' {
-                while matches!(chars.peek(), Some('*' | '+')) {
-                    chars.next();
-                }
-                out.push('x');
-            } else {
-                out.push(c);
-            }
-        }
-        out
+        let cooked = if braced {
+            std::borrow::Cow::Borrowed(pattern)
+        } else {
+            let profile = tcl_dialect::DialectProfile::find("f5-irules")
+                .expect("iRules dialect is registered");
+            tcl_lexer::backslash_subst_in(pattern, profile.grammar.escapes)
+        };
+        synthesize_linear_regex_example(&cooked).unwrap_or_else(|| cooked.into_owned())
     } else {
         pattern.to_owned()
     }
 }
 
-/// Convert a switch glob/regex pattern to a concrete test value
-/// (`_cfg_pattern_to_value`). Returns `None` for the `default` pattern.
-fn cfg_pattern_to_value(pattern: &str) -> Option<String> {
-    let pattern = trim_quotes_braces(pattern);
-    if pattern == "default" {
+/// Construct a short witness for the parsed subset whose constraints can be
+/// satisfied directly: one sequence of literal/singleton/digit/wildcard terms
+/// and string or line anchors. Complex patterns keep the existing literal
+/// fallback. The pattern and output budgets bound parser work and allocation.
+fn synthesize_linear_regex_example(pattern: &str) -> Option<String> {
+    const MAX_PATTERN_BYTES: usize = 512;
+    const MAX_EXAMPLE_BYTES: usize = 256;
+
+    if pattern.len() > MAX_PATTERN_BYTES {
         return None;
     }
-    if pattern.contains('*') {
-        return Some(pattern.replace('*', "test"));
+    let units: Vec<u32> = pattern.chars().map(u32::from).collect();
+    let facts = tcl_regex::Regex::inspect(&units, tcl_regex::defs::REG_ADVANCED).ok()?;
+    let elements = facts.linear_pattern()?;
+    let mut out = String::new();
+    for element in elements {
+        match element {
+            tcl_regex::LinearElement::Anchor(
+                tcl_regex::Anchor::Bos
+                | tcl_regex::Anchor::Eos
+                | tcl_regex::Anchor::Bol
+                | tcl_regex::Anchor::Eol,
+            ) => {}
+            tcl_regex::LinearElement::Anchor(_) => return None,
+            tcl_regex::LinearElement::Term(term) => {
+                let character = term
+                    .single_character()
+                    .or_else(|| term.is_ascii_digits().then_some(u32::from(b'0')))
+                    .or_else(|| {
+                        (term.kind == tcl_regex::AtomKind::Wildcard).then_some(u32::from(b'x'))
+                    })?;
+                let character = char::from_u32(character)?;
+                let count = if term.repetition.max == Some(0) {
+                    0
+                } else {
+                    term.repetition.min.max(1)
+                };
+                if term.repetition.max.is_some_and(|maximum| count > maximum)
+                    || count as usize > MAX_EXAMPLE_BYTES
+                {
+                    return None;
+                }
+                for _ in 0..count {
+                    out.push(character);
+                    if out.len() > MAX_EXAMPLE_BYTES {
+                        return None;
+                    }
+                }
+            }
+        }
     }
-    if pattern.contains('?') {
-        return Some(pattern.replace('?', "x"));
+    Some(out)
+}
+
+/// Convert a non-regex switch condition to a test value.
+fn cfg_pattern_to_value(condition: &Value) -> Option<String> {
+    let mode = switch_mode(condition);
+    let display = cond_field(condition, "pattern");
+    if mode == Some(CaseMatchMode::Regexp)
+        || condition
+            .get("default_arm")
+            .and_then(Value::as_bool)
+            .unwrap_or_else(|| switch_default_label(display))
+    {
+        return None;
     }
-    Some(pattern.to_owned())
+    let pattern = if mode.is_none() {
+        trim_quotes_braces(display)
+    } else {
+        let [pattern] = condition.get("pattern_values")?.as_array()?.as_slice() else {
+            return None;
+        };
+        pattern.as_str()?
+    };
+    let value = if mode == Some(CaseMatchMode::Exact) {
+        pattern.to_owned()
+    } else {
+        pattern.replace('*', "test").replace('?', "x")
+    };
+    (mode.is_none() || safe_request_word(&value)).then_some(value)
+}
+
+fn regex_switch_request(event: &str, conditions: &[&Value]) -> Option<String> {
+    let [condition] = conditions else { return None };
+    if event != "HTTP_REQUEST"
+        || switch_mode(condition) != Some(CaseMatchMode::Regexp)
+        || condition.get("nocase")?.as_bool()?
+        || condition.get("subject_braced")?.as_bool()?
+        || condition.get("default_arm")?.as_bool()?
+    {
+        return None;
+    }
+    let subject = cond_field(condition, "subject").trim();
+    let host_match = subject == "[HTTP::host]";
+    if !host_match && !matches!(subject, "[HTTP::uri]" | "[HTTP::path]") {
+        return None;
+    }
+    let patterns = regex_switch_programs(condition, "pattern_values")?;
+    let earlier = regex_switch_programs(condition, "earlier_patterns")?;
+    let candidate = patterns.iter().find_map(|(regex, value)| {
+        if !safe_request_word(value)
+            || (host_match
+                && !value
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b".-".contains(&b)))
+            || (!host_match && !value.starts_with('/'))
+            || (subject == "[HTTP::path]" && value.contains('?'))
+        {
+            return None;
+        }
+        let units: Vec<u32> = value.bytes().map(u32::from).collect();
+        let limits = tcl_regex::ExecLimits {
+            fuel: 4096,
+            ..Default::default()
+        };
+        let matches = |regex: &tcl_regex::Regex| regex.exec_with(&units, 0, 0, &limits);
+        (matches!(matches(regex), tcl_regex::ExecOutcome::Matched(_))
+            && earlier
+                .iter()
+                .all(|(regex, _)| matches(regex) == tcl_regex::ExecOutcome::NoMatch))
+        .then_some(value)
+    })?;
+    let (host, uri) = if host_match {
+        (candidate.as_str(), "/")
+    } else {
+        ("example.com", candidate.as_str())
+    };
+    Some(format!(
+        "::orch::run_http_request -host \"{host}\" -uri \"{uri}\""
+    ))
+}
+
+fn regex_switch_programs(condition: &Value, key: &str) -> Option<Vec<(tcl_regex::Regex, String)>> {
+    condition
+        .get(key)?
+        .as_array()?
+        .iter()
+        .map(|value| {
+            let pattern = value.as_str()?;
+            // This scope uses the same ASCII units under the Tcl 8.4 and Rust engines.
+            if !pattern.is_ascii() {
+                return None;
+            }
+            let example = synthesize_linear_regex_example(pattern)?;
+            let regex =
+                tcl_regex::Regex::compile_str(pattern, tcl_regex::defs::REG_ADVANCED).ok()?;
+            Some((regex, example))
+        })
+        .collect()
+}
+
+fn safe_request_word(value: &str) -> bool {
+    !value.is_empty()
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"/-._~:*?=&%+;@,".contains(&byte))
 }
 
 /// Build the fallback HTTP test-case blocks (`_build_http_test_blocks`).
@@ -1065,18 +1206,16 @@ mod tests {
         }
     }
 
-    /// The URI hint must recognise the pattern-bearing iRules word
-    /// operators `matches_glob`/`matches_regex` — the bare `matches` is
-    /// kept out of the alternation, so it never shadows them — and extract
-    /// the pattern instead of falling through to the "/" default.
     #[test]
-    fn uri_hint_extracts_matches_glob_and_matches_regex() {
-        let cond = if_cond(r#"[HTTP::uri] matches_glob "/api/*""#);
-        let lines = build_request_setup("HTTP_REQUEST", &[&cond]);
-        assert!(
-            lines.iter().any(|l| l.contains(r#"-uri "/api/x""#)),
-            "{lines:?}"
-        );
+    fn uri_hint_recognises_all_match_operators() {
+        for op in ["matches", "matches_glob"] {
+            let cond = if_cond(&format!(r#"[HTTP::uri] {op} "/api/*""#));
+            let lines = build_request_setup("HTTP_REQUEST", &[&cond]);
+            assert!(
+                lines.iter().any(|l| l.contains(r#"-uri "/api/x""#)),
+                "{op}: {lines:?}"
+            );
+        }
 
         let cond = if_cond(r#"[HTTP::uri] matches_regex "^/api/.*$""#);
         let lines = build_request_setup("HTTP_REQUEST", &[&cond]);
@@ -1094,26 +1233,138 @@ mod tests {
     /// pattern text starts with `^`, not `/api/`), and `string match
     /// {/api/*} {/api/*}` happens to be true only by coincidence (a literal
     /// `*` in the subject also matches the glob's own `*`), a degenerate,
-    /// unrepresentative example either way. Confirms `synthesize_uri_example`
+    /// unrepresentative example either way. Confirms `synthesize_uri_example_from_word`
     /// actually produces a self-consistent example for both operators.
     #[test]
     fn synthesized_uri_actually_satisfies_its_own_condition() {
-        let glob_uri = synthesize_uri_example("matches_glob", "/api/*");
+        let glob_uri = synthesize_uri_example_from_word("matches_glob", "/api/*", true);
         assert!(
             tcl_string_match("/api/*", &glob_uri),
             "{glob_uri:?} must satisfy string match {{/api/*}}"
         );
 
-        let regex_uri = synthesize_uri_example("matches_regex", "^/api/.*$");
+        let regex_uri = synthesize_uri_example_from_word("matches_regex", "^/api/.*$", true);
         assert!(
             tcl_regex_match(r"^/api/.*$", &regex_uri),
             "{regex_uri:?} must satisfy regexp {{^/api/.*$}}"
         );
     }
 
+    #[test]
+    fn regex_sample_uses_parsed_linear_facts_and_falls_back_boundedly() {
+        assert_eq!(
+            synthesize_linear_regex_example(r"^/api/[0-9]{2}$").as_deref(),
+            Some("/api/00")
+        );
+        assert_eq!(
+            synthesize_linear_regex_example(r"^/api/\.json$").as_deref(),
+            Some("/api/.json")
+        );
+        assert_eq!(
+            synthesize_uri_example_from_word("matches_regex", r"^/api/\x2e$", false),
+            "/api/x",
+            "quoted Tcl escapes are cooked before the regex is parsed"
+        );
+        assert_eq!(
+            synthesize_uri_example_from_word("matches_regex", r"^/api/\x2e$", true),
+            "/api/.",
+            "braced Tcl patterns preserve regex escapes"
+        );
+        assert_eq!(
+            synthesize_linear_regex_example(r"^(?:/api|/v1)/.*$"),
+            None,
+            "alternation and groups stay on the existing fallback path"
+        );
+        assert_eq!(
+            synthesize_linear_regex_example(&"a".repeat(513)),
+            None,
+            "oversized patterns do not enter the parser"
+        );
+    }
+
+    #[test]
+    fn generated_switch_regex_uses_cooked_arms_and_checks_earlier_patterns() {
+        let source = r"when HTTP_REQUEST {
+    switch -regexp -- [HTTP::path] {
+        {^/api/} { pool api }
+        {^/api/[0-9]{2}$} { pool shadow }
+        {^/v2/\.json$} -
+        {^/edge/[0-9]{2}$} { pool versioned }
+        {^/broken$\A} { pool impossible }
+        default { pool fallback }
+    }
+}";
+        let generated = generate_irule_test(&json!({ "source": source }));
+        let paths = generated["cfg_paths"].as_array().expect("generated paths");
+        let cond = &paths
+            .iter()
+            .find(|path| path["action"]["args"][0] == "versioned")
+            .expect("fallthrough body")["conditions"][0];
+        assert_eq!(cond["mode"], "regexp");
+        assert_eq!(cond["nocase"], false);
+        assert_eq!(
+            cond["pattern_values"],
+            json!([r"^/v2/\.json$", "^/edge/[0-9]{2}$"])
+        );
+        let script = generated["test_script"].as_str().expect("generated script");
+        assert!(script.contains(r#"-uri "/v2/.json""#), "{script}");
+        assert!(!script.contains(r#"-uri "/api/00""#), "{script}");
+        assert!(!script.contains(r#"-uri "/broken""#), "{script}");
+        assert!(
+            !script.contains("::orch::assert_that pool_selected"),
+            "{script}"
+        );
+        assert!(
+            script.contains("add an assertion for the expected action"),
+            "{script}"
+        );
+    }
+
+    #[test]
+    fn generated_switch_regex_decodes_inline_words_and_abstains_for_dynamic_arms() {
+        let inline = r#"when HTTP_REQUEST {
+    switch -regexp -- [HTTP::uri] "^/api/\\x2e\\Z" { pool api }
+}"#;
+        let details = generate_irule_test(&json!({ "source": inline }));
+        assert_eq!(
+            details["cfg_paths"][0]["conditions"][0]["pattern_values"],
+            json!([r"^/api/\x2e\Z"])
+        );
+        assert!(
+            details["test_script"]
+                .as_str()
+                .unwrap()
+                .contains(r#"-uri "/api/.""#),
+            "{details}"
+        );
+
+        let dynamic = r"when HTTP_REQUEST {
+    switch -regexp -- [HTTP::uri] $pattern { pool elsewhere } {^/api/$} { pool api }
+}";
+        let details = generate_irule_test(&json!({ "source": dynamic }));
+        assert_eq!(
+            details["cfg_paths"][1]["conditions"][0]["earlier_patterns"],
+            Value::Null
+        );
+        assert!(
+            !details["test_script"]
+                .as_str()
+                .unwrap()
+                .contains(r#"-uri "/api/""#),
+            "{details}"
+        );
+        assert!(
+            !details["test_script"]
+                .as_str()
+                .unwrap()
+                .contains("::orch::assert_that pool_selected"),
+            "{details}"
+        );
+    }
+
     /// A minimal `string match` implementation covering the `*`/`?`
     /// wildcards this test needs — just enough to verify
-    /// `synthesize_uri_example`'s glob output against its own pattern
+    /// `synthesize_uri_example_from_word`'s glob output against its own pattern
     /// without depending on a real `tclsh`.
     fn tcl_string_match(pattern: &str, subject: &str) -> bool {
         fn go(p: &[char], s: &[char]) -> bool {

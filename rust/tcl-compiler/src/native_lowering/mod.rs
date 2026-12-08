@@ -330,13 +330,15 @@ impl FunctionReport {
 pub struct NativeTierReport {
     /// Whether the native tier was requested at all.
     pub enabled: bool,
-    /// Per-function reports keyed by qualified function name (`::top` for
-    /// the top-level script).
+    /// The top-level script's report. Kept apart from the procedures because
+    /// the script has no procedure name: a procedure may be called `::top`.
+    pub top_level: Option<FunctionReport>,
+    /// Per-procedure reports keyed by qualified procedure name.
     pub functions: BTreeMap<String, FunctionReport>,
 }
 
 impl NativeTierReport {
-    /// The report of one function.
+    /// The report of one procedure.
     #[must_use]
     pub fn function(&self, name: &str) -> Option<&FunctionReport> {
         self.functions.get(name)

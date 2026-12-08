@@ -37,6 +37,7 @@ use tcl_dialect::{PackagePrefer, model::SurfaceQuery};
 use tcl_bytecode::{FunctionAsm, ModuleAsm, ProcedureProvenance};
 use tcl_core_types::RecursionLimit;
 use tcl_platform::Host;
+use tcl_registry::expr_surface::RuntimeExprSurface;
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::error_stack::{ErrorStack, validate_error_stack};
 use tcl_runtime_api::guard::{
@@ -50,7 +51,7 @@ use tcl_runtime_api::{
     Procs, ROOT_NS, RegisteredBacking, Rung, RuntimeContext, ScriptCompileTarget, Traces, VarId,
     VarStore, VarUnsetError,
 };
-use tcl_syntax::expr::{eval, parse_expr};
+use tcl_syntax::expr::{eval, parser::parse_expr_for_profile};
 
 use crate::command::{
     BuiltinFn, Command, EnsembleDef, ProcDef, err_with_code, lookup_error, register_builtins,
@@ -903,8 +904,8 @@ pub(crate) struct PendingControl {
 struct PackageState {
     /// Provided packages → version (`package provide`/`require`).
     packages: HashMap<String, String>,
-    /// Package name → version → loader script (`package ifneeded`).
-    package_ifneeded: HashMap<String, HashMap<String, String>>,
+    /// Package name → version → loader (`package ifneeded`).
+    package_ifneeded: HashMap<String, HashMap<String, PackageLoader>>,
     /// Selected package loaders currently being evaluated. Tcl uses the
     /// selected loader's required name/version as a circular-dependency guard;
     /// the stack matters because loaders may require other packages. A loader
@@ -913,10 +914,24 @@ struct PackageState {
     package_loading: Vec<(PackageLoadToken, String, String)>,
     /// The token the next selected loader receives.
     next_loading_token: u64,
+    /// Packages whose selected loaders are running, innermost last: the
+    /// package a file read by `source` is recorded for. Unlike
+    /// `package_loading`, `package forget` leaves an entry in place, so a
+    /// loader that forgets itself still records the files it sources later.
+    package_file_owners: Vec<(PackageLoadToken, String)>,
+    /// Files recorded for each package while its loader ran (`package files`).
+    package_files: HashMap<String, Vec<String>>,
     /// Libraries loaded into this interpreter, `(file name, prefix)` in the
     /// order they were loaded (`info loaded`). The file name is empty for one
     /// linked into the program.
     loaded_libraries: Vec<(String, String)>,
+}
+
+/// A `package ifneeded` script and the script file that registered it, which
+/// `package files` reports first when the loader is selected.
+struct PackageLoader {
+    script: String,
+    index: Option<String>,
 }
 
 /// Identifies one selected loader's circular-dependency marker, so its
@@ -8708,20 +8723,66 @@ impl Vm {
             .collect()
     }
 
+    /// Register a loader, remembering the current `info script` as the file
+    /// that registered it.
     pub(crate) fn set_package_ifneeded(&mut self, name: &str, version: &str, script: &str) {
+        let index = Some(self.current_script())
+            .filter(|path| !path.is_empty())
+            .map(str::to_owned);
         self.package_state
             .package_ifneeded
             .entry(name.to_owned())
             .or_default()
-            .insert(version.to_owned(), script.to_owned());
+            .insert(
+                version.to_owned(),
+                PackageLoader {
+                    script: script.to_owned(),
+                    index,
+                },
+            );
     }
 
     pub(crate) fn package_ifneeded(&self, name: &str, version: &str) -> Option<&str> {
+        self.package_ifneeded_loader(name, version)
+            .map(|loader| loader.script.as_str())
+    }
+
+    /// The selected loader's script and registering file.
+    pub(crate) fn package_ifneeded_with_index(
+        &self,
+        name: &str,
+        version: &str,
+    ) -> Option<(&str, Option<&str>)> {
+        self.package_ifneeded_loader(name, version)
+            .map(|loader| (loader.script.as_str(), loader.index.as_deref()))
+    }
+
+    fn package_ifneeded_loader(&self, name: &str, version: &str) -> Option<&PackageLoader> {
         self.package_state
             .package_ifneeded
             .get(name)
             .and_then(|versions| versions.get(version))
-            .map(String::as_str)
+    }
+
+    /// Record a file read for the innermost running loader's package, as C's
+    /// `TclPkgFileSeen` does. Outside a loader nothing is recorded.
+    pub(crate) fn note_package_file(&mut self, path: &str) {
+        let state = &mut self.package_state;
+        if let Some((_, owner)) = state.package_file_owners.last() {
+            state
+                .package_files
+                .entry(owner.clone())
+                .or_default()
+                .push(path.to_owned());
+        }
+    }
+
+    /// The files recorded for a package (`package files`).
+    pub(crate) fn package_files(&self, name: &str) -> &[String] {
+        self.package_state
+            .package_files
+            .get(name)
+            .map_or(&[], Vec::as_slice)
     }
 
     pub(crate) fn package_ifneeded_versions(&self, name: &str) -> Vec<String> {
@@ -8750,6 +8811,7 @@ impl Vm {
         state
             .package_loading
             .push((token, name.to_owned(), version.to_owned()));
+        state.package_file_owners.push((token, name.to_owned()));
         token
     }
 
@@ -8760,6 +8822,9 @@ impl Vm {
         self.package_state
             .package_loading
             .retain(|(loading, _, _)| *loading != token);
+        self.package_state
+            .package_file_owners
+            .retain(|(owner, _)| *owner != token);
     }
 
     /// Record that the library `prefix` is loaded into this interpreter, from
@@ -8780,6 +8845,7 @@ impl Vm {
     pub(crate) fn forget_package_completely(&mut self, name: &str) {
         self.package_state.packages.remove(name);
         self.package_state.package_ifneeded.remove(name);
+        self.package_state.package_files.remove(name);
         self.package_state
             .package_loading
             .retain(|(_, loading_name, _)| loading_name != name);
@@ -13406,31 +13472,14 @@ impl Vm {
     /// An expression that does not parse is a Tcl error, exactly as in C — see
     /// [`Self::expr_syntax_error`] for the message and error-code fidelity.
     ///
-    /// Version enforcement is split: the parse is deliberately permissive (the
-    /// latest grammar, `dialect = None`) and `RuntimeExprSurface::validate` then
-    /// rejects anything the emulated release lacks. That works for constructs
-    /// which become AST nodes carrying a version floor — a 9.0-only `lt` under
-    /// 8.6 is caught there and reported as the bareword it is — but it cannot
-    /// see a *lexical* construct that leaves no node behind. TIP 582 `#`
-    /// comments are the one such case: `tcl_dialect::ExprCommentStyle` gates
-    /// them correctly for every dialect-aware consumer (the expr lexer, so the
-    /// LSP, analyser and compiler all honour it), but a VM emulating 8.x still
-    /// *evaluates* `expr {1 + 2 # note}` as 3 where C 8.6 raises
-    /// `invalid character "#"`. Closing that would mean threading the runtime
-    /// version into this parse, which would also move the `lt` rejection from
-    /// `validate` to the lexer and change its pinned message, so this
-    /// divergence from C 8.6 stands.
+    /// The parser and operator validation share the emulated release's
+    /// grammar, or the F5 grammar when the VM is pinned to an F5 profile.
     pub fn eval_expr(&mut self, src: &str) -> Result<Value, TclError> {
         self.claim_number_grammar();
-        // The VM emulates exactly one release, so its expressions are parsed
-        // under that release's grammar rather than the permissive default: a
-        // 8.6 interpreter must reject `1.0_2` and an expression `#` comment,
-        // both of which are valid only from 9.0.
-        // 8.4 parses with its own parser first, which also refuses a numeral
-        // past the wide or double range, unless a vendor fork added operators
-        // to it (F5's word operators).
+        let has_f5_grammar = self.pin.profile.f5_core_expr_grammar().is_some();
+        // Stock 8.4 also needs its own parser's numeral and syntax checks.
         if self.runtime_version.parses_expressions_as_8_4()
-            && self.pin.profile.f5_core_expr_grammar().is_none()
+            && !has_f5_grammar
             && let Err(error) = tcl_syntax::expr::syntax_84::parse_tcl84(src)
         {
             return Err(match error.error_code {
@@ -13438,12 +13487,16 @@ impl Vm {
                 None => TclError::new(error.message),
             });
         }
-        let node = parse_expr(src, Some(self.runtime_version.dialect_name()));
+        let surface = if has_f5_grammar {
+            RuntimeExprSurface::for_profile(self.pin.profile)
+        } else {
+            RuntimeExprSurface::for_tcl_version(self.runtime_version)
+        };
+        let profile = surface.profile();
+        let node = parse_expr_for_profile(src, Some(profile));
         if matches!(node, tcl_syntax::expr::ExprNode::Raw { .. }) {
-            return Err(self.expr_syntax_error(src));
+            return Err(self.expr_syntax_error(src, profile));
         }
-        let surface =
-            tcl_registry::expr_surface::RuntimeExprSurface::for_tcl_version(self.runtime_version);
         if let Err(error) = surface.validate(&node) {
             let message = error.message(src);
             self.seed_parsing_expression_frame(src, &message);
@@ -13468,20 +13521,9 @@ impl Vm {
     /// `(parsing expression "…")` `errorInfo` frame C appends at the same site
     /// is seeded here too.
     ///
-    /// The scan is dialect-blind, like the parse it explains: a VM knows only
-    /// its emulated [`tcl_dialect::TclVersion`], never a vendor dialect, so an
-    /// iRules word operator (`contains`, `starts_with`, …) is diagnosed as the
-    /// bareword it genuinely is in every plain-Tcl grammar. Compiled iRules code
-    /// never reaches here — the dialect-aware compiler lowers those operators to
-    /// their own opcodes.
-    fn expr_syntax_error(&mut self, src: &str) -> TclError {
-        // Diagnose under the emulated release too, or the message names the
-        // wrong lexeme: C 8.6 reports `invalid character "_"` for `1.0_2`
-        // (its number lexeme ends at `1.0`) where 9.0 accepts the whole thing.
-        let error = tcl_syntax::expr::ExprSyntaxError::diagnose(
-            src,
-            Some(self.runtime_version.dialect_name()),
-        );
+    /// The scan uses the same dialect as the parse it explains.
+    fn expr_syntax_error(&mut self, src: &str, profile: &tcl_dialect::DialectProfile) -> TclError {
+        let error = tcl_syntax::expr::ExprSyntaxError::diagnose_for_profile(src, Some(profile));
         let message = error.message(src);
         self.seed_parsing_expression_frame(src, &message);
         match error.error_code_in(self.runtime_version) {

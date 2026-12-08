@@ -58,7 +58,8 @@ use crate::value_shapes::parse_command_substitution_with_config;
 /// [`ObjectHandleFacts::by_scope`] lookup at an offset inside it may use.
 ///
 /// `unit` is the [`FunctionUnit`] key (`::proc`, `::Class::method`,
-/// `::Class::<constructor>`, `::top`).  `class` is `Some` for a method body —
+/// `::Class::<constructor>`, or [`crate::cfg::TOP_LEVEL_KEY`] for the
+/// top-level script, which a procedure named `::top` never shares).  `class` is `Some` for a method body —
 /// an *instance-variable* name is owned by the class, not by the method that
 /// happens to write it, so a consumer resolving a receiver inside a method
 /// tries `(unit, var)` first and `(class, var)` second.
@@ -457,7 +458,7 @@ impl OwnerIndex {
         // knowledge about the name actually lives.
         spans.push(OwnerSpan {
             span: Span::new(0, u32::try_from(cu.source.len()).unwrap_or(u32::MAX)),
-            unit: cu.top_level.name.clone(),
+            unit: crate::cfg::TOP_LEVEL_KEY.to_owned(),
             class: None,
         });
         // Sorted by start ascending for the binary search, then by end
@@ -789,7 +790,7 @@ fn scan_flow_edges(
             by_scope,
             owners,
             registry,
-            unit: &fu.name,
+            unit: fu.cfg.scope_key(),
         };
         for block in fu.cfg.blocks.values() {
             for stmt in &block.statements {
@@ -797,7 +798,7 @@ fn scan_flow_edges(
                     Statement::AssignValue { name, value, .. } => {
                         scan_assign_edges(
                             AssignSite {
-                                unit: &fu.name,
+                                unit: fu.cfg.scope_key(),
                                 name,
                                 value,
                             },
@@ -1161,7 +1162,7 @@ fn harvest_unit(fu: &FunctionUnit, registry: &CommandRegistry, sink: &mut FactSi
                         tcl_lexer::LexerConfig::for_profile(registry.profile()),
                     ) {
                         if let Some(class) = constructor_class_of(&head, &args, registry) {
-                            sink.bind(&fu.name, name, class);
+                            sink.bind(fu.cfg.scope_key(), name, class);
                         }
                         // The nested-constructor half of the fast-path gate:
                         // `set w [Wrap new [listbox .l]]` reaches `arg_classes`
@@ -1181,7 +1182,7 @@ fn harvest_unit(fu: &FunctionUnit, registry: &CommandRegistry, sink: &mut FactSi
                         && let Some(name) = args.get(idx as usize)
                         && is_plain_object_name(name)
                     {
-                        sink.bind(&fu.name, name, oc.class_name);
+                        sink.bind(fu.cfg.scope_key(), name, oc.class_name);
                     }
                     // Both parameter edges read a call's arguments through
                     // `arg_classes`, whose `[Factory new]` branch needs no
@@ -1199,7 +1200,7 @@ fn harvest_unit(fu: &FunctionUnit, registry: &CommandRegistry, sink: &mut FactSi
             && let Some(class) = t.class_name()
         {
             let name = fu.ssa.var_name(*sym).to_owned();
-            sink.bind(&fu.name, &name, class);
+            sink.bind(fu.cfg.scope_key(), &name, class);
         }
     }
 }
@@ -1708,10 +1709,13 @@ mod tests {
         );
         assert_eq!(scoped(&facts, "::connect", "dev"), vec!["::Pin".to_owned()]);
         assert!(
-            scoped(&facts, "::top", "dev").is_empty(),
+            scoped(&facts, crate::cfg::TOP_LEVEL_KEY, "dev").is_empty(),
             "the param edge must not bind `dev` at the call site's scope"
         );
-        assert_eq!(scoped(&facts, "::top", "p"), vec!["::Pin".to_owned()]);
+        assert_eq!(
+            scoped(&facts, crate::cfg::TOP_LEVEL_KEY, "p"),
+            vec!["::Pin".to_owned()]
+        );
     }
 
     #[test]
@@ -1950,7 +1954,7 @@ mod tests {
             facts.any_scope
         );
         assert_eq!(
-            scoped(&facts, "::top", "b"),
+            scoped(&facts, crate::cfg::TOP_LEVEL_KEY, "b"),
             vec!["::B".to_owned()],
             "the method-return edge binds in the assigning unit; by_scope={:?}",
             facts.by_scope
@@ -2026,11 +2030,11 @@ mod tests {
             "owner_spans must be start-sorted for binary search; got {:?}",
             facts.owner_spans
         );
-        // Top-level bytes resolve to `::top`, so a top-level handle has an
+        // Top-level bytes resolve to the top-level key, so a top-level handle has an
         // owner to key against rather than falling off the index.
         assert_eq!(
             facts.owner_at(0).map(|o| o.unit.as_str()),
-            Some("::top"),
+            Some(crate::cfg::TOP_LEVEL_KEY),
             "byte 0 is top-level code; got {:?}",
             facts.owner_at(0)
         );

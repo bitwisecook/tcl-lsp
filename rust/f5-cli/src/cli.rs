@@ -806,6 +806,50 @@ pub struct IruleInputArgs {
     pub output: String,
 }
 
+/// Input selection and reporting flags for iRule lint.
+#[derive(Debug, Args)]
+#[allow(clippy::struct_excessive_bools)] // Independent command-line switches.
+pub struct IruleLintArgs {
+    /// Compare against a saved SARIF or JSON lint report. Text and JSON output
+    /// list added, resolved and changed occurrences; the threshold applies to
+    /// added and changed findings.
+    #[arg(long, value_name = "FILE")]
+    pub baseline: Option<PathBuf>,
+    /// Prefix for SARIF artifact paths.
+    #[arg(long)]
+    pub path_prefix: Option<String>,
+    /// Artifact name to use for standard input.
+    #[arg(long)]
+    pub stdin_name: Option<String>,
+    /// Emit JSON instead of text.
+    #[arg(long, conflicts_with = "format")]
+    pub json: bool,
+    /// Diagnostic output format.
+    #[arg(long, value_parser = ["text", "json", "sarif"])]
+    pub format: Option<String>,
+    /// Filter to one severity level.
+    #[arg(long, value_parser = ["error", "warning", "info"])]
+    pub severity: Option<String>,
+    /// Lowest severity that makes the command exit 1, before display filtering.
+    #[arg(long, value_parser = ["error", "warning", "info", "none"])]
+    pub fail_on: Option<String>,
+    /// Report findings even when source comments suppress them.
+    #[arg(long)]
+    pub ignore_source_suppressions: bool,
+    /// Include suppressed findings and their reasons.
+    #[arg(long)]
+    pub show_suppressed: bool,
+    /// Suppress individual rule IDs for this run. Can be repeated or comma-separated.
+    #[arg(long, value_name = "CODE", value_delimiter = ',')]
+    pub disable: Vec<String>,
+    /// Use these filename extensions when scanning directories. Can be repeated.
+    #[arg(long = "extension", value_parser = tcl_cli_support::parse_source_extension)]
+    pub extensions: Vec<String>,
+    /// Scan only the immediate contents of input directories.
+    #[arg(long)]
+    pub no_recursive: bool,
+}
+
 /// Paired `--colour` / `--no-colour` toggle plus `--tabs`
 /// (`_add_colour_arguments`).
 #[derive(Debug, Args)]
@@ -877,16 +921,12 @@ pub enum IruleCommand {
         #[arg(long, short, default_value = "-", value_name = "OUTPUT")]
         output: String,
     },
-    /// Run iRule-only lint rules over iRule sources.
+    /// Run iRule-only lint rules over source files and directories.
     Lint {
         #[command(flatten)]
         input: IruleInputArgs,
-        /// Emit JSON instead of text.
-        #[arg(long)]
-        json: bool,
-        /// Filter to one severity level.
-        #[arg(long, value_parser = ["error", "warning", "info"])]
-        severity: Option<String>,
+        #[command(flatten)]
+        report: IruleLintArgs,
     },
     /// Static event-flow trace from a starting event.
     // Help strings are clap-visible plain text (event names like HTTP_REQUEST

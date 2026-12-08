@@ -2310,6 +2310,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
+          overwrite: true
 
       - name: Upload lsp-e2e proof
         if: needs.channel.result == 'success' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.lsp_e2e_changed == 'true' && needs.channel.outputs.already_green != 'true'
@@ -2320,6 +2321,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
+          overwrite: true
 
   lsp-e2e-partition:
     name: lsp-e2e-partition (${{ matrix.partition }})
@@ -2495,6 +2497,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
+          overwrite: true
 
       - name: Fail if lsp-e2e partition failed
         if: ${{ always() && needs.channel.result == 'success' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.lsp_e2e_changed == 'true' && needs.channel.outputs.already_green != 'true' && steps.tests.outcome != 'success' }}

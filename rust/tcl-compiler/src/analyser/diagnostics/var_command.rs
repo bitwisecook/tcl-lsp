@@ -1360,7 +1360,7 @@ impl Analyser {
         // All analysable units: top level + procedures (not methods, which are
         // `in_method`-suppressed for W307 anyway).
         let units: Vec<(&str, &crate::compilation_unit::FunctionUnit)> =
-            std::iter::once(("::top", &cu.top_level))
+            std::iter::once((W307_TOP_SCOPE, &cu.top_level))
                 .chain(cu.procedures.iter().map(|(q, fu)| (q.as_str(), fu)))
                 .collect();
 
@@ -1413,7 +1413,7 @@ impl Analyser {
             if names.is_empty() {
                 continue;
             }
-            if qname == "::top" {
+            if qname == W307_TOP_SCOPE {
                 ranges.push((0, u32::MAX, names));
             } else if let Some(p) = cu.ir_module.procedures.get(&qname) {
                 ranges.push((p.span.start(), p.span.end(), names));
@@ -1535,14 +1535,15 @@ impl Analyser {
         // Per-SSA-version refinement: map each
         // function to its source range + FunctionUnit so the W307
         // suppression can read the value at the dispatch's *exact* SSA
-        // use-version instead of the merged set.  ``::top`` covers the
+        // use-version instead of the merged set.  The top-level scope covers the
         // whole source; a proc's narrower range wins where it contains
         // the offset.  Methods are ``in_method``-suppressed, so
         // they are left out.
-        let mut func_ranges: Vec<(String, u32, u32)> = vec![("::top".to_string(), 0, u32::MAX)];
+        let mut func_ranges: Vec<(String, u32, u32)> =
+            vec![(W307_TOP_SCOPE.to_owned(), 0, u32::MAX)];
         let mut fu_by_qname: HashMap<String, &crate::compilation_unit::FunctionUnit> =
             HashMap::new();
-        fu_by_qname.insert("::top".to_string(), &cu.top_level);
+        fu_by_qname.insert(W307_TOP_SCOPE.to_owned(), &cu.top_level);
         for (qname, fu) in &cu.procedures {
             fu_by_qname.insert(qname.clone(), fu);
             if let Some(ir_proc) = cu.ir_module.procedures.get(qname) {
@@ -1581,7 +1582,7 @@ impl Analyser {
         // proc body, its parameter set and the per-var dispatch count, plus a
         // taint carve-out: a *tainted* var is never suppressed (dispatching a
         // user-controlled command name is an injection risk regardless of how
-        // many times it appears).  `::top` is the sentinel for statements
+        // many times it appears).  [`W307_TOP_SCOPE`] is the sentinel for statements
         // outside any proc body.
         let mut proc_body_ranges: Vec<(u32, u32, String, HashSet<String>)> = self
             .result
@@ -1600,7 +1601,7 @@ impl Analyser {
         // Innermost-enclosing wins: scan largest-start-first for a range that
         // contains the offset (procs don't nest, but `namespace eval` bodies
         // can wrap several, so this stays robust).  Returns the index into
-        // `proc_body_ranges`, or `None` for the `::top` sentinel scope.
+        // `proc_body_ranges`, or `None` for the top-level sentinel scope.
         proc_body_ranges.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)));
         let mut dispatch_counts: FxHashMap<(String, String), usize> = FxHashMap::default();
         for site in &sites {
@@ -3108,8 +3109,8 @@ fn harvest_dict_with_constants(
 }
 
 /// Sentinel scope key for the W307 dispatcher-suppression maps covering
-/// statements outside any proc body.
-const W307_TOP_SCOPE: &str = "::top";
+/// statements outside any proc body; see [`crate::cfg::TOP_LEVEL_KEY`].
+const W307_TOP_SCOPE: &str = crate::cfg::TOP_LEVEL_KEY;
 
 /// The variable named by a single `$var` / `${var}` substitution, or `None`.
 ///
@@ -3141,7 +3142,7 @@ fn extract_dollar_var(value: &str) -> Option<String> {
 /// value is a single `$var`.  Used by the object-returning-proc inference:
 /// a proc returning `$X` where `X` was assigned from a factory is itself an
 /// object factory.
-/// Per-scope tainted variable names (`::top` for the top-level scope): any
+/// Per-scope tainted variable names ([`W307_TOP_SCOPE`] for the top level): any
 /// tainted SSA version of a name disqualifies it from W307 dispatcher
 /// suppression.
 fn build_tainted_by_scope(
@@ -3432,7 +3433,7 @@ fn lattice_command_values(lv: &crate::analyses::LatticeValue) -> Option<Vec<Stri
 /// suppression unsoundly — the value is the exact one flowing into the
 /// dispatch.
 /// Index of the innermost proc body range containing `off`, or `None` for the
-/// `::top` sentinel scope.  `proc_body_ranges` is sorted largest-start-first,
+/// top-level sentinel scope.  `proc_body_ranges` is sorted largest-start-first,
 /// so the reverse scan finds the innermost enclosing range (procs don't nest,
 /// but `namespace eval` bodies can wrap several, so this stays robust).
 fn w307_enclosing_idx(

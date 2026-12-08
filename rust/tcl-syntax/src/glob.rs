@@ -82,6 +82,120 @@ pub fn is_literal_bytes(pattern: &[u8]) -> bool {
         .any(|byte| matches!(byte, b'*' | b'?' | b'[' | b'\\'))
 }
 
+/// A Tcl glob atom.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PatternAtom<'a> {
+    Literal(char),
+    AnyChar,
+    AnyRun,
+    Class(GlobClass<'a>),
+}
+
+/// A closed, nonempty Tcl bracket expression.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GlobClass<'a> {
+    source: &'a str,
+}
+
+impl<'a> GlobClass<'a> {
+    /// Read literals and ranges without expanding their code points.
+    pub fn members(self) -> impl Iterator<Item = ClassMember> + 'a {
+        let mut chars = self.source.chars().peekable();
+        std::iter::from_fn(move || next_class_member(&mut chars))
+    }
+}
+
+/// A literal code point or an inclusive range in a Tcl bracket expression.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClassMember {
+    Literal(char),
+    Range(char, char),
+}
+
+impl ClassMember {
+    /// Whether the member admits this code point in a case-sensitive match.
+    #[must_use]
+    pub fn contains(self, ch: char) -> bool {
+        self.matches_folded(ch, false)
+    }
+
+    fn matches_folded(self, ch: char, nocase: bool) -> bool {
+        match self {
+            Self::Literal(literal) => fold(literal, nocase) == ch,
+            Self::Range(start, end) => {
+                let start = fold(start, nocase);
+                let end = fold(end, nocase);
+                (start.min(end)..=start.max(end)).contains(&ch)
+            }
+        }
+    }
+
+    fn byte_len(self) -> usize {
+        match self {
+            Self::Literal(ch) => ch.len_utf8(),
+            Self::Range(start, end) => start.len_utf8() + 1 + end.len_utf8(),
+        }
+    }
+}
+
+fn next_class_member(
+    chars: &mut std::iter::Peekable<impl Iterator<Item = char>>,
+) -> Option<ClassMember> {
+    if chars.peek() == Some(&']') {
+        return None;
+    }
+    let start = chars.next()?;
+    if chars.next_if_eq(&'-').is_some() {
+        // The range endpoint may itself be `]`. A dangling range at EOF
+        // contributes no member, even if preceding members matched.
+        Some(ClassMember::Range(start, chars.next()?))
+    } else {
+        Some(ClassMember::Literal(start))
+    }
+}
+
+fn inspect_class(tail: &str) -> Option<(GlobClass<'_>, &str)> {
+    let mut chars = tail.chars().peekable();
+    let mut bytes = 0;
+    while let Some(member) = next_class_member(&mut chars) {
+        bytes += member.byte_len();
+    }
+    if bytes == 0 || chars.next() != Some(']') {
+        return None;
+    }
+    Some((
+        GlobClass {
+            source: &tail[..bytes],
+        },
+        &tail[bytes + 1..],
+    ))
+}
+
+/// Read a Tcl glob as literals, wildcards, and bracket expressions.
+/// A dangling escape or an empty or unclosed class yields one `None` item
+/// and ends the iterator. A caller must reach the end without that item to
+/// classify the whole pattern using this projection.
+pub fn pattern_atoms(pattern: &str) -> impl Iterator<Item = Option<PatternAtom<'_>>> + '_ {
+    let mut chars = pattern.chars();
+    std::iter::from_fn(move || {
+        Some(match chars.next()? {
+            '*' => Some(PatternAtom::AnyRun),
+            '?' => Some(PatternAtom::AnyChar),
+            '\\' => chars.next().map(PatternAtom::Literal),
+            '[' => {
+                if let Some((class, rest)) = inspect_class(chars.as_str()) {
+                    chars = rest.chars();
+                    Some(PatternAtom::Class(class))
+                } else {
+                    chars = "".chars();
+                    None
+                }
+            }
+            literal => Some(PatternAtom::Literal(literal)),
+        })
+    })
+}
+
 /// Tcl `string match ?-nocase? pattern text`.
 ///
 /// Two allocation-free fast paths stand in front of [`do_match`], which needs
@@ -150,46 +264,20 @@ fn match_one(p: &[char], pi: usize, sc: char, nocase: bool) -> Option<usize> {
 
     // `[...]` — a set, possibly with `a-z`/reversed `z-a` ranges.
     if pc == '[' {
-        let mut pj = pi + 1;
+        let mut members = p[pi + 1..].iter().copied().peekable();
         let ch1 = fold(sc, nocase);
         let mut matched = false;
         // Scan members until the closing `]`. A member match doesn't stop the
         // scan early — we still walk to `]` so the returned index is correct.
-        while pj < p.len() && p[pj] != ']' {
-            let start = fold(p[pj], nocase);
-            pj += 1;
-            if pj < p.len() && p[pj] == '-' {
-                pj += 1;
-                if pj >= p.len() {
-                    // Dangling `-` with the pattern exhausted (an unterminated
-                    // class ending in `-`): the C just runs off the end skipping
-                    // it, so any *earlier* member match still stands. Stop the
-                    // scan and keep whatever `matched` we already have.
-                    break;
-                }
-                let end = fold(p[pj], nocase);
-                pj += 1;
-                if (start <= ch1 && ch1 <= end) || (end <= ch1 && ch1 <= start) {
-                    matched = true;
-                }
-            } else if start == ch1 {
-                matched = true;
-            }
+        while let Some(member) = next_class_member(&mut members) {
+            matched |= member.matches_folded(ch1, nocase);
         }
         if !matched {
             return None;
         }
-        // Skip past the closing `]`. If the pattern ran out before `]` (an
-        // unterminated class that still matched a member), the C treats the rest
-        // of the pattern as consumed — leave `pj` at `p.len()` so the caller's
-        // end-of-pattern check decides the overall match on the string's end.
-        while pj < p.len() && p[pj] != ']' {
-            pj += 1;
-        }
-        if pj < p.len() {
-            pj += 1; // step over the `]`
-        }
-        return Some(pj);
+        // At EOF an unclosed class has consumed the rest of the pattern.
+        let _ = members.next_if_eq(&']');
+        return Some(p.len() - members.len());
     }
 
     // `\` — strip it and match the next char literally (the escaped char folds
@@ -418,6 +506,10 @@ mod tests {
         assert!(!string_match("[a-z]", "M"));
         assert!(string_match("foo[0-9]", "foo7"));
         assert!(string_match("[A-Za-z]*", "Hello"));
+        assert!(string_match("[a-]]x", "]x"));
+        assert!(string_match(r"[\]", "\\"));
+        assert!(string_match("[[]", "["));
+        assert!(!string_match("[]", "]"));
     }
 
     #[test]
@@ -425,6 +517,54 @@ mod tests {
         assert!(string_match(r"a\*c", "a*c"));
         assert!(!string_match(r"a\*c", "abc"));
         assert!(string_match(r"\[x\]", "[x]"));
+    }
+
+    #[test]
+    fn pattern_atoms_decode_escapes_and_keep_wildcards() {
+        use PatternAtom::{AnyChar, AnyRun, Literal};
+
+        assert!(pattern_atoms(r"\?\[\]\*\\?*Ω]").eq([
+            Some(Literal('?')),
+            Some(Literal('[')),
+            Some(Literal(']')),
+            Some(Literal('*')),
+            Some(Literal('\\')),
+            Some(AnyChar),
+            Some(AnyRun),
+            Some(Literal('Ω')),
+            Some(Literal(']')),
+        ]));
+    }
+
+    #[test]
+    fn pattern_atoms_keep_bracket_members_and_the_next_atom() {
+        use ClassMember::{Literal, Range};
+
+        let mut atoms = pattern_atoms(r"[9-0][a-]][Ω?*\]*");
+        for expected in [
+            &[Range('9', '0')][..],
+            &[Range('a', ']')],
+            &[Literal('Ω'), Literal('?'), Literal('*'), Literal('\\')],
+        ] {
+            let Some(Some(PatternAtom::Class(class))) = atoms.next() else {
+                panic!("expected a class with members {expected:?}");
+            };
+            assert!(class.members().eq(expected.iter().copied()));
+        }
+        assert_eq!(atoms.next(), Some(Some(PatternAtom::AnyRun)));
+        assert_eq!(atoms.next(), None);
+        assert!(Range('9', '0').contains('7'));
+        assert!(!Range('9', '0').contains('='));
+    }
+
+    #[test]
+    fn pattern_atoms_stop_on_empty_or_unclosed_classes_and_dangling_escape() {
+        for pattern in ["a[]*", "a[bc", "a[a-]", "a\\"] {
+            let mut atoms = pattern_atoms(pattern);
+            assert_eq!(atoms.next(), Some(Some(PatternAtom::Literal('a'))));
+            assert_eq!(atoms.next(), Some(None));
+            assert_eq!(atoms.next(), None);
+        }
     }
 
     #[test]
@@ -444,7 +584,9 @@ mod tests {
         // An unterminated class ending in a dangling `-` still honours an earlier
         // member match: the scan runs to the (missing) `]`, skipping the `-`.
         assert!(string_match("[ab-", "a"));
+        assert!(!string_match("[ab-", "b"));
         assert!(!string_match("[ab-", "aa"));
+        assert!(string_match("[a-]", "]"));
     }
 
     /// [`string_case_match`]'s two allocation-free fast paths

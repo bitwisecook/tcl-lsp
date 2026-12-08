@@ -60,7 +60,7 @@ use tcl_compiler::lowering::lower_to_ir;
 use tcl_compiler::ssa::{Version, build_ssa};
 use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult;
 use tcl_compiler::var_escape::{
-    EscapeTag, ProcEscapeSummary, TOP_LEVEL_QNAME, analyse_cfg_function, analyse_var_escape,
+    EscapeTag, ProcEscapeSummary, TOP_LEVEL_KEY, analyse_cfg_function, analyse_var_escape,
     analyse_var_escape_cu, analyse_var_escape_cu_with_registry, analyse_var_escape_with_registry,
     cfg_result_to_summary,
 };
@@ -595,7 +595,7 @@ fn cu_interprocedural_off_keeps_raw_per_proc_result() {
         "proc ::setit {n v} { upvar 1 $n a\n set a $v }\n\
          proc ::wrap {} { set x 5\n setit x 1 }",
     );
-    assert!(s.contains_key(TOP_LEVEL_QNAME));
+    assert!(s.contains_key(TOP_LEVEL_KEY));
     let wrap = summary(&s, "::wrap");
     assert!(
         !wrap.dynamic_barrier(),
@@ -924,10 +924,10 @@ fn cfg_result_pure_script_is_empty() {
 #[test]
 fn cu_includes_top_level_and_proc_keys() {
     let s = escape_cu("set x 1\nproc ::p {} { upvar 1 cv v\n set v 1 }");
-    assert!(s.contains_key(TOP_LEVEL_QNAME), "top-level key present");
+    assert!(s.contains_key(TOP_LEVEL_KEY), "top-level key present");
     assert!(s.contains_key("::p"), "proc key present");
     // The top-level pure assignment escapes nothing.
-    assert_eq!(summary(&s, TOP_LEVEL_QNAME).tag("x"), EscapeTag::Local);
+    assert_eq!(summary(&s, TOP_LEVEL_KEY).tag("x"), EscapeTag::Local);
     // The proc escapes its alias.
     assert!(summary(&s, "::p").is_frame("v"));
 }

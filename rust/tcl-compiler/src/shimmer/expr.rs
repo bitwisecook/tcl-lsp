@@ -796,7 +796,7 @@ mod tests {
 
         let r = registry();
         let cu = CompilationUnit::build_for("set v 5", &r, false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cctx = super::super::commit::CommitCtx {
             registry: &r,
             ssa: &fu.ssa,
@@ -853,7 +853,7 @@ mod tests {
     #[test]
     fn no_expr_shimmer_int_in_arithmetic() {
         let cu = CompilationUnit::build_for("set x 5\nset y [expr {$x + 1}]", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = expr_shimmers(fu, &registry());
         assert!(w.is_empty(), "unexpected expr shimmers: {w:?}");
     }
@@ -894,7 +894,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = expr_shimmers(fu, &registry());
         assert!(w.is_empty(), "unexpected expr shimmers: {w:?}");
     }
@@ -1055,7 +1055,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = expr_shimmers(fu, &registry());
         let has_shimmer = w
             .iter()
@@ -1089,7 +1089,7 @@ mod tests {
             "set lst [list a b c]\nset y [expr {5 == $lst}]",
         ] {
             let cu = CompilationUnit::build_for(src, &registry(), false);
-            let fu = cu.function("::top").unwrap();
+            let fu = &cu.top_level;
             let w = expr_shimmers(fu, &registry());
             assert!(
                 !w.iter()
@@ -1110,7 +1110,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = expr_shimmers(fu, &registry());
         let warning = w.iter().find(|sw| sw.variable == "s");
         let warning = warning.expect("string operand of && must be flagged");
@@ -1136,7 +1136,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = expr_shimmers(fu, &registry());
         let warning = w
             .iter()
@@ -1151,7 +1151,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu_pure = cu_pure.function("::top").unwrap();
+        let fu_pure = &cu_pure.top_level;
         let w_pure = expr_shimmers(fu_pure, &registry());
         assert!(
             !w_pure.iter().any(|sw| sw.variable == "hay"),
@@ -1164,7 +1164,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu2 = cu2.function("::top").unwrap();
+        let fu2 = &cu2.top_level;
         let w2 = expr_shimmers(fu2, &registry());
         assert!(
             !w2.iter().any(|sw| sw.variable == "hay"),
@@ -1177,7 +1177,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu3 = cu3.function("::top").unwrap();
+        let fu3 = &cu3.top_level;
         let w3 = expr_shimmers(fu3, &registry());
         assert!(
             !w3.iter().any(|sw| sw.variable == "needle"),
@@ -1190,7 +1190,7 @@ mod tests {
     fn expr_shimmer_int_in_string_comparison_assign_expr() {
         let cu =
             CompilationUnit::build_for("set x 42\nset z [expr {$x eq \"42\"}]", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = expr_shimmers(fu, &registry());
         let has_shimmer = w
             .iter()
@@ -1210,7 +1210,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = expr_shimmers(fu, &registry());
         let has_shimmer = w
             .iter()
@@ -1230,7 +1230,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = expr_shimmers(fu, &registry());
         let xs: Vec<_> = w.iter().filter(|sw| sw.variable == "x").collect();
         assert_eq!(
@@ -1270,7 +1270,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = expr_shimmers(fu, &registry());
         // x is String; used with eq (string comparison) — no shimmer.
         let str_cmp_shimmers: Vec<_> = w
@@ -1293,7 +1293,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = expr_shimmers(fu, &registry());
         let has_shimmer = w
             .iter()
@@ -1310,7 +1310,7 @@ mod tests {
     fn expr_shimmer_span_narrows_to_operand_assign_expr() {
         let src = "set x \"hello\"\nset y [expr {$x + 1}]";
         let cu = CompilationUnit::build_for(src, &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = expr_shimmers(fu, &registry());
         let s = w
             .iter()
@@ -1331,7 +1331,7 @@ mod tests {
     fn expr_shimmer_span_narrows_to_operand_in_branch_condition() {
         let src = "set x 42\nif {$x eq \"42\"} { set y 1 }";
         let cu = CompilationUnit::build_for(src, &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = expr_shimmers(fu, &registry());
         let s = w
             .iter()
@@ -1376,7 +1376,7 @@ mod tests {
     fn expr_shimmer_span_falls_back_without_verbatim_anchor() {
         let src = "set x 42\nif \"$x eq 42\" { set y 1 }";
         let cu = CompilationUnit::build_for(src, &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = expr_shimmers(fu, &registry());
         // The quoted form substitutes before parsing, so the shimmer may or
         // may not fire; when it does, the span must contain the whole
@@ -1401,7 +1401,7 @@ mod tests {
     fn expr_shimmer_narrowed_span_dedups_to_first_operand() {
         let src = "set x \"hi\"\nset y [expr {$x + $x}]";
         let cu = CompilationUnit::build_for(src, &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = expr_shimmers(fu, &registry());
         let xs: Vec<_> = w.iter().filter(|sw| sw.variable == "x").collect();
         assert_eq!(xs.len(), 1, "one warning per statement+var: {xs:?}");
@@ -1425,7 +1425,7 @@ mod tests {
     fn expr_shimmer_lt_both_numeric_still_fires_with_no_fix_offered() {
         let src = "set x 10\nset y 2\nset z [expr {$x lt $y}]";
         let cu = CompilationUnit::build_for(src, &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = expr_shimmers(fu, &registry());
         let s = w
             .iter()

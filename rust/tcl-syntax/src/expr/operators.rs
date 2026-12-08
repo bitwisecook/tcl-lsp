@@ -434,21 +434,9 @@ impl BinOp {
                 None,
                 "string equality (iRules word form)",
             ),
-            // The bare `matches` is the tenth word form. Only its
-            // *presence* is measured
-            // (`docs/design/f5/bigip-irule-parser-measurements.md` §4a's
-            // `e_matches`: `expr {"abc" matches "abc"}` answers `1` in
-            // all three F5 contexts and fails on both host builds); the
-            // probe is an exact-equality case, so it discriminates none
-            // of the string-match readings (§12 names the probes that
-            // would). The summary says so rather than implying a pinned
-            // meaning.
-            Self::Matches => (
-                Some(SpecSurface::IRULES),
-                None,
-                "string match (semantics unpinned — measured present only)",
-            ),
-            Self::MatchesGlob => (Some(SpecSurface::IRULES), None, "glob pattern match"),
+            Self::Matches | Self::MatchesGlob => {
+                (Some(SpecSurface::IRULES), None, "glob pattern match")
+            }
             Self::MatchesRegex => (Some(SpecSurface::IRULES), None, "regular-expression match"),
             _ => unreachable!(),
         }

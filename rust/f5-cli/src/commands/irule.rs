@@ -49,7 +49,9 @@ use tcl_dialect::DialectProfile;
 use tcl_lsp_core::formatting::{FormatterConfig, IndentStyle, formatting_with};
 use tcl_lsp_core::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
 
-use crate::cli::{IruleColourArgs, IruleCommand, IruleFormatterArgs, IruleInputArgs};
+use crate::cli::{
+    IruleColourArgs, IruleCommand, IruleFormatterArgs, IruleInputArgs, IruleLintArgs,
+};
 
 /// A single iRule body resolved from a CLI input.
 struct IruleInput {
@@ -156,7 +158,11 @@ fn synth_rule_config(name: &str, full_path: &str, source: &str) -> BigipConfig {
 /// Read each path's rules / synthesise a single-rule body, plus inline
 /// `--source` snippets, returning the inputs alongside the origin-keyed
 /// configs + post-decode sources.
-fn load_irule_inputs(paths: &[String], inline_sources: &[String]) -> Result<LoadedIrules, String> {
+fn load_irule_inputs(
+    paths: &[String],
+    inline_sources: &[String],
+    extensions: &[String],
+) -> Result<LoadedIrules, String> {
     let mut inputs: Vec<IruleInput> = Vec::new();
     let mut configs: Vec<(String, BigipConfig)> = Vec::new();
     let mut sources: Vec<(String, String)> = Vec::new();
@@ -195,7 +201,9 @@ fn load_irule_inputs(paths: &[String], inline_sources: &[String]) -> Result<Load
 
         // Standalone iRule file: never parse as a bigip.conf — synthesise a
         // single-rule config at `/{stem}`.
-        if irule_suffixes().contains(&suffix.as_str()) {
+        if irule_suffixes().contains(&suffix.as_str())
+            || (extensions.contains(&suffix) && !CONTAINER_SUFFIXES.contains(&suffix.as_str()))
+        {
             let stem = label_stem(&label);
             let synth = synth_rule_config(&stem, &format!("/{stem}"), &text);
             inputs.push(IruleInput {
@@ -209,11 +217,17 @@ fn load_irule_inputs(paths: &[String], inline_sources: &[String]) -> Result<Load
             continue;
         }
 
-        // bigip.conf / SCF / unknown / stdin text — sniff for `ltm rule`.
+        // bigip.conf / SCF / unknown / stdin text — sniff for LTM and GTM rules.
         let cfg = parse_bigip_conf(&text, "Common");
         let rules = collect_rules(&cfg);
-        if rules.is_empty() {
-            // No rules: treat the whole file as a single iRule body.
+        if cfg.objects.is_empty()
+            && cfg
+                .generic_objects
+                .iter()
+                .all(|(_, object)| matches!(object.module.trim_start_matches(':'), "when" | "proc"))
+        {
+            // Tmsh's generic parser can mistake standalone Tcl handlers and
+            // procedures for configuration stanzas on stdin.
             let stem = label_stem(&label);
             let synth = synth_rule_config(&stem, &format!("/{stem}"), &text);
             inputs.push(IruleInput {
@@ -245,14 +259,14 @@ fn load_irule_inputs(paths: &[String], inline_sources: &[String]) -> Result<Load
     })
 }
 
-/// Collect `(full_path, source)` for every `ltm rule` in a parsed config, in
+/// Collect `(full_path, source)` for every LTM and GTM rule in a parsed config, in
 /// source order.
 fn collect_rules(cfg: &tcl_bigip::parser::BigipConfig) -> Vec<(String, String)> {
     cfg.objects
         .iter()
-        .filter(|p| p.table_name == "rules")
         .filter_map(|p| match &p.object {
             ModelObject::Rule(r) => Some((p.full_path.clone(), r.source.clone())),
+            ModelObject::GtmRule(r) => Some((p.full_path.clone(), r.source.clone())),
             _ => None,
         })
         .collect()
@@ -261,11 +275,19 @@ fn collect_rules(cfg: &tcl_bigip::parser::BigipConfig) -> Vec<(String, String)> 
 /// Resolve iRule inputs with CLI error handling: prints the error and returns
 /// the exit code on failure.
 fn resolve_irule_inputs(input: &IruleInputArgs) -> Result<LoadedIrules, u8> {
-    if input.paths.is_empty() && input.source.is_empty() {
+    resolve_irule_paths(&input.paths, &input.source, &[])
+}
+
+fn resolve_irule_paths(
+    paths: &[String],
+    source: &[String],
+    extensions: &[String],
+) -> Result<LoadedIrules, u8> {
+    if paths.is_empty() && source.is_empty() {
         eprintln!("error: no input provided; pass files, --source, or `-` for stdin");
         return Err(2);
     }
-    match load_irule_inputs(&input.paths, &input.source) {
+    match load_irule_inputs(paths, source, extensions) {
         Ok(loaded) => Ok(loaded),
         Err(msg) => {
             eprintln!("error: {msg}");
@@ -460,11 +482,7 @@ pub fn run_irule(action: &IruleCommand) -> anyhow::Result<u8> {
             output,
             bigip_version,
         } => run_event_info(event, bigip_version.as_deref(), *json, output),
-        IruleCommand::Lint {
-            input,
-            json,
-            severity,
-        } => run_irule_lint(input, *json, severity.as_deref()),
+        IruleCommand::Lint { input, report } => run_irule_lint(input, report),
         IruleCommand::Context {
             input,
             rule,
@@ -698,65 +716,375 @@ fn push_json_string_array<'a>(out: &mut String, items: impl Iterator<Item = &'a 
 // lint
 
 /// `f5 irule lint` — run only the iRule-category lint rules over iRule sources.
-/// Shares the [`tcl_bigip::lint`] engine and the `f5 validate` output
-/// formatters ([`crate::commands::validate::to_json`] / [`to_text`]), passing
-/// `category="irule"` so only the four irule rules run.
-///
-/// Exit code: any `error` finding → `2`, any `warning` → `1`, else `0`.
-///
-/// [`to_text`]: crate::commands::validate::to_text
-fn run_irule_lint(input: &IruleInputArgs, json: bool, severity: Option<&str>) -> Result<u8, u8> {
-    use tcl_bigip::lint::run_lint;
-
+/// Use the iRule category of BIG-IP lint alongside the positioned source checks.
+fn run_irule_lint(input: &IruleInputArgs, args: &IruleLintArgs) -> Result<u8, u8> {
     use crate::commands::validate;
 
-    let loaded = resolve_irule_inputs(input)?;
+    if args.baseline.is_some() && args.format.as_deref() == Some("sarif") {
+        eprintln!("error: baseline comparisons use text or JSON output");
+        return Err(2);
+    }
+    let baseline_cwd = std::env::current_dir().map_err(|error| {
+        eprintln!("error: {error}");
+        2u8
+    })?;
+    let baseline = if let Some(path) = &args.baseline {
+        match std::fs::read_to_string(path)
+            .map_err(|e| e.to_string())
+            .and_then(|text| {
+                tcl_cli_support::baseline::parse(
+                    &text,
+                    &baseline_cwd,
+                    args.path_prefix.as_deref(),
+                    args.stdin_name.as_deref(),
+                )
+            }) {
+            Ok(rows) => Some(rows),
+            Err(error) => {
+                eprintln!("error: invalid baseline {}: {error}", path.display());
+                return Err(2);
+            }
+        }
+    } else {
+        None
+    };
+    let paths = irule_lint_paths(&input.paths, args).map_err(|message| {
+        eprintln!("error: {message}");
+        2u8
+    })?;
+    let loaded = resolve_irule_paths(&paths, &input.source, &args.extensions)?;
+    let format = args
+        .format
+        .as_deref()
+        .unwrap_or(if args.json { "json" } else { "text" });
 
-    // The iRule lint category only inspects rule bodies, so the `sources`
-    // argument is the rule bodies joined back together by origin URI (the
-    // built-in rules ignore it, but pass it to satisfy the signature).
-    let sources_for_lint: Vec<(String, String)> = loaded
-        .configs
-        .iter()
-        .map(|(origin, cfg)| {
-            let joined = collect_rules(cfg)
-                .into_iter()
-                .map(|(_path, src)| src)
-                .collect::<Vec<_>>()
-                .join("\n");
-            (origin.clone(), joined)
-        })
-        .collect();
+    let (mut findings, mut suppressed) = irule_lint_findings(&loaded, args);
+
+    if let Some(old) = baseline {
+        return write_irule_baseline(input, args, format, &baseline_cwd, &old, &findings);
+    }
+    let failed = args.fail_on.as_deref().map(|threshold| {
+        findings
+            .iter()
+            .any(|finding| lint_threshold_met(threshold, finding.severity))
+    });
+    if let Some(severity) = args.severity.as_deref() {
+        findings.retain(|finding| finding.severity == severity);
+        suppressed.retain(|row| row.finding.severity == severity);
+    }
+
+    let suppressed = args.show_suppressed.then_some(suppressed.as_slice());
+    let out = match format {
+        "json" => validate::json_report(&findings, suppressed),
+        "sarif" => validate::sarif_report(
+            &findings,
+            suppressed.unwrap_or_default(),
+            args.path_prefix.as_deref(),
+            args.stdin_name.as_deref(),
+        ),
+        _ => validate::text_report(&findings, suppressed.unwrap_or_default()),
+    };
+    write_text(&input.output, &out).map_err(|error| {
+        eprintln!("error: {error}");
+        2u8
+    })?;
+
+    if let Some(failed) = failed {
+        return Ok(u8::from(failed));
+    }
+    if findings.iter().any(|finding| finding.severity == "error") {
+        Ok(2)
+    } else if findings.iter().any(|finding| finding.severity == "warning") {
+        Ok(1)
+    } else {
+        Ok(0)
+    }
+}
+
+fn irule_lint_findings(
+    loaded: &LoadedIrules,
+    args: &IruleLintArgs,
+) -> (
+    Vec<tcl_bigip::lint::Finding>,
+    Vec<crate::commands::validate::SuppressedFinding>,
+) {
+    use tcl_bigip::lint::{IRULE_UNKNOWN_EVENT_RULE_ID, run_lint};
+    use tcl_lsp_core::diagnostic_policy::{PolicyLayer, Reason};
+
+    use crate::commands::validate::SuppressedFinding;
 
     let config_refs: Vec<(String, &BigipConfig)> = loaded
         .configs
         .iter()
         .map(|(origin, cfg)| (origin.clone(), cfg))
         .collect();
-    let source_refs: Vec<(String, &str)> = sources_for_lint
-        .iter()
-        .map(|(origin, src)| (origin.clone(), src.as_str()))
-        .collect();
-
-    let findings = run_lint(&config_refs, &source_refs, Some("irule"), severity);
-
-    // `to_json` / `to_text` already include the trailing newline.
-    let out = if json {
-        validate::to_json(&findings)
-    } else {
-        validate::to_text(&findings)
-    };
-    write_text(&input.output, &out).map_err(|_| 2u8)?;
-
-    let has_error = findings.iter().any(|f| f.severity == "error");
-    let has_warning = findings.iter().any(|f| f.severity == "warning");
-    if has_error {
-        Ok(2)
-    } else if has_warning {
-        Ok(1)
-    } else {
-        Ok(0)
+    // Source diagnostics below honour the iRule lint suppression policy.
+    let mut findings = run_lint(&config_refs, &[], Some("irule"), None);
+    // IRULE1002 owns the event-name range and honours source suppression.
+    findings.retain(|finding| finding.rule_id != IRULE_UNKNOWN_EVENT_RULE_ID);
+    let (source_findings, mut suppressed) = irule_source_lint_findings(loaded, args);
+    if !args.disable.is_empty() {
+        findings.retain(|finding| {
+            let disabled = args.disable.iter().any(|code| code == &finding.rule_id);
+            if disabled && args.show_suppressed {
+                suppressed.push(SuppressedFinding {
+                    finding: finding.clone(),
+                    reason: Reason::Disabled(PolicyLayer::Invocation),
+                });
+            }
+            !disabled
+        });
     }
+    findings.extend(source_findings);
+
+    (findings, suppressed)
+}
+
+fn lint_threshold_met(threshold: &str, severity: &str) -> bool {
+    match threshold {
+        "error" => severity == "error",
+        "warning" => matches!(severity, "error" | "warning"),
+        "info" => true,
+        _ => false,
+    }
+}
+
+fn write_irule_baseline(
+    input: &IruleInputArgs,
+    args: &IruleLintArgs,
+    format: &str,
+    cwd: &Path,
+    old: &[tcl_cli_support::baseline::Occurrence],
+    findings: &[tcl_bigip::lint::Finding],
+) -> Result<u8, u8> {
+    use crate::commands::validate;
+
+    let entries = validate::sarif_entries(findings, &[], args.stdin_name.as_deref(), cwd);
+    let current = tcl_cli_support::baseline::from_entries(
+        &entries,
+        args.path_prefix.as_deref(),
+        tcl_cli_support::sarif::repository_root(cwd),
+    );
+    let mut comparison = tcl_cli_support::baseline::compare(old, &current);
+    let threshold = args.fail_on.as_deref().unwrap_or("warning");
+    let failed = comparison
+        .added
+        .iter()
+        .chain(comparison.changed.iter().map(|c| &c.new))
+        .any(|row| lint_threshold_met(threshold, &row.severity));
+    if let Some(severity) = args.severity.as_deref() {
+        comparison.added.retain(|row| row.severity == severity);
+        comparison.resolved.retain(|row| row.severity == severity);
+        comparison
+            .changed
+            .retain(|row| row.new.severity == severity);
+    }
+    let out = tcl_cli_support::baseline::render(&comparison, format == "json");
+    write_text(&input.output, &out).map_err(|error| {
+        eprintln!("error: {error}");
+        2u8
+    })?;
+    Ok(u8::from(failed))
+}
+
+fn irule_lint_paths(paths: &[String], args: &IruleLintArgs) -> Result<Vec<String>, String> {
+    let mut files = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for raw in paths {
+        let path = Path::new(raw);
+        if path.is_dir() {
+            let discovered = tcl_cli_support::discover_files(path, !args.no_recursive, |file| {
+                let suffix = suffix_lower(&file.to_string_lossy());
+                if args.extensions.is_empty() {
+                    irule_suffixes().contains(&suffix.as_str())
+                        || CONTAINER_SUFFIXES.contains(&suffix.as_str())
+                } else {
+                    args.extensions.contains(&suffix)
+                }
+            })
+            .map_err(|error| error.to_string())?;
+            if discovered.is_empty() {
+                return Err(format!(
+                    "directory has no supported iRule or BIG-IP files: {}",
+                    path.display()
+                ));
+            }
+            for file in discovered {
+                let identity = std::fs::canonicalize(&file).unwrap_or_else(|_| file.clone());
+                if seen.insert(identity) {
+                    files.push(file.to_string_lossy().into_owned());
+                }
+            }
+        } else {
+            let identity = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+            if seen.insert(identity) {
+                files.push(raw.clone());
+            }
+        }
+    }
+    Ok(files)
+}
+
+fn irule_model_lint_report(
+    model_findings: &[tcl_bigip::validator::ConfigDiagnostic],
+    source_report: &tcl_lsp_core::diagnostic_policy::Report,
+    document: (&str, &tcl_lexer::LineIndex),
+    rule: (&str, u32),
+    policy: &tcl_lsp_core::diagnostic_policy::Policy,
+    ignore_source_suppressions: bool,
+) -> Option<tcl_lsp_core::diagnostic_policy::Report> {
+    use tcl_lsp_core::diagnostic_policy::{Directives, Finding, Policy, apply};
+
+    let (source, lines) = document;
+    let (body, offset) = rule;
+    let findings: Vec<_> = model_findings
+        .iter()
+        .filter_map(|finding| {
+            let absolute = finding.range.to_span(source, lines);
+            let start = absolute.start().checked_sub(offset)?;
+            let end = absolute.end().checked_sub(offset)?;
+            if end as usize > body.len() {
+                return None;
+            }
+            let mut converted = Finding::try_from(finding).ok()?;
+            converted.span = tcl_lexer::Span::new(start, end);
+            source_report
+                .outcome_for(converted.code, converted.span)
+                .is_none()
+                .then_some(converted)
+        })
+        .collect();
+    if findings.is_empty() {
+        return None;
+    }
+    let directives = if ignore_source_suppressions {
+        Directives::none()
+    } else {
+        Directives::scan(
+            body,
+            tcl_cli_support::environment::profile_for_dialect("f5-irules"),
+        )
+    };
+    Some(apply(
+        findings,
+        &Policy {
+            directives,
+            ..policy.clone()
+        },
+    ))
+}
+
+fn irule_source_lint_findings(
+    loaded: &LoadedIrules,
+    args: &IruleLintArgs,
+) -> (
+    Vec<tcl_bigip::lint::Finding>,
+    Vec<crate::commands::validate::SuppressedFinding>,
+) {
+    use tcl_bigip::lint::{Finding, LintCategory, SourceLocation};
+    use tcl_core_types::Severity;
+    use tcl_lsp_core::diagnostic_policy::{
+        CodeDecision, Finding as SourceFinding, Outcome, Policy, PolicyLayer, Report,
+    };
+    use tcl_lsp_core::diagnostic_report::{config_bigip_version, irule_source_report_for_module};
+
+    use crate::commands::validate::SuppressedFinding;
+
+    let mut findings = Vec::new();
+    let mut suppressed = Vec::new();
+    let mut policy = Policy::default();
+    policy.codes.extend(args.disable.iter().filter_map(|code| {
+        Some((
+            code.parse().ok()?,
+            CodeDecision {
+                enabled: false,
+                layer: PolicyLayer::Invocation,
+            },
+        ))
+    }));
+    for (origin, source) in &loaded.sources {
+        let lines = tcl_lexer::LineIndex::new_lsp(source);
+        let version = config_bigip_version(source);
+        // A second loaded configuration can redefine the same group, so one
+        // source cannot establish an unambiguous workspace-wide definition.
+        let model_findings = match loaded.configs.as_slice() {
+            [(config_origin, config)] if config_origin == origin => {
+                tcl_bigip::validator::validate_irule_datagroup_advice(config, source)
+            }
+            _ => Vec::new(),
+        };
+        let mut add = |path: &str, file_path: Option<&str>, rule: &str, offset: u32, module| {
+            let report = irule_source_report_for_module(
+                &tcl_lexer::normalise_lone_cr(rule),
+                file_path,
+                version,
+                module,
+                &policy,
+                args.show_suppressed,
+                args.ignore_source_suppressions,
+            );
+            let positioned = |finding: &SourceFinding, severity: Severity| {
+                let severity = match severity {
+                    Severity::Error => "error",
+                    Severity::Warning => "warning",
+                    Severity::Suggestion | Severity::Info | Severity::Hint => "info",
+                };
+                let start = lines.position_at_utf16(offset + finding.span.start(), source);
+                let end = lines.position_at_utf16(offset + finding.span.end(), source);
+                Finding {
+                    rule_id: finding.code.to_string(),
+                    category: LintCategory::Irule,
+                    severity,
+                    full_path: path.to_owned(),
+                    message: finding.message.clone(),
+                    location: Some(SourceLocation {
+                        uri: origin.clone(),
+                        line: start.line + 1,
+                        column: start.character.get() + 1,
+                        end_line: end.line + 1,
+                        end_column: end.character.get() + 1,
+                    }),
+                }
+            };
+            let model_report = irule_model_lint_report(
+                &model_findings,
+                &report,
+                (source, &lines),
+                (rule, offset),
+                &policy,
+                args.ignore_source_suppressions,
+            );
+            for (finding, outcome) in report
+                .iter()
+                .chain(model_report.iter().flat_map(Report::iter))
+            {
+                match *outcome {
+                    Outcome::Shown { severity, .. } => findings.push(positioned(finding, severity)),
+                    Outcome::Suppressed(reason) if args.show_suppressed => {
+                        suppressed.push(SuppressedFinding {
+                            finding: positioned(finding, finding.severity),
+                            reason,
+                        });
+                    }
+                    Outcome::Suppressed(_) => {}
+                }
+            }
+        };
+        if let Some(input) = loaded
+            .inputs
+            .iter()
+            .find(|input| input.origin == *origin && input.rule_full_path.is_none())
+        {
+            add(&input.label, Some(&input.label), source, 0, None);
+        } else {
+            for rule in tcl_bigip::rule_extract::find_embedded_rules(source) {
+                if let Ok(offset) = u32::try_from(rule.body_start_offset) {
+                    add(&rule.full_path, None, &rule.body, offset, Some(rule.module));
+                }
+            }
+        }
+    }
+    (findings, suppressed)
 }
 
 // context

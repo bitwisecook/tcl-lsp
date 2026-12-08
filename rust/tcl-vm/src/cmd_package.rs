@@ -67,40 +67,10 @@ pub(crate) fn provide_core_packages(vm: &mut Vm) {
 /// `package`'s subcommand words, in C table order (`pkgOptions[]`,
 /// `tclPkg.c`). C resolves them with `Tcl_GetIndexFromObj(…, "option", 0)`,
 /// so `n` resolves to `names` while `v` and `pr` are ambiguous, and the empty
-/// word — a prefix of every entry — is `ambiguous option ""`. 9.0 added
-/// `files` at the head of the table.
-const PACKAGE_OPTIONS_8X: &[&str] = &[
-    "forget",
-    "ifneeded",
-    "names",
-    "prefer",
-    "present",
-    "provide",
-    "require",
-    "unknown",
-    "vcompare",
-    "versions",
-    "vsatisfies",
-];
-
-/// [`PACKAGE_OPTIONS_8X`] as 8.4 spells it: `prefer` is TIP 268, which 8.5
-/// brought in (tclsh8.4.20: `bad option "prefer": must be forget, ifneeded,
-/// names, present, provide, …`).
-const PACKAGE_OPTIONS_8_4: &[&str] = &[
-    "forget",
-    "ifneeded",
-    "names",
-    "present",
-    "provide",
-    "require",
-    "unknown",
-    "vcompare",
-    "versions",
-    "vsatisfies",
-];
-
-/// [`PACKAGE_OPTIONS_8X`] as 9.0 spells it.
-const PACKAGE_OPTIONS_9X: &[&str] = &[
+/// word — a prefix of every entry — is `ambiguous option ""`. The registry
+/// removes the words the pinned release lacks (`files` before 9.0, `prefer`
+/// before 8.5), which changes both the prefix verdicts and the `must be` list.
+const PACKAGE_OPTIONS: &[&str] = &[
     "files",
     "forget",
     "ifneeded",
@@ -119,11 +89,11 @@ fn cmd_package(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
         return err("wrong # args: should be \"package option ?arg ...?\"");
     };
-    let options = match vm.runtime_version() {
-        tcl_dialect::TclVersion::V8_4 => PACKAGE_OPTIONS_8_4,
-        tcl_dialect::TclVersion::V8_5 | tcl_dialect::TclVersion::V8_6 => PACKAGE_OPTIONS_8X,
-        _ => PACKAGE_OPTIONS_9X,
-    };
+    let options = crate::environment::release_subcommands(
+        vm.runtime_version().dialect_profile_name(),
+        "package",
+        PACKAGE_OPTIONS,
+    );
     let word = sub.to_str();
     let sub = match tcl_cmd_core::prefix::OptionTable::abbreviating("option", options)
         .index_of(word.as_bytes())
@@ -173,12 +143,15 @@ fn cmd_package(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             ok(Value::empty())
         }
         "prefer" => pkg_prefer(vm, rest),
-        // `package files package` (9.0). C reports the files a *loader*
-        // recorded for the package; nothing here loads through one, so the
-        // answer is the empty list — as it is in tclsh for a package provided
-        // by script (`package provide foo 1.0; package files foo` → {}).
+        // `package files package` (9.0): the files recorded while the
+        // package's selected loaders ran.
         "files" => match rest {
-            [_name] => ok(Value::empty()),
+            [name] => ok(Value::list(
+                vm.package_files(&name.to_str())
+                    .iter()
+                    .map(|path| Value::string(path.as_str()))
+                    .collect(),
+            )),
             _ => err("wrong # args: should be \"package files package\""),
         },
         // Unreachable: every name in the release's table has an arm above.
@@ -697,6 +670,7 @@ fn circular_dependency(
 struct SelectedLoader {
     version: String,
     script: String,
+    index: Option<String>,
 }
 
 fn selected_loader(
@@ -714,9 +688,12 @@ fn selected_loader(
         select_package_version_for(&versions, &requirements, vm.package_prefer(), release)?
     };
     let version = versions[selected].clone();
-    vm.package_ifneeded(name, &version)
-        .map(str::to_owned)
-        .map(|script| SelectedLoader { version, script })
+    let (script, index) = vm.package_ifneeded_with_index(name, &version)?;
+    Some(SelectedLoader {
+        script: script.to_owned(),
+        index: index.map(str::to_owned),
+        version,
+    })
 }
 
 fn bad_return_code(
@@ -805,6 +782,9 @@ fn append_loader_error_frame(vm: &mut Vm, message: &str, loader: Option<(&str, &
 /// Mark the selected loader as being provided, then run its script.
 fn start_loader(vm: &mut Vm, mut state: RequireState, loader: SelectedLoader) -> RequireStep {
     let token = vm.begin_package_loading(&state.name, &loader.version);
+    if let Some(index) = &loader.index {
+        vm.note_package_file(index);
+    }
     state.phase = RequirePhase::Loader {
         version: loader.version,
         token,

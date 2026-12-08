@@ -62,7 +62,7 @@
 
 use crate::analyses::{ConstValue, LatticeValue};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::{CommandTokens, Script, Statement};
+use crate::ir::{CommandTokens, Provenance, Script, Statement, WordExpr, WordPart};
 use crate::naming::normalise_var_name;
 use crate::tcl_expr_eval::FoldPolicy;
 use tcl_core_types::DiagCode;
@@ -70,9 +70,7 @@ use tcl_registry::CommandRegistry;
 
 use super::helpers::expr_simplify::{NumericCtx, operand_types, try_unwrap_expr_in_expr};
 use super::helpers::literals::{is_safe_word, is_static_var_word};
-use super::helpers::spans::{
-    full_quoted_string_span, full_rewrite_span, line_delete_span, quoted_word_rewrite_span,
-};
+use super::helpers::spans::{full_quoted_string_span, full_rewrite_span, line_delete_span};
 use super::{Optimisation, PassContext};
 
 /// Run the propagation pass across every function.
@@ -1374,7 +1372,15 @@ fn run_function(
     // runs an independent def-use-chain scan that never consults `fu.sccp`.
     let constants = constants_with_builtin_folds(ctx, cu, fu, extra_escaping);
     let numeric = operand_types(fu);
-    walk_script(ctx, cu, script, &constants, Some(&numeric), namespace, 0);
+    walk_script(
+        ctx,
+        cu,
+        script,
+        &constants,
+        Some(&numeric),
+        (&fu.cfg, namespace),
+        0,
+    );
 }
 
 /// The function's projected constants map, widened with the registry
@@ -1465,14 +1471,14 @@ fn walk_script(
     script: &Script,
     constants: &std::collections::HashMap<String, String>,
     numeric: NumericCtx<'_>,
-    namespace: &str,
+    scope: (&crate::cfg::Function, &str),
     depth: u32,
 ) {
     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return;
     }
     for stmt in &script.statements {
-        walk_statement(ctx, cu, stmt, constants, numeric, namespace, depth);
+        walk_statement(ctx, cu, stmt, constants, numeric, scope, depth);
     }
 }
 
@@ -1482,7 +1488,7 @@ fn walk_statement(
     stmt: &Statement,
     constants: &std::collections::HashMap<String, String>,
     numeric: NumericCtx<'_>,
-    namespace: &str,
+    scope: (&crate::cfg::Function, &str),
     depth: u32,
 ) {
     match stmt {
@@ -1494,9 +1500,9 @@ fn walk_statement(
         } => {
             if let Some(t) = tokens {
                 visit_call_tokens(ctx, t, constants);
-                visit_call_cmd_subst_folds(ctx, cu, t, constants, namespace);
+                visit_call_cmd_subst_folds(ctx, cu, t, constants, scope);
             }
-            try_fold_static_proc_call(ctx, cu, *span, command, tokens.as_ref(), namespace);
+            try_fold_static_proc_call(ctx, cu, *span, command, tokens.as_ref(), scope);
         }
         // `set TARGET [cmd-sub]` lowers to `AssignValue` carrying the
         // full command's tokens (`["set", TARGET, "[cmd-sub]"]`). Walk
@@ -1517,7 +1523,7 @@ fn walk_statement(
         Statement::AssignValue {
             tokens: Some(t), ..
         } => {
-            visit_call_cmd_subst_folds(ctx, cu, t, constants, namespace);
+            visit_call_cmd_subst_folds(ctx, cu, t, constants, scope);
         }
         Statement::Return {
             span,
@@ -1553,23 +1559,23 @@ fn walk_statement(
             clauses, else_body, ..
         } => {
             for c in clauses {
-                walk_script(ctx, cu, &c.body, constants, numeric, namespace, depth + 1);
+                walk_script(ctx, cu, &c.body, constants, numeric, scope, depth + 1);
             }
             if let Some(b) = else_body {
-                walk_script(ctx, cu, b, constants, numeric, namespace, depth + 1);
+                walk_script(ctx, cu, b, constants, numeric, scope, depth + 1);
             }
         }
         Statement::For {
             init, next, body, ..
         } => {
-            walk_script(ctx, cu, init, constants, numeric, namespace, depth + 1);
-            walk_script(ctx, cu, next, constants, numeric, namespace, depth + 1);
-            walk_script(ctx, cu, body, constants, numeric, namespace, depth + 1);
+            walk_script(ctx, cu, init, constants, numeric, scope, depth + 1);
+            walk_script(ctx, cu, next, constants, numeric, scope, depth + 1);
+            walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
         }
         Statement::While { body, .. }
         | Statement::Catch { body, .. }
         | Statement::Foreach { body, .. } => {
-            walk_script(ctx, cu, body, constants, numeric, namespace, depth + 1);
+            walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
         }
         Statement::Try {
             body,
@@ -1577,12 +1583,12 @@ fn walk_statement(
             finally_body,
             ..
         } => {
-            walk_script(ctx, cu, body, constants, numeric, namespace, depth + 1);
+            walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
             for h in handlers {
-                walk_script(ctx, cu, &h.body, constants, numeric, namespace, depth + 1);
+                walk_script(ctx, cu, &h.body, constants, numeric, scope, depth + 1);
             }
             if let Some(fb) = finally_body {
-                walk_script(ctx, cu, fb, constants, numeric, namespace, depth + 1);
+                walk_script(ctx, cu, fb, constants, numeric, scope, depth + 1);
             }
         }
         Statement::Switch {
@@ -1590,11 +1596,11 @@ fn walk_statement(
         } => {
             for a in arms {
                 if let Some(b) = &a.body {
-                    walk_script(ctx, cu, b, constants, numeric, namespace, depth + 1);
+                    walk_script(ctx, cu, b, constants, numeric, scope, depth + 1);
                 }
             }
             if let Some(b) = default_body {
-                walk_script(ctx, cu, b, constants, numeric, namespace, depth + 1);
+                walk_script(ctx, cu, b, constants, numeric, scope, depth + 1);
             }
         }
         _ => {}
@@ -1831,7 +1837,7 @@ fn try_fold_static_proc_call(
     span: tcl_lexer::Span,
     command: &str,
     tokens: Option<&CommandTokens>,
-    namespace: &str,
+    (cfg, namespace): (&crate::cfg::Function, &str),
 ) {
     let Some(ia) = cu.interproc.as_ref() else {
         return;
@@ -1842,6 +1848,9 @@ fn try_fold_static_proc_call(
     let Some(summary) = ia.procedures.get(&qname) else {
         return;
     };
+    if !cfg.calls_procedure(command, &qname) {
+        return;
+    }
     // A redefined proc has an ambiguous body — never fold its calls
     // (the flow-sensitive rename gate, mirroring the cmd-subst form and
     // `redefined_procedures` check).
@@ -2207,7 +2216,7 @@ fn visit_call_cmd_subst_folds(
     cu: &CompilationUnit,
     tokens: &CommandTokens,
     constants: &std::collections::HashMap<String, String>,
-    namespace: &str,
+    scope: (&crate::cfg::Function, &str),
 ) {
     for (i, argv_span) in tokens.argv.iter().enumerate() {
         let single = tokens.single_token_word.get(i).copied().unwrap_or(false);
@@ -2287,7 +2296,7 @@ fn visit_call_cmd_subst_folds(
         }
         // O103 (below) folds a pure-proc cmd-sub to its constant return.
         if let Some((qualified_name, replacement)) =
-            try_o103_proc_fold(ctx, cu, inner, namespace, constants)
+            try_o103_proc_fold(ctx, cu, inner, scope, constants)
         {
             ctx.report(Optimisation::new(
                 DiagCode::O103,
@@ -2309,12 +2318,15 @@ fn try_o103_proc_fold(
     ctx: &PassContext<'_>,
     cu: &CompilationUnit,
     inner: &str,
-    namespace: &str,
+    (cfg, namespace): (&crate::cfg::Function, &str),
     constants: &std::collections::HashMap<String, String>,
 ) -> Option<(String, String)> {
     let ia = cu.interproc.as_ref()?;
     let head = parse_cmd_subst_head(inner)?;
     let qname = resolve_proc_qname(head, namespace, ia)?;
+    if !cfg.calls_procedure(head, &qname) {
+        return None;
+    }
     let summary = ia.procedures.get(&qname)?;
     // A redefined proc has an ambiguous body — never fold its calls.
     if cu.ir_module.redefined_procedures.contains(&qname) {
@@ -2569,56 +2581,28 @@ fn visit_call_tokens(
         // `"..."` interpolation substitution — works on both
         // single-token (quoted strings) and composite (mixed
         // text + var) words.
-        let word_span = tokens
-            .word_exprs
-            .get(i)
-            .map_or(*span, |word| word.source().span);
-        visit_string_interpolation(ctx, word_span, text, constants);
+        let Some(word) = tokens.word_exprs.get(i) else {
+            continue;
+        };
+        visit_string_interpolation(ctx, word, text, constants);
         // Fold a pure-builtin `[cmd …]` substitution
         // embedded *inside* an interpolation string.
-        visit_string_interpolation_cmd_subs(ctx, *span, text, constants);
+        visit_string_interpolation_cmd_subs(ctx, word, text, constants);
     }
 }
 
-/// True when `inside` is exactly one bracket-balanced `[…]` covering the
-/// whole word (a free-standing command substitution), as opposed to a
-/// sub embedded in surrounding interpolation text.
-fn is_whole_word_cmd_subst(inside: &str) -> bool {
-    let b = inside.as_bytes();
-    if b.first() != Some(&b'[') {
-        return false;
-    }
-    let mut depth = 0u32;
-    let mut i = 0;
-    while i < b.len() {
-        match b[i] {
-            b'\\' => i += 1,
-            b'[' => depth += 1,
-            b']' => {
-                depth -= 1;
-                if depth == 0 {
-                    return i == b.len() - 1;
-                }
-            }
-            _ => {}
+/// Whether the lexer reads `word` as one command substitution, quoted or
+/// not, rather than one embedded in surrounding interpolation text.
+fn is_whole_word_cmd_subst(word: &WordExpr) -> bool {
+    match word {
+        WordExpr::CommandSubstitution { .. } => true,
+        WordExpr::Template { parts, .. } => {
+            matches!(parts.as_slice(), [WordPart::CommandSubstitution { .. }])
         }
-        i += 1;
+        _ => false,
     }
-    false
 }
 
-/// Fold a pure-builtin command substitution
-/// embedded *inside* an interpolation string, splicing the raw result
-/// into the surrounding `"…"` (O129): `puts "v=[string length abc]"` →
-/// `puts "v=5"`.
-///
-/// Each `[cmd …]` whose head resolves to a const-foldable builtin with
-/// clean literal args is folded via [`fold_builtin_cmd_subst_raw`] and
-/// the raw result spliced in.  Soundness guards: the result must not
-/// reintroduce a substitution into the `"…"` context — a result
-/// carrying `$`, `[`, `]`, `\`, or `"` is left unfolded.  `$var`
-/// substitutions and any non-foldable `[cmd]` are kept verbatim; at
-/// least one successful fold is required to emit.
 /// Whether splicing `result` directly after `prefix` would let a backslash
 /// escape in `prefix` (`\x41` under 8.4/8.5, `\u4`, `\12`) read the result's
 /// leading characters as more of its own: the substitution boundary ends the
@@ -2631,6 +2615,9 @@ fn escape_would_absorb(
     config: tcl_lexer::LexerConfig,
     dialect: Option<&tcl_dialect::DialectProfile>,
 ) -> bool {
+    if !prefix.contains('\\') {
+        return false;
+    }
     let pinned = [config.escapes];
     let grammars = if dialect
         .and_then(tcl_dialect::DialectProfile::runtime_version)
@@ -2655,112 +2642,243 @@ fn escape_would_absorb(
     })
 }
 
+/// Fold executable command parts in a source-backed interpolation word.
 fn visit_string_interpolation_cmd_subs(
     ctx: &mut PassContext<'_>,
-    span: tcl_lexer::Span,
+    word: &WordExpr,
     text: &str,
     constants: &std::collections::HashMap<String, String>,
 ) {
     let Some(registry) = ctx.registry else {
         return;
     };
-    let inside = text
-        .strip_prefix('"')
-        .and_then(|s| s.strip_suffix('"'))
-        .unwrap_or(text);
-    if !inside.contains('[') {
+    let Some((parts, first)) = interpolation_parts(word) else {
+        return;
+    };
+    let Some((span, inside, quoted)) =
+        interpolation_source(ctx.source, word.source().span, parts, text)
+    else {
+        return;
+    };
+    if !quoted
+        && (inside.ends_with('\\')
+            || parts
+                .iter()
+                .any(|part| matches!(part, WordPart::Text { text, .. } if text.contains('"'))))
+    {
         return;
     }
-    // A whole-word `[…]` cmd-sub is already folded by
-    // `visit_call_cmd_subst_folds`; this path only handles a sub *embedded* in
-    // surrounding interpolation text (else we'd emit a duplicate O129).
-    if is_whole_word_cmd_subst(inside) {
-        return;
-    }
-    // Byte scan is UTF-8-safe: the structural bytes we match (`[`, `]`,
-    // `\`, `"`) are all < 0x80, so they never occur inside a multi-byte
-    // sequence.  Text runs are flushed as `&str` slices (char-boundary
-    // safe) only when a fold actually happens; unfolded subs stay in the
-    // trailing un-flushed region.
-    let bytes = inside.as_bytes();
-    let n = bytes.len();
-    let mut out = String::with_capacity(n);
-    let mut last = 0; // start of the not-yet-flushed text
-    let mut i = 0;
-    let mut folded_any = false;
-    while i < n {
-        match bytes[i] {
-            b'\\' => i += 2, // skip an escaped pair (so `\[` is not a sub)
-            b'[' => {
-                let start = i;
-                let mut depth = 0u32;
-                let mut j = i;
-                let mut close = None;
-                while j < n {
-                    match bytes[j] {
-                        b'\\' => j += 1,
-                        b'[' => depth += 1,
-                        b']' => {
-                            depth -= 1;
-                            if depth == 0 {
-                                close = Some(j);
-                                break;
-                            }
-                        }
-                        _ => {}
-                    }
-                    j += 1;
-                }
-                let Some(close) = close else {
-                    break; // unbalanced — leave the rest in `[last..]`
-                };
-                let cmd = &inside[start + 1..close];
-                if let Some(result) = fold_builtin_cmd_subst_raw(
-                    registry,
-                    &ctx.command_mutations,
-                    constants,
-                    cmd,
-                    ctx.dialect,
-                    None,
-                ) {
-                    // Reject a result that would re-introduce a
-                    // substitution into the `"…"` context.
-                    if !result
-                        .bytes()
-                        .any(|b| matches!(b, b'$' | b'[' | b']' | b'\\' | b'"'))
-                        && !escape_would_absorb(
-                            &inside[last..start],
-                            &result,
-                            tcl_lexer::LexerConfig::for_profile(ctx.dialect),
-                            ctx.dialect,
-                        )
-                    {
-                        out.push_str(&inside[last..start]);
-                        out.push_str(&result);
-                        last = close + 1;
-                        folded_any = true;
-                    }
-                }
-                i = close + 1;
-            }
-            _ => i += 1,
+    let body_start = span.start() as usize + usize::from(quoted);
+
+    let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
+    let mut out = String::new();
+    let mut last = 0;
+    for (index, part) in parts.iter().enumerate().skip(first) {
+        let WordPart::CommandSubstitution { spelling, source } = part else {
+            continue;
+        };
+        let Some(range) = interpolation_command_range(inside, body_start, source, spelling) else {
+            return;
+        };
+        if range.start < last || (range.start == 0 && range.end == inside.len()) {
+            // A standalone substitution belongs to the whole-word fold.
+            return;
         }
+        let Some(cmd) = spelling
+            .strip_prefix('[')
+            .and_then(|body| body.strip_suffix(']'))
+        else {
+            return;
+        };
+        let prefix = &inside[last..range.start];
+        let Some(escape_prefix) =
+            interpolation_escape_prefix(ctx.source, parts, index, body_start + range.start)
+        else {
+            continue;
+        };
+        if interpolation_extends_variable(
+            ctx.source,
+            parts,
+            index,
+            body_start + range.start,
+            prefix,
+        ) {
+            continue;
+        }
+        let Some(result) = fold_builtin_cmd_subst_raw(
+            registry,
+            &ctx.command_mutations,
+            constants,
+            cmd,
+            ctx.dialect,
+            None,
+        ) else {
+            continue;
+        };
+        if result.is_empty()
+            || result
+                .bytes()
+                .any(|byte| matches!(byte, b'$' | b'[' | b']' | b'\\' | b'"'))
+            || escape_would_absorb(escape_prefix, &result, config, ctx.dialect)
+        {
+            continue;
+        }
+        out.push_str(prefix);
+        out.push_str(&result);
+        last = range.end;
     }
-    if !folded_any {
+    if last == 0 {
         return;
     }
     out.push_str(&inside[last..]);
-    // The replacement is `inside` with the folds applied, so it may only be
-    // spliced over source the segmenter reported as exactly `inside`.
-    let Some(rewrite_span) = quoted_word_rewrite_span(ctx.source, span, inside) else {
-        return;
+    let replacement = if !quoted && is_safe_word(&out) {
+        out
+    } else {
+        format!("\"{out}\"")
     };
     ctx.report(Optimisation::new(
         DiagCode::O129,
         "Fold constant builtin command substitution in interpolation",
-        rewrite_span,
-        format!("\"{out}\""),
+        span,
+        replacement,
     ));
+}
+
+fn interpolation_parts(word: &WordExpr) -> Option<(&[WordPart], usize)> {
+    let WordExpr::Template {
+        parts,
+        source,
+        rejected: None,
+    } = word
+    else {
+        return None;
+    };
+    if source.provenance != Provenance::Source {
+        return None;
+    }
+    let first = parts.iter().position(|part| {
+        matches!(
+            part,
+            WordPart::CommandSubstitution { source, .. }
+                if source.provenance == Provenance::Source
+        )
+    })?;
+    Some((parts, first))
+}
+
+/// Accept a retained word range only when it covers exactly the original
+/// argv spelling. A lexer span may stop before its last closing delimiter.
+fn interpolation_source<'a>(
+    source: &str,
+    span: tcl_lexer::Span,
+    parts: &[WordPart],
+    text: &'a str,
+) -> Option<(tcl_lexer::Span, &'a str, bool)> {
+    let inside = text
+        .strip_prefix('"')
+        .and_then(|body| body.strip_suffix('"'))
+        .unwrap_or(text);
+    let written_body = |span: tcl_lexer::Span| {
+        let raw = source.get(span.as_range())?;
+        let (body, quoted) = if let Some(quoted) = raw.strip_prefix('"') {
+            (quoted.strip_suffix('"')?, true)
+        } else {
+            (raw, false)
+        };
+        (body == inside).then_some((span, inside, quoted))
+    };
+    if let Some(written) = written_body(span) {
+        return Some(written);
+    }
+    let closing_span = if source.as_bytes().get(span.start() as usize) == Some(&b'"') {
+        span
+    } else {
+        match parts.last()? {
+            WordPart::CommandSubstitution { source, .. } | WordPart::Variable { source, .. }
+                if source.provenance == Provenance::Source =>
+            {
+                source.span
+            }
+            _ => return None,
+        }
+    };
+    let end = tcl_lexer::word_span_at(source, closing_span).end();
+    written_body(tcl_lexer::Span::new(span.start(), end))
+}
+
+/// The retained command spelling includes both brackets, even when its
+/// source span ends at the last inner character.
+fn interpolation_command_range(
+    inside: &str,
+    body_start: usize,
+    source: &crate::ir::SourceSite,
+    spelling: &str,
+) -> Option<std::ops::Range<usize>> {
+    if source.provenance != Provenance::Source {
+        return None;
+    }
+    let start = (source.span.start() as usize).checked_sub(body_start)?;
+    let range = start..start.checked_add(spelling.len())?;
+    (inside.get(range.clone()) == Some(spelling)).then_some(range)
+}
+
+/// An escape reaching the replacement can start only in the adjacent
+/// lexical text. Kept substitutions end at their own delimiter, and the
+/// replacements we insert are nonempty and contain no backslashes.
+fn interpolation_escape_prefix<'a>(
+    source: &str,
+    parts: &'a [WordPart],
+    index: usize,
+    command_start: usize,
+) -> Option<&'a str> {
+    match index
+        .checked_sub(1)
+        .and_then(|previous| parts.get(previous))
+    {
+        Some(WordPart::Text { text, source: site }) => (site.provenance == Provenance::Source
+            && site.span.end() as usize == command_start
+            && source.get(site.span.as_range()) == Some(text.as_str()))
+        .then_some(text.as_str()),
+        Some(WordPart::Opaque { .. }) => None,
+        _ => Some(""),
+    }
+}
+
+/// Removing a bracket can extend a bare variable name or give a literal
+/// dollar a name. Braced names and closed indices already have a delimiter.
+fn interpolation_extends_variable(
+    source: &str,
+    parts: &[WordPart],
+    index: usize,
+    command_start: usize,
+    prefix: &str,
+) -> bool {
+    if prefix.ends_with('$') || prefix.ends_with("$:") {
+        return true;
+    }
+    // A single colon is literal here, but another colon can join it to a
+    // preceding bare variable name as a namespace separator.
+    let (before, end) = if prefix.ends_with(':')
+        && index.checked_sub(1).is_some_and(|previous| {
+            matches!(
+                &parts[previous],
+                WordPart::Text { text, .. } if text == ":"
+            )
+        }) {
+        (index.checked_sub(2), command_start - 1)
+    } else {
+        (index.checked_sub(1), command_start)
+    };
+    before.is_some_and(|previous| {
+        matches!(
+            &parts[previous],
+            WordPart::Variable { source: site, .. }
+                if site.span.end() as usize == end
+                    && source.get(site.span.as_range()).is_some_and(|raw| {
+                        !raw.starts_with("${") && !raw.ends_with(')')
+                    })
+        )
+    })
 }
 
 fn visit_simple_var_word(
@@ -2803,7 +2921,7 @@ fn visit_simple_var_word(
 /// with the fully-substituted string text.
 fn visit_string_interpolation(
     ctx: &mut PassContext<'_>,
-    span: tcl_lexer::Span,
+    word: &WordExpr,
     text: &str,
     constants: &std::collections::HashMap<String, String>,
 ) {
@@ -2826,9 +2944,10 @@ fn visit_string_interpolation(
     // span to a non-existent close-quote both corrupt the output (e.g.
     // `puts [expr {$a + $b}]` → `puts "[expr {3 + 4}]"]`). Whole-word subs
     // are folded by `visit_call_cmd_subst_folds`; leave them alone here.
-    if is_whole_word_cmd_subst(inside) {
+    if word.source().provenance != Provenance::Source || is_whole_word_cmd_subst(word) {
         return;
     }
+    let span = word.source().span;
     let Some(rewritten) = substitute_dollar_refs(
         inside,
         constants,
