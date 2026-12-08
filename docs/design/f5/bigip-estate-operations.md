@@ -66,7 +66,7 @@ owned changes in reverse order. A lost response is reconciled from observed
 state without resending the uncertain operation. The journal store contract
 requires durable checkpoints and exclusive coordination for all affected
 authorities. A native mutation backend and production journal store still
-require an approved write-safety model. The checked retirement service
+need qualification against the cooperative fencing contract. The checked retirement service
 re-evaluates incoming references against a fresh complete inventory and
 persists intent before submitting a deletion.
 [Estate API](../../../rust/tcl-bigip-rest/src/estate.rs) ·
@@ -136,9 +136,10 @@ validated where present.
 Persist a journal per plan and desired-state revision in durable
 coordinator storage shared by authorised coordinator instances. Encrypt
 it at rest, restrict access and protect its backups and retention like
-UCS archives. If authority leases are selected, the shared coordinator
-store owns their epochs and renewal. Two coordinators must never submit
-for the same authority concurrently. Stop as soon as the lease is lost.
+UCS archives. The store serialises recovery of a given plan and holds
+coordination rights for its affected authorities. Participating writers
+use the same designated device and verify its authority before submitting
+a fenced operation.
 Record intent before submitting writes. For each step record the authority, object, ownership, before-image
 or verified absence, intended state, compensation, and remote transaction
 identifier when available. Transaction IDs are ephemeral. The verified
