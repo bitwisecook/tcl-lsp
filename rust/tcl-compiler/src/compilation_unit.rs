@@ -1751,6 +1751,9 @@ fn build_procedure_units(
                 // diagnostic & optimiser passes that read `fu.cfg` spans
                 // directly (`base_offset` stays 0; `abs_span` is identity).
                 crate::lattice_rebase::rebase_function_unit(&mut fu, i64::from(body_offset));
+                // The memo has no module procedure solver. Attach the proof
+                // from the current source replay for downstream consumers.
+                fu.cfg.procedure_calls = std::sync::Arc::clone(&cfg.procedure_calls);
                 // Source-order entry states can change this procedure's CFG
                 // without changing the closed module state in the memo key.
                 // Reuse only a unit built under the exact current CFG; the

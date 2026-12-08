@@ -1457,6 +1457,10 @@ impl<'a> LatticeDriver<'a> {
         let module = self.procedures_for(command)?;
         let callee = module.resolve(command, self.function, self.procedure_trust())?;
         self.reads_module.set(true);
+        if !module.proves_call(self.function, command, &callee) {
+            self.record_undecided();
+            return None;
+        }
         let defs = named_defs(stmt_ssa, ssa);
         let cooked = call_arguments(args, tokens.as_ref(), &self.lexer_config);
         if cooked
@@ -1630,6 +1634,10 @@ impl<'a> LatticeDriver<'a> {
         let module = self.procedures_for(head)?;
         let callee = module.resolve(head, self.function, self.procedure_trust())?;
         self.reads_module.set(true);
+        if !module.proves_call(self.function, head, &callee) {
+            self.record_undecided();
+            return None;
+        }
         let binding = binding_of(head, &callee);
         let answered = |answer, writes| {
             Some(ScriptRun {
@@ -5131,7 +5139,7 @@ fn detached_procedure_result(
         return None;
     }
     let callee = module.resolve(seg.name(), function, folds.trust)?;
-    if !module.keeps_to_its_frame(&callee) {
+    if !module.proves_call(function, seg.name(), &callee) || !module.keeps_to_its_frame(&callee) {
         return None;
     }
     let arguments: Vec<Option<ExactValue>> = seg

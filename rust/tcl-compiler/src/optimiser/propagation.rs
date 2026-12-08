@@ -1372,7 +1372,15 @@ fn run_function(
     // runs an independent def-use-chain scan that never consults `fu.sccp`.
     let constants = constants_with_builtin_folds(ctx, cu, fu, extra_escaping);
     let numeric = operand_types(fu);
-    walk_script(ctx, cu, script, &constants, Some(&numeric), namespace, 0);
+    walk_script(
+        ctx,
+        cu,
+        script,
+        &constants,
+        Some(&numeric),
+        (&fu.cfg, namespace),
+        0,
+    );
 }
 
 /// The function's projected constants map, widened with the registry
@@ -1463,14 +1471,14 @@ fn walk_script(
     script: &Script,
     constants: &std::collections::HashMap<String, String>,
     numeric: NumericCtx<'_>,
-    namespace: &str,
+    scope: (&crate::cfg::Function, &str),
     depth: u32,
 ) {
     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return;
     }
     for stmt in &script.statements {
-        walk_statement(ctx, cu, stmt, constants, numeric, namespace, depth);
+        walk_statement(ctx, cu, stmt, constants, numeric, scope, depth);
     }
 }
 
@@ -1480,7 +1488,7 @@ fn walk_statement(
     stmt: &Statement,
     constants: &std::collections::HashMap<String, String>,
     numeric: NumericCtx<'_>,
-    namespace: &str,
+    scope: (&crate::cfg::Function, &str),
     depth: u32,
 ) {
     match stmt {
@@ -1492,9 +1500,9 @@ fn walk_statement(
         } => {
             if let Some(t) = tokens {
                 visit_call_tokens(ctx, t, constants);
-                visit_call_cmd_subst_folds(ctx, cu, t, constants, namespace);
+                visit_call_cmd_subst_folds(ctx, cu, t, constants, scope);
             }
-            try_fold_static_proc_call(ctx, cu, *span, command, tokens.as_ref(), namespace);
+            try_fold_static_proc_call(ctx, cu, *span, command, tokens.as_ref(), scope);
         }
         // `set TARGET [cmd-sub]` lowers to `AssignValue` carrying the
         // full command's tokens (`["set", TARGET, "[cmd-sub]"]`). Walk
@@ -1515,7 +1523,7 @@ fn walk_statement(
         Statement::AssignValue {
             tokens: Some(t), ..
         } => {
-            visit_call_cmd_subst_folds(ctx, cu, t, constants, namespace);
+            visit_call_cmd_subst_folds(ctx, cu, t, constants, scope);
         }
         Statement::Return {
             span,
@@ -1551,23 +1559,23 @@ fn walk_statement(
             clauses, else_body, ..
         } => {
             for c in clauses {
-                walk_script(ctx, cu, &c.body, constants, numeric, namespace, depth + 1);
+                walk_script(ctx, cu, &c.body, constants, numeric, scope, depth + 1);
             }
             if let Some(b) = else_body {
-                walk_script(ctx, cu, b, constants, numeric, namespace, depth + 1);
+                walk_script(ctx, cu, b, constants, numeric, scope, depth + 1);
             }
         }
         Statement::For {
             init, next, body, ..
         } => {
-            walk_script(ctx, cu, init, constants, numeric, namespace, depth + 1);
-            walk_script(ctx, cu, next, constants, numeric, namespace, depth + 1);
-            walk_script(ctx, cu, body, constants, numeric, namespace, depth + 1);
+            walk_script(ctx, cu, init, constants, numeric, scope, depth + 1);
+            walk_script(ctx, cu, next, constants, numeric, scope, depth + 1);
+            walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
         }
         Statement::While { body, .. }
         | Statement::Catch { body, .. }
         | Statement::Foreach { body, .. } => {
-            walk_script(ctx, cu, body, constants, numeric, namespace, depth + 1);
+            walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
         }
         Statement::Try {
             body,
@@ -1575,12 +1583,12 @@ fn walk_statement(
             finally_body,
             ..
         } => {
-            walk_script(ctx, cu, body, constants, numeric, namespace, depth + 1);
+            walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
             for h in handlers {
-                walk_script(ctx, cu, &h.body, constants, numeric, namespace, depth + 1);
+                walk_script(ctx, cu, &h.body, constants, numeric, scope, depth + 1);
             }
             if let Some(fb) = finally_body {
-                walk_script(ctx, cu, fb, constants, numeric, namespace, depth + 1);
+                walk_script(ctx, cu, fb, constants, numeric, scope, depth + 1);
             }
         }
         Statement::Switch {
@@ -1588,11 +1596,11 @@ fn walk_statement(
         } => {
             for a in arms {
                 if let Some(b) = &a.body {
-                    walk_script(ctx, cu, b, constants, numeric, namespace, depth + 1);
+                    walk_script(ctx, cu, b, constants, numeric, scope, depth + 1);
                 }
             }
             if let Some(b) = default_body {
-                walk_script(ctx, cu, b, constants, numeric, namespace, depth + 1);
+                walk_script(ctx, cu, b, constants, numeric, scope, depth + 1);
             }
         }
         _ => {}
@@ -1829,7 +1837,7 @@ fn try_fold_static_proc_call(
     span: tcl_lexer::Span,
     command: &str,
     tokens: Option<&CommandTokens>,
-    namespace: &str,
+    (cfg, namespace): (&crate::cfg::Function, &str),
 ) {
     let Some(ia) = cu.interproc.as_ref() else {
         return;
@@ -1840,6 +1848,9 @@ fn try_fold_static_proc_call(
     let Some(summary) = ia.procedures.get(&qname) else {
         return;
     };
+    if !cfg.calls_procedure(command, &qname) {
+        return;
+    }
     // A redefined proc has an ambiguous body — never fold its calls
     // (the flow-sensitive rename gate, mirroring the cmd-subst form and
     // `redefined_procedures` check).
@@ -2205,7 +2216,7 @@ fn visit_call_cmd_subst_folds(
     cu: &CompilationUnit,
     tokens: &CommandTokens,
     constants: &std::collections::HashMap<String, String>,
-    namespace: &str,
+    scope: (&crate::cfg::Function, &str),
 ) {
     for (i, argv_span) in tokens.argv.iter().enumerate() {
         let single = tokens.single_token_word.get(i).copied().unwrap_or(false);
@@ -2285,7 +2296,7 @@ fn visit_call_cmd_subst_folds(
         }
         // O103 (below) folds a pure-proc cmd-sub to its constant return.
         if let Some((qualified_name, replacement)) =
-            try_o103_proc_fold(ctx, cu, inner, namespace, constants)
+            try_o103_proc_fold(ctx, cu, inner, scope, constants)
         {
             ctx.report(Optimisation::new(
                 DiagCode::O103,
@@ -2307,12 +2318,15 @@ fn try_o103_proc_fold(
     ctx: &PassContext<'_>,
     cu: &CompilationUnit,
     inner: &str,
-    namespace: &str,
+    (cfg, namespace): (&crate::cfg::Function, &str),
     constants: &std::collections::HashMap<String, String>,
 ) -> Option<(String, String)> {
     let ia = cu.interproc.as_ref()?;
     let head = parse_cmd_subst_head(inner)?;
     let qname = resolve_proc_qname(head, namespace, ia)?;
+    if !cfg.calls_procedure(head, &qname) {
+        return None;
+    }
     let summary = ia.procedures.get(&qname)?;
     // A redefined proc has an ambiguous body — never fold its calls.
     if cu.ir_module.redefined_procedures.contains(&qname) {

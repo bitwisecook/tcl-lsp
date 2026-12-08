@@ -2209,6 +2209,9 @@ impl<'a> CfgBuilder<'a> {
                 self.registry,
             ));
         func.alias_observed_vars = std::mem::take(&mut self.alias_observed_vars);
+        if let Some(timeline) = self.source_binding_timeline.take() {
+            func.procedure_calls = std::sync::Arc::new(timeline.into_procedure_calls());
+        }
         func
     }
 
@@ -3616,6 +3619,7 @@ fn build_cfg_inner_with_context(
         registry,
         &crate::ir::ExecutionNamespace::exact(top_namespace.as_str()),
         true,
+        &module.procedures,
     );
     let mut top_builder = new_builder(!defer_top_level)
         .with_invocation_namespace(crate::ir::ExecutionNamespace::exact(top_namespace.clone()))
@@ -3630,12 +3634,21 @@ fn build_cfg_inner_with_context(
             .entry_after(proc.span, command_bindings)
             .map_or_else(
                 || {
-                    command_bindings
-                        .source_binding_timeline(&proc.body, registry, &namespace, false)
+                    command_bindings.source_binding_timeline(
+                        &proc.body,
+                        registry,
+                        &namespace,
+                        false,
+                        &module.procedures,
+                    )
                 },
                 |initial| {
                     ModuleCommandBindings::source_binding_timeline_from_initial(
-                        &proc.body, registry, &namespace, &initial,
+                        &proc.body,
+                        registry,
+                        &namespace,
+                        &initial,
+                        Some(&module.procedures),
                     )
                 },
             );

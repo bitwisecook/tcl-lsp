@@ -365,6 +365,9 @@ pub struct Function {
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
+    /// Retained procedure target shared by all observed invocations of a
+    /// written head. An ambiguous, absent, or replaced target has no proof.
+    pub(crate) procedure_calls: std::sync::Arc<std::collections::BTreeMap<String, Option<String>>>,
     /// Exact owning Tcl command for synthetic runtime boundaries emitted at a
     /// block. Absence means compiler-generated control, not a replay point.
     pub command_boundary_sites: HashMap<BlockId, CommandBindingSite>,
@@ -431,6 +434,11 @@ pub struct Function {
 }
 
 impl Function {
+    /// The same retained procedure is called everywhere this head dispatches.
+    pub(crate) fn calls_procedure(&self, head: &str, procedure: &str) -> bool {
+        self.procedure_calls.get(head).and_then(Option::as_deref) == Some(procedure)
+    }
+
     /// Create a new function with a single empty entry block.
     #[must_use]
     pub fn new(name: impl Into<String>, entry: impl Into<String>) -> Self {
@@ -446,6 +454,7 @@ impl Function {
             inline_body_error_sites: Vec::new(),
             command_binding_sites: Vec::new(),
             procedure_binding_requirements: Vec::new(),
+            procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
             command_boundary_continuations: HashMap::new(),

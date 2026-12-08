@@ -369,7 +369,7 @@ impl<'a> ModuleProcedures<'a> {
             summaries: RefCell::new(HashMap::new()),
             return_elements: RefCell::new(HashMap::new()),
             provisional: RefCell::new(HashMap::new()),
-            revision: revision_of(inputs.ir, inputs.mutations),
+            revision: revision_of(inputs.ir, inputs.mutations, inputs.cfg),
             cfg: inputs.cfg,
             registry: inputs.registry,
             config: inputs.config,
@@ -403,7 +403,7 @@ impl<'a> ModuleProcedures<'a> {
             summaries: RefCell::new(cu.transfers.0.clone()),
             return_elements: RefCell::new(HashMap::new()),
             provisional: RefCell::new(HashMap::new()),
-            revision: revision_of(&cu.ir_module, &cu.command_mutations),
+            revision: revision_of(&cu.ir_module, &cu.command_mutations, &cu.cfg_module),
             cfg: &cu.cfg_module,
             registry,
             config: crate::dynamic_names::lexer_config_for(registry),
@@ -446,6 +446,16 @@ impl<'a> ModuleProcedures<'a> {
                 }
             };
         stands.then_some(qname)
+    }
+
+    /// Whether the value solver may use this retained callee's body for a
+    /// call. The CFG's source replay already observed which command ran.
+    pub(crate) fn proves_call(&self, function: &str, head: &str, callee: &str) -> bool {
+        self.cfg
+            .procedures
+            .get(function)
+            .or_else(|| (function == self.cfg.top_level.name).then_some(&self.cfg.top_level))
+            .is_some_and(|cfg| cfg.calls_procedure(head, callee))
     }
 
     /// The type every element of the list the procedure `head` names from
@@ -2144,9 +2154,14 @@ fn procedure_binding(qname: &str) -> BindingIdentity {
 
 /// The revision of a module's summaries: its procedures' names, parameter
 /// lists, bodies and redefinitions, and its command bindings.
-fn revision_of(ir: &crate::ir::Module, mutations: &ModuleCommandMutations) -> u64 {
+fn revision_of(
+    ir: &crate::ir::Module,
+    mutations: &ModuleCommandMutations,
+    cfg: &crate::cfg::CfgModule,
+) -> u64 {
     let mut hasher = rustc_hash::FxHasher::default();
     mutations.snapshot().hash(&mut hasher);
+    cfg.top_level.procedure_calls.hash(&mut hasher);
     let mut names: Vec<&String> = ir.procedures.keys().collect();
     names.sort_unstable();
     for name in names {
@@ -2154,6 +2169,10 @@ fn revision_of(ir: &crate::ir::Module, mutations: &ModuleCommandMutations) -> u6
         name.hash(&mut hasher);
         declared.params_raw.hash(&mut hasher);
         declared.body_source.hash(&mut hasher);
+        cfg.procedures
+            .get(name)
+            .map(|body| &body.procedure_calls)
+            .hash(&mut hasher);
     }
     let mut redefined: Vec<&String> = ir.redefined_procedures.iter().collect();
     redefined.sort_unstable();
@@ -2551,7 +2570,7 @@ mod tests {
         let revision = |source: &str| {
             let registry = CommandRegistry::build_default();
             let unit = CompilationUnit::build_for(source, &registry, false);
-            revision_of(&unit.ir_module, &unit.command_mutations)
+            revision_of(&unit.ir_module, &unit.command_mutations, &unit.cfg_module)
         };
         let base =
             "proc bump {name} {upvar 1 $name v; incr v}\nproc p {} {set n 1; bump n; return $n}\n";
