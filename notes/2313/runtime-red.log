@@ -1,0 +1,6 @@
+thread 'incr_of_an_absent_cell_follows_the_selected_release' (10330) panicked at tests/incr_absent_release.rs:66:5:
+assertion `left == right` failed
+  left: "top: 0 1 1\ndynamic: 0 5 1\nlocal: 0 1 0\nlocal-elem: 0 1 0\nelem: 0 1 0\nelem-array-missing: 0 1 0\nupvar: 0 1 0\nexisting: 0 5 0\nread-trace: 0 1 0"
+ right: "top: 1 {can't read \"n\": no such variable} 0\ndynamic: 1 {can't read \"n\": no such variable} 0\nlocal: 1 {can't read \"x\": no such variable} 0\nlocal-elem: 1 {can't read \"a(z)\": no such element in array} 0\nelem: 1 {can't read \"a(z)\": no such element in array} 0\nelem-array-missing: 1 {can't read \"nosuch(z)\": no such variable} 0\nupvar: 1 {can't read \"f\": no such variable} 0\nexisting: 0 5 0\nread-trace: 1 {can't read \"tv\": STOP} 0"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+error: test failed, to rerun pass `--test incr_absent_release`

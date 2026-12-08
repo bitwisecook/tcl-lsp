@@ -1,0 +1,11 @@
+
+thread 'dis_compiles_a_braced_expr_word_inline_as_tclsh_does' (8685) panicked at rust/tcl-cli/tests/expr_word_listing.rs:79:13:
+assertion `left == right` failed: b01 under tcl dis --dialect tcl8.5 against tclsh 8.5
+  left: Some(["(0) push1 0", "(2) push1 1", "(4) push1 2", "(6) invokeStk1 2", "(8) invokeStk1 2", "(10) done"])
+ right: Some(["(0) push1 0", "(2) startCommand +14 1", "(11) push1 1", "(13) loadScalar1 %v0", "(15) add", "(16) invokeStk1 2", "(18) done"])
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner

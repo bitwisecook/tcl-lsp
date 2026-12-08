@@ -1,0 +1,16 @@
+ByteCode 0x55aa825f6ef0, refCt 1, epoch 21, interp 0x55aa82587350 (epoch 21)
+  Source "set a 1; incr a"
+  File "/tmp/claude-0/s/915944574514/scratchpad/repro/p2542.tcl" Line 1
+  Cmds 2, src 15, inst 9, litObjs 1, aux 0, stkDepth 1, code/src 0.00
+  Proc 0x55aa82600a10, refCt 1, args 0, compiled locals 1
+      slot 0, scalar, "a"
+  Commands 2:
+      1: pc 0-4, src 0-6        2: pc 5-7, src 9-14
+  Command 1: "set a 1..."
+    (0) push1 0 	# "1"
+    (2) storeScalar1 %v0 	# var "a"
+    (4) pop 
+  Command 2: "incr a"
+    (5) incrScalar1Imm %v0 +1 	# var "a"
+    (8) done 
+

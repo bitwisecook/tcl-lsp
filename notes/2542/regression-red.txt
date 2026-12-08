@@ -1,0 +1,42 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 12s
+     Running tests/compile_verbs.rs (target/debug/build/tcl-cli/1052c7503b11f082/out/compile_verbs-1052c7503b11f082)
+
+running 1 test
+test dis_lays_out_each_release_operand_width_as_tclsh_does ... FAILED
+
+failures:
+
+---- dis_lays_out_each_release_operand_width_as_tclsh_does stdout ----
+
+thread 'dis_lays_out_each_release_operand_width_as_tclsh_does' (16278) panicked at rust/tcl-cli/tests/compile_verbs.rs:467:9:
+assertion `left == right` failed: tcl dis --dialect tcl9.1 against tclsh 9.1
+  left: [("b01", ["(0) incrScalar1Imm %v0 +1", "(3) done"]), ("b02", ["(0) loadScalar1 %v0", "(2) incrScalar1 %v0", "(4) done"]), ("b03", ["(0) push1 0", "(2) appendScalar1 %v0", "(4) done"]), ("b04", ["(0) push1 0", "(2) lappendScalar1 %v0", "(4) done"]), ("b05", ["(0) push1 0", "(2) push1 1", "(4) storeArray1 %v0", "(6) done"]), ("b06", ["(0) push1 0", "(2) incrArray1Imm %v0 +1", "(5) done"]), ("b07", ["(0) loadScalar1 %v0", "(2) loadScalar1 %v0", "(4) incrArray1 %v1", "(6) done"]), ("b08", ["(0) push1 0", "(2) loadScalar1 %v0", "(4) appendArray1 %v1", "(6) done"]), ("b09", ["(0) push1 0", "(2) loadScalar1 %v0", "(4) lappendArray1 %v1", "(6) done"]), ("b10", ["(0) push1 0", "(2) loadScalar1 %v0", "(4) invokeStk1 2", "(6) done"]), ("b12", ["(0) jump1 +7", "(2) push1 0", "(4) invokeStk1 1", "(6) pop", "(7) loadScalar1 %v0", "(9) nop", "(10) jumpTrue1 -8", "(12) push1 1", "(14) done"]), ("b13", ["(0) loadScalar1 %v0", "(2) storeScalar1 %v1", "(4) done"]), ("b14", ["(0) push1 0", "(2) loadArray1 %v1", "(4) done"]), ("b15", ["(0) push1 0", "(2) storeScalar1 %v0", "(4) done"]), ("c01", ["(0) jump1 +5", "(2) nop", "(3) nop", "(4) nop", "(5) loadScalar1 %v0", "(7) nop", "(8) jumpTrue1 -6", "(10) push1 0", "(12) done"]), ("c02", ["(0) nop", "(1) nop", "(2) nop", "(3) jump1 +8", "(5) nop", "(6) nop", "(7) nop", "(8) nop", "(9) nop", "(10) nop", "(11) loadScalar1 %v0", "(13) nop", "(14) jumpTrue1 -9", "(16) push1 0", "(18) done"]), ("c03", ["(0) push1 0", "(2) push1 1", "(4) nsupvar %v1", "(9) pop", "(10) push1 2", "(12) done"]), ("c04", ["(0) push1 0", "(2) push1 1", "(4) upvar %v1", "(9) pop", "(10) push1 2", "(12) done"]), ("c06", ["(0) unsetScalar 1 %v0", "(6) push1 0", "(8) done"])]
+ right: [("b01", ["(0) incrScalarImm %v0 +1", "(6) done"]), ("b02", ["(0) loadScalar %v0", "(5) incrScalar %v0", "(10) done"]), ("b03", ["(0) push 0", "(5) appendScalar %v0", "(10) done"]), ("b04", ["(0) push 0", "(5) lappendScalar %v0", "(10) done"]), ("b05", ["(0) push 0", "(5) push 1", "(10) storeArray %v0", "(15) done"]), ("b06", ["(0) push 0", "(5) incrArrayImm %v0 +1", "(11) done"]), ("b07", ["(0) loadScalar %v0", "(5) loadScalar %v0", "(10) incrArray %v1", "(15) done"]), ("b08", ["(0) push 0", "(5) loadScalar %v0", "(10) appendArray %v1", "(15) done"]), ("b09", ["(0) push 0", "(5) loadScalar %v0", "(10) lappendArray %v1", "(15) done"]), ("b10", ["(0) push 0", "(5) loadScalar %v0", "(10) invokeStk 2", "(15) done"]), ("b12", ["(0) jump +16", "(5) push 0", "(10) invokeStk 1", "(15) pop", "(16) loadScalar %v0", "(21) nop", "(22) jumpTrue -17", "(27) push 1", "(32) done"]), ("b13", ["(0) loadScalar %v0", "(5) storeScalar %v1", "(10) done"]), ("b14", ["(0) push 0", "(5) loadArray %v1", "(10) done"]), ("b15", ["(0) push 0", "(5) storeScalar %v0", "(10) done"]), ("c01", ["(0) jump +11", "(5) nop", "(6) nop", "(7) nop", "(8) nop", "(9) nop", "(10) nop", "(11) loadScalar %v0", "(16) nop", "(17) jumpTrue -6", "(22) push 0", "(27) done"]), ("c02", ["(0) nop", "(1) nop", "(2) nop", "(3) nop", "(4) nop", "(5) nop", "(6) jump +11", "(11) nop", "(12) nop", "(13) nop", "(14) nop", "(15) nop", "(16) nop", "(17) loadScalar %v0", "(22) nop", "(23) jumpTrue -6", "(28) push 0", "(33) done"]), ("c03", ["(0) push 0", "(5) push 1", "(10) nsupvar %v1", "(15) pop", "(16) push 2", "(21) done"]), ("c04", ["(0) push 0", "(5) push 1", "(10) upvar %v1", "(15) pop", "(16) push 2", "(21) done"]), ("c06", ["(0) unsetScalar silent=no %v0", "(6) push 0", "(11) done"])]
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:447:23
+   3: core::panicking::assert_failed::<alloc::vec::Vec<(alloc::string::String, alloc::vec::Vec<alloc::string::String>)>, alloc::vec::Vec<(alloc::string::String, alloc::vec::Vec<alloc::string::String>)>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: dis_lays_out_each_release_operand_width_as_tclsh_does
+             at ./tests/compile_verbs.rs:467:9
+   5: compile_verbs::dis_lays_out_each_release_operand_width_as_tclsh_does::{closure#0}
+             at ./tests/compile_verbs.rs:453:59
+   6: <compile_verbs::dis_lays_out_each_release_operand_width_as_tclsh_does::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    dis_lays_out_each_release_operand_width_as_tclsh_does
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 4.08s
+
+error: test failed, to rerun pass `-p tcl-cli --test compile_verbs`
+
+[exited with code 0]

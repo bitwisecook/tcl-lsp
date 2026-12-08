@@ -39,3 +39,14 @@ differences are not path resolution:
 - safe hidden-command set: VM hides only commands it implements (existing
   `the_unhidden_residue_is_genuinely_unimplemented` residue, same for a direct child);
 - `interp children` accepted under 8.4/8.5 — new finding C121 (`c121-interp-option-gating.tcl`).
+
+## Gates and PR (2026-12-08)
+
+- `LANG=C.UTF-8 cargo test -p tcl-vm --no-fail-fast` (worktree needs `tmp/` linked for the 9.0.5 source tree and a
+  UTF-8 locale for the tclsh-piped parity tests; without either, 6 unrelated tests fail on environment): 69 binaries,
+  1748 passed, 0 failed. On the tree rebased to f4335bdd2: 1749 passed, 0 failed.
+- `make rust-check`: exit 0 (first run only needed `cargo fmt`; command-backing --check OK, 393 commands).
+- `make prep-pr`: exit 0, no formatting changes.
+- WASM parity: runtime/rust already path-resolves the success rows; its divergences are C123 (`wasm-runtime-parity.txt`).
+- Commit aaf44e46e (base d7c1f7b7), branch `claude/interp-nested-paths-2273`, PR #2784. A rebase + force-with-lease
+  was refused by the session's permission policy, so the PR head stays on d7c1f7b7 (merges cleanly with f4335bdd2).

@@ -1,0 +1,30 @@
+== 8.4 DIFF  (C exit 0, RT exit 0)
+   1,8c1,8
+   < out: top: 1 {can't read "n": no such variable} NONE 0
+   < out: top-amount: 1 {can't read "n": no such variable} NONE 0
+   < out: dynamic: 1 {can't read "n": no such variable} NONE 0
+   < out: dynamic-cmd: 1 {can't read "n": no such variable} NONE 0
+   < out: local: 1 {can't read "x": no such variable} NONE 0
+   < out: local-elem: 1 {can't read "a(z)": no such element in array} NONE 0
+   < out: elem-missing: 1 {can't read "a(z)": no such element in array} NONE 0
+   < out: elem-array-missing: 1 {can't read "nosuch(z)": no such variable} NONE 0
+   ---
+   > out: top: 0 1 - 1
+   > out: top-amount: 0 5 - 1
+   > out: dynamic: 0 1 - 1
+   > out: dynamic-cmd: 0 1 - 1
+   > out: local: 0 1 - 0
+   > out: local-elem: 0 1 - 0
+   > out: elem-missing: 0 1 - 0
+   > out: elem-array-missing: 0 1 - 0
+   10,11c10,11
+   < out: upvar-missing: 1 {can't read "f": no such variable} NONE 0
+   < out: read-trace: 1 {can't read "tv": STOP} NONE 0
+   ---
+   > out: upvar-missing: 0 1 - 0
+   > out: read-trace: 0 1 - 0
+== 8.5 DIFF  (C exit 0, RT exit 0)
+   11c11
+   < out: read-trace: 0 1 NONE 0
+   ---
+   > out: read-trace: 0 1 - 0

@@ -1,0 +1,11 @@
+top: 1 {can't read "n": no such variable} NONE 0
+top-amount: 1 {can't read "n": no such variable} NONE 0
+dynamic: 1 {can't read "n": no such variable} NONE 0
+dynamic-cmd: 1 {can't read "n": no such variable} NONE 0
+local: 1 {can't read "x": no such variable} NONE 0
+local-elem: 1 {can't read "a(z)": no such element in array} NONE 0
+elem-missing: 1 {can't read "a(z)": no such element in array} NONE 0
+elem-array-missing: 1 {can't read "nosuch(z)": no such variable} NONE 0
+existing: 0 5 - 0
+upvar-missing: 1 {can't read "f": no such variable} NONE 0
+read-trace: 1 {can't read "tv": STOP} NONE 0

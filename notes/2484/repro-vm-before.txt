@@ -1,0 +1,17 @@
+== 8.4 DIFF  (C exit 0, VM exit 0)
+   2c2
+   < out: 0
+   ---
+   > out: 1
+== 8.5 MATCH (exit 0)
+   1
+   1
+== 8.6 MATCH (exit 0)
+   1
+   1
+== 9.0 MATCH (exit 0)
+   1
+   1
+== 9.1 MATCH (exit 0)
+   1
+   1

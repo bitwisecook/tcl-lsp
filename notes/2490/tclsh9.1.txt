@@ -1,0 +1,50 @@
+ByteCode 0x558d3fce1700, refCt 1, epoch 24, interp 0x558d3fc6c350 (epoch 24)
+  Source " puts [expr {1+$x}] "
+  File "/tmp/claude-0/s/915944574514/scratchpad/repro/p2490.tcl" Line 1
+  Cmds 2, src 20, inst 31, litObjs 2, aux 0, stkDepth 3, code/src 0.00
+  Proc 0x558d3fcf8c60, refCt 1, args 1, compiled locals 1
+      slot 0, scalar, arg, "x"
+  Commands 2:
+      1: pc 0-29, src 1-19        2: pc 5-24, src 7-17
+  Command 1: "puts [expr {1+$x}] "
+    (0) push 0 	# "puts"
+  Command 2: "expr {1+$x}..."
+    (5) startCommand +20 1 	# next cmd at pc 25, 1 cmds start here
+    (14) push 1 	# "1"
+    (19) loadScalar %v0 	# var "x"
+    (24) add 
+    (25) invokeStk 2 
+    (30) done 
+
+ByteCode 0x558d3fd02960, refCt 1, epoch 24, interp 0x558d3fc6c350 (epoch 24)
+  Source " list [expr {1/0}] "
+  File "/tmp/claude-0/s/915944574514/scratchpad/repro/p2490.tcl" Line 2
+  Cmds 2, src 19, inst 25, litObjs 2, aux 0, stkDepth 2, code/src 0.00
+  Proc 0x558d3fcf8ce0, refCt 1, args 0, compiled locals 0
+  Commands 2:
+      1: pc 0-23, src 1-18        2: pc 0-18, src 7-16
+  Command 1: "list [expr {1/0}] "
+  Command 2: "expr {1/0}..."
+    (0) push 0 	# "divide by zero"
+    (5) push 1 	# "-code 1 -level 0 -errorcode {ARITH DIVZE..."
+    (10) syntax +1 0 
+    (19) list 1 
+    (24) done 
+
+ByteCode 0x558d3fd02b60, refCt 1, epoch 24, interp 0x558d3fc6c350 (epoch 24)
+  Source " puts [expr {1/0}] "
+  File "/tmp/claude-0/s/915944574514/scratchpad/repro/p2490.tcl" Line 3
+  Cmds 2, src 19, inst 39, litObjs 3, aux 0, stkDepth 3, code/src 0.00
+  Proc 0x558d3fcf8de0, refCt 1, args 0, compiled locals 0
+  Commands 2:
+      1: pc 0-37, src 1-18        2: pc 5-32, src 7-16
+  Command 1: "puts [expr {1/0}] "
+    (0) push 0 	# "puts"
+  Command 2: "expr {1/0}..."
+    (5) startCommand +28 1 	# next cmd at pc 33, 1 cmds start here
+    (14) push 1 	# "divide by zero"
+    (19) push 2 	# "-code 1 -level 0 -errorcode {ARITH DIVZE..."
+    (24) syntax +1 0 
+    (33) invokeStk 2 
+    (38) done 
+
