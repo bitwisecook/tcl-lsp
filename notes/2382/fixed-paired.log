@@ -1,0 +1,50 @@
+== exact
+for {set i 0} {$i < 1} {incr i} { set r q }
+puts $r
+8.4 SAME orig=[q exit=0 |] opt=[q exit=0 |]
+8.5 SAME orig=[q exit=0 |] opt=[q exit=0 |]
+8.6 SAME orig=[q exit=0 |] opt=[q exit=0 |]
+9.0 SAME orig=[q exit=0 |] opt=[q exit=0 |]
+9.1 SAME orig=[q exit=0 |] opt=[q exit=0 |]
+== proc
+proc p {} {for {set i 0} {$i < 1} {incr i} {set r q}; return $r}
+puts q
+# -------------
+# optimised: 1 rewrite(s)
+# O103  Fold pure-proc call to '::p' to its constant return
+8.4 SAME orig=[q exit=0 |] opt=[q exit=0 |]
+8.5 SAME orig=[q exit=0 |] opt=[q exit=0 |]
+8.6 SAME orig=[q exit=0 |] opt=[q exit=0 |]
+9.0 SAME orig=[q exit=0 |] opt=[q exit=0 |]
+9.1 SAME orig=[q exit=0 |] opt=[q exit=0 |]
+== proccomputed
+proc p {} {for {set i 0} {$i < 1} {incr i} {set r q}; return $r}
+set command p
+puts [$command]
+8.4 SAME orig=[q exit=0 |] opt=[q exit=0 |]
+8.5 SAME orig=[q exit=0 |] opt=[q exit=0 |]
+8.6 SAME orig=[q exit=0 |] opt=[q exit=0 |]
+9.0 SAME orig=[q exit=0 |] opt=[q exit=0 |]
+9.1 SAME orig=[q exit=0 |] opt=[q exit=0 |]
+== never
+set i 0; puts done
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate dead for loop (condition is always false); keep init
+8.4 SAME orig=[done exit=0 |] opt=[done exit=0 |]
+8.5 SAME orig=[done exit=0 |] opt=[done exit=0 |]
+8.6 SAME orig=[done exit=0 |] opt=[done exit=0 |]
+9.0 SAME orig=[done exit=0 |] opt=[done exit=0 |]
+9.1 SAME orig=[done exit=0 |] opt=[done exit=0 |]
+== latchtrue
+set n 0
+for {set i 0} {1} {} {incr n; if {$n > 2} break}
+puts $n
+# -------------
+# optimised: 1 rewrite(s)
+# O101  Fold constant expression
+8.4 SAME orig=[3 exit=0 |] opt=[3 exit=0 |]
+8.5 SAME orig=[3 exit=0 |] opt=[3 exit=0 |]
+8.6 SAME orig=[3 exit=0 |] opt=[3 exit=0 |]
+9.0 SAME orig=[3 exit=0 |] opt=[3 exit=0 |]
+9.1 SAME orig=[3 exit=0 |] opt=[3 exit=0 |]
