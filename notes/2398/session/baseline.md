@@ -35,3 +35,7 @@ An independent check of the first candidate on Tcl 8.6.18 and 9.0.5 recorded the
 | `rename ::unknown {}; if {[pid] < 0} {proc answer {} {return 42}}; puts [catch {answer}]` | `1` |
 
 The first candidate CLI SHA-256 was `10ff2e31c37fa4fa682525404eb2e24843712f80995df7ee32f0ddfabe558952`; Sol reviewed the compiler and Terra reran the controls.
+
+## Compiler suite
+
+All 69 compiler harnesses completed, with 10,510 passed and 6 existing ignored. The first full run stopped at the WASM codegen harness because Wasmtime could not create `/home/agent/.cache/wasmtime` on the read-only filesystem. Setting its standard cache root to `/workspace/tcl-lsp-audit-tools/xdg-cache` repaired the dependency. All 46 WASM codegen tests, the later executable WASM, real-link and tier harnesses, and all seven doctests passed. The real-link tests used pinned Wasmtime 51.0.1 and wasi-sdk 34.0 with the required runtime link check enabled.
