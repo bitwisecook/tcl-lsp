@@ -1,0 +1,9 @@
+when SERVER_CONNECTED {
+    sharedvar mode
+    if {$mode == 1} { log local0. "one" }
+    set mode 2
+}
+when CLIENT_ACCEPTED {
+    sharedvar mode
+    set mode 1
+}

@@ -1,11 +1,11 @@
 {
   "2151": {
-    "status": "needs appliance",
-    "note": "The branch aligns its model consumers. The actual character count still needs a real TMOS runtime measurement."
+    "status": "other chat",
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: claimed; queued. The branch aligns its model consumers. The actual character count still needs a real TMOS runtime measurement."
   },
   "2165": {
-    "status": "needs appliance",
-    "note": "The issue asks for a real iRules precedence measurement."
+    "status": "other chat",
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: claimed; queued. The issue asks for a real iRules precedence measurement."
   },
   "2265": {
     "status": "verified complete",
@@ -1204,8 +1204,8 @@
     "note": "The fresh exact baseline and wildcard controls failed across all five Tcl releases, and test-first failed at the expected output. The shared root-aware command_fqn_at makes all ten paired runs match. All 817 standalone crate tests, strict standalone Clippy, and prep-pr passed. Commit 1789942a1 is in PR #2706 into rust. Merged in 80123000f after 32 successful CI checks. The commit is ancestral to rust and GitHub closed the issue completed with bug and wasm-runtime."
   },
   "2311": {
-    "status": "other chat",
-    "note": "Standalone native ABI exact caller namespace-eval upvar fails all five profiles and mutation writes the wrong frame. Local/global controls and TclVM pass. Current owner shows same missing home resolution, but exact standalone ABI binary provenance pending. Fresh standalone runtime now reproduces on all five pinned Tcl releases. Existing frame-relative variable classification already resolves the correct selected frame, namespace and array element. Staging a root fix using that owner. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status reproduced. Group 11: claimed; queued."
+    "status": "fixing",
+    "note": "Standalone native ABI exact caller namespace-eval upvar fails all five profiles and mutation writes the wrong frame. Local/global controls and TclVM pass. Current owner shows same missing home resolution, but exact standalone ABI binary provenance pending. Fresh standalone runtime now reproduces on all five pinned Tcl releases. Existing frame-relative variable classification already resolves the correct selected frame, namespace and array element. Staging a root fix using that owner. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status reproduced. Group 11: fresh standalone (rust 79857da2) fails the exact program on all five releases and the WASM product (compwasm + linked tcl_runtime.wasm) returns code 1 on 8.6 and 9.0; relative upvar 0 in namespace eval also misses the 8.4–8.6 fallback. A shared tclsh_parity vector fails first through the script-file entry and passes with the frame-addressed classifier fix. Full suites pending. See notes/2311/group11."
   },
   "2314": {
     "status": "other chat",
@@ -1408,16 +1408,16 @@
     "note": "Fresh baseline folded the first builtin call through the later procedure and printed SHADOW twice. Corrected shared binding replay preserves foo then SHADOW. All 60 output, result, stderr and exit comparisons passed over five pinned Tcl releases on the reviewed head and the combined compiler/editor tree. Fresh CLI and LSP preserved W113. Full compiler, CLI and LSP database suites, both push gates, exact-head review and all applicable CI passed. [PR #2775](https://github.com/bitwisecook/tcl-lsp/pull/2775) merged reviewed 2a87e7011 on rust at c509f3bf8. GitHub closed the issue completed with bug and compiler labels. See [closure receipts](notes/2398/session/closure.md)."
   },
   "2413": {
-    "status": "reproduced",
-    "note": "Exact and reversed/third-event variants remove both connection alias writes and produce W211/W220. sharedvar declares a connection scope alias but omits the trait the shared analyser and optimiser consult. Reopened. A TMM runtime is unavailable for the interpreter check."
+    "status": "other chat",
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status reproduced. Group 15: reproduced on fresh rust 79857da2; sharedvar lacks CREATES_SCOPE_ALIAS; fixing. Exact and reversed/third-event variants remove both connection alias writes and produce W211/W220. sharedvar declares a connection scope alias but omits the trait the shared analyser and optimiser consult. Reopened. A TMM runtime is unavailable for the interpreter check."
   },
   "2427": {
     "status": "other chat",
     "note": "Fresh CLI and LSP omit T100 for the mixed calls, emit it for the late-only control and stay quiet for early-only. Pinned Tcl/Tk exercises both paths. Shared interprocedural receiver lookup chooses one state at the earliest call. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2430": {
-    "status": "other chat",
-    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status fixing. Exact source cutoff passes, but TclVM 8.5 folds static cat and prints abc where Tcl errors. Shared SCCP also propagates an impossible downstream value in the rejected-release case. Draft forwards existing typed availability into bytecode, SCCP and analyser paths, retaining available-release folds. Reopened, test-first prepared."
+    "status": "reproduced",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08. Fresh tcl opt agrees with pinned Tcl on all five releases for exact, reverse and SCCP witnesses (the raising set survives, so the propagated value is unreachable). Fresh TclVM still folds string cat under 8.4/8.5 in bytecode: sccp2 prints 3 where tclsh prints 6, and exact 8.5 prints abc where tclsh errors. Codegen, SCCP and analyser folds pass no availability. See notes/2430/group9-repro.md."
   },
   "2386": {
     "status": "other chat",
@@ -1576,8 +1576,8 @@
     "note": "The fresh standalone runtime matches pinned C Tcl on seven padded and unpadded boolean and numeric controls across all five releases. Merged 1064f17bc passes the original text to the shared boolean reader while preserving numeric whitespace. Closed completed and labelled bug/runtime. Replays recorded in runtime-proof-review."
   },
   "2356": {
-    "status": "investigating",
-    "note": "Frozen public IR has no unknown calls for exact event and unknown-command control does. Internal handler body still appears recorded in caller namespace while root consumes ::when. Need discriminating proof of shared binding state. No TMOS interpreter. Fresh CLI flow and unknown-command controls pass. The reported internal binding-namespace mismatch is still visible in the source ownership and has not been ruled out by the product outputs. The issue concerns static analysis, so TMOS access is unnecessary for that proof. A focused owner test is staged for the mismatch and an ordinary procedure with the same spelling. A fix needs the execution namespace carried through the CFG and per-procedure cache; an analyser-only fallback would leave an internal disagreement."
+    "status": "other chat",
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status investigating. Group 15: claimed; queued. Frozen public IR has no unknown calls for exact event and unknown-command control does. Internal handler body still appears recorded in caller namespace while root consumes ::when. Need discriminating proof of shared binding state. No TMOS interpreter. Fresh CLI flow and unknown-command controls pass. The reported internal binding-namespace mismatch is still visible in the source ownership and has not been ruled out by the product outputs. The issue concerns static analysis, so TMOS access is unnecessary for that proof. A focused owner test is staged for the mismatch and an ordinary procedure with the same spelling. A fix needs the execution namespace carried through the CFG and per-procedure cache; an analyser-only fallback would leave an internal disagreement."
   },
   "2383": {
     "status": "verified complete",
