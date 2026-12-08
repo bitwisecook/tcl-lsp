@@ -156,8 +156,8 @@ use crate::hover::find_word_span_at_position;
 
 mod object_methods;
 pub(crate) use object_methods::{
-    ObjectMethodSpans, object_method_spans, object_method_spans_checked,
-    object_method_target_at_cursor, object_method_target_for_decl,
+    ObjectMethodSpans, class_object_command, class_object_method, object_method_spans,
+    object_method_spans_checked, object_method_target_at_cursor, object_method_target_for_decl,
 };
 
 /// Byte spans of every call site the namespace-aware proc resolver
@@ -4088,7 +4088,6 @@ fn scan_obj_method_region(
     sink: &mut SpanSink<'_>,
 ) {
     use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
-    use tcl_lexer::TokenType;
     let source = ctx.source;
     if start >= end || end > source.len() || MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
         return;
@@ -4100,66 +4099,10 @@ fn scan_obj_method_region(
         tcl_lexer::LexerConfig::from_grammar(ctx.dialect.grammar),
     );
     for cmd in &commands {
-        // Head + method at argv[1].  Two dispatch shapes resolve to the same
-        // receiver class: `$v method` (head is a `$`-var whose bare name is in
-        // `var_set`) and `NAME method` (head is a bare word naming an object
-        // command in `cmd_set`).
-        if let (false, Some(head), Some(method_tok)) =
-            (ctx.callbacks_only, cmd.argv.first(), cmd.argv.get(1))
+        if let Some(span) = direct_object_method_span(ctx, cmd)
+            && sink.seen.insert((span.start(), span.end()))
         {
-            let h_start = head.span.start() as usize;
-            let h_end = head.span.end() as usize;
-            if h_start < source.len() && h_end <= source.len() {
-                let raw = &source[h_start..h_end];
-                let receiver_matches = if head.kind == TokenType::Var {
-                    ctx.var_receivers_in_scope
-                        && strip_var_decoration(raw)
-                            .is_some_and(|name| ctx.var_receiver_matches(name, head.span.start()))
-                } else if head.kind == TokenType::Cmd {
-                    // `[self class] m` / `[info object class $o] m`: a
-                    // class-side call on the class the substitution names
-                    // (#2599), matched against the same class targets as a
-                    // written `Factory make`.
-                    !ctx.receivers.class_targets.is_empty()
-                        && cmd.texts.first().is_some_and(|text| {
-                            crate::definition::class_object_receiver_class(
-                                ctx.analysis,
-                                text,
-                                head.span.start(),
-                            )
-                            .is_some_and(|class_q| ctx.receivers.class_targets.contains(&class_q))
-                        })
-                } else {
-                    // A bare-word object command (`rex bark`) or class command
-                    // (`Factory make`).  Both receiver sets hold only plain
-                    // names, and a braced / bracketed / substituted head's
-                    // source slice keeps its delimiters (`{rex}`, `[x]`), so
-                    // neither can admit anything but a genuine bare word.
-                    ctx.command_receiver_matches(raw, head.span.start())
-                };
-                if receiver_matches
-                    && !(ctx.object_overrides == ObjectOverrides::Exclude
-                        && object_methods::object_overrides_method(
-                            ctx.analysis,
-                            source,
-                            (raw, head.kind == TokenType::Var),
-                            ctx.method,
-                            head.span.start(),
-                        ))
-                {
-                    let m_start = method_tok.span.start() as usize;
-                    let m_end = method_tok.span.end() as usize;
-                    if m_start < source.len()
-                        && m_end <= source.len()
-                        && &source[m_start..m_end] == ctx.method
-                    {
-                        let key = (method_tok.span.start(), method_tok.span.end());
-                        if sink.seen.insert(key) {
-                            sink.out.push(method_tok.span);
-                        }
-                    }
-                }
-            }
+            sink.out.push(span);
         }
         if ctx.callback_dispatch_allowed {
             for span in object_callback_method_spans(ctx, cmd) {
@@ -4185,6 +4128,72 @@ fn scan_obj_method_region(
             }
         }
     }
+}
+
+/// Resolve one direct call after checking the cheap method-word filter.
+fn direct_object_method_span(
+    ctx: ObjMethodScan<'_>,
+    cmd: &tcl_compiler::segmenter::SegmentedCommand,
+) -> Option<tcl_lexer::Span> {
+    use tcl_lexer::TokenType;
+    if ctx.callbacks_only {
+        return None;
+    }
+    let head = cmd.argv.first()?;
+    let method = cmd.argv.get(1)?;
+    if source_span_text(ctx.source, method.span) != ctx.method {
+        return None;
+    }
+    let raw = source_span_text(ctx.source, head.span);
+    let offset = head.span.start();
+    let is_variable = head.kind == TokenType::Var;
+    let class_object = match head.kind {
+        TokenType::Cmd => {
+            if ctx.receivers.class_targets.is_empty()
+                || cmd.single_token_word.first() != Some(&true)
+            {
+                return None;
+            }
+            let class_q = crate::definition::class_object_receiver_class(
+                ctx.analysis,
+                cmd.texts.first()?,
+                offset,
+            )?;
+            if !ctx.receivers.class_targets.contains(&class_q) {
+                return None;
+            }
+            Some(class_q)
+        }
+        TokenType::Var => {
+            if !ctx.var_receivers_in_scope
+                || !strip_var_decoration(raw)
+                    .is_some_and(|name| ctx.var_receiver_matches(name, offset))
+            {
+                return None;
+            }
+            None
+        }
+        _ => {
+            if !ctx.command_receiver_matches(raw, offset) {
+                return None;
+            }
+            None
+        }
+    };
+    if ctx.object_overrides == ObjectOverrides::Exclude
+        && (class_object.as_deref().is_some_and(|class_q| {
+            class_object_method(ctx.analysis, ctx.source, class_q, ctx.method).is_some()
+        }) || object_methods::object_overrides_method(
+            ctx.analysis,
+            ctx.source,
+            (raw, is_variable),
+            ctx.method,
+            offset,
+        ))
+    {
+        return None;
+    }
+    Some(method.span)
 }
 
 /// Whether `class_q`'s own `method` (of the selected table) is exported. A

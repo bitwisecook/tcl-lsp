@@ -146,3 +146,53 @@ fn class_object_receivers_are_class_method_references_2599() {
         "oo::class create C {\n    self method build {} { return 1 }\n    method go {} { [self class] build }\n}\nset o [C new]\n[info object class $o] build\n",
     );
 }
+
+#[test]
+fn class_object_receivers_find_methods_installed_on_the_object_2599() {
+    // Both substitutions dispatch the method on ::lib::C under Tcl 8.6
+    // and 9.0. Another class with the same tail keeps its own method.
+    let src = "namespace eval lib {\n    oo::class create C {\n        method go {} { [self class] make }\n    }\n    oo::objdefine C method make {} { return lib }\n}\nnamespace eval other {\n    oo::class create C {}\n    oo::objdefine C method make {} { return other }\n}\nset o [::lib::C new]\nputs [[info object class $o] make]\nputs [$o go]\nputs [::other::C make]\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, src);
+    let decl = at(&uri, &[(4, 27)]);
+    let expected = at(&uri, &[(2, 36), (11, 29)]);
+    assert_eq!(sites(&lsp.references(&uri, 4, 27, false)), expected);
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &uri, 4));
+    assert_eq!(title, "2 references");
+    assert_eq!(lens_sites, expected);
+    assert_eq!(sites(&lsp.definition(&uri, 2, 37)), decl);
+    assert_eq!(sites(&lsp.definition(&uri, 11, 30)), decl);
+    assert_eq!(sites(&lsp.definition(&uri, 13, 18)), at(&uri, &[(8, 27)]));
+    let edits = rename_edits(&lsp.rename(&uri, 4, 27, "build"));
+    let renamed = apply_edits(src, &edits, &uri);
+    let expected = src
+        .replace(
+            "method make {} { return lib }",
+            "method build {} { return lib }",
+        )
+        .replace("[self class] make", "[self class] build")
+        .replace(
+            "[info object class $o] make",
+            "[info object class $o] build",
+        );
+    assert_eq!(renamed, expected);
+}
+
+#[test]
+fn class_object_methods_from_a_braced_objdefine_are_not_inherited_2599() {
+    // Tcl 8.6, 9.0 and 9.1 print c three times: `[self class]` names the
+    // defining class C even from a D instance. D's class object has no
+    // `make`, so `[info object class $d] make` fails; `C make` prints c.
+    let src = "oo::class create C {\n    method go {} { [self class] make }\n}\noo::objdefine C {\n    method make {} { return c }\n}\noo::class create D { superclass C }\nset c [C new]\nset d [D new]\nputs [[info object class $c] make]\nputs [$c go]\nputs [$d go]\nputs [catch {[info object class $d] make} msg]\nputs $msg\nputs [C make]\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, src);
+    let expected = at(&uri, &[(1, 32), (9, 29), (14, 8)]);
+    assert_eq!(sites(&lsp.references(&uri, 4, 11, false)), expected);
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &uri, 4));
+    assert_eq!(title, "3 references");
+    assert_eq!(lens_sites, expected);
+    assert_eq!(sites(&lsp.definition(&uri, 9, 30)), at(&uri, &[(4, 11)]));
+    assert!(sites(&lsp.definition(&uri, 12, 37)).is_empty());
+}

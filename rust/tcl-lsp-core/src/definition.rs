@@ -703,6 +703,47 @@ fn caller_frame_definition(
         .map_or_default(|binding| vec![span_to_range(source, line_index, binding.arg_span)])
 }
 
+/// Go-to-definition when the receiver names a class object: a written class
+/// command or a `[self class]` / `[info object class $o]` substitution.
+fn class_object_method_definition(
+    analysis: &AnalysisResult,
+    source: &str,
+    line_index: &LineIndex,
+    inst: &str,
+    method: &str,
+    is_dollar: bool,
+    cursor: u32,
+) -> Option<Vec<LspRange>> {
+    let substituted = class_object_receiver_class(analysis, inst, cursor);
+    let written = || {
+        (!is_dollar)
+            .then(|| crate::references::class_object_command(analysis, inst, cursor))
+            .flatten()
+    };
+    if let Some(class_q) = substituted.clone().or_else(written)
+        && let Some((_, record)) =
+            crate::references::class_object_method(analysis, source, &class_q, method)
+    {
+        return Some(
+            if record.def.visibility == DeclaredMemberVisibility::Public.as_str() {
+                vec![span_to_range(source, line_index, record.def.name_span)]
+            } else {
+                Vec::new()
+            },
+        );
+    }
+    let class_q = substituted?;
+    Some(method_dispatch_definition(
+        analysis,
+        source,
+        line_index,
+        &class_q,
+        method,
+        true,
+        MethodBucket::Class,
+    ))
+}
+
 /// Go-to-definition for an instance-method call site (`$obj method` /
 /// `[$obj method]` / `my method`).  Extracted from [`definition`] to keep
 /// that function within the line budget.
@@ -780,16 +821,10 @@ fn instance_method_definition(
     let cursor = byte_offset_at(line_index, source, line, character);
     // `[self class] m` / `[info object class $o] m` — an external call on the
     // class object the substitution names (#2599).
-    if let Some(class_q) = class_object_receiver_class(analysis, &inst, cursor) {
-        return Some(method_dispatch_definition(
-            analysis,
-            source,
-            line_index,
-            &class_q,
-            &method,
-            true,
-            MethodBucket::Class,
-        ));
+    if let Some(found) = class_object_method_definition(
+        analysis, source, line_index, &inst, &method, is_dollar, cursor,
+    ) {
+        return Some(found);
     }
     let class_q = receiver_instance_class_at(analysis, &inst, is_dollar, cursor)?;
     let bucket = receiver_method_bucket(analysis, &inst, is_dollar);

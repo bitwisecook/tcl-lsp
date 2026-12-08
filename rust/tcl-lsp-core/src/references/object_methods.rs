@@ -81,6 +81,73 @@ fn key_is_variable(source: &str, key: &str, record: &ObjectMethodDef) -> bool {
     word.starts_with('$') && super::strip_var_decoration(word) == Some(key)
 }
 
+/// The class object named by a literal per-object declaration receiver.
+fn declared_class_object(
+    analysis: &AnalysisResult,
+    source: &str,
+    key: &str,
+    record: &ObjectMethodDef,
+) -> Option<String> {
+    if key_is_variable(source, key, record) {
+        return None;
+    }
+    class_object_command(analysis, key, record.objdefine_offset)
+}
+
+/// Resolve a written class command in its own lexical namespace.
+pub(crate) fn class_object_command(
+    analysis: &AnalysisResult,
+    name: &str,
+    offset: u32,
+) -> Option<String> {
+    if name.starts_with("::") {
+        return analysis
+            .all_classes
+            .get_key_value(name)
+            .map(|(key, _)| key.clone());
+    }
+    let ns = crate::definition::namespace_context_at(
+        &analysis.global_scope,
+        offset,
+        &analysis.namespace_overrides,
+    );
+    crate::definition::resolved_command_name(analysis, &ns, name, &|candidate| {
+        analysis.all_classes.contains_key(candidate) || analysis.all_procs.contains_key(candidate)
+    })
+    .filter(|found| analysis.all_classes.contains_key(found))
+}
+
+/// Find a method installed directly on a known class object. A literal
+/// receiver may have been recorded under its qualified or relative spelling.
+pub(crate) fn class_object_method<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    class_q: &str,
+    method: &str,
+) -> Option<(&'a str, &'a ObjectMethodDef)> {
+    let keys = std::iter::once(class_q).chain(
+        class_q
+            .match_indices("::")
+            .map(|(at, _)| &class_q[at + 2..]),
+    );
+    let mut matches = keys.flat_map(|key| {
+        analysis
+            .object_methods
+            .get_key_value(key)
+            .into_iter()
+            .flat_map(|(key, records)| {
+                records.iter().filter_map(move |record| {
+                    (record.def.name == method
+                        && declared_class_object(analysis, source, key, record).as_deref()
+                            == Some(class_q))
+                    .then_some((key.as_str(), record))
+                })
+            })
+    });
+    let target = matches.next()?;
+    matches.next().is_none().then_some(target)
+}
+
 /// Whether `other` and `record` belong to the same receiver binding: always
 /// for an object-command receiver (one global command), and the same
 /// innermost proc / method frame for a variable receiver, so two unrelated
@@ -103,9 +170,13 @@ fn same_binding_at(
     record: &ObjectMethodDef,
     offset: u32,
 ) -> bool {
-    !key_is_variable(source, key, record)
-        || crate::definition::variable_scope_extent(analysis, key, record.objdefine_offset)
-            == crate::definition::variable_scope_extent(analysis, key, offset)
+    if key_is_variable(source, key, record) {
+        return crate::definition::variable_scope_extent(analysis, key, record.objdefine_offset)
+            == crate::definition::variable_scope_extent(analysis, key, offset);
+    }
+    declared_class_object(analysis, source, key, record).is_none_or(|class_q| {
+        class_object_command(analysis, key, offset).as_ref() == Some(&class_q)
+    })
 }
 
 /// Every declaration record filed under `key` (sorted keys, source order) —
@@ -169,6 +240,19 @@ pub(crate) fn object_method_target_at_cursor(
     )?;
     if crate::definition::is_self_dispatch_keyword(&inst) {
         return own_method_called_through_my(analysis, source, &method, cursor);
+    }
+    if !is_dollar {
+        let class_q = crate::definition::class_object_receiver_class(analysis, &inst, cursor)
+            .or_else(|| class_object_command(analysis, &inst, cursor));
+        if let Some(class_q) = class_q
+            && let Some((key, record)) = class_object_method(analysis, source, &class_q, &method)
+        {
+            return (record.def.visibility == DeclaredMemberVisibility::Public.as_str()).then(
+                || ObjectMethodTarget {
+                    members: vec![(key.to_owned(), record.clone())],
+                },
+            );
+        }
     }
     let record = crate::definition::object_method_record_at(
         analysis, source, &inst, &method, line, character,
@@ -333,7 +417,9 @@ fn external_call_sites(
         FxHashSet::default()
     };
     let mut receivers = CommandReceivers::default();
-    if !is_variable {
+    if let Some(class_q) = declared_class_object(analysis, source, key, record) {
+        receivers.add_class_target(&class_q);
+    } else if !is_variable {
         receivers.object_commands.insert(key.to_owned());
     }
     let lattice_family = FxHashSet::default();
