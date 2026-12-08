@@ -1093,7 +1093,7 @@ xtask-gen-jetbrains-catalog: ## Verify the JetBrains Kotlin catalog/settings/pan
 	@echo "==> Checking generated JetBrains files are in sync (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-jetbrains-catalog --check
 
-xtask-gen-ai-diagnostics: ## Verify MCP/AI diagnostic catalogues + AI prompt/skill files are in sync with DiagCode (drift gate)
+xtask-gen-ai-diagnostics: ## Verify MCP/AI diagnostic catalogues + AI prompt/skill files are in sync with DiagCode, and the MCP KCS tool table with the tool catalogue (drift gate)
 	@echo "==> Checking generated MCP/AI diagnostic files are in sync (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-ai-diagnostics --check
 

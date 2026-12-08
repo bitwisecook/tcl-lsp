@@ -321,7 +321,8 @@ enum Command {
         check: bool,
     },
 
-    /// Generate `ai/shared/diagnostics.json` from the `DiagCode` catalogue.
+    /// Generate `ai/shared/diagnostics.json` from the `DiagCode` catalogue, and
+    /// check the MCP KCS note's tool table against the `tcl-mcp` catalogue.
     GenAiDiagnostics {
         /// Verify instead of rewriting; exit non-zero on drift.
         #[arg(long)]
