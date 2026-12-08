@@ -659,3 +659,103 @@ fn the_transfer_streams_multiple_chunks_and_caps_the_declared_total() {
     assert!(bytes.is_empty());
     assert!(script.0.borrow().is_empty());
 }
+
+#[test]
+fn response_signatures_replay_role_denials_and_reject_a_200_error_envelope() {
+    use tcl_bigip_rest::api::{Class, ObjectRequest};
+    use tcl_bigip_rest::http::Method;
+
+    const PROFILER: &str = "/mgmt/tm/ltm/rule-profiler";
+    const STATS: &str = "/mgmt/tm/ltm/rule-profiler/~Common~profiler/stats";
+    let script = Script::new([
+        answered(
+            "POST",
+            PROFILER,
+            400,
+            &json!({"code": 400, "message": "01070822:3: Access Denied: user (tclprobefu21_irm) does not have create access to object (rule_profiler)", "apiError": 3}),
+        ),
+        answered(
+            "POST",
+            PROFILER,
+            401,
+            &json!({"code": 401, "message": "user tclprobefu21_aped with role application-editor doesn't have access to start ltm rule-profiler", "apiError": 1}),
+        ),
+        answered(
+            "GET",
+            STATS,
+            403,
+            &json!({"code": 403, "message": "Operation is not allowed on component /ltm/rule-profiler.", "apiError": 1}),
+        ),
+        answered(
+            "GET",
+            RULE_PATH,
+            200,
+            &json!({"code": 400, "kind": ":resterrorresponse", "message": "embedded error", "apiError": 3, "fullPath": RULE}),
+        ),
+    ]);
+    let api = Api::new(&script);
+    for (method, path, kind, class) in [
+        (
+            Method::POST,
+            PROFILER,
+            "tm:ltm:rule-profiler:rule-profilerstate",
+            Class::Denied,
+        ),
+        (
+            Method::POST,
+            PROFILER,
+            "tm:ltm:rule-profiler:startstate",
+            Class::Denied,
+        ),
+        (
+            Method::GET,
+            STATS,
+            "tm:ltm:rule-profiler:rule-profilerstats",
+            Class::Denied,
+        ),
+        (
+            Method::GET,
+            RULE_PATH,
+            ":resterrorresponse",
+            Class::Unrecognised,
+        ),
+    ] {
+        let result = api.object(ObjectRequest {
+            method,
+            path,
+            payload: None,
+            kind,
+            full_path: None,
+            projected: false,
+        });
+        assert_eq!(result.unwrap_err().class(), Some(class));
+    }
+    assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn paging_re_pins_localhost_and_requires_a_complete_result() {
+    const PATH: &str = "/mgmt/tm/ltm/rule";
+    const KIND: &str = "tm:ltm:rule:rulecollectionstate";
+    let script = Script::new([
+        Step::json(
+            "GET",
+            PATH,
+            &json!({"kind": KIND, "items": [{}], "startIndex": 1, "itemsPerPage": 1, "totalItems": 2, "nextLink": "https://localhost/mgmt/tm/ltm/rule?$skip=1&ver=21.1.0.1"}),
+        ),
+        Step::json(
+            "GET",
+            "/mgmt/tm/ltm/rule?$skip=1&ver=21.1.0.1",
+            &json!({"kind": KIND, "items": [{}], "startIndex": 2, "itemsPerPage": 1, "totalItems": 2}),
+        ),
+        Step::json(
+            "GET",
+            PATH,
+            &json!({"kind": KIND, "items": [{}], "startIndex": 1, "itemsPerPage": 1, "totalItems": 2, "nextLink": "https://another.invalid/mgmt/tm/ltm/rule?$skip=1"}),
+        ),
+    ]);
+    let api = Api::new(&script);
+    assert_eq!(api.collection(PATH, KIND).unwrap().items.len(), 2);
+    assert!(api.collection(PATH, KIND).is_err());
+    assert!(script.0.borrow().is_empty());
+}

@@ -171,8 +171,10 @@ Surface `X-F5-Api-Status` values as warnings on the reading. Re-pin
   yet trigger a resend. Remote authentication is untested.
 - The configured request deadline bounds in-flight operations, while
   cancellation interrupts waits between transaction polls.
-- The adapter does not yet expose collection pagination or a general command
-  decoder. The UCS save command's success shape needs a transcript.
+- Collection pagination requires explicit totals and bounded pages. The
+  inventory projection and pagination shape on 21.1 are pending capture.
+- Commands use operation-specific decoders. The UCS save command's success
+  shape needs a transcript.
 - No exact mcpd not-found code is enabled. Unknown 404s stop discard and
   retrieval without proving absence. Busy signatures still need captures
   for the operations exposed by this crate.

@@ -18,6 +18,7 @@
 
 //! Typed iControl REST protocol operations over any transport.
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::io::Write;
 use std::time::{Duration, SystemTime};
@@ -144,6 +145,55 @@ impl<T: Transport> Api<T> {
                         .is_none_or(|expected| full_path == Some(expected))
             },
         )
+    }
+
+    /// Read all pages of a collection. A partial response returns an error.
+    ///
+    /// # Errors
+    /// Returns transport or appliance errors if any page or link is invalid.
+    pub fn collection(&self, path: &str, kind: &str) -> Result<Collection, Error> {
+        let mut path = self.transport.page_path(path)?;
+        let mut seen = BTreeSet::new();
+        let mut collection = Collection {
+            items: Vec::new(),
+            warnings: Vec::new(),
+        };
+        let mut total = None;
+        for _ in 0..1024 {
+            if !seen.insert(path.clone()) {
+                break;
+            }
+            let response = self.json(Method::GET, &path, None, HeaderMap::new(), |value| {
+                value.get("kind").and_then(Value::as_str) == Some(kind)
+                    && value.get("items").is_some_and(Value::is_array)
+                    && value.get("totalItems").and_then(Value::as_u64).is_some()
+                    && value.get("startIndex").and_then(Value::as_u64).is_some()
+                    && value.get("itemsPerPage").and_then(Value::as_u64).is_some()
+            })?;
+            if let Some(warning) = response.headers().get("x-f5-api-status") {
+                collection.warnings.push(warning.clone());
+            }
+            let page: CollectionPage = decode(response)?;
+            let previous = u64::try_from(collection.items.len()).unwrap_or(u64::MAX);
+            if *total.get_or_insert(page.total_items) != page.total_items
+                || page.start_index != previous.saturating_add(1)
+                || page.items.len() as u64 > page.items_per_page
+            {
+                break;
+            }
+            collection.items.extend(page.items);
+            let received = collection.items.len() as u64;
+            match page.next_link {
+                None if received == page.total_items => return Ok(collection),
+                Some(link) if received < page.total_items && received > previous => {
+                    path = self.transport.page_path(&link)?;
+                }
+                _ => break,
+            }
+        }
+        Err(Error::Response(
+            "collection paging did not account for every item".into(),
+        ))
     }
 
     /// Fetch decoded LTM log output. An empty range returns no text.
@@ -425,6 +475,22 @@ impl Api<transport::Client> {
     pub fn close(&mut self) -> Result<(), transport::Error> {
         self.transport.close()
     }
+}
+
+#[derive(Debug)]
+pub struct Collection {
+    pub items: Vec<Value>,
+    pub warnings: Vec<HeaderValue>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CollectionPage {
+    items: Vec<Value>,
+    items_per_page: u64,
+    start_index: u64,
+    total_items: u64,
+    next_link: Option<String>,
 }
 
 struct FileRange {

@@ -41,6 +41,14 @@ pub trait Transport {
     /// Returns request-construction or transport failures.
     fn send(&self, request: Request<Vec<u8>>) -> Result<Response<Vec<u8>>, Error>;
 
+    /// Re-pin an endpoint's paging link to the current management origin.
+    ///
+    /// # Errors
+    /// Returns an error if the link names another origin.
+    fn page_path(&self, link: &str) -> Result<String, Error> {
+        page_path(link, None)
+    }
+
     /// An isolated response script may identify itself for lifecycle fixtures.
     /// Network transports leave this unset.
     fn fixture_identity(&self) -> Option<&str> {
@@ -360,6 +368,10 @@ fn poisoned_session() -> Error {
 }
 
 impl Transport for Client {
+    fn page_path(&self, link: &str) -> Result<String, Error> {
+        page_path(link, Some(&self.authority))
+    }
+
     fn send(&self, request: Request<Vec<u8>>) -> Result<Response<Vec<u8>>, Error> {
         self.origin_uri(request.uri())?;
         if !matches!(
@@ -381,6 +393,24 @@ impl Transport for Client {
             Session::Closed => Err(Error::Request("REST client is closed".into())),
         }
     }
+}
+
+fn page_path(link: &str, management: Option<&Authority>) -> Result<String, Error> {
+    let bad_link = || Error::Request("paging link did not name the management origin".into());
+    let uri: Uri = link.parse().map_err(|_| bad_link())?;
+    if let Some(authority) = uri.authority() {
+        let local = authority.as_str() == "localhost";
+        if uri.scheme_str() != Some("https") || !(local || management == Some(authority)) {
+            return Err(bad_link());
+        }
+    } else if uri.scheme().is_some() {
+        return Err(bad_link());
+    }
+    uri.path_and_query()
+        .map(ureq::http::uri::PathAndQuery::as_str)
+        .filter(|path| path.starts_with('/') && !path.starts_with("//"))
+        .map(str::to_owned)
+        .ok_or_else(bad_link)
 }
 
 #[derive(Debug, Default)]
