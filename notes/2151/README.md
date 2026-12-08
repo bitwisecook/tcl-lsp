@@ -63,3 +63,14 @@ test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1776 filtered ou
 ```
 
 Green (fix applied, base 0f9271d8): `test result: ok. 1 passed; 0 failed; ... 1776 filtered out`.
+
+## PR https://github.com/bitwisecook/tcl-lsp/pull/2826 (commit 3509fbf96c on rust f427bca5)
+
+Suites, one command at a time (`scripts/dev/agent-build-env.sh`): `cargo test -p tcl-dialect` 207 passed / 0 failed —
+after its first run failed `canonical_builds_resolve_measured_capabilities` at `family.rs:1200` because the scriptd
+(iApp, 32-bit) assertion still expected `Utf16CodeUnits`; the iApp evidence covers that build, so the assertion now
+expects the measured model. `cargo test -p tcl-compiler` 10522 / 0; `cargo test -p tcl-lsp-server` 2475 / 0.
+`make rust-check` exit 0 after `cargo fmt --all` (its first run failed only on rustfmt). `make prep-pr` exit 0.
+
+Fresh probe after the fix: `w232.irul` (index 3) has no W232; `w232-control.irul` (index 4) has `W232 4:37 string
+index: '4' resolves to 4 (string has 4 characters)`.

@@ -1,0 +1,52 @@
+    Checking typenum v1.20.1
+   Compiling tcl-dialect v0.1.0 (/home/user/wt-2342/rust/tcl-dialect)
+    Checking thiserror v2.0.21
+    Checking cfg-if v1.0.5
+    Checking num-traits v0.2.19
+    Checking serde_core v1.0.229
+    Checking tcl-core-types v0.1.0 (/home/user/wt-2342/rust/tcl-core-types)
+    Checking hybrid-array v0.4.15
+    Checking bitflags v2.13.2
+    Checking const-oid v0.10.3
+    Checking num-integer v0.1.47
+    Checking crypto-common v0.2.2
+    Checking block-buffer v0.12.1
+    Checking jiff-core v1.1.0
+    Checking tcl-lexer v0.1.0 (/home/user/wt-2342/rust/tcl-lexer)
+    Checking serde v1.0.229
+    Checking digest v0.11.3
+    Checking num-bigint v0.5.1
+    Checking libm v0.2.16
+    Checking jiff v1.1.0
+    Checking cpufeatures v0.3.1
+    Checking tcl-runtime-api v0.1.0 (/home/user/wt-2342/rust/tcl-runtime-api)
+    Checking tinyvec v1.13.3
+    Checking sha1 v0.11.0
+    Checking sha2 v0.11.3
+    Checking unicode-normalization v0.1.26
+    Checking tcl-syntax v0.1.0 (/home/user/wt-2342/rust/tcl-syntax)
+    Checking md-5 v0.11.0
+    Checking unicode-segmentation v1.13.3 (/home/user/wt-2342/rust/vendor/unicode-segmentation)
+    Checking cobs v0.3.0
+    Checking memchr v2.8.4
+    Checking postcard v1.2.0
+    Checking aho-corasick v1.1.5
+    Checking libc v0.2.191
+    Checking tcl-platform v0.1.0 (/home/user/wt-2342/rust/tcl-platform)
+    Checking smallvec v1.16.6
+    Checking tcl-cmd-core v0.1.0 (/home/user/wt-2342/rust/tcl-cmd-core)
+    Checking rustc-hash v2.1.4
+    Checking regex-syntax v0.8.12
+    Checking tcl-bytecode v0.1.0 (/home/user/wt-2342/rust/tcl-bytecode)
+    Checking nix v0.32.0
+    Checking unicode-general-category v1.1.0
+    Checking tcl-host-native v0.1.0 (/home/user/wt-2342/rust/tcl-host-native)
+    Checking regex-automata v0.4.19
+    Checking xxhash-rust v0.8.21
+    Checking tcl-test-support v0.1.0 (/home/user/wt-2342/rust/tcl-test-support)
+    Checking tcl-regex v0.1.0 (/home/user/wt-2342/rust/tcl-regex)
+    Checking tcl-registry v0.1.0 (/home/user/wt-2342/rust/tcl-registry)
+    Checking regex v1.13.2
+    Checking tcl-compiler v0.1.0 (/home/user/wt-2342/rust/tcl-compiler)
+    Checking tcl-vm v0.1.0 (/home/user/wt-2342/rust/tcl-vm)
+    Finished `dev` profile [unoptimized] target(s) in 36.65s

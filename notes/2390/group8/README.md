@@ -108,3 +108,17 @@ surface `tcl opt`, tclsh 8.4–9.1). Red on the base: `red.log` (tclsh8.4: origi
 
 C147: O100 caller-uniform seeding reads a quoted argument's raw spelling (`o100q3.tcl`, `o100q4.tcl`, `adj2.tcl`).
 Queued with #2386.
+
+## Gates and PR
+
+- After the suites, `make rust-check` failed on `clippy::too_many_lines` (`solve` 102/100,
+  `sccp_process_statements` 130/100). The proof's construction and recording moved into `NormalProof::ahead` and
+  `NormalProof::record`, the raise probe into `evaluated_where_raises_end`, and the linked set onto `ExistenceRun`. The
+  `expr` normal probe now sets the driver's `completed_normally` flag (the `Probed` enum is gone). Re-verified:
+  `cargo test -p tcl-compiler --lib` 6997 passed; `--test value_transfer_witnesses` 175 passed; `cargo test -p tcl-cli
+  --test value_transfers_cli` 44 passed.
+- Full suites before the refactor (rust ad097fb3): `cargo test -p tcl-compiler --no-fail-fast` 10522 passed, 0 failed
+  (`2390-compiler4.log`); `cargo test -p tcl-cli --no-fail-fast` 349 passed, 0 failed (`2390-cli2.log`).
+- Rebased on `rust` a44291bb. `make rust-check` exit 0 (`/tmp/rust-check-claude-adoring-planck-olsw6e-2390.log`);
+  `make prep-pr` exit 0 (`/tmp/prep-pr-claude-adoring-planck-olsw6e-2390.log`).
+- Commit 3c737848; PR https://github.com/bitwisecook/tcl-lsp/pull/2825.

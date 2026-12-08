@@ -1,0 +1,10 @@
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.73s
+     Running unittests src/lib.rs (target/debug/build/tcl-spectcl/1f4fd2675639c3b9/out/tcl_spectcl-1f4fd2675639c3b9)
+
+running 2 tests
+test cache::tests::a_load_on_another_thread_stays_out_of_a_redirected_cache ... ok
+test bundled::tests::a_pack_loading_test_leaves_no_cache_or_scratch_behind ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 250 filtered out; finished in 1.70s
+

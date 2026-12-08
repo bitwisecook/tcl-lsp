@@ -83,3 +83,34 @@ Two compiler tests asserted 9.x's `LE` under an 8.6 registry
 (`compiler_residual::string_is_integer_non_strict_lowers_to_numeric_type_chain`,
 `optimiser_codegen_residual::cmd_subst_string_is_integer_strict_and_nonstrict`);
 they now assert 8.6's `EQ`, per the disassembly above.
+
+## Red / green and gates (wt/2333 on 7e6d4e5a1d, LANG=C.UTF-8, per-worktree target)
+
+Red = source changes reverted, tests kept (`redgreen.sh`, `gates.sh`):
+
+```
+cargo test -p tcl-vm --test cross_version_integer_reads_e2e      integer_reads_follow_the_release FAILED
+                                                                 (…agree_with_the_real_tclsh ok: tables are tclsh's)
+cargo test -p tcl-vm --test run_script -- opcode_numeric_type    …splits_integers_by_width_on_8_6 FAILED
+cargo test -p tcl-compiler --test compiler_residual --test optimiser_codegen_residual -- string_is_integer
+                                                                 3 FAILED (8.6 emitted LE)
+cd runtime/rust && cargo test --test integer_reads_release       4 FAILED
+```
+
+Green, then suites one at a time:
+
+```
+the same focused tests                                           all ok
+cargo test -p tcl-cmd-core --no-fail-fast                        206 passed, 0 failed
+cargo test -p tcl-dialect --no-fail-fast                         207 passed, 0 failed
+cargo test -p tcl-vm --no-fail-fast                              1757 passed, 0 failed
+cargo test -p tcl-compiler --no-fail-fast                        10522 passed, 0 failed
+make runtime-rust-test                                           1033 passed, 0 failed
+cargo xtask command-backing --check                              OK: all 393 core registry commands
+make rust-check                                                  exit 0 (after cargo fmt and registering
+                                                                 tcl-vm::cross_version_integer_reads_e2e in
+                                                                 scripts/dev/rust-test-binary-shards.tsv, shard 3)
+make prep-pr                                                     exit 0
+```
+
+PR waits on #2813 (#2127), whose commit this branch sits on.

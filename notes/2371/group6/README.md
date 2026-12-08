@@ -47,3 +47,10 @@ diagnostics reads W210 but tests.
 Corpus: `corpus-narrow.txt`, the 51 tcllib-2.0 / Tcl 8.6.18 and 9.0.5 / Tk 8.6.18 library files (< 2500 lines) in
 which one literal name is both `info exists`-tested and `unset`. `w210diff.sh` (`tcl diag --json --dialect
 tcl8.6`, W210/W213 rows) base 79857da2 vs the fixed binary: no differences on any of the 51.
+
+## PR
+
+https://github.com/bitwisecook/tcl-lsp/pull/2827 — one commit, head cd89050c, base rust ad097fb3. Gates (one Cargo
+command at a time): tcl-compiler 69 binaries 10522 passed 0 failed; tcl-cli 19 / 349 / 0; tcl-lsp-server 7 / 2475 /
+0; `make rust-check` and `make prep-pr` exit 0 (rerun after a container restart and a full disk interrupted the
+first run; the suite results above were already in). Merges cleanly with rust f427bca5.
