@@ -217,6 +217,17 @@ impl<'t> SyntaxToken<'t> {
         self.full_start + self.green.leading_width()
     }
 
+    /// Absolute span of the written fragment, excluding attached trivia.
+    ///
+    /// The green token owns the source bytes, including any real closer. This
+    /// span also covers a written expansion marker whose lexer span is empty.
+    #[must_use]
+    pub fn raw_span(&self) -> Span {
+        let start = self.tree.base_offset + self.raw_start();
+        let width = u32::try_from(self.raw().len()).expect("fragment width fits in u32");
+        Span::new(start, start + width)
+    }
+
     /// Absolute `Token.start`.
     #[must_use]
     pub fn start_position(&self) -> SourcePosition {
@@ -277,6 +288,34 @@ impl<'t> SyntaxNode<'t> {
     #[must_use]
     pub fn green(&self) -> &'t GreenNode {
         self.green
+    }
+
+    /// Last cursor insertion position in an original command, before its EOL.
+    ///
+    /// Inter-word and trailing separators stay in this extent. A written
+    /// semicolon or newline ends it, while a zero-width terminal EOL leaves
+    /// the region-end insertion position available.
+    #[must_use]
+    pub fn command_insertion_end(&self) -> Option<u32> {
+        use super::green::{SyntaxKind, TriviaKind};
+
+        if self.kind() != SyntaxKind::Command {
+            return None;
+        }
+        let last = match self.green.children.last()? {
+            GreenElement::Node(word) => word.children.last()?,
+            token @ GreenElement::Token(_) => token,
+        };
+        let GreenElement::Token(last) = last else {
+            return None;
+        };
+        let terminator_width = last
+            .trailing
+            .last()
+            .filter(|trivia| trivia.kind == TriviaKind::Eol)
+            .map_or(0, super::green::GreenTrivia::width);
+        let end = self.tree.base_offset + self.full_start + self.green.full_width();
+        Some(end - terminator_width)
     }
 
     /// Structural role of this node.

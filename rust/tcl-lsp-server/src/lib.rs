@@ -12126,6 +12126,62 @@ impl Backend {
         self.fresh_analysis_for(uri, text, dialect).await
     }
 
+    async fn completion_document_is_current(&self, uri: &Uri, document: &DocumentState) -> bool {
+        let docs = self.documents.lock("completion_document_is_current").await;
+        docs.get(uri).is_some_and(|current| {
+            current.publication.salsa_ready()
+                && current.revision == document.revision
+                && current.dialect == document.dialect
+                && Arc::ptr_eq(
+                    &current.text,
+                    document.raw_text.as_ref().unwrap_or(&document.text),
+                )
+        })
+    }
+
+    async fn settled_event_completion_analysis(
+        &self,
+        uri: &Uri,
+        document: &DocumentState,
+        registry: &CommandRegistry,
+    ) -> Option<(
+        Arc<AnalysisResult>,
+        Arc<[tcl_compiler::analyser::EventSubstitutionCommand]>,
+    )> {
+        if !self.completion_document_is_current(uri, document).await {
+            return None;
+        }
+        let file = self.db_files.lock().await.get(uri).copied()?;
+        let config = self.resolved_db_config(uri).await;
+        let generation = registry.generation();
+        let overlay = registry.overlay_generation().unwrap_or(0);
+        let snapshot = self.db.snapshot("event_substitution_completion").await;
+        let result = crate::rt::spawn_blocking(move || {
+            salsa::Cancelled::catch(|| {
+                let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
+                let sites = if config.spec_pack_key(&*snapshot) == overlay {
+                    tcl_lsp_db::file_event_substitutions(&*snapshot, file, config, generation)
+                } else {
+                    Arc::default()
+                };
+                (analysis, sites)
+            })
+            .ok()
+        })
+        .await
+        .ok()
+        .flatten();
+        let result = result?;
+        let current_file = self.db_files.lock().await.get(uri).copied();
+        if self.resolved_db_config(uri).await != config
+            || current_file != Some(file)
+            || !self.completion_document_is_current(uri, document).await
+        {
+            return None;
+        }
+        Some(result)
+    }
+
     /// Analyse `text` without taking a Salsa snapshot.
     ///
     /// Most request paths should use [`Self::analysis_for`] so they share the
@@ -26570,10 +26626,27 @@ impl LanguageServer for Backend {
         // analyser surfaces.  Threads through as
         // Completion here only knows user procs / vars, not the
         // registry's command set.
+        let profile = tcl_lsp_core::profile_for_dialect(&doc.dialect);
         let registry = self.registry_for_dialect(&doc.dialect).await;
-        let analysis = self
-            .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
-            .await;
+        let event_analysis = if profile.is_irules()
+            && doc.version.is_some()
+            && !doc.outside_index()
+            && !registry.has_overlay_rows()
+        {
+            self.settled_event_completion_analysis(&uri, &doc, &registry)
+                .await
+        } else {
+            None
+        };
+        let (analysis, event_sites) = if let Some(result) = event_analysis {
+            result
+        } else {
+            (
+                self.analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
+                    .await,
+                Arc::default(),
+            )
+        };
         // Share the cross-document index with the worker so it can
         // enumerate procs from sibling files.  Move a refcounted
         // handle in and take the read lock inside the blocking
@@ -26582,6 +26655,23 @@ impl LanguageServer for Backend {
         let workspace_index = Arc::clone(&self.workspace_index);
         // Pure-CPU work; spawn_blocking off the LSP event loop.
         let items = crate::rt::spawn_blocking(move || {
+            if !event_sites.is_empty() {
+                let offset = doc.line_index.offset_at_utf16(
+                    pos.line,
+                    tcl_lexer::Utf16Col::new(pos.character),
+                    &doc.text,
+                );
+                if let Some(items) = core_completion::event_substitution_completions(
+                    &doc.text,
+                    offset,
+                    &event_sites,
+                    &analysis,
+                    &registry,
+                    profile,
+                ) {
+                    return items;
+                }
+            }
             let workspace = workspace_index.blocking_read();
             core_completion::completions(
                 &doc.text,

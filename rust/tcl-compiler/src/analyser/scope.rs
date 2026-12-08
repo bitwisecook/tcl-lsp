@@ -831,6 +831,15 @@ impl Analyser {
         cmd: &crate::segmenter::SegmentedCommand,
         scope_path: &[usize],
     ) {
+        self.record_arg_var_reads_with_event_capture(cmd, scope_path, None);
+    }
+
+    pub(super) fn record_arg_var_reads_with_event_capture(
+        &mut self,
+        cmd: &crate::segmenter::SegmentedCommand,
+        scope_path: &[usize],
+        event_region_end: Option<usize>,
+    ) {
         use tcl_lexer::TokenType;
         // Collect (name, span) tuples in a first pass so the
         // source borrow releases before we mutate `self` via
@@ -878,6 +887,9 @@ impl Analyser {
         // safe.
         if let Some(registry) = self.registry.as_deref() {
             let mut extra: Vec<VarReadSite> = Vec::new();
+            let mut runtime_eval = (self.profile.is_irules()
+                && !self.result.irules_runtime_eval_seen)
+                .then_some(false);
             let lexer_config = self.lexer_config();
             let cmd_name = cmd.texts.first().map_or("", String::as_str);
             let post: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
@@ -888,13 +900,30 @@ impl Analyser {
             // Top-level command-substitution tokens.
             for tok in &cmd.all_tokens {
                 if tok.kind == tcl_lexer::TokenType::Cmd {
-                    collect_cmd_subst_reads(&self.source, *tok, registry, lexer_config, &mut extra);
+                    let event_sites = event_region_end
+                        .map(|end| (end, &mut self.result.event_substitution_commands));
+                    collect_cmd_subst_reads(
+                        &self.source,
+                        *tok,
+                        registry,
+                        lexer_config,
+                        &mut extra,
+                        event_sites,
+                        &mut runtime_eval,
+                    );
                 }
             }
             // Braced expr arguments.
             for (i, arg) in cmd.argv.iter().enumerate().skip(1) {
                 if arg.kind == tcl_lexer::TokenType::Str && expr_idx.contains(&(i - 1)) {
-                    collect_expr_reads(&self.source, *arg, registry, lexer_config, &mut extra);
+                    collect_expr_reads(
+                        &self.source,
+                        *arg,
+                        registry,
+                        lexer_config,
+                        &mut extra,
+                        &mut runtime_eval,
+                    );
                 }
             }
             // Registry `VarRead`-role name words of this command itself
@@ -902,6 +931,10 @@ impl Analyser {
             // `$m` is, and one the `$`-token walk above cannot see because
             // there is no `$` to see.
             collect_name_role_reads(cmd, registry, &mut extra);
+            if runtime_eval == Some(true) {
+                self.result.irules_runtime_eval_seen = true;
+                self.clear_event_substitution_commands();
+            }
             for site in extra {
                 self.record_var_read_braced(&site.name, site.span, scope_path, site.braced_literal);
             }
@@ -2247,14 +2280,87 @@ fn collect_cmd_subst_reads(
     registry: &tcl_registry::CommandRegistry,
     lexer_config: tcl_lexer::LexerConfig,
     out: &mut Vec<VarReadSite>,
+    event_sites: Option<(usize, &mut Vec<super::types::EventSubstitutionCommand>)>,
+    runtime_eval: &mut Option<bool>,
 ) {
     let Some((inner, base)) = inner_of(source, cmd_tok) else {
         return;
     };
-    for cmd in crate::segmenter::segment_commands_with_offset_and_config(inner, base, lexer_config)
-    {
-        collect_script_command_reads(source, &cmd, registry, lexer_config, out);
+    let commands = if let Some((_, event_sites)) = event_sites.filter(|(region_end, _)| {
+        let end = cmd_tok.span.end() as usize;
+        cmd_tok.content_offset == 1
+            && source.as_bytes().get(cmd_tok.span.start() as usize) == Some(&b'[')
+            && (end == *region_end || source.as_bytes().get(end) == Some(&b']'))
+    }) {
+        segment_event_substitution(inner, base, lexer_config, event_sites)
+    } else {
+        crate::segmenter::segment_commands_with_offset_and_config(inner, base, lexer_config)
+    };
+    for cmd in commands {
+        collect_script_command_reads(source, &cmd, registry, lexer_config, out, runtime_eval);
     }
+}
+
+pub(super) fn segment_event_substitution(
+    inner: &str,
+    base: u32,
+    lexer_config: tcl_lexer::LexerConfig,
+    event_sites: &mut Vec<super::types::EventSubstitutionCommand>,
+) -> Vec<crate::segmenter::SegmentedCommand> {
+    crate::segmenter::segment_commands_with_offset_observed(
+        inner,
+        base,
+        lexer_config,
+        |command, words, segment, base| {
+            if let Some(site) = event_substitution_command(command, words, segment, base) {
+                event_sites.push(site);
+            }
+        },
+    )
+}
+
+fn event_substitution_command(
+    command: &crate::parsing::syntax::red::SyntaxNode<'_>,
+    words: &[crate::parsing::syntax::red::SyntaxNode<'_>],
+    segment: &crate::segmenter::SegmentedCommand,
+    base: u32,
+) -> Option<super::types::EventSubstitutionCommand> {
+    use crate::parsing::syntax::red::SyntaxElement;
+
+    if segment.expand_word.is_some()
+        || segment
+            .all_tokens
+            .iter()
+            .any(|token| token.kind == tcl_lexer::TokenType::Cmd)
+    {
+        return None;
+    }
+    let literal_word = |word: &crate::parsing::syntax::red::SyntaxNode<'_>| {
+        let mut fragments = word.children();
+        let Some(SyntaxElement::Token(fragment)) = fragments.next() else {
+            return None;
+        };
+        if fragments.next().is_some()
+            || fragment.token_type() != tcl_lexer::TokenType::Esc
+            || fragment.in_quote()
+            || fragment.raw() != fragment.text()
+            || fragment.raw().contains(['"', '\\'])
+        {
+            return None;
+        }
+        let span = fragment.raw_span();
+        Some(Span::new(span.start() + base, span.end() + base))
+    };
+    let head = literal_word(words.first()?)?;
+    let first_argument = match words.get(1) {
+        Some(word) => Some(literal_word(word)?),
+        None => None,
+    };
+    Some(super::types::EventSubstitutionCommand {
+        head,
+        first_argument,
+        insertion_end: command.command_insertion_end()? + base,
+    })
 }
 
 /// Record reads for one command appearing inside a substitution:
@@ -2266,7 +2372,12 @@ fn collect_script_command_reads(
     registry: &tcl_registry::CommandRegistry,
     lexer_config: tcl_lexer::LexerConfig,
     out: &mut Vec<VarReadSite>,
+    runtime_eval: &mut Option<bool>,
 ) {
+    if *runtime_eval == Some(false) && super::commands::is_irules_runtime_eval(registry, cmd.name())
+    {
+        *runtime_eval = Some(true);
+    }
     let head_span = cmd.argv.first().map(|t| t.span);
     for tok in &cmd.all_tokens {
         if tok.kind == tcl_lexer::TokenType::Var && Some(tok.span) != head_span {
@@ -2274,7 +2385,15 @@ fn collect_script_command_reads(
                 out.push(VarReadSite::substituted(name, tok.span));
             }
         } else if tok.kind == tcl_lexer::TokenType::Cmd {
-            collect_cmd_subst_reads(source, *tok, registry, lexer_config, out);
+            collect_cmd_subst_reads(
+                source,
+                *tok,
+                registry,
+                lexer_config,
+                out,
+                None,
+                runtime_eval,
+            );
         }
     }
     // The substituted command's own `VarRead`-role name words — `puts [set
@@ -2299,7 +2418,7 @@ fn collect_script_command_reads(
         }
         let pidx = i - 1;
         if expr_idx.contains(&pidx) {
-            collect_expr_reads(source, *arg, registry, lexer_config, out);
+            collect_expr_reads(source, *arg, registry, lexer_config, out, runtime_eval);
         } else if body_idx.contains(&pidx) && !structural {
             // Plain body inside a substitution — same scope, and the
             // main walk never reached it.
@@ -2309,7 +2428,14 @@ fn collect_script_command_reads(
                     base,
                     lexer_config,
                 ) {
-                    collect_script_command_reads(source, &sub, registry, lexer_config, out);
+                    collect_script_command_reads(
+                        source,
+                        &sub,
+                        registry,
+                        lexer_config,
+                        out,
+                        runtime_eval,
+                    );
                 }
             }
         }
@@ -2325,6 +2451,7 @@ fn collect_expr_reads(
     registry: &tcl_registry::CommandRegistry,
     lexer_config: tcl_lexer::LexerConfig,
     out: &mut Vec<VarReadSite>,
+    runtime_eval: &mut Option<bool>,
 ) {
     let Some((inner, base)) = inner_of(source, expr_tok) else {
         return;
@@ -2343,10 +2470,12 @@ fn collect_expr_reads(
             tcl_lexer::TokenType::Cmd => {
                 collect_cmd_subst_reads(
                     source,
-                    Token::new(tcl_lexer::TokenType::Cmd, abs),
+                    Token { span: abs, ..tok },
                     registry,
                     lexer_config,
                     out,
+                    None,
+                    runtime_eval,
                 );
             }
             _ => {}
@@ -2825,7 +2954,7 @@ mod tests {
         );
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let mut reads = Vec::new();
-        collect_script_command_reads(source, &cmd, registry, config, &mut reads);
+        collect_script_command_reads(source, &cmd, registry, config, &mut reads, &mut None);
         assert!(reads.iter().any(|r| r.name == "x"));
         assert!(reads.iter().any(|r| r.name == "y"));
 

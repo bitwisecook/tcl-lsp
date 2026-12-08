@@ -144,6 +144,22 @@ fn command_segment(
 /// `word_piece` / `command_span`, which index source text).
 #[must_use]
 pub fn segments_from_tree(tree: &SyntaxTree, sm: &SourceMap<'_>) -> Vec<SegmentedCommand> {
+    segments_from_tree_observed(tree, sm, |_, _, _| {})
+}
+
+/// Segment the original anchored CST and expose each command during that walk.
+///
+/// The observer receives the original red command, its ordered word nodes,
+/// and the corresponding segment before lookahead merging or recovery.
+/// Callers may retain a projection of these borrowed views under the same
+/// source identity. The observer never receives a synthetic recovery tree
+/// unless the caller supplied one.
+#[must_use]
+pub fn segments_from_tree_observed<'tree>(
+    tree: &'tree SyntaxTree,
+    sm: &SourceMap<'_>,
+    mut observe: impl FnMut(&SyntaxNode<'tree>, &[SyntaxNode<'tree>], &SegmentedCommand),
+) -> Vec<SegmentedCommand> {
     let mut out = Vec::new();
     for child in tree.root().children() {
         let SyntaxElement::Node(cmd) = child else {
@@ -156,7 +172,9 @@ pub fn segments_from_tree(tree: &SyntaxTree, sm: &SourceMap<'_>) -> Vec<Segmente
         // A command of only dangling `{*}` markers (no real word) is
         // discarded by the segmenter — it produces no SegmentedCommand.
         if !words.is_empty() {
-            out.push(command_segment(&cmd, &words, sm));
+            let segment = command_segment(&cmd, &words, sm);
+            observe(&cmd, &words, &segment);
+            out.push(segment);
         }
     }
     out
@@ -175,6 +193,78 @@ mod tests {
     use super::super::build::build_document;
     use super::*;
     use tcl_lexer::LexerConfig;
+
+    #[test]
+    fn observer_sees_original_written_fragment_extents() {
+        let source = r#"set x "[clock s]"  ; set y []; set z [clock s"#;
+        let map = SourceMap::new(source);
+        let (document, _) = build_document(source, LexerConfig::default());
+        let tree = SyntaxTree::new(document);
+        let mut substitutions = Vec::new();
+        let mut insertion_ends = Vec::new();
+        let segments = segments_from_tree_observed(&tree, &map, |cmd, words, _| {
+            insertion_ends.push(cmd.command_insertion_end().unwrap() as usize);
+            for word in words {
+                for token in word_fragments(word) {
+                    if token.token_type() == TokenType::Cmd {
+                        substitutions.push(&source[token.raw_span().as_range()]);
+                    }
+                }
+            }
+        });
+        assert_eq!(segments.len(), 3);
+        assert_eq!(substitutions, ["[clock s]", "[]", "[clock s"]);
+        assert_eq!(
+            insertion_ends,
+            [
+                source.find(';').unwrap(),
+                source.rfind(';').unwrap(),
+                source.len(),
+            ]
+        );
+    }
+
+    #[test]
+    fn offset_observer_projects_written_substitution_from_a_body() {
+        use crate::segmenter::segment_commands_with_offset_observed;
+
+        let source = "when CLIENT_DATA {\n    set c [clock s]\n}\n";
+        let map = SourceMap::new(source);
+        let config = LexerConfig::default();
+        let top = cst_segments(source);
+        let body = top[0].argv[2];
+        let body_start = body.span.start() + u32::from(body.content_offset);
+        let mut substitution = None;
+        let _ = segment_commands_with_offset_observed(
+            map.token_text(body),
+            body_start,
+            config.at_depth(1),
+            |_, words, _, base| {
+                for token in word_fragments(&words[2]) {
+                    if token.token_type() == TokenType::Cmd {
+                        let span = token.raw_span();
+                        substitution = Some(Span::new(span.start() + base, span.end() + base));
+                    }
+                }
+            },
+        );
+        let substitution = substitution.expect("written substitution");
+        assert_eq!(&source[substitution.as_range()], "[clock s]");
+        let child_start = substitution.start() + 1;
+        let child_end = substitution.end() - 1;
+        let commands = segment_commands_with_offset_observed(
+            &source[Span::new(child_start, child_end).as_range()],
+            child_start,
+            config.at_depth(2),
+            |cmd, words, _, base| {
+                assert_eq!(cmd.command_insertion_end().unwrap() + base, child_end);
+                let fragment = word_fragments(&words[1])[0].raw_span();
+                let partial = Span::new(fragment.start() + base, fragment.end() + base);
+                assert_eq!(&source[partial.as_range()], "s");
+            },
+        );
+        assert_eq!(commands[0].texts, ["clock", "s"]);
+    }
 
     /// Derive segments from the CST for `src` at the origin.
     fn cst_segments(src: &str) -> Vec<SegmentedCommand> {

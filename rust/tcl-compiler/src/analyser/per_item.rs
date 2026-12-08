@@ -557,11 +557,18 @@ impl Analyser {
             &self.extra_commands,
         );
         let known: HashSet<&str> = self.recovery_known_commands.iter().collect();
-        crate::segmenter::segment_commands_with_recovery_and_config(
-            source,
-            &known,
-            self.lexer_config(),
-        )
+        let config = self.lexer_config();
+        let commands = crate::segmenter::segment_commands_local(source, config);
+        if self.capture_event_substitutions && self.profile.is_irules() {
+            let realm = crate::realm::document_realm_bindings_from_segments(
+                source,
+                &commands,
+                config,
+                self.registry.as_deref().expect("registry just stashed"),
+            );
+            self.original_event_bodies = self.event_body_spans(&commands, &realm);
+        }
+        crate::segmenter::recover_segmented_commands(source, commands, &known, config)
     }
 
     /// Pass 2 of per-item analysis: analyse each deferred proc/method body in
@@ -1041,6 +1048,10 @@ impl Analyser {
                 .extend(names);
         }
         self.result.has_dynamic_providers |= r.has_dynamic_providers;
+        if r.irules_runtime_eval_seen {
+            self.result.irules_runtime_eval_seen = true;
+            self.clear_event_substitution_commands();
+        }
         if self.result.unknown_proc_info.is_none() {
             self.result.unknown_proc_info = r.unknown_proc_info;
         }

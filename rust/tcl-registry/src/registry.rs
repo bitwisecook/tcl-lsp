@@ -2893,6 +2893,14 @@ impl CommandRegistry {
         self.overlay
     }
 
+    /// Whether an authored overlay contributes rows to this dialect.
+    #[must_use]
+    pub fn has_overlay_rows(&self) -> bool {
+        !(self.overlay_specs.is_empty()
+            && self.ambient_packages.is_empty()
+            && self.special_vars.is_empty())
+    }
+
     /// Return command names whose command-level descriptor selects `operation`
     /// at some release.
     ///
@@ -4649,7 +4657,49 @@ impl CommandRegistry {
     ) -> Option<crate::events::IrulesTopLevelDeclaration> {
         use crate::events::IrulesTopLevelDeclaration as Declaration;
         let args = arguments.values();
-        let (body_index, priority) = match args {
+        let (body_index, priority) = Self::irules_event_argument_layout(args)?;
+        if !arguments.is_braced_literal(body_index) {
+            return None;
+        }
+        let event = args.first()?.to_uppercase();
+        Some(Declaration::Event {
+            event,
+            body_index,
+            priority,
+        })
+    }
+
+    /// Return the body slot for an editor's unfinished event declaration.
+    ///
+    /// The caller supplies the argument index of an original single braced
+    /// word which is open at EOF. This query validates its role and the
+    /// complete head and selector. It does not admit a runtime declaration.
+    #[must_use]
+    pub fn irules_open_event_body(
+        &self,
+        name: &str,
+        args: &[&str],
+        open_final_brace: usize,
+        events: &crate::events::EventRegistry,
+    ) -> Option<usize> {
+        let spec = self.get(name)?;
+        let count = u16::try_from(args.len()).ok()?;
+        let (body, _) = Self::irules_event_argument_layout(args)?;
+        if body != open_final_brace
+            || !spec.traits.contains(crate::Traits::IS_EVENT_HANDLER)
+            || !spec.arity.accepts(count)
+            || self.irules_command_placement(name, crate::events::IrulesExecutionContext::TopLevel)
+                != crate::events::IrulesCommandPlacement::Allowed
+            || self.arg_indices_for_role(name, args, crate::ArgRole::Body) != [body]
+            || !events.is_known(&args.first()?.to_uppercase())
+        {
+            return None;
+        }
+        Some(body)
+    }
+
+    fn irules_event_argument_layout(args: &[&str]) -> Option<(usize, Option<u16>)> {
+        Some(match args {
             [_, _] => (1, None),
             [_, "priority", value, _] => {
                 let priority = value.parse::<u16>().ok().filter(|priority| {
@@ -4668,15 +4718,6 @@ impl CommandRegistry {
                     .then_some((5, Some(priority)))?
             }
             _ => return None,
-        };
-        if !arguments.is_braced_literal(body_index) {
-            return None;
-        }
-        let event = args.first()?.to_uppercase();
-        Some(Declaration::Event {
-            event,
-            body_index,
-            priority,
         })
     }
 

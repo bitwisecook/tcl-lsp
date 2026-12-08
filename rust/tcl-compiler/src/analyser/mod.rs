@@ -86,6 +86,7 @@ pub use snapshot::AnalyserSnapshot;
 pub use source_integrity::bidi_control_diagnostics;
 pub use state::{Analyser, NonAsciiMode};
 pub use tcl_syntax::mro::{self, MroError, build_mro_map, tcloo_linearise};
+pub use types::EventSubstitutionCommand;
 pub use types::{
     AnalysisResult, ClassDef, ClassFactory, ClassFactoryIndex, CodeFix, DefinedSymbol,
     DefinitionAbortKind, Diagnostic, FactoryMember, FactoryWord, FixSafety, LoadTarget,

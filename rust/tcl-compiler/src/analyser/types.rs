@@ -2165,6 +2165,20 @@ pub struct LoadTarget {
     pub prefix: Option<String>,
 }
 
+/// A literal command head and first argument in an original event substitution.
+///
+/// The insertion end includes trailing whitespace up to the command terminator.
+/// The head span records spelling, independently of runtime command binding.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EventSubstitutionCommand {
+    /// The explicitly written command head.
+    pub head: Span,
+    /// The first literal argument, when present.
+    pub first_argument: Option<Span>,
+    /// The final cursor position assigned to this command.
+    pub insertion_end: u32,
+}
+
 /// Complete analysis result for a single document.
 ///
 /// Holds the full field set the analyser can produce. Fields that
@@ -2172,6 +2186,10 @@ pub struct LoadTarget {
 /// in the shape so a consumer can serialise the complete result.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct AnalysisResult {
+    /// Source geometry collected by the opt-in editor analysis.
+    pub event_substitution_commands: Vec<EventSubstitutionCommand>,
+    /// A runtime script in an iRule can change command bindings across handlers.
+    pub irules_runtime_eval_seen: bool,
     /// Root scope tree (`::`).
     pub global_scope: Scope,
     /// Procs keyed by qualified name.

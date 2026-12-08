@@ -1975,6 +1975,58 @@ fn event_name_completions(partial: &str) -> Vec<CompletionItem> {
     items
 }
 
+/// Complete the first argument in an indexed, source-exact event substitution.
+#[must_use]
+pub fn event_substitution_completions(
+    source: &str,
+    offset: u32,
+    sites: &[tcl_compiler::analyser::EventSubstitutionCommand],
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<Vec<CompletionItem>> {
+    let index = sites
+        .partition_point(|site| site.head.start() < offset)
+        .checked_sub(1)?;
+    let site = &sites[index];
+    if offset <= site.head.end() || offset > site.insertion_end {
+        return None;
+    }
+    let partial = match site.first_argument {
+        Some(argument) if offset > argument.end() => return None,
+        Some(argument) => source.get(argument.start().min(offset) as usize..offset as usize)?,
+        None => "",
+    };
+    // This narrow path is for built-in ensembles in the ordinary event
+    // namespace. Keep the existing route when the document can rebind them.
+    if analysis.has_dynamic_providers
+        || !analysis.command_aliases.is_empty()
+        || !analysis.rename_offsets.is_empty()
+        || !analysis.namespace_imports.is_empty()
+        || !analysis.namespace_paths.is_empty()
+        || !analysis.namespace_path_computed.is_empty()
+        || !analysis.stub_commands.is_empty()
+        || !analysis.ensemble_subcommand_targets.is_empty()
+    {
+        return None;
+    }
+    let head = source.get(site.head.as_range())?;
+    let qualified_head = tcl_compiler::naming::qualify("::", head);
+    // Event execution can occur after later declarations have loaded or
+    // after other handlers have run. A source-order test against this
+    // deferred call would be too strong for excluding a takeover.
+    if analysis.all_procs.contains_key(&qualified_head)
+        || analysis.destroyed_commands.contains_key(&qualified_head)
+    {
+        return None;
+    }
+    let spec = registry.get(head)?;
+    if spec.subcommands.is_empty() {
+        return None;
+    }
+    Some(subcommand_completions(spec, analysis, profile, partial))
+}
+
 fn subcommand_completions(
     spec: &tcl_registry::CommandSpec,
     analysis: &AnalysisResult,

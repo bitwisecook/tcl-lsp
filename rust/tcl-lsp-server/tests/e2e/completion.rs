@@ -813,6 +813,184 @@ fn irules_completion_never_offers_banned_commands_end_to_end() {
     );
 }
 
+fn irule_completion_server_2733() -> Lsp {
+    let lsp = Lsp::tcl();
+    lsp.await_notification(
+        "tcl-lsp/specPacksReloaded",
+        std::time::Duration::from_secs(30),
+    );
+    lsp
+}
+
+fn assert_irule_clock_subcommands(source: &str, line: u32, column: u32) {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    lsp.open_ready_lang(&uri, source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, line, column);
+    assert_eq!(
+        by_label(&mut lsp, &uri, line, column),
+        items,
+        "{}",
+        lsp.stderr_text()
+    );
+    assert_eq!(
+        items.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["scan", "seconds"],
+        "{items:?}\n{}",
+        lsp.stderr_text()
+    );
+    assert_eq!(items["scan"]["detail"], "Parse a date/time string.");
+    assert_eq!(
+        items["seconds"]["detail"],
+        "Return current time in seconds."
+    );
+}
+
+#[test]
+fn irule_clock_completes_inside_same_line_substitution_2733() {
+    let source = "when CLIENT_ACCEPTED {
+    set maxquery 2
+    set holdtime 10
+}
+
+when CLIENT_DATA {
+    set srcip [IP::client_addr]
+    set c [clock s]
+}
+";
+    assert_irule_clock_subcommands(source, 7, 18);
+}
+
+#[test]
+fn irule_clock_completes_inside_multiline_substitution_2733() {
+    let source = "when CLIENT_ACCEPTED {
+    set maxquery 2
+    set holdtime 10
+}
+
+when CLIENT_DATA {
+    set srcip [IP::client_addr]
+    set c [
+        clock s
+        ]
+}
+";
+    assert_irule_clock_subcommands(source, 8, 15);
+}
+
+#[test]
+fn irule_clock_substitution_preserves_utf16_caret_2733() {
+    let line = r#"    set c "😀 [clock s]""#;
+    let (before_close, _) = line.split_once(']').unwrap();
+    let column = u32::try_from(before_close.encode_utf16().count()).unwrap();
+    let source = format!("when CLIENT_DATA {{\n{line}\n}}\n");
+    assert_irule_clock_subcommands(&source, 1, column);
+}
+
+#[test]
+fn irule_clock_completes_before_missing_closers_2733() {
+    let source = "when CLIENT_DATA {
+    set c [clock s";
+    assert_irule_clock_subcommands(source, 1, 18);
+}
+
+#[test]
+fn irule_clock_completes_at_command_level_2733() {
+    assert_irule_clock_subcommands("clock s", 0, 7);
+}
+
+#[test]
+fn irule_clock_subcommands_are_absent_in_braced_data_2733() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    let source = "when CLIENT_DATA {\n    set c {[clock s]}\n}\n";
+    lsp.open_ready_lang(&uri, source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, 1, 19);
+    assert!(!items.contains_key("seconds"), "{items:?}");
+    assert_ne!(
+        items.get("scan").and_then(|item| item["detail"].as_str()),
+        Some("Parse a date/time string."),
+        "{items:?}"
+    );
+}
+
+#[test]
+fn irule_deleted_clock_keeps_ordinary_completion_2733() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    let source = "when CLIENT_DATA {\n    eval {rename clock {}}\n    set c [clock s]\n}\n";
+    lsp.open_ready_lang(&uri, source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, 2, 18);
+    assert!(!items.contains_key("seconds"), "{items:?}");
+    assert_eq!(items["scan"]["detail"], "built-in", "{items:?}");
+}
+
+#[test]
+fn irule_deleted_clock_in_unfinished_event_keeps_ordinary_completion_2733() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    let source = "when CLIENT_DATA {\n    eval {rename clock {}}\n    set c [clock s";
+    lsp.open_ready_lang(&uri, source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, 2, 18);
+    assert!(!items.contains_key("seconds"), "{items:?}");
+    assert_eq!(
+        items.get("scan").and_then(|item| item["detail"].as_str()),
+        Some("built-in"),
+        "{items:?}"
+    );
+}
+
+#[test]
+fn irule_nested_eval_keeps_ordinary_completion_2733() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    let source =
+        "when CLIENT_DATA {\n    set ignore [eval {rename clock {}}]\n    set c [clock s]\n}\n";
+    lsp.open_ready_lang(&uri, source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, 2, 18);
+    assert!(!items.contains_key("seconds"), "{items:?}");
+    assert_eq!(items["scan"]["detail"], "built-in", "{items:?}");
+}
+
+#[test]
+fn irule_control_flow_in_unfinished_event_keeps_ordinary_completion_2733() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    let source = "when CLIENT_DATA {\n    if {1} {eval {rename clock {}}}\n    set c [clock s";
+    lsp.open_ready_lang(&uri, source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, 2, 18);
+    assert!(!items.contains_key("seconds"), "{items:?}");
+}
+
+#[test]
+fn irule_eval_in_called_proc_keeps_ordinary_completion_2733() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    let source = "proc alter_clock {} {\n    set script {rename clock {}}\n    eval $script\n}\nwhen RULE_INIT {call alter_clock}\nwhen CLIENT_DATA {\n    set c [clock s]\n}\n";
+    lsp.open_ready_lang(&uri, source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, 6, 18);
+    assert!(!items.contains_key("seconds"), "{items:?}");
+    assert_eq!(items["scan"]["detail"], "built-in", "{items:?}");
+}
+
+#[test]
+fn irule_pure_called_proc_preserves_subcommand_completion_2733() {
+    let source = "proc helper {} {return 42}\nwhen RULE_INIT {call helper}\nwhen CLIENT_DATA {\n    set c [clock s]\n}\n";
+    assert_irule_clock_subcommands(source, 3, 18);
+}
+
+#[test]
+fn irule_shadowed_clock_keeps_ordinary_completion_2733() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    let source =
+        "proc clock {operation} {return shadowed}\nwhen CLIENT_DATA {\n    set c [clock s]\n}\n";
+    lsp.open_ready_lang(&uri, source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, 2, 18);
+    assert!(!items.contains_key("seconds"), "{items:?}");
+    assert_eq!(items["scan"]["detail"], "built-in", "{items:?}");
+}
+
 #[test]
 fn subcommand_completion_version_gates_end_to_end() {
     let mut lsp = Lsp::tcl();
