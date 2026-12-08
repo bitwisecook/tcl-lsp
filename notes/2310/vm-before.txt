@@ -1,0 +1,96 @@
+== 8.4 DIFF  (C exit 0, VM exit 0)
+   1c1
+   < out: cmd-option: 1 {bad option "-exact {set r hit} default {set r miss}": must be -exact, -glob, -regexp, or --}
+   ---
+   > out: cmd-option: 0 hit
+   3c3
+   < out: cmd-bad: 1 {bad option "-bogus": must be -exact, -glob, -regexp, or --}
+   ---
+   > out: cmd-bad: 0 hit
+   5,6c5,6
+   < out: cmd-words: 0 miss
+   < out: interp-prefix: 1 {bad option "-x": must be -exact, -glob, -regexp, or --}
+   ---
+   > out: cmd-words: 1 {bad option "-exact": -exact option already found}
+   > out: interp-prefix: 0 hit
+   8,15c8,15
+   < out: var-option: 1 {bad option "-exact {set r hit} default {set r miss}": must be -exact, -glob, -regexp, or --}
+   < out: inproc: 1 {bad option "-nocase": must be -exact, -glob, -regexp, or --}
+   < out: inproc-bad: 1 {bad option "-zz": must be -exact, -glob, -regexp, or --}
+   < out: inproc-words: 0 miss
+   < out: too-few: 1 {wrong # args: should be "switch ?switches? string pattern body ... ?default body?"}
+   < out: too-few-opt: 1 {wrong # args: should be "switch ?switches? string pattern body ... ?default body?"}
+   < out: only-opts: 1 {wrong # args: should be "switch ?switches? string pattern body ... ?default body?"}
+   < out: last-mode: 0 exact
+   ---
+   > out: var-option: 0 hit
+   > out: inproc: 0 hit
+   > out: inproc-bad: 0 hit
+   > out: inproc-words: 1 {bad option "-glob": -glob option already found}
+   > out: too-few: 1 {wrong # args: should be "switch ?-option ...? string ?pattern body ...? ?default body?"}
+   > out: too-few-opt: 1 {extra switch pattern with no body}
+   > out: only-opts: 1 {extra switch pattern with no body}
+   > out: last-mode: 1 {bad option "-exact": -glob option already found}
+   17c17
+   < out: lit-dash: 1 {bad option "-x {set r hit} default {set r miss}": must be -exact, -glob, -regexp, or --}
+   ---
+   > out: lit-dash: 0 miss
+== 8.5 DIFF  (C exit 0, VM exit 0)
+   12c12
+   < out: too-few: 1 {wrong # args: should be "switch ?switches? string pattern body ... ?default body?"}
+   ---
+   > out: too-few: 1 {wrong # args: should be "switch ?-option ...? string ?pattern body ...? ?default body?"}
+== 8.6 MATCH (exit 0)
+   cmd-option: 0 hit
+   cmd-plain: 0 hit
+   cmd-bad: 0 hit
+   cmd-dashdash: 0 hit
+   cmd-words: 1 {bad option "-exact": -exact option already found}
+   interp-prefix: 0 hit
+   interp-lit: 0 hit
+   var-option: 0 hit
+   inproc: 0 hit
+   inproc-bad: 0 hit
+   inproc-words: 1 {bad option "-glob": -glob option already found}
+   too-few: 1 {wrong # args: should be "switch ?-option ...? string ?pattern body ...? ?default body?"}
+   too-few-opt: 1 {extra switch pattern with no body}
+   only-opts: 1 {extra switch pattern with no body}
+   last-mode: 1 {bad option "-exact": -glob option already found}
+   two-words: 0 hit
+   lit-dash: 0 miss
+== 9.0 MATCH (exit 0)
+   cmd-option: 0 hit
+   cmd-plain: 0 hit
+   cmd-bad: 0 hit
+   cmd-dashdash: 0 hit
+   cmd-words: 1 {bad option "-exact": -exact option already found}
+   interp-prefix: 0 hit
+   interp-lit: 0 hit
+   var-option: 0 hit
+   inproc: 0 hit
+   inproc-bad: 0 hit
+   inproc-words: 1 {bad option "-glob": -glob option already found}
+   too-few: 1 {wrong # args: should be "switch ?-option ...? string ?pattern body ...? ?default body?"}
+   too-few-opt: 1 {extra switch pattern with no body}
+   only-opts: 1 {extra switch pattern with no body}
+   last-mode: 1 {bad option "-exact": -glob option already found}
+   two-words: 0 hit
+   lit-dash: 0 miss
+== 9.1 MATCH (exit 0)
+   cmd-option: 0 hit
+   cmd-plain: 0 hit
+   cmd-bad: 0 hit
+   cmd-dashdash: 0 hit
+   cmd-words: 1 {bad option "-exact": -exact option already found}
+   interp-prefix: 0 hit
+   interp-lit: 0 hit
+   var-option: 0 hit
+   inproc: 0 hit
+   inproc-bad: 0 hit
+   inproc-words: 1 {bad option "-glob": -glob option already found}
+   too-few: 1 {wrong # args: should be "switch ?-option ...? string ?pattern body ...? ?default body?"}
+   too-few-opt: 1 {extra switch pattern with no body}
+   only-opts: 1 {extra switch pattern with no body}
+   last-mode: 1 {bad option "-exact": -glob option already found}
+   two-words: 0 hit
+   lit-dash: 0 miss

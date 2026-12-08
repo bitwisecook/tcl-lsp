@@ -1,0 +1,8 @@
+big 1 {integer value too large to represent as non-long integer} {ARITH IOVERFLOW {integer value too large to represent as non-long integer}}
+small 0 ababab
+int32 1 {integer value too large to represent as non-long integer} {ARITH IOVERFLOW {integer value too large to represent as non-long integer}}
+neg 0 {}
+bad 1 {expected integer but got "1x"}
+var 1 {integer value too large to represent as non-long integer} {ARITH IOVERFLOW {integer value too large to represent as non-long integer}}
+proc 1 {integer value too large to represent as non-long integer} {ARITH IOVERFLOW {integer value too large to represent as non-long integer}}
+procbad 1 {expected integer but got "1x"}

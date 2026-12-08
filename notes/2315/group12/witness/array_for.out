@@ -1,0 +1,12 @@
+== tclsh8.6
+literal 1 {unknown or ambiguous subcommand "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}
+dynamic 1 {unknown or ambiguous subcommand "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}
+eval 1 {unknown or ambiguous subcommand "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}
+prefix 1 {unknown or ambiguous subcommand "f": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}
+== tclvm-after 8.6
+  body a=1
+literal 0 {}
+dynamic 1 {unknown or ambiguous subcommand "for": must be exists, get, names, set, size, or unset}
+  body a=1
+eval 0 {}
+prefix 1 {unknown or ambiguous subcommand "f": must be exists, get, names, set, size, or unset}

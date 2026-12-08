@@ -1,0 +1,38 @@
+     1	namespace eval tool {
+     2	    proc work {args} { return 1 }
+     3	    namespace export wo*
+     4	    namespace ensemble create
+     5	}
+     6	puts [tool work]
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T22:08:15Z  fresh (newest source rust/tcl-syntax/src/number.rs 2026-12-08T22:05:42Z)
+0 diagnostic(s) (settled publishDiagnostics)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T22:08:15Z  fresh (newest source rust/tcl-syntax/src/number.rs 2026-12-08T22:05:42Z)
+position line0:col0 1:9 (0-based, given; 1-based 2:10) on 'work'
+status   OK
+declaration included: True
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+t.tcl  1:9     1:13  decl  'work'
+t.tcl  5:11    5:15        'work'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T22:08:15Z  fresh (newest source rust/tcl-syntax/src/number.rs 2026-12-08T22:05:42Z)
+status   OK
+1 lens(es); titles only count after codeLens/resolve
+FILE   START0  END0  TEXT    UNRESOLVED  RESOLVED       COUNT  REFS(excl decl)  AGREE
+t.tcl  1:9     1:13  'work'  None        '1 reference'  1      1                yes
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T22:08:15Z  fresh (newest source rust/tcl-syntax/src/number.rs 2026-12-08T22:05:42Z)
+position line0:col0 1:9 (0-based, given; 1-based 2:10) on 'work'
+status   OK
+prepareRename: {"file": "t.tcl", "line0": 1, "col0": 9, "end_line0": 1, "end_col0": 13, "text": "work"}
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+t.tcl  1:9     1:13        'work' -> 'job'
+t.tcl  5:11    5:15        'work' -> 'job'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T22:08:15Z  fresh (newest source rust/tcl-syntax/src/number.rs 2026-12-08T22:05:42Z)
+position line0:col0 1:9 (0-based, given; 1-based 2:10) on 'work'
+status   OK
+prepareRename: {"file": "t.tcl", "line0": 1, "col0": 9, "end_line0": 1, "end_col0": 13, "text": "work"}
+3 location(s)
+FILE   START0  END0  DECL  TEXT
+t.tcl  1:9     1:13        'work' -> 'job'
+t.tcl  2:21    2:25        'work' -> 'job'
+t.tcl  5:11    5:15        'work' -> 'job'

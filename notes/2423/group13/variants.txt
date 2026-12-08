@@ -1,0 +1,175 @@
+# variants v1..v8: before binary bin-79857da2 `tcl opt --dialect tcl8.6 vN.tcl` (default profile), compared with tclcmp.py on 8.5,8.6,9.0,9.1 (8.4 has no dict/ensemble namespaces: every variant raises 'unknown namespace' or 'invalid command name' there)
+
+## v1.tcl
+proc ::tcl::dict::size {d} {return 7}
+puts [dict size {a 1}]
+## v1.opt.tcl
+proc ::tcl::dict::size {d} {return 7}
+puts 1
+
+
+## $ python3 tclcmp.py v1.tcl v1.opt.tcl --versions 8.5,8.6,9.0,9.1
+tclsh8.5: DIFF  exit=0/0  stdout='7\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: DIFF  exit=0/0  stdout='7\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: DIFF  exit=0/0  stdout='7\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: DIFF  exit=0/0  stdout='7\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## v2.tcl
+namespace eval ::tcl::dict {proc size {d} {return 7}}
+puts [dict size {a 1}]
+## v2.opt.tcl
+namespace eval ::tcl::dict {proc size {d} {return 7}}
+puts 1
+
+
+## $ python3 tclcmp.py v2.tcl v2.opt.tcl --versions 8.5,8.6,9.0,9.1
+tclsh8.5: DIFF  exit=0/0  stdout='7\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: DIFF  exit=0/0  stdout='7\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: DIFF  exit=0/0  stdout='7\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: DIFF  exit=0/0  stdout='7\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## v3.tcl
+rename ::tcl::dict::size ::tcl::dict::orig
+proc ::tcl::dict::size {d} {return 7}
+puts [dict size {a 1}]
+## v3.opt.tcl
+rename ::tcl::dict::size ::tcl::dict::orig
+proc ::tcl::dict::size {d} {return 7}
+puts 1
+
+
+## $ python3 tclcmp.py v3.tcl v3.opt.tcl --versions 8.5,8.6,9.0,9.1
+tclsh8.5: DIFF  exit=0/0  stdout='7\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: DIFF  exit=0/0  stdout='7\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: DIFF  exit=0/0  stdout='7\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: DIFF  exit=0/0  stdout='7\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## v4.tcl
+interp alias {} ::tcl::dict::size {} string length
+puts [dict size {a 1}]
+## v4.opt.tcl
+interp alias {} ::tcl::dict::size {} string length
+puts 1
+
+
+## $ python3 tclcmp.py v4.tcl v4.opt.tcl --versions 8.5,8.6,9.0,9.1
+tclsh8.5: DIFF  exit=0/0  stdout='3\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: DIFF  exit=0/0  stdout='3\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: DIFF  exit=0/0  stdout='3\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: DIFF  exit=0/0  stdout='3\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## v5.tcl
+proc ::tcl::string::length {s} {return 7}
+puts [string length abc]
+## v5.opt.tcl
+proc ::tcl::string::length {s} {return 7}
+puts 3
+
+
+## $ python3 tclcmp.py v5.tcl v5.opt.tcl --versions 8.5,8.6,9.0,9.1
+tclsh8.5: DIFF  exit=0/0  stdout='7\n'/'3\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: DIFF  exit=0/0  stdout='7\n'/'3\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: DIFF  exit=0/0  stdout='7\n'/'3\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: DIFF  exit=0/0  stdout='7\n'/'3\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## v6.tcl
+proc ::tcl::dict::mycustom {d} {return 7}
+puts [dict size {a 1}]
+## v6.opt.tcl
+proc ::tcl::dict::mycustom {d} {return 7}
+puts 1
+
+
+## $ python3 tclcmp.py v6.tcl v6.opt.tcl --versions 8.5,8.6,9.0,9.1
+tclsh8.5: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## v7.tcl
+proc ::tcl::dict::size {d} {return 7}
+puts [::tcl::dict::size {a 1}]
+## v7.opt.tcl
+proc ::tcl::dict::size {d} {return 7}
+puts 7
+
+
+## $ python3 tclcmp.py v7.tcl v7.opt.tcl --versions 8.5,8.6,9.0,9.1
+tclsh8.5: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## v8.tcl
+proc dict {args} {return 7}
+puts [::tcl::dict::size {a 1}]
+## v8.opt.tcl
+proc dict {args} {return 7}
+puts 1
+
+
+## $ python3 tclcmp.py v8.tcl v8.opt.tcl --versions 8.5,8.6,9.0,9.1
+tclsh8.5: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+# core ensemble maps (ensmap.tcl)
+foreach ns {dict string array file info clock binary namespace encoding zlib chan} {
+    if {[catch {namespace ensemble exists $ns} e]} { puts "$ns: no-ensemble-cmd"; continue }
+    if {!$e} { puts "$ns: not-ensemble"; continue }
+    set map [namespace ensemble configure $ns -map]
+    set bad {}
+    set subs [namespace ensemble configure $ns -subcommands]
+    set ens_ns [namespace ensemble configure $ns -namespace]
+    foreach {k v} $map { if {$v ne "::tcl::${ns}::$k"} { lappend bad "$k->$v" } }
+    puts "$ns: ns=$ens_ns map=[expr {[dict size $map]}] subs=[llength $subs] nonstd=[llength $bad] [lrange $bad 0 4]"
+}
+## tclsh8.5
+dict: ns=::tcl::dict map=19 subs=0 nonstd=0 
+string: ns=::tcl::string map=22 subs=0 nonstd=0 
+array: not-ensemble
+file: not-ensemble
+info: ns=::tcl::info map=22 subs=0 nonstd=0 
+clock: not-ensemble
+binary: not-ensemble
+namespace: not-ensemble
+encoding: not-ensemble
+zlib: not-ensemble
+chan: ns=::tcl::chan map=17 subs=0 nonstd=2 configure->::fconfigure {names->::file channels}
+## tclsh8.6
+dict: ns=::tcl::dict map=20 subs=0 nonstd=0 
+string: ns=::tcl::string map=23 subs=0 nonstd=0 
+array: ns=::tcl::array map=11 subs=0 nonstd=0 
+file: ns=::tcl::file map=34 subs=0 nonstd=0 
+info: ns=::tcl::info map=26 subs=0 nonstd=2 object->::oo::InfoObject class->::oo::InfoClass
+clock: ns=::tcl::clock map=7 subs=0 nonstd=0 
+binary: ns=::tcl::binary map=4 subs=0 nonstd=0 
+namespace: ns=::tcl::namespace map=19 subs=0 nonstd=0 
+encoding: ns=::tcl::encoding map=5 subs=0 nonstd=0 
+zlib: not-ensemble
+chan: ns=::tcl::chan map=20 subs=0 nonstd=1 configure->::fconfigure
+## tclsh9.0
+dict: ns=::tcl::dict map=22 subs=0 nonstd=0 
+string: ns=::tcl::string map=23 subs=0 nonstd=0 
+array: ns=::tcl::array map=13 subs=0 nonstd=0 
+file: ns=::tcl::file map=37 subs=0 nonstd=0 
+info: ns=::tcl::info map=29 subs=0 nonstd=2 object->::oo::InfoObject class->::oo::InfoClass
+clock: ns=::tcl::clock map=7 subs=0 nonstd=0 
+binary: ns=::tcl::binary map=4 subs=0 nonstd=0 
+namespace: ns=::tcl::namespace map=19 subs=0 nonstd=0 
+encoding: ns=::tcl::encoding map=7 subs=0 nonstd=0 
+zlib: ns=::tcl::zlib map=10 subs=0 nonstd=0 
+chan: ns=::tcl::chan map=21 subs=0 nonstd=1 configure->::fconfigure
+## tclsh9.1
+dict: ns=::tcl::dict map=22 subs=0 nonstd=0 
+string: ns=::tcl::string map=23 subs=0 nonstd=0 
+array: ns=::tcl::array map=13 subs=0 nonstd=0 
+file: ns=::tcl::file map=37 subs=0 nonstd=0 
+info: ns=::tcl::info map=29 subs=0 nonstd=2 object->::oo::InfoObject class->::oo::InfoClass
+clock: ns=::tcl::clock map=8 subs=0 nonstd=0 
+binary: ns=::tcl::binary map=4 subs=0 nonstd=0 
+namespace: ns=::tcl::namespace map=19 subs=0 nonstd=0 
+encoding: ns=::tcl::encoding map=7 subs=0 nonstd=0 
+zlib: ns=::tcl::zlib map=10 subs=0 nonstd=0 
+chan: ns=::tcl::chan map=21 subs=0 nonstd=1 configure->::fconfigure

@@ -84,3 +84,30 @@ PR: https://github.com/bitwisecook/tcl-lsp/pull/2794 (commit 5764c609). Crate su
 
 Performance: no P entry. The registry lookup and its `Vec<&str>` run only for a `+`-prefixed body that decomposes to
 one command substitution; every other body takes the same path as before.
+
+## Review follow-up (b2525766)
+
+Codex review on 5764c609 (both P1, both valid against AGENTS.md):
+
+1. The W105 edit span was re-derived in the analyser. It now reads `segmenter::written_word_span` (the word's
+   fragments, last one widened through `tcl_lexer::word_span_at`), threaded by reference from the segmented command
+   through `process_command` / `WordFacts` to the body dispatch. Widening the segmenter's representative compound
+   span itself was tried and reverted: `differential_group`, `differential_segment` and `differential_word_expr`
+   (five tests) pin the current convention across three owners.
+2. A new `#[allow(clippy::too_many_lines)]` in `registry_sweep.rs`: removed; the check helpers moved to module scope.
+
+Re-validated on b2525766: tcl-compiler, tcl-lsp-server and tcl-registry suites pass; `make prep-pr` and
+`make rust-check` pass; probe cases 23/23; the LSP-applied fix is still `eval {+[build]}` (fix-compare.txt holds).
+CI on 5764c609: 33 success, 16 skipped. Threads answered and resolved.
+
+## CI at head b2525766 (2026-12-08)
+
+`gh api repos/bitwisecook/tcl-lsp/commits/b2525766/check-runs` → `{"skipped":16,"success":33}`, no failures.
+PR #2794: `mergeable: true`, `mergeable_state: "clean"`. Both review threads from the 5764c609 Codex review answered and resolved; no new findings on b2525766.
+Awaiting merge; ancestry and #2288 closure not yet verified.
+
+## Merge (2026-12-08)
+
+`gh api -X PUT repos/bitwisecook/tcl-lsp/pulls/2794/merge -f merge_method=squash` → merged, sha e12a99bab48dd7c0b72e530031af0b486f2141b1 (one product commit, 57 files).
+`git merge-base --is-ancestor e12a99ba origin/rust` → ok. #2288: closed, state_reason completed, 2026-12-08T22:45:53Z.
+#2288, C13, C138 → verified complete. C139 (spectcl cache test, pre-existing) and C140 (no W105 inside command substitution) stay reproduced.

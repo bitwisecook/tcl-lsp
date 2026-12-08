@@ -1,0 +1,6 @@
+{expr {1/0}} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}
+{string repeat ab 1x} 1 {expected integer but got "1x"} {TCL VALUE INTEGER}
+{incr x 1.5} 1 {expected integer but got "1.5"} {TCL VALUE INTEGER}
+{lindex {a b} x} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {TCL VALUE INDEX}
+{format %d x} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+{string index abc 99999999999999999999} 1 {bad index "99999999999999999999": must be integer?[+-]integer? or end?[+-]integer?} {TCL VALUE INDEX}

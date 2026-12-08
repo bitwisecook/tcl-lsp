@@ -1,0 +1,20 @@
+sii 0 1 NONE
+proc:sii 0 1 NONE
+proc:add 0 0.30000000000000004 NONE
+proc:div 0 0.3333333333333333 NONE
+proc:mul 0 3.3000000000000003 NONE
+incr1 0 1 {TCL UNSET VARNAME}
+proc:incr1 0 1 NONE
+proc:incr2 0 1 NONE
+proc:incr3 0 1 NONE
+incr4 1 {expected integer but got "abc"} {TCL VALUE NUMBER}
+proc:incr4 1 {expected integer but got "abc"} {TCL VALUE NUMBER}
+lrep 0 {a b c x} NONE
+proc:lrep 0 {a b c x} NONE
+proc:lrepv 0 {a b c x} NONE
+lidx 0 c NONE
+proc:lidx 0 c NONE
+proc:dz 0 Inf NONE
+proc:int 0 7766279631452241920 NONE
+proc:shl 0 18446744073709551616 NONE
+proc:fmtc 0 1 NONE

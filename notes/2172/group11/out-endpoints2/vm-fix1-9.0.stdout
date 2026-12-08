@@ -1,0 +1,28 @@
+extra-quote-more: 1 {extra characters after close-quote} | {    while executing} {"set y "a"b"}
+extra-quote-nl: 1 {extra characters after close-quote} | {    while executing} {"set y "a"b"}
+extra-brace-more: 1 {extra characters after close-brace} | {    while executing} {"set y {a}b"}
+extra-brace-last: 1 {extra characters after close-brace} | {    while executing} {"set y {a}b"}
+var-brace: 1 {missing close-brace for variable name} | {    while executing} \"set\ y\ \$\{\"
+var-brace-more: 1 {missing close-brace for variable name} | {    while executing} \"set\ y\ \$\{\"
+array-paren: 1 {missing )} | {    while executing} {"set y $a("}
+array-paren-more: 1 {missing )} | {    while executing} {"set y $a("}
+quote-in-bracket: 1 {missing "} | {    while executing} {"set y [list ""}
+deep: 1 {missing "} | {    while executing} {"set y [list [list ""}
+trailing-space: 1 {missing "} | {    while executing} {"set x ""}
+bracket-last: 1 {missing close-bracket} | {    while executing} {"set y ["}
+brace-last: 1 {missing close-brace} | {    while executing} \"set\ y\ \{\"
+brace-in-bracket: 1 {missing close-brace} | {    while executing} \"set\ y\ \[list\ \{\"
+idx-quote: 1 {missing "} | {    while executing} {"set y $a([set q ""}
+idx-bracket-inner: 1 {extra characters after close-brace} | {    while executing} {"set y $a([list {a}b"}
+bracket-inner-brace: 1 {extra characters after close-brace} | {    while executing} {"list [set y {a}b"}
+bracket-inner-quote: 1 {extra characters after close-quote} | {    while executing} {"list [set y "a"b"}
+quote-then-bracket: 1 {missing close-bracket} | {    while executing} {"puts "["}
+var-in-quote: 1 {missing close-brace for variable name} | {    while executing} \"puts\ \"x\$\{\"
+welded-expand: 1 {extra characters after close-brace} | {    while executing} \"list\ \{a\}\{\"
+bracket-chain: 1 {missing close-bracket} | {    while executing} {"set y [a [b] ["}
+bracket-then-brace: 1 {missing close-brace} | {    while executing} \"set\ y\ \[a\ \[b\]\ \{\"
+second-line: 1 {missing "} | {    while executing} {"set y [list ""} {    ("uplevel" body line 2)}
+quote-term-last: 1 {missing "} | {    while executing} {"set y [list ""}
+idx-paren-in-bracket: 1 {missing )} | {    while executing} {"set y [list $a("}
+var-brace-in-bracket: 1 {missing close-brace for variable name} | {    while executing} \"set\ y\ \[list\ \$\{\"
+bracket-in-quote-in-bracket: 1 {missing "} | {    while executing} {"set y [list ""}

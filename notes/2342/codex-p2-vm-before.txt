@@ -1,0 +1,81 @@
+== 8.4 DIFF  (C exit 0, VM exit 0)
+   1,3c1,3
+   < out: elem-to-scalar: 1 {can't read "a(k)": no such element in array} NONE
+   < out: elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} NONE
+   < out: elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} NONE
+   ---
+   > out: elem-to-scalar: 1 {can't read "a(k)": variable isn't array} NONE
+   > out: elem-to-scalar-stk: 1 {can't read "a(k)": variable isn't array} NONE
+   > out: elem-to-scalar-local: 1 {can't read "a(k)": variable isn't array} NONE
+== 8.5 DIFF  (C exit 0, VM exit 0)
+   1,3c1,3
+   < out: elem-to-scalar: 1 {can't read "a(k)": no such element in array} NONE
+   < out: elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} NONE
+   < out: elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} NONE
+   ---
+   > out: elem-to-scalar: 1 {can't read "a(k)": variable isn't array} NONE
+   > out: elem-to-scalar-stk: 1 {can't read "a(k)": variable isn't array} NONE
+   > out: elem-to-scalar-local: 1 {can't read "a(k)": variable isn't array} NONE
+== 8.6 DIFF  (C exit 0, VM exit 0)
+   1,3c1,3
+   < out: elem-to-scalar: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+   < out: elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+   < out: elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+   ---
+   > out: elem-to-scalar: 1 {can't read "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+   > out: elem-to-scalar-stk: 1 {can't read "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+   > out: elem-to-scalar-local: 1 {can't read "a(k)": variable isn't array} {TCL LOOKUP VARNAME}
+   7,9c7,9
+   < out: elem-gone: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+   < out: elem-gone-stk: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+   < out: elem-gone-local: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+   ---
+   > out: elem-gone: 1 {can't read "a(k)": no such variable} {TCL LOOKUP VARNAME a}
+   > out: elem-gone-stk: 1 {can't read "a(k)": no such variable} {TCL LOOKUP VARNAME a}
+   > out: elem-gone-local: 1 {can't read "a(k)": no such variable} {TCL LOOKUP VARNAME}
+   12c12
+   < out: scalar-gone: 1 {can't read "x": no such variable} {TCL READ VARNAME}
+   ---
+   > out: scalar-gone: 1 {can't read "x": no such variable} {TCL LOOKUP VARNAME x}
+== 9.0 DIFF  (C exit 0, VM exit 0)
+   1,3c1,3
+   < out: elem-to-scalar: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+   < out: elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+   < out: elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+   ---
+   > out: elem-to-scalar: 1 {can't read "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+   > out: elem-to-scalar-stk: 1 {can't read "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+   > out: elem-to-scalar-local: 1 {can't read "a(k)": variable isn't array} {TCL LOOKUP VARNAME}
+   7,9c7,9
+   < out: elem-gone: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+   < out: elem-gone-stk: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+   < out: elem-gone-local: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+   ---
+   > out: elem-gone: 1 {can't read "a(k)": no such variable} {TCL LOOKUP VARNAME a}
+   > out: elem-gone-stk: 1 {can't read "a(k)": no such variable} {TCL LOOKUP VARNAME a}
+   > out: elem-gone-local: 1 {can't read "a(k)": no such variable} {TCL LOOKUP VARNAME}
+   12c12
+   < out: scalar-gone: 1 {can't read "x": no such variable} {TCL READ VARNAME}
+   ---
+   > out: scalar-gone: 1 {can't read "x": no such variable} {TCL LOOKUP VARNAME x}
+== 9.1 DIFF  (C exit 0, VM exit 0)
+   1,3c1,3
+   < out: elem-to-scalar: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+   < out: elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+   < out: elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+   ---
+   > out: elem-to-scalar: 1 {can't read "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+   > out: elem-to-scalar-stk: 1 {can't read "a(k)": variable isn't array} {TCL LOOKUP VARNAME a}
+   > out: elem-to-scalar-local: 1 {can't read "a(k)": variable isn't array} {TCL LOOKUP VARNAME}
+   7,9c7,9
+   < out: elem-gone: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+   < out: elem-gone-stk: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+   < out: elem-gone-local: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+   ---
+   > out: elem-gone: 1 {can't read "a(k)": no such variable} {TCL LOOKUP VARNAME a}
+   > out: elem-gone-stk: 1 {can't read "a(k)": no such variable} {TCL LOOKUP VARNAME a}
+   > out: elem-gone-local: 1 {can't read "a(k)": no such variable} {TCL LOOKUP VARNAME}
+   12c12
+   < out: scalar-gone: 1 {can't read "x": no such variable} {TCL READ VARNAME}
+   ---
+   > out: scalar-gone: 1 {can't read "x": no such variable} {TCL LOOKUP VARNAME x}

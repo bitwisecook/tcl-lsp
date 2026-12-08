@@ -1,0 +1,5 @@
+which-held: 0 {{} {} 0}
+which-released: 0 {{} {}}
+unset-link: 0 {{} 0 {}}
+redirect: 1 {can't read "rel::t": no such variable}
+global-held: 1 {can't read "nog": no such variable}

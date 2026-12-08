@@ -1,0 +1,3 @@
+I:1:can't read "rel::cnt": parent namespace doesn't exist:TCL LOOKUP VARNAME rel::cnt
+J:1:can't read "nosuchns::cnt": parent namespace doesn't exist:TCL LOOKUP VARNAME nosuchns::cnt
+L:1:can't set "nosuchns::cnt": parent namespace doesn't exist:TCL LOOKUP VARNAME nosuchns::cnt

@@ -1,0 +1,5 @@
+server /tmp/claude-0/s/176655956270/scratchpad/bin-79857da2/tcl-lsp-server mtime 1796764838.9008474
+{
+ "source": "# tcl-lsp: stubs-begin\n# tcl-lsp: stub db_query {sql} -frame own\n# tcl-lsp: stubs-end\nproc p {} {\n    set g 5\n    db_query {select 1}\n    if {$g == 5} {puts five} else {puts other}\n}\np\n",
+ "optimisations": []
+}

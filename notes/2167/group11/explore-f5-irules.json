@@ -1,0 +1,247 @@
+{
+ "aot": {
+  "kind": "general",
+  "operation": null,
+  "semanticDecline": {
+   "kind": "backend-selection-declined",
+   "detailKind": "no-viable-semantic-plan"
+  },
+  "regionPlanStatus": "available",
+  "regionPlanDecline": null,
+  "regions": [
+   {
+    "node": [
+     0
+    ],
+    "selectedKind": "generic-prebuilt-argv",
+    "operation": {
+     "kind": "structured-lowering",
+     "id": "proc"
+    },
+    "completion": {
+     "kind": "tcl-completion",
+     "function": 0,
+     "index": 5
+    },
+    "slowPath": {
+     "kind": "prebuilt-argv",
+     "argv": {
+      "kind": "prebuilt-argv",
+      "function": 0,
+      "index": 0
+     },
+     "completion": {
+      "kind": "tcl-completion",
+      "function": 0,
+      "index": 5
+     },
+     "wordReplay": false
+    },
+    "candidates": [
+     {
+      "kind": "guarded-direct",
+      "decision": "declined",
+      "reason": "direct-callee-identity-unavailable",
+      "detail": {}
+     },
+     {
+      "kind": "guarded-intrinsic",
+      "decision": "declined",
+      "reason": "operation-is-not-intrinsic",
+      "detail": {
+       "operation": {
+        "kind": "structured-lowering",
+        "id": "proc"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "node": [
+     1
+    ],
+    "selectedKind": "generic-prebuilt-argv",
+    "operation": {
+     "kind": "structured-lowering",
+     "id": "proc"
+    },
+    "completion": {
+     "kind": "tcl-completion",
+     "function": 0,
+     "index": 11
+    },
+    "slowPath": {
+     "kind": "prebuilt-argv",
+     "argv": {
+      "kind": "prebuilt-argv",
+      "function": 0,
+      "index": 1
+     },
+     "completion": {
+      "kind": "tcl-completion",
+      "function": 0,
+      "index": 11
+     },
+     "wordReplay": false
+    },
+    "candidates": [
+     {
+      "kind": "guarded-direct",
+      "decision": "declined",
+      "reason": "direct-callee-identity-unavailable",
+      "detail": {}
+     },
+     {
+      "kind": "guarded-intrinsic",
+      "decision": "declined",
+      "reason": "operation-is-not-intrinsic",
+      "detail": {
+       "operation": {
+        "kind": "structured-lowering",
+        "id": "proc"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "node": [
+     2
+    ],
+    "selectedKind": "generic-prebuilt-argv",
+    "operation": null,
+    "completion": {
+     "kind": "tcl-completion",
+     "function": 0,
+     "index": 14
+    },
+    "slowPath": {
+     "kind": "prebuilt-argv",
+     "argv": {
+      "kind": "prebuilt-argv",
+      "function": 0,
+      "index": 2
+     },
+     "completion": {
+      "kind": "tcl-completion",
+      "function": 0,
+      "index": 14
+     },
+     "wordReplay": false
+    },
+    "candidates": [
+     {
+      "kind": "guarded-direct",
+      "decision": "declined",
+      "reason": "invocation-unresolved",
+      "detail": {}
+     },
+     {
+      "kind": "guarded-intrinsic",
+      "decision": "declined",
+      "reason": "invocation-unresolved",
+      "detail": {}
+     }
+    ]
+   }
+  ],
+  "nativeDeclines": [
+   {
+    "premise": "sealed-program",
+    "reason": "hosted-environment",
+    "detail": {},
+    "sites": []
+   },
+   {
+    "premise": "closed-program",
+    "reason": "hosted-environment",
+    "detail": {},
+    "sites": []
+   },
+   {
+    "premise": "direct-body",
+    "reason": "unsupported-body-shape",
+    "detail": {},
+    "sites": [
+     {
+      "function": "::top",
+      "block": 0,
+      "statementIndex": 2,
+      "nestedArgument": null
+     }
+    ]
+   },
+   {
+    "premise": "frame",
+    "reason": "frame-not-elidable",
+    "detail": {},
+    "sites": [
+     {
+      "function": "::top",
+      "block": 0,
+      "statementIndex": 2,
+      "nestedArgument": null
+     }
+    ]
+   },
+   {
+    "premise": "actuals",
+    "reason": "operand-count",
+    "detail": {},
+    "sites": [
+     {
+      "function": "::top",
+      "block": 0,
+      "statementIndex": 2,
+      "nestedArgument": null
+     }
+    ]
+   },
+   {
+    "premise": "boundary",
+    "reason": "no-selected-boundary",
+    "detail": {},
+    "sites": [
+     {
+      "function": "::top",
+      "block": 0,
+      "statementIndex": 2,
+      "nestedArgument": null
+     }
+    ]
+   },
+   {
+    "premise": "native-integer",
+    "reason": "no-add-candidate",
+    "detail": {},
+    "sites": [
+     {
+      "function": "::top",
+      "block": 0,
+      "statementIndex": 2,
+      "nestedArgument": null
+     }
+    ]
+   },
+   {
+    "premise": "direct-call",
+    "reason": "binding-not-procedure",
+    "detail": {},
+    "sites": [
+     {
+      "function": "::outer",
+      "block": 0,
+      "statementIndex": 2,
+      "nestedArgument": 0
+     }
+    ]
+   }
+  ],
+  "nativeLowering": {
+   "enabled": false,
+   "topLevel": null,
+   "functions": {}
+  }
+ }
+}

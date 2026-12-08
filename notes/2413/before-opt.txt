@@ -1,0 +1,55 @@
+=== exact
+when CLIENT_ACCEPTED {
+    sharedvar mode
+    
+}
+when SERVER_CONNECTED {
+    sharedvar mode
+    if {$mode == 1} { log local0. "one" }
+    
+}
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O109  Eliminate dead store
+exit=0
+=== reversed
+when SERVER_CONNECTED {
+    sharedvar mode
+    if {$mode == 1} { log local0. "one" }
+    
+}
+when CLIENT_ACCEPTED {
+    sharedvar mode
+    
+}
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O109  Eliminate dead store
+# O126  Remove unused variable assignment
+exit=0
+=== third
+when CLIENT_ACCEPTED {
+    sharedvar mode
+    
+}
+when SERVER_CONNECTED {
+    sharedvar mode
+    if {$mode == 1} { log local0. "one" }
+    
+}
+when HTTP_REQUEST {
+    sharedvar mode
+    log local0. "mode $mode"
+}
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O109  Eliminate dead store
+exit=0

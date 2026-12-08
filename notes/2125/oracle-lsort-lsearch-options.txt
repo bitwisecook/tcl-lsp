@@ -1,0 +1,65 @@
+== 8.4
+1 bad option "-nocase": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+1 bad option "-indices": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+1 bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+1 ambiguous option "-in": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+1 bad option "-zzz": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+1 bad option "-nocase": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+1 bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+1 bad option "-subindices": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+1 bad option "-bisect": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+1 bad option "-stride": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+0 0
+1 bad option "-zzz": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+== 8.5
+0 A b
+0 1 0
+1 bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+1 ambiguous option "-in": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+1 bad option "-zzz": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+0 1
+0 1
+0 1 0
+1 bad option "-bisect": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices
+1 bad option "-stride": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices
+1 ambiguous option "-no": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices
+1 bad option "-zzz": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices
+== 8.6
+0 A b
+0 1 0
+0 a 2 b 1
+1 ambiguous option "-in": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique
+1 bad option "-zzz": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique
+0 1
+0 1
+0 1 0
+0 0
+1 bad option "-stride": must be -all, -ascii, -bisect, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices
+1 ambiguous option "-no": must be -all, -ascii, -bisect, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices
+1 bad option "-zzz": must be -all, -ascii, -bisect, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices
+== 9.0
+0 A b
+0 1 0
+0 a 2 b 1
+1 ambiguous option "-in": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique
+1 bad option "-zzz": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique
+0 1
+0 1
+0 1 0
+0 0
+0 2
+1 ambiguous option "-no": must be -all, -ascii, -bisect, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, -stride, or -subindices
+1 bad option "-zzz": must be -all, -ascii, -bisect, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, -stride, or -subindices
+== 9.1
+0 A b
+0 1 0
+0 a 2 b 1
+1 ambiguous option "-in": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique
+1 bad option "-zzz": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique
+0 1
+0 1
+0 1 0
+0 0
+0 2
+1 ambiguous option "-no": must be -all, -ascii, -bisect, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, -stride, or -subindices
+1 bad option "-zzz": must be -all, -ascii, -bisect, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, -stride, or -subindices

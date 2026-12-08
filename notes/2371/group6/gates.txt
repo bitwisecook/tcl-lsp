@@ -1,0 +1,3 @@
+tcl-compiler exit=0 suites 69 passed 10522 failed 0
+tcl-cli exit=0 suites 19 passed 349 failed 0
+tcl-lsp-server exit=0 suites 7 passed 2475 failed 0

@@ -1,0 +1,3 @@
+1 {max size for a Tcl value (9223372036854775807 bytes) exceeded} NONE
+1 {string size overflow: unable to alloc -4 bytes} {TCL MEMORY}
+1 {string size overflow: unable to alloc -8446744073709551616 bytes} {TCL MEMORY}

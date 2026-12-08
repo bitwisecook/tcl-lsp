@@ -1,0 +1,7 @@
+== tclsh8.6
+ns-cmd {::tcl::array::startsearch ::tcl::array::set ::tcl::array::names ::tcl::array::get ::tcl::array::exists ::tcl::array::donesearch ::tcl::array::nextelement ::tcl::array::unset ::tcl::array::statistics ::tcl::array::size ::tcl::array::anymore}
+proc 1 {unknown or ambiguous subcommand "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}
+== tclvm-after --tcl-version 8.6
+ns-cmd {::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::set ::tcl::array::size ::tcl::array::unset}
+  proc body b=2
+proc 0 {}

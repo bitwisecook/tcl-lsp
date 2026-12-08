@@ -1,0 +1,17 @@
+cmd-option: 1 {bad option "-exact {set r hit} default {set r miss}": must be -exact, -glob, -regexp, or --}
+cmd-plain: 0 hit
+cmd-bad: 1 {bad option "-bogus": must be -exact, -glob, -regexp, or --}
+cmd-dashdash: 0 hit
+cmd-words: 0 miss
+interp-prefix: 1 {bad option "-x": must be -exact, -glob, -regexp, or --}
+interp-lit: 0 hit
+var-option: 1 {bad option "-exact {set r hit} default {set r miss}": must be -exact, -glob, -regexp, or --}
+inproc: 1 {bad option "-nocase": must be -exact, -glob, -regexp, or --}
+inproc-bad: 1 {bad option "-zz": must be -exact, -glob, -regexp, or --}
+inproc-words: 0 miss
+too-few: 1 {wrong # args: should be "switch ?switches? string pattern body ... ?default body?"}
+too-few-opt: 1 {wrong # args: should be "switch ?switches? string pattern body ... ?default body?"}
+only-opts: 1 {wrong # args: should be "switch ?switches? string pattern body ... ?default body?"}
+last-mode: 0 exact
+two-words: 0 hit
+lit-dash: 1 {bad option "-x {set r hit} default {set r miss}": must be -exact, -glob, -regexp, or --}

@@ -1,0 +1,17 @@
+cmd-option: 0 hit
+cmd-plain: 0 hit
+cmd-bad: 0 hit
+cmd-dashdash: 0 hit
+cmd-words: 1 {bad option "-exact": -exact option already found}
+interp-prefix: 0 hit
+interp-lit: 0 hit
+var-option: 0 hit
+inproc: 0 hit
+inproc-bad: 0 hit
+inproc-words: 1 {bad option "-glob": -glob option already found}
+too-few: 1 {wrong # args: should be "switch ?switches? string pattern body ... ?default body?"}
+too-few-opt: 1 {extra switch pattern with no body}
+only-opts: 1 {extra switch pattern with no body}
+last-mode: 1 {bad option "-exact": -glob option already found}
+two-words: 0 hit
+lit-dash: 0 miss

@@ -1,0 +1,8 @@
+test analyser::diagnostics::release_diagnostic_reports::normalised_file_path_2555 ... FAILED
+test analyser::diagnostics::release_diagnostic_reports::tcl84_keeps_open_warning_after_normalisation_2555 ... FAILED
+thread 'analyser::diagnostics::release_diagnostic_reports::normalised_file_path_2555' (16839) panicked at rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs:60:5:
+[Diagnostic { span: Span { start: 163, end: 217 }, code: T100, category: "taint", severity: Warning, message: "Tainted variable $targetdir flows into open; possible code injection", replacement: None, fixes: [] }]
+thread 'analyser::diagnostics::release_diagnostic_reports::tcl84_keeps_open_warning_after_normalisation_2555' (16843) panicked at rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs:60:5:
+[Diagnostic { span: Span { start: 45, end: 72 }, code: T100, category: "taint", severity: Warning, message: "Tainted variable $base flows into open; possible code injection", replacement: None, fixes: [] }]
+test result: FAILED. 16 passed; 2 failed; 0 ignored; 0 measured; 6978 filtered out; finished in 0.60s
+real	1m41.290s

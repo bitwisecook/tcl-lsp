@@ -1,0 +1,29 @@
+{
+  "excludes": [],
+  "generated": "2026-12-08T21:41:58Z",
+  "generator": "tcl pkg",
+  "name": "demo",
+  "packages": [
+    {
+      "dev": false,
+      "integrity": "sha256-4u3QcjS0g6n_qr3lvTNMG-gWQqENLf4fzLioAIq5wrM",
+      "license": "MIT",
+      "name": "dep",
+      "provides": [],
+      "requires": [],
+      "size": 145,
+      "source": {
+        "rev": null,
+        "subdir": "",
+        "type": "path",
+        "url": "/tmp/claude-0/s/176655956270/scratchpad/repro-2303/dep-src"
+      },
+      "spec_integrity": "xxh3-90ad8917c4d28d09",
+      "version": "1.0.0"
+    }
+  ],
+  "replaces": [],
+  "root_hash": "",
+  "tcl": ">=8.6",
+  "version": 1
+}

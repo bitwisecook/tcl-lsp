@@ -1,0 +1,68 @@
+## issue-2343-puts standalone base
+8.5 sa-base: stdout=same stderr=same status=same
+8.6 sa-base: stdout=DIFF stderr=same status=same
+9.0 sa-base: stdout=DIFF stderr=same status=same
+9.1 sa-base: stdout=DIFF stderr=same status=same
+## issue-2343-puts standalone fix
+8.5 sa-fix: stdout=same stderr=same status=same
+8.6 sa-fix: stdout=same stderr=same status=same
+9.0 sa-fix: stdout=same stderr=same status=same
+9.1 sa-fix: stdout=same stderr=same status=same
+## unknown_command_codes standalone base
+8.4 sa-base: stdout=same stderr=same status=same
+8.5 sa-base: stdout=same stderr=same status=same
+8.6 sa-base: stdout=DIFF stderr=same status=same
+9.0 sa-base: stdout=DIFF stderr=same status=same
+9.1 sa-base: stdout=DIFF stderr=same status=same
+## unknown_command_codes standalone fix
+8.4 sa-fix: stdout=same stderr=same status=same
+8.5 sa-fix: stdout=same stderr=same status=same
+8.6 sa-fix: stdout=same stderr=same status=same
+9.0 sa-fix: stdout=same stderr=same status=same
+9.1 sa-fix: stdout=same stderr=same status=same
+## c95-probe standalone base
+8.4 sa-base: stdout=same stderr=same status=same
+8.5 sa-base: stdout=same stderr=same status=same
+8.6 sa-base: stdout=DIFF stderr=same status=same
+9.0 sa-base: stdout=DIFF stderr=same status=same
+9.1 sa-base: stdout=DIFF stderr=same status=same
+## c95-probe standalone fix
+8.4 sa-fix: stdout=same stderr=same status=same
+8.5 sa-fix: stdout=same stderr=same status=same
+8.6 sa-fix: stdout=same stderr=same status=same
+9.0 sa-fix: stdout=same stderr=same status=same
+9.1 sa-fix: stdout=same stderr=same status=same
+## unknown_command_codes wasm base
+8.4 wasm-base: stdout=same
+8.5 wasm-base: stdout=same
+8.6 wasm-base: stdout=DIFF status=0
+9.0 wasm-base: stdout=DIFF status=0
+9.1 wasm-base: stdout=DIFF status=0
+## unknown_command_codes wasm fix
+8.4 wasm-fix: stdout=same
+8.5 wasm-fix: stdout=same
+8.6 wasm-fix: stdout=same
+9.0 wasm-fix: stdout=same
+9.1 wasm-fix: stdout=same
+## c95-probe wasm base
+8.4 wasm-base: stdout=same
+8.5 wasm-base: stdout=same
+8.6 wasm-base: stdout=DIFF status=0
+9.0 wasm-base: stdout=DIFF status=0
+9.1 wasm-base: stdout=DIFF status=0
+## c95-probe wasm fix
+8.4 wasm-fix: stdout=same
+8.5 wasm-fix: stdout=same
+8.6 wasm-fix: stdout=same
+9.0 wasm-fix: stdout=same
+9.1 wasm-fix: stdout=same
+## issue-2343-puts wasm base
+8.5 wasm-base: stdout=same
+8.6 wasm-base: stdout=DIFF status=0
+9.0 wasm-base: stdout=DIFF status=0
+9.1 wasm-base: stdout=DIFF status=0
+## issue-2343-puts wasm fix
+8.5 wasm-fix: stdout=same
+8.6 wasm-fix: stdout=same
+9.0 wasm-fix: stdout=same
+9.1 wasm-fix: stdout=same

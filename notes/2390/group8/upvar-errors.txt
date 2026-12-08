@@ -1,0 +1,65 @@
+== tclsh8.4
+1 {can't access "::nosuch::x": parent namespace doesn't exist} :: upvar 1 ::nosuch::x v; return 1
+1 {variable "v" already exists} :: set v 1; upvar 1 x v; return 1
+0 {1} :: upvar 1 x v(1); return 1
+0 {1} :: upvar 1 x ::g; return 1
+0 {1} :: upvar 1 x v; upvar 1 y v; return 1
+0 {1} :: upvar 1 {} v; return 1
+1 {bad level "2"} :: upvar 2 x v; return 1
+1 {wrong # args: should be "upvar ?level? otherVar localVar ?otherVar localVar ...?"} :: upvar 1 x; return 1
+0 {1} :: global v; upvar 1 x v; return 1
+0 {1} :: upvar 1 x v; set v 3; return 1
+0 {1} :: upvar 1 arr(k) v; return 1
+0 {1} :: upvar #0 x v; return 1
+== tclsh8.5
+1 {can't access "::nosuch::x": parent namespace doesn't exist} :: upvar 1 ::nosuch::x v; return 1
+1 {variable "v" already exists} :: set v 1; upvar 1 x v; return 1
+1 {bad variable name "v(1)": can't create a scalar variable that looks like an array element} :: upvar 1 x v(1); return 1
+0 {1} :: upvar 1 x ::g; return 1
+0 {1} :: upvar 1 x v; upvar 1 y v; return 1
+0 {1} :: upvar 1 {} v; return 1
+1 {bad level "2"} :: upvar 2 x v; return 1
+1 {wrong # args: should be "upvar ?level? otherVar localVar ?otherVar localVar ...?"} :: upvar 1 x; return 1
+0 {1} :: global v; upvar 1 x v; return 1
+0 {1} :: upvar 1 x v; set v 3; return 1
+0 {1} :: upvar 1 arr(k) v; return 1
+0 {1} :: upvar #0 x v; return 1
+== tclsh8.6
+1 {can't access "::nosuch::x": parent namespace doesn't exist} :: upvar 1 ::nosuch::x v; return 1
+1 {variable "v" already exists} :: set v 1; upvar 1 x v; return 1
+1 {bad variable name "v(1)": can't create a scalar variable that looks like an array element} :: upvar 1 x v(1); return 1
+0 {1} :: upvar 1 x ::g; return 1
+0 {1} :: upvar 1 x v; upvar 1 y v; return 1
+0 {1} :: upvar 1 {} v; return 1
+1 {bad level "2"} :: upvar 2 x v; return 1
+0 {1} :: upvar 1 x; return 1
+0 {1} :: global v; upvar 1 x v; return 1
+0 {1} :: upvar 1 x v; set v 3; return 1
+0 {1} :: upvar 1 arr(k) v; return 1
+0 {1} :: upvar #0 x v; return 1
+== tclsh9.0
+1 {can't access "::nosuch::x": parent namespace doesn't exist} :: upvar 1 ::nosuch::x v; return 1
+1 {variable "v" already exists} :: set v 1; upvar 1 x v; return 1
+1 {bad variable name "v(1)": can't create a scalar variable that looks like an array element} :: upvar 1 x v(1); return 1
+0 {1} :: upvar 1 x ::g; return 1
+0 {1} :: upvar 1 x v; upvar 1 y v; return 1
+0 {1} :: upvar 1 {} v; return 1
+1 {bad level "2"} :: upvar 2 x v; return 1
+0 {1} :: upvar 1 x; return 1
+0 {1} :: global v; upvar 1 x v; return 1
+0 {1} :: upvar 1 x v; set v 3; return 1
+0 {1} :: upvar 1 arr(k) v; return 1
+0 {1} :: upvar #0 x v; return 1
+== tclsh9.1
+1 {can't access "::nosuch::x": parent namespace doesn't exist} :: upvar 1 ::nosuch::x v; return 1
+1 {variable "v" already exists} :: set v 1; upvar 1 x v; return 1
+1 {bad variable name "v(1)": can't create a scalar variable that looks like an array element} :: upvar 1 x v(1); return 1
+0 {1} :: upvar 1 x ::g; return 1
+0 {1} :: upvar 1 x v; upvar 1 y v; return 1
+0 {1} :: upvar 1 {} v; return 1
+1 {bad level "2"} :: upvar 2 x v; return 1
+0 {1} :: upvar 1 x; return 1
+0 {1} :: global v; upvar 1 x v; return 1
+0 {1} :: upvar 1 x v; set v 3; return 1
+0 {1} :: upvar 1 arr(k) v; return 1
+0 {1} :: upvar #0 x v; return 1
