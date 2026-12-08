@@ -1,0 +1,106 @@
+ Downloading crates ...
+  Downloaded temp-env v0.3.6
+  Downloaded parking_lot v0.12.5
+   Compiling zeroize v1.9.2
+   Compiling serde_json v1.0.157
+   Compiling cc v1.13.0
+   Compiling rustix v1.1.6
+   Compiling hybrid-array v0.4.15
+   Compiling der v0.8.3
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling crypto-bigint v0.7.12
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.3
+   Compiling md-5 v0.11.0
+   Compiling sha1 v0.11.0
+   Compiling spki v0.8.1
+   Compiling hmac v0.13.0
+   Compiling pkcs8 v0.11.0
+   Compiling sec1 v0.8.1
+   Compiling tcl-cmd-core v0.1.0 (/home/user/wt/g6-2246/rust/tcl-cmd-core)
+   Compiling signature v3.0.0
+   Compiling ring v0.17.14
+   Compiling pkcs1 v0.8.0
+   Compiling cyclonedx-bom v0.9.0
+   Compiling tcl-regex v0.1.0 (/home/user/wt/g6-2246/rust/tcl-regex)
+   Compiling elliptic-curve v0.14.3
+   Compiling primefield v0.14.0
+   Compiling wnaf v0.14.1
+   Compiling tcl-registry v0.1.0 (/home/user/wt/g6-2246/rust/tcl-registry)
+   Compiling rfc6979 v0.6.0
+   Compiling ecdsa v0.17.0
+   Compiling primeorder v0.14.0
+   Compiling crypto-primes v0.7.2
+   Compiling rsa v0.10.0
+   Compiling x509-parser v0.18.1
+   Compiling p256 v0.14.0
+   Compiling p384 v0.14.0
+   Compiling tcl-cache v0.1.0 (/home/user/wt/g6-2246/rust/tcl-cache)
+   Compiling serde-reflection v0.7.0
+   Compiling tcl-pkg-model v0.1.0 (/home/user/wt/g6-2246/rust/tcl-pkg-model)
+   Compiling tokio v1.54.1
+   Compiling tcl-version v0.1.0 (/home/user/wt/g6-2246/rust/tcl-version)
+   Compiling ls-types v0.0.6
+   Compiling tokio-util v0.7.20
+   Compiling parking_lot v0.12.5
+   Compiling temp-env v0.3.6
+   Compiling tower-lsp-server v0.23.0
+   Compiling tcl-compiler v0.1.0 (/home/user/wt/g6-2246/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/wt/g6-2246/rust/tcl-vm)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/wt/g6-2246/rust/tcl-sslictcl)
+   Compiling tcl-irules v0.1.0 (/home/user/wt/g6-2246/rust/tcl-irules)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/wt/g6-2246/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/wt/g6-2246/rust/tcl-spec-hooks)
+   Compiling tcl-diagram v0.1.0 (/home/user/wt/g6-2246/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/home/user/wt/g6-2246/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/wt/g6-2246/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/wt/g6-2246/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/wt/g6-2246/rust/tcl-spectcl)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/wt/g6-2246/rust/tcl-lsp-db)
+   Compiling f5-xc v0.1.0 (/home/user/wt/g6-2246/rust/f5-xc)
+   Compiling tcl-explorer v0.1.0 (/home/user/wt/g6-2246/rust/tcl-explorer)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/wt/g6-2246/rust/tcl-lsp-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 22s
+     Running tests/e2e.rs (/home/user/wt/g6-2246/target/debug/build/tcl-lsp-server/d24cb940e19c7c7a/out/e2e-d24cb940e19c7c7a)
+
+running 1 test
+test diagnostics::dict_body_binds_the_keys_its_dictionary_holds_when_it_runs ... FAILED
+
+failures:
+
+---- diagnostics::dict_body_binds_the_keys_its_dictionary_holds_when_it_runs stdout ----
+
+thread 'diagnostics::dict_body_binds_the_keys_its_dictionary_holds_when_it_runs' (15302) panicked at rust/tcl-lsp-server/tests/e2e/diagnostics.rs:5850:9:
+assertion `left == right` failed: set d {a 1}
+dict unset d a
+dict with d {puts $a}
+: []
+  left: {}
+ right: {2}
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:447:23
+   3: core::panicking::assert_failed::<alloc::collections::btree::set::BTreeSet<i64>, alloc::collections::btree::set::BTreeSet<i64>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: e2e::diagnostics::dict_body_binds_the_keys_its_dictionary_holds_when_it_runs
+             at ./tests/e2e/diagnostics.rs:5850:9
+   5: e2e::diagnostics::dict_body_binds_the_keys_its_dictionary_holds_when_it_runs::{closure#0}
+             at ./tests/e2e/diagnostics.rs:5833:64
+   6: <e2e::diagnostics::dict_body_binds_the_keys_its_dictionary_holds_when_it_runs::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    diagnostics::dict_body_binds_the_keys_its_dictionary_holds_when_it_runs
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1776 filtered out; finished in 0.45s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`

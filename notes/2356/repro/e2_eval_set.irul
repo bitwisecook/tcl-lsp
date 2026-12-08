@@ -1,0 +1,5 @@
+when HTTP_REQUEST {
+    set v 1
+    eval [list log local0. hi]
+    log local0. [expr {2 * 3}]
+}

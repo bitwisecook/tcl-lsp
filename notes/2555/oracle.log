@@ -1,0 +1,45 @@
+== tclsh8.4
+~ -> {|echo pwned}
+~/x -> {|echo pwned/x}
+{} -> {}
+{|echo hi} -> {/tmp/claude-0/s/882884535534/scratchpad/2555/|echo hi}
+./|x -> /tmp/claude-0/s/882884535534/scratchpad/2555/|x
+foo_bar.txt
+{|echo hi} {|echo hi/out.txt} ~x
+== tclsh8.5
+~ -> {/tmp/claude-0/s/882884535534/scratchpad/2555/|echo pwned}
+~/x -> {/tmp/claude-0/s/882884535534/scratchpad/2555/|echo pwned/x}
+{} -> {}
+{|echo hi} -> {/tmp/claude-0/s/882884535534/scratchpad/2555/|echo hi}
+./|x -> /tmp/claude-0/s/882884535534/scratchpad/2555/|x
+foo_bar.txt
+{|echo hi} {|echo hi/out.txt} ~x
+== tclsh8.6
+~ -> {/tmp/claude-0/s/882884535534/scratchpad/2555/|echo pwned}
+~/x -> {/tmp/claude-0/s/882884535534/scratchpad/2555/|echo pwned/x}
+{} -> {}
+{|echo hi} -> {/tmp/claude-0/s/882884535534/scratchpad/2555/|echo hi}
+./|x -> /tmp/claude-0/s/882884535534/scratchpad/2555/|x
+foo_bar.txt
+{|echo hi} {|echo hi/out.txt} ~x
+== tclsh9.0
+~ -> /tmp/claude-0/s/882884535534/scratchpad/2555/~
+~/x -> /tmp/claude-0/s/882884535534/scratchpad/2555/~/x
+{} -> {}
+{|echo hi} -> {/tmp/claude-0/s/882884535534/scratchpad/2555/|echo hi}
+./|x -> /tmp/claude-0/s/882884535534/scratchpad/2555/|x
+foo_bar.txt
+{|echo hi} {|echo hi/out.txt} ~x
+== tclsh9.1
+~ -> /tmp/claude-0/s/882884535534/scratchpad/2555/~
+~/x -> /tmp/claude-0/s/882884535534/scratchpad/2555/~/x
+{} -> {}
+{|echo hi} -> {/tmp/claude-0/s/882884535534/scratchpad/2555/|echo hi}
+./|x -> /tmp/claude-0/s/882884535534/scratchpad/2555/|x
+foo_bar.txt
+{|echo hi} {|echo hi/out.txt} ~x
+tclsh8.4 exit=0 foo bar
+tclsh8.5 exit=0 foo bar
+tclsh8.6 exit=0 foo bar
+tclsh9.0 exit=0 foo bar
+tclsh9.1 exit=0 foo bar

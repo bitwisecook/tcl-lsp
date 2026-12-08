@@ -1,0 +1,6 @@
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:20:34Z  fresh (newest source rust/tcl-vm/src/interp.rs 2026-12-08T21:16:37Z)
+root     /home/user/tracker/audit/notes/2366/group13
+file     2366.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE      LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+2366.tcl  7:8         6:7         info      I230  Condition '$g == 5' is always true; the alternate branch is unreachable

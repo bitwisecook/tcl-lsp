@@ -1,0 +1,8 @@
+proc four {} { return 4 }
+proc h {} {
+    set y [four]
+    log local0. "$y $y"
+}
+when HTTP_REQUEST {
+    call h
+}

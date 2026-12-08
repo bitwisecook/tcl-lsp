@@ -1,0 +1,72 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling typenum v1.20.1
+   Compiling tcl-dialect v0.1.0 (/home/user/wt-2343/rust/tcl-dialect)
+   Compiling thiserror v2.0.21
+   Compiling autocfg v1.5.1
+   Compiling serde_core v1.0.229
+   Compiling num-traits v0.2.19
+   Compiling hybrid-array v0.4.15
+   Compiling syn v3.0.10
+   Compiling cfg-if v1.0.5
+   Compiling serde v1.0.229
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling bitflags v2.13.2
+   Compiling tcl-core-types v0.1.0 (/home/user/wt-2343/rust/tcl-core-types)
+   Compiling const-oid v0.10.3
+   Compiling libm v0.2.16
+   Compiling digest v0.11.3
+   Compiling num-integer v0.1.47
+   Compiling jiff-core v1.1.0
+   Compiling num-bigint v0.5.1
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling jiff v1.1.0
+   Compiling tcl-lexer v0.1.0 (/home/user/wt-2343/rust/tcl-lexer)
+   Compiling cpufeatures v0.3.1
+   Compiling tcl-syntax v0.1.0 (/home/user/wt-2343/rust/tcl-syntax)
+   Compiling tinyvec v1.13.3
+   Compiling unicode-normalization v0.1.26
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.3
+   Compiling tcl-runtime-api v0.1.0 (/home/user/wt-2343/rust/tcl-runtime-api)
+   Compiling tcl-platform v0.1.0 (/home/user/wt-2343/rust/tcl-platform)
+   Compiling md-5 v0.11.0
+   Compiling cfg_aliases v0.2.2
+   Compiling unicode-segmentation v1.13.3 (/home/user/wt-2343/rust/vendor/unicode-segmentation)
+   Compiling libc v0.2.191
+   Compiling tcl-cmd-core v0.1.0 (/home/user/wt-2343/rust/tcl-cmd-core)
+   Compiling nix v0.32.0
+   Compiling cobs v0.3.0
+   Compiling memchr v2.8.4
+   Compiling postcard v1.2.0
+   Compiling regex-syntax v0.8.12
+   Compiling aho-corasick v1.1.5
+   Compiling rustc-hash v2.1.4
+   Compiling unicode-general-category v1.1.0
+   Compiling smallvec v1.16.6
+   Compiling regex-automata v0.4.19
+   Compiling tcl-regex v0.1.0 (/home/user/wt-2343/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/wt-2343/rust/tcl-registry)
+   Compiling tcl-bytecode v0.1.0 (/home/user/wt-2343/rust/tcl-bytecode)
+   Compiling tcl-host-native v0.1.0 (/home/user/wt-2343/rust/tcl-host-native)
+   Compiling regex v1.13.2
+   Compiling xxhash-rust v0.8.21
+   Compiling tcl-test-support v0.1.0 (/home/user/wt-2343/rust/tcl-test-support)
+   Compiling tcl-vm v0.1.0 (/home/user/wt-2343/rust/tcl-vm)
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-2343/rust/tcl-compiler)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 00s
+     Running tests/tclsh_parity_e2e.rs (target/debug/build/tcl-vm/0bbea0bd33db1374/out/tclsh_parity_e2e-0bbea0bd33db1374)
+
+running 2 tests
+test the_expectations_match_each_tclsh ... ok
+test the_vm_reads_each_script_as_each_tclsh_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.45s
+
+
+real	1m13.414s
+user	1m44.914s
+sys	0m7.513s

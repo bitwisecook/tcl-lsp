@@ -1,0 +1,6 @@
+c0.tcl  8.4=[can't read "x": no such variable] 8.5=[can't read "x": no such variable] 8.6=[can't read "x": no such variable] 9.0=[can't read "x": no such variable] 9.1=[can't read "x": no such variable]
+c1.tcl  8.4=[can't read "x": no such variable] 8.5=[can't read "x": no such variable] 8.6=[can't read "x": no such variable] 9.0=[can't read "x": no such variable] 9.1=[can't read "x": no such variable]
+c2.tcl  8.4=[can't read "x": no such variable] 8.5=[can't read "x": no such variable] 8.6=[can't read "x": no such variable] 9.0=[can't read "x": no such variable] 9.1=[can't read "x": no such variable]
+c3.tcl  8.4=[1] 8.5=[1] 8.6=[1] 9.0=[1] 9.1=[1]
+c4.tcl  8.4=[] 8.5=[] 8.6=[] 9.0=[] 9.1=[]
+c5.tcl  8.4=[2] 8.5=[2] 8.6=[2] 9.0=[2] 9.1=[2]

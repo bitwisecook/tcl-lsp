@@ -1,0 +1,5 @@
+when RULE_INIT {
+    set s "😀"
+    set i 4
+    log local0. "c [string index $s $i]"
+}

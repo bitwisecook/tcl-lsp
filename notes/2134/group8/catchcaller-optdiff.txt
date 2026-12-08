@@ -1,0 +1,12 @@
+catchcaller.tcl 8.4 dialect=tcl8.4 DIFF orig=('1\nexpected boolean value but got "maybe"\n2\n', '', 0) opt=('2\n0\n\n2\n', '', 0) codes=['O103', 'O112'] optexit=0
+proc p {a} {; return 2}
+puts [catch {puts [p maybe]} m]; puts $m
+puts 2
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O112  Eliminate dead if (all conditions are always false)
+# O103  Fold pure-proc call to '::p' to its constant return
+
+catchcaller.tcl 8.5 dialect=tcl8.5 DIFF orig=('1\nexpected boolean value but got "maybe"\n2\n', '', 0) opt=('2\n0\n\n2\n', '', 0) codes=['O103', 'O112'] optexit=0

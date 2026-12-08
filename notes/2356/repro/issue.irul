@@ -1,0 +1,4 @@
+when HTTP_REQUEST {
+    set x 1
+    HTTP::header insert X 1
+}
