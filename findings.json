@@ -145,9 +145,9 @@
   },
   {
     "key": "C12",
-    "status": "reproduced",
+    "status": "other chat",
     "title": "Class receiver substitutions miss methods installed on the class object",
-    "evidence": "The #2599 [self class] and [info object class $o] calls run methods created by oo::objdefine C on Tcl 8.6 and 9.0. Fresh LSP misses both reference and definition and renames only the declaration. Connect the existing registry-backed class receiver facts to the shared object resolver."
+    "evidence": "The #2599 [self class] and [info object class $o] calls run methods created by oo::objdefine C on Tcl 8.6 and 9.0. Fresh LSP misses both reference and definition and renames only the declaration. Connect the existing registry-backed class receiver facts to the shared object resolver. Owner: group 4 agent (claimed 2026-12-08)."
   },
   {
     "key": "P14",
@@ -163,9 +163,9 @@
   },
   {
     "key": "C14",
-    "status": "reproduced",
+    "status": "other chat",
     "title": "Extract Variable overwrites an existing result cell",
-    "evidence": "The editor action passes the fixed temporary name result to the shared refactoring. The new #2635 witness changes stdout from 3/old to 3/3 after the returned edit on five C Tcl and nine Jim releases. Reuse scoped symbol facts to choose a fresh name or decline if that cannot be established."
+    "evidence": "The editor action passes the fixed temporary name result to the shared refactoring. The new #2635 witness changes stdout from 3/old to 3/3 after the returned edit on five C Tcl and nine Jim releases. Reuse scoped symbol facts to choose a fresh name or decline if that cannot be established. Owner: group 4 agent (claimed 2026-12-08)."
   },
   {
     "key": "P15",
@@ -265,9 +265,9 @@
   },
   {
     "key": "C23",
-    "status": "reproduced",
+    "status": "other chat",
     "title": "C Tcl 8.4 can interpret a bare non-ASCII prefix as a variable",
-    "evidence": "Its Tcl_ParseVarName decodes a Tcl character and tests its low byte; the current dialect grammar applies the Tcl 8.5+ ASCII byte rule. A matched Tcl 8.4 compact rewrite renames the definition of م and leaves a live reference. Verified with the pinned 8.4.20 and later release controls for #2667."
+    "evidence": "Its Tcl_ParseVarName decodes a Tcl character and tests its low byte; the current dialect grammar applies the Tcl 8.5+ ASCII byte rule. A matched Tcl 8.4 compact rewrite renames the definition of م and leaves a live reference. Verified with the pinned 8.4.20 and later release controls for #2667. Owner: group 4 agent (claimed 2026-12-08)."
   },
   {
     "key": "P23",
