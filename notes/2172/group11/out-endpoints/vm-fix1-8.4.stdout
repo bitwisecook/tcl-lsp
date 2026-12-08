@@ -1,0 +1,15 @@
+extra-quote-more: {extra characters after close-quote} | {    while executing} {"set y "a"b; puts hi"}
+extra-quote-nl: {extra characters after close-quote} | {    while executing} {"set y "a"b} {puts hi"}
+extra-brace-more: {extra characters after close-brace} | {    while executing} {"set y {a}b; puts hi"}
+extra-brace-last: {extra characters after close-brace} | {    while executing} {"set y {a}"}
+var-brace: {missing close-brace for variable name} | {    while executing} \"set\ y\ \$\{abc\"
+var-brace-more: {missing close-brace for variable name} | {    while executing} \"set\ y\ \$\{abc {puts hi"}
+array-paren: {missing )} | {    while executing} {"set y $a(b"}
+array-paren-more: {missing )} | {    while executing} {"set y $a(b} {puts hi"}
+nested-ok-then-bad: a\"b | {    while executing} {"set y $a(b} {puts hi"}
+quote-in-bracket: {missing "} | {    while executing} {"set y [list "a]; puts hi"}
+deep: {missing "} | {    while executing} {"set y [list [list "a]]"}
+unterminated-trailing-space: {missing "} | {    while executing} {"set x " "}
+bracket-last: {missing close-bracket} | {    while executing} {"set y "}
+brace-last: {missing close-brace} | {    while executing} {"set y "}
+brace-in-bracket: {missing close-brace} | {    while executing} \"set\ y\ \[list\ \{a\]\;\ puts\ hi\"

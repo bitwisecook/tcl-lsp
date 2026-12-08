@@ -1,0 +1,4 @@
+uplevel-first: extra characters after close-quote |     while executing | "set y "a"b"
+uplevel-after: extra characters after close-quote |     while executing | "set y "a"b" |     ("uplevel" body line 1) |     invoked from within | "uplevel #0 $script"
+eval-first: extra characters after close-quote |     while executing | "set y "a"b"
+proc-first: extra characters after close-quote |     while executing | "set y "a"b" |     (procedure "p" line 1) |     invoked from within | "p"

@@ -1,0 +1,6 @@
+review: 1 {can't read "link": no such variable}
+info-vars-undefined: 0 {{} 0 0}
+read-through-fallback: 0 local
+proc-link: 0 {{} {} local}
+local-qualified: 1 {can't read "wl": no such variable}
+unqualified-fallback: 0 global
