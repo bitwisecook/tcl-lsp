@@ -21,3 +21,20 @@ The extended e2e file from claude/group4-2599 applied to the baseline checkout (
 5 passed, 2 failed (red-e2e.log):
 - class_object_receivers_find_methods_installed_on_the_object_2599: references `left: {}` vs the declaration plus the class-object call (0-based (2,36), (11,29)).
 - class_object_methods_from_a_braced_objdefine_are_not_inherited_2599: only the declaration (14,8); the two `C make` calls (1,32), (9,29) are missing.
+
+## Fix status (2026-12-08)
+
+First full server run failed one assertion I added: definition on the literal qualified receiver
+`puts [::other::C make]` (0-based 13,18) returned nothing. The instance-method definition path only consulted
+substitution receivers. Added a written-receiver branch that reuses `references::class_object_command` and
+`class_object_method` (same resolver as references). tcloo_dispatch e2e: 7 passed.
+
+Fresh probe (wt-2599 probe copy, binary mtime 2026-12-08T20:26:53Z, stale false), fixed-lsp.txt:
+- a.tcl refs at (4,27): (2,36), (4,27), (11,29) — `other` excluded; lens `make` lib "2 references", other "1 reference"
+  (resolved, agree yes); definitions (2,37)->(4,27), (11,30)->(4,27), (13,18)->(8,27); rename to build edits the three lib sites only.
+- b.tcl refs at (4,11): (1,32), (4,11), (9,29), (14,8); lens "3 references"; definitions (9,30) and (14,9) -> (4,11);
+  (12,37) on `[info object class $d] make` -> none (D does not inherit C's per-object methods); rename edits all four.
+- Renamed programs vs originals (rename-cmp.txt): MATCH 8.6.18, 9.0.5, 9.1.0. 8.4.20/8.5.19 both fail with
+  `invalid command name "oo::class"`; cmp reports MISMATCH only because errorInfo echoes the edited source line and
+  file name.
+- Oracle (oracle-fixed.txt): a.tcl lib|lib|other; b.tcl c|c|c|1|unknown method "make"...|c on 8.6/9.0/9.1.
