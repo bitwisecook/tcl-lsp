@@ -1396,5 +1396,11 @@
     "status": "fixing",
     "title": "string is wideinteger is bounded to i64 before 9.0, and -failindex reports -1 for a junk-suffixed bignum",
     "evidence": "Found by group 12 during #2333. notes/2333/group12/siw.tcl, siw85.tcl: tclsh 8.5.19 and 8.6.18 accept `string is wideinteger` up to magnitude 2^64-1 (9223372036854775808, -18446744073709551615, 0xffffffffffffffff), command and 8.6 compiled; tclvm caps at i64 on both. sii3.tcl: for `99999999999999999999x` and `18446744073709551615x` tclsh 8.5-9.1 report -failindex 20 (TclParseNumber's stop), tclvm -1 (string_is::scan_integer refuses a past-wide bignum before checking the tail); 8.4 reports -1 whenever strtol's leading value is outside C int. Fix with #2333's string is width change. Owner: group 12 agent (2026-12-08)."
+  },
+  {
+    "key": "C169",
+    "status": "reproduced",
+    "title": "Standalone runtime lists a trace-created undefined variable in info vars",
+    "evidence": "Found by group 11 on #2311 (standalone runtime). notes/2311/group11/review/undefined-listing.tcl: `trace add variable ::tt::traced write …` on a missing variable, then `namespace eval ::tt {variable declared}`; `info vars ::tt::*` is `::tt::declared` in tclsh 8.4.20-9.1.0 and `::tt::declared ::tt::traced` in run_script and the WASM product (base 79857da2 and the #2311 fix alike; out3-undefined-listing). `vars::ensure_undefined` installs the self-link marker that `variable` uses, which `VarTable::names` lists; C keeps a traced undefined Var in the table without VAR_NAMESPACE_VAR. The #2311 alias hold (VarTable::holds) is the shape a fix could reuse. Owner: group 11 agent (2026-12-08)."
   }
 ]
