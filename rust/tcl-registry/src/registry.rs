@@ -600,6 +600,9 @@ pub struct EffectiveRegistrySemantics {
     commands: FxHashMap<&'static str, EffectiveCommandSemantics>,
     binding_names: BTreeSet<String>,
     unresolved_command_handlers: BTreeSet<String>,
+    /// Canonical implementation namespace to the canonical ensemble whose
+    /// subcommands are its commands (`::tcl::dict` to `::dict`).
+    ensembles_by_implementation: FxHashMap<String, String>,
     binding_fingerprint: u64,
 }
 
@@ -2826,6 +2829,7 @@ impl CommandRegistry {
             let mut commands = FxHashMap::default();
             let mut binding_names = BTreeSet::new();
             let mut unresolved_command_handlers = BTreeSet::new();
+            let mut ensembles_by_implementation = FxHashMap::default();
 
             for (&name, specs) in &self.by_name {
                 let canonical = tcl_syntax::naming::normalise_qualified_name(name);
@@ -2843,6 +2847,15 @@ impl CommandRegistry {
                 let Some(spec) = selected else {
                     continue;
                 };
+                if let Some(namespace) = spec.implementation_namespace {
+                    let namespace = tcl_syntax::naming::normalise_qualified_name(namespace);
+                    let canonical = tcl_syntax::naming::normalise_qualified_name(name);
+                    // The implementation commands carry the namespace too;
+                    // only a command outside it is the ensemble.
+                    if tcl_syntax::naming::key_holder_and_tail(&canonical).0 != namespace {
+                        ensembles_by_implementation.insert(namespace, canonical);
+                    }
+                }
                 commands.insert(
                     name,
                     EffectiveCommandSemantics {
@@ -2852,6 +2865,17 @@ impl CommandRegistry {
                 );
             }
 
+            // Tcl's core ensembles map each subcommand to the command of
+            // that name in `::tcl::<ensemble>`, whether or not the registry
+            // carries the implementation spelling as a command of its own.
+            for private in crate::private_tcl_namespaces::PRIVATE_TCL_NAMESPACES {
+                if commands.contains_key(private.namespace) {
+                    ensembles_by_implementation
+                        .entry(format!("::tcl::{}", private.namespace))
+                        .or_insert_with(|| format!("::{}", private.namespace));
+                }
+            }
+
             let mut hasher = std::collections::hash_map::DefaultHasher::new();
             binding_names.hash(&mut hasher);
             unresolved_command_handlers.hash(&mut hasher);
@@ -2859,9 +2883,34 @@ impl CommandRegistry {
                 commands,
                 binding_names,
                 unresolved_command_handlers,
+                ensembles_by_implementation,
                 binding_fingerprint: hasher.finish(),
             })
         }))
+    }
+
+    /// The ensemble that runs the command `name` as one of its subcommands,
+    /// canonical: `::tcl::dict::size` gives `::dict` and
+    /// `::tcl::string::length` gives `::string`, so whatever rebinds the
+    /// implementation command changes what the ensemble spelling runs too
+    /// (tclsh 8.5 to 9.1 run a `proc ::tcl::dict::size` for `dict size`).
+    ///
+    /// The tail must be one of the ensemble's subcommands: the core
+    /// ensembles dispatch through a fixed map, so `::tcl::dict::mycustom`
+    /// never becomes `dict mycustom`.
+    #[must_use]
+    pub fn ensemble_implemented_by(&self, name: &str) -> Option<String> {
+        let canonical = tcl_syntax::naming::normalise_qualified_name(name);
+        let (holder, tail) = tcl_syntax::naming::key_holder_and_tail(&canonical);
+        if tail.is_empty() {
+            return None;
+        }
+        let semantics = self.effective_semantics();
+        let ensemble = semantics.ensembles_by_implementation.get(holder)?;
+        self.get(ensemble)?
+            .subcommand(tail)
+            .is_some()
+            .then(|| ensemble.clone())
     }
 
     /// Discard derived command facts after a mutation to the command
@@ -10882,6 +10931,33 @@ mod tests {
         for dialect in ["tcl8.4", "tcl9.0"] {
             assert_effective_semantics_match_uncached_queries(
                 crate::model::ingress::static_context_for(dialect).commands(),
+            );
+        }
+    }
+
+    /// An implementation command names the ensemble that dispatches to it,
+    /// for the spec-declared `::tcl::dict` and the core ensembles alike
+    /// (tclsh 8.5 to 9.1 run a `proc ::tcl::string::length` for
+    /// `string length`), but only on a subcommand the ensemble maps (#2423).
+    #[test]
+    fn an_implementation_command_names_its_ensemble() {
+        let registry = crate::model::ingress::static_context_for("tcl8.6").commands();
+        for (name, ensemble) in [
+            ("::tcl::dict::size", Some("::dict")),
+            ("tcl::dict::size", Some("::dict")),
+            ("::tcl::string::length", Some("::string")),
+            ("::tcl::info::exists", Some("::info")),
+            ("::tcl::dict::mycustom", None),
+            ("::tcl::chan::memchan", None),
+            ("::oo::Helpers::link", None),
+            ("::n::size", None),
+            ("::dict", None),
+            ("size", None),
+        ] {
+            assert_eq!(
+                registry.ensemble_implemented_by(name).as_deref(),
+                ensemble,
+                "{name}"
             );
         }
     }

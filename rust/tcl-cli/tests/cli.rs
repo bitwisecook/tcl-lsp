@@ -2052,6 +2052,53 @@ fn opt_keeps_the_dictionary_a_dict_with_reads() {
     }
 }
 
+/// A `proc` that replaces an ensemble's implementation command replaces the
+/// subcommand, so the call stays. tclsh 8.5.19, 8.6.18, 9.0.5 and 9.1.0
+/// print `7` for each program below (and `3` for the alias); O129 had
+/// folded every call to the builtin's answer (#2423). A command the
+/// ensemble does not map leaves the fold in place: each of them prints `1`.
+#[test]
+fn opt_keeps_a_call_whose_ensemble_implementation_was_replaced() {
+    for (definition, call) in [
+        ("proc ::tcl::dict::size {d} {return 7}", "dict size {a 1}"),
+        (
+            "namespace eval ::tcl::dict {proc size {d} {return 7}}",
+            "dict size {a 1}",
+        ),
+        (
+            "rename ::tcl::dict::size ::tcl::dict::orig\nproc ::tcl::dict::size {d} {return 7}",
+            "dict size {a 1}",
+        ),
+        (
+            "interp alias {} ::tcl::dict::size {} string length",
+            "dict size {a 1}",
+        ),
+        (
+            "proc ::tcl::string::length {s} {return 7}",
+            "string length abc",
+        ),
+    ] {
+        let source = format!("{definition}\nputs [{call}]\n");
+        let out = String::from_utf8(run_tcl(&[
+            "opt",
+            "--dialect",
+            "tcl8.6",
+            "--source",
+            &source,
+        ]))
+        .expect("utf-8 output");
+        assert!(
+            out.contains(&format!("puts [{call}]")),
+            "{definition}: {out}"
+        );
+    }
+
+    let source = "proc ::tcl::dict::mycustom {d} {return 7}\nputs [dict size {a 1}]\n";
+    let out = String::from_utf8(run_tcl(&["opt", "--dialect", "tcl8.6", "--source", source]))
+        .expect("utf-8 output");
+    assert!(out.contains("puts 1\n"), "{out}");
+}
+
 /// Run `tcl diag --json` over one `.sslictcl` document written to a scratch
 /// file (so the dialect routes by extension, not by content signature), and
 /// return its `SSLIC*` rows as `(code, line)` pairs in report order.

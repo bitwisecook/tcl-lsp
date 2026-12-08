@@ -167,7 +167,11 @@ redefinition.
     constant fold and is deliberately **not** restricted to builtins — a
     plain `proc NAME { … }` declaration is excluded (declaring a name as
     itself is trustworthy), only `rename` / `interp alias` touching the name
-    demotes it. A dynamic (statically unknown target) rebinding anywhere sets
+    demotes it. A rebinding of an ensemble's implementation command, such as
+    `proc ::tcl::dict::size` or `proc ::tcl::string::length`, untrusts the
+    ensemble too (`CommandRegistry::ensemble_implemented_by`), because the
+    core ensembles run that command for the subcommand (#2423). A dynamic
+    (statically unknown target) rebinding anywhere sets
     `dynamic`, which makes both queries answer `false` for every name.
     `distrust_all()` is the sound stand-in for a consumer with no
     whole-module view at all, and `CommandTrustSnapshot` is the canonical
