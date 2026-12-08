@@ -85,20 +85,24 @@
 //! standalone `.irul`.
 
 use rustc_hash::{FxHashMap, FxHashSet};
+use tcl_cmd_core::regex::RegexFlags;
 use tcl_compiler::analyser::types::{ProcArgTrait, ProcDef};
 use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_compiler::regex_source::PatternSource;
 use tcl_compiler::registry_invocation::segmented_command_arguments;
 use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
 use tcl_dialect::model::surface_admits;
 use tcl_lexer::{LineIndex, Span, Token, TokenType};
+use tcl_syntax::text::TclText;
 
 use crate::definition::utf16_len;
 use tcl_dialect::NumberSyntax;
 use tcl_dialect::model::SpecSurface;
 use tcl_dialect::model::SurfaceQuery;
+use tcl_regex::cmd_core::AreEngine;
 use tcl_registry::definer::{DefinerFamily, DefinitionBodyGrammar, MemberKind};
-use tcl_registry::{CommandRegistry, InvocationArguments};
+use tcl_registry::{CommandRegistry, InvocationArguments, InvocationWord, InvocationWords};
 
 /// Encoded semantic-tokens response.  The `data` array is
 /// the LSP packed integer encoding (5 ints per token: line
@@ -1313,14 +1317,14 @@ fn is_event_name(s: &str) -> bool {
 
 /// How a specific argument token should be classified, overriding the
 /// default lexer-kind classification.
-#[derive(Debug, Clone, Copy)]
+#[derive(Clone, Copy)]
 enum ArgOverride {
     /// Classify the whole token as this kind (e.g. an event name).
     Kind(TokenKind),
     /// Sub-tokenise the token as a regex pattern (groups / classes /
     /// quantifiers / …); falls back to a single `regexp` token when the
     /// pattern has no metacharacters.
-    RegexPattern,
+    RegexPattern(Option<RegexFlags>),
     /// Sub-tokenise the token as a `format`/`scan` conversion string
     /// (`%[pos$][flags][width][.prec][len]type`); falls back to the
     /// default classification when it has no `%` specifiers.
@@ -1480,60 +1484,77 @@ fn flush_run(
     }
 }
 
-/// Sub-tokenise a `regsub` replacement spec: `\&` → `Operator`,
-/// `\0`-`\9` → `Number`, literal runs → `String`.  Returns `false` when
-/// there are no backreferences.  A direct backslash scan (no regex).
+/// Sub-tokenise a cooked `regsub` replacement word: bare `&` → `Operator`,
+/// capture references → `Number`, and intervening source text → `String`.
+/// Returns `false` when no references can be projected.
 fn push_regsub_subtokens(
     line_index: &LineIndex,
     source: &str,
     tok: Token,
+    dialect: &'static tcl_dialect::DialectProfile,
     entries: &mut Vec<Entry>,
 ) -> bool {
     let Some((cstart, inner)) = subspec_content(source, tok) else {
         return false;
     };
-    let bytes = inner.as_bytes();
-    let pos = TokenPositionContext { source, line_index };
-    let mut emitted = false;
-    let mut run = 0usize;
-    let mut i = 0usize;
-    while i < bytes.len() {
-        let next = bytes.get(i + 1).copied();
-        if bytes[i] == b'\\' && next.is_some_and(|b| b.is_ascii_digit() || b == b'&') {
-            flush_run(pos, cstart, inner, run, i, TokenKind::String, entries);
-            // `\&` → operator (whole match); `\0`-`\9` → number (capture).
-            let kind = if next == Some(b'&') {
-                TokenKind::Operator
-            } else {
-                TokenKind::Number
-            };
+    let Ok(start) = u32::try_from(cstart) else {
+        return false;
+    };
+    let braced = source.as_bytes().get(tok.span.start() as usize) == Some(&b'{');
+    let Some(references) = crate::regex_replacement::replacement_references_in_literal(
+        start,
+        inner,
+        braced,
+        tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
+        dialect.vm_runtime_version.string_character_model(),
+    ) else {
+        return false;
+    };
+    if references.is_empty() {
+        return false;
+    }
+    let mut source_pos = cstart;
+    for reference in references {
+        let reference_start = reference.source_span.start() as usize;
+        if reference_start > source_pos
+            && let Some(text) = source.get(source_pos..reference_start)
+        {
             push_subtoken(
                 source,
                 line_index,
-                cstart + i,
-                &inner[i..i + 2],
-                kind,
+                source_pos,
+                text,
+                TokenKind::String,
                 entries,
             );
-            emitted = true;
-            i += 2;
-            run = i;
+        }
+        // registry-axis-ok: irreducible — bare ampersand is Tcl regsub replacement syntax, not command resolution; until never
+        let kind = if reference.text == "&" {
+            TokenKind::Operator
         } else {
-            i += 1;
+            TokenKind::Number
+        };
+        let end = reference.source_span.end() as usize;
+        if reference_start >= source_pos
+            && let Some(text) = source.get(reference_start..end)
+        {
+            push_subtoken(source, line_index, reference_start, text, kind, entries);
+            source_pos = end;
         }
     }
-    if !emitted {
-        return false;
+    let source_end = cstart + inner.len();
+    if source_pos < source_end
+        && let Some(text) = source.get(source_pos..source_end)
+    {
+        push_subtoken(
+            source,
+            line_index,
+            source_pos,
+            text,
+            TokenKind::String,
+            entries,
+        );
     }
-    flush_run(
-        pos,
-        cstart,
-        inner,
-        run,
-        inner.len(),
-        TokenKind::String,
-        entries,
-    );
     true
 }
 
@@ -1567,6 +1588,7 @@ fn special_arg_kinds(
     object_collections: &ObjectClassMap,
     classes: Option<&ClassHierarchy>,
     document_floor: Option<crate::document_floor::DocumentFloor<'_>>,
+    version: tcl_dialect::TclVersion,
     dialect: Option<SurfaceQuery<'_>>,
     extra_var_write: &FxHashMap<String, Vec<u32>>,
     extra_var_read: &FxHashMap<String, Vec<u32>>,
@@ -1623,7 +1645,7 @@ fn special_arg_kinds(
         overrides.insert(tok.span.start(), ArgOverride::Kind(TokenKind::Event));
     }
 
-    insert_regex_overrides(seg, registry, head, dialect, &mut overrides);
+    insert_regex_overrides(seg, registry, head, dialect, version, &mut overrides);
     insert_format_overrides(seg, registry, head, dialect, &mut overrides);
 
     // `proc NAME …` — the name argument is a function definition.  Procedure
@@ -2059,6 +2081,7 @@ fn insert_regex_overrides(
     registry: &CommandRegistry,
     head: &str,
     dialect: Option<SurfaceQuery<'_>>,
+    version: tcl_dialect::TclVersion,
     overrides: &mut FxHashMap<u32, ArgOverride>,
 ) {
     // Sub-tokenise only the *literal* fragments of the pattern word as regex:
@@ -2073,6 +2096,7 @@ fn insert_regex_overrides(
     // non-switch word is a pattern: those are command grammars owned by the
     // declared `OptionSpec` and `arg_role_resolver`.
     let source_args = segmented_command_arguments(seg);
+    let mut flags = None;
     for found in registry
         .pattern_args_words_for_dialect(
             head,
@@ -2084,7 +2108,24 @@ fn insert_regex_overrides(
     {
         let idx = usize::from(found.index);
         if let Some(tok) = seg.argv.get(idx + 1) {
-            mark_literal_fragments(seg, tok.span, ArgOverride::RegexPattern, overrides);
+            let flags = *flags.get_or_insert_with(|| {
+                registry
+                    .resolve_structured_invocation(
+                        InvocationWords::structured(InvocationWord::Literal(head), &source_args),
+                        dialect,
+                    )
+                    .resolved()
+                    .map_or_else(
+                        || RegexFlags::for_release(version),
+                        |invocation| invocation.option_effects().regex_flags(version),
+                    )
+            });
+            mark_literal_fragments(
+                seg,
+                tok.span,
+                ArgOverride::RegexPattern(Some(flags)),
+                overrides,
+            );
         }
     }
 }
@@ -2126,7 +2167,7 @@ fn mark_regex_source_words(
     }
     for word in &seg.argv {
         if let Some(&full_span) = regex_sources.get(&word.span.start()) {
-            mark_literal_fragments(seg, full_span, ArgOverride::RegexPattern, overrides);
+            mark_literal_fragments(seg, full_span, ArgOverride::RegexPattern(None), overrides);
         }
     }
 }
@@ -3596,7 +3637,12 @@ fn insert_case_list_override(
                 if clause.mode == tcl_registry::spec::CaseMatchMode::Regexp
                     && let Some(tok) = seg.argv.get(clause.pattern_index + 1)
                 {
-                    mark_literal_fragments(seg, tok.span, ArgOverride::RegexPattern, overrides);
+                    mark_literal_fragments(
+                        seg,
+                        tok.span,
+                        ArgOverride::RegexPattern(None),
+                        overrides,
+                    );
                 }
                 if let Some(body_index) = clause.body_index
                     && let Some(tok) = seg.argv.get(body_index + 1)
@@ -4011,261 +4057,90 @@ fn push_regex_subtokens(
     line_index: &LineIndex,
     source: &str,
     tok: Token,
+    dialect: &'static tcl_dialect::DialectProfile,
+    flags: RegexFlags,
     entries: &mut Vec<Entry>,
 ) -> bool {
     let Some((cstart, inner)) = subspec_content(source, tok) else {
         return false;
     };
-    let bytes = inner.as_bytes();
-    let pos_ctx = TokenPositionContext { source, line_index };
-    let mut matched_any = false;
+    let Ok(start) = u32::try_from(cstart) else {
+        return false;
+    };
+    let braced = source.as_bytes().get(tok.span.start() as usize) == Some(&b'{');
+    let config = tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar);
+    let Some((cooked, projection)) = PatternSource::from_literal_word(start, inner, braced, config)
+    else {
+        return false;
+    };
+    let model = dialect.vm_runtime_version.string_character_model();
+    let pattern = TclText::from(cooked.as_ref()).index_units(model);
+    let components = AreEngine::inspect_editor(&pattern, flags).components;
+    let matched_any = !components.is_empty();
     let mut pos = 0usize;
-    let mut i = 0usize;
-    while i < bytes.len() {
-        if let Some(end) = scan_are_token(bytes, i) {
-            flush_run(pos_ctx, cstart, inner, pos, i, TokenKind::Regexp, entries);
-            let kind = classify_regex_component(&inner[i..end]);
+    for component in components {
+        let gap = tcl_regex::Span {
+            start: pos,
+            end: component.span.start,
+        };
+        if let Some(span) = projection.regex_span(&cooked, model, gap)
+            && let Some(text) = source.get(span.start() as usize..span.end() as usize)
+        {
             push_subtoken(
                 source,
                 line_index,
-                cstart + i,
-                &inner[i..end],
-                kind,
+                span.start() as usize,
+                text,
+                TokenKind::Regexp,
                 entries,
             );
-            matched_any = true;
-            i = end;
-            pos = i;
-        } else {
-            i += 1;
         }
+        let Some(span) = projection.regex_span(&cooked, model, component.span) else {
+            continue;
+        };
+        let start = span.start() as usize;
+        let end = span.end() as usize;
+        if end <= start {
+            continue;
+        }
+        let kind = match component.kind {
+            tcl_regex::EditorComponentKind::Group => TokenKind::RegexpGroup,
+            tcl_regex::EditorComponentKind::CharacterClass
+            | tcl_regex::EditorComponentKind::Wildcard => TokenKind::RegexpCharClass,
+            tcl_regex::EditorComponentKind::Quantifier => TokenKind::RegexpQuantifier,
+            tcl_regex::EditorComponentKind::Anchor => TokenKind::RegexpAnchor,
+            tcl_regex::EditorComponentKind::Escape => TokenKind::RegexpEscape,
+            tcl_regex::EditorComponentKind::Backreference => TokenKind::RegexpBackref,
+            tcl_regex::EditorComponentKind::Alternation => TokenKind::RegexpAlternation,
+        };
+        let Some(text) = source.get(start..end) else {
+            continue;
+        };
+        push_subtoken(source, line_index, start, text, kind, entries);
+        pos = component.span.end;
     }
     if !matched_any {
         return false;
     }
-    if pos < inner.len() {
-        push_subtoken(
-            source,
-            line_index,
-            cstart + pos,
-            &inner[pos..],
-            TokenKind::Regexp,
-            entries,
-        );
+    if pos < pattern.len() {
+        let tail = tcl_regex::Span {
+            start: pos,
+            end: pattern.len(),
+        };
+        if let Some(span) = projection.regex_span(&cooked, model, tail)
+            && let Some(text) = source.get(span.start() as usize..span.end() as usize)
+        {
+            push_subtoken(
+                source,
+                line_index,
+                span.start() as usize,
+                text,
+                TokenKind::Regexp,
+                entries,
+            );
+        }
     }
     true
-}
-
-/// Recognise one ARE metacharacter construct starting at `b[i]`,
-/// returning its exclusive end, or `None` when `b[i]` is a literal
-/// character.
-fn scan_are_token(b: &[u8], i: usize) -> Option<usize> {
-    let len = b.len();
-    match b[i] {
-        b'(' => {
-            if b.get(i + 1) != Some(&b'?') {
-                return Some(i + 1); // group open
-            }
-            // non-capturing / lookaround open: `(?:` `(?=` `(?!` `(?>`
-            if let Some(b':' | b'=' | b'!' | b'>') = b.get(i + 2) {
-                return Some(i + 3);
-            }
-            // embedded flags `(?imsx-imsx)`
-            let mut j = i + 2;
-            while j < len
-                && matches!(
-                    b[j],
-                    b'i' | b'm' | b'n' | b's' | b'x' | b'w' | b'p' | b'q' | b'-'
-                )
-            {
-                j += 1;
-            }
-            // Closed flag group → the whole `(?…)`; else just `(`.
-            if b.get(j) == Some(&b')') {
-                Some(j + 1)
-            } else {
-                Some(i + 1)
-            }
-        }
-        b')' | b'|' | b'^' | b'$' | b'.' => Some(i + 1),
-        b'*' | b'+' | b'?' => Some(if b.get(i + 1) == Some(&b'?') {
-            i + 2
-        } else {
-            i + 1
-        }),
-        b'[' => scan_are_class(b, i),
-        b'{' => scan_are_brace_quant(b, i),
-        b'\\' if i + 1 < len => scan_are_escape(b, i),
-        _ => None,
-    }
-}
-
-/// Scan a bracket expression `[…]` starting at `b[i] == '['`.
-///
-/// `[` optional `^` optional leading `]`, then members up to the closing `]`.
-/// A member is a `\`-escape (ARE recognises backslash escapes inside brackets,
-/// e.g. `[\d]`), or a POSIX / collating / equivalence **sub-bracket**
-/// (`[:alpha:]`, `[.ch.]`, `[=a=]`) whose internal `]` does **not** close the
-/// outer bracket — so `[[:alpha:]]` scans as one char class, matching the ARE
-/// engine (and C Tcl), not `[[:alpha:]` + a dangling `]`.
-fn scan_are_class(b: &[u8], i: usize) -> Option<usize> {
-    let len = b.len();
-    let mut j = i + 1;
-    if b.get(j) == Some(&b'^') {
-        j += 1;
-    }
-    // A `]` immediately after `[` / `[^` is a literal member, not the close.
-    if b.get(j) == Some(&b']') {
-        j += 1;
-    }
-    while j < len && b[j] != b']' {
-        if b[j] == b'[' && matches!(b.get(j + 1), Some(b':' | b'.' | b'=')) {
-            // Sub-bracket `[X … X]` (X ∈ `:.=`): skip to the matching `X]`.
-            let delim = b[j + 1];
-            let mut k = j + 2;
-            while k + 1 < len && !(b[k] == delim && b[k + 1] == b']') {
-                k += 1;
-            }
-            if k + 1 < len {
-                j = k + 2; // past the closing `X]`
-            } else {
-                return None; // unterminated sub-bracket → not a token
-            }
-        } else if b[j] == b'\\' && j + 1 < len {
-            j += 2;
-        } else {
-            j += 1;
-        }
-    }
-    (j < len).then_some(j + 1) // unterminated class → not a token
-}
-
-/// Scan a brace quantifier `{n}` / `{n,}` / `{n,m}` at `b[i] == '{'`.
-fn scan_are_brace_quant(b: &[u8], i: usize) -> Option<usize> {
-    let len = b.len();
-    let mut j = i + 1;
-    let digits = j;
-    while j < len && b[j].is_ascii_digit() {
-        j += 1;
-    }
-    if j == digits {
-        return None;
-    }
-    if b.get(j) == Some(&b',') {
-        j += 1;
-        while j < len && b[j].is_ascii_digit() {
-            j += 1;
-        }
-    }
-    (b.get(j) == Some(&b'}')).then_some(j + 1)
-}
-
-/// Scan a backslash escape at `b[i] == '\\'` (caller guarantees `i + 1`
-/// is in bounds): a two-char class/anchor/backref/escaped-metachar, or a
-/// `\xHH` / `\uHHHH` / `\UHHHHHHHH` hex escape.
-fn scan_are_escape(b: &[u8], i: usize) -> Option<usize> {
-    let len = b.len();
-    let esc = b[i + 1];
-    match esc {
-        // class shortcuts / anchors / backref / escaped metachar /
-        // escape sequence — all two characters.
-        b'A'
-        | b'b'
-        | b'B'
-        | b'd'
-        | b'D'
-        | b'm'
-        | b'M'
-        | b's'
-        | b'S'
-        | b'w'
-        | b'W'
-        | b'y'
-        | b'Y'
-        | b'z'
-        | b'Z'
-        | b'0'..=b'9'
-        | b'a'
-        | b'e'
-        | b'f'
-        | b'n'
-        | b'r'
-        | b't'
-        | b'v'
-        | b'.'
-        | b'*'
-        | b'+'
-        | b'?'
-        | b'('
-        | b')'
-        | b'{'
-        | b'}'
-        | b'['
-        | b']'
-        | b'|'
-        | b'^'
-        | b'$'
-        | b'\\' => Some(i + 2),
-        // `\xHH` (1-2 hex), `\uHHHH` (1-4), `\UHHHHHHHH` (1-8).
-        b'x' | b'u' | b'U' => {
-            let max = match esc {
-                b'x' => 2,
-                b'u' => 4,
-                _ => 8,
-            };
-            let mut j = i + 2;
-            while j < len && j < i + 2 + max && b[j].is_ascii_hexdigit() {
-                j += 1;
-            }
-            // Requires at least one hex digit, else not a token.
-            (j > i + 2).then_some(j)
-        }
-        _ => None, // `\` before an unrecognised char → literal
-    }
-}
-
-/// Classify a single ARE metacharacter run.
-fn classify_regex_component(matched: &str) -> TokenKind {
-    let bytes = matched.as_bytes();
-    if matched.starts_with('[') {
-        return TokenKind::RegexpCharClass;
-    }
-    if matched.starts_with('\\') && bytes.len() >= 2 {
-        let ch = bytes[1];
-        return if ch.is_ascii_digit() {
-            TokenKind::RegexpBackref
-        } else if matches!(
-            ch,
-            b'a' | b'e' | b'f' | b'n' | b'r' | b't' | b'v' | b'x' | b'u' | b'U'
-        ) {
-            TokenKind::RegexpEscape
-        } else if matches!(ch, b'd' | b'D' | b's' | b'S' | b'w' | b'W') {
-            TokenKind::RegexpCharClass
-        } else if matches!(
-            ch,
-            b'b' | b'B' | b'm' | b'M' | b'y' | b'Y' | b'A' | b'z' | b'Z'
-        ) {
-            TokenKind::RegexpAnchor
-        } else {
-            TokenKind::RegexpEscape
-        };
-    }
-    // registry-axis-ok: irreducible — ARE (`regexp`/`regsub` pattern-string)
-    // metacharacters, not Tcl command syntax; `|`/`^`/`$` coincide with
-    // `::tcl::mathop` operator spellings the same way `eq`/`ne`/`-` do
-    // elsewhere in the tree (see the irreducible waivers on those); until
-    // never
-    match matched {
-        "^" | "$" => TokenKind::RegexpAnchor,
-        "|" => TokenKind::RegexpAlternation,
-        "." => TokenKind::RegexpCharClass,
-        // A group's *closer* is as much a group delimiter as its opener —
-        // falling through to the quantifier catch-all below would paint every
-        // `)` in the quantifier colour.
-        ")" => TokenKind::RegexpGroup,
-        _ if matched.starts_with('(') => TokenKind::RegexpGroup,
-        _ => TokenKind::RegexpQuantifier,
-    }
 }
 
 /// Push one regex sub-token at absolute byte offset `abs_off` covering
@@ -4474,7 +4349,14 @@ fn push_case_pattern(
             entries,
         );
     } else if regexp {
-        if !push_regex_subtokens(line_index, full_source, pat_tok, entries) {
+        if !push_regex_subtokens(
+            line_index,
+            full_source,
+            pat_tok,
+            ctx.dialect,
+            RegexFlags::for_release(ctx.dialect.vm_runtime_version),
+            entries,
+        ) {
             push_token(
                 line_index,
                 full_source,
@@ -5092,6 +4974,7 @@ fn collect_script(
             ctx.classes,
             ctx.analysis
                 .map(|analysis| crate::document_floor::DocumentFloor::new(analysis, ctx.dialect)),
+            ctx.dialect.vm_runtime_version,
             Some(crate::document_context_for_profile(ctx.dialect).authoring_query()),
             ctx.extra_var_write,
             ctx.extra_var_read,
@@ -5244,6 +5127,7 @@ fn merge_list_quoted_command_overrides(
         ctx.classes,
         ctx.analysis
             .map(|analysis| crate::document_floor::DocumentFloor::new(analysis, ctx.dialect)),
+        ctx.dialect.vm_runtime_version,
         Some(crate::document_context_for_profile(ctx.dialect).authoring_query()),
         ctx.extra_var_write,
         ctx.extra_var_read,
@@ -5343,8 +5227,15 @@ fn emit_arg_token(
         return;
     }
     match override_kind {
-        Some(ArgOverride::RegexPattern) => {
-            if !push_regex_subtokens(line_index, full_source, *tok, entries) {
+        Some(ArgOverride::RegexPattern(flags)) => {
+            if !push_regex_subtokens(
+                line_index,
+                full_source,
+                *tok,
+                ctx.dialect,
+                flags.unwrap_or_else(|| RegexFlags::for_release(ctx.dialect.vm_runtime_version)),
+                entries,
+            ) {
                 push_token(line_index, full_source, *tok, TokenKind::Regexp, 0, entries);
             }
         }
@@ -5363,7 +5254,8 @@ fn emit_arg_token(
             classify_and_push_if(!emitted, ctx, *tok, entries);
         }
         Some(ArgOverride::RegsubReplace) => {
-            let emitted = push_regsub_subtokens(line_index, full_source, *tok, entries);
+            let emitted =
+                push_regsub_subtokens(line_index, full_source, *tok, ctx.dialect, entries);
             classify_and_push_if(!emitted, ctx, *tok, entries);
         }
         Some(ArgOverride::LambdaLiteral) => {
@@ -9958,6 +9850,50 @@ mod tests {
     }
 
     #[test]
+    fn regex_expanded_mode_does_not_tokenise_metacharacters_in_comments() {
+        let source = "regexp -expanded {a # (ignored)\n b+} xyz\n";
+        let tokens = decode_full(source, tcl(), &reg());
+        assert!(
+            !tokens.iter().any(|&(line, _, _, kind, _)| line == 0
+                && (kind == TokenKind::RegexpGroup as u32
+                    || kind == TokenKind::RegexpQuantifier as u32)),
+            "comment metacharacters must not be syntax: {tokens:?}"
+        );
+        assert!(
+            tokens
+                .iter()
+                .any(|&(line, _, _, kind, _)| line == 1
+                    && kind == TokenKind::RegexpQuantifier as u32),
+            "{tokens:?}"
+        );
+
+        let ordinary = decode_full("regexp {a # (ignored)\n b+} xyz\n", tcl(), &reg());
+        assert!(
+            ordinary
+                .iter()
+                .any(|&(line, _, _, kind, _)| line == 0 && kind == TokenKind::RegexpGroup as u32),
+            "{ordinary:?}"
+        );
+    }
+
+    #[test]
+    fn regex_z_anchor_tracks_the_runtime_release() {
+        let source = r"regexp {foo\z} $s";
+        for (dialect, expected_anchor) in [("tcl8.6", false), ("tcl9.1", true)] {
+            let profile =
+                tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
+            let tokens = decode_full(source, profile, &reg());
+            assert_eq!(
+                tokens
+                    .iter()
+                    .any(|&(_, _, _, kind, _)| kind == TokenKind::RegexpAnchor as u32),
+                expected_anchor,
+                "{dialect}: {tokens:?}"
+            );
+        }
+    }
+
+    #[test]
     fn regex_char_class_and_anchor_subtokens() {
         let ks = kinds("regexp {^[0-9]+$} $s\n", tcl(), &reg());
         assert!(ks.contains(&(TokenKind::RegexpCharClass as u32)), "{ks:?}");
@@ -9994,22 +9930,6 @@ mod tests {
                 "expected an Escape sub-token for {src:?}, got {ks:?}",
             );
         }
-    }
-
-    #[test]
-    fn scan_are_class_spans_posix_collating_equivalence_subbrackets() {
-        // `[[:alpha:]]` is one bracket expression (the inner `[:alpha:]` is a
-        // POSIX class whose `]` does not close the outer bracket) — the scanner
-        // must span the whole thing, not stop at the first `]`.
-        assert_eq!(scan_are_class(b"[[:alpha:]]", 0), Some(11));
-        assert_eq!(scan_are_class(b"[[:digit:]xyz]", 0), Some(14));
-        assert_eq!(scan_are_class(b"[[.ch.]]", 0), Some(8));
-        assert_eq!(scan_are_class(b"[[=a=]]", 0), Some(7));
-        // A plain class is unaffected; a leading literal `]` still works.
-        assert_eq!(scan_are_class(b"[a-z]", 0), Some(5));
-        assert_eq!(scan_are_class(b"[]a]", 0), Some(4));
-        // An unterminated sub-bracket is not a token.
-        assert_eq!(scan_are_class(b"[[:alpha", 0), None);
     }
 
     #[test]
@@ -10052,28 +9972,6 @@ mod tests {
             !ks.contains(&(TokenKind::RegexpQuantifier as u32)),
             "{ks:?}"
         );
-    }
-
-    #[test]
-    fn classify_regex_component_maps_each_kind() {
-        assert_eq!(classify_regex_component("("), TokenKind::RegexpGroup);
-        assert_eq!(classify_regex_component("(?:"), TokenKind::RegexpGroup);
-        assert_eq!(
-            classify_regex_component("[a-z]"),
-            TokenKind::RegexpCharClass
-        );
-        assert_eq!(classify_regex_component("\\d"), TokenKind::RegexpCharClass);
-        assert_eq!(classify_regex_component("."), TokenKind::RegexpCharClass);
-        assert_eq!(classify_regex_component("+"), TokenKind::RegexpQuantifier);
-        assert_eq!(
-            classify_regex_component("{2,3}"),
-            TokenKind::RegexpQuantifier
-        );
-        assert_eq!(classify_regex_component("^"), TokenKind::RegexpAnchor);
-        assert_eq!(classify_regex_component("\\b"), TokenKind::RegexpAnchor);
-        assert_eq!(classify_regex_component("\\n"), TokenKind::RegexpEscape);
-        assert_eq!(classify_regex_component("\\3"), TokenKind::RegexpBackref);
-        assert_eq!(classify_regex_component("|"), TokenKind::RegexpAlternation);
     }
 
     #[test]
@@ -10224,10 +10122,20 @@ mod tests {
 
     #[test]
     fn regsub_replacement_backref_subtokens() {
-        // `regsub {a} $s {\1-\&} out` → `\1` number, `\&` operator.
-        let ks = kinds("regsub {a} $s {\\1-\\&} out\n", tcl(), &reg());
-        assert!(ks.contains(&(TokenKind::Number as u32)), "{ks:?}");
-        assert!(ks.contains(&(TokenKind::Operator as u32)), "{ks:?}");
+        let source = r"regsub {(a)} $s {\1-\&-&} out";
+        let tokens = decode_full(source, tcl(), &reg());
+        let number = TokenKind::Number as u32;
+        let operator = TokenKind::Operator as u32;
+        let references: Vec<_> = tokens
+            .into_iter()
+            .filter(|&(_, _, _, kind, _)| kind == number || kind == operator)
+            .collect();
+        let captured = u32::try_from(source.find(r"\1").unwrap()).unwrap();
+        let whole = u32::try_from(source.rfind('&').unwrap()).unwrap();
+        assert_eq!(
+            references,
+            [(0, captured, 2, number, 0), (0, whole, 1, operator, 0)]
+        );
     }
 
     #[test]

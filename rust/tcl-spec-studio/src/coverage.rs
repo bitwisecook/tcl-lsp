@@ -232,6 +232,7 @@ pub fn witness_command_spec(spec: &CommandSpec) {
         side_switch_target: _,
         event_handler_priority: _,
         irules_top_level_effect: _,
+        irules_pool_selection: _,
         options: _,
         option_relations: _,
         option_effect_families: _,
@@ -410,6 +411,10 @@ pub const COMMAND_SPEC: &[Field] = &[
     f(
         "irules_top_level_effect",
         Surface::Key("irules_top_level_effect"),
+    ),
+    f(
+        "irules_pool_selection",
+        Surface::Key("irules_pool_selection"),
     ),
     f("options", Surface::Key("options")),
     f("option_relations", Surface::Key("option_relations")),

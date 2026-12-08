@@ -96,14 +96,7 @@ const PORTS: &[Port] = &[
         commands: &[PortedCommand {
             name: "foreach",
             dialect: "tcl9.1",
-            unequal: &[(
-                "__unrenderable",
-                "the shipped spec declares its value-transfer `semantics` (the \
-                 explicit iteration declaration of \
-                 `docs/design/compiler/value-transfers.md`); the port does \
-                 not transcribe it, so it stays on the unrenderable list. \
-                 Every field the port does carry matches",
-            )],
+            unequal: NONE,
             unequal_subcommand: NO_SUBS,
             subcommand_subset: ALL_SUBS,
         }],

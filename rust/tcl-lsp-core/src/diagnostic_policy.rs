@@ -145,6 +145,8 @@ pub enum FindingData {
         /// The fix as the style pass built it.
         fix: StyleFix,
     },
+    /// The vendor advisory and configured BIG-IP version evidence.
+    IrulesAdvisory(Box<analyser::types::IrulesAdvisoryFinding>),
 }
 
 /// One producer's finding, before any policy.
@@ -176,7 +178,7 @@ impl From<analyser::Diagnostic> for Finding {
             severity: d.severity,
             message: d.message,
             fixes: d.fixes.into_iter().map(Fix::from).collect(),
-            data: None,
+            data: d.irules_advisory.map(FindingData::IrulesAdvisory),
             producer: Producer::Analyser,
         }
     }
@@ -266,10 +268,9 @@ impl Finding {
 impl TryFrom<&ConfigDiagnostic> for Finding {
     type Error = UnknownDiagCode;
 
-    /// A BIG-IP configuration or iApp model finding. Its range carries byte
-    /// offsets with an *inclusive* end, normalised to the exclusive span
-    /// every other producer uses here rather than at each lift; `subject`
-    /// is an object-report concern and is dropped.
+    /// A BIG-IP or iApp model finding without source text. The provisional
+    /// span interprets scalar offsets as bytes. Source adapters replace it
+    /// with the range projected onto the original buffer.
     fn try_from(d: &ConfigDiagnostic) -> Result<Self, Self::Error> {
         let code = DiagCode::from_str(&d.code)?;
         let start = d.range.start.offset;
@@ -977,6 +978,7 @@ pub fn dialect_overlaps(dialect: &DialectProfile) -> Vec<Overlap> {
 pub struct Directives {
     lines: HashMap<i32, HashSet<String>>,
     line_index: Option<LineIndex>,
+    embedded: BTreeMap<u32, (u32, Directives)>,
 }
 
 impl Directives {
@@ -987,6 +989,7 @@ impl Directives {
         Self {
             lines,
             line_index: Some(LineIndex::new_lsp(text)),
+            embedded: BTreeMap::new(),
         }
     }
 
@@ -1015,6 +1018,36 @@ impl Directives {
     #[must_use]
     pub fn none() -> Self {
         Self::default()
+    }
+
+    /// A rule's directives are indexed in its own source coordinates.
+    pub(crate) fn add_embedded_scope(&mut self, span: Span, directives: Self) {
+        if !directives.lines.is_empty() {
+            self.embedded.insert(span.start(), (span.end(), directives));
+        }
+    }
+
+    fn reason_for_finding(&self, finding: &Finding) -> Option<Reason> {
+        let span = finding.span;
+        if matches!(
+            finding.producer,
+            Producer::Analyser | Producer::CompilerCheck | Producer::Optimiser
+        ) && let Some((&start, (end, scope))) = self.embedded.range(..=span.start()).next_back()
+            && span.start() < *end
+            && span.end() <= *end
+            && let Some(reason) = scope.reason_for(
+                finding.code,
+                Span::new(span.start() - start, span.end() - start),
+            )
+        {
+            return Some(match reason {
+                Reason::InlineDirective { .. } => Reason::InlineDirective {
+                    line: self.line_of(span),
+                },
+                _ => reason,
+            });
+        }
+        self.reason_for(finding.code, span)
     }
 
     /// The map, as the analyser keys it.
@@ -1628,7 +1661,7 @@ pub fn apply(findings: Vec<Finding>, policy: &Policy) -> Report {
 fn own_reason(finding: &Finding, policy: &Policy) -> Option<Reason> {
     policy
         .document_reason(finding.code)
-        .or_else(|| policy.directives.reason_for(finding.code, finding.span))
+        .or_else(|| policy.directives.reason_for_finding(finding))
         .or_else(|| policy.code_reason(finding.code))
 }
 

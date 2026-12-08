@@ -23,7 +23,7 @@ pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "URI::decode",
         surface: Some(SpecSurface::IRULES),
-        arity: Arity::at_least(0),
+        arity: Arity::exact(1),
         hover: Some(HoverSnippet {
             summary: "Returns a decoded version of a given URI.",
             synopsis: &["URI::decode URI_STRING"],
@@ -36,14 +36,10 @@ pub const fn spec() -> CommandSpec {
             synopsis: "URI::decode URI_STRING",
             ..FormSpec::DEFAULT
         }],
-        side_effects: &[SideEffect {
-            target: SideEffectTarget::HttpUri,
-            reads: true,
-            connection_side: ConnectionSide::Global,
-            ..SideEffect::DEFAULT
-        }],
-        traits: Traits::IS_UNESCAPE,
+        traits: Traits::IS_UNESCAPE
+            .union(Traits::PURE)
+            .union(Traits::CSE_CANDIDATE),
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::irules::URI_DECODE),
-        ..CommandSpec::DEFAULT
+        ..CommandSpec::CLOSED_REFERENTIALLY_TRANSPARENT
     }
 }

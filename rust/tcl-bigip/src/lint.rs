@@ -22,11 +22,11 @@
 //! [`BigipConfig`] model directly (it does **not** use the query DSL) and
 //! reuses the `tcl-bigip` model, [`crate::stats::is_root_kind`],
 //! `tcl-irules` (the iRule object-reference walker), and `tcl-registry` (the
-//! known-event set). Eight built-in rules run in a fixed registration order;
-//! [`run_lint`] yields findings in that order (the per-severity / rule-id /
-//! full-path sort lives in the text formatter).
+//! known-event set). [`run_lint`] runs the configuration rules and shared
+//! profile graph checks before the iRule rules. Original source documents
+//! supply positions and enable configuration-aware iRule diagnostics.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use tcl_irules::extract_irules_object_references;
 use tcl_registry::CommandRegistry;
@@ -34,11 +34,19 @@ use tcl_registry::events::EventRegistry;
 
 use crate::model::ModelObject;
 use crate::parser::driver::{BigipConfig, Placed};
+use crate::range::Range;
+use crate::validator::{
+    DiagSeverity, RuleDocument, RuleDocuments, check_rule_context,
+    check_virtual_event_profile_graph,
+};
 
 /// The lint rule categories, in fixed order.
 pub const CATEGORIES: [&str; 2] = [LintCategory::Config.as_str(), LintCategory::Irule.as_str()];
 /// The finding severities, in fixed order.
 pub const SEVERITIES: [&str; 3] = ["error", "warning", "info"];
+
+/// The legacy model lint rule for unknown iRule events.
+pub const IRULE_UNKNOWN_EVENT_RULE_ID: &str = "irule-unknown-event";
 
 /// Closed vocabulary backing [`CATEGORIES`]. [`Finding::category`] (the JSON
 /// report's `"category"` field) and [`run_lint`]'s `category` filter argument
@@ -82,6 +90,21 @@ impl std::fmt::Display for LintCategory {
     }
 }
 
+/// A finding's original input URI and text range.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceLocation {
+    /// Original document URI.
+    pub uri: String,
+    /// One-based start line.
+    pub line: u32,
+    /// One-based start column in UTF-16 code units.
+    pub column: u32,
+    /// One-based end line.
+    pub end_line: u32,
+    /// One-based, exclusive end column in UTF-16 code units.
+    pub end_column: u32,
+}
+
 /// One lint finding.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
@@ -95,6 +118,8 @@ pub struct Finding {
     pub full_path: String,
     /// Human-readable message.
     pub message: String,
+    /// Source location when the finding came from text analysis.
+    pub location: Option<SourceLocation>,
 }
 
 // Per-kind views over the model
@@ -330,6 +355,7 @@ fn rule_orphan_monitor(view: &ModelView<'_>, out: &mut Vec<Finding>) {
         }
         if path.starts_with("/Common/") && monitor.full_path == path {
             out.push(Finding {
+                location: None,
                 rule_id: "orphan-monitor".to_owned(),
                 severity: "info",
                 category: LintCategory::Config,
@@ -338,6 +364,7 @@ fn rule_orphan_monitor(view: &ModelView<'_>, out: &mut Vec<Finding>) {
             });
         } else {
             out.push(Finding {
+                location: None,
                 rule_id: "orphan-monitor".to_owned(),
                 severity: "warning",
                 category: LintCategory::Config,
@@ -349,7 +376,7 @@ fn rule_orphan_monitor(view: &ModelView<'_>, out: &mut Vec<Finding>) {
 }
 
 /// Iterate the typed pool members of a pool.
-fn member_iter(
+pub(crate) fn member_iter(
     pool: &crate::model::BigipPool,
 ) -> impl Iterator<Item = &crate::model::BigipPoolMember> {
     pool.members.items.iter().filter_map(|item| {
@@ -371,6 +398,7 @@ fn rule_empty_pool(view: &ModelView<'_>, out: &mut Vec<Finding>) {
     for (path, pool) in view.pools.iter() {
         if !pool_has_members(pool) {
             out.push(Finding {
+                location: None,
                 rule_id: "empty-pool".to_owned(),
                 severity: "warning",
                 category: LintCategory::Config,
@@ -392,6 +420,7 @@ fn rule_virtual_without_pool(view: &ModelView<'_>, out: &mut Vec<Finding>) {
             continue;
         }
         out.push(Finding {
+            location: None,
             rule_id: "virtual-without-pool".to_owned(),
             severity: "info",
             category: LintCategory::Config,
@@ -415,6 +444,7 @@ fn rule_pool_without_monitor(view: &ModelView<'_>, out: &mut Vec<Finding>) {
             continue;
         }
         out.push(Finding {
+            location: None,
             rule_id: "pool-without-monitor".to_owned(),
             severity: "warning",
             category: LintCategory::Config,
@@ -444,6 +474,7 @@ fn rule_irule_deprecated_command(view: &ModelView<'_>, out: &mut Vec<Finding>) {
         for (cmd, msg) in DEPRECATED_IRULE_COMMANDS {
             if rule.source.contains(cmd) {
                 out.push(Finding {
+                    location: None,
                     rule_id: "irule-deprecated-command".to_owned(),
                     severity: "warning",
                     category: LintCategory::Irule,
@@ -464,6 +495,7 @@ fn rule_irule_empty_when(view: &ModelView<'_>, out: &mut Vec<Finding>) {
             .any(|block| tcl_irules::when_block_is_empty(&rule.source, block))
         {
             out.push(Finding {
+                location: None,
                 rule_id: "irule-empty-when".to_owned(),
                 severity: "info",
                 category: LintCategory::Irule,
@@ -487,7 +519,8 @@ fn rule_irule_unknown_event(view: &ModelView<'_>, events: &EventRegistry, out: &
             }
             if !events.is_known(&block.event) {
                 out.push(Finding {
-                    rule_id: "irule-unknown-event".to_owned(),
+                    location: None,
+                    rule_id: IRULE_UNKNOWN_EVENT_RULE_ID.to_owned(),
                     severity: "warning",
                     category: LintCategory::Irule,
                     full_path: path.to_owned(),
@@ -602,6 +635,7 @@ fn rule_irule_missing_object(
                 continue;
             }
             out.push(Finding {
+                location: None,
                 rule_id: format!("irule-missing-{kind}"),
                 severity: "warning",
                 category: LintCategory::Irule,
@@ -618,14 +652,14 @@ fn rule_irule_missing_object(
 
 // run_lint
 
-/// Run every registered rule against the union of `configs` and return the
-/// findings in registration order. `sources` is unused
-/// by the built-in rules but kept for API compatibility. `category` limits to
-/// one rule category; `severity` filters the emitted findings.
+/// Run the model rules against the union of `configs` in registration order.
+/// Supply the original `sources` keyed by input URI to also run configuration-aware
+/// iRule diagnostics with their original ranges. `category` limits to one rule
+/// category; `severity` filters the emitted findings.
 #[must_use]
 pub fn run_lint(
     configs: &[(String, &BigipConfig)],
-    _sources: &[(String, &str)],
+    sources: &[(String, &str)],
     category: Option<&str>,
     severity: Option<&str>,
 ) -> Vec<Finding> {
@@ -635,8 +669,10 @@ pub fn run_lint(
         owned = merge_configs(configs);
         ModelView::build(&owned)
     } else {
-        // Exactly one config (the verb always passes >= 1).
-        ModelView::build(configs[0].1)
+        let Some((_, config)) = configs.first() else {
+            return Vec::new();
+        };
+        ModelView::build(config)
     };
 
     let events = EventRegistry::build();
@@ -653,24 +689,106 @@ pub fn run_lint(
     let parsed_category = category.map(str::parse::<LintCategory>);
     let run_config = matches!(parsed_category, None | Some(Ok(LintCategory::Config)));
     let run_irule = matches!(parsed_category, None | Some(Ok(LintCategory::Irule)));
+    let documents = ((run_config || run_irule) && !sources.is_empty())
+        .then(|| build_rule_documents(configs, sources));
 
     if run_config {
         rule_orphan_monitor(&view, &mut findings);
         rule_empty_pool(&view, &mut findings);
         rule_virtual_without_pool(&view, &mut findings);
         rule_pool_without_monitor(&view, &mut findings);
+        append_virtual_profile_findings(&view, documents.as_ref(), &mut findings);
     }
     if run_irule {
         rule_irule_deprecated_command(&view, &mut findings);
         rule_irule_empty_when(&view, &mut findings);
         rule_irule_unknown_event(&view, &events, &mut findings);
         rule_irule_missing_object(&view, irules_registry, &mut findings);
+        if let Some(documents) = &documents {
+            append_rule_context_findings(&view, documents, &mut findings);
+        }
     }
 
     if let Some(sev) = severity {
         findings.retain(|f| f.severity == sev);
     }
     findings
+}
+
+fn build_rule_documents<'a>(
+    configs: &'a [(String, &'a BigipConfig)],
+    sources: &'a [(String, &'a str)],
+) -> RuleDocuments<'a> {
+    let mut texts = HashMap::<&str, VecDeque<&str>>::new();
+    for (uri, text) in sources {
+        texts.entry(uri.as_str()).or_default().push_back(*text);
+    }
+    RuleDocuments::new(configs.iter().map(|(uri, config)| {
+        let source = texts
+            .get_mut(uri.as_str())
+            .and_then(VecDeque::pop_front)
+            .map(|text| (uri.as_str(), text));
+        (*config, source)
+    }))
+}
+
+fn location_for_range(range: Range, document: &RuleDocument<'_>) -> SourceLocation {
+    let span = range.to_span(document.text, &document.lines);
+    let end = document.lines.position_at_utf16(span.end(), document.text);
+    SourceLocation {
+        uri: document.uri.to_owned(),
+        line: range.start.line + 1,
+        column: range.start.character + 1,
+        end_line: end.line + 1,
+        end_column: end.character.get() + 1,
+    }
+}
+
+fn append_virtual_profile_findings(
+    view: &ModelView<'_>,
+    documents: Option<&RuleDocuments<'_>>,
+    out: &mut Vec<Finding>,
+) {
+    check_virtual_event_profile_graph(view, &mut |server, diagnostic| {
+        let location = documents
+            .and_then(|documents| documents.virtual_origin(&server.full_path))
+            .zip(server.range)
+            .map(|(document, range)| location_for_range(range, document));
+        out.push(Finding {
+            rule_id: diagnostic.code,
+            severity: match diagnostic.severity {
+                DiagSeverity::Warning => "warning",
+                DiagSeverity::Hint => "info",
+            },
+            category: LintCategory::Config,
+            full_path: server.full_path.clone(),
+            message: diagnostic.message,
+            location,
+        });
+    });
+}
+
+fn append_rule_context_findings(
+    view: &ModelView<'_>,
+    documents: &RuleDocuments<'_>,
+    out: &mut Vec<Finding>,
+) {
+    check_rule_context(view, documents, &mut |rule_path, finding| {
+        let Some(document) = documents.origin(rule_path) else {
+            return;
+        };
+        out.push(Finding {
+            rule_id: finding.code,
+            severity: match finding.severity {
+                DiagSeverity::Warning => "warning",
+                DiagSeverity::Hint => "info",
+            },
+            category: LintCategory::Irule,
+            full_path: rule_path.to_owned(),
+            message: finding.message,
+            location: Some(location_for_range(finding.range, document)),
+        });
+    });
 }
 
 #[cfg(test)]
@@ -681,6 +799,33 @@ mod tests {
     fn lint(src: &str) -> Vec<Finding> {
         let cfg = parse_bigip_conf(src, "Common");
         run_lint(&[("u".to_owned(), &cfg)], &[], None, None)
+    }
+
+    #[test]
+    fn virtual_profile_finding_has_no_stale_location_when_winner_source_is_missing() {
+        let base_source = "ltm rule /Common/r { when HTTP_REQUEST { return } }\n\
+            ltm profile http /Common/lab_http { }\n\
+            ltm virtual /Common/v { profiles { /Common/lab_http { } } rules { /Common/r } }\n";
+        let winner_source =
+            "ltm virtual /Common/v { profiles { /Common/tcp { } } rules { /Common/r } }\n";
+        let base = parse_bigip_conf(base_source, "Common");
+        let winner = parse_bigip_conf(winner_source, "Common");
+        let findings = run_lint(
+            &[("base".to_owned(), &base), ("winner".to_owned(), &winner)],
+            &[("base".to_owned(), base_source)],
+            Some("config"),
+            None,
+        );
+        let mut matches = findings
+            .iter()
+            .filter(|finding| finding.rule_id == "BIGIP6038");
+        let finding = matches.next().expect("expected BIGIP6038");
+        assert!(matches.next().is_none(), "{findings:#?}");
+        assert_eq!(finding.full_path, "/Common/v");
+        assert!(
+            finding.location.is_none(),
+            "stale earlier source: {finding:#?}"
+        );
     }
 
     #[test]

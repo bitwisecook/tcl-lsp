@@ -796,6 +796,13 @@ impl FoldOps<'_> {
         op == BinOp::Mod && wide(left) == Some(i64::MIN) && wide(right) == Some(-1)
     }
 
+    /// A dialect-only fold has no BIG-IP build to select. Preserve runtime
+    /// dispatch for functions measured unavailable on TMM.
+    fn math_requires_tmm_release(&self, name: &str) -> bool {
+        self.is_irules
+            && tcl_registry::f5::evidence::tmm_expression_function_has_unavailable_observation(name)
+    }
+
     /// Run the math function `name` — spelled as the program calls it —
     /// over `args` through the shared dispatcher, the one the runtime
     /// evaluates with; `Err` when it declines.
@@ -873,8 +880,8 @@ impl tcl_syntax::expr::ExprOps for FoldOps<'_> {
         // `tcl::mathfunc::ABS`, which no release defines (tclsh 8.4 raises
         // `unknown math function "ABS"`, 8.5 to 9.1 `invalid command name`).
         let name = function;
-        if reads_the_generator(name) {
-            return Err(()); // non-deterministic
+        if reads_the_generator(name) || self.math_requires_tmm_release(name) {
+            return Err(());
         }
         // A function newer than the dialect provides has no `::tcl::mathfunc`
         // command to run — folding it would invent a value the real
@@ -1621,23 +1628,13 @@ fn apply_irules_string_op(op: BinOp, left: &str, right: &str) -> Option<TclValue
         BinOp::Contains => left.contains(right),
         BinOp::StartsWith => left.starts_with(right),
         BinOp::EndsWith => left.ends_with(right),
-        BinOp::MatchesGlob => tcl_syntax::glob::string_match(right, left),
+        BinOp::Matches | BinOp::MatchesGlob => tcl_syntax::glob::string_match(right, left),
         // `matches_regex` is deliberately *not* constant-folded (along
         // with any other / unsupported operator): the Rust `regex` crate
         // is not Tcl's ARE engine — classes, anchors, word boundaries,
         // embedded options and greediness all differ — so folding here
         // could disagree with runtime.  Decline to evaluate and defer to
         // the runtime regex engine.
-        //
-        // The bare `matches` ([`BinOp::Matches`]) declines through the
-        // same arm, for a different reason: only its *presence* is
-        // measured (`docs/design/f5/bigip-irule-parser-measurements.md` §4a
-        // `e_matches`), and the probe — `expr {"abc" matches "abc"}` — is
-        // an exact-equality case that discriminates none of the
-        // string-match readings.  The VM answers it as a string equality
-        // so the measured cell reproduces; folding it here would bake an
-        // unmeasured semantics into a rewrite, which §12's outstanding
-        // re-probe has not yet earned.
         _ => return None,
     };
     Some(TclValue::Int(i64::from(res)))
@@ -2009,7 +2006,7 @@ impl tcl_syntax::expr::ExprOps for ExprServices<'_> {
 
     fn call(&mut self, function: &str, args: Vec<FoldValue>) -> Result<FoldValue, ExprStop> {
         self.checkpoint()?;
-        if reads_the_generator(function) {
+        if reads_the_generator(function) || self.fold.math_requires_tmm_release(function) {
             return Err(ExprStop::Declined(DeclineReason::Unsupported));
         }
         let binding = self
@@ -2159,6 +2156,119 @@ pub(crate) fn evaluate_expression(
     match services.full_value(&value) {
         Ok(value) => ExprAnswer::Value(value),
         Err(reason) => ExprAnswer::Declined(reason),
+    }
+}
+
+/// Whether division by an integer zero or an invalid remainder of numeric
+/// literals completes with a proven error.
+pub(crate) fn literal_arithmetic_raises(node: &ExprNode, policy: FoldPolicy) -> bool {
+    fn literal_text(node: &ExprNode) -> Option<&str> {
+        let operand = match node {
+            ExprNode::Unary {
+                op: UnaryOp::Pos | UnaryOp::Neg,
+                operand,
+            } => operand.as_ref(),
+            _ => node,
+        };
+        match operand {
+            ExprNode::Literal { text, .. } => Some(text),
+            _ => None,
+        }
+    }
+
+    let ExprNode::Binary {
+        op: op @ (BinOp::Div | BinOp::Mod),
+        left,
+        right,
+    } = node
+    else {
+        return false;
+    };
+    let (Some(left_text), Some(right_text)) = (literal_text(left), literal_text(right)) else {
+        return false;
+    };
+    let mut budget = Budget::evaluation();
+    if budget
+        .charge_work(
+            u64::try_from(left_text.len().saturating_add(right_text.len())).unwrap_or(u64::MAX),
+        )
+        .is_err()
+    {
+        return false;
+    }
+    if *op == BinOp::Mod
+        && policy
+            .dialect
+            .is_some_and(tcl_dialect::DialectProfile::is_irules)
+    {
+        use tcl_syntax::number::{Number, ParseFlags, parse_whole_with};
+
+        // iRules inherits the Tcl core remainder operator, which requires
+        // integer operands. The literal LOAD-2 probes corroborate the error
+        // for floats in either position. Unary signs preserve numeric kind.
+        let flags = ParseFlags::for_syntax(policy.numbers_or_inferred());
+        let invalid_remainder = match (
+            parse_whole_with(left_text, flags),
+            parse_whole_with(right_text, flags),
+        ) {
+            (Some(Number::Double(value)), Some(Number::Int(_)))
+            | (Some(Number::Int(_)), Some(Number::Double(value))) => value.is_finite(),
+            (Some(Number::Double(left)), Some(Number::Double(right))) => {
+                left.is_finite() && right.is_finite()
+            }
+            _ => false,
+        };
+        if invalid_remainder {
+            return true;
+        }
+    }
+    let inputs = tcl_registry::value_transfer::LiteralInputs::new("", None, &[], policy.dialect);
+    let mut state =
+        EvaluationState::new(tcl_registry::value_transfer::NestedPolicy::EffectFreeOnly);
+    let mut services = ExprServices::new(&inputs, &mut state, &mut budget);
+    matches!(evaluate_expression(node, &mut services, policy), ExprAnswer::Ended(completion)
+        if matches!(*completion, CompletionOutcome::Error { .. }))
+}
+
+/// Possible results of a successful evaluation. A known truth can coexist
+/// with an error on a different path through the expression.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ExpressionSuccess {
+    Unknown,
+    Truth(bool),
+    NoValue,
+}
+
+impl ExpressionSuccess {
+    pub(crate) fn as_condition(self, node: &ExprNode, policy: FoldPolicy) -> Self {
+        match self {
+            Self::Unknown => constant_condition(node, policy).map_or(self, Self::Truth),
+            _ => self,
+        }
+    }
+
+    pub(crate) fn truth(self) -> Option<bool> {
+        match self {
+            Self::Truth(value) => Some(value),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn either(self, other: Self) -> Self {
+        if self == Self::NoValue {
+            other
+        } else if other == Self::NoValue || self == other {
+            self
+        } else {
+            Self::Unknown
+        }
+    }
+
+    pub(crate) fn negate(self) -> Self {
+        match self {
+            Self::Truth(value) => Self::Truth(!value),
+            _ => self,
+        }
     }
 }
 
@@ -2326,12 +2436,50 @@ pub(crate) fn trusted_existence_query(
 /// The boolean result of a context-free expression, when it can be folded
 /// under the target's rules. Command and function bindings are unavailable.
 pub(crate) fn constant_condition(node: &ExprNode, policy: FoldPolicy) -> Option<bool> {
-    if !node.is_constant() {
+    constant_condition_at(node, policy, 0)
+}
+
+fn constant_condition_at(node: &ExprNode, policy: FoldPolicy, depth: u32) -> Option<bool> {
+    if crate::depth_guard::MAX_EXPR_NODE_DEPTH.exceeded(depth) {
         return None;
     }
-    match eval_tcl_expr_with_policy(node, &Env::new(), policy)? {
-        TclValue::Float(f) if f.is_nan() => None,
-        value => Some(value.is_truthy()),
+    if node.is_constant() {
+        return match eval_tcl_expr_with_policy(node, &Env::new(), policy)? {
+            TclValue::Float(f) if f.is_nan() => None,
+            value => Some(value.is_truthy()),
+        };
+    }
+    // A known guard can select a constant result without evaluating the
+    // unreachable operand. Unknown effects in any selected operand still
+    // prevent a decision.
+    let nested = |operand| constant_condition_at(operand, policy, depth + 1);
+    match node {
+        ExprNode::Binary { op, left, right } => {
+            if matches!(op, BinOp::WordAnd | BinOp::WordOr) && !policy.is_irules {
+                return None;
+            }
+            let required = short_circuit_rhs(*op)?;
+            let left = nested(left)?;
+            if left == required {
+                nested(right)
+            } else {
+                Some(left)
+            }
+        }
+        ExprNode::Unary {
+            op: UnaryOp::Not,
+            operand,
+        } => nested(operand).map(|value| !value),
+        ExprNode::Ternary {
+            condition,
+            true_branch,
+            false_branch,
+        } => nested(if nested(condition)? {
+            true_branch
+        } else {
+            false_branch
+        }),
+        _ => None,
     }
 }
 
@@ -3438,6 +3586,41 @@ mod tests {
     fn short_circuit_or() {
         let env = Env::new();
         assert_eq!(eval_str_env("1 || $undef", &env), Some(TclValue::Int(1)));
+    }
+
+    #[test]
+    fn constant_condition_uses_the_operands_reached_by_nested_guards() {
+        for (source, expected) in [
+            ("(0 && [opaque]) && [opaque]", Some(false)),
+            ("(1 || [opaque]) || [opaque]", Some(true)),
+            ("!(1 ? 1 : [opaque]) && [opaque]", Some(false)),
+            ("(1 && [opaque]) && 0", None),
+            ("0 ? 1 : abs(-1)", None),
+        ] {
+            assert_eq!(
+                constant_condition(&parse_expr(source, None), FoldPolicy::default()),
+                expected,
+                "{source}"
+            );
+        }
+    }
+
+    #[test]
+    fn literal_division_proves_only_the_integer_zero_error() {
+        for (source, raises) in [
+            ("1 / 0", true),
+            ("1 % -0", true),
+            ("1 / 0.0", false),
+            ("1 / 2", false),
+            ("1 / $divisor", false),
+            ("1 / abs(0)", false),
+        ] {
+            assert_eq!(
+                literal_arithmetic_raises(&parse_expr(source, None), FoldPolicy::default()),
+                raises,
+                "{source}"
+            );
+        }
     }
 
     #[test]

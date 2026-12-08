@@ -94,7 +94,7 @@ fn percent_decode(s: &str) -> String {
 
 /// Resolve a `config_uri` to a local path, accepting `file://` and bare paths.
 /// Returns `None` for a non-file scheme.
-fn ucs_uri_to_path(config_uri: &str) -> Option<String> {
+pub(super) fn ucs_uri_to_path(config_uri: &str) -> Option<String> {
     if let Some(rest) = config_uri.strip_prefix("file://") {
         // Strip an optional `//netloc`; the path starts at the first `/`.
         let path = rest.find('/').map_or(rest, |i| &rest[i..]);

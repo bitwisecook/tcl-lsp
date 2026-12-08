@@ -503,14 +503,6 @@ pub const PARSER_PARITY_VECTORS: &[ParserParityVector] = &[
         host85: Error("invalid bareword"),
         axis: ExprWordOperators,
         section: "§4a, §4b, §6",
-        // The trunk's word-operator table carried nine
-        // operators and the bare `matches` was not one of them, though
-        // the appliance answered `1` for it in all three F5 contexts and
-        // both host builds rejected it. It is the tenth operator now, at
-        // the equality level beside `matches_glob` — a *precedence* the
-        // transcripts do not pin (a single-operator expression exercises
-        // no binding power), so it takes its siblings' class and §12
-        // keeps the discriminating re-probe open.
         expectation: Agrees,
     },
     ParserParityVector {

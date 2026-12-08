@@ -673,7 +673,7 @@ pub fn merge_settings(low: &Value, high: &Value) -> Value {
 /// concern rather than a policy-step constant — the table's `default_on`
 /// column declares the set, and `default_off_codes_match_the_catalogue`
 /// pins this list to it.
-pub const DEFAULT_OFF_CODES: &[DiagCode] = &[DiagCode::W242];
+pub const DEFAULT_OFF_CODES: &[DiagCode] = &[DiagCode::Irule2102, DiagCode::W242];
 
 /// How many directories above an input file's own the project-file walk
 /// climbs before giving up — the bound `tcl pkg`'s manifest walk uses.

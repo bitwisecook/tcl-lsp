@@ -87,20 +87,16 @@ Pratt parsing:
 | `ends_with` | suffix eq | (14, 15) |
 | `contains` | substring eq | (14, 15) |
 | `equals` | string eq | (14, 15) |
-| `matches` | string eq (semantics unpinned) | (14, 15) |
+| `matches` | glob match | (14, 15) |
 | `matches_glob` | glob match | (14, 15) |
 | `matches_regex` | regexp | (14, 15) |
 
-The bare `matches` is measured *present* only
-(`docs/design/f5/bigip-irule-parser-measurements.md` §4a `e_matches`:
-`expr {"abc" matches "abc"}` answers `1` in all three F5 contexts and
-fails on both host builds). That probe is a single-operator,
-exact-equality expression, so it pins neither the operator's binding
-power nor which string-match reading it takes. It therefore inherits its
-siblings' equality class, the VM answers it as a string equality — the
-one reading the measured cell exercises — and the compiler deliberately
-declines to constant-fold it. §12 of the measurements carries the
-discriminating re-probe.
+[BIG-IP 21.1 follow-up RE-3][matches-measurement] measured that `matches`
+agrees with `matches_glob` and binds more tightly than `and` and `or`.
+The parser places it at the equality level with the other F5 string
+comparison operators.
+
+[matches-measurement]: https://github.com/bitwisecook/tcl-lsp/blob/3083007c59d68874f7b43e0e50b68c11749fbc65/docs/design/f5/bigip-21-follow-up-results.md#re-3-bare-matches-semantics-and-precedence
 
 Each is a `BinOp` whose spec in `rust/tcl-syntax/src/expr/operators.rs`
 carries `surface: Some(SpecSurface::IRULES)`, has a binding power in

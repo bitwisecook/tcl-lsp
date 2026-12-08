@@ -40,6 +40,7 @@ tcl-lexer = { path = "../tcl-lexer" }
 tcl-syntax = { path = "../tcl-syntax" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-registry = { path = "../tcl-registry" }
+tcl-regex = { path = "../tcl-regex" }
 # `tclpkg.tcl` manifests declare packages the package database resolves.
 tcl-pkg-model = { path = "../tcl-pkg-model" }
 tcl-compiler = { path = "../tcl-compiler" }
@@ -65,7 +66,6 @@ xxhash-rust = { workspace = true }
 # The runtime ARE engine, used as an oracle in the semantic-token regex tests:
 # every pattern the tokenizer sub-tokenises is confirmed to be valid ARE by the
 # same engine Tcl uses at runtime, tying the two to one source of truth.
-tcl-regex = { path = "../tcl-regex" }
 
 [lints]
 workspace = true

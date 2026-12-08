@@ -64,9 +64,9 @@ class	match,[HTTP::host],equals,dg	gtm	3:ltm_data_group_external|ltm_data_group_
 class	match,-nocase,--,x,contains,dg2	<none>	5:ltm_data_group_external|ltm_data_group_internal|sys_file_data_group
 class	match,-nocase,--,x,contains,dg2	ltm	5:ltm_data_group_external|ltm_data_group_internal|sys_file_data_group
 class	match,-nocase,--,x,contains,dg2	gtm	5:ltm_data_group_external|ltm_data_group_internal|sys_file_data_group
-class	search,-all,x,starts_with,dg3	<none>	4:ltm_data_group_external|ltm_data_group_internal|sys_file_data_group
-class	search,-all,x,starts_with,dg3	ltm	4:ltm_data_group_external|ltm_data_group_internal|sys_file_data_group
-class	search,-all,x,starts_with,dg3	gtm	4:ltm_data_group_external|ltm_data_group_internal|sys_file_data_group
+class	search,-all,dg3,starts_with,x	<none>	2:ltm_data_group_external|ltm_data_group_internal|sys_file_data_group
+class	search,-all,dg3,starts_with,x	ltm	2:ltm_data_group_external|ltm_data_group_internal|sys_file_data_group
+class	search,-all,dg3,starts_with,x	gtm	2:ltm_data_group_external|ltm_data_group_internal|sys_file_data_group
 class	lookup,k,dg4	<none>	2:ltm_data_group_external|ltm_data_group_internal|sys_file_data_group
 class	lookup,k,dg4	ltm	2:ltm_data_group_external|ltm_data_group_internal|sys_file_data_group
 class	lookup,k,dg4	gtm	2:ltm_data_group_external|ltm_data_group_internal|sys_file_data_group

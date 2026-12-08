@@ -678,6 +678,22 @@ mod tests {
         assert!(by_name.contains(&("pool".to_owned(), "/Common/web_pool".to_owned())));
     }
 
+    #[test]
+    fn class_search_references_the_group_before_the_operator() {
+        let source = "when HTTP_REQUEST { set value [class search -value -- /Common/routes starts_with /probe/] }";
+        let references = refs(source);
+        let [reference] = references.as_slice() else {
+            panic!("expected one data-group reference: {references:?}");
+        };
+        assert_eq!(reference.name, "/Common/routes");
+        assert_eq!(reference.argument_index, 3);
+        let range = reference.range;
+        assert_eq!(
+            &source[range.start() as usize..range.end() as usize],
+            "/Common/routes"
+        );
+    }
+
     /// The object-reference walk must resolve a command head's *effective
     /// identity*, not its written spelling.
     ///

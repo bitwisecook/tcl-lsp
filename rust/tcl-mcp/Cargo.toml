@@ -19,7 +19,7 @@
 [package]
 name = "tcl-mcp"
 publish.workspace = true
-description = "Native Rust MCP server exposing the tcl-lsp analysis engine over stdio"
+description = "Native Rust MCP server exposing the tcl-lsp analysis engine over stdio and Streamable HTTP"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -41,6 +41,7 @@ tcl-registry = { path = "../tcl-registry" }
 tcl-spectcl = { path = "../tcl-spectcl" }
 tcl-spec-studio = { path = "../tcl-spec-studio" }
 tcl-lexer = { path = "../tcl-lexer" }
+tcl-regex = { path = "../tcl-regex" }
 tcl-syntax = { path = "../tcl-syntax" }
 tcl-bigip = { path = "../tcl-bigip" }
 tcl-irules = { path = "../tcl-irules" }
@@ -53,11 +54,23 @@ f5-xc = { path = "../f5-xc" }
 f5-cli = { path = "../f5-cli" }
 serde_json = { version = "1", features = ["preserve_order"] }
 regex = "1"
-rmcp = { version = "3", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
+rmcp = { version = "3", default-features = false, features = ["base64", "macros", "server", "transport-io", "transport-streamable-http-server"] }
 # Async runtime for the MCP stdio transport. Floor is the plain `1` the rest of
 # the workspace uses (tcl-lsp-server, f5-cli) — no API or advisory here needs a
 # tighter requirement, and the lockfile carries the exact version.
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std", "net", "signal", "time"] }
+
+# HTTP is selected at runtime; the released binary still defaults to stdio.
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
+base64 = "0.22"
+clap = { version = "4", features = ["derive"] }
+jsonwebtoken = { version = "12", default-features = false, features = ["aws_lc_rs"] }
+ring = "0.17"
+serde = { version = "1", features = ["derive"] }
+subtle = "2"
+tokio-util = "0.7"
+ureq = "3"
+url = "2"
 
 [dev-dependencies]
 # Enables the request-local closure counter only while this crate's unit tests

@@ -43,6 +43,22 @@ namespace eval ::state {
         variable idle_timeout   300
         variable client_payload ""
         variable server_payload ""
+        variable tcp_collect_client 0
+        variable tcp_collect_server 0
+        variable tcp_collect_client_generation 0
+        variable tcp_collect_server_generation 0
+
+        proc measured_tcp {} {
+            return [expr {[info exists ::tmm::tmos_version] &&
+                $::tmm::tmos_version eq "21.1.0.1" &&
+                [info exists ::orch::config(profiles)] &&
+                [lsort [string toupper $::orch::config(profiles)]] eq {TCP}}]
+        }
+
+        proc tcp_side {event} {
+            if {[string match SERVER_* $event]} { return server }
+            return client
+        }
 
         # TCP options (for TCP::option get/set)
         variable tcp_options
@@ -72,6 +88,10 @@ namespace eval ::state {
             variable idle_timeout   300
             variable client_payload ""
             variable server_payload ""
+            variable tcp_collect_client 0
+            variable tcp_collect_server 0
+            variable tcp_collect_client_generation 0
+            variable tcp_collect_server_generation 0
             variable tcp_options
             array unset tcp_options
             variable state          "new"
@@ -84,6 +104,8 @@ namespace eval ::state {
                 set $varname $val
             }
         }
+
+
     }
 
     # ── TLS layer ─────────────────────────────────────────────────────
@@ -190,6 +212,7 @@ namespace eval ::state {
             variable uri        "/"
             variable path       "/"
             variable query      ""
+            variable target_scheme_authority ""
             variable version    "1.1"
             variable host       ""
             variable headers    {}  ;# dict: header-name -> value-list
@@ -205,6 +228,7 @@ namespace eval ::state {
                 variable uri        "/"
                 variable path       "/"
                 variable query      ""
+                variable target_scheme_authority ""
                 variable version    "1.1"
                 variable host       ""
                 variable headers    {}
@@ -224,20 +248,57 @@ namespace eval ::state {
                 }
                 # Derive path and query from uri if not explicitly set
                 variable uri
-                variable path
-                variable query
                 # ([lsearch] rather than `in`/`ni`: the membership operators
                 # are 8.5+ and the harness compiles under the TMM's 8.4.)
                 if {[lsearch -exact $args "-uri"] >= 0
                     && [lsearch -exact $args "-path"] < 0} {
-                    set qpos [string first "?" $uri]
-                    if {$qpos >= 0} {
-                        set path [string range $uri 0 $qpos-1]
-                        set query [string range $uri $qpos+1 end]
-                    } else {
-                        set path $uri
-                        set query ""
-                    }
+                    set_target $uri
+                }
+            }
+
+            proc set_target {value} {
+                variable uri
+                variable path
+                variable query
+                variable target_scheme_authority ""
+                set uri $value
+                set separator [string first "?" $uri]
+                if {$separator >= 0} {
+                    set path [string range $uri 0 [expr {$separator - 1}]]
+                    set query [string range $uri [expr {$separator + 1}] end]
+                } else {
+                    set path $uri
+                    set query ""
+                }
+                if {$::tmm::tmos_version eq "21.1.0.1" &&
+                    [regexp {^(https?://[^/]+)(/.*)$} $path -> authority component]} {
+                    set target_scheme_authority $authority
+                    set path $component
+                }
+            }
+
+            proc set_path {value} {
+                variable uri
+                variable path
+                variable target_scheme_authority
+                set path $value
+                set separator [string first "?" $uri]
+                if {$separator >= 0} {
+                    set uri "${target_scheme_authority}${path}[string range $uri $separator end]"
+                } else {
+                    set uri "${target_scheme_authority}${path}"
+                }
+            }
+
+            proc set_query {value} {
+                variable uri
+                variable path
+                variable query
+                variable target_scheme_authority
+                set query $value
+                set uri "${target_scheme_authority}${path}"
+                if {$query ne ""} {
+                    append uri ? $query
                 }
             }
 
@@ -368,11 +429,29 @@ namespace eval ::state {
         variable collect_response 0
         variable collect_request_length  0
         variable collect_response_length 0
+        variable collect_request_generation  0
+        variable collect_response_generation 0
+
+        proc measured_collection {} {
+            if {![info exists ::tmm::tmos_version] ||
+                $::tmm::tmos_version ne "21.1.0.1" ||
+                ![info exists ::orch::config(profiles)]} {
+                return 0
+            }
+            return [expr {[lsort [string toupper $::orch::config(profiles)]] eq {HTTP TCP}}]
+        }
+
+        proc collection_side {event} {
+            if {$event eq "HTTP_REQUEST" || $event eq "HTTP_REQUEST_DATA"} { return request }
+            if {$event eq "HTTP_RESPONSE" || $event eq "HTTP_RESPONSE_DATA"} { return response }
+            return ""
+        }
 
         proc reset_request {} {
             request::reset
             variable collect_request  0
             variable collect_request_length  0
+            variable collect_request_generation 0
             variable response_committed 0
         }
 
@@ -380,6 +459,7 @@ namespace eval ::state {
             response::reset
             variable collect_response 0
             variable collect_response_length 0
+            variable collect_response_generation 0
         }
 
         proc reset {} {
@@ -396,11 +476,19 @@ namespace eval ::state {
         variable pseudo_headers {}  ;# dict: :authority, :method, :path, :scheme
         variable stream_id       0
         variable stream_priority 0
+        variable replay_backend ""
+        variable last_stream    0
+        variable active_streams {}
+        variable backend_connections {}
 
         proc reset {} {
             variable pseudo_headers {}
             variable stream_id       0
             variable stream_priority 0
+            variable replay_backend ""
+            variable last_stream    0
+            variable active_streams {}
+            variable backend_connections {}
         }
 
         proc configure {args} {
@@ -409,6 +497,25 @@ namespace eval ::state {
                 variable $varname
                 set $varname $val
             }
+        }
+
+        # BIG-IP 21.1.0.1 presents :authority as Host unless Host is explicit.
+        # Invoke after restoring both request and HTTP/2 state for a stream.
+        proc project_authority {} {
+            variable pseudo_headers
+            if {$::tmm::tmos_version ne "21.1.0.1"} {
+                return
+            }
+            if {[::state::http::request::header exists host]} {
+                set host_values [::state::http::request::header values host]
+            } elseif {[dict exists $pseudo_headers :authority]} {
+                set host_values [list [dict get $pseudo_headers :authority]]
+            } else {
+                return
+            }
+            set ::state::http::request::headers [dict merge \
+                [dict create host $host_values] $::state::http::request::headers]
+            set ::state::http::request::host [lindex $host_values end]
         }
     }
 
@@ -427,6 +534,10 @@ namespace eval ::state {
         variable lb_mode        ""  ;# round-robin, etc.
         variable selected       0   ;# has LB decision been made?
         variable detached       0   ;# server-side detached?
+        variable replaying_failure 0
+        variable pending_reselection [list]
+        variable failed_selection [list]
+        variable reselection_target [list]
 
         # Pool state: pool_name -> {members {...} monitor "..." lb_mode "..."}
         variable pools
@@ -447,6 +558,10 @@ namespace eval ::state {
             variable lb_mode        ""
             variable selected       0
             variable detached       0
+            variable replaying_failure 0
+            variable pending_reselection [list]
+            variable failed_selection [list]
+            variable reselection_target [list]
         }
 
         proc reset_all {} {
@@ -474,9 +589,28 @@ namespace eval ::state {
             set pools($name) $pool_info
         }
 
+        proc current_selection {} {
+            variable pool
+            variable pool_member
+            variable node_addr
+            variable node_port
+            return [list $pool $pool_member $node_addr $node_port]
+        }
+
         proc set_node_status {addr_port status} {
             variable node_status
             set node_status($addr_port) $status
+        }
+
+        proc set_member {member} {
+            variable pool_member $member
+            variable node_addr
+            variable node_port
+            set colon [string last ":" $member]
+            if {$colon >= 0} {
+                set node_addr [string range $member 0 [expr {$colon - 1}]]
+                set node_port [string range $member [expr {$colon + 1}] end]
+            }
         }
     }
 
@@ -486,7 +620,7 @@ namespace eval ::state {
     # Persistent across connection boundaries.
 
     namespace eval table {
-        # table_name -> {key -> {value timeout lifetime}}
+        # table_name -> {key -> {value timeout lifetime ?inserted touched?}}
         variable tables
         array set tables {}
 
@@ -500,16 +634,43 @@ namespace eval ::state {
             if {![info exists tables($subtable)]} {
                 set tables($subtable) [dict create]
             }
-            dict set tables($subtable) $key [list $value $timeout $lifetime]
+            set entry [list $value $timeout $lifetime]
+            if {[measured_scope] && [string is integer -strict $timeout] && $timeout > 0 &&
+                [string is integer -strict $lifetime] && $lifetime > 0} {
+                set now [::tmm::timer_replay::now]
+                lappend entry $now $now
+            }
+            dict set tables($subtable) $key $entry
+        }
+
+        proc measured_scope {} {
+            return [expr {[info exists ::tmm::timer_replay::now_ms] &&
+                [::tmm::timer_replay::measured_scope]}]
+        }
+
+        proc _entry {subtable key} {
+            variable tables
+            if {![info exists tables($subtable)] || ![dict exists $tables($subtable) $key]} {
+                return {}
+            }
+            set entry [dict get $tables($subtable) $key]
+            if {[llength $entry] == 5 && [measured_scope]} {
+                set now [::tmm::timer_replay::now]
+                if {[_expires_at $entry 1] <= $now || [_expires_at $entry 2] <= $now} {
+                    dict unset tables($subtable) $key
+                    return {}
+                }
+            }
+            return $entry
+        }
+
+        proc _expires_at {entry dimension} {
+            set timestamp_index [expr {$dimension == 1 ? 4 : 3}]
+            return [expr {[lindex $entry $timestamp_index] + 1000 * [lindex $entry $dimension]}]
         }
 
         proc get_entry {subtable key} {
-            variable tables
-            if {[info exists tables($subtable)] &&
-                [dict exists $tables($subtable) $key]} {
-                return [lindex [dict get $tables($subtable) $key] 0]
-            }
-            return ""
+            return [lindex [_entry $subtable $key] 0]
         }
 
         proc delete_entry {subtable key} {
@@ -520,8 +681,26 @@ namespace eval ::state {
             }
         }
 
-        proc lookup {subtable key} {
-            return [get_entry $subtable $key]
+        proc delete_subtable {subtable} {
+            variable tables
+            unset -nocomplain tables($subtable)
+        }
+
+        proc lookup {subtable key {touch 1}} {
+            variable tables
+            set entry [_entry $subtable $key]
+            if {$touch && [llength $entry] == 5 && [measured_scope]} {
+                lset entry 4 [::tmm::timer_replay::now]
+                dict set tables($subtable) $key $entry
+            }
+            return [lindex $entry 0]
+        }
+
+        proc duration {subtable key dimension remaining} {
+            set entry [_entry $subtable $key]
+            if {[llength $entry] != 5} { return "" }
+            if {!$remaining} { return [lindex $entry $dimension] }
+            return [expr {([_expires_at $entry $dimension] - [::tmm::timer_replay::now]) / 1000}]
         }
 
         proc keys {subtable args} {
@@ -530,6 +709,13 @@ namespace eval ::state {
                 return {}
             }
             set all_keys [dict keys $tables($subtable)]
+            if {[measured_scope]} {
+                set live_keys {}
+                foreach key $all_keys {
+                    if {[_entry $subtable $key] ne ""} { lappend live_keys $key }
+                }
+                set all_keys $live_keys
+            }
             if {[llength $args] > 0} {
                 # Filter by pattern
                 set pattern [lindex $args 0]
@@ -574,6 +760,49 @@ namespace eval ::state {
         proc add {name type records} {
             variable groups
             set groups($name) [list type $type records $records]
+        }
+
+        # Internal string data-group observations on BIG-IP 21.1.0.1.
+        proc measured_string_group {name} {
+            variable groups
+            return [expr {
+                $::tmm::tmos_version eq "21.1.0.1" &&
+                [info exists groups($name)] &&
+                [lindex $groups($name) 1] eq "string"
+            }]
+        }
+
+        proc longest_prefix_value {name item} {
+            variable groups
+            set best_length -1
+            set result ""
+            foreach {key value} [lindex $groups($name) 3] {
+                set length [string length $key]
+                if {$length > $best_length && [string first $key $item] == 0} {
+                    set best_length $length
+                    set result $value
+                }
+            }
+            return $result
+        }
+
+        proc search_prefix_value {name item} {
+            variable groups
+            foreach {key value} [lindex $groups($name) 3] {
+                if {[string first $item $key] == 0} {
+                    return $value
+                }
+            }
+            return ""
+        }
+
+        proc ordered_record_pairs {name} {
+            variable groups
+            set pairs {}
+            foreach {key value} [lindex $groups($name) 3] {
+                lappend pairs [list $key $value]
+            }
+            return $pairs
         }
 
         proc match {name value operator args} {
@@ -933,6 +1162,9 @@ namespace eval ::state {
         lb::reset
         persist::reset
         vars::reset_connection
+        if {[info exists ::itest::_handler_counter]} {
+            ::itest::reset_connection_script
+        }
         event_ctl::reset
         log_capture::reset
     }

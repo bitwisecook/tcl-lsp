@@ -8,6 +8,7 @@ rust/tcl-bigip
 rust/tcl-bigip-io
 rust/tcl-bigip-query
 rust/tcl-bytecode
+rust/tcl-cache
 rust/tcl-cmd-core
 rust/tcl-compiler
 rust/tcl-core-types
@@ -16,11 +17,14 @@ rust/tcl-dialect
 rust/tcl-f5mku
 rust/tcl-irules
 rust/tcl-lexer
+rust/tcl-lsp-core
+rust/tcl-pkg-model
 rust/tcl-platform
 rust/tcl-regex
 rust/tcl-registry
 rust/tcl-runtime-api
 rust/tcl-sslictcl
 rust/tcl-syntax
+rust/tcl-userdirs
 rust/tcl-version
 rust/vendor/unicode-segmentation

@@ -37,7 +37,7 @@ use tcl_compiler::taint::{
     find_destructive_file_warnings, find_setter_constraint_warnings,
     find_taint_warnings_for_function, is_irules_dialect,
 };
-use tcl_compiler::uri_split::find_uri_split_suggestions;
+use tcl_compiler::uri_split::find_uri_split_suggestions_for_function;
 use tcl_lexer::{LineIndex, Span};
 use tcl_registry::CommandRegistry;
 
@@ -587,6 +587,7 @@ pub fn call_graph(
 /// single argument (keeping the collector under clippy's argument ceiling).
 #[derive(Clone, Copy)]
 struct TaintWarnCtx<'a> {
+    unit: &'a CompilationUnit,
     /// The analysis dialect's command registry.
     registry: &'a CommandRegistry,
     /// The dialect string (drives iRules-only warning families + octal reads).
@@ -618,6 +619,7 @@ fn collect_taint_warnings(
     out: &mut Vec<Value>,
 ) {
     let TaintWarnCtx {
+        unit,
         registry,
         dialect,
         shadow_proc_qnames,
@@ -691,14 +693,7 @@ fn collect_taint_warnings(
                 &w.sink_command,
             );
         }
-        for w in find_uri_split_suggestions(
-            &fu.cfg,
-            &fu.ssa,
-            Some(&fu.sccp.values),
-            &fu.sccp.executable_blocks,
-            registry,
-            Some(profile),
-        ) {
+        for w in find_uri_split_suggestions_for_function(fu, registry, Some(profile), unit) {
             push(
                 w.code.as_str(),
                 w.span,
@@ -826,6 +821,7 @@ pub fn dataflow_graph(
         deferred_writes: &cu.ir_module.deferred_writes,
     };
     let taint_ctx = TaintWarnCtx {
+        unit: &cu,
         registry,
         dialect,
         shadow_proc_qnames: &shadow_proc_qnames,

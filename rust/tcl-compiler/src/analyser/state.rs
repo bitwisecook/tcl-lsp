@@ -484,6 +484,7 @@ pub struct Analyser {
     pub pack_overlay: u64,
     /// Diagnostic codes that should not be emitted.
     pub disabled_diagnostics: HashSet<String>,
+    defer_file_suppressions: bool,
     /// User-declared extra command names (`tclLsp.extraCommands`) treated as
     /// known, so calling them never draws an unknown-command W123.
     ///
@@ -524,6 +525,9 @@ pub struct Analyser {
     pub regex_vars: HashSet<(Vec<usize>, String)>,
     /// iRules: enclosing ``when EVENT`` name.
     pub current_event: Option<String>,
+    /// Owning module when the source came from an embedded rule stanza.
+    pub(super) irule_module: Option<tcl_registry::f5::IruleModule>,
+    irule_event_handlers: std::sync::OnceLock<Vec<tcl_syntax::event_handler::EventHandler>>,
     /// Tk checks: whether the per-command widget/geometry accumulation is
     /// worth running for this document.  A pure performance precheck
     /// ([`super::tk_checks::tk_checks_could_apply`]) — a sound
@@ -1381,6 +1385,13 @@ pub struct Analyser {
     pub(super) deferred_class_creations: Vec<super::types::DeferredClassCreation>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum DocumentAnalysis {
+    Full,
+    SourceWalk,
+    WorkspaceIndex,
+}
+
 /// W108 non-ASCII detection mode for the `tclLsp.style.nonAscii`
 /// setting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -1682,8 +1693,7 @@ impl Analyser {
 
     /// `true` when `cmd_name`'s registry spec declares its pattern argument
     /// as a regular expression ([`tcl_registry::PatternType::Regex`]) —
-    /// `regexp` / `regsub`.  The regex-specific analyses (W303 `ReDoS`, W306
-    /// literal-expected, regex-pattern capture) key off this query instead
+    /// `regexp` / `regsub`.  W306 and regex-pattern capture key off this query instead
     /// of hardcoded command names, so a future regex-pattern command is
     /// registry data only.  Falls back to the cached default registry when
     /// the analyser has none loaded (direct handler calls in unit tests).
@@ -1723,6 +1733,7 @@ impl Analyser {
             context: None,
             pack_overlay: 0,
             disabled_diagnostics: disabled,
+            defer_file_suppressions: false,
             extra_commands: Arc::new(HashSet::new()),
             last_comment: String::new(),
             file_path: None,
@@ -1730,6 +1741,8 @@ impl Analyser {
             nondominating_consts: HashMap::new(),
             regex_vars: HashSet::new(),
             current_event: None,
+            irule_module: None,
+            irule_event_handlers: std::sync::OnceLock::new(),
             tk_accumulation_enabled: false,
             tk_ambient: false,
             tk_pending_diags: Vec::new(),
@@ -1912,6 +1925,28 @@ impl Analyser {
     pub fn with_non_ascii_mode(mut self, mode: NonAsciiMode) -> Self {
         self.non_ascii_mode = mode;
         self
+    }
+
+    /// Set the owning module for an embedded iRule.
+    #[must_use]
+    pub fn with_irule_module(mut self, module: Option<tcl_registry::f5::IruleModule>) -> Self {
+        self.irule_module = module;
+        self
+    }
+
+    /// The parsed top-level iRules handler enclosing a source position.
+    pub(super) fn irule_event_at(&self, offset: u32) -> Option<&str> {
+        let registry = self.registry.as_deref()?;
+        let handlers = self.irule_event_handlers.get_or_init(|| {
+            tcl_registry::events::top_level_when_handlers_with_registry_and_head_resolver(
+                &self.source,
+                registry,
+                &self.head_identities,
+            )
+        });
+        let index = handlers.partition_point(|handler| handler.body_span.end() <= offset);
+        let handler = handlers.get(index)?;
+        (handler.body_span.start() <= offset).then_some(handler.event.as_str())
     }
 
     /// Pin the session's target BIG-IP release (`tclLsp.bigipVersion` /
@@ -2202,13 +2237,22 @@ impl Analyser {
     /// the analyser's per-walk state via [`Self::current_event`]
     /// elsewhere; this entry just records it for future use).
     pub fn analyse(&mut self, source: &str, dialect: &str) -> AnalysisResult {
-        self.analyse_document(source, dialect, false, None)
+        self.analyse_document(source, dialect, DocumentAnalysis::Full, None)
+    }
+
+    /// Walk a full document with the same setup and recovery as [`Self::analyse`].
+    /// Returns walk facts and deduplicated raw diagnostics, skipping the
+    /// post-walk emitters (including CFG/SSA). Consumes the analyser because the
+    /// deferred diagnostic queues have not been flushed.
+    #[must_use]
+    pub fn analyse_source_walk(mut self, source: &str, dialect: &str) -> AnalysisResult {
+        self.analyse_document(source, dialect, DocumentAnalysis::SourceWalk, None)
     }
 
     /// Build the facts needed for an unopened file's workspace index and
     /// package discovery. Use [`Self::analyse`] for diagnostics and object facts.
     pub fn analyse_for_workspace_index(&mut self, source: &str, dialect: &str) -> AnalysisResult {
-        self.analyse_document(source, dialect, true, None)
+        self.analyse_document(source, dialect, DocumentAnalysis::WorkspaceIndex, None)
     }
 
     /// Index a disk document, resolving its sidecar through the caller's store.
@@ -2224,14 +2268,19 @@ impl Analyser {
         let (inline_commands, inline_expressions) = super::utils::scan_source_for_stubs(source);
         stubs.0.extend(inline_commands);
         stubs.1.extend(inline_expressions);
-        self.analyse_document(source, dialect, true, Some(stubs))
+        self.analyse_document(
+            source,
+            dialect,
+            DocumentAnalysis::WorkspaceIndex,
+            Some(stubs),
+        )
     }
 
     fn analyse_document(
         &mut self,
         source: &str,
         dialect: &str,
-        workspace_index: bool,
+        analysis: DocumentAnalysis,
         stubs: Option<(
             Vec<super::types::StubCommandDef>,
             Vec<super::types::StubExprDef>,
@@ -2266,32 +2315,7 @@ impl Analyser {
         self.irules_file_profiles = None;
         self.irules_event_bodies = None;
         self.irules_debug_flags = None;
-        // File-suppression pre-scan: merge codes from any
-        // top-of-file ``# tcl-lsp: disable=CODE`` directives into
-        // ``self.disabled_diagnostics`` so later emitter passes
-        // honour them. The constructor-provided
-        // ``disabled_diagnostics`` set (LSP user-config) and the
-        // file-directive set are unioned — both sources should
-        // take effect.
-        //
-        // File-level suppression also lives in
-        // ``result.suppressed_lines[-1]`` (a per-line map keyed by a
-        // sentinel ``-1`` for file-wide); merging the codes into
-        // ``disabled_diagnostics`` gives the directives effect at the
-        // analyser-internal level.
-        let file_codes = super::utils::parse_file_suppression(source);
-        for code in &file_codes {
-            self.disabled_diagnostics.insert(code.clone());
-        }
-        if !file_codes.is_empty() {
-            // Record the ``result.suppressed_lines[-1]`` sentinel so
-            // downstream consumers (the LSP suppression filter,
-            // code-action UX) see the file-wide directive set in one
-            // place.
-            self.result
-                .suppressed_lines
-                .insert(-1, file_codes.iter().cloned().collect());
-        }
+        self.record_file_suppressions(source);
         // Pre-scan for next-line ``# noqa`` suppressions.  Handles
         // orphaned noqa at the tail of a brace body and noqa
         // before a comment line that itself generates a
@@ -2397,15 +2421,22 @@ impl Analyser {
         // *structural* fact, so it runs on the item-tree path too — that is
         // the path the workspace class-factory index is computed from, and a
         // metaclass missing there is invisible to every other document.
-        self.record_literal_parameter_definitions();
-        if workspace_index {
-            self.expand_implied_package_requires();
-            self.finalise_index_records();
-            self.emit_workspace_flow_references(source);
-            self.canonicalize_result_order();
-            self.result.diagnostics.clear();
-        } else if !self.structure_only {
-            self.run_diagnostic_emitters(source, true);
+        if analysis != DocumentAnalysis::SourceWalk {
+            self.record_literal_parameter_definitions();
+        }
+        match analysis {
+            DocumentAnalysis::Full if !self.structure_only => {
+                self.run_diagnostic_emitters(source, true);
+            }
+            DocumentAnalysis::Full => {}
+            DocumentAnalysis::SourceWalk => self.dedupe_diagnostics(),
+            DocumentAnalysis::WorkspaceIndex => {
+                self.expand_implied_package_requires();
+                self.finalise_index_records();
+                self.emit_workspace_flow_references(source);
+                self.canonicalize_result_order();
+                self.result.diagnostics.clear();
+            }
         }
 
         let result = std::mem::take(&mut self.result);
@@ -2503,6 +2534,7 @@ impl Analyser {
                 cmd_idx += 1;
                 continue;
             }
+            self.note_detached_braced_body(commands, cmd_idx);
             let mut cmd = cmd_ref.clone();
             // E100 (stray `]`) / E102 (stray `}`) token checks, run on
             // the *original* token stream before recovery mutates the
@@ -2626,6 +2658,26 @@ impl Analyser {
         cmd: &crate::segmenter::SegmentedCommand,
         region_end: usize,
     ) -> bool {
+        if self.profile.is_irules()
+            && cmd.partial_delimiter == Some(crate::segmenter::UnclosedDelimiter::Brace)
+            && !self.disabled_diagnostics.contains("E203")
+            && let Some(token) = cmd.all_tokens.iter().find(|token| {
+                token.kind == tcl_lexer::TokenType::Str && token.span.end() as usize == region_end
+            })
+        {
+            // The segmenter established the unclosed word. Its body remains
+            // opaque, so there is no inferred insertion point in its text.
+            let start = token.span.start();
+            self.result
+                .diagnostics
+                .push(crate::analyser::types::Diagnostic::new(
+                    DiagCode::E203,
+                    tcl_lexer::Span::new(start, start + 1),
+                    "missing close-brace",
+                    super::types::Severity::Error,
+                ));
+            return true;
+        }
         let diags = super::syntax_checks::unterminated_delimiter_diagnostics(
             cmd,
             &self.source,
@@ -2751,19 +2803,7 @@ impl Analyser {
         self.resolve_declared_targets(source);
         self.unresolved_commands_emitted = false;
 
-        let file_codes = super::utils::parse_file_suppression(source);
-        for code in &file_codes {
-            self.disabled_diagnostics.insert(code.clone());
-        }
-        if !file_codes.is_empty() {
-            // Record the same ``result.suppressed_lines[-1]`` sentinel
-            // as ``analyse`` so downstream consumers see file-wide
-            // ``# tcl-lsp: disable=`` directives via the same surface
-            // regardless of which entry point dispatched the analyse.
-            self.result
-                .suppressed_lines
-                .insert(-1, file_codes.iter().cloned().collect());
-        }
+        self.record_file_suppressions(source);
         // Next-line ``# noqa`` pre-scan — see ``analyse`` for
         // rationale.
         merge_noqa_line_suppressions(
@@ -2844,17 +2884,7 @@ impl Analyser {
         self.resolve_declared_targets(source);
         self.unresolved_commands_emitted = false;
 
-        let file_codes = super::utils::parse_file_suppression(source);
-        for code in &file_codes {
-            self.disabled_diagnostics.insert(code.clone());
-        }
-        if !file_codes.is_empty() {
-            // The same ``-1`` sentinel ``analyse`` uses — see the
-            // matching block in ``analyse_chunked``.
-            self.result
-                .suppressed_lines
-                .insert(-1, file_codes.iter().cloned().collect());
-        }
+        self.record_file_suppressions(source);
         // Next-line ``# noqa`` pre-scan — see ``analyse`` for
         // rationale.
         merge_noqa_line_suppressions(
@@ -2990,6 +3020,25 @@ impl Analyser {
         result
     }
 
+    /// Preserve file suppression facts while leaving their enforcement to the
+    /// caller's diagnostic policy. Explicit producer disables still apply.
+    #[must_use]
+    pub fn with_deferred_file_suppressions(mut self, enabled: bool) -> Self {
+        self.defer_file_suppressions = enabled;
+        self
+    }
+
+    pub(super) fn record_file_suppressions(&mut self, source: &str) {
+        let file_codes = super::utils::parse_file_suppression(source);
+        if file_codes.is_empty() {
+            return;
+        }
+        if !self.defer_file_suppressions {
+            self.disabled_diagnostics.extend(file_codes.iter().cloned());
+        }
+        self.result.suppressed_lines.insert(-1, file_codes);
+    }
+
     /// Run a full [`Self::analyse`] on a *fresh* analyser carrying this one's
     /// config.  The incremental fast path consumes per-walk state (the scope
     /// walk leaves `var_command_sites` / `ensemble_namespaces` / … populated and
@@ -2998,6 +3047,7 @@ impl Analyser {
     /// safe way to take the full-rebuild fallback mid-call.
     pub(super) fn fresh_full_analyse(&self, new_text: &str, dialect: &str) -> AnalysisResult {
         let mut fresh = Analyser::with_disabled_diagnostics(self.disabled_diagnostics.clone())
+            .with_deferred_file_suppressions(self.defer_file_suppressions)
             .with_non_ascii_mode(self.non_ascii_mode)
             .with_pack_overlay(self.pack_overlay)
             .with_shared_extra_commands(Arc::clone(&self.extra_commands))
@@ -3070,6 +3120,7 @@ impl Analyser {
             // segmented command before dispatch — chunked analysis keeps
             // the original snapshot copies untouched so re-runs are
             // deterministic.
+            self.note_detached_braced_body(commands, cmd_idx);
             let mut cmd = cmd_ref.clone();
             self.recover_stray_close_bracket(&mut cmd);
             let consumed = self.recover_missing_open_brace(&mut cmd, commands, cmd_idx);
@@ -3320,6 +3371,13 @@ impl Analyser {
         self.result
             .diagnostics
             .extend(super::source_integrity::bidi_control_diagnostics(source));
+        if self.profile.is_irules() {
+            self.result
+                .diagnostics
+                .extend(super::source_integrity::irule_source_size_diagnostic(
+                    source,
+                ));
+        }
         self.finalise_index_records();
         let diag_registry = self.profile_registry();
         self.emit_unresolved_command_diagnostics(&diag_registry);
@@ -3521,6 +3579,7 @@ impl Analyser {
     }
 
     pub(super) fn clear_run_state(&mut self) {
+        self.irule_event_handlers.take();
         self.original_event_bodies.clear();
         self.registry = None;
         self.possible_interp_creates.clear();

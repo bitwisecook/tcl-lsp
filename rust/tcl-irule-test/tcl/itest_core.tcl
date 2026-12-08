@@ -122,13 +122,64 @@ namespace eval ::itest {
         }
     }
 
-    proc fire_event {event_name} {
+    proc measured_connection_script {} {
+        if {![info exists ::tmm::tmos_version] || $::tmm::tmos_version ne "21.1.0.1" ||
+            ![info exists ::orch::config(profiles)]} {
+            return 0
+        }
+        set profiles [lsort [string toupper $::orch::config(profiles)]]
+        return [expr {$profiles eq {HTTP TCP} || $profiles eq {HTTP ONECONNECT TCP}}]
+    }
+
+    namespace eval connection_scope {}
+
+    proc reset_connection_script {} {
+        foreach variable [::info vars ::itest::connection_scope::*] {
+            unset $variable
+        }
+        foreach scope [namespace children ::itest::connection_scope] {
+            namespace delete $scope
+        }
+    }
+
+    proc _bind_connection_variables {scope} {
+        foreach backing [::info vars ${scope}::*] {
+            set name [::tmm::_orig_namespace tail $backing]
+            uplevel 1 [list upvar #0 $backing $name]
+        }
+    }
+
+    proc _save_connection_variables {scope} {
+        foreach name [uplevel 1 {::tmm::_orig_info locals}] {
+            # The global evaluation proc owns these bookkeeping names.
+            if {[string match __itest_frame_* $name]} continue
+            set backing "${scope}::$name"
+            if {[uplevel 1 [list array exists $name]]} {
+                array set $backing [uplevel 1 [list array get $name]]
+            } elseif {[uplevel 1 [list info exists $name]]} {
+                set $backing [uplevel 1 [list set $name]]
+            }
+        }
+    }
+
+    proc eval_connection_script {script {scope ::itest::connection_scope}} {
+        ::_irh_connection_script $script $scope
+    }
+
+    proc fire_event {event_name {scope ""}} {
         variable event_handlers
         variable current_event
         variable current_priority
         variable fired_events
 
         set current_event $event_name
+
+        set measured_tcp_data [expr {($event_name eq "CLIENT_DATA" || $event_name eq "SERVER_DATA") &&
+            [::state::connection::measured_tcp]}]
+        if {$measured_tcp_data} {
+            set tcp_side [::state::connection::tcp_side $event_name]
+            set tcp_generation [set ::state::connection::tcp_collect_${tcp_side}_generation]
+        }
 
         # Track that this event was actually fired
         lappend fired_events $event_name
@@ -157,16 +208,40 @@ namespace eval ::itest {
             set current_priority $priority
 
             ::itest::profiler::emit RP_RULE_ENTRY [::itest::profiler::rule]
-            set code [catch {$proc_name} result]
+            if {$event_name ne "RULE_INIT" && ($scope ne "" || [measured_connection_script])} {
+                set frame $scope
+                if {$frame eq ""} { set frame ::itest::connection_scope }
+                set code [catch {
+                    eval_connection_script [::tmm::_orig_info body $proc_name] $frame
+                } result]
+            } else {
+                set code [catch {$proc_name} result]
+            }
+            if {$code == 1} {
+                set handler_error_info $::errorInfo
+                set handler_error_code $::errorCode
+            }
             ::itest::profiler::emit RP_RULE_EXIT [::itest::profiler::rule]
             if {$code == 1} {
                 # Error -- single entry with error info
-                lappend results [list priority $priority code $code error $result errorInfo $::errorInfo]
+                lappend results [list priority $priority code $code error $result errorInfo $handler_error_info]
+                if {$handler_error_code eq {TMM HTTP_COLLECT ERR_ARG} &&
+                    [::state::http::measured_collection]} {
+                    set ::state::connection::state closing
+                    break
+                }
             } else {
                 lappend results [list priority $priority code $code result $result]
             }
         }
         ::itest::profiler::emit RP_EVENT_EXIT $event_name
+
+        if {$measured_tcp_data} {
+            if {[set ::state::connection::tcp_collect_$tcp_side] &&
+                [set ::state::connection::tcp_collect_${tcp_side}_generation] == $tcp_generation} {
+                ::itest::cmd::_release_tcp_payload $tcp_side
+            }
+        }
 
         return [list fired 1 handlers $results]
     }
@@ -195,4 +270,25 @@ namespace eval ::itest {
         variable event_handlers
         return [array names event_handlers]
     }
+}
+
+# Keep the user frame in the global namespace, matching the stock handler.
+# Existing connection variables are live links, including writes and unsets.
+# Save new locals even when the handler raises an error or returns early.
+proc ::_irh_connection_script {__itest_frame_script __itest_frame_scope} {
+    ::itest::_bind_connection_variables $__itest_frame_scope
+    set __itest_frame_code [catch $__itest_frame_script __itest_frame_result]
+    if {$__itest_frame_code == 1} {
+        set __itest_frame_error_info $::errorInfo
+        set __itest_frame_error_code $::errorCode
+    }
+    ::itest::_save_connection_variables $__itest_frame_scope
+    if {$__itest_frame_code == 0 || $__itest_frame_code == 2} {
+        return $__itest_frame_result
+    }
+    if {$__itest_frame_code == 1} {
+        return -code error -errorinfo $__itest_frame_error_info \
+            -errorcode $__itest_frame_error_code $__itest_frame_result
+    }
+    return -code $__itest_frame_code $__itest_frame_result
 }

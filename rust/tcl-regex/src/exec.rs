@@ -104,6 +104,31 @@ pub struct ExecLimits<'c> {
     pub cancel: Option<&'c AtomicBool>,
 }
 
+/// How one search spent the `tcl-regex` work budget. These are fuel charges,
+/// independent of wall time. They exclude compilation and command processing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ExecWork {
+    /// The regular program's preliminary scan for a leftmost start.
+    pub start_scan: u64,
+    /// Reachability work to decide the match extent.
+    pub extent: u64,
+    /// Additional reachability work to recover exact submatch spans.
+    pub captures: u64,
+    /// Work in the separate matcher used for backreference patterns.
+    pub backreference: u64,
+}
+
+impl ExecWork {
+    /// The same budget charge returned by `Regex::exec_metered`.
+    #[must_use]
+    pub fn total(self) -> u64 {
+        self.start_scan
+            .saturating_add(self.extent)
+            .saturating_add(self.captures)
+            .saturating_add(self.backreference)
+    }
+}
+
 impl Default for ExecLimits<'_> {
     fn default() -> Self {
         Self {
@@ -172,6 +197,9 @@ pub(crate) struct Matcher<'a> {
     fuel: u64,
     /// The budget the search started with, so a stop can say what it spent.
     budget: u64,
+    /// Budget charges at the boundaries of a regular search.
+    start_scan: u64,
+    before_captures: Option<u64>,
     /// The caller's cancellation token.
     cancel: Option<&'a AtomicBool>,
     /// Why the search stopped, once it has: its sets may be partial, so its
@@ -204,6 +232,8 @@ impl<'a> Matcher<'a> {
             captures: BTreeMap::new(),
             fuel: limits.fuel,
             budget: limits.fuel,
+            start_scan: 0,
+            before_captures: None,
             cancel: limits.cancel,
             stop: None,
         }
@@ -217,6 +247,23 @@ impl<'a> Matcher<'a> {
     /// whole budget once it ran out.
     pub(crate) fn spent(&self) -> u64 {
         self.budget.saturating_sub(self.fuel)
+    }
+
+    pub(crate) fn work(&self, has_backref: bool) -> ExecWork {
+        let spent = self.spent();
+        if has_backref {
+            return ExecWork {
+                backreference: spent,
+                ..ExecWork::default()
+            };
+        }
+        let before_captures = self.before_captures.unwrap_or(spent);
+        ExecWork {
+            start_scan: self.start_scan,
+            extent: before_captures.saturating_sub(self.start_scan),
+            captures: spent.saturating_sub(before_captures),
+            backreference: 0,
+        }
     }
 
     /// Charge one unit of work against the reach budget, returning `false` once
@@ -276,7 +323,7 @@ impl<'a> Matcher<'a> {
             // enters one.
             Node::Empty
             | Node::Set(_)
-            | Node::Anchor(_)
+            | Node::Anchor(..)
             | Node::Backref { .. }
             | Node::Look { .. } => false,
             Node::Repeat { sub, .. } => self.has_capture(sub),
@@ -349,7 +396,7 @@ impl<'a> Matcher<'a> {
     fn reach_uncached(&mut self, node: &Node, pos: usize) -> Vec<usize> {
         match node {
             Node::Empty => vec![pos],
-            Node::Anchor(a) => {
+            Node::Anchor(a, _) => {
                 if self.anchor_ok(*a, pos) {
                     vec![pos]
                 } else {
@@ -510,15 +557,19 @@ impl<'a> Matcher<'a> {
         // starts: no start before it can match, so none is simulated, and a
         // pattern that matches nowhere is answered by the scan alone.
         let from = match crate::nfa::Program::compile(root) {
-            Some(program) => match self.leftmost_start(&program, from) {
-                Some(start) => start,
-                None => {
-                    return match self.stop {
-                        Some(stop) => ExecOutcome::Stopped(stop),
-                        None => ExecOutcome::NoMatch,
-                    };
+            Some(program) => {
+                let start = self.leftmost_start(&program, from);
+                self.start_scan = self.spent();
+                match start {
+                    Some(start) => start,
+                    None => {
+                        return match self.stop {
+                            Some(stop) => ExecOutcome::Stopped(stop),
+                            None => ExecOutcome::NoMatch,
+                        };
+                    }
                 }
-            },
+            }
             None => from,
         };
         for start in from..=self.len() {
@@ -541,6 +592,7 @@ impl<'a> Matcher<'a> {
             if let Some(&hi) = pick {
                 let mut caps: Vec<Option<Span>> = vec![None; nsub + 1];
                 caps[0] = Some(Span { start, end: hi });
+                self.before_captures = Some(self.spent());
                 self.dissect(root, start, hi, 0, &mut caps);
                 return match self.stop {
                     Some(stop) => ExecOutcome::Stopped(stop),
@@ -654,7 +706,7 @@ impl<'a> Matcher<'a> {
         }
         match node {
             Node::Empty
-            | Node::Anchor(_)
+            | Node::Anchor(..)
             | Node::Set(_)
             | Node::Look { .. }
             | Node::Backref { .. } => {}
@@ -676,6 +728,7 @@ impl<'a> Matcher<'a> {
                 min,
                 max,
                 pref,
+                ..
             } => {
                 self.dissect_repeat(sub, lo, hi, *min, *max, *pref, depth + 1, caps);
             }
@@ -1045,7 +1098,7 @@ impl Bt<'_> {
         }
         match node {
             Node::Empty => k(pos),
-            Node::Anchor(a) => self.anchor_ok(*a, pos) && k(pos),
+            Node::Anchor(a, _) => self.anchor_ok(*a, pos) && k(pos),
             Node::Set(s) => pos < hi && s.matches(self.subj[pos]) && k(pos + 1),
             Node::Look { positive, sub } => {
                 let mut matched = false;
@@ -1085,6 +1138,7 @@ impl Bt<'_> {
                 min,
                 max,
                 pref,
+                ..
             } => match sub.as_ref() {
                 Node::Set(set) => self.m_run(set, *min, *max, *pref, pos, hi, k),
                 _ => self.m_repeat(sub, *min, *max, *pref, pos, hi, depth + 1, k),

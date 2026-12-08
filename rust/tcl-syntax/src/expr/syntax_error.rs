@@ -182,6 +182,8 @@ pub struct ExprSyntaxError {
     /// C's `start` at the `error:` label: the byte offset the failure is
     /// reported at.
     at: usize,
+    /// The source position the editor should highlight.
+    highlight: usize,
     /// C's `scanned`: how many bytes of the offending lexeme the message quotes
     /// before the mark. Zero for every marked mode, as C sets it.
     scanned: usize,
@@ -225,6 +227,57 @@ impl ExprSyntaxError {
             resolved.expr_grammar_base,
         )
         .run()
+        .unwrap_or_else(|| Self::at(ExprSyntaxErrorKind::MissingOperand, source.len(), 0))
+    }
+
+    /// Check a literal expression and return its first fault and the corresponding
+    /// half-open byte range in the expression. An empty expression has an empty
+    /// range at the end of its input.
+    #[must_use]
+    pub fn check_for_profile(
+        source: &str,
+        profile: &DialectProfile,
+    ) -> Option<(String, std::ops::Range<usize>)> {
+        if !matches!(
+            super::parser::parse_expr_for_profile(source, Some(profile)),
+            super::ast::ExprNode::Raw { .. }
+        ) {
+            return None;
+        }
+        let (raw, fault) = tcl_lexer::tokenise_expr_diagnosed_for_profile(source, profile);
+        if let Some(fault) = fault {
+            let start = fault.offset;
+            let character = source.get(start..)?.chars().next()?;
+            let end = start + character.len_utf8();
+            let message = fault.detail.map_or_else(
+                || {
+                    Self::naming(
+                        ExprSyntaxErrorKind::InvalidCharacter,
+                        start,
+                        &source[start..end],
+                    )
+                    .simple_message()
+                },
+                str::to_owned,
+            );
+            return Some((message, start..end));
+        }
+        let tokens: Vec<_> = raw.into_iter().filter(|t| !t.kind.is_skipped()).collect();
+        let error = Scan::new(
+            source,
+            &tokens,
+            super::parser::numbers_for(Some(profile), profile),
+            profile.expr_grammar_base,
+        )
+        .run()?;
+        let range = tokens
+            .iter()
+            .find(|token| token.start as usize == error.highlight)
+            .map_or(error.highlight..error.highlight, |token| {
+                token.start as usize..token.end as usize + 1
+            });
+        let message = error.simple_message();
+        Some((message.trim_end_matches(" at _@_").to_owned(), range))
     }
 
     /// The simple message plus C's quoted context (and postscript, where C adds
@@ -279,6 +332,7 @@ impl ExprSyntaxError {
         Self {
             kind,
             at,
+            highlight: at,
             // C zeroes `scanned` wherever it sets `insertMark`, so the mark lands
             // on the position rather than after the offending lexeme.
             scanned: if kind.marks_position() { 0 } else { scanned },
@@ -291,6 +345,7 @@ impl ExprSyntaxError {
         Self {
             kind,
             at,
+            highlight: at,
             scanned: word.len(),
             word: word.to_owned(),
             number_hint: None,
@@ -448,7 +503,7 @@ struct Scan<'a> {
     tokens: &'a [ExprToken],
     pos: usize,
     expecting: Expecting,
-    open: Vec<Group>,
+    open: Vec<(Group, usize)>,
     /// The release's numeric grammar, so a `Number` token the lexer only
     /// delimited can be re-tested here the way C's `ParseLexeme` does.
     numbers: crate::number::NumberSyntax,
@@ -477,7 +532,7 @@ impl<'a> Scan<'a> {
     }
 
     /// Walk the tokens left to right, returning the first check that trips.
-    fn run(mut self) -> ExprSyntaxError {
+    fn run(mut self) -> Option<ExprSyntaxError> {
         if self.tokens.is_empty() {
             // C reaches `END` with `lastParsed == START` only after its main
             // loop has skipped every whitespace run and comment, so its `start`
@@ -488,11 +543,15 @@ impl<'a> Scan<'a> {
             // elided once the skipped run passes `LIMIT`: C keeps the *last* 22
             // bytes behind a leading `...`. Only a body that is entirely
             // comment reaches this with anything to elide.
-            return ExprSyntaxError::at(ExprSyntaxErrorKind::EmptyExpression, self.source.len(), 0);
+            return Some(ExprSyntaxError::at(
+                ExprSyntaxErrorKind::EmptyExpression,
+                self.source.len(),
+                0,
+            ));
         }
         while self.pos < self.tokens.len() {
             if let Some(error) = self.step() {
-                return error;
+                return Some(error);
             }
         }
         self.at_end()
@@ -597,8 +656,8 @@ impl<'a> Scan<'a> {
         }
         // Consume the `(` here so it opens an argument list, not a
         // parenthesised subexpression: `f()` is legal where `()` is not.
+        self.open.push((Group::ArgList, self.start_of(self.pos)));
         self.pos += 1;
-        self.open.push(Group::ArgList);
         self.expecting = Expecting::Operand;
         None
     }
@@ -650,13 +709,13 @@ impl<'a> Scan<'a> {
                 0,
             ));
         }
-        self.open.push(Group::Paren);
+        self.open.push((Group::Paren, at));
         None
     }
 
     fn paren_close(&mut self, at: usize) -> Option<ExprSyntaxError> {
         // A `?` still awaiting its `:` binds tighter than the paren it sits in.
-        if self.open.last() == Some(&Group::Ternary) {
+        if self.group() == Some(Group::Ternary) {
             return Some(ExprSyntaxError::at(
                 ExprSyntaxErrorKind::MissingTernaryColon,
                 at,
@@ -697,7 +756,7 @@ impl<'a> Scan<'a> {
             // (parseExpr-21.21); `a(1+,0)` is a dangling operator instead, which
             // C reports as a missing operand (parseExpr-21.25).
             let kind = if self.previous_kind() == Some(ExprTokenType::ParenOpen)
-                && self.open.last() == Some(&Group::ArgList)
+                && self.group() == Some(Group::ArgList)
             {
                 ExprSyntaxErrorKind::MissingFunctionArgument
             } else {
@@ -705,7 +764,7 @@ impl<'a> Scan<'a> {
             };
             return Some(ExprSyntaxError::at(kind, at, 0));
         }
-        if self.open.last() != Some(&Group::ArgList) {
+        if self.group() != Some(Group::ArgList) {
             return Some(ExprSyntaxError::naming(
                 ExprSyntaxErrorKind::UnexpectedComma,
                 at,
@@ -724,13 +783,13 @@ impl<'a> Scan<'a> {
                 0,
             ));
         }
-        self.open.push(Group::Ternary);
+        self.open.push((Group::Ternary, at));
         self.expecting = Expecting::Operand;
         None
     }
 
     fn ternary_colon(&mut self, at: usize) -> Option<ExprSyntaxError> {
-        if self.open.last() != Some(&Group::Ternary) {
+        if self.group() != Some(Group::Ternary) {
             return Some(ExprSyntaxError::naming(
                 ExprSyntaxErrorKind::UnexpectedColon,
                 at,
@@ -749,19 +808,28 @@ impl<'a> Scan<'a> {
         None
     }
 
+    fn group(&self) -> Option<Group> {
+        self.open.last().map(|&(group, _)| group)
+    }
+
     /// End of input: whatever is still open, or still expected, is the error.
-    fn at_end(self) -> ExprSyntaxError {
+    fn at_end(self) -> Option<ExprSyntaxError> {
         let end = self.source.len();
-        let kind = match self.open.last() {
-            Some(Group::Paren | Group::ArgList) => ExprSyntaxErrorKind::UnbalancedOpenParen,
-            Some(Group::Ternary) => ExprSyntaxErrorKind::MissingTernaryColon,
-            // A dangling operator, and the residual case: our parser rejects
-            // sources this scan finds well-formed only when a *later* stage
-            // (nesting depth, an operator spelling the AST has no node for)
-            // gave up, and C reports every truncated expression this way.
-            None => ExprSyntaxErrorKind::MissingOperand,
+        let (kind, highlight) = match self.open.last().copied() {
+            Some((Group::Paren | Group::ArgList, at)) => {
+                (ExprSyntaxErrorKind::UnbalancedOpenParen, at)
+            }
+            Some((Group::Ternary, at)) => (ExprSyntaxErrorKind::MissingTernaryColon, at),
+            None if self.expecting == Expecting::Operand => (
+                ExprSyntaxErrorKind::MissingOperand,
+                self.tokens.last().map_or(end, |token| token.start as usize),
+            ),
+            None => return None,
         };
-        ExprSyntaxError::at(kind, end, 0)
+        Some(ExprSyntaxError {
+            highlight,
+            ..ExprSyntaxError::at(kind, end, 0)
+        })
     }
 }
 
@@ -992,6 +1060,24 @@ mod tests {
     }
 
     /// A truncated expression — the shape the runtime meets most often.
+    #[test]
+    fn i_rules_literal_faults_have_token_ranges() {
+        let profile = DialectProfile::find("f5-irules").expect("iRules dialect");
+        for (source, expected) in [
+            ("1 + ", 2..3),
+            ("1 22", 2..4),
+            ("(1 + 2", 0..1),
+            ("1 ? 2", 2..3),
+            (r#"1 eq "é"#, 5..6),
+            ("1 + [set x", 4..5),
+        ] {
+            let (_, range) = ExprSyntaxError::check_for_profile(source, profile)
+                .expect("malformed literal expression");
+            assert_eq!(range, expected, "{source}");
+        }
+        assert!(ExprSyntaxError::check_for_profile(r#""abc" starts_with "a""#, profile).is_none());
+    }
+
     #[test]
     fn a_dangling_operator_is_a_missing_operand() {
         assert_eq!(

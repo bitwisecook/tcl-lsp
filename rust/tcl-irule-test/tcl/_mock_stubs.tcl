@@ -248,7 +248,6 @@ namespace eval ::itest::cmd {
     cmd_check {toplevel check}
     cmd_client_addr {toplevel client_addr}
     cmd_client_port {toplevel client_port}
-    cmd_clientside {toplevel clientside}
     cmd_clone {toplevel clone}
     cmd_close {toplevel close}
     cmd_connect {toplevel connect}
@@ -303,7 +302,6 @@ namespace eval ::itest::cmd {
     cmd_send {toplevel send}
     cmd_server_addr {toplevel server_addr}
     cmd_server_port {toplevel server_port}
-    cmd_serverside {toplevel serverside}
     cmd_session {toplevel session}
     cmd_sha1 {toplevel sha1}
     cmd_sha256 {toplevel sha256}
@@ -892,7 +890,6 @@ namespace eval ::itest::cmd {
     uri_path {uri path}
     uri_port {uri port}
     uri_protocol {uri protocol}
-    uri_query {uri query}
     validate_protocol {validate protocol}
     vdi_disable {vdi disable}
     vdi_enable {vdi enable}
@@ -942,4 +939,4 @@ namespace eval ::itest::cmd {
     }
 }
 
-# Total stub actions generated: 905
+# Total stub actions generated: 902

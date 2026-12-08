@@ -522,6 +522,239 @@ mod tests {
         );
     }
 
+    #[test]
+    fn committed_response_guards_later_request_header_read_on_21_1() {
+        let mut session = LiveSession::embedded().unwrap();
+        scenario(&mut session);
+        session.eval("::orch::init -tmos_version 21.1.0.1").unwrap();
+        session
+            .load_irule(
+                r#"when HTTP_REQUEST priority 100 {
+    if {[HTTP::path] eq "/respond"} {
+        HTTP::respond 200 content "local"
+        return
+    }
+}"#,
+            )
+            .unwrap();
+        session
+            .load_irule(
+                r#"when HTTP_REQUEST priority 900 {
+    log local0. "committed=[HTTP::has_responded]"
+    if {[HTTP::has_responded] == 0} {
+        log local0. "probe=[HTTP::header X-Probe]"
+    }
+}"#,
+            )
+            .unwrap();
+
+        let first = session.run_http_request("-uri /respond").unwrap();
+        assert!(!first.contains("ERR_NOT_SUPPORTED"), "{first}");
+        assert!(session.logs().unwrap().contains("committed=1"));
+
+        let second = session
+            .eval("::orch::run_next_request -uri /ordinary -headers {X-Probe present}")
+            .unwrap();
+        assert!(!second.contains("ERR_NOT_SUPPORTED"), "{second}");
+        let logs = session.logs().unwrap();
+        assert!(logs.contains("committed=0"), "{logs}");
+        assert!(logs.contains("probe=present"), "{logs}");
+
+        session
+            .load_irule("when HTTP_REQUEST priority 950 {\n    HTTP::header X-Probe\n}")
+            .unwrap();
+        let third = session
+            .eval("::orch::run_next_request -uri /respond")
+            .unwrap();
+        assert!(
+            third.contains("Can't call after responding - ERR_NOT_SUPPORTED"),
+            "{third}"
+        );
+    }
+
+    #[test]
+    fn committed_redirect_rejects_request_reads_until_the_next_request() {
+        let mut session = LiveSession::embedded().unwrap();
+        scenario(&mut session);
+        session.eval("::orch::init -tmos_version 21.1.0.1").unwrap();
+        session
+            .load_irule(
+                r#"when HTTP_REQUEST priority 100 {
+    if {[HTTP::path] eq "/redirect"} { HTTP::redirect http://lab.example.test/redir }
+}"#,
+            )
+            .unwrap();
+        session
+            .load_irule(
+                r"when HTTP_REQUEST priority 900 {
+    set ::reads [list [HTTP::has_responded]]
+    foreach script {{HTTP::header value X-Probe} {HTTP::header X-Probe} {HTTP::path} {HTTP::uri}} {
+        lappend ::reads [list [catch $script value] $value]
+    }
+}",
+            )
+            .unwrap();
+
+        session.run_http_request("-uri /redirect").unwrap();
+        assert_eq!(
+            session.eval("set ::reads").unwrap(),
+            format!(
+                "1{}",
+                " {1 {Can't call after responding - ERR_NOT_SUPPORTED (line 1)}}".repeat(4)
+            )
+        );
+        session
+            .eval("::orch::run_next_request -uri /next?x=1 -headers {X-Probe present}")
+            .unwrap();
+        assert_eq!(
+            session.eval("set ::reads").unwrap(),
+            "0 {0 present} {0 present} {0 /next} {0 /next?x=1}"
+        );
+    }
+
+    #[test]
+    fn http_normalized_getters_replay_bigip_21_1_request_targets() {
+        let mut session = LiveSession::embedded().unwrap();
+        scenario(&mut session);
+        session.eval("::orch::init -tmos_version 21.1.0.1").unwrap();
+        session
+            .load_irule(
+                r#"when HTTP_REQUEST {
+    set ::raw_target [HTTP::uri]
+    set ::normalized [list [HTTP::uri -normalized] [HTTP::path -normalized] [HTTP::query -normalized]]
+    set ::target_after_read [HTTP::uri]
+    set ::parameters [list [URI::query $::raw_target mode] [URI::query $::raw_target blank] [URI::query $::raw_target missing]]
+    if {[HTTP::path] eq "/rewrite"} {
+        HTTP::path /new//%7Euser
+        set ::target_after_path [HTTP::uri]
+        HTTP::query mode=changed+value
+        set ::rewritten [list [HTTP::uri] [HTTP::path] [HTTP::query] [HTTP::uri -normalized] [HTTP::path -normalized] [HTTP::query -normalized]]
+    }
+}"#,
+            )
+            .unwrap();
+
+        let cases = [
+            ("/probe/report", ["/probe/report", "/probe/report", ""], ""),
+            (
+                "/probe/report?",
+                ["/probe/report?", "/probe/report", ""],
+                "",
+            ),
+            (
+                "/probe//%7Ealice/file",
+                ["/probe/~alice/file", "/probe/~alice/file", ""],
+                "",
+            ),
+            (
+                "/probe/report?mode=first&mode=second&blank=&note=a%26b&q=a+b",
+                [
+                    "/probe/report?mode=first&mode=second&blank=&note=a%26b&q=a%20b",
+                    "/probe/report",
+                    "mode=first&mode=second&blank=&note=a%26b&q=a%20b",
+                ],
+                "first",
+            ),
+            (
+                "/probe/a%3Fb?mode=one?two",
+                [
+                    "/probe/a%3Fb?mode=one%3Ftwo",
+                    "/probe/a%3Fb",
+                    "mode=one%3Ftwo",
+                ],
+                "one?two",
+            ),
+            (
+                "/probe/report;tag=lab?mode=one",
+                [
+                    "/probe/report;tag%3Dlab?mode=one",
+                    "/probe/report;tag%3Dlab",
+                    "mode=one",
+                ],
+                "one",
+            ),
+        ];
+        for (target, expected, mode) in cases {
+            session
+                .run_http_request(&format!("-uri {}", list_element(target)))
+                .unwrap();
+            assert_eq!(session.eval("set ::raw_target").unwrap(), target);
+            assert_eq!(
+                session.eval("set ::normalized").unwrap(),
+                tcl_syntax::list::join_list(expected),
+                "{target}"
+            );
+            assert_eq!(session.eval("set ::target_after_read").unwrap(), target);
+            assert_eq!(
+                session.eval("set ::parameters").unwrap(),
+                tcl_syntax::list::join_list([mode, "", ""]),
+                "{target}"
+            );
+        }
+        session.run_http_request("-uri /rewrite?").unwrap();
+        assert_eq!(
+            session.eval("set ::target_after_path").unwrap(),
+            "/new//%7Euser?"
+        );
+        assert_eq!(
+            session.eval("set ::rewritten").unwrap(),
+            "/new//%7Euser?mode=changed+value /new//%7Euser mode=changed+value /new/~user?mode=changed%20value /new/~user mode=changed%20value"
+        );
+    }
+
+    #[test]
+    fn measured_http_path_normalization_preserves_raw_and_absolute_targets() {
+        let mut session = LiveSession::embedded().unwrap();
+        scenario(&mut session);
+        session.eval("::orch::init -tmos_version 21.1.0.1").unwrap();
+        session
+            .load_irule(
+                r#"when HTTP_REQUEST {
+    set uri [HTTP::uri]
+    set path [HTTP::path]
+    set query [HTTP::query]
+    set ::before [list $uri $path $query [HTTP::uri -normalized] [HTTP::path -normalized]]
+    if {$uri eq "http://api.example.test/api/health?x=1"} {
+        HTTP::path /api/v2
+    }
+    set ::after [list $uri $path $query [HTTP::uri] [HTTP::path] [HTTP::query]]
+    set ::line [string trimright [lindex [split [HTTP::request] "\n"] 0] "\r"]
+}"#,
+            )
+            .unwrap();
+
+        for raw in ["/api%2fhealth", "/api/./health", "/api//health"] {
+            let target = format!("{raw}?x=1");
+            session.run_http_request(&format!("-uri {target}")).unwrap();
+            assert_eq!(
+                session.eval("set ::before").unwrap(),
+                format!("{target} {raw} x=1 /api/health?x=1 /api/health")
+            );
+            assert_eq!(
+                session.eval("set ::line").unwrap(),
+                format!("GET {target} HTTP/1.1")
+            );
+        }
+
+        session
+            .run_http_request("-uri http://api.example.test/api/health?x=1")
+            .unwrap();
+        assert_eq!(
+            session.eval("set ::before").unwrap(),
+            "http://api.example.test/api/health?x=1 /api/health x=1 http://api.example.test/api/health?x=1 /api/health"
+        );
+        assert_eq!(
+            session.eval("set ::after").unwrap(),
+            "http://api.example.test/api/health?x=1 /api/health x=1 http://api.example.test/api/v2?x=1 /api/v2 x=1"
+        );
+        assert_eq!(
+            session.eval("set ::line").unwrap(),
+            "GET http://api.example.test/api/v2?x=1 HTTP/1.1"
+        );
+        session.run_http_request("-method OPTIONS -uri *").unwrap();
+        assert_eq!(session.eval("set ::before").unwrap(), "* * {} * *");
+    }
+
     /// Executable parity corpus for the self-hosted Tcl loader boundary.
     /// Priority/timing are loader-only modifiers; event discovery must match
     /// the canonical Rust walker for complete ordinary handlers.

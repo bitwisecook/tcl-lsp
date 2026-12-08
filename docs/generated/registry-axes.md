@@ -9,16 +9,32 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | Axis | Waived sites |
 |---|---|
 | command | 0 |
-| subcommands | 0 |
+| subcommands | 1 |
 | clause_grammar | 0 |
 | definition_body | 0 |
-| options | 0 |
+| options | 1 |
 | special_vars | 0 |
-| irreducible | 51 |
+| irreducible | 72 |
 
 | Axis | Until | Site | Waiver | Reason |
 |---|---|---|---|---|
 | irreducible | never | `rust/tcl-bigip/src/f5_trailer.rs:581` | site | the keys of the data schema's `ip_fields` table, not a Tcl command word: `offset` coincides with `grapheme`'s subcommand by spelling only |
+| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:102` | site | only this exact option form has been reviewed |
+| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:134` | site | select the registry-resolved names operation that constructs the list |
+| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:158` | site | string is a BIG-IP data-group value type, not a Tcl command |
+| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:171` | site | type is a BIG-IP config property; duplicates make the model ambiguous |
+| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_prefix.rs:102` | site | accept one terminator in the measured form |
+| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_prefix.rs:127` | site | select the registry-resolved search direction for the measured behavior |
+| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_prefix.rs:146` | site | string is a BIG-IP data-group value type, not a Tcl command word |
+| irreducible | never | `rust/tcl-bigip/src/validator/pool_reselection.rs:55` | site | a BIG-IP configuration value for fallback persistence |
+| irreducible | never | `rust/tcl-bigip/src/validator/pool_reselection.rs:128` | site | a BIG-IP pool configuration value for service-down-action |
+| irreducible | never | `rust/tcl-bigip/src/validator/response_commitment.rs:136` | site | context all is a BIG-IP profile attachment property, not a Tcl command |
+| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:106` | site | only the value-returning source form is in scope |
+| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:111` | site | consume exactly one literal option terminator |
+| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:128` | site | look up this requested registry-declared flag's version |
+| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:149` | site | select the registry-resolved match direction this check requires |
+| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:181` | site | a BIG-IP data-group type, not a Tcl command word |
+| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:198` | site | count duplicate BIG-IP config type properties |
 | irreducible | never | `rust/tcl-cli/src/commands/http.rs:82` | site | HTTP Host header |
 | irreducible | never | `rust/tcl-cli/src/commands/http.rs:85` | site | HTTP Origin header |
 | irreducible | never | `rust/tcl-cli/src/commands/index.rs:197` | site | index producer metadata kind |
@@ -26,8 +42,9 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-cli/src/commands/index/relations.rs:269` | site | producer metadata identifies the cache layer |
 | irreducible | never | `rust/tcl-cli/src/commands/index/terminal/details.rs:110` | site | index inspection data fields |
 | irreducible | never | `rust/tcl-cli/src/commands/index/web.rs:111` | site | HTTP root route |
+| irreducible | never | `rust/tcl-compiler/src/analyser/diagnostics/regex.rs:712` | site | HTTP Host field-name comparison against an argument value |
 | irreducible | never | `rust/tcl-compiler/src/analyser/handlers.rs:2009` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
-| irreducible | never | `rust/tcl-compiler/src/analyser/recovery.rs:273` | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
+| irreducible | never | `rust/tcl-compiler/src/analyser/recovery.rs:346` | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:37` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:41` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
 | irreducible | never | `rust/tcl-lsp-core/src/formatting/config.rs:123` | site | an editor-settings spelling for `tclLsp.formatting.docstringStyle` (a stub-placement choice), not a Tcl clause-grammar keyword; "body" here coincides with the registry's `ArgRole::Body` word by English spelling only |
@@ -35,6 +52,8 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-lsp-core/src/formatting/engine.rs:523` | site | `blank_lines_between_procs` is a style policy about literally `proc` (its own doc comment: "Blank lines between proc definitions"), not about every `DefinesProcedure`-trait command (TclOO class/object definers, iRules' own `proc`, …); widening it to the trait would change formatter output for those other definers, which nothing asked for |
 | irreducible | never | `rust/tcl-lsp-core/src/formatting/engine.rs:527` | site | same reason |
 | irreducible | never | `rust/tcl-lsp-core/src/formatting/keywords.rs:545` | site | this scan is generic across every command's option scope (`scope.options`, any dialect); reading `OptionEffectKind::EndsOptions` off *this* scope's own rows, like `tcl-mcp/src/datagroup.rs`'s `analyse_switch`, would be correct for the two commands whose "--" row has that effect populated today, but silently stop recognising "--" as ending option scanning for the other ~21 commands that declare a "--" row without it — a formatter-safety regression, not a fix |
+| irreducible | never | `rust/tcl-lsp-core/src/hover.rs:2338` | site | bare ampersand is Tcl regsub replacement syntax, not command resolution |
+| irreducible | never | `rust/tcl-lsp-core/src/hover.rs:2621` | site | these are Tcl ARE anchor spellings for parsed regex metadata, not registry command words |
 | irreducible | never | `rust/tcl-lsp-core/src/minify.rs:296` | site | `section` is this parser's own section tag, set a few lines up from *this format's own* `# Procs` / `# Variables in …` headers (the `Self::format` writer's own vocabulary for its symbol-map file), not a dispatch on `info procs` / `info variables`; the spelling coincides with `info`'s subcommand names only |
 | irreducible | never | `rust/tcl-lsp-core/src/minify.rs:299` | site | `section` is this parser's own section tag, set a few lines up from *this format's own* `# Procs` / `# Variables in …` headers (the `Self::format` writer's own vocabulary for its symbol-map file), not a dispatch on `info procs` / `info variables`; the spelling coincides with `info`'s subcommand names only |
 | irreducible | never | `rust/tcl-lsp-core/src/minify.rs:1989` | site | same reason as `formatting/keywords.rs`'s `scan_options`: generic across every command's option table, and only 2 of the 23 commands that declare a "--" row have `OptionEffectKind::EndsOptions` populated on it today, so a per-command lookup here would stop recognising "--" as ending option scanning for the rest |
@@ -46,18 +65,17 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-lsp-core/src/refactor/if_to_switch.rs:62` | site | `op` is the parsed expr comparison operator's own text (`eq`/`ne`), never a command name; it coincides with the bare `::tcl::mathop::ne` registration only by spelling |
 | irreducible | never | `rust/tcl-lsp-core/src/refactor/if_to_switch.rs:72` | site | same expr-operator text, not a command name |
 | irreducible | never | `rust/tcl-lsp-core/src/refactor/if_to_switch.rs:87` | site | `eq` / `ne` are expr comparison-operator spellings (`tcl_syntax::expr::operators`'s own vocabulary), read here as parsed condition text; they coincide with `::tcl::mathop::eq` / `ne`'s bare registration only by spelling |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:360` | site | as the doc comment above explains, both words are genuinely without a `CommandSpec` to carry `LANGUAGE_KEYWORD` in every dialect below 9.0 (there is no registry fact to read instead) |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2470` | site | this whole function only runs once `registry.get(head).is_some()` has already returned `false` (a few lines up): a computed/dynamic head with no `CommandSpec` at all, so there is no per-command `EndsOptions` row here to read |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2496` | site | same reason as this function's other "--" check above: no `CommandSpec` exists for this head |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2704` | site | generic across every object method's option set; only `switch` and `regexp` have `OptionEffectKind::EndsOptions` populated on a "--" row today, so reading `method_sub`'s own row here would stop recognising "--" for virtually every other method (`formatting/keywords.rs`'s `scan_options` has the same gap, for the same reason) |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2819` | site | `oo::object`'s own `SUBCOMMANDS` doc comment spells out why this is `destroy` alone: it is "the [only] exported method" reachable through an instance's public name (`new` and `create` are class-level, not instance methods, despite being registered on the same command); no trait yet distinguishes instance-exported from class-level registry subcommands generically, so asking that query would take a new registry concept, not a mechanical read of an existing one |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2858` | site | `props` (above) is derived entirely from the class's own declared properties, not from any registered `OptionSpec` row — a generated property accessor has no command-level "--" fact in the registry to read at all |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2881` | site | same reason as this loop's other "--" check above |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2968` | site | finding *which* subcommand is the class-factory one still needs its well-known spelling somewhere; no registry field marks a `SubCommand` as the manufacturer entry point independently of a name (that would be new registry schema, not a mechanical read of an existing one) — but it is named only once here, and the source-word check just below reads the discovered name back rather than repeating the literal |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:3063` | site | `self`/`this` are each one entry of their family's broader `implicit_vars` list (snit also implicitly binds `selfns`/`type`/`options`/…, itcl only `this`), and nothing marks which one of a family's implicit vars is *the* self-receiver, so reading `implicit_vars` here would still need to know which element to trust — the same naming-convention fact the comment above already gives by name |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:3190` | site | same population gap as `formatting/keywords.rs`'s `scan_options`: only `switch` and `regexp` have `OptionEffectKind::EndsOptions` populated on a "--" row today, so reading `spec`'s own row here would stop recognising "--" for every other command's options |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:4259` | site | ARE (`regexp`/`regsub` pattern-string) metacharacters, not Tcl command syntax; `\|`/`^`/`$` coincide with `::tcl::mathop` operator spellings the same way `eq`/`ne`/`-` do elsewhere in the tree (see the irreducible waivers on those) |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:4260` | site | ARE (`regexp`/`regsub` pattern-string) metacharacters, not Tcl command syntax; `\|`/`^`/`$` coincide with `::tcl::mathop` operator spellings the same way `eq`/`ne`/`-` do elsewhere in the tree (see the irreducible waivers on those) |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:364` | site | as the doc comment above explains, both words are genuinely without a `CommandSpec` to carry `LANGUAGE_KEYWORD` in every dialect below 9.0 (there is no registry fact to read instead) |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:1532` | site | bare ampersand is Tcl regsub replacement syntax, not command resolution |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2511` | site | this whole function only runs once `registry.get(head).is_some()` has already returned `false` (a few lines up): a computed/dynamic head with no `CommandSpec` at all, so there is no per-command `EndsOptions` row here to read |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2537` | site | same reason as this function's other "--" check above: no `CommandSpec` exists for this head |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2745` | site | generic across every object method's option set; only `switch` and `regexp` have `OptionEffectKind::EndsOptions` populated on a "--" row today, so reading `method_sub`'s own row here would stop recognising "--" for virtually every other method (`formatting/keywords.rs`'s `scan_options` has the same gap, for the same reason) |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2860` | site | `oo::object`'s own `SUBCOMMANDS` doc comment spells out why this is `destroy` alone: it is "the [only] exported method" reachable through an instance's public name (`new` and `create` are class-level, not instance methods, despite being registered on the same command); no trait yet distinguishes instance-exported from class-level registry subcommands generically, so asking that query would take a new registry concept, not a mechanical read of an existing one |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2899` | site | `props` (above) is derived entirely from the class's own declared properties, not from any registered `OptionSpec` row — a generated property accessor has no command-level "--" fact in the registry to read at all |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2922` | site | same reason as this loop's other "--" check above |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:3009` | site | finding *which* subcommand is the class-factory one still needs its well-known spelling somewhere; no registry field marks a `SubCommand` as the manufacturer entry point independently of a name (that would be new registry schema, not a mechanical read of an existing one) — but it is named only once here, and the source-word check just below reads the discovered name back rather than repeating the literal |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:3104` | site | `self`/`this` are each one entry of their family's broader `implicit_vars` list (snit also implicitly binds `selfns`/`type`/`options`/…, itcl only `this`), and nothing marks which one of a family's implicit vars is *the* self-receiver, so reading `implicit_vars` here would still need to know which element to trust — the same naming-convention fact the comment above already gives by name |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:3231` | site | same population gap as `formatting/keywords.rs`'s `scan_options`: only `switch` and `regexp` have `OptionEffectKind::EndsOptions` populated on a "--" row today, so reading `spec`'s own row here would stop recognising "--" for every other command's options |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/persistence.rs:266` | site | index verification mode |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/persistence/inspection.rs:394` | site | decoded record fields for callable definitions |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1138` | site | literal wrapper shapes for storage layout only |
@@ -69,6 +87,11 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:273` | site | same expr-operator text |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:350` | site | `set` and `return` are recognised as Tcl's own primitive syntax for this one-command-body shape, not as a pack-authorable command |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:355` | site | same primitive-syntax reason |
+| irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:197` | site | component labels describe the inferred request target field |
+| irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:879` | site | this message names the two operands resolved by the component proof |
+| irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:906` | site | whole-query extraction has accessor-specific wording |
+| options | option effects describe class results | `rust/tcl-bigip/src/validator/datagroup_prefix.rs:97` | site | restrict advice to the measured value-returning form |
+| subcommands | timer cancellation is represented in the registry | `rust/tcl-irules/src/timer_context.rs:84` | site | the iRules timer spec models body roles but has no cancellation subcommand row |
 
 ## The ratchet
 
@@ -119,13 +142,13 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs` | 7 |
 | `rust/tcl-compiler/src/analyser/diagnostics/fp/sh.rs` | 1 |
 | `rust/tcl-compiler/src/analyser/diagnostics/helpers.rs` | 1 |
-| `rust/tcl-compiler/src/analyser/diagnostics/security.rs` | 8 |
+| `rust/tcl-compiler/src/analyser/diagnostics/security.rs` | 2 |
 | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs` | 6 |
 | `rust/tcl-compiler/src/analyser/diagnostics/validity.rs` | 22 |
 | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs` | 7 |
 | `rust/tcl-compiler/src/analyser/diagnostics/version_gate.rs` | 1 |
 | `rust/tcl-compiler/src/analyser/handlers.rs` | 9 |
-| `rust/tcl-compiler/src/analyser/irules_event_checks.rs` | 7 |
+| `rust/tcl-compiler/src/analyser/irules_event_checks.rs` | 6 |
 | `rust/tcl-compiler/src/analyser/oo.rs` | 3 |
 | `rust/tcl-compiler/src/analyser/per_item.rs` | 4 |
 | `rust/tcl-compiler/src/analyser/tk_checks.rs` | 2 |
@@ -146,7 +169,7 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/interprocedural.rs` | 1 |
 | `rust/tcl-compiler/src/interval_bounds.rs` | 5 |
 | `rust/tcl-compiler/src/ir.rs` | 2 |
-| `rust/tcl-compiler/src/irules_checks.rs` | 7 |
+| `rust/tcl-compiler/src/irules_checks.rs` | 5 |
 | `rust/tcl-compiler/src/lowering/mod.rs` | 18 |
 | `rust/tcl-compiler/src/lowering/structured.rs` | 8 |
 | `rust/tcl-compiler/src/lowering_hooks.rs` | 2 |
@@ -199,8 +222,8 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-lsp-core/src/references.rs` | 1 |
 | `rust/tcl-lsp-core/src/tk_preview.rs` | 1 |
 | `rust/tcl-mcp/src/bigip.rs` | 1 |
-| `rust/tcl-mcp/src/irule_gen.rs` | 16 |
-| `rust/tcl-mcp/src/irule_test.rs` | 21 |
+| `rust/tcl-mcp/src/irule_gen.rs` | 15 |
+| `rust/tcl-mcp/src/irule_test.rs` | 19 |
 | `rust/tcl-mcp/src/spectcl.rs` | 4 |
 | `rust/tcl-mcp/src/tools.rs` | 1 |
 | `rust/tcl-sslictcl/src/dsl.rs` | 24 |

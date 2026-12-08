@@ -894,6 +894,20 @@ Use braces: {{ \u{2026} }}"
         let Some(clauses) = case.inline_clauses(&refs, i) else {
             return;
         };
+        if self.profile.is_irules()
+            && let Some(pattern) = clauses
+                .first()
+                .and_then(|clause| arg_tokens.get(clause.pattern_index))
+        {
+            self.result
+                .diagnostics
+                .push(crate::analyser::types::Diagnostic::new(
+                    DiagCode::Irule2102,
+                    pattern.span,
+                    "Consider a braced switch clause list when its patterns and bodies are literal",
+                    Severity::Hint,
+                ));
+        }
         for clause in clauses {
             let Some(body_idx) = clause.body_index else {
                 continue;

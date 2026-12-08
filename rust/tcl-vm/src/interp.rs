@@ -37,6 +37,7 @@ use tcl_dialect::{PackagePrefer, model::SurfaceQuery};
 use tcl_bytecode::{FunctionAsm, ModuleAsm, ProcedureProvenance};
 use tcl_core_types::RecursionLimit;
 use tcl_platform::Host;
+use tcl_registry::expr_surface::RuntimeExprSurface;
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::error_stack::{ErrorStack, validate_error_stack};
 use tcl_runtime_api::guard::{
@@ -50,7 +51,7 @@ use tcl_runtime_api::{
     Procs, ROOT_NS, RegisteredBacking, Rung, RuntimeContext, ScriptCompileTarget, Traces, VarId,
     VarStore, VarUnsetError,
 };
-use tcl_syntax::expr::{eval, parse_expr};
+use tcl_syntax::expr::{eval, parser::parse_expr_for_profile};
 
 use crate::command::{
     BuiltinFn, Command, EnsembleDef, ProcDef, err_with_code, lookup_error, register_builtins,
@@ -13406,31 +13407,14 @@ impl Vm {
     /// An expression that does not parse is a Tcl error, exactly as in C — see
     /// [`Self::expr_syntax_error`] for the message and error-code fidelity.
     ///
-    /// Version enforcement is split: the parse is deliberately permissive (the
-    /// latest grammar, `dialect = None`) and `RuntimeExprSurface::validate` then
-    /// rejects anything the emulated release lacks. That works for constructs
-    /// which become AST nodes carrying a version floor — a 9.0-only `lt` under
-    /// 8.6 is caught there and reported as the bareword it is — but it cannot
-    /// see a *lexical* construct that leaves no node behind. TIP 582 `#`
-    /// comments are the one such case: `tcl_dialect::ExprCommentStyle` gates
-    /// them correctly for every dialect-aware consumer (the expr lexer, so the
-    /// LSP, analyser and compiler all honour it), but a VM emulating 8.x still
-    /// *evaluates* `expr {1 + 2 # note}` as 3 where C 8.6 raises
-    /// `invalid character "#"`. Closing that would mean threading the runtime
-    /// version into this parse, which would also move the `lt` rejection from
-    /// `validate` to the lexer and change its pinned message, so this
-    /// divergence from C 8.6 stands.
+    /// The parser and operator validation share the emulated release's
+    /// grammar, or the F5 grammar when the VM is pinned to an F5 profile.
     pub fn eval_expr(&mut self, src: &str) -> Result<Value, TclError> {
         self.claim_number_grammar();
-        // The VM emulates exactly one release, so its expressions are parsed
-        // under that release's grammar rather than the permissive default: a
-        // 8.6 interpreter must reject `1.0_2` and an expression `#` comment,
-        // both of which are valid only from 9.0.
-        // 8.4 parses with its own parser first, which also refuses a numeral
-        // past the wide or double range, unless a vendor fork added operators
-        // to it (F5's word operators).
+        let has_f5_grammar = self.pin.profile.f5_core_expr_grammar().is_some();
+        // Stock 8.4 also needs its own parser's numeral and syntax checks.
         if self.runtime_version.parses_expressions_as_8_4()
-            && self.pin.profile.f5_core_expr_grammar().is_none()
+            && !has_f5_grammar
             && let Err(error) = tcl_syntax::expr::syntax_84::parse_tcl84(src)
         {
             return Err(match error.error_code {
@@ -13438,12 +13422,16 @@ impl Vm {
                 None => TclError::new(error.message),
             });
         }
-        let node = parse_expr(src, Some(self.runtime_version.dialect_name()));
+        let surface = if has_f5_grammar {
+            RuntimeExprSurface::for_profile(self.pin.profile)
+        } else {
+            RuntimeExprSurface::for_tcl_version(self.runtime_version)
+        };
+        let profile = surface.profile();
+        let node = parse_expr_for_profile(src, Some(profile));
         if matches!(node, tcl_syntax::expr::ExprNode::Raw { .. }) {
-            return Err(self.expr_syntax_error(src));
+            return Err(self.expr_syntax_error(src, profile));
         }
-        let surface =
-            tcl_registry::expr_surface::RuntimeExprSurface::for_tcl_version(self.runtime_version);
         if let Err(error) = surface.validate(&node) {
             let message = error.message(src);
             self.seed_parsing_expression_frame(src, &message);
@@ -13468,20 +13456,9 @@ impl Vm {
     /// `(parsing expression "…")` `errorInfo` frame C appends at the same site
     /// is seeded here too.
     ///
-    /// The scan is dialect-blind, like the parse it explains: a VM knows only
-    /// its emulated [`tcl_dialect::TclVersion`], never a vendor dialect, so an
-    /// iRules word operator (`contains`, `starts_with`, …) is diagnosed as the
-    /// bareword it genuinely is in every plain-Tcl grammar. Compiled iRules code
-    /// never reaches here — the dialect-aware compiler lowers those operators to
-    /// their own opcodes.
-    fn expr_syntax_error(&mut self, src: &str) -> TclError {
-        // Diagnose under the emulated release too, or the message names the
-        // wrong lexeme: C 8.6 reports `invalid character "_"` for `1.0_2`
-        // (its number lexeme ends at `1.0`) where 9.0 accepts the whole thing.
-        let error = tcl_syntax::expr::ExprSyntaxError::diagnose(
-            src,
-            Some(self.runtime_version.dialect_name()),
-        );
+    /// The scan uses the same dialect as the parse it explains.
+    fn expr_syntax_error(&mut self, src: &str, profile: &tcl_dialect::DialectProfile) -> TclError {
+        let error = tcl_syntax::expr::ExprSyntaxError::diagnose_for_profile(src, Some(profile));
         let message = error.message(src);
         self.seed_parsing_expression_frame(src, &message);
         match error.error_code_in(self.runtime_version) {

@@ -135,6 +135,18 @@ const INLINE_FORBIDS_MATCH_VARIABLES: OptionRelation = OptionRelation {
     ..Relation::forbids(OptionTerm::Option("-inline"), &[OptionTerm::Argument(2)])
 };
 
+/// BIG-IP 21.1 requires a subject even for `regexp -about`; stock Tcl
+/// accepts the documented subject-free form. Keep this measured relation on
+/// the iRules surface so ordinary Tcl retains its native arity.
+const IRULES_ABOUT_REQUIRES_SUBJECT: OptionRelation = OptionRelation {
+    kind: RelationKind::Requires,
+    subject: Some(OptionTerm::Option("-about")),
+    terms: &[OptionTerm::Argument(1)],
+    surface: Some(SpecSurface::IRULES),
+    message: Some("BIG-IP regexp -about requires a subject argument"),
+    ..OptionRelation::DEFAULT
+};
+
 /// A switch whose presence reshapes the operand layout.
 const fn layout_flag(
     name: &'static str,
@@ -306,7 +318,10 @@ pub fn spec() -> CommandSpec {
         }],
         options: REGEXP_OPTIONS,
         option_effect_families: FAMILIES,
-        option_relations: &[INLINE_FORBIDS_MATCH_VARIABLES],
+        option_relations: &[
+            INLINE_FORBIDS_MATCH_VARIABLES,
+            IRULES_ABOUT_REQUIRES_SUBJECT,
+        ],
         hover: Some(REGEXP_HOVER),
         // `exp` is an ARE pattern — drives regex sub-tokens and
         // pattern validation.

@@ -1189,6 +1189,7 @@ impl Lowerer<'_> {
         }
 
         let subject = args[i].clone();
+        let subject_span = arg_tokens.get(i).map_or(seg.span, |token| token.span);
         // Whether the subject word was *braced*, which decides whether its
         // value is literal. `TokenType::Str` is the braced word plus a
         // single-token check, which is the predicate the rest of lowering uses
@@ -1294,7 +1295,7 @@ impl Lowerer<'_> {
             span: seg.span,
             subject,
             subject_braced,
-            subject_span: arg_tokens.first().map_or(seg.span, |t| t.span),
+            subject_span,
             arms,
             default_body,
             default_span,

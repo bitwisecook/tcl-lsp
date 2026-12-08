@@ -21,10 +21,8 @@
 //!
 //!   * the document outline must never emit an empty symbol `name`
 //!     (VS Code rejects the entire outline when any name is falsy);
-//!   * the general Tcl analyser must never run on BIG-IP config text, so
-//!     its encrypted-string markers (`$M$…$`) are not mis-read as Tcl
-//!     variable references (W210) and no general Tcl diagnostics are
-//!     published.
+//!   * Tcl analysis is confined to embedded rules. Encrypted-string markers
+//!     (`$M$…$`) in configuration fields do not produce Tcl diagnostics.
 //!
 //! These use `Lsp::bigip()` and `open_document` (not `open_ready`): the BIG-IP
 //! path doesn't emit the Tcl `workspace_state.update` marker, so we wait on the
@@ -51,8 +49,8 @@ fn bigip_uri() -> String {
 }
 
 /// A representative BIG-IP config: nameless global singletons (which would
-/// otherwise produce empty outline names) plus a pool, plus an embedded iRule whose body
-/// holds an encrypted-string marker the Tcl analyser would mis-read as `$M`.
+/// otherwise produce empty outline names), a pool, an embedded iRule, and
+/// a RADIUS server with an encrypted secret.
 const BIGIP_CONF: &str = "\
 auth password-policy {
     lockout-duration 10
@@ -72,8 +70,12 @@ ltm pool /Common/p1 {
 }
 ltm rule /Common/r {
     when HTTP_REQUEST {
-        log local0. \"$M$mn$9uYx+bTjLD8YSGZA=\"
+        log local0. \"received request\"
     }
+}
+auth radius-server /Common/radius {
+    server 192.0.2.1
+    secret $M$mn$9uYx+bTjLD8YSGZA=
 }
 ";
 
@@ -574,8 +576,8 @@ fn encrypted_marker_does_not_raise_tcl_diagnostics() {
     lsp.open_document(&uri, BIGIP_CONF);
     let diags = lsp.await_diagnostics_version(&uri, Some(1), Duration::from_secs(30));
     let cs = codes(&diags);
-    // `$M$…$` would be a W210 (read-before-set) if analysed as Tcl; the whole
-    // W/E/S general-Tcl family must be absent on a BIG-IP conf.
+    // `$M$…$` in the RADIUS secret would appear to read an unset variable
+    // if the configuration stanza were analysed as Tcl.
     assert!(!cs.contains("W210"), "{cs:?}");
     assert!(
         !cs.iter()
