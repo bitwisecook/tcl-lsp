@@ -1,0 +1,11 @@
+--- /tmp/claude-0/s/176655956270/scratchpad/c2593/before/autoload-report.md
++++ replay
+@@ -184,7 +184,7 @@
+           "line": 2,
+           "path": "main.tcl"
+         },
+-        "target": "../../../../../outside/external.tcl",
++        "target": "../../claude-0/s/176655956270/scratchpad/c2593/before/outside/external.tcl",
+         "tclIndex": "/tmp/claude-0/s/176655956270/scratchpad/c2593/before/outside/tclIndex",
+         "to": null,
+         "written": "external_probe"
