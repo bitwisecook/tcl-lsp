@@ -820,8 +820,8 @@
     "note": "Fresh Tk CLI resolves invalid method for both `$e bogus` and nested `puts [$e bogus]`; valid pinned Tcl/Tk calls succeed. Compiler CFG still inserts an unseen-call marker and opaque frame before exact nested computed receiver. Shared positioned receiver effect is missing."
   },
   "2545": {
-    "status": "PR open",
-    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). 2026-12-08: capture fix (work 945d9446c reviewed, applies clean to rust; scripts only) PR https://github.com/bitwisecook/tcl-lsp/pull/2792 (Refs, not closing; branch claude/beautiful-fermat-1r7ndj-2545; make rust-check and make prep-pr ok): disasm.tcl runs each snippet in the parent interpreter, one per process. Before: 9.0/9.1 references had no proc bodies (72 vs 113). Recount (tcl dis --dialect, 72 snippets): 8.5 19->20, 8.6 55->48 (real: compact pass, C131), 9.0 21->49, 9.1 0->48 with #2542. Gate with captured references not started. Evidence: notes/2545/README.md."
+    "status": "partly fixed",
+    "note": "Owner: group 3 agent (session claude/beautiful-fermat-1r7ndj). 2026-12-08: capture fix merged via https://github.com/bitwisecook/tcl-lsp/pull/2792 (aeb727e5, ancestor of origin/rust bb9e91a8); issue stays open (Refs). Scoreboard (tcl dis --dialect vs parent-interpreter tclsh references, 72 snippets): 8.5 20, 8.6 48, 9.0 49, 9.1 48. Remaining: per-construct fixes (C131 compact pass is the largest 8.6+ group) and a gate with captured reference files. Evidence: notes/2545/README.md."
   },
   "2551": {
     "status": "reproduced",
@@ -904,8 +904,8 @@
     "note": "Overlaps #2547 test cache isolation. Isolated child test already wrote into the user cache, but the report’s concurrent tier-count and directory-removal races still need exact repros."
   },
   "2542": {
-    "status": "PR open",
-    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). 2026-12-08: PR https://github.com/bitwisecook/tcl-lsp/pull/2788 (commit on claude/beautiful-fermat-1r7ndj): OperandEncoding stamped on FunctionAsm; layout/jump shortening/nop blanking/display read it. Red then green (tcl-cli compile_verbs vs tclsh 9.0.5/9.1.0 listings). tcl dis 83 files x 8.4-9.1: 8.4-9.0 identical, 9.1 width/names only (notes/2542/dis-diff.md). Runtime mismatch sets identical before/after on 8.4-9.1 (notes/2542/runtime.md). Suites: tcl-bytecode 35, tcl-dialect 206, tcl-explorer 114, tcl-cli 346, tcl-compiler 10514, tcl-vm 1747 (C.UTF-8; 5 tclsh-oracle unicode tests fail under POSIX locale on base too); make rust-check, make prep-pr ok. Awaiting review/CI. Follow-ups C126, C127."
+    "status": "verified complete",
+    "note": "Owner: group 3 agent (session claude/beautiful-fermat-1r7ndj). 2026-12-08: fixed by https://github.com/bitwisecook/tcl-lsp/pull/2788, merged into rust as cd66824f (ce7d9f45 product commit + 376693f0 skill-cache review fix, both ancestors of origin/rust). CI green on 376693f0 (32 success, 17 skipped). Issue closed completed. OperandEncoding stamped on FunctionAsm; layout, jump shortening, nop blanking and display read it. Evidence: notes/2542/. Follow-ups C126, C127."
   },
   "2294": {
     "status": "verified complete",
@@ -1297,7 +1297,7 @@
   },
   "2490": {
     "status": "fixing",
-    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). 2026-12-08: fix on branch claude/beautiful-fermat-1r7ndj-2490: braced [expr {…}] words compile inline behind C's nested startCommand (InlineReplay, atCmdStart rule shared with set y [expr]), static fold failure compiles to syntax stamped ConstantFold so errorInfo says 'invoked from within'. Red then green on tcl-cli expr_word_listing (tclsh 8.5.19/8.6.18/9.0.5 listings) and tcl-vm error_info/mutation tests; runtime parity on 8.4-9.1. PR after #2542 lands, so 9.1 joins the listing test. Out of scope, recorded: C128 (statement list/lindex invoked), C129, C131, C132, C133. Evidence: notes/2490/README.md."
+    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). 2026-12-08: fix on branch claude/beautiful-fermat-1r7ndj-2490: braced [expr {…}] words compile inline behind C's nested startCommand (InlineReplay, atCmdStart rule shared with set y [expr]), static fold failure compiles to syntax stamped ConstantFold so errorInfo says 'invoked from within'. Red then green on tcl-cli expr_word_listing (tclsh 8.5.19/8.6.18/9.0.5 listings) and tcl-vm error_info/mutation tests; runtime parity on 8.4-9.1. #2542 landed; branch moved onto rust bb9e91a8, 9.1 added to the listing test (all bodies match tclsh 9.1.0); suites and gates running before PR. Out of scope, recorded: C128 (statement list/lindex invoked), C129, C131, C132, C133. Evidence: notes/2490/README.md."
   },
   "2529": {
     "status": "verified complete",
