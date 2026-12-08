@@ -481,7 +481,7 @@
   },
   "2355": {
     "status": "investigating",
-    "note": "Merged #2465 routes both adapters through shared tcl-syntax UTF. Pinned C ABI returns exact code points and shared Rust tests pass. Supplemental standalone adapter passes, revision-matched native cshim execution remains pending."
+    "note": "Merged #2465 routes both adapters through shared tcl-syntax UTF. Pinned C ABI returns exact code points and shared Rust tests pass. Supplemental standalone adapter passes, revision-matched native cshim execution remains pending. GitHub is already closed completed, with bug and wasm-runtime labels. The shared fix merged at 1890e99cf. Independent direct C Tcl 9.0.4 and 9.0.5 ABI oracles agree. Terra staged a revision-matched native shim test run to finish verification. See notes/cshim-2353-2355."
   },
   "2388": {
     "status": "verified complete",
@@ -1569,7 +1569,7 @@
   },
   "2353": {
     "status": "investigating",
-    "note": "Pinned Tcl 9.0.4 directly linked C ABI rejects all three values below INT_MIN and accepts unsigned-range controls. Merged #2463 corrects cshim and regression tests; matching locally built ABI execution still pending."
+    "note": "Pinned Tcl 9.0.4 directly linked C ABI rejects all three values below INT_MIN and accepts unsigned-range controls. Merged #2463 corrects cshim and regression tests; matching locally built ABI execution still pending. GitHub is already closed completed, with bug and wasm-runtime labels. The shared fix merged at 1064f17bc. Independent direct C Tcl 9.0.4 and 9.0.5 ABI oracles agree. Terra staged a revision-matched native shim test run to finish verification. See notes/cshim-2353-2355."
   },
   "2354": {
     "status": "verified complete",

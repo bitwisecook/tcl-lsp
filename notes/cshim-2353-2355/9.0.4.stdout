@@ -1,0 +1,15 @@
+int -4294967295 1 integer value too large to represent | ARITH IOVERFLOW {integer value too large to represent}
+int -3000000000 1 integer value too large to represent | ARITH IOVERFLOW {integer value too large to represent}
+int -2147483649 1 integer value too large to represent | ARITH IOVERFLOW {integer value too large to represent}
+int -2147483648 0 -2147483648
+int 2147483648 0 -2147483648
+int 4294967295 0 -1
+int 4294967296 1 integer value too large to represent | ARITH IOVERFLOW {integer value too large to represent}
+count c180 2
+count 80a 2
+count truncated 3
+count modifiednul 3
+count valid 5
+compare 80-81 8235
+compare c180-c161 8267
+compare nul-empty 0
