@@ -110,7 +110,7 @@ fn eight_four_evaluates_an_eval_body_directly() {
     assert_eq!(invoke.release_binding, None, "looked up as it runs");
     let v90 = procedure("tcl9.0", source, "::p");
     assert_eq!(
-        invoke_of(&v90, text, "").evaluation,
+        invoke_of(&v90, text, "puts").evaluation,
         CommandEvaluation::Compiled
     );
 }
