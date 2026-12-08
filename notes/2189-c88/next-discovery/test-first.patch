@@ -1,0 +1,86 @@
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -996,6 +996,43 @@
+     }
+
+     #[test]
++    fn package_unknown_release_order_preserves_direct_provide_and_loader_rules() {
++        const DIRECT_AND_LOADER: &[u8] = b"proc discover {name args} {package provide $name 2.0; package ifneeded $name 3.0 {set ::marker yes}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
++        const CONFLICT_AND_LOADER: &[u8] = b"proc discover {name args} {package provide $name 1.0; package ifneeded $name 2.0 {set ::marker yes}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness 2.0} result]; list $rc $result [package provide witness] $marker $errorCode";
++        const CONFLICT_WITH_INELIGIBLE_LOADER: &[u8] = b"proc discover {name args} {package provide $name 1.0; package ifneeded $name 2.0 {set ::marker yes}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness 3.0} result]; list $rc $result [package provide witness] $marker $errorCode";
++
++        for release in TclVersion::ALL {
++            let modern = !matches!(release, TclVersion::V8_4 | TclVersion::V8_5);
++            let structured = release >= TclVersion::V8_6;
++            let wrong_code = if structured { "{TCL PACKAGE WRONGPROVIDE}" } else { "NONE" };
++            let conflict_code = if structured { "{TCL PACKAGE VERSIONCONFLICT}" } else { "NONE" };
++            let direct = if modern {
++                format!("1 {{attempt to provide package witness 3.0 failed: package witness 2.0 provided instead}} {{}} yes {wrong_code}")
++            } else {
++                "0 2.0 2.0 no NONE".to_owned()
++            };
++            let selected_conflict = if modern {
++                format!("1 {{attempt to provide package witness 2.0 failed: package witness 1.0 provided instead}} {{}} yes {wrong_code}")
++            } else {
++                format!("1 {{version conflict for package \"witness\": have 1.0, need 2.0}} 1.0 no {conflict_code}")
++            };
++            let unselected_conflict = format!(
++                "1 {{version conflict for package \"witness\": have 1.0, need 3.0}} 1.0 no {conflict_code}"
++            );
++            for (script, expected) in [
++                (DIRECT_AND_LOADER, direct),
++                (CONFLICT_AND_LOADER, selected_conflict),
++                (CONFLICT_WITH_INELIGIBLE_LOADER, unselected_conflict),
++            ] {
++                leak_free(|interp| {
++                    interp.set_runtime_version(release);
++                    assert_eq!(run(interp, script), expected.as_bytes(), "{release:?}");
++                });
++            }
++        }
++    }
++
++    #[test]
+     fn package_require_validates_selected_loader_version_per_release() {
+         const ORDINARY: &[u8] = b"package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
+         const REQUIREMENT_COMPATIBLE: &[u8] = b"package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 2.1 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness 2.0} result]; list $rc $result [package provide witness] $marker $errorCode";
+--- a/rust/tcl-vm/tests/package_diagnostics_e2e.rs
++++ b/rust/tcl-vm/tests/package_diagnostics_e2e.rs
+@@ -561,3 +561,37 @@
+         );
+     }
+ }
++
++#[test]
++fn package_unknown_release_order_preserves_direct_provide_and_loader_rules() {
++    const DIRECT_AND_LOADER: &str = "proc discover {name args} {package provide $name 2.0; package ifneeded $name 3.0 {set ::marker yes}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
++    const CONFLICT_AND_LOADER: &str = "proc discover {name args} {package provide $name 1.0; package ifneeded $name 2.0 {set ::marker yes}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness 2.0} result]; list $rc $result [package provide witness] $marker $errorCode";
++    const CONFLICT_WITH_INELIGIBLE_LOADER: &str = "proc discover {name args} {package provide $name 1.0; package ifneeded $name 2.0 {set ::marker yes}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness 3.0} result]; list $rc $result [package provide witness] $marker $errorCode";
++
++    for release in TclVersion::ALL {
++        let modern = !matches!(release, TclVersion::V8_4 | TclVersion::V8_5);
++        let structured = release >= TclVersion::V8_6;
++        let wrong_code = if structured { "{TCL PACKAGE WRONGPROVIDE}" } else { "NONE" };
++        let conflict_code = if structured { "{TCL PACKAGE VERSIONCONFLICT}" } else { "NONE" };
++        let direct = if modern {
++            format!("1 {{attempt to provide package witness 3.0 failed: package witness 2.0 provided instead}} {{}} yes {wrong_code}")
++        } else {
++            "0 2.0 2.0 no NONE".to_owned()
++        };
++        let selected_conflict = if modern {
++            format!("1 {{attempt to provide package witness 2.0 failed: package witness 1.0 provided instead}} {{}} yes {wrong_code}")
++        } else {
++            format!("1 {{version conflict for package \"witness\": have 1.0, need 2.0}} 1.0 no {conflict_code}")
++        };
++        let unselected_conflict = format!(
++            "1 {{version conflict for package \"witness\": have 1.0, need 3.0}} 1.0 no {conflict_code}"
++        );
++        for (script, expected, label) in [
++            (DIRECT_AND_LOADER, direct, "direct plus loader"),
++            (CONFLICT_AND_LOADER, selected_conflict, "selected loader conflict"),
++            (CONFLICT_WITH_INELIGIBLE_LOADER, unselected_conflict, "ineligible loader fallback"),
++        ] {
++            assert_eq!(run_for_version(script, release), expected, "{release:?}: {label}");
++        }
++    }
++}

@@ -1,0 +1,127 @@
+--- a/runtime/rust/src/cmd_package.rs
++++ b/runtime/rust/src/cmd_package.rs
+@@ -293,16 +293,27 @@
+         None => {}
+     }
+     for attempt in 0..2 {
+-        if let Some(version) = best_ifneeded(interp, &name, exact, &requirements) {
+-            let validate_loader =
+-                attempt == 0 || !interp.packages.borrow().provided.contains_key(&name);
++        if attempt == 1 && release.unknown_provide_preempts_ifneeded() {
++            if let Some(result) = check_provided(interp, &name, exact, &requirements) {
++                return match result {
++                    Ok(version) => {
++                        interp.set_result_bytes(&version);
++                        Code::Ok
++                    }
++                    Err(code) => code,
++                };
++            }
++        }
++        let loader = best_ifneeded(interp, &name, exact, &requirements);
++        let did_load = loader.is_some();
++        if let Some(version) = loader {
+             let key = (name.clone(), version);
+             let script = interp.packages.borrow().ifneeded[&key].clone();
+             let code = interp.eval_uplevel(0, &script);
+             if code == Code::Error {
+                 return Code::Error;
+             }
+-            if code == Code::Ok && validate_loader {
++            if code == Code::Ok {
+                 return finish_ifneeded(interp, &name, &key.1, exact, &requirements);
+             }
+             if let Some(Ok(version)) = check_provided(interp, &name, exact, &requirements) {
+@@ -324,6 +335,16 @@
+             });
+             if interp.eval_uplevel(0, &script) == Code::Error {
+                 return Code::Error;
++            }
++        } else if !did_load {
++            if let Some(result) = check_provided(interp, &name, exact, &requirements) {
++                return match result {
++                    Ok(version) => {
++                        interp.set_result_bytes(&version);
++                        Code::Ok
++                    }
++                    Err(code) => code,
++                };
+             }
+         }
+     }
+--- a/rust/tcl-vm/src/cmd_package.rs
++++ b/rust/tcl-vm/src/cmd_package.rs
+@@ -539,32 +539,31 @@
+         }
+         _ => return RequireStep::Done(bad_return_code(vm, &completion, None)),
+     }
+-    // The callback may provide the package directly or register a suitable
+-    // ifneeded script. Re-check both forms, in that order, before failing.
+-    match provided_status(
+-        vm,
+-        &state.name,
+-        &state.requested,
+-        state.exact,
+-        state.release,
+-    ) {
+-        ProvidedStatus::Satisfies(version) => {
+-            return RequireStep::Done(ok(Value::string(version)));
+-        }
+-        ProvidedStatus::Conflicts(version) => {
+-            return RequireStep::Done(version_conflict(
+-                vm,
+-                &state.name,
+-                &version,
+-                &state.requested,
+-                state.exact,
+-            ));
+-        }
+-        ProvidedStatus::Absent => {}
+-    }
+-    match state.selected_loader(vm) {
+-        Some(loader) => start_loader(vm, state, loader),
++    if state.release.unknown_provide_preempts_ifneeded()
++        && let Some(completion) = provided_after_unknown(vm, &state)
++    {
++        return RequireStep::Done(completion);
++    }
++    if let Some(loader) = state.selected_loader(vm) {
++        return start_loader(vm, state, loader);
++    }
++    match provided_after_unknown(vm, &state) {
++        Some(completion) => RequireStep::Done(completion),
+         None => RequireStep::Done(cannot_find(vm, &state)),
++    }
++}
++
++fn provided_after_unknown(vm: &mut Vm, state: &RequireState) -> Option<Completion<Value>> {
++    match provided_status(vm, &state.name, &state.requested, state.exact, state.release) {
++        ProvidedStatus::Satisfies(version) => Some(ok(Value::string(version))),
++        ProvidedStatus::Conflicts(version) => Some(version_conflict(
++            vm,
++            &state.name,
++            &version,
++            &state.requested,
++            state.exact,
++        )),
++        ProvidedStatus::Absent => None,
+     }
+ }
+
+--- a/rust/tcl-dialect/src/version.rs
++++ b/rust/tcl-dialect/src/version.rs
+@@ -888,6 +888,14 @@
+     #[must_use]
+     pub const fn has_package_requirement_ranges(self) -> bool {
+         !matches!(self, Self::V8_4)
++    }
++
++    /// Whether a package unknown callback's direct provide takes precedence
++    /// over an ifneeded script it registers. Tcl 8.4 and 8.5 return to the
++    /// package lookup after the callback; TIP 268 releases select a loader.
++    #[must_use]
++    pub const fn unknown_provide_preempts_ifneeded(self) -> bool {
++        matches!(self, Self::V8_4 | Self::V8_5)
+     }
+
+     /// Whether a failed `package ifneeded` loader names its package and
