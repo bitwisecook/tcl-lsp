@@ -27,7 +27,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | reproduced | 28 |
 | investigating | 12 |
 | rearchitecting | 4 |
-| PR open | 2 |
+| PR open | 3 |
 | needs appliance | 2 |
 | performance bad | 2 |
 | performance test | 2 |
