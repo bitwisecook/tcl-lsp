@@ -1,0 +1,40 @@
+diff --git a/rust/tcl-vm/tests/env_host_sync_e2e.rs b/rust/tcl-vm/tests/env_host_sync_e2e.rs
+index 45ff8cc..c1292e8 100644
+--- a/rust/tcl-vm/tests/env_host_sync_e2e.rs
++++ b/rust/tcl-vm/tests/env_host_sync_e2e.rs
+@@ -497,3 +497,35 @@ fn subprocesses_see_env_writes() {
+         Ok("bar unset".to_owned())
+     );
+ }
++
++/// Tcl 8.5/8.6/9.0/9.1: a fresh interpreter reads package preference from
++/// its attached host environment; refreshing an existing interpreter keeps
++/// its already selected preference. Presence opts in regardless of the value.
++#[test]
++fn package_preference_uses_fresh_host_snapshot_and_survives_host_refresh() {
++    let env = vars(&[("TCL_PKG_PREFER_LATEST", "stable")]);
++    let mut vm = vm_on(TclVersion::V9_0, &env);
++    assert_eq!(ok(&mut vm, "package prefer latest; package prefer"), "latest");
++
++    // Rebinding the existing root must not reset its explicit preference.
++    let empty = vars(&[]);
++    vm.set_host(Rc::new(MapHost {
++        clock: MapClock,
++        stdio: MapStdIo,
++        env: MapEnv(Rc::clone(&empty)),
++    }));
++    assert_eq!(ok(&mut vm, "package prefer"), "latest");
++
++    // A newly bootstrapped child uses the selected host snapshot. C treats
++    // any present value, including "stable", as the opt-in.
++    let opted_in = vars(&[("TCL_PKG_PREFER_LATEST", "stable")]);
++    vm.set_host(Rc::new(MapHost {
++        clock: MapClock,
++        stdio: MapStdIo,
++        env: MapEnv(Rc::clone(&opted_in)),
++    }));
++    let plain = ok(&mut vm, "interp create");
++    let safe = ok(&mut vm, "interp create -safe");
++    assert_eq!(ok(&mut vm, &format!("{plain} eval {{package prefer}}")), "latest");
++    assert_eq!(ok(&mut vm, &format!("{safe} eval {{package prefer}}")), "latest");
++}

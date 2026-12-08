@@ -1,0 +1,24 @@
+Pinned oracle: /tmp/tcl-since-225/2189/review/ref-bin-9.0.5/tclsh{8.5,8.6,9.0,9.1}
+Probe: /tmp/c82-state-guards.tcl
+
+For each pinned release, with TCL_PKG_PREFER_LATEST=stable:
+root latest
+child latest
+safe latest
+before latest
+explicit latest
+
+For each pinned release, with env -u TCL_PKG_PREFER_LATEST:
+root stable
+child stable
+safe stable
+before stable
+explicit latest
+
+This confirms presence-only opt-in (the literal value is ignored), fresh plain
+and safe child inheritance from process environment, root initial state, and
+persistence of an already explicit latest state after the Tcl script changes
+its environment array. The C82 receipts in /tmp/c82-prefer-review/results.jsonl
+also show existing interpreters remain latest across external environment
+unset/rebind while newly created interpreters return stable when the variable
+is absent.

@@ -1,0 +1,82 @@
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index 92e01e0..6acb16e 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -190,23 +190,6 @@ impl CommandVisibilityError {
+ /// this deep) usage.
+ const CONTROL_FALLBACK_DEPTH_LIMIT: RecursionLimit = RecursionLimit(24);
+
+-/// Tcl's initial package-selection policy. Merely defining the environment
+-/// variable opts in; its value is intentionally ignored, matching Tcl 9.0.4.
+-#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+-fn initial_package_prefer() -> PackagePrefer {
+-    if std::env::var_os("TCL_PKG_PREFER_LATEST").is_some() {
+-        PackagePrefer::Latest
+-    } else {
+-        PackagePrefer::Stable
+-    }
+-}
+-
+-/// A browser-WASM interpreter has no process environment from which to opt in.
+-#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+-fn initial_package_prefer() -> PackagePrefer {
+-    PackagePrefer::Stable
+-}
+-
+ /// Native-stack safety net for `TclOO` method dispatch (`cmd_oo.rs::run_step`).
+ ///
+ /// Unlike ordinary proc-to-proc calls, which the trampoline
+@@ -2391,7 +2374,7 @@ impl InterpState {
+             ns_unknown_depth: 0,
+             package_state: PackageState::default(),
+             package_unknown: None,
+-            package_prefer: initial_package_prefer(),
++            package_prefer: PackagePrefer::Stable,
+             var_traces: HashMap::new(),
+             var_trace_book: VarTraceBook::default(),
+             cmd_traces: HashMap::new(),
+@@ -2736,7 +2719,11 @@ impl Vm {
+     /// the `tcl_platform`/`env` arrays and the `argv`/`argv0`/`argc` scalars,
+     /// so library scripts (tcltest) that read them at load time work.
+     fn bootstrap_globals(&mut self) {
+-        self.rebootstrap_host_globals();
++        self.package_prefer = if self.rebootstrap_host_globals() {
++            PackagePrefer::Latest
++        } else {
++            PackagePrefer::Stable
++        };
+         self.write_scalar_raw("argv", Value::list(Vec::new()));
+         self.write_scalar_raw("argv0", Value::string("tcltest"));
+         self.write_scalar_raw("argc", Value::int(0));
+@@ -2756,10 +2743,13 @@ impl Vm {
+         }
+     }
+
+-    fn rebootstrap_host_globals(&mut self) {
++    fn rebootstrap_host_globals(&mut self) -> bool {
+         // The embedder's own bookkeeping, not a store a body made: a host
+         // swapped in after the stores were confined still gets its globals.
+         let confined = std::mem::replace(&mut self.limits.confined_stores, false);
++        // Query the attached host directly for this Tcl startup setting; do not
++        // scan or consult the process environment independently of the host.
++        let package_prefer_latest = self.host.env().get("TCL_PKG_PREFER_LATEST").is_some();
+         let snapshot = tcl_platform::bootstrap::snapshot(
+             &*self.host_rc(),
+             "bytecode",
+@@ -2784,6 +2774,7 @@ impl Vm {
+         }
+         self.install_env_hook();
+         self.limits.confined_stores = confined;
++        package_prefer_latest
+     }
+
+     /// Install the on-demand autoloader: `unknown` / `auto_load` /
+@@ -3003,7 +2994,7 @@ impl Vm {
+             self.system_encoding = system_encoding;
+             self.reset_standard_channel_configs();
+         }
+-        self.rebootstrap_host_globals();
++        let _ = self.rebootstrap_host_globals();
+         if self.is_safe {
+             self.scrub_host_globals_for_safe();
+         }
