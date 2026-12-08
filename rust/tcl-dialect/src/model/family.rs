@@ -940,7 +940,7 @@ impl CoreProfileId {
     /// `count_for` agreement rule; adding it is a change to constant
     /// folding for *every* dialect, so it is recorded, not smuggled in
     /// here.
-    fn character_model(self) -> Option<StringCharacterModel> {
+    pub(crate) fn character_model(self) -> Option<StringCharacterModel> {
         if matches!(self.build, BuildProfileId::Unknown) {
             return None;
         }
@@ -954,21 +954,11 @@ impl CoreProfileId {
                 2 => StringCharacterModel::Utf16CodeUnits,
                 _ => StringCharacterModel::UnicodeScalars,
             }),
-            // The F5 tree forks from a real Tcl 8.4.6 — both the trunk
-            // and the iRules offshoot keep the 8.x model (measurements
-            // §4: every context reports patchlevel 8.4.6).
-            //
-            // **Open question, deliberately left as it was.** #2128 showed
-            // that a real 8.4 counts a supplementary code point as its four
-            // UTF-8 bytes rather than as a surrogate pair, so the fork point
-            // argues for `BmpCharsElseUtf8Bytes` here. But unlike the
-            // mathfunc and `word_size_64` facts asserted beside it, this
-            // value carries no measurement citation, and the tree holds no
-            // TMOS `string length` measurement — so changing it would swap
-            // one inference for another about a device nobody here can
-            // probe. Left at its existing value until someone runs
-            // `string length` on real TMOS.
-            Family::F5Tcl | Family::F5Irules => Some(StringCharacterModel::Utf16CodeUnits),
+            // Measured on BIG-IP 21.1 (measurements §4, *String character
+            // counts*, #2151): TMM, a tmsh cli script, an iApp and iCall
+            // all count `😀` as 4 characters whose first is 240, and `中`
+            // as 1 — stock 8.4's model, on the trunk and the offshoot.
+            Family::F5Tcl | Family::F5Irules => Some(StringCharacterModel::BmpCharsElseUtf8Bytes),
             Family::Jim => match self.resolve_capabilities().utf8_character_model {
                 CapabilityAnswer::Yes => Some(StringCharacterModel::UnicodeScalars),
                 CapabilityAnswer::No | CapabilityAnswer::Unknown => None,
@@ -1188,8 +1178,8 @@ mod tests {
             let core = CoreProfileId::new(release, BuildProfileId::Canonical).resolve();
             assert_eq!(
                 core.character_model,
-                Some(StringCharacterModel::Utf16CodeUnits),
-                "{release}"
+                Some(StringCharacterModel::BmpCharsElseUtf8Bytes),
+                "{release}: `😀` counts 4, first 240 (measurements §4)"
             );
             assert_eq!(core.mathfunc("sqrt"), CapabilityAnswer::Yes, "{release}");
             assert_eq!(core.mathfunc("min"), CapabilityAnswer::No, "{release}");
@@ -1209,7 +1199,8 @@ mod tests {
         assert_eq!(scriptd.capabilities.math_extension, CapabilityAnswer::Yes);
         assert_eq!(
             scriptd.character_model,
-            Some(StringCharacterModel::Utf16CodeUnits)
+            Some(StringCharacterModel::BmpCharsElseUtf8Bytes),
+            "an iApp counts `😀` as 4 characters, first 240 (measurements §4)"
         );
         assert_eq!(scriptd.mathfunc("sqrt"), CapabilityAnswer::Yes);
 

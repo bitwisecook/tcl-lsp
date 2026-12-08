@@ -302,6 +302,24 @@ TMM and scriptd are **behaviourally identical** on every case probed: a tmsh cli
 script reproduces both R2 (`list {a}b` → `a b`) and N1 (`while {$n<30}` ⏎ `{…}` →
 `n=31`).
 
+### String character counts
+
+BIG-IP 21.1.0.1 counts characters like stock 8.4.20 in every context
+([#2151](https://github.com/bitwisecook/tcl-lsp/issues/2151); question
+[string-character-model](https://github.com/bitwisecook/tcl-lsp/blob/9549e6a283a51afe94e51b7c0895ebbcb274e17f/evidence/bigip/questions/string-character-model.md)).
+A tmsh cli script, an iApp and iCall decode `\xF0\x9F\x98\x80` with
+`encoding convertfrom utf-8` and report `4 240` for `string length` and the
+first `scan %c`; `中` is one character, 20013. TMM has no `encoding`, so the
+same character arrives as a request header value: `😀` is 4 characters, first
+240, bytelength 4; `é` is 1 (233); `中` is 1 (20013)
+([string-length-header-astral](https://github.com/bitwisecook/tcl-lsp/blob/9549e6a283a51afe94e51b7c0895ebbcb274e17f/evidence/tcl/bigip-bq-string-length-header-astral.md)).
+A 4-byte literal in rule source loads and also counts 4.
+
+So every F5 core answers `StringCharacterModel::BmpCharsElseUtf8Bytes`:
+`CoreProfileId::character_model` for `Family::F5Tcl` and `Family::F5Irules`,
+and `DialectProfile::character_model` for `f5-irules`, `f5-tmsh` and
+`f5-iapps`, which reads its core's answer.
+
 ### No 8.5 features anywhere
 
 25 features were probed in the tmsh and iApp interpreters against both stock
