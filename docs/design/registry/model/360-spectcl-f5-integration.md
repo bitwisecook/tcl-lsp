@@ -277,6 +277,32 @@ command TCP::collect { writes connection tcp.client.collect ; emits CLIENT_DATA 
 - **`explain_flow`** fills its state annotations from fields: a capture's parsed request
   fills `http.request.*`, and `state_value_for`'s 21 name arms go.
 
+### Measured state from #2776
+
+`rust`'s #2776 (8 December 2026) measured connection state on BIG-IP VE 21.1.0.1 build 0.0.26 and shipped checks for it. Those checks live in name-keyed passes (`tcl-irules`' `response_commitment`, `retry_reentry`, `timer_context`, `pool_reselection`) and in `tcl-bigip`'s validator. On `work` the measured facts become connection fields, lifetimes and form effects in this pack, and the passes become generic (plan item 671). Until item 673 files each case under `evidence/bigip/questions/`, the record is the [handover](../../../work/issue-sessions/handover/irules-analysis-2776.md#big-ip-model-and-measured-replay).
+
+| Case | Measured on 21.1.0.1 | Pack fact | Check |
+| --- | --- | --- | --- |
+| S1, STATE-1 | A local response commits at once. The commitment survives handler return and is fresh on the next transaction. Later handlers can read the flag. After commitment, the tested header getter fails. Priority and attachment order decide effects across rules. | Field `http.response.committed` (lifetime `request`), written by the responding forms. `HTTP::has_responded` is a guard on that field. Forms that fail after commitment require it to be false. Cross-rule order comes from `HostBinding.rules`. | BIGIP6040 |
+| S2, S3, STATE-2 | Collection is per side, with a threshold and a generation. A larger threshold re-arms. An equal or lower threshold fails, and a caught error keeps the previous collection. Short bodies, early release, cumulative re-arm and implicit release are covered. | Field `http.$side.collect` holds a generation and a threshold. Collect forms arm it with a monotonic threshold, and release forms clear it. | BIGIP6042 |
+| S4, STATE-3 | OneConnect selection and server attachment are separate. Overlapping H2 transactions have distinct scopes. Client H2 with server H1 can reuse a completed server connection together with its variables. H2 to H2 uses fresh stream frames. The stream getter reports the stream on the relevant side. | New lifetimes `stream` and `server-attachment` beside `request` and `connection`. Variable scope is keyed by lifetime and the profile stack. | Stale-variable candidates |
+| STATE-4, retry | A saved-GET retry re-enters `HTTP_REQUEST` with the connection variables. The displaced server closes after the replacement attaches and before the retry response. | New lifetime `attempt`. The retry form re-enters `HTTP_REQUEST` with lifetime `attempt`. | BIGIP6044 (unbounded retry, counter reset on re-entry) |
+| STATE-4, reselection | A bare reselection of a pinned member can pick the same failed member. A queued pool or member takes effect at the next selection event. In `LB_FAILED` the tuple and the `pool`, `addr` and `port` getters still show the failed member. | Field `lb.selection.queued`, separate from the active `lb.pool` and `lb.node`. `LB_SELECTED` establishes active from queued. | BIGIP6046, BIGIP6047 |
+| S5, STATE-5 | Timer callbacks can read connection variables and the current transaction marker. They have no cached HTTP headers. Close or explicit cancellation cancels them. | A callback context `timer` as a frame kind. The scheduling form records its handle and what cancels it. Getters that need cached headers require that fact. | BIGIP6041 |
+| STATE-6 | Idle refresh, absolute lifetime, visibility and `-notouch` are distinct. Listing keys refreshes idle deadlines. Both count modes count an empty-valued key. `-count` and `-notouch` do not refresh, and together they are refused. | Table forms say whether they touch an entry. The option exclusion is a registry fact. | W147 |
+| STATE-7 | In `RULE_INIT`, HTTP calls load with a warning and TCP calls load silently. Both fail at run time. | Decision 3: compile admission and run-time state stay separate. | IRULE1001 |
+| STATE-8 | Two two-byte arrivals meet a four-byte threshold. A short client FIN delivers pending data before the close callback, without opening the backend. Once attached, orderly close order follows the side that closes. | TCP collect thresholds are cumulative. `CLIENT_DATA` precedes `CLIENT_CLOSED` as a `precedes` row. | Replay only |
+| S6, GROUP-1 | `class match … starts_with` picks the longest prefix. A reverse `class search` can depend on record order. In `class search` the group comes before the operator. | Data-group records and match direction in `tcl-bigip`. Argument roles in the `class` spec. | BIGIP6043, BIGIP6045 |
+| HTTP-1 to HTTP-3 | A trailing `?` survives in the URI. The query getter returns empty for both absent and empty queries. The named query getter returns the first duplicate and keeps the encoding. The authority keeps port, case, trailing dot and IPv6 brackets. Single-value header reads take the last duplicate. On the tested H2 profile an explicit Host beats one synthesised from `:authority`. | Facts on each getter form about representation and duplicates. | IRULE3103, W316 |
+| R1, LOAD-1, LOAD-2, SCOPE-1 | Storage limits count bytes after each channel's rewriting (merge, REST, GUI and `tmsh create` differ). Math-function availability differs between load and run time and between LTM and GTM. `%` with a finite floating operand fails at the operator. | Release facets (360f) per module. | IRULE2201, W123 |
+
+Consequences for this design:
+
+- **Lifetimes** gain `stream`, `server-attachment` and `attempt`, plus a `timer` callback context. The simulator's resets by lifetime cover them, as `rust`'s `state_layers.tcl` does by hand.
+- **Form effects** gain commitment, collection arm and release, re-entry, queued selection, callback scheduling and table touch. Each one replaces a command-name test in `rust`'s passes.
+- **Analysis** keeps each field as a small finite domain with an explicit unknown. It summarises entry and exit for each handler and propagates the summaries along guarded event transitions. Joins keep only facts true on every path. A finding is one of three things: a violation on every established path, a reachable path with its conditions, or an informational cost note. A detached rule file gets local checks only. A parsed configuration or a supplied profile scenario allows stronger claims.
+- **Scope.** Every row is from one build. Other releases, profile stacks and dynamically resolved commands stay unknown, and the checks abstain there. Conflicting release headers suppress claims tied to a release.
+
 ### 4. The iRule testing framework from facts
 
 | Simulator part | Today | From facts |
@@ -472,6 +498,7 @@ simulator itself cannot run on the 8.4 line f5-tcl forks. Event order and
 5. **360e.** `gen-irule-test-data` emits `_fields.tcl` and generated mocks;
    `command_mocks.tcl` keeps only `mock -tcl` procs; `test` rows.
 6. **360f.** Release facets from the Q6 audit, one probe batch at a time.
+7. **360g (plan item 671).** The [measured state from #2776](#measured-state-from-2776): the new lifetimes and form effects, the generic passes behind BIGIP6040–BIGIP6047 and W147, and `rust`'s replays as 360e's test rows.
 
 ## Verification
 

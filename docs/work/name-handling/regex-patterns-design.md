@@ -98,3 +98,42 @@ on build an iteration node and capture `bb`. `REG_SPLITSTAR`, set from
 iteration is cut by its operand's own preference (`t->left->flags & SHORTER`),
 not the quantifier's, and with backreferences the star's extent is dissected
 before the rest of the pattern is tried. W210 on `switch -matchvar` in procedures (`r11`) remains open. [Execution audit](handover/oo-dispatch-probe/tcl-areas-head/README.md)
+
+## Port of #2776 to work
+
+On 8 December 2026 `rust` merged #2776 (`feebc6143`), which closed #2711–#2722, #2724–#2727 and #2729. It was written against the layout before the split, so none of it is on `work`. Plan items 667–673 carry it across. [Handover](../issue-sessions/handover/irules-analysis-2776.md) · [`rust` design](https://github.com/bitwisecook/tcl-lsp/blob/feebc61431bce244f2cc43b95880c2d1a9c8ffca/docs/design/f5/tcl-regex-and-irules-analysis.md)
+
+**What it established.**
+
+- **One parse is enough.** The existing `tcl-regex` parser can record a typed syntax view in a side table without changing the matching path or the `REG_U*` bits. Recorded facts: located errors, empty arms, non-capturing groups, where a class came from (bare dot, bracket or escape), ordered bracket members, capture numbers, repeat bounds and preference, and engine-synthesised anchors. Hover, semantic tokens, inlay hints, E208 and every regex warning read this view. This makes this design's "pattern arguments carry a value grammar" concrete.
+- **Source mapping is a projection.** Engine units map back through the release's text projection, word escapes, list elements and continuations to source bytes, then to UTF-16. A proven reaching literal can place a finding at the pattern's definition. An ambiguous origin falls back to the operand and withholds edits. `work` already has the projection (`tcl-diagnostics/src/regex_source.rs`); #2776 extended it.
+- **W303's claim changes.** `rust` now reports structural ambiguity that merits a matching-cost review: nested variable repeats, alternatives under repetition whose shorter branches combine, and adjacent unbounded repeats that share a character. It does not claim a slow match. Counters in an instrumented stock Tcl 8.4.6 build showed equal search transitions for `^x+$` and `^(x+)+$` on all-matching input (8 and 16 for 8 and 16 characters). Captures and backreferences added `dissect` and `cdissect` work. This replaces item 190's requirement for a timing fixture per shape; the owner has to confirm that.
+- **Cost evidence comes in three kinds that must stay separate.** The first is the Rust matcher's phase counters (`exec_profiled`). The second is C Tcl matcher counters. The third is TMM evidence: whole-event `timing on`, where batch variation exceeded most differences, and VM instruction traces. In the traces, boolean `regexp {^/api/}` compiles to `strmatch`, `starts_with` and `matches_regex` are one operator instruction each, and capture forms call `regexp`. None of these gives a command-cost ranking.
+- **iRules forms have their own measured policy.** A compile error in a command form differs from a false result for an invalid pattern under `matches_regex`. `regexp -about` needs a subject. `lsearch` and `switch` restrict flags and backreferences. Bare `matches` is a glob. Match and equality operators share one left-associative tier.
+- **Proofs are bounded.** W320 proves shadowing for fixed, case-sensitive ASCII alternatives under effective anchors, and treats fallthrough as clause semantics. IRULE2101's rewrites check flags, anchors and observables. Analysis runs under a budget on units, nodes, state pairs and matcher steps. A cancelled or exhausted run gives no verdict. Results are cached by effective pattern, flags, projection and analysis revision, with no source location in the key.
+
+**Design changes on `work`.**
+
+- *Answers*: a literal pattern that fails to compile is E208, with the released number. W303 takes `rust`'s restated claim and shapes. Add W316–W320 and T103 on tainted construction as rules over the inspection view. A dynamic or out-of-budget pattern abstains.
+- *Registry descriptors*: pattern sites come from the pattern argument's value grammar and option effects, for `regexp`, `regsub`, `lsearch -regexp`, both `switch` forms, and `matches_regex` through the expression surface. The F5 form policies above are form facts in `tcl-lib-irules`. No consumer names a command; `rust`'s regex rules already do not.
+- *Next generalisation*, not yet planned: a bounded deterministic regular-language comparison (symbolic automata or a product search) with reproducible shortest witnesses, each checked by the real matcher. Its answers would be overlap, emptiness, subsumption and the difference between an old and a new route pattern. Search, anchoring, capture and replacement observables are kept. Assertions, locale-dependent sets, backreferences and an exhausted budget are unknown.
+
+**Owner map.** Each path is at `feebc6143`. The `work` owner is where the behaviour lands; the hunks do not apply.
+
+| `rust` | `work` owner | Item |
+| --- | --- | --- |
+| `tcl-regex/src/inspect.rs`, `parser.rs`, `lib.rs`, `exec.rs` | `tcl-regex` | 668 |
+| `tcl-compiler/src/regex_source.rs` | `tcl-diagnostics/src/regex_source.rs` | 669 |
+| `tcl-compiler/src/analyser/diagnostics/regex.rs`, `regex/hostname_alias.rs` | rules in `tcl-diagnostics/src/analyser/diagnostics/`; values from `tcl-values` and `tcl-binding`; onto `tcl-semantic` with 85 | 669 |
+| `tcl-lsp-core/src/semantic_tokens.rs`, `hover.rs`, `inlay_hints.rs`, `regex_replacement.rs` | `tcl-ide-tokens`, `tcl-ide-assist` | 669 |
+| `tcl-compiler/src/uri_split.rs`, `analyser/diagnostics/path_normalization.rs` | `tcl-unit/src/uri_split.rs`, `tcl-irules/src/irules_checks/unnormalised_getters.rs`; form facts in `tcl-lib-irules` | 670 |
+| `tcl-compiler/src/irules_checks.rs`, `analyser/irules_event_checks.rs`, `analyser/diagnostics/irules_advisory.rs`, `analyser/recovery.rs` | `tcl-irules`, `tcl-diagnostics/src/analyser/recovery.rs` | 670 |
+| `tcl-registry/src/irules_advisories.rs`, `irules_response.rs`, `f5/evidence.rs`, `f5/dns_name.rs`, `commands/irules/*` | `tcl-lib-irules` pack and `tcl-registry/src/f5/evidence.rs` | 670, 671 |
+| `tcl-irules/src/response_commitment.rs`, `retry_reentry.rs`, `timer_context.rs`, `pool_reselection.rs` | generic passes in `tcl-irules` over connection fields and form effects (360d) | 671 |
+| `tcl-bigip/src/validator/*` | `tcl-bigip` | 671, 672 |
+| `tcl-irule-test/tcl/*` and its fixtures | `tcl-irule-test`, as 446's test rows | 671 |
+| `tcl-cli-support/src/sarif.rs`, `baseline.rs`, `input.rs`; `tcl-cli`, `f5-cli` commands | `tcl-cli-support`, `tcl-cli`, `f5-cli` with 325's CLI half | 672 |
+| `tcl-mcp/src/http/*`, `tools.rs`, `ai/mcp/tcl-analysis/SKILL.md` | `tcl-mcp` with 325's MCP half | 672 |
+| `tcl-lsp-core/src/bigip.rs`, `diagnostic_report.rs`, `diagnostic_policy.rs` | `tcl-ide-f5`, `tcl-ide-diagnostics` | 672 |
+| `bigip-report-gen` (native, Python, browser) | `bigip-report-gen` | 672 |
+| `docs/design/f5/bigip-appliance-confirmation.md`, the follow-up runbook and results | question files under `evidence/bigip/questions/` | 673 |
