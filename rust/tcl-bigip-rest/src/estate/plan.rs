@@ -121,6 +121,7 @@ impl Plan {
     /// Summarise changes without exposing deployed or desired configuration values.
     #[must_use]
     pub fn preview(&self, observed: &BTreeMap<ObjectId, Observation>) -> Vec<PreviewStep> {
+        let mut blocked = BTreeSet::new();
         self.steps
             .iter()
             .map(|step| {
@@ -154,6 +155,16 @@ impl Plan {
                         Some("baseline ownership or restoration is unverified"),
                     ),
                 };
+                let (action, reason) = if action != PreviewAction::Blocked
+                    && step.object.requires.iter().any(|id| blocked.contains(id))
+                {
+                    (PreviewAction::Blocked, Some("a dependency is blocked"))
+                } else {
+                    (action, reason)
+                };
+                if action == PreviewAction::Blocked {
+                    blocked.insert(step.object.id.clone());
+                }
                 PreviewStep {
                     id: step.object.id.clone(),
                     requires: step.object.requires.clone(),
