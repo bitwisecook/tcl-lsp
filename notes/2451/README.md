@@ -20,3 +20,14 @@ already reads the proven version at the host (`assign-value r = [subst $opt $x]`
 
 Build plans for lifted calls in statement words and terminators too, read at the host's uses minus
 `written_before`, the rule `proven_substituted_word_value` already uses.
+
+## Fix drafted (branch claude/group10-2451, commit on rust 0f9271d8; not yet built)
+
+`LatticeDriver::template_plans_in` now also asks each command substitution in a statement's words (read at the
+statement's uses minus `written_before`) and in the block's `return` value or branch condition (read at the exit
+versions, lifted with the registry-only command surface), through one `template_plan` helper shared with the
+statement-level call. `settled_statements` keeps a span's plan only when every block evaluating that word agrees
+(rotated `for` conditions are evaluated twice). Tests: `value_transfer::tests::a_substituted_subst_call_records_its_template_plan`
+(including a `[set o -nocommands][subst $o …]` negative), `w102_narrows_a_proven_switch_in_a_command_substitution`,
+CLI `diag_reads_a_proven_subst_switch_in_a_command_substitution` (tcl8.4–tcl9.1, rows 1:47 … 6:38). Docs: migration row and
+pass-fact ownership matrix.
