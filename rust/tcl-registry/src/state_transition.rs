@@ -425,6 +425,8 @@ pub enum NamespaceTransition {
         namespace: NamespaceTransitionTarget,
         /// Import patterns, retained as whole Tcl values.
         patterns: Vec<TransitionSubject>,
+        /// Whether an import may replace an existing command (`-force`).
+        force: bool,
     },
     /// Remove imported command bindings from a namespace.
     Forget {
@@ -767,6 +769,14 @@ impl StateTransitions {
     pub fn command_bindings(&self) -> impl Iterator<Item = &CommandBindingTransition> {
         self.facts.iter().filter_map(|fact| match &fact.transition {
             StateTransition::CommandBinding(binding) => Some(binding),
+            _ => None,
+        })
+    }
+
+    /// The namespace facts, in Tcl execution order.
+    pub fn namespace_transitions(&self) -> impl Iterator<Item = &NamespaceTransition> {
+        self.facts.iter().filter_map(|fact| match &fact.transition {
+            StateTransition::Namespace(transition) => Some(transition),
             _ => None,
         })
     }
