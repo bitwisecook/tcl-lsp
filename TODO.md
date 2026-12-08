@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**282 of 323 issues assigned here verified complete.** 127 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 203 findings.
+**282 of 324 issues assigned here verified complete.** 126 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 203 findings.
 
-0 issues have no individual review yet. 42 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 43 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -21,8 +21,8 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | Status | Issues |
 | --- | ---: |
 | verified complete | 282 |
-| other chat | 127 |
-| fixing | 10 |
+| other chat | 126 |
+| fixing | 11 |
 | partly fixed | 7 |
 | reproduced | 7 |
 | PR open | 3 |
@@ -631,7 +631,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [verified complete] [#2581](https://github.com/bitwisecook/tcl-lsp/issues/2581) False positive S101 for indices returned by lsort -indices — Exact lsort -indices remains S101-clean and sorts in pinned Tcl. Ordinary lsort control still warns and errors. The shared registry element type is merged in #2591. Closed completed and labels checked.
 - [verified complete] [#2582](https://github.com/bitwisecook/tcl-lsp/issues/2582) False positive S101/S102 when a nested loop pair reuses a counter variable — Exact nested loop is S101/S102-clean. Real alternating representation control still emits both in CLI/LSP and prints 11 and 21. Merged #2591 uses shared live-phi and update-shape facts. Closed completed and labels checked.
 - [verified complete] [#2583](https://github.com/bitwisecook/tcl-lsp/issues/2583) S101 false positives for int-index lists held in a variable or built by lseq — Exact stored lsearch and variable Tcl9 lseq forms stay S101-clean in both products; pinned Tcl returns the expected indices. Fractional lseq correctly remains a runtime bad-index case, no false integer expectation. Merged #2591 shares element-shape facts through SSA. Closed completed and labels checked.
-- [other chat] [#2584](https://github.com/bitwisecook/tcl-lsp/issues/2584) Dynamic TclOO class name ($n) is registered as a literal class and its lens counts the foreach variable as a reference — Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Merged #2591 drops false class reference count, but exact dynamic $n still has a class lens and its cursor resolves the foreach variable. A command-substituted name gives no class lens. Reopened.
+- [fixing] [#2584](https://github.com/bitwisecook/tcl-lsp/issues/2584) Dynamic TclOO class name ($n) is registered as a literal class and its lens counts the foreach variable as a reference — Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Merged #2591 drops false class reference count, but exact dynamic $n still has a class lens and its cursor resolves the foreach variable. A command-substituted name gives no class lens. Reopened. Group 14 (2026-12-08): fresh 79857da2 LSP still drew a class lens on $n (LENS_REFS_DISAGREE: lens 0 vs variable refs 1). E2E regression red first; fix skips the class lens at a substituted anchor in tcl-lsp-core code_lens.rs, keeping registration and literal member lenses. Fresh probe status OK; literal and command-substituted controls unchanged. Full suites running. See notes/2584/group14.
 - [verified complete] [#2585](https://github.com/bitwisecook/tcl-lsp/issues/2585) Method reference count misses calls on instances of a renamed TclOO class — Exact rename and copy controls show the shared method reference in LSP. Original uppercase method is unexported in Tcl; explicitly exported control runs and LSP rename preserves output on Tcl 8.6/9.0. Shared rename/copy receiver evidence merged in #2591. Closed completed and labels checked.
 - [verified complete] [#2588](https://github.com/bitwisecook/tcl-lsp/issues/2588) Method references miss calls on command-named instances from other files and on ::qualified instance names — Both cross-file command instances and fully qualified alias forms produce two method references, agreeing with lens and rename. Explicitly exported variants preserve runtime after applying rename on Tcl 8.6/9.0. Shared LSP workspace receiver facts merged in #2591. Closed completed and labels checked.
 - [other chat] [#2589](https://github.com/bitwisecook/tcl-lsp/issues/2589) Method references miss callback forms: [list [self] m], [list [self object] m], callback, mymethod — Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Fresh LSP exact Tcl8.6 and Tcl9.0 drafts count only the two previously working sites. The [list [self] ...] callback positions and Tcl9 helper positions still missing. Reopened. Shared command-prefix method reference evidence remains incomplete.
