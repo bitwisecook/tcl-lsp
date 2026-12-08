@@ -1,0 +1,4 @@
+{"version": "8.6", "fixture": "direct", "command": ["/tmp/tcl-since-225/2189/review/ref-bin-9.0.5/tclsh8.6", "/tmp/2247-review/direct.tcl"], "exit": 0, "stdout": "1\nok\n", "stderr": ""}
+{"version": "8.6", "fixture": "ensemble", "command": ["/tmp/tcl-since-225/2189/review/ref-bin-9.0.5/tclsh8.6", "/tmp/2247-review/ensemble.tcl"], "exit": 0, "stdout": "1\nok\n", "stderr": ""}
+{"version": "9.0", "fixture": "direct", "command": ["/tmp/tcl-since-225/2189/review/ref-bin-9.0.5/tclsh9.0", "/tmp/2247-review/direct.tcl"], "exit": 0, "stdout": "1\nok\n", "stderr": ""}
+{"version": "9.0", "fixture": "ensemble", "command": ["/tmp/tcl-since-225/2189/review/ref-bin-9.0.5/tclsh9.0", "/tmp/2247-review/ensemble.tcl"], "exit": 0, "stdout": "1\nok\n", "stderr": ""}
