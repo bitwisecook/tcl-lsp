@@ -1,0 +1,51 @@
+{
+  "tool": "tcl-probe lsp rename",
+  "binary": {
+    "path": "/home/user/wt-2599/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-08T20:26:53Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-core/src/references.rs",
+    "newest_source_mtime": "2026-12-08T20:23:26Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/claude-0/s/664368240635/scratchpad/c137",
+  "file": "w.tcl",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 3,
+    "col0": 23,
+    "word": "build"
+  },
+  "result": {
+    "prepare": {
+      "file": "w.tcl",
+      "line0": 3,
+      "col0": 23,
+      "end_line0": 3,
+      "end_col0": 28,
+      "text": "build"
+    },
+    "status": "OK",
+    "count": 2,
+    "locations": [
+      {
+        "file": "w.tcl",
+        "line0": 3,
+        "col0": 23,
+        "end_line0": 3,
+        "end_col0": 28,
+        "text": "build",
+        "new_text": "make"
+      },
+      {
+        "file": "w.tcl",
+        "line0": 5,
+        "col0": 8,
+        "end_line0": 5,
+        "end_col0": 13,
+        "text": "build",
+        "new_text": "make"
+      }
+    ]
+  }
+}

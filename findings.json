@@ -1123,9 +1123,9 @@
   },
   {
     "key": "C137",
-    "status": "investigating",
+    "status": "reproduced",
     "title": "Renaming a class-object method ignores the class's own self methods",
-    "evidence": "Found by the group 4 #2599 review, source inspection only. The object-method rename collision check (rust/tcl-lsp-core/src/rename.rs near the object_methods lookup) reads only `object_methods[key]`, not the same object's `ClassDef::class_methods` (`self method`). Renaming an objdefine method on class C to the name of a `self method` on C could silently replace a method. Needs a product witness. Renumbered from a concurrent key collision with group 2."
+    "evidence": "Found by the group 4 #2599 review, source inspection only. The object-method rename collision check (rust/tcl-lsp-core/src/rename.rs near the object_methods lookup) reads only `object_methods[key]`, not the same object's `ClassDef::class_methods` (`self method`). Renaming an objdefine method on class C to the name of a `self method` on C could silently replace a method. Needs a product witness. Renumbered from a concurrent key collision with group 2. Reproduced 2026-12-08 on rust d7c1f7b7 and the #2599 build: renaming objdefine `build` to `make` beside `self method make` returns two edits and changes 8.6/9.0/9.1 output from self/obj to obj/obj. Pre-existing, separate from #2599. notes/2599/group4/c137."
   },
   {
     "key": "C126",
