@@ -1373,6 +1373,32 @@ fn diag_reports_an_lset_at_the_length_only_before_8_6() {
     }
 }
 
+/// A procedure the load runs both before and after a widget is created reads
+/// the widget at the later run: `catch` absorbs the early `invalid command
+/// name`, and the later run reaches `eval` with the entry's text.
+#[test]
+fn diag_reports_the_receiver_a_later_run_reads() {
+    let source = "proc read_input {} {\n    set value [.user get]\n    eval $value\n}\ncatch {read_input}\nentry .user\nread_input\n";
+    for prelude in ["", "package require Tk\n"] {
+        let source = format!("{prelude}{source}");
+        let line = 3 + u64::from(!prelude.is_empty());
+        let rows = diag_positioned_rows(&run_tcl_allow_failure(&[
+            "diag",
+            "--json",
+            "--dialect",
+            "tcl8.6",
+            "--source",
+            &source,
+        ]));
+        let taints: Vec<_> = rows
+            .iter()
+            .filter(|(_, code, _, _)| code == "T100")
+            .map(|(_, _, line, column)| (*line, *column))
+            .collect();
+        assert_eq!(taints, [(line, 10)], "{source:?}: {rows:?}");
+    }
+}
+
 /// The transform verbs auto-detect a document's dialect, so an iRule folds
 /// the same with and without an explicit `--dialect`.
 ///
