@@ -1,0 +1,35 @@
+== 8.4
+forced ::tcltest::test
+unforced 1 {can't import command "test": already exists} ::u::test {}
+glob ::tcltest::testConstraint {}
+bare-forget {} ::q::testConstraint
+proc-after ::p::test user
+relative-top ::tcltest::test
+== 8.5
+forced ::tcltest::test
+unforced 1 {can't import command "test": already exists} ::u::test {}
+glob ::tcltest::testConstraint {}
+bare-forget {} ::q::testConstraint
+proc-after ::p::test user
+relative-top ::tcltest::test
+== 8.6
+forced ::tcltest::test
+unforced 1 {can't import command "test": already exists} ::u::test {}
+glob ::tcltest::testConstraint {}
+bare-forget {} ::q::testConstraint
+proc-after ::p::test user
+relative-top ::tcltest::test
+== 9.0
+forced ::tcltest::test
+unforced 1 {can't import command "test": already exists} ::u::test {}
+glob ::tcltest::testConstraint {}
+bare-forget {} ::q::testConstraint
+proc-after ::p::test user
+relative-top ::tcltest::test
+== 9.1
+forced ::tcltest::test
+unforced 1 {can't import command "test": already exists} ::u::test {}
+glob ::tcltest::testConstraint {}
+bare-forget {} ::q::testConstraint
+proc-after ::p::test user
+relative-top ::tcltest::test
