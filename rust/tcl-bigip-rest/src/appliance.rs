@@ -261,7 +261,7 @@ impl<T: Transport> Appliance<T> {
         &self,
         expected: &RuleSource,
         desired: &str,
-        wait: TransactionWait,
+        wait: &TransactionWait,
     ) -> Result<Outcome, Error> {
         self.ensure(RULE, expected, desired, wait)
     }
@@ -274,7 +274,7 @@ impl<T: Transport> Appliance<T> {
         &self,
         expected: &Attachments,
         desired: &[String],
-        wait: TransactionWait,
+        wait: &TransactionWait,
     ) -> Result<Outcome, Error> {
         for path in desired {
             validate_path(path)?;
@@ -345,7 +345,7 @@ impl<T: Transport> Appliance<T> {
         resource: Resource,
         expected: &Snapshot<V>,
         desired: &D,
-        wait: TransactionWait,
+        wait: &TransactionWait,
     ) -> Result<Outcome, Error>
     where
         V: DeserializeOwned + PartialEq<D> + PartialEq,
@@ -394,6 +394,21 @@ impl<T: Transport> Appliance<T> {
             });
         }
 
+        self.finish_commit::<V, D>(resource, name, desired, id, wait)
+    }
+
+    fn finish_commit<V, D>(
+        &self,
+        resource: Resource,
+        name: &str,
+        desired: &D,
+        id: TransactionId,
+        wait: &TransactionWait,
+    ) -> Result<Outcome, Error>
+    where
+        V: DeserializeOwned + PartialEq<D>,
+        D: ?Sized,
+    {
         let status = self.wait_for_commit(id, wait);
         let status = match status {
             Ok(transaction)
@@ -489,7 +504,7 @@ impl<T: Transport> Appliance<T> {
     fn wait_for_commit(
         &self,
         id: TransactionId,
-        wait: TransactionWait,
+        wait: &TransactionWait,
     ) -> Result<Transaction, api::Error> {
         let started = Instant::now();
         let mut transaction = match self.api.commit(id) {

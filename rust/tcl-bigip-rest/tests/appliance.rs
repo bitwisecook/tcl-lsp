@@ -175,13 +175,13 @@ fn commit_rechecks_and_rereads_then_repeat_is_noop() {
     let baseline = appliance.rule_source(RULE).unwrap();
     assert_eq!(
         appliance
-            .ensure_rule_source(&baseline, "new", wait())
+            .ensure_rule_source(&baseline, "new", &wait())
             .unwrap(),
         Outcome::Applied(TransactionId(42))
     );
     assert_eq!(
         appliance
-            .ensure_rule_source(&baseline, "new", wait())
+            .ensure_rule_source(&baseline, "new", &wait())
             .unwrap(),
         Outcome::Unchanged
     );
@@ -201,7 +201,7 @@ fn concurrent_change_discards_unsubmitted_transaction() {
     let appliance = Appliance::new(Api::new(&script));
     let baseline = appliance.rule_source(RULE).unwrap();
     assert!(matches!(
-        appliance.ensure_rule_source(&baseline, "new", wait()),
+        appliance.ensure_rule_source(&baseline, "new", &wait()),
         Err(Error::Unsubmitted { cause, discard: None, .. }) if matches!(*cause, Error::Conflict(_))
     ));
     assert!(script.0.borrow().is_empty());
@@ -217,7 +217,7 @@ fn unverified_precondition_blocks_mutation_even_with_an_etag() {
     let appliance = Appliance::new(Api::new(&script));
     let baseline = appliance.rule_source(RULE).unwrap();
     assert!(matches!(
-        appliance.ensure_rule_source(&baseline, "new", wait()),
+        appliance.ensure_rule_source(&baseline, "new", &wait()),
         Err(Error::Unprotected(_))
     ));
     assert!(script.0.borrow().is_empty());
@@ -241,7 +241,7 @@ fn missing_commit_acknowledgement_is_rechecked_without_resubmitting() {
     let baseline = appliance.rule_source(RULE).unwrap();
     assert_eq!(
         appliance
-            .ensure_rule_source(&baseline, "new", wait())
+            .ensure_rule_source(&baseline, "new", &wait())
             .unwrap(),
         Outcome::Applied(TransactionId(42))
     );
@@ -286,7 +286,7 @@ fn attachment_recheck_uses_the_ordered_list_and_sends_only_rules() {
     let expected = appliance.attachments("/Common/vs").unwrap();
     assert_eq!(
         appliance
-            .ensure_attachments(&expected, &reversed, wait())
+            .ensure_attachments(&expected, &reversed, &wait())
             .unwrap(),
         Outcome::Applied(TransactionId(42)),
     );
@@ -307,7 +307,7 @@ fn a_completed_commit_with_mismatched_readback_is_superseded() {
     let appliance = Appliance::new(Api::new(&script));
     let baseline = appliance.rule_source(RULE).unwrap();
     assert!(matches!(
-        appliance.ensure_rule_source(&baseline, "new", wait()),
+        appliance.ensure_rule_source(&baseline, "new", &wait()),
         Ok(Outcome::Superseded(TransactionId(42)))
     ));
     assert!(script.0.borrow().is_empty());
@@ -365,7 +365,7 @@ fn answered_compile_error_survives_without_polling_the_missing_transaction() {
     let appliance = Appliance::new(Api::new(&script));
     let baseline = appliance.rule_source(RULE).unwrap();
     let error = appliance
-        .ensure_rule_source(&baseline, "new", wait())
+        .ensure_rule_source(&baseline, "new", &wait())
         .unwrap_err();
     let Error::Rejected {
         source: Some(tcl_bigip_rest::api::Error::Appliance(error)),
@@ -456,7 +456,7 @@ fn lab_object_with_generation_but_no_etag_refuses_a_guarded_write() {
         appliance.ensure_rule_source(
             &baseline,
             "changed",
-            wait(),
+            &wait(),
         ),
         Err(Error::Unprotected(path)) if path == RULE
     ));
@@ -610,7 +610,7 @@ fn snapshot_from_a_different_peer_is_refused_before_any_request() {
     let baseline = Appliance::new(Api::new(&source)).rule_source(RULE).unwrap();
     let peer = Script(RefCell::default(), "fixture-2", true);
     assert!(matches!(
-        Appliance::new(Api::new(&peer)).ensure_rule_source(&baseline, "new", wait()),
+        Appliance::new(Api::new(&peer)).ensure_rule_source(&baseline, "new", &wait()),
         Err(Error::WrongDevice(_))
     ));
 }
@@ -645,7 +645,7 @@ fn the_transfer_streams_multiple_chunks_and_caps_the_declared_total() {
     let api = Api::new(&script);
     let mut bytes = Vec::new();
     assert_eq!(
-        api.download(UCS_DOWNLOAD, &mut bytes, 2 * CHUNK as u64)
+        api.download(UCS_DOWNLOAD, &mut bytes, 2 * u64::try_from(CHUNK).unwrap())
             .unwrap(),
         1048577
     );
@@ -653,7 +653,7 @@ fn the_transfer_streams_multiple_chunks_and_caps_the_declared_total() {
     assert_eq!(bytes[CHUNK], b'b');
     let mut bytes = Vec::new();
     assert!(
-        api.download(UCS_DOWNLOAD, &mut bytes, CHUNK as u64)
+        api.download(UCS_DOWNLOAD, &mut bytes, u64::try_from(CHUNK).unwrap())
             .is_err()
     );
     assert!(bytes.is_empty());

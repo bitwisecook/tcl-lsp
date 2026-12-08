@@ -440,7 +440,11 @@ fn exchange_error(error: &ureq::Error) -> Error {
         | ureq::Error::Timeout(ureq::Timeout::Connect | ureq::Timeout::Resolve) => {
             Error::Connect(error.to_string())
         }
-        ureq::Error::Io(io) if io.get_ref().is_some_and(|source| source.is::<BeforeSend>()) => {
+        ureq::Error::Io(io)
+            if io
+                .get_ref()
+                .is_some_and(<(dyn std::error::Error + Send + Sync)>::is::<BeforeSend>) =>
+        {
             Error::Connect(error.to_string())
         }
         _ => Error::Exchange(error.to_string()),

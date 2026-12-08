@@ -28,7 +28,7 @@ use serde_json::{Value, json};
 use ureq::http::header::{ACCEPT, CONTENT_RANGE, CONTENT_TYPE, HeaderMap, HeaderValue};
 use ureq::http::{Method, Request, Response};
 
-pub use crate::response::{ApplianceError, Class, McpdCode};
+pub use crate::response::{ApplianceError, Class, Evidence, McpdCode};
 use crate::transport::{self, Delivery, Transport};
 
 #[derive(Debug, thiserror::Error)]
@@ -56,9 +56,10 @@ impl Error {
     #[must_use]
     pub fn class(&self) -> Option<Class> {
         match self {
-            Self::Appliance(error) => Some(error.class),
+            Self::Appliance(error) | Self::Transport(transport::Error::Authentication(error)) => {
+                Some(error.class)
+            }
             Self::Response(_) => Some(Class::Unrecognised),
-            Self::Transport(transport::Error::Authentication(error)) => Some(error.class),
             Self::Transport(_) | Self::Write(_) => None,
         }
     }
@@ -177,12 +178,12 @@ impl<T: Transport> Api<T> {
             let previous = u64::try_from(collection.items.len()).unwrap_or(u64::MAX);
             if *total.get_or_insert(page.total_items) != page.total_items
                 || page.start_index != previous.saturating_add(1)
-                || page.items.len() as u64 > page.items_per_page
+                || u64::try_from(page.items.len()).unwrap_or(u64::MAX) > page.items_per_page
             {
                 break;
             }
             collection.items.extend(page.items);
-            let received = collection.items.len() as u64;
+            let received = u64::try_from(collection.items.len()).unwrap_or(u64::MAX);
             match page.next_link {
                 None if received == page.total_items => return Ok(collection),
                 Some(link) if received < page.total_items && received > previous => {

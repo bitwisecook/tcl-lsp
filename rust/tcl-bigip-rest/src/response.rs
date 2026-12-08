@@ -41,6 +41,26 @@ pub struct McpdCode {
     pub severity: u8,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Evidence {
+    Transcript {
+        path: &'static str,
+        line: u32,
+        version: &'static str,
+        build: &'static str,
+    },
+    ReviewFixture(&'static str),
+}
+
+const fn observed(line: u32) -> Evidence {
+    Evidence::Transcript {
+        path: TRANSCRIPT,
+        line,
+        version: "21.1.0.1",
+        build: "0.0.26",
+    }
+}
+
 #[derive(Debug, thiserror::Error)]
 #[error("{method} {path}: HTTP {status} ({class:?}): {message}")]
 pub struct ApplianceError {
@@ -54,6 +74,7 @@ pub struct ApplianceError {
     pub message: String,
     pub retry_after: Option<String>,
     pub warning: Option<String>,
+    pub evidence: Option<Evidence>,
 }
 
 const TRANSCRIPT: &str =
@@ -69,7 +90,7 @@ struct Rule {
     kind: Option<&'static str>,
     message: &'static str,
     class: Class,
-    evidence: (&'static str, u32),
+    evidence: Evidence,
 }
 
 const ROLE_SYNTAX: Rule = Rule {
@@ -82,7 +103,7 @@ const ROLE_SYNTAX: Rule = Rule {
     kind: None,
     message: "",
     class: Class::Denied,
-    evidence: (TRANSCRIPT, 544),
+    evidence: observed(544),
 };
 
 const RULES: &[Rule] = &[
@@ -96,21 +117,21 @@ const RULES: &[Rule] = &[
         path: "/mgmt/tm/ltm/rule",
         method: Some(Method::POST),
         message: "\"rule\" unexpected argument",
-        evidence: (TRANSCRIPT, 557),
+        evidence: observed(557),
         ..ROLE_SYNTAX
     },
     Rule {
         path: "/mgmt/tm/ltm/rule-profiler",
         method: Some(Method::POST),
         message: "\"rule-profiler\" unexpected argument",
-        evidence: (TRANSCRIPT, 573),
+        evidence: observed(573),
         ..ROLE_SYNTAX
     },
     Rule {
         path: "/mgmt/tm/util/bash",
         method: Some(Method::POST),
         message: "\"bash\" unexpected argument",
-        evidence: (TRANSCRIPT, 376),
+        evidence: observed(376),
         ..ROLE_SYNTAX
     },
     Rule {
@@ -118,14 +139,14 @@ const RULES: &[Rule] = &[
         api_error: Some(3),
         code: Some(("01070822", 3)),
         message: "Access Denied",
-        evidence: (TRANSCRIPT, 694),
+        evidence: observed(694),
         ..ROLE_SYNTAX
     },
     Rule {
         status: 401,
         api_error: Some(1),
         message: "doesn't have access to",
-        evidence: (TRANSCRIPT, 586),
+        evidence: observed(586),
         ..ROLE_SYNTAX
     },
     Rule {
@@ -135,7 +156,7 @@ const RULES: &[Rule] = &[
         status: 403,
         api_error: Some(1),
         message: "Operation is not allowed on component /ltm/rule-profiler.",
-        evidence: (TRANSCRIPT, 153),
+        evidence: observed(153),
         ..ROLE_SYNTAX
     },
     Rule {
@@ -145,7 +166,7 @@ const RULES: &[Rule] = &[
         api_error: Some(3),
         message: "No log message found",
         class: Class::Empty,
-        evidence: (TRANSCRIPT, 161),
+        evidence: observed(161),
         ..ROLE_SYNTAX
     },
     Rule {
@@ -154,7 +175,7 @@ const RULES: &[Rule] = &[
         api_error: None,
         message: "Password expired",
         class: Class::Unauthenticated,
-        evidence: (TRANSCRIPT, 82),
+        evidence: observed(82),
         ..ROLE_SYNTAX
     },
     // The review regression is synthetic. It establishes error preservation,
@@ -165,7 +186,9 @@ const RULES: &[Rule] = &[
         code: Some(("01070151", 3)),
         message: "transaction failed:",
         class: Class::Rejected,
-        evidence: ("rust/tcl-bigip-rest/tests/appliance.rs", 0),
+        evidence: Evidence::ReviewFixture(
+            "answered_compile_error_survives_without_polling_the_missing_transaction",
+        ),
         ..ROLE_SYNTAX
     },
 ];
@@ -222,6 +245,7 @@ impl ApplianceError {
             message,
             retry_after: header(response, "retry-after"),
             warning: header(response, "x-f5-api-status"),
+            evidence: None,
         };
         let kind = detail
             .and_then(|body| body.get("kind"))
@@ -230,8 +254,8 @@ impl ApplianceError {
             .and_then(|body| body.get("code"))
             .and_then(Value::as_u64);
         if let Some(rule) = RULES.iter().find(|rule| rule.matches(&error, kind, code)) {
-            debug_assert!(!rule.evidence.0.is_empty());
             error.class = rule.class;
+            error.evidence = Some(rule.evidence);
         }
         error
     }
