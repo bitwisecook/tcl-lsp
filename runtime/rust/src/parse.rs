@@ -171,8 +171,8 @@ pub fn scan_parts(
 /// quote-marker `Esc` tokens the scanner emits at a `"…$`/`"…[` boundary). A
 /// naive `content_offset..span.end()` range gets all three edge cases wrong, so
 /// we reuse the canonical helper and recover the byte range from the returned
-/// sub-slice (it borrows the same source buffer as `src`).
-fn token_content<'s>(sm: &SourceMap<'s>, src: &'s [u8], t: Token) -> &'s [u8] {
+/// sub-slice. The map may hold a same-width projection of Tcl text.
+fn token_content<'s>(sm: &SourceMap<'_>, src: &'s [u8], t: Token) -> &'s [u8] {
     let txt = sm.token_text(t);
     // The empty-clamp cases return a `&'static ""` (not a sub-slice of the
     // source), so its pointer is unrelated to `src` — short-circuit before the
@@ -180,14 +180,13 @@ fn token_content<'s>(sm: &SourceMap<'s>, src: &'s [u8], t: Token) -> &'s [u8] {
     if txt.is_empty() {
         return b"";
     }
-    let start = txt.as_ptr() as usize - src.as_ptr() as usize;
+    let start = txt.as_ptr() as usize - sm.source().as_ptr() as usize;
     &src[start..start + txt.len()]
 }
 
 /// Parse a whole script into commands via `tcl-lexer`. Empty commands (blank
-/// lines, comments) are dropped. Non-UTF-8 input or a lex error yields no
-/// commands (the UTF-8 internal-rep invariant; richer parse-error surfacing is
-/// tracked with the convergence).
+/// lines, comments) are dropped. Tcl surrogate code units keep their bytes.
+/// Input outside the Tcl text representation or a lex error yields no commands.
 ///
 /// Lexes with the default (Tcl-8.5+) config; a version-pinned interpreter
 /// parses through [`parse_script_with_config`] instead so the grammar follows
@@ -201,14 +200,25 @@ pub fn parse_script(src: &[u8]) -> Vec<Command<'_>> {
 /// through, so `{*}` expansion is off and the first-close
 /// `${…}` rule applies when the interpreter emulates Tcl 8.4.
 pub fn parse_script_with_config(src: &[u8], config: tcl_lexer::LexerConfig) -> Vec<Command<'_>> {
-    let Ok(s) = std::str::from_utf8(src) else {
+    match std::str::from_utf8(src) {
+        Ok(text) => parse_utf8_script_with_config(text, config),
+        Err(_) => tcl_syntax::text::TclText::scalar_projection_preserving_offsets(src)
+            .map_or_else(Vec::new, |projection| {
+                parse_script_lexical(src, &projection, config)
+            }),
+    }
+}
+
+pub(crate) fn parse_utf8_script_with_config(source: &str, config: LexerConfig) -> Vec<Command<'_>> {
+    parse_script_lexical(source.as_bytes(), source, config)
+}
+
+fn parse_script_lexical<'s>(src: &'s [u8], source: &str, config: LexerConfig) -> Vec<Command<'s>> {
+    let mut lexer = Lexer::with_source_map(SourceMap::new(source), config);
+    let Ok(toks) = lexer.by_ref().collect::<Result<Vec<_>, _>>() else {
         return Vec::new();
     };
-    let toks = match Lexer::with_source_map(SourceMap::new(s), config).tokenise_all() {
-        Ok(t) => t,
-        Err(_) => return Vec::new(),
-    };
-    let sm = SourceMap::new(s);
+    let sm = lexer.into_source_map();
     // The boundary question — where each command and each word begins and
     // ends — is the owner's: answering it with a separate copy of the loop
     // here would risk disagreeing with the compiler's segmenter on `{*}`
@@ -216,7 +226,7 @@ pub fn parse_script_with_config(src: &[u8], config: tcl_lexer::LexerConfig) -> V
     // token indices), so lowering its answer into `Command`/`Word` keeps
     // this crate's zero-copy contract (memory-management.md MM-B.6): the
     // words below still borrow `src`.
-    group_commands(&toks, s, config)
+    group_commands(&toks, source, config)
         .into_iter()
         .map(|cmd| {
             // C's `commandStart`: the first content token, leading whitespace
@@ -443,7 +453,7 @@ fn brace_token_unterminated(sm: &SourceMap<'_>, tok: Token) -> bool {
 }
 
 fn build_word<'s>(
-    sm: &SourceMap<'s>,
+    sm: &SourceMap<'_>,
     src: &'s [u8],
     toks: &[Token],
     word: &WordSpan,
@@ -542,8 +552,7 @@ fn build_word<'s>(
     // after them, where the first-error rule reaches it only if nothing
     // inside the word failed first.
     let unterminated_quote = kind == WordKind::Quoted
-        && core::str::from_utf8(src)
-            .is_ok_and(|text| tcl_lexer::word_parts::quoted_word_close(text, start).is_err());
+        && tcl_lexer::word_parts::quoted_word_close(sm.source(), start).is_err();
     let mut parts: Vec<WordPart> = Vec::new();
     for &t in toks {
         let bytes = token_content(sm, src, t);

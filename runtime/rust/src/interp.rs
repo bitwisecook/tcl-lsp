@@ -906,6 +906,28 @@ pub type NativeProcEntry = unsafe extern "C" fn(
 #[derive(Clone)]
 pub struct Interp(Rc<InterpState>);
 
+#[derive(Clone, Copy)]
+enum ScriptSource<'a> {
+    Bytes(&'a [u8]),
+    Utf8(&'a str),
+}
+
+impl<'a> ScriptSource<'a> {
+    fn as_bytes(self) -> &'a [u8] {
+        match self {
+            Self::Bytes(bytes) => bytes,
+            Self::Utf8(text) => text.as_bytes(),
+        }
+    }
+
+    fn parse(self, config: tcl_lexer::LexerConfig) -> Vec<parse::Command<'a>> {
+        match self {
+            Self::Bytes(bytes) => parse::parse_script_with_config(bytes, config),
+            Self::Utf8(text) => parse::parse_utf8_script_with_config(text, config),
+        }
+    }
+}
+
 impl core::ops::Deref for Interp {
     type Target = InterpState;
     fn deref(&self) -> &InterpState {
@@ -3634,7 +3656,7 @@ impl Interp {
     /// outermost error is published and its live return-options state reset.
     fn eval_sourced_boundary<T>(
         &mut self,
-        script: &[u8],
+        script: ScriptSource<'_>,
         name: &[u8],
         evaluation: CommandEvaluation,
         project: impl FnOnce(&mut Self, Code) -> T,
@@ -3674,6 +3696,14 @@ impl Interp {
     /// where the release evaluates a sourced file directly (8.4's
     /// `Tcl_EvalFile`).
     pub fn eval_sourced(&mut self, script: &[u8], name: &[u8]) -> Code {
+        self.eval_sourced_input(ScriptSource::Bytes(script), name)
+    }
+
+    pub(crate) fn eval_sourced_utf8(&mut self, script: &str, name: &[u8]) -> Code {
+        self.eval_sourced_input(ScriptSource::Utf8(script), name)
+    }
+
+    fn eval_sourced_input(&mut self, script: ScriptSource<'_>, name: &[u8]) -> Code {
         let evaluation = if tcl_registry::release_compilation::evaluates_script_directly(
             self.runtime_version(),
             "source",
@@ -3723,7 +3753,7 @@ impl Interp {
     ) -> tcl_runtime_api::ScriptCompletion {
         self.next_top_level_file.set(true);
         self.eval_sourced_boundary(
-            script,
+            ScriptSource::Bytes(script),
             name,
             CommandEvaluation::Direct,
             crate::completion::capture_bytes,
@@ -3743,7 +3773,7 @@ impl Interp {
         name: &[u8],
     ) -> tcl_runtime_api::ScriptCompletion {
         self.eval_sourced_boundary(
-            script,
+            ScriptSource::Bytes(script),
             name,
             CommandEvaluation::Direct,
             crate::completion::capture_bytes,
@@ -7529,7 +7559,7 @@ impl Interp {
         if owned.is_some() {
             self.next_evaluation.set(Some(evaluation));
         }
-        let code = self.eval_script_mode_unpublished(src, owned, false);
+        let code = self.eval_script_mode_unpublished(ScriptSource::Bytes(src), owned, false);
         let projected = project(self, code);
         self.finish_outermost_eval(code);
         projected
@@ -7586,7 +7616,7 @@ impl Interp {
         if owned.is_some() {
             self.next_evaluation.set(Some(CommandEvaluation::Compiled));
         }
-        let code = self.eval_script_mode_unpublished(chunk, owned, false);
+        let code = self.eval_script_mode_unpublished(ScriptSource::Bytes(chunk), owned, false);
         let code = match self.settle_return(code) {
             settled @ (Code::Ok | Code::Error) => settled,
             unexpected => {
@@ -7681,7 +7711,7 @@ impl Interp {
     /// [`Self::eval_framed`] before its outermost publication tail. This is
     /// reserved for a source boundary, which must settle `return` first and may
     /// snapshot the resulting completion before publication.
-    fn eval_framed_unpublished(&mut self, src: &[u8], mut frame: CmdFrame) -> Code {
+    fn eval_framed_unpublished(&mut self, src: ScriptSource<'_>, mut frame: CmdFrame) -> Code {
         // A freshly pushed frame is its own `codePtr->source`, so `errorLine` is
         // measured from this body's base (an inline `catch`/`if` body, by
         // contrast, shares the enclosing frame via `eval_shared_located_body` and
@@ -7710,7 +7740,8 @@ impl Interp {
         owned: Option<CmdFrame>,
         advance_shared: bool,
     ) -> Code {
-        let code = self.eval_script_mode_unpublished(src, owned, advance_shared);
+        let code =
+            self.eval_script_mode_unpublished(ScriptSource::Bytes(src), owned, advance_shared);
         self.finish_outermost_eval(code);
         code
     }
@@ -7721,7 +7752,7 @@ impl Interp {
     /// code to [`Self::finish_outermost_eval`].
     fn eval_script_mode_unpublished(
         &mut self,
-        src: &[u8],
+        script: ScriptSource<'_>,
         owned: Option<CmdFrame>,
         advance_shared: bool,
     ) -> Code {
@@ -7734,6 +7765,7 @@ impl Interp {
         if NATIVE_EVAL_DEPTH_LIMIT.exceeded(self.eval_depth.get() + 1) {
             return self.error(b"too many nested evaluations (infinite loop?)");
         }
+        let src = script.as_bytes();
         let pushed = owned.is_some();
         let evaluation = self.next_evaluation.take().unwrap_or(if pushed {
             CommandEvaluation::Compiled
@@ -7761,7 +7793,7 @@ impl Interp {
             self.cmd_frames.borrow_mut().push(f);
         }
         let mut last = Code::Ok;
-        let commands = parse::parse_script_with_config(src, self.lexer_config());
+        let commands = script.parse(self.lexer_config());
         if commands.is_empty() {
             // A script with no commands (empty / whitespace / comments only)
             // evaluates to the empty result — `Tcl_EvalEx` resets the result at

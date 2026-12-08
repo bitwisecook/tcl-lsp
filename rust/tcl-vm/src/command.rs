@@ -302,57 +302,43 @@ pub(crate) fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
-/// `source ?-encoding name? ?-nopkg? fileName` — read a file and evaluate it
+/// `source` — read a file and evaluate it
 /// as a script in the current context.
 ///
-/// The file is read through the host's filesystem and decoded as the named
-/// encoding, which is UTF-8 from Tcl 9 and the system encoding before it. The
-/// names are the four `encoding system` accepts (`utf-8`, `iso8859-1`, `ascii`
-/// and `unicode`), and any other is Tcl's `unknown encoding`. A
-/// host with no filesystem reads nothing, as the other runtime's host does.
+/// Both runtimes use the shared source option parser and channel decoder.
 /// Tcl 9's `-nopkg` suppresses package bookkeeping that this VM does not
 /// otherwise perform, so it takes the same read path.
 fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    const USAGE: &str = "wrong # args: should be \"source ?-encoding name? ?-nopkg? fileName\"";
-    let mut encoding_name = None;
-    let mut rest = args;
-    loop {
-        match rest {
-            [flag, name, tail @ ..] if &*flag.to_str() == "-encoding" && !tail.is_empty() => {
-                encoding_name = Some(name.to_str());
-                rest = tail;
-            }
-            [flag, tail @ ..] if &*flag.to_str() == "-nopkg" && !tail.is_empty() => rest = tail,
-            _ => break,
-        }
-    }
-    let [file] = rest else {
-        return err(USAGE);
+    let version = vm.runtime_version();
+    let parsed = match tcl_registry::commands::tcl::parse_source_args(version, args.len(), || {
+        args[0].to_text().as_bytes().to_vec()
+    }) {
+        Ok(parsed) => parsed,
+        Err(error) => return completion_from_cmd_error(error),
     };
-    let path = file.to_str();
-    let encoding = match encoding_name {
-        Some(name) => match tcl_cmd_core::channel::resolve_system_encoding(&name) {
-            Ok(encoding) => encoding,
-            Err(error) => return completion_from_cmd_error(error),
-        },
-        None if vm.runtime_version() >= tcl_dialect::TclVersion::V9_0 => {
-            tcl_platform::SystemEncoding::Utf8
-        }
-        None => vm.system_encoding(),
-    };
+    let path = args[parsed.file].to_str();
     let read = vm
         .host()
         .filesystem()
         .map_or(Err(tcl_platform::HostError::NotFound), |fs| fs.read(&path));
     let bytes = match read {
         Ok(bytes) => bytes,
-        Err(e) => return err(format!("couldn't read file \"{path}\": {}", e.reason())),
+        Err(error) => return err(format!("couldn't read file \"{path}\": {}", error.reason())),
     };
-    let contents = tcl_cmd_core::channel::decode_text(&bytes, encoding);
-    // Track the path so `info script` (and callers like `[file dirname [info
-    // script]]`) resolve relative to the file being sourced.
+    let encoding = parsed.encoding.map(|at| args[at].to_str());
+    let contents = match tcl_cmd_core::channel::decode_source_text(
+        &bytes,
+        &path,
+        version,
+        vm.system_encoding(),
+        encoding.as_deref(),
+    ) {
+        Ok(text) => text,
+        Err(error) => return completion_from_cmd_error(error),
+    };
+    // Track the path so `info script` resolves relative to this file.
     vm.push_script(path.to_string());
-    let result = vm.eval_sourced_file(&path, &contents, &bytes);
+    let result = contents.with_unicode(|text| vm.eval_sourced_file(&path, text, &bytes));
     vm.pop_script();
     result
 }

@@ -56,29 +56,44 @@ fn as_str(b: &[u8]) -> &str {
 
 // source
 
-/// `source ?-encoding name? ?-nopkg? fileName` — read and evaluate a file.
-/// We are UTF-8 internally so `-encoding` is accepted and ignored; `-nopkg`
-/// (Tcl 9's "don't register for `package files`") is likewise a no-op here.
+/// Read and evaluate a file in the current frame. The Tcl 9 no-package
+/// form uses the same read path because this runtime does no package bookkeeping.
 fn source_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    const USAGE: &[u8] = b"source ?-encoding encoding? ?-nopkg? fileName";
-    let mut i = 1;
-    while i < argv.len() {
-        match obj_bytes(argv[i]).as_slice() {
-            b"-encoding" if i + 1 < argv.len() => i += 2,
-            b"-nopkg" => i += 1,
-            _ => break,
-        }
-    }
-    if i != argv.len() - 1 {
-        return interp.wrong_args(USAGE);
-    }
-    let path = obj_bytes(argv[i]);
+    let words = &argv[1..];
+    let version = interp.runtime_version();
+    let parsed = match tcl_registry::commands::tcl::parse_source_args(version, words.len(), || {
+        obj_bytes(words[0])
+    }) {
+        Ok(parsed) => parsed,
+        Err(error) => return interp.report_cmd_error(error),
+    };
+    let path = obj_bytes(words[parsed.file]);
+    let path_text = as_str(&path);
     let read = interp
         .host()
         .filesystem()
-        .map_or(Err(HostError::NotFound), |fs| fs.read(as_str(&path)));
+        .map_or(Err(HostError::NotFound), |fs| fs.read(path_text));
     match read {
-        Ok(bytes) => interp.eval_sourced(&bytes, &path),
+        Ok(bytes) => {
+            let name = parsed.encoding.map(|at| obj_bytes(words[at]));
+            let name = name.as_deref().map(String::from_utf8_lossy);
+            match tcl_cmd_core::channel::decode_source_text(
+                &bytes,
+                path_text,
+                version,
+                interp.system_encoding(),
+                name.as_deref(),
+            ) {
+                Ok(tcl_cmd_core::channel::SourceText::Borrowed(text)) => {
+                    interp.eval_sourced_utf8(text, &path)
+                }
+                Ok(tcl_cmd_core::channel::SourceText::Converted(text)) => match text.as_utf8() {
+                    Some(text) => interp.eval_sourced_utf8(text, &path),
+                    None => interp.eval_sourced(text.as_bytes(), &path),
+                },
+                Err(error) => interp.report_cmd_error(error),
+            }
+        }
         Err(e) => {
             let mut m = b"couldn't read file \"".to_vec();
             m.extend_from_slice(&path);
@@ -1719,6 +1734,222 @@ mod tests {
         assert_eq!(ok(&mut i, cmd.as_bytes()), b"done"); // top-level return → ok
         assert_eq!(ok(&mut i, b"set sourced"), b"42");
         std::fs::remove_file(&path).ok();
+    }
+
+    #[test]
+    fn source_decodes_the_selected_encoding_at_the_file_boundary() {
+        let root =
+            std::env::temp_dir().join(format!("tclrt_source_encoding_{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let write = |name, bytes: &[u8]| {
+            let path = root.join(name);
+            std::fs::write(&path, bytes).unwrap();
+            tcl_syntax::list::join_list([path.to_str().unwrap()])
+        };
+        let latin1 = write(
+            "latin1.tcl",
+            b"set specimen caf\xe9\nset path_seen [info script]\nreturn $specimen\nerror unreachable\n",
+        );
+        let utf8 = write("utf8.tcl", "set specimen café\n".as_bytes());
+        let bad = write("error.tcl", b"error caf\xe9\n");
+        let missing = root.join("missing.tcl");
+        let missing_word = tcl_syntax::list::join_list([missing.to_str().unwrap()]);
+        let probe = b"proc read_encoded {path} {
+            set prior [info script]
+            set returned [source -encoding iso8859-1 $path]
+            list $returned $specimen [string equal $path $path_seen] [string equal [info script] $prior]
+        }";
+        for release in TclVersion::ALL {
+            let mut interp = Interp::new();
+            interp.set_runtime_version(release);
+            ok(&mut interp, b"encoding system iso8859-1");
+            if release == TclVersion::V8_4 {
+                let script = format!("source -encoding iso8859-1 {latin1}");
+                assert_eq!(interp.eval_str(script.as_bytes()), Code::Error);
+                assert_eq!(
+                    interp.result_bytes(),
+                    br#"wrong # args: should be "source fileName""#
+                );
+                assert_eq!(ok(&mut interp, b"info exists specimen"), b"0");
+            } else {
+                ok(&mut interp, probe);
+                let read = format!("read_encoded {latin1}");
+                assert_eq!(interp.eval_sourced(read.as_bytes(), b"outer.tcl"), Code::Ok);
+                assert_eq!(interp.result_bytes(), "café café 1 1".as_bytes());
+                assert!(ok(&mut interp, b"info script").is_empty());
+                assert_eq!(ok(&mut interp, b"info exists specimen"), b"0");
+                let script = format!("source -encoding utf-8 {utf8}");
+                assert_eq!(ok(&mut interp, script.as_bytes()), "café".as_bytes());
+                let script = format!("catch {{source -encoding iso8859-1 {bad}}} message");
+                assert_eq!(ok(&mut interp, script.as_bytes()), b"1");
+                assert_eq!(ok(&mut interp, b"set message"), "café".as_bytes());
+                let error_info = ok(&mut interp, b"set errorInfo");
+                let path = root.join("error.tcl");
+                let frame = tcl_cmd_core::error::file_frame_text(
+                    path.to_str().unwrap().as_bytes(),
+                    release,
+                );
+                assert!(error_info.windows(frame.len()).any(|part| part == frame));
+                assert!(ok(&mut interp, b"info script").is_empty());
+                let script = format!("source -encoding bogus {utf8}");
+                assert_eq!(interp.eval_str(script.as_bytes()), Code::Error);
+                assert_eq!(interp.result_bytes(), br#"unknown encoding "bogus""#);
+                assert_eq!(
+                    ok(&mut interp, b"set errorCode"),
+                    b"TCL LOOKUP ENCODING bogus"
+                );
+                let script = format!("source -encoding bogus {missing_word}");
+                assert_eq!(interp.eval_str(script.as_bytes()), Code::Error);
+                assert_eq!(
+                    interp.result_bytes(),
+                    format!(
+                        "couldn't read file \"{}\": no such file or directory",
+                        missing.display()
+                    )
+                    .as_bytes()
+                );
+            }
+            let default = format!("source {utf8}");
+            let expected = if release < TclVersion::V9_0 {
+                "cafÃ©"
+            } else {
+                "café"
+            };
+            assert_eq!(ok(&mut interp, default.as_bytes()), expected.as_bytes());
+            let nopkg = format!("source -nopkg {utf8}");
+            if release >= TclVersion::V9_0 {
+                assert_eq!(ok(&mut interp, nopkg.as_bytes()), "café".as_bytes());
+            } else {
+                assert_eq!(interp.eval_str(nopkg.as_bytes()), Code::Error);
+            }
+            assert_eq!(ok(&mut interp, b"encoding system"), b"iso8859-1");
+        }
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn source_decodes_in_channel_text_mode() {
+        let root =
+            std::env::temp_dir().join(format!("tclrt_source_text_mode_{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let write = |name, bytes: &[u8]| {
+            let path = root.join(name);
+            std::fs::write(&path, bytes).unwrap();
+            tcl_syntax::list::join_list([path.to_str().unwrap()])
+        };
+        let malformed = write(
+            "malformed.tcl",
+            b"set evaluated 1\nset answer {a\xe9\x80\xffz}",
+        );
+        let mode = write(
+            "mode.tcl",
+            b"\xef\xbb\xbfset text {a\rb\r\nc\nd}\x1aerror unreachable\xff",
+        );
+        let wide = "set text {a\u{11a}b}\u{1a}"
+            .encode_utf16()
+            .flat_map(u16::to_ne_bytes)
+            .chain([0xff])
+            .collect::<Vec<_>>();
+        let wide = write("wide.tcl", &wide);
+
+        for release in TclVersion::ALL {
+            let mut interp = Interp::new();
+            interp.set_runtime_version(release);
+            ok(&mut interp, b"encoding system utf-8");
+            let script = format!("source {mode}");
+            assert_eq!(ok(&mut interp, script.as_bytes()), b"a\nb\nc\nd");
+            assert!(ok(&mut interp, b"info script").is_empty());
+
+            for encoding in ["utf-8", "ascii"] {
+                let script = if release == TclVersion::V8_4 {
+                    ok(
+                        &mut interp,
+                        format!("encoding system {encoding}").as_bytes(),
+                    );
+                    format!("source {malformed}")
+                } else {
+                    format!("source -encoding {encoding} {malformed}")
+                };
+                if release < TclVersion::V9_0 {
+                    assert_eq!(ok(&mut interp, script.as_bytes()), "aé\u{80}ÿz".as_bytes());
+                    assert_eq!(ok(&mut interp, b"set evaluated"), b"1");
+                    ok(&mut interp, b"unset evaluated");
+                } else {
+                    assert_eq!(interp.eval_str(script.as_bytes()), Code::Error);
+                    let path = root.join("malformed.tcl");
+                    assert_eq!(
+                        interp.result_bytes(),
+                        format!(
+                            "couldn't read file \"{}\": invalid or incomplete multibyte or wide character",
+                            path.display()
+                        ).as_bytes()
+                    );
+                    assert_eq!(
+                        ok(&mut interp, b"set errorCode"),
+                        b"POSIX EILSEQ {invalid or incomplete multibyte or wide character}"
+                    );
+                    assert_eq!(ok(&mut interp, b"info exists evaluated"), b"0");
+                    assert!(ok(&mut interp, b"info script").is_empty());
+                }
+            }
+
+            if release > TclVersion::V8_4 {
+                let script = format!("source -encoding unicode {wide}");
+                assert_eq!(ok(&mut interp, script.as_bytes()), "aĚb".as_bytes());
+                let script = format!("source -enc utf-8 {mode}");
+                assert_eq!(interp.eval_str(script.as_bytes()), Code::Error);
+                assert_eq!(
+                    interp.result_bytes(),
+                    br#"bad option "-enc": must be -encoding"#
+                );
+                let script = format!("source -encoding utf-8 -nopkg {mode}");
+                assert_eq!(interp.eval_str(script.as_bytes()), Code::Error);
+                let usage = if release < TclVersion::V9_0 {
+                    br#"wrong # args: should be "source ?-encoding name? fileName""#.as_slice()
+                } else {
+                    br#"wrong # args: should be "source ?-encoding encoding? fileName""#.as_slice()
+                };
+                assert_eq!(interp.result_bytes(), usage);
+            }
+        }
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn source_strips_bom_only_for_unicode_encodings() {
+        let root = std::env::temp_dir().join(format!("tclrt_source_bom_{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let byte_bom = root.join("byte-bom.tcl");
+        std::fs::write(&byte_bom, b"\xef\xbb\xbfset sample ok").unwrap();
+        let unicode_bom = root.join("unicode-bom.tcl");
+        let contents = "\u{feff}set sample ok"
+            .encode_utf16()
+            .flat_map(u16::to_ne_bytes)
+            .collect::<Vec<_>>();
+        std::fs::write(&unicode_bom, contents).unwrap();
+
+        for version in [TclVersion::V8_5, TclVersion::V8_6] {
+            let mut interp = Interp::new();
+            interp.set_runtime_version(version);
+            let path = tcl_syntax::list::join_list([byte_bom.to_str().unwrap()]);
+            for encoding in ["binary", "iso8859-1", "ascii"] {
+                let script = format!("source -encoding {encoding} {path}");
+                assert_eq!(
+                    interp.eval_str(script.as_bytes()),
+                    Code::Error,
+                    "{version:?} {encoding}"
+                );
+                assert_eq!(
+                    interp.result_bytes(),
+                    "invalid command name \"ï»¿set\"".as_bytes(),
+                    "{version:?} {encoding} must retain the decoded BOM"
+                );
+            }
+            let path = tcl_syntax::list::join_list([unicode_bom.to_str().unwrap()]);
+            let script = format!("source -encoding unicode {path}");
+            assert_eq!(ok(&mut interp, script.as_bytes()), b"ok");
+        }
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

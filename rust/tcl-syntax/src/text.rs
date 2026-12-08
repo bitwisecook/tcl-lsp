@@ -59,12 +59,37 @@ impl TclText {
         let mut rest = bytes;
         while let Err(error) = std::str::from_utf8(rest) {
             rest = &rest[error.valid_up_to()..];
-            if !matches!(rest, [0xed, 0xa0..=0xbf, 0x80..=0xbf, ..]) {
+            if !starts_with_surrogate(rest) {
                 return false;
             }
             rest = &rest[3..];
         }
         true
+    }
+
+    /// Copy Tcl text into a scalar string while keeping original byte offsets.
+    /// A three-byte replacement occupies each isolated surrogate's byte range.
+    /// Returns `None` for a byte sequence outside the Tcl text representation.
+    #[must_use]
+    pub fn scalar_projection_preserving_offsets(mut bytes: &[u8]) -> Option<String> {
+        let mut projected = Vec::with_capacity(bytes.len());
+        loop {
+            match std::str::from_utf8(bytes) {
+                Ok(tail) => {
+                    projected.extend_from_slice(tail.as_bytes());
+                    return String::from_utf8(projected).ok();
+                }
+                Err(error) => {
+                    let (valid, rest) = bytes.split_at(error.valid_up_to());
+                    if !starts_with_surrogate(rest) {
+                        return None;
+                    }
+                    projected.extend_from_slice(valid);
+                    projected.extend_from_slice("\u{fffd}".as_bytes());
+                    bytes = &rest[3..];
+                }
+            }
+        }
     }
 
     #[must_use]
@@ -174,6 +199,10 @@ impl From<&str> for TclText {
     fn from(text: &str) -> Self {
         Self::utf8(text)
     }
+}
+
+fn starts_with_surrogate(bytes: &[u8]) -> bool {
+    matches!(bytes, [0xed, 0xa0..=0xbf, 0x80..=0xbf, ..])
 }
 
 fn codepoints(mut bytes: &[u8]) -> impl Iterator<Item = u32> + '_ {
