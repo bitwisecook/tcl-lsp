@@ -804,8 +804,8 @@
     "note": "Minimal tcltest controls behave correctly. The exact four report snippets rechecked through settled LSP show W210 on pdata in MpfitClassTest-9 only. The reported false warning survives through the nested catch. See C9. A reached reduced Tcl test passes on both C Tcl versions. Its fresh CLI is clean for pdata, while settled LSP reports W210. The same divergence holds with a deliberately called stub in the original nested body."
   },
   "2288": {
-    "status": "partly fixed",
-    "note": "The exact historical source is W105-clean. Fresh CLI and LSP agree on the additive binding and real Tk under Tcl 8.6.18 and 9.0.4 runs both handlers and removes the object. The merged generic W105 exemption applies to every script consumer, including eval where + is not a callback modifier. Keep open until the registry owns this syntax."
+    "status": "other chat",
+    "note": "The exact historical source is W105-clean. Fresh CLI and LSP agree on the additive binding and real Tk under Tcl 8.6.18 and 9.0.4 runs both handlers and removes the object. The merged generic W105 exemption applies to every script consumer, including eval where + is not a callback modifier. Keep open until the registry owns this syntax. 2026-12-08: carved off to a separate agent with C13 (notes/handoff/2026-12-08-parallel-groups.md group 1)."
   },
   "2289": {
     "status": "partly fixed",

@@ -157,9 +157,9 @@
   },
   {
     "key": "C13",
-    "status": "reproduced",
+    "status": "other chat",
     "title": "Tk additive binding syntax suppresses W105 for eval",
-    "evidence": "The #2288 plus-prefix exemption runs for every script role. Tcl 8.6 and 9.0 treat eval +[build] as a normal script and attempt a second substitution; both raise an undefined-variable error. Fresh CLI emits W101 but no W105. Restrict the exemption using registry-declared script syntax. Luna confirmed that the bind registry row declares the body role and timing and has no additive script syntax descriptor. Use a per-position syntax descriptor through the existing invocation surface only for a leading plus. Preserve native and SpecTcl parity. Regular bodies need no extra lookup. See notes/2288/registry-owner.md."
+    "evidence": "The #2288 plus-prefix exemption runs for every script role. Tcl 8.6 and 9.0 treat eval +[build] as a normal script and attempt a second substitution; both raise an undefined-variable error. Fresh CLI emits W101 but no W105. Restrict the exemption using registry-declared script syntax. Luna confirmed that the bind registry row declares the body role and timing and has no additive script syntax descriptor. Use a per-position syntax descriptor through the existing invocation surface only for a leading plus. Preserve native and SpecTcl parity. Regular bodies need no extra lookup. See notes/2288/registry-owner.md. 2026-12-08: carved off with #2288 to a separate agent."
   },
   {
     "key": "C14",
