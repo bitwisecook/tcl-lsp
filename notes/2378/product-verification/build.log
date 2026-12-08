@@ -1,0 +1,17 @@
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp/rust/tcl-dialect)
+   Compiling hashbrown v0.16.1
+   Compiling combine v4.6.9
+   Compiling byteorder v1.5.1
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp/rust/tcl-lexer)
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp/rust/tcl-runtime-api)
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp/rust/tcl-syntax)
+   Compiling rbpf v0.4.3
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp/rust/tcl-bytecode)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp/rust/tcl-compiler)
+   Compiling bpf-tcl-ir v0.1.0 (/workspace/tcl-lsp/rust/bpf-tcl-ir)
+   Compiling bpf-tcl-codegen v0.1.0 (/workspace/tcl-lsp/rust/bpf-tcl-codegen)
+   Compiling bpf-tcl v0.1.0 (/workspace/tcl-lsp/rust/bpf-tcl)
+    Finished `dev` profile [unoptimized] target(s) in 1m 22s

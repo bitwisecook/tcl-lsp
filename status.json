@@ -1264,8 +1264,8 @@
     "note": "Original root-frame relative/absolute write alias example still prints c in C Tcl and a after optimisation. Merged 9c47ec58d documents this gap. It shares the candidate for #2305, with additional namespace controls pending. Exact paired replay fails on all five releases. Predicate also fails on 9.0/9.1. Named/disjoint namespace and local proc controls agree. Validate under the #2305 shared root-frame candidate."
   },
   "2378": {
-    "status": "investigating",
-    "note": "Merged 171fb40cb uses earliest loop span with a back-edge fallback. Exploratory bpf-tcl returns the expected span for while and mixed controls. Matching binary provenance not yet established. Independent nested while/for control reports the actual earliest outer while span. Build mtime and hash recorded; binary commit unavailable. GitHub is closed completed with bug, compiler and ebpf labels. The staged command checks all five positioned cases via a revision-matched product rebuild. See notes/2378."
+    "status": "verified complete",
+    "note": "A fresh bpf-tcl built from rust 210dfb2a6 reports the earliest loop in each of five positioned fixtures, including while-only, mixed ordering and an earlier loop in a false arm. The clean handler passes. The lowerer unit verifies the fallback span for a CFG cycle without a loop node. Shared fix 171fb40cb is present on rust and GitHub is closed completed with bug, compiler and ebpf. See notes/2378/product-verification."
   },
   "2366": {
     "status": "fixing",
