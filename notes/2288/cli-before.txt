@@ -1,0 +1,27 @@
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-08T17:36:15Z  fresh (newest source rust/zed-query-check/vendor/scanner.c 2026-12-08T17:20:47Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed --source 'proc build {} { return {puts $secret} }
+eval +[build]' --source 'package require Tk
+proc go {frameName} {
+    bind $frameName <Destroy> +[list [self] destroy]
+}'  -> exit 1
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed --source 'proc build {} { return {puts $secret} }
+eval +[build]' --source 'package require Tk
+proc go {frameName} {
+    bind $frameName <Destroy> +[list [self] destroy]
+}'  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE        DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+<inline:1>  tcl8.6   2:6         1:5         warning   W101           eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+<inline:1>  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+<inline:1>  tcl9.0   2:6         1:5         warning   W101           eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+<inline:1>  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+<inline:2>  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+<inline:2>  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE        DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+<inline:1>  tcl8.6   1         1            1           2
+<inline:1>  tcl9.0   1         1            1           2
+<inline:2>  tcl8.6   1         0            1           1
+<inline:2>  tcl9.0   1         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)

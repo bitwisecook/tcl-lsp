@@ -1,0 +1,83 @@
+# C13 / #2288: the leading-plus W105 exemption belongs to Tk bind's
+# additive callback position only, never to eval.
+
+[[case]]
+name = "eval-plus-builder-draws-w105"
+description = "eval +[build]: + is ordinary script text, Tcl substitutes the built script again"
+dialects = ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"]
+oracle = "can't read \"secret\""
+[case.files]
+"main.tcl" = '''
+proc build {} { return {puts $secret} }
+eval +[build]
+'''
+[[case.diag]]
+codes = ["W105@2:6"]
+
+[[case.lsp]]
+op = "diagnostics"
+settle = true
+expect_diagnostics = ["W101@2:6", "W105@2:6"]
+
+[[case]]
+name = "eval-builder-control-clean"
+description = "eval [build]: whole-word command substitution stays exempt"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+[case.files]
+"main.tcl" = '''
+proc build {} { return {set y 1} }
+eval [build]
+'''
+[[case.diag]]
+absent = ["W105"]
+
+[[case.lsp]]
+op = "diagnostics"
+settle = true
+expect_diagnostics = ["W101@2:6"]
+
+[[case]]
+name = "eval-quoted-composite-control"
+description = "quoted and composite unsafe eval bodies still draw W105"
+dialects = ["tcl8.6", "tcl9.0"]
+[case.files]
+"main.tcl" = '''
+proc build {} { return {set y 1} }
+set x 2
+eval "+[build] $x"
+eval +$x[build]
+'''
+[[case.diag]]
+codes = ["W105@3:6", "W105@4:6"]
+
+[[case]]
+name = "tk-bind-plus-clean"
+description = "the historical #2288 source: Tk bind +[list ...] appends a binding"
+dialects = ["tcl8.6", "tcl9.0"]
+[case.files]
+"main.tcl" = '''
+package require Tk
+proc go {frameName} {
+    bind $frameName <Destroy> +[list [self] destroy]
+}
+'''
+[[case.diag]]
+absent = ["W105"]
+
+[[case.lsp]]
+op = "diagnostics"
+settle = true
+expect_diagnostics = []
+
+[[case]]
+name = "tk-bind-interpolated-control"
+description = "interpolated bind script still warns"
+dialects = ["tcl8.6", "tcl9.0"]
+[case.files]
+"main.tcl" = '''
+package require Tk
+proc f {y} { bind .x <Destroy> "puts $y" }
+'''
+[[case.diag]]
+codes = ["W105@2:32"]

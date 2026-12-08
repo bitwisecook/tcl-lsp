@@ -1,0 +1,20 @@
+== Tk 8.6.18
+bind script            lappend ::log first
+lappend ::log second
+bind handlers run      first second
+canvas bind            {one
+two}
+text tag bind          {one
+two}
+treeview tag bind      +two
+eval +[build]          1/invalid command name "+lappend"
+== Tk 9.0.5
+bind script            lappend ::log first
+lappend ::log second
+bind handlers run      first second
+canvas bind            {one
+two}
+text tag bind          {one
+two}
+treeview tag bind      +two
+eval +[build]          1/invalid command name "+lappend"
