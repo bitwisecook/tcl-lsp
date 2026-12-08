@@ -1,0 +1,3 @@
+test the_expectations_match_each_tclsh ... ok
+test the_vm_reads_each_script_as_each_tclsh_does ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.28s
