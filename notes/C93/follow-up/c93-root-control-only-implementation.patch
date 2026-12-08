@@ -1,0 +1,49 @@
+--- a/rust/tcl-compiler/src/analyser/state.rs
++++ b/rust/tcl-compiler/src/analyser/state.rs
+@@ -2529,6 +2529,13 @@
+             // clears it on the next command.
+             self.last_comment = cmd.preceding_comment.clone().unwrap_or_default();
+             let base_path = self.seed_scope_path.clone();
++            // Scan-to-next recovery marks the original tail partial and
++            // appends new segments. Only the unchanged prefix is eligible.
++            let written_root =
++                capture_root_substitutions && cmd_idx < original_command_count && &cmd == cmd_ref;
++            if written_root {
++                self.event_control_owner = super::scope::written_control_head(&self.source, &cmd);
++            }
+             self.process_command(
+                 &cmd.texts,
+                 &cmd.argv,
+@@ -2536,11 +2543,8 @@
+                 cmd.expand_word.as_deref().unwrap_or(&[]),
+                 &base_path,
+             );
++            self.event_control_owner = None;
+             self.emit_w216_brace_then_paren(&cmd);
+-            // Scan-to-next recovery marks the original tail partial and
+-            // appends new segments. Only the unchanged prefix is eligible.
+-            let written_root =
+-                capture_root_substitutions && cmd_idx < original_command_count && &cmd == cmd_ref;
+             self.record_arg_var_reads_with_event_capture(
+                 &cmd,
+                 &base_path,
+--- a/rust/tcl-compiler/src/analyser/commands.rs
++++ b/rust/tcl-compiler/src/analyser/commands.rs
+@@ -585,7 +585,7 @@
+             // so we skip past the consumed orphans.
+             let consumed = self.recover_missing_open_brace(&mut cmd, &body_commands, cmd_idx);
+             let unchanged =
+-                capture_substitutions && !self.original_event_bodies.is_empty() && &cmd == cmd_ref;
++                capture_substitutions && !self.result.irules_runtime_eval_seen && &cmd == cmd_ref;
+             self.process_body_command(
+                 &cmd,
+                 scope_path,
+@@ -644,7 +644,7 @@
+         // Record every `$var` substitution in arg positions so
+         // `VarDef.references` carries the read spans the LSP
+         // providers consume.
+-        let event_region_end = event_region_end.filter(|_| !self.original_event_bodies.is_empty());
++        let event_region_end = event_region_end.filter(|_| !self.result.irules_runtime_eval_seen);
+         self.record_arg_var_reads_with_event_capture(
+             cmd,
+             scope_path,
