@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-audit-session/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-08T14:52:31Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+    "newest_source_mtime": "2026-12-08T14:46:21Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/tcl-audit-2398/probe",
+  "file": "exact.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "exact.tcl",
+        "line0": 2,
+        "col0": 5,
+        "end_line0": 2,
+        "end_col0": 11,
+        "text": "string",
+        "line1": 3,
+        "col1": 6,
+        "severity": "warning",
+        "code": "W113",
+        "message": "Procedure 'string' shadows built-in command (tcl9.0)"
+      }
+    ]
+  }
+}
