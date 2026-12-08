@@ -67,3 +67,21 @@ tclsh 8.5.19, 8.6.18, 9.0.5 instruction for instruction (pcs included):
 - C132 unbraced `[expr $x+1]` word.
 - C133 nested markers built from the outer text replay the outer command twice
   (marker-model.md).
+
+## Gate fix-ups (first full tcl-compiler run: 10510 passed, 4 failed)
+
+- `release_units::eight_four_*` (2): the new inline-`expr` word arm also
+  fired on 8.4, which has no `startCommand` replay (8.4 revalidates only on
+  entry). Gated the arm on `TclVersion::revalidates_running_bytecode()`; 8.4
+  keeps its `expr` invoke. `eight_four_evaluates_an_eval_body_directly` now
+  checks the 9.0 `puts` invoke (9.0 compiles `expr` inline, as tclsh does).
+- `codegen::statements::tests::emit_assign_expr`: stale; at pc 0 C's
+  `atCmdStart` emits no marker. Test now covers both pc 0 (none) and after
+  a prior instruction (marker).
+- `codegen_golden` re-blessed (4 goldens):
+  - expr-fold-add, expr-fold-bit, expr-fold-subexpr (procs): leading
+    `startCommand` dropped. Now identical to tclsh 8.5.19 and 8.6.18
+    (checked with `tcl::unsupported::disassemble proc f`).
+  - expr-add (top-level `set z [expr {$a + $b}]`): gains a `startCommand`
+    after `push "z"`. Identical to tclsh 8.5.19. 8.6.18/9.1.0 strip it via
+    the compact pass (C131), which rust does not run anywhere.
