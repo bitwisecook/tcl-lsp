@@ -45,11 +45,24 @@ use crate::obj::TclObj;
 pub struct PackageState {
     /// `package provide` — package name → version.
     provided: BTreeMap<Vec<u8>, Vec<u8>>,
-    /// `package ifneeded` — name → version → load script, so forgetting or
+    /// `package ifneeded` — name → version → loader, so forgetting or
     /// selecting one package touches only its own loaders.
-    ifneeded: BTreeMap<Vec<u8>, BTreeMap<Vec<u8>, Vec<u8>>>,
+    ifneeded: BTreeMap<Vec<u8>, BTreeMap<Vec<u8>, Loader>>,
     /// `package unknown` — the handler command prefix.
     unknown: Vec<u8>,
+    /// Packages whose selected loaders are running, innermost last: the
+    /// package a file read by `source` is recorded for.
+    file_owners: Vec<Vec<u8>>,
+    /// Files recorded for each package while its loader ran (`package files`).
+    files: BTreeMap<Vec<u8>, Vec<Vec<u8>>>,
+}
+
+/// A `package ifneeded` script and the script file that registered it, which
+/// `package files` reports first when the loader is selected.
+#[derive(Clone)]
+struct Loader {
+    script: Vec<u8>,
+    index: Option<Vec<u8>>,
 }
 
 impl PackageState {
@@ -89,10 +102,13 @@ impl PackageState {
             let (name, provided) = (core.name.as_bytes(), core.version.as_bytes());
             self.provided.insert(name.to_vec(), provided.to_vec());
             if core.ifneeded_stub {
-                self.ifneeded
-                    .entry(name.to_vec())
-                    .or_default()
-                    .insert(provided.to_vec(), b"# Already present, OK?".to_vec());
+                self.ifneeded.entry(name.to_vec()).or_default().insert(
+                    provided.to_vec(),
+                    Loader {
+                        script: b"# Already present, OK?".to_vec(),
+                        index: None,
+                    },
+                );
             }
         }
     }
@@ -101,7 +117,24 @@ impl PackageState {
     fn forget(&mut self, name: &[u8]) {
         self.provided.remove(name);
         self.ifneeded.remove(name);
+        self.files.remove(name);
     }
+
+    /// Record a file read for the innermost running loader's package, as C's
+    /// `TclPkgFileSeen` does. Outside a loader nothing is recorded.
+    fn note_file(&mut self, path: &[u8]) {
+        if let Some(owner) = self.file_owners.last() {
+            self.files
+                .entry(owner.clone())
+                .or_default()
+                .push(path.to_vec());
+        }
+    }
+}
+
+/// Record a file `source` has read, unless it was sourced with `-nopkg`.
+pub(crate) fn note_package_file(interp: &Interp, path: &[u8]) {
+    interp.packages.borrow_mut().note_file(path);
 }
 
 /// Register `package`.
@@ -161,8 +194,9 @@ fn package_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         b"vsatisfies" => vsatisfies_cmd(interp, argv),
         b"vcompare" => vcompare_cmd(interp, argv),
         b"forget" => forget(interp, argv),
+        b"files" => files(interp, argv),
         // Resolved so the release's prefix verdicts hold; this runtime has no
-        // loader file provenance or preference latch to answer them.
+        // preference latch to answer it.
         other => {
             let mut m = b"package ".to_vec();
             m.extend_from_slice(other);
@@ -301,10 +335,18 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
         None => {}
     }
     for attempt in 0..2 {
-        if let Some((version, script)) = best_ifneeded(interp, &name, exact, &requirements) {
+        if let Some((version, loader)) = best_ifneeded(interp, &name, exact, &requirements) {
             let validate_loader =
                 attempt == 0 || !interp.packages.borrow().provided.contains_key(&name);
-            let code = interp.eval_uplevel(0, &script);
+            {
+                let mut packages = interp.packages.borrow_mut();
+                packages.file_owners.push(name.clone());
+                if let Some(index) = &loader.index {
+                    packages.note_file(index);
+                }
+            }
+            let code = interp.eval_uplevel(0, &loader.script);
+            interp.packages.borrow_mut().file_owners.pop();
             if code == Code::Error {
                 return Code::Error;
             }
@@ -450,14 +492,14 @@ fn package_error(interp: &mut Interp, message: &[u8], diagnostic: PackageDiagnos
 }
 
 /// The highest `ifneeded` version of `name` satisfying the requirements (for
-/// `-exact`, an equivalent version) and a copy of its script, which the loader
+/// `-exact`, an equivalent version) and a copy of its loader, which the loader
 /// may forget while it runs.
 fn best_ifneeded(
     interp: &Interp,
     name: &[u8],
     exact: bool,
     requirements: &[Vec<u8>],
-) -> Option<(Vec<u8>, Vec<u8>)> {
+) -> Option<(Vec<u8>, Loader)> {
     let packages = interp.packages.borrow();
     let loaders = packages.ifneeded.get(name)?;
     let versions: Vec<Cow<'_, str>> = loaders
@@ -480,8 +522,8 @@ fn best_ifneeded(
         // preference: stable providers win when one satisfies the request.
         select_package_version_for(&versions, &requirements, PackagePrefer::Stable, release)
     }?;
-    let (version, script) = loaders.iter().nth(selected)?;
-    Some((version.clone(), script.clone()))
+    let (version, loader) = loaders.iter().nth(selected)?;
+    Some((version.clone(), loader.clone()))
 }
 
 /// If `name` is provided and satisfies the requirements, `Some(Ok(version))`; if
@@ -533,13 +575,18 @@ fn ifneeded(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return invalid_version(interp, &version);
     }
     if argv.len() == 5 {
+        let index = Some(interp.current_script()).filter(|path| !path.is_empty());
+        let loader = Loader {
+            script: obj_bytes(argv[4]),
+            index,
+        };
         interp
             .packages
             .borrow_mut()
             .ifneeded
             .entry(name)
             .or_default()
-            .insert(version, obj_bytes(argv[4]));
+            .insert(version, loader);
         interp.set_result_bytes(b"");
     } else {
         let script = interp
@@ -548,7 +595,7 @@ fn ifneeded(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             .ifneeded
             .get(&name)
             .and_then(|loaders| loaders.get(&version))
-            .cloned()
+            .map(|loader| loader.script.clone())
             .unwrap_or_default();
         interp.set_result_bytes(&script);
     }
@@ -564,6 +611,24 @@ fn forget(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
     }
     interp.set_result_bytes(b"");
+    Code::Ok
+}
+
+/// `package files package` — the files recorded while its loaders ran.
+fn files(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if argv.len() != 3 {
+        return interp.wrong_args(b"package files package");
+    }
+    let objs: Vec<*mut TclObj> = interp
+        .packages
+        .borrow()
+        .files
+        .get(&obj_bytes(argv[2]))
+        .into_iter()
+        .flatten()
+        .map(|path| crate::interp::new_string(path))
+        .collect();
+    interp.set_result(crate::list::new_list_obj(&objs));
     Code::Ok
 }
 
@@ -815,6 +880,60 @@ mod tests {
             leak_free(|i| {
                 i.set_runtime_version(release);
                 let code = i.eval_str(SCRIPT);
+                assert_eq!(
+                    (
+                        code,
+                        String::from_utf8_lossy(&i.result_bytes()).into_owned()
+                    ),
+                    (
+                        Code::Ok,
+                        String::from_utf8_lossy(expected.strip_suffix(b"\n").unwrap_or(expected))
+                            .into_owned()
+                    ),
+                    "{release:?}"
+                );
+            });
+        }
+    }
+
+    /// `package files` reports the registering script and each file a selected
+    /// loader sources, as each pinned tclsh does for the fixture: nested
+    /// loaders, errors and retries, a missing file, `-nopkg`, a decoding
+    /// failure, a loader that forgets itself, and forget. Releases before 9.0
+    /// have no `files`.
+    #[test]
+    fn package_files_matches_pinned_tcl_releases() {
+        const DIR: &str = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/c102_package_files"
+        );
+        const EXPECTED: [(TclVersion, &[u8]); 5] = [
+            (
+                TclVersion::V8_4,
+                include_bytes!("../tests/fixtures/c102_package_files/expected/8.4.expected"),
+            ),
+            (
+                TclVersion::V8_5,
+                include_bytes!("../tests/fixtures/c102_package_files/expected/8.5.expected"),
+            ),
+            (
+                TclVersion::V8_6,
+                include_bytes!("../tests/fixtures/c102_package_files/expected/8.6.expected"),
+            ),
+            (
+                TclVersion::V9_0,
+                include_bytes!("../tests/fixtures/c102_package_files/expected/9.0.expected"),
+            ),
+            (
+                TclVersion::V9_1,
+                include_bytes!("../tests/fixtures/c102_package_files/expected/9.1.expected"),
+            ),
+        ];
+        let script = format!("set ::base {{{DIR}}}\nsource [file join $::base cases.tcl]");
+        for (release, expected) in EXPECTED {
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                let code = i.eval_str(script.as_bytes());
                 assert_eq!(
                     (
                         code,

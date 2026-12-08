@@ -903,8 +903,8 @@ pub(crate) struct PendingControl {
 struct PackageState {
     /// Provided packages → version (`package provide`/`require`).
     packages: HashMap<String, String>,
-    /// Package name → version → loader script (`package ifneeded`).
-    package_ifneeded: HashMap<String, HashMap<String, String>>,
+    /// Package name → version → loader (`package ifneeded`).
+    package_ifneeded: HashMap<String, HashMap<String, PackageLoader>>,
     /// Selected package loaders currently being evaluated. Tcl uses the
     /// selected loader's required name/version as a circular-dependency guard;
     /// the stack matters because loaders may require other packages. A loader
@@ -913,10 +913,24 @@ struct PackageState {
     package_loading: Vec<(PackageLoadToken, String, String)>,
     /// The token the next selected loader receives.
     next_loading_token: u64,
+    /// Packages whose selected loaders are running, innermost last: the
+    /// package a file read by `source` is recorded for. Unlike
+    /// `package_loading`, `package forget` leaves an entry in place, so a
+    /// loader that forgets itself still records the files it sources later.
+    package_file_owners: Vec<(PackageLoadToken, String)>,
+    /// Files recorded for each package while its loader ran (`package files`).
+    package_files: HashMap<String, Vec<String>>,
     /// Libraries loaded into this interpreter, `(file name, prefix)` in the
     /// order they were loaded (`info loaded`). The file name is empty for one
     /// linked into the program.
     loaded_libraries: Vec<(String, String)>,
+}
+
+/// A `package ifneeded` script and the script file that registered it, which
+/// `package files` reports first when the loader is selected.
+struct PackageLoader {
+    script: String,
+    index: Option<String>,
 }
 
 /// Identifies one selected loader's circular-dependency marker, so its
@@ -8708,20 +8722,66 @@ impl Vm {
             .collect()
     }
 
+    /// Register a loader, remembering the current `info script` as the file
+    /// that registered it.
     pub(crate) fn set_package_ifneeded(&mut self, name: &str, version: &str, script: &str) {
+        let index = Some(self.current_script())
+            .filter(|path| !path.is_empty())
+            .map(str::to_owned);
         self.package_state
             .package_ifneeded
             .entry(name.to_owned())
             .or_default()
-            .insert(version.to_owned(), script.to_owned());
+            .insert(
+                version.to_owned(),
+                PackageLoader {
+                    script: script.to_owned(),
+                    index,
+                },
+            );
     }
 
     pub(crate) fn package_ifneeded(&self, name: &str, version: &str) -> Option<&str> {
+        self.package_ifneeded_loader(name, version)
+            .map(|loader| loader.script.as_str())
+    }
+
+    /// The selected loader's script and registering file.
+    pub(crate) fn package_ifneeded_with_index(
+        &self,
+        name: &str,
+        version: &str,
+    ) -> Option<(&str, Option<&str>)> {
+        self.package_ifneeded_loader(name, version)
+            .map(|loader| (loader.script.as_str(), loader.index.as_deref()))
+    }
+
+    fn package_ifneeded_loader(&self, name: &str, version: &str) -> Option<&PackageLoader> {
         self.package_state
             .package_ifneeded
             .get(name)
             .and_then(|versions| versions.get(version))
-            .map(String::as_str)
+    }
+
+    /// Record a file read for the innermost running loader's package, as C's
+    /// `TclPkgFileSeen` does. Outside a loader nothing is recorded.
+    pub(crate) fn note_package_file(&mut self, path: &str) {
+        let state = &mut self.package_state;
+        if let Some((_, owner)) = state.package_file_owners.last() {
+            state
+                .package_files
+                .entry(owner.clone())
+                .or_default()
+                .push(path.to_owned());
+        }
+    }
+
+    /// The files recorded for a package (`package files`).
+    pub(crate) fn package_files(&self, name: &str) -> &[String] {
+        self.package_state
+            .package_files
+            .get(name)
+            .map_or(&[], Vec::as_slice)
     }
 
     pub(crate) fn package_ifneeded_versions(&self, name: &str) -> Vec<String> {
@@ -8750,6 +8810,7 @@ impl Vm {
         state
             .package_loading
             .push((token, name.to_owned(), version.to_owned()));
+        state.package_file_owners.push((token, name.to_owned()));
         token
     }
 
@@ -8760,6 +8821,9 @@ impl Vm {
         self.package_state
             .package_loading
             .retain(|(loading, _, _)| *loading != token);
+        self.package_state
+            .package_file_owners
+            .retain(|(owner, _)| *owner != token);
     }
 
     /// Record that the library `prefix` is loaded into this interpreter, from
@@ -8780,6 +8844,7 @@ impl Vm {
     pub(crate) fn forget_package_completely(&mut self, name: &str) {
         self.package_state.packages.remove(name);
         self.package_state.package_ifneeded.remove(name);
+        self.package_state.package_files.remove(name);
         self.package_state
             .package_loading
             .retain(|(_, loading_name, _)| loading_name != name);
