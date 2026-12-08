@@ -251,7 +251,7 @@ impl Value {
         }
         let (generated, past_cap) = match &*self.0.intrep.borrow() {
             IntRep::Str => (TclText::from(""), false),
-            IntRep::Int(n) => (TclText::utf8(wide_string(*n)), false),
+            IntRep::Int(n) => (TclText::utf8(number::print_wide(*n)), false),
             IntRep::Double(f) => (TclText::utf8(number::print_double(*f)), false),
             IntRep::Bool(b) => (TclText::from(if *b { "1" } else { "0" }), false),
             IntRep::List(items) | IntRep::ParsedList(items) => {
@@ -324,6 +324,15 @@ impl Value {
                 format!("expected integer but got {}", list::describe_bad_value(&s)),
                 "TCL VALUE NUMBER",
             )),
+        }
+    }
+
+    /// The wide integer this value holds as its internal rep, read without its
+    /// string: 8.4 and 8.5 spell a held `INT64_MIN` `-8`.
+    pub(crate) fn held_int(&self) -> Option<i64> {
+        match &*self.0.intrep.borrow() {
+            IntRep::Int(n) => Some(*n),
+            _ => None,
         }
     }
 
@@ -698,7 +707,7 @@ impl Value {
         let total = match &*self.0.intrep.borrow() {
             IntRep::Str => return 0,
             IntRep::Bool(_) => return 1,
-            IntRep::Int(n) if *n == i64::MIN && garbles_wide_min() => 2,
+            IntRep::Int(i64::MIN) => number::print_wide(i64::MIN).len() as u64,
             IntRep::Int(n) => {
                 u64::from(n.unsigned_abs().checked_ilog10().unwrap_or(0) + 1) + u64::from(*n < 0)
             }
@@ -770,20 +779,6 @@ impl Value {
         );
         TclText::from_bytes(text).to_unicode().to_string()
     }
-}
-
-/// A wide's string rep. 8.4 and 8.5's `TclFormatInt` prints `INT64_MIN` as
-/// `-8` ([`tcl_dialect::TclVersion::garbles_wide_min`]).
-fn wide_string(n: i64) -> String {
-    if n == i64::MIN && garbles_wide_min() {
-        "-8".to_owned()
-    } else {
-        n.to_string()
-    }
-}
-
-fn garbles_wide_min() -> bool {
-    number::runtime_release().is_some_and(tcl_dialect::TclVersion::garbles_wide_min)
 }
 
 /// The bytes `items` measure to with a separator between each, stopping once

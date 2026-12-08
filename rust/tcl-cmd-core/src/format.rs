@@ -66,21 +66,46 @@ pub fn format_cmd_with_syntax<O: ValueOps>(
     syntax: tcl_dialect::NumberSyntax,
 ) -> Result<O::Value, CmdError> {
     let model = ops.string_character_model();
-    format_cmd_with_model(ops, args, syntax, model)
+    format_cmd_rendering(ops, args, (syntax, model, false))
 }
 
-/// Render using the given release's character model and numeral grammar.
-pub fn format_cmd_with_model<O: ValueOps>(
+/// `format` as `release` renders it: its character model and numeral
+/// grammar, and 8.5's spelling of `INT64_MIN`
+/// ([`tcl_dialect::TclVersion::format_garbles_wide_min`]).
+pub fn format_cmd_for_release<O: ValueOps>(
     ops: &mut O,
     args: &[O::Value],
-    syntax: tcl_dialect::NumberSyntax,
-    model: tcl_dialect::StringCharacterModel,
+    release: tcl_dialect::TclVersion,
+) -> Result<O::Value, CmdError> {
+    format_cmd_rendering(
+        ops,
+        args,
+        (
+            release.number_syntax(),
+            release.string_character_model(),
+            release.format_garbles_wide_min(),
+        ),
+    )
+}
+
+/// The numeral grammar, the character model, and whether `%d` spells
+/// `INT64_MIN` as the release's integer updater does.
+type Rendering = (
+    tcl_dialect::NumberSyntax,
+    tcl_dialect::StringCharacterModel,
+    bool,
+);
+
+fn format_cmd_rendering<O: ValueOps>(
+    ops: &mut O,
+    args: &[O::Value],
+    rendering: Rendering,
 ) -> Result<O::Value, CmdError> {
     let Some((fmt, rest)) = args.split_first() else {
         return Err(CmdError::wrong_args("format formatString ?arg ...?"));
     };
     let fmt = ops.as_text(fmt);
-    let rendered = render(ops, fmt.as_bytes(), rest, syntax, model)?;
+    let rendered = render(ops, fmt.as_bytes(), rest, rendering)?;
     Ok(ops.new_text(TclText::from_bytes(rendered)))
 }
 
@@ -97,9 +122,9 @@ fn render<O: ValueOps>(
     ops: &mut O,
     bytes: &[u8],
     args: &[O::Value],
-    syntax: tcl_dialect::NumberSyntax,
-    model: tcl_dialect::StringCharacterModel,
+    rendering: Rendering,
 ) -> Result<Vec<u8>, CmdError> {
+    let (syntax, _, _) = rendering;
     let mut out = Vec::new();
     let mut i = 0;
     let mut arg_state = FormatArgState::default();
@@ -175,7 +200,7 @@ fn render<O: ValueOps>(
                 .max(precision as u64);
             (out.len() as u64).saturating_add(field)
         })?;
-        render_field(ops, &spec, arg, (syntax, model), &mut out)?;
+        render_field(ops, &spec, arg, rendering, &mut out)?;
         i = j;
     }
     Ok(out)
@@ -357,6 +382,7 @@ fn render_spec<O: ValueOps>(
     spec: &Spec,
     arg: &O::Value,
     syntax: tcl_dialect::NumberSyntax,
+    garbles_wide_min: bool,
 ) -> Result<String, CmdError> {
     let verb = spec.verb;
     if matches!(verb, b'a' | b'A' | b'p') && syntax != tcl_dialect::NumberSyntax::Tcl90 {
@@ -377,7 +403,7 @@ fn render_spec<O: ValueOps>(
     if spec.size.is_some_and(SizeModifier::is_big)
         && matches!(verb, b'd' | b'i' | b'u' | b'x' | b'X' | b'o' | b'b')
     {
-        return render_bignum_spec(ops, spec, arg, syntax);
+        return render_bignum_spec(ops, spec, arg, syntax, garbles_wide_min);
     }
     match verb {
         b'd' | b'i' => {
@@ -385,7 +411,12 @@ fn render_spec<O: ValueOps>(
             // are then read signed. See `tcl_syntax::format::integer_width`.
             let n = tcl_syntax::format::integer_width(spec.size, syntax)
                 .signed(fixed_integer_value(ops, arg, syntax)?);
-            let mut digits = int_digits(n, spec, syntax);
+            // 8.5 takes the digits from a new integer's string rep.
+            let mut digits = if garbles_wide_min && n == i64::MIN {
+                apply_precision("8".to_owned(), spec, syntax)
+            } else {
+                int_digits(n, spec, syntax)
+            };
             // Tcl 9 `%#d` / `%#i` alternate form: a `0d` radix prefix on a
             // non-zero value (dropped for zero, like `%#x 0` → `0`). `%u` takes
             // no prefix. The sign and width are applied around it by
@@ -442,6 +473,7 @@ fn render_bignum_spec<O: ValueOps>(
     spec: &Spec,
     arg: &O::Value,
     syntax: tcl_dialect::NumberSyntax,
+    garbles_wide_min: bool,
 ) -> Result<String, CmdError> {
     let radix = match spec.verb {
         b'd' | b'i' | b'u' => Radix::Dec,
@@ -462,6 +494,14 @@ fn render_bignum_spec<O: ValueOps>(
     }
     if spec.verb == b'X' {
         digits.make_ascii_uppercase();
+    }
+    // `Tcl_NewBignumObj` demotes -2^63 to a wide, which the release spells.
+    if garbles_wide_min
+        && negative
+        && radix == Radix::Dec
+        && digits == i64::MIN.unsigned_abs().to_string()
+    {
+        digits = "8".to_owned();
     }
     let nonzero = digits.bytes().any(|b| b != b'0');
     let prefix = alternate_prefix(spec, nonzero, syntax);
@@ -849,7 +889,7 @@ fn render_field<O: ValueOps>(
     ops: &mut O,
     spec: &Spec,
     arg: &O::Value,
-    (syntax, model): (tcl_dialect::NumberSyntax, tcl_dialect::StringCharacterModel),
+    (syntax, model, garbles_wide_min): Rendering,
     out: &mut Vec<u8>,
 ) -> Result<(), CmdError> {
     if let Some(size) = spec.size {
@@ -871,7 +911,9 @@ fn render_field<O: ValueOps>(
             };
             render_text(&TclText::from_codepoints([n]), spec, model, out);
         }
-        _ => out.extend_from_slice(render_spec(ops, spec, arg, syntax)?.as_bytes()),
+        _ => {
+            out.extend_from_slice(render_spec(ops, spec, arg, syntax, garbles_wide_min)?.as_bytes())
+        }
     }
     Ok(())
 }
@@ -968,6 +1010,37 @@ mod tests {
         let args: Vec<String> = words.iter().map(|&w| w.to_owned()).collect();
         super::format_cmd_with_syntax(&mut StrOps, &args, syntax)
             .unwrap_or_else(|err| panic!("{words:?}: {err:?}"))
+    }
+
+    /// 8.5 takes `%d`'s digits for `INT64_MIN` from its garbled integer
+    /// spelling; 8.4 and 8.6 print them (#2485, tclsh 8.4.20/8.5.19/8.6.18).
+    #[test]
+    fn only_8_5_formats_int64_min_through_its_integer_spelling() {
+        use tcl_dialect::TclVersion;
+        let min = "-9223372036854775808";
+        for (release, template, expected) in [
+            (
+                TclVersion::V8_4,
+                "%d %05d %x",
+                format!("{min} {min} 8000000000000000"),
+            ),
+            (
+                TclVersion::V8_5,
+                "%d %05d %.3d %+d %x %lld %llx",
+                "-8 -0008 -008 -8 8000000000000000 -8 -8000000000000000".to_owned(),
+            ),
+            (
+                TclVersion::V8_6,
+                "%d %05d %lld %llx",
+                format!("{min} {min} {min} -8000000000000000"),
+            ),
+        ] {
+            let mut args = vec![template.to_owned()];
+            args.resize(template.matches('%').count() + 1, min.to_owned());
+            let rendered = super::format_cmd_for_release(&mut StrOps, &args, release)
+                .unwrap_or_else(|err| panic!("{release:?}: {err:?}"));
+            assert_eq!(rendered, expected, "{release:?}");
+        }
     }
 
     /// #2163: the renderer's ABI-dependent widths are LP64's whatever it is

@@ -230,6 +230,19 @@ pub fn print_double(f: f64) -> String {
     format_double_with(f, ambient::print())
 }
 
+/// A wide integer's string rep under the runtime's release
+/// (`UpdateStringOfInt` through `TclFormatInt`): its decimal digits, except
+/// `INT64_MIN`, which a release that garbles it spells `-8`
+/// ([`tcl_dialect::TclVersion::garbles_wide_min`]).
+#[must_use]
+pub fn print_wide(i: i64) -> String {
+    if i == i64::MIN && ambient::release().is_some_and(tcl_dialect::TclVersion::garbles_wide_min) {
+        "-8".to_owned()
+    } else {
+        i.to_string()
+    }
+}
+
 /// What a double's printed digits read back as once C has converted the
 /// double to a string ([`double_read_back`]).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -1736,8 +1749,8 @@ mod tests {
 mod dialect_tests {
     use super::{
         DoubleReadBack, Number, NumberSyntax, Numbers, ParseFlags, double_read_back,
-        is_expr_number, is_out_of_range_double, parse, parse_whole_with, runtime_syntax,
-        set_runtime_syntax,
+        is_expr_number, is_out_of_range_double, parse, parse_whole_with, print_wide,
+        runtime_syntax, set_runtime_release, set_runtime_syntax,
     };
     use tcl_dialect::TclVersion;
 
@@ -1983,6 +1996,27 @@ mod dialect_tests {
         set_runtime_syntax(NumberSyntax::Tcl90);
         assert_eq!(Numbers::Runtime.parse_wide("010"), Some(10));
         set_runtime_syntax(restore);
+    }
+
+    /// 8.4 and 8.5 print a computed `INT64_MIN` as `-8` (#2485).
+    #[test]
+    fn print_wide_garbles_int64_min_only_where_the_release_does() {
+        set_runtime_syntax(NumberSyntax::Tcl85);
+        assert_eq!(print_wide(i64::MIN), "-9223372036854775808");
+        for (release, min) in [
+            (TclVersion::V8_4, "-8"),
+            (TclVersion::V8_5, "-8"),
+            (TclVersion::V8_6, "-9223372036854775808"),
+            (TclVersion::V9_0, "-9223372036854775808"),
+            (TclVersion::V9_1, "-9223372036854775808"),
+        ] {
+            set_runtime_release(release);
+            assert_eq!(print_wide(i64::MIN), min, "{release:?}");
+            assert_eq!(print_wide(i64::MIN + 1), "-9223372036854775807");
+            assert_eq!(print_wide(-8), "-8");
+            assert_eq!(print_wide(i64::MAX), "9223372036854775807");
+        }
+        set_runtime_syntax(NumberSyntax::Tcl90);
     }
 
     /// A double reads back from printed digits that lost it only where the
