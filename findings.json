@@ -1138,5 +1138,41 @@
     "status": "reproduced",
     "title": "Tcl 9.1 compiles no empty for next clause; the tcl9.1 profile blanks it",
     "evidence": "Found under #2542 (group 3). `proc c {x} {for {} {$x} {} {}}`: tclsh 9.1.0 has six nops for the empty body and none for the empty next clause; tclsh 9.0.5 has three for each, and our tcl9.1 output has six for each. `TclCompileForCmd` in 9.1.0 wraps the next clause in `if (!TclIsEmptyToken(nextTokenPtr))`; 9.0.5 always compiles it. Owner: the `for` lowering's empty-clause placeholder (cfg_lower.rs `push_empty_clause` for the step block), gated on a release fact. Evidence: notes/2542/compile-shape.md."
+  },
+  {
+    "key": "C128",
+    "status": "reproduced",
+    "title": "Statement-position `list` and `lindex` compile to a generic invoke",
+    "evidence": "Found under #2490 (group 3). `proc d1 {x} {list $x}` and `proc d3 {x} {lindex $x 0}`: `tcl dis --dialect tcl9.0` gives `push1 \"list\"; loadScalar1; invokeStk1 2` and `push1 \"lindex\"; ...; invokeStk1 3`, where tclsh 9.0.5 gives `loadScalar1; list 1` and `loadScalar1; listIndexImm 0`. The same commands compile in value position (`set y [list $x]` -> `list 1`) and `llength` compiles as a statement, so the gap is in the statement dispatcher, not the hooks. It is why `list [expr {1/0}]` (#2490's second example) still differs after #2490: the expr word now compiles inline, but the outer `list` is invoked. Evidence: notes/2490/README.md."
+  },
+  {
+    "key": "C129",
+    "status": "reproduced",
+    "title": "`return [expr {1/0}]` logs the return command, not the folded expr",
+    "evidence": "Found under #2490 (group 3). `proc k {} {return [expr {1/0}]}; catch k; set ::errorInfo`: tclsh 8.4.20-9.1.0 name `\"expr {1/0}\"`, tclvm names `\"return [expr {1/0}]\"` on every release, before and after #2490 (8.4, which has no fold, differs too), so it is the return path's nested-command errorInfo stamp, not the fold. Evidence: notes/2490/README.md (r2490.tcl)."
+  },
+  {
+    "key": "C130",
+    "status": "reproduced",
+    "title": "`tcl dis` label comments are numbered differently from run to run",
+    "evidence": "Found under #2542 (group 3). Two runs of origin/rust d7c1f7b7 `tcl dis --dialect tcl8.5` on the same file print `# foreach_continue_2:`/`# foreach_break_3:` once and `_0`/`_1` the next (md5 cf52f196... vs 8c2075b3...); instructions are identical. Label naming depends on an unordered iteration somewhere in lowering/codegen. Harmless to execution but makes listings non-reproducible. Evidence: notes/2542/dis-diff.md."
+  },
+  {
+    "key": "C131",
+    "status": "reproduced",
+    "title": "8.6+ procedure bodies keep startCommand markers C's compact pass removes",
+    "evidence": "Found under #2490 (group 3). From 8.6, a body that passes `IsCompactibleCompileEnv` (no invokeStk, evalStk, exprStk, yield, upvar, variable ...) is recompiled without INST_START_CMD. `proc b {x} {set a 1; lappend q [expr {$x*2}]}`: tclsh 8.5.19 `startCommand +16 2` at pc 5 (ours matches after #2490); tclsh 8.6.18-9.1.0 none; ours keeps it. `peephole::strip_unused_start_cmd` implements the compact rule at top level only. Owner: the marker strip pass for procedure bodies, gated on a release fact, with the VM's implicit-boundary replay covering what the markers did. Feeds #2545's exact-match rate."
+  },
+  {
+    "key": "C132",
+    "status": "reproduced",
+    "title": "An unbraced `[expr $x+1]` word is invoked; tclsh compiles it with exprStk",
+    "evidence": "Found under #2490 (group 3). `proc b {x} {puts [expr $x+1]}`: tclsh 8.5.19-9.1.0 `startCommand; loadScalar1; push1; concat1/strcat 2; exprStk; invokeStk1 2`; ours invokes `expr` generically. #2490 covers the braced form only; the unbraced one is `emit_inline_expr`'s non-lone path, reached only in value position."
+  },
+  {
+    "key": "C133",
+    "status": "reproduced",
+    "title": "A nested command marker built from the outer command's text replays the whole outer command",
+    "evidence": "Found under #2490 (group 3, marker-model investigation). `puts [list [set ::q] [expr {1+1}]]` with a read trace on `::q` that redefines `expr`: tclsh 9.0 prints TRACE once and `0 hijack`; tclvm prints TRACE twice and `0 hijack` then `0 {}`. `emit_cmd_word` (cmd_subst.rs) and the `emit_cmd_subst_arg` wrap emit START_CMD with `SourceCommandBoundary::Start` and the enclosing statement's text, so a stale binding replays the outer command and its side effects run twice. Also: value-position inline `expr` with no marker runs the old `expr` after a same-command rebinding (`set y [list [proc ::expr ...] [expr {1+1}]]`: tclsh `{} hijack`, tclvm `{} 2`). Fix: open those nested commands with `begin_consumed_inline_command` as #2490 does. Evidence: notes/2490/marker-model.md."
   }
 ]
