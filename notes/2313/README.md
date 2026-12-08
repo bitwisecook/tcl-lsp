@@ -14,3 +14,20 @@ Owner: group 2 agent.
 - Owner: the registry already states the release fact — `CellUpdate::Increment.creates_absent_under(target)`
   (`tcl-registry/src/value_transfer/cell_update.rs:134`), which the compiler uses. VM `read_for_update`
   (interp.rs:12559) / `cmd_incr` (command.rs:1284) / `incr_var` (exec.rs:7091) should consult it.
+
+## Fix (branch `claude/incr-84-absent-2313`, from rust d7c1f7b7)
+
+- `tcl_registry::value_transfer::creates_absent_in(safe_on_uninit, release)`: the release predicate
+  `CellUpdateSemantics::creates_absent_under` already applied, lifted so the runtimes ask the same question.
+- tcl-vm `Vm::read_for_incr` (used by `cmd_incr` and `incr_var`, i.e. the command and every INCR_* opcode) and
+  runtime `Interp::read_for_incr` (used by `cmd_var::incr_cmd`, `builtins::incr` with and without the tower, and so
+  by `tcl_codegen_var_incr`/`tcl_codegen_slot_incr_i64`). The registry is only asked on a miss.
+- Removed the now-unused runtime `read_cell` (no-tommath build).
+
+## Evidence
+
+- tcl-vm `cross_version_vars_e2e::incr_of_an_absent_cell_follows_the_selected_release` (also asserts each pinned
+  tclsh): red `red.log` (VM created under 8.4), green `green.log`.
+- runtime `tests/incr_absent_release.rs`: red `runtime-red.log`, green `runtime-green.log`.
+- Fresh product: `vm-after.txt`, `runtime-after.txt` — every absent-cell row matches on all five; remaining diffs
+  are C124/C125 (error codes).

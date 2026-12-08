@@ -1176,8 +1176,8 @@
     "note": "Frozen TclVM matches a substituted -special switch subject under Tcl 8.4. C Tcl 8.4 treats it as an option and raises. Explicit --, normal subject and later releases agree. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM)."
   },
   "2313": {
-    "status": "reproduced",
-    "note": "Frozen TclVM still creates unset Tcl 8.4 integers in compiled top-level, local, array and dynamic invoke cases. Pinned C Tcl 8.4 raises; existing values and later releases agree. Standalone adapter check pending. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: fresh tclvm reproduces all 10 absent-cell rows under 8.4 plus 8.4 read-trace propagation; owner is the registry fact CellUpdate::Increment.creates_absent_under (notes/2313/README.md)."
+    "status": "fixing",
+    "note": "Frozen TclVM still creates unset Tcl 8.4 integers in compiled top-level, local, array and dynamic invoke cases. Pinned C Tcl 8.4 raises; existing values and later releases agree. Standalone adapter check pending. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: fresh tclvm reproduces all 10 absent-cell rows under 8.4 plus 8.4 read-trace propagation; owner is the registry fact CellUpdate::Increment.creates_absent_under (notes/2313/README.md). Fix: registry creates_absent_in (shared with the compiler evaluator) consulted by both engines' new read_for_incr on a miss; tcl-vm and runtime regressions red then green; fresh tclvm and runtime run_script match pinned C on every absent-cell row, all five releases (notes/2313/vm-after.txt, runtime-after.txt, incr-rows.tcl). Residues C124, C125 are error-code findings for #2342."
   },
   "2312": {
     "status": "verified complete",
