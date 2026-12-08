@@ -89,6 +89,10 @@ The lens updates as you type. If you rename or remove a call, the count adjusts 
   only the last is ever effective. An earlier, shadowed `constructor` gets no
   lens — there is no reference story worth surfacing for a declaration that
   can never run.
+- A class created under a substituted name (`oo::class create $n { … }`
+  inside `foreach n {A B C}`) has no class lens. The `$n` word reads the
+  loop variable, so References there lists the variable, not a class; the
+  literal member words in the body keep their lenses.
 - A `nextto SomeClass` inside a subclass's constructor/destructor is
   resolved to the class it actually names, not assumed to target the
   immediate superclass — a `nextto` that skips past a closer ancestor to an
