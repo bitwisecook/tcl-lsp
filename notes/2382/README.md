@@ -50,3 +50,11 @@ Baseline LSP (`tcl_probe.py lsp diagnostics exact.tcl --settle`) publishes only 
 - The O101 KCS page lists the skip (folded into the product commit).
 - PR https://github.com/bitwisecook/tcl-lsp/pull/2801 opened into rust; rust had moved to 0f9271d8 (codegen-only
   changes, no overlap), so CI checks the merge.
+
+## Merged
+
+- PR #2801 head 6d8ed479: Codex review clean (no findings); all eight required checks green (pr-gate, rust-tests,
+  rust-tests-heavy, lsp-e2e, cargo-deny, test-ext, python, runtime-rust-tests; 32 success, 17 skipped, no
+  failures); mergeable clean, no open threads. Merged by the group 10 agent on the owner's instruction
+  ("manage PRs through feedback and merge") as 14ab98ca at 2026-12-08 23:52Z.
+- `git merge-base --is-ancestor 6d8ed479 origin/rust` holds at 14ab98ca; issue #2382 closed (completed) 23:52:58Z.
