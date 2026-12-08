@@ -279,6 +279,55 @@ fn w105_fix_wraps_the_whole_written_word_2288() {
     }
 }
 
+fn w105_lines(source: &str) -> Vec<usize> {
+    let result = Analyser::new().analyse(source, "tcl8.6");
+    let mut lines: Vec<usize> = result
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == DiagCode::W105)
+        .map(|d| source[..d.span.start() as usize].matches('\n').count())
+        .collect();
+    lines.sort_unstable();
+    lines
+}
+
+#[test]
+fn w105_reaches_bodies_written_inside_a_command_substitution() {
+    let source = r#"proc a {x} {
+    set s [eval "puts $x"]
+    set r [eval +$x]
+    set i [if 1 "puts $x"]
+    set w [while 0 "puts $x"]
+    set n [list [eval "puts $x"]]
+    puts "a [eval "puts $x"] b"
+    set b [if 1 {eval "puts $x"}]
+    set ok [eval [list puts $x]]
+    set ok [eval $x]
+    set ok [eval {puts $x}]
+    set u [uplevel 1 "puts $x"]
+    set u [interp eval {} "puts $x"]
+    set ok [catch "puts $x"]
+    set ok [proc p {} "puts $x"]
+    set ok [namespace eval ns "puts $x"]
+    set ok [foreach i $x "puts $i"]
+    eval "puts $x"
+}
+"#;
+    assert_eq!(w105_lines(source), vec![1, 2, 3, 4, 5, 6, 7, 11, 12, 17]);
+}
+
+#[test]
+fn w105_fix_inside_a_command_substitution_wraps_the_body_word() {
+    assert_eq!(
+        w105_fixed("set s [eval \"puts $x\"]\n"),
+        "set s [eval {puts $x}]\n"
+    );
+    assert_eq!(
+        w105_fixed("set r [eval +$x[b]]\n"),
+        "set r [eval {+$x[b]}]\n"
+    );
+}
+
 #[test]
 fn created_child_interpreter_2289() {
     assert_absent(

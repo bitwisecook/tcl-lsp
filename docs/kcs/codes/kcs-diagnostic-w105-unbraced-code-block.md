@@ -26,6 +26,9 @@ The finding is an Error when the block provably contains a substitution
 pass can run attacker-controlled text. Without a substitution it is style-only
 and stays a Warning.
 
+The check applies wherever the command is written, including inside a `[...]`
+command substitution: `set s [eval "puts $x"]` is flagged like `eval "puts $x"`.
+
 ## Symptoms
 
 - A squiggle under the script argument — red when the block substitutes,

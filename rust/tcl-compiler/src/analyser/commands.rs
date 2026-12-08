@@ -2879,13 +2879,7 @@ impl Analyser {
         // first one on its own.  Walking only the first would analyse
         // `eval set l2 hello` as the one-word script `set` — a false E002
         // plus a lost write to `l2` that then draws a false W210.
-        if body_indices.first().is_some_and(|&first| {
-            first + 1 < args.len()
-                && registry.get(cmd_name).is_some_and(|s| {
-                    s.traits
-                        .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS)
-                })
-        }) {
+        if script_concatenates(registry, cmd_name, &body_indices, args.len()) {
             let first = body_indices[0];
             self.dispatch_concatenated_script(cmd_name, args, arg_tokens, words, first, scope_path);
             return;
@@ -4384,6 +4378,54 @@ impl Analyser {
         }
     }
 
+    /// **W105** for a command written inside a ``[…]`` substitution, at the
+    /// body positions the top-level generic walk
+    /// ([`Self::dispatch_body_arguments`]) checks: the surface's
+    /// `ArgRole::Body` indices, or only the first of a concatenating script.
+    /// A command whose hook or definition handler owns its body walk at top
+    /// level is skipped here as it is there.
+    fn emit_substitution_w105(&mut self, seg: &SegmentedCommand) {
+        let (Some(registry), Some(cmd_name)) = (self.registry.clone(), seg.texts.first()) else {
+            return;
+        };
+        let args = seg.texts.get(1..).unwrap_or(&[]);
+        let arg_tokens = seg.argv.get(1..).unwrap_or(&[]);
+        let arg_single = seg.single_token_word.get(1..).unwrap_or(&[]);
+        let fragments = seg.word_fragments.get(1..).unwrap_or(&[]);
+        if definition_handler_owns_body(&registry, cmd_name)
+            || self
+                .resolve_analyser_hook(cmd_name, args)
+                .is_some_and(hook_owns_body_walk)
+        {
+            return;
+        }
+        let body_args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let mut body_indices = self.command_surface(&registry).arg_indices_for_role(
+            cmd_name,
+            &body_args,
+            tcl_registry::arg_role::ArgRole::Body,
+        );
+        if script_concatenates(&registry, cmd_name, &body_indices, args.len()) {
+            body_indices.truncate(1);
+        }
+        for index in body_indices {
+            let Some(body_tok) = arg_tokens.get(index).copied() else {
+                continue;
+            };
+            self.emit_w105_unbraced_body(
+                cmd_name,
+                BodyPosition {
+                    command: cmd_name,
+                    args,
+                    index,
+                    fragments: fragments.get(index).map_or(&[], Vec::as_slice),
+                },
+                body_tok,
+                arg_single.get(index).copied().unwrap_or(false),
+            );
+        }
+    }
+
     /// Run the per-command syntactic dispatch on every command nested in a
     /// ``[…]`` substitution that appears inside a *braced expression*
     /// argument (`if { [acl_ok] } …`, `while { [done $x] } …`).  Such an
@@ -4504,6 +4546,7 @@ impl Analyser {
             // entirely when its words are pre-substituted.)
             presubstituted_args: false,
         });
+        self.emit_substitution_w105(seg);
         self.dispatch_expr_arguments(&cmd_name, args, arg_tokens, cmd_tok);
         // A command named as data inside a substitution (`puts [info class
         // methods Widget]`, `set b [info body helper]`) is the same reference
@@ -6451,6 +6494,42 @@ fn definition_handler_owns_body(registry: &CommandRegistry, name: &str) -> bool 
                 .traits
                 .contains(tcl_registry::Traits::DEFINES_PROCEDURE)
     })
+}
+
+/// Whether a `Tcl_ConcatObj` eval-family call (`SCRIPT_CONCATENATES_ARGS`)
+/// builds its script from the first body word and every word after it.
+fn script_concatenates(
+    registry: &CommandRegistry,
+    name: &str,
+    body_indices: &[usize],
+    argc: usize,
+) -> bool {
+    body_indices.first().is_some_and(|&first| {
+        first + 1 < argc
+            && registry.get(name).is_some_and(|spec| {
+                spec.traits
+                    .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS)
+            })
+    })
+}
+
+/// The early-return families of [`Analyser::dispatch_analyser_hook`] whose
+/// handler keeps an unbraced body from the generic walk. `uplevel` and
+/// `interp eval` consume only a braced body, so an unbraced one still reaches
+/// [`Analyser::dispatch_body_arguments`].
+const fn hook_owns_body_walk(hook: tcl_registry::hooks::AnalyserHookId) -> bool {
+    use tcl_registry::hooks::AnalyserHookId as Hook;
+    matches!(
+        hook,
+        Hook::Proc
+            | Hook::OptProc
+            | Hook::OoDefine
+            | Hook::NamespaceEval
+            | Hook::Foreach
+            | Hook::Switch
+            | Hook::Catch
+            | Hook::Apply
+    )
 }
 
 /// Registry-owned case-list layout for the generic nested-command walker.

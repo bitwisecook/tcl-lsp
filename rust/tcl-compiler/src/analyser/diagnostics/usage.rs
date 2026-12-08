@@ -202,10 +202,15 @@ Use braces: {{ \u{2026} }}"
         body_tok: tcl_lexer::Token,
     ) -> (tcl_lexer::Span, String) {
         let quoted = self.source.as_bytes().get(body_tok.span.start() as usize) == Some(&b'"');
-        let written = (!quoted)
-            .then(|| crate::segmenter::written_word_span(body.fragments, &self.source))
-            .flatten()
-            .and_then(|span| Some((span, source_slice(&self.source, span)?)));
+        let written = if quoted {
+            source_slice(&self.source, body_tok.span).and_then(|word| {
+                let text = word.strip_prefix('"')?.strip_suffix('"')?.to_owned();
+                Some((body_tok.span, text))
+            })
+        } else {
+            crate::segmenter::written_word_span(body.fragments, &self.source)
+                .and_then(|span| Some((span, source_slice(&self.source, span)?)))
+        };
         match written {
             Some((span, text)) => (span, format!("{{{text}}}")),
             None => (body_tok.span, format!("{{{body_text}}}")),
