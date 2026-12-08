@@ -1,0 +1,18 @@
+09 1 {expected integer but got "09" (looks like invalid octal number)} NONE
+0o7 1 {expected integer but got "0o7"} NONE
+0b11 1 {expected integer but got "0b11"} NONE
+1_0 1 {expected integer but got "1_0"} NONE
+{a b} 1 {expected integer but got "a b"} NONE
+9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x 1 {expected integer but got "9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x"} NONE
+1.5 1 {expected integer but got "1.5"} NONE
+2.0 1 {expected integer but got "2.0"} NONE
+1099511627776 1 {integer value too large to represent as non-long integer} NONE
+-2147483648 0 {} NONE
+0x80000000 0 {} NONE
+-0x80000000 0 {} NONE
+{ 0x10 } 0 abababababababababababababababab NONE
+Inf 1 {expected integer but got "Inf"} NONE
+NaN 1 {expected integer but got "NaN"} NONE
+9223372036854775808 1 {integer value too large to represent as non-long integer} NONE
+-9223372036854775809 1 {integer value too large to represent as non-long integer} NONE
+0xffffffffffffffff 0 {} NONE

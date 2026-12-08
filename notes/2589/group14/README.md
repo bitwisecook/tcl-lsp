@@ -54,3 +54,14 @@ tclsh 8.6.18 + oo::util (e2e-oracle86.tcl): `mymethod` runs (`SB d`), `callback`
 
 Exact source after: 8.6 → 1:11, 8:26 (`mymethod`, oo::util route), 9:37, 10:22; 9.0 → adds 7:26 (`callback`). The
 uppercase list-built positions 5:30, 6:57 stay uncounted (they fail at runtime, see Oracle above).
+
+## Gates (commit b6042341 on rust 0f9271d8)
+
+```
+cargo test -p tcl-lsp-core      -> core exit 0 (3712 passed, 0 failed)
+cargo test -p tcl-lsp-server    -> server exit 0 (2476 passed, 0 failed)
+make rust-check                 -> rust-check exit 0
+make prep-pr                    -> prep-pr exit 0
+```
+
+PR: https://github.com/bitwisecook/tcl-lsp/pull/2802 (head b6042341). Performance note recorded separately as P68.

@@ -40,3 +40,13 @@ Baseline LSP (`tcl_probe.py lsp diagnostics exact.tcl --settle`) publishes only 
 ## Fixed build (target/debug/tcl mtime 2026-12-08T21:17:58Z)
 
 `fixed-paired.log`: exact, proc, proccomputed, never and latchtrue all SAME on 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. The exact output keeps `for {set i 0} {$i < 1} {incr i} { set r q }` with no rewrite.
+
+## Gates and PR (head 6d8ed479, base rust 79857da2)
+
+- `cargo test -p tcl-compiler`: 10522 passed, 0 failed (`/tmp/test-compiler-group10-2382.log`, 7m20s).
+- `cargo test -p tcl-cli`: 349 passed, 0 failed (`/tmp/test-cli-group10-2382.log`, 14m56s).
+- `make rust-check`: first run failed on `cargo fmt` in the new CLI test; formatted, amended, rerun exit 0 (10m44s).
+- `make prep-pr`: exit 0 (4m31s), tree clean.
+- The O101 KCS page lists the skip (folded into the product commit).
+- PR https://github.com/bitwisecook/tcl-lsp/pull/2801 opened into rust; rust had moved to 0f9271d8 (codegen-only
+  changes, no overlap), so CI checks the merge.

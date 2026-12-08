@@ -555,13 +555,13 @@
     "key": "C54",
     "status": "reproduced",
     "title": "Native VM drops break or continue inside a word substitution",
-    "evidence": "The #2160 control found `list [break]` and `list [continue]` return success outside a loop while pinned Tcl errors. Inside a loop, exit/continue is also lost and VM prints 1 2 3 4 where C Tcl prints 1 3. No preceding-loop control reproduces, so stale loop context is not the root cause. Investigate command-substitution completion shared with other retained scripts. Luna reproduced lost codes through exact TclVM set/list substitutions across all five pinned C releases. The isolated loop diverges on all five as well. Mixed word, eval-mediated and nested catch controls agree. Existing-binary receipts and the 8.4-compatible unrun test-first draft are in notes/2160/c54-completion. The shared inline bytecode completion path has another faulty route beyond its targetless list specialisation. Owner: group 12 agent (2026-12-08)."
+    "evidence": "The #2160 control found `list [break]` and `list [continue]` return success outside a loop while pinned Tcl errors. Inside a loop, exit/continue is also lost and VM prints 1 2 3 4 where C Tcl prints 1 3. No preceding-loop control reproduces, so stale loop context is not the root cause. Investigate command-substitution completion shared with other retained scripts. Luna reproduced lost codes through exact TclVM set/list substitutions across all five pinned C releases. The isolated loop diverges on all five as well. Mixed word, eval-mediated and nested catch controls agree. Existing-binary receipts and the 8.4-compatible unrun test-first draft are in notes/2160/c54-completion. The shared inline bytecode completion path has another faulty route beyond its targetless list specialisation. Owner: group 12 agent (2026-12-08). Group 12 (2026-12-08): unchanged by the #2160 emitter fix (PR #2809); notes/2160/group12 before/after catch-codes, caught-in-loop, inline-loop and after-loop a5 still DIFF on every release."
   },
   {
     "key": "C55",
-    "status": "investigating",
+    "status": "fixing",
     "title": "Compiled string repeat bypasses the shared value-size and count checks",
-    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner. Owner: group 12 agent (2026-12-08)."
+    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner. Owner: group 12 agent (2026-12-08). Group 12: test-first and fix in /home/user/wt/2127 (rust ad097fb368). Op::STR_REPEAT now runs the shared string::repeat_in, so a malformed count is refused (was read as 0) and the wrapped product abc x 6148914691236517206 is refused as 9.x max size (str::repeat panicked with capacity overflow). The release-blind cmd_string.rs pre-charge is gone; the core charges the same value-size limit through admit_value_bytes. See notes/2127/group12."
   },
   {
     "key": "P40",
@@ -1356,9 +1356,21 @@
     "evidence": "Found by group 9 running the tcl-vm suite for #2430. With LANG/LC_ALL unset (C locale), 5 tests in rust/tcl-vm/tests/cross_version_vars_e2e.rs fail at line 113: tclsh 8.4-8.6 read the piped script in the system encoding (iso8859-1), so `string length {é...}` counts bytes. `LANG=C.UTF-8 LC_ALL=C.UTF-8 cargo test -p tcl-vm --test cross_version_vars_e2e` passes 43/43. tclsh_output does not pin the child's locale, unlike tcl-vm-cli's run() which sets LC_ALL=C.UTF-8. Source-encoding axis of #2129."
   },
   {
+    "key": "C162",
+    "status": "reproduced",
+    "title": "string repeat constant fold reads a leading-zero count as decimal on Tcl 8.5/8.6",
+    "evidence": "Found by group 12 during #2127. tcl-registry fold_repeat (rust/tcl-registry/src/commands/tcl/string_.rs) parses the count with Rust usize parse after a Unicode trim and is registered release-invariantly. Fresh tclvm 79857da256 and ad097fb368 under --tcl-version 8.5 and 8.6: top-level `puts [string length [string repeat a 010]]` prints 10 and `{ 010 }` prints 10, where pinned tclsh 8.5.19 and 8.6.18 print 8 (octal); the same call inside a proc prints 8 in the VM. 8.4.20 and 9.x match (8, and 10 on 9.x). The fold must abstain on a count whose reading is release-dependent (leading zero, non-ASCII space) or read it under the target release. Receipts: notes/2127/group12/fold.tcl, before/fold-*, after/fold-*. Owner: group 12 agent (2026-12-08)."
+  },
+  {
     "key": "C163",
     "status": "reproduced",
+    "title": "Tcl 8.4/8.5 errorInfo procedure line names the enclosing foreach, not the failing command, in a body with an inlined loop and if-continue",
+    "evidence": "notes/2160/group12/einfo4.tcl: an error from `lmap` on proc line 5, inside a foreach body that also holds `if {$a == 1} continue` and an inner foreach. tclsh 8.4.20 and 8.5.19 report `(procedure \"t4\" line 5)`; the VM reports line 3 (the foreach) on both, and line 3 / line 1 in controls.tcl on 8.4 / 8.5. einfo5.tcl (only the lmap in the foreach) and 8.6 match. Unchanged by the #2160 fix (notes/2160/group12/before vs after). Owner: group 12 agent (2026-12-08)."
+  },
+  {
+    "key": "C164",
+    "status": "reproduced",
     "title": "TclVM drops the uplevel/eval body frames when the script's first command fails to parse",
-    "evidence": "Found by group 11 on #2172 (for groups 2/12, tcl-vm). notes/2172/group11/vm-empty-prefix.tcl: `catch {uplevel #0 {set y \"a\"b}}` and `catch {eval {set y \"a\"b}}` leave -errorinfo at `extra characters after close-quote | while executing | \"set y \"a\"b\"`; C 8.6.18, 9.0.5 and 9.1.0 add `(\"uplevel\" body line 1) | invoked from within | \"uplevel #0 $script\"` (and the eval equivalents). With any command before the malformed one (`set p 1; set y \"a\"b`) and for a proc body, the VM matches C. tclvm built from rust ad097fb3 and from the #2172 candidate print the same (out-vm-empty-prefix/vm-base-9.0 = vm-fix1-9.0); the standalone runtime matches C. The #2172 tclsh_parity vector prefixes every row with `set p 1; ` for this reason."
+    "evidence": "Found by group 11 on #2172 (for groups 2/12, tcl-vm). notes/2172/group11/vm-empty-prefix.tcl: `catch {uplevel #0 {set y \"a\"b}}` and `catch {eval {set y \"a\"b}}` leave -errorinfo at `extra characters after close-quote | while executing | \"set y \"a\"b\"`; C 8.6.18, 9.0.5 and 9.1.0 add `(\"uplevel\" body line 1) | invoked from within | \"uplevel #0 $script\"` (and the eval equivalents). With any command before the malformed one (`set p 1; set y \"a\"b`) and for a proc body, the VM matches C. tclvm built from rust ad097fb3 and from the #2172 candidate print the same (out-vm-empty-prefix/vm-base-9.0 = vm-fix1-9.0); the standalone runtime matches C. The #2172 tclsh_parity vector prefixes every row with `set p 1; ` for this reason. Owner: groups 2/12 (tcl-vm); filed by group 11 agent (2026-12-08)."
   }
 ]

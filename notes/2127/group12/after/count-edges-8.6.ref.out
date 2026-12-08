@@ -1,0 +1,19 @@
+99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+4294967296 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+-4294967296 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+1.5 1 {expected integer but got "1.5"} {TCL VALUE INTEGER}
+1x 1 {expected integer but got "1x"} {TCL VALUE INTEGER}
+{} 1 {expected integer but got ""} {TCL VALUE INTEGER}
+18446744073709551615 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+-18446744073709551615 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+18446744073709551616 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+18446744069414584321 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+18446744069414584320 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+0x1ffffffff 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+2147483648 0 {} NONE
+-2147483649 1 {result exceeds max size for a Tcl value (2147483647 bytes)} {TCL MEMORY}
+4294967295 0 {} NONE
+-4294967295 0 ab NONE
+{ 3 } 0 ababab NONE
++3 0 ababab NONE
+1e2 1 {expected integer but got "1e2"} {TCL VALUE INTEGER}
