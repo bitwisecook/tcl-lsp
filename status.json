@@ -1,19 +1,19 @@
 {
   "2151": {
-    "status": "needs appliance",
-    "note": "The branch aligns its model consumers. The actual character count still needs a real TMOS runtime measurement."
+    "status": "other chat",
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: claimed; queued. The branch aligns its model consumers. The actual character count still needs a real TMOS runtime measurement."
   },
   "2165": {
-    "status": "needs appliance",
-    "note": "The issue asks for a real iRules precedence measurement."
+    "status": "other chat",
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: claimed; queued. The issue asks for a real iRules precedence measurement."
   },
   "2265": {
     "status": "verified complete",
     "note": "Fresh LSP ranges cover all of length and abcdef. Merged b4d68be61. GitHub labels bug,lsp. Screenshot evidence is transcribed in [the issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2265#issuecomment-7481411448)."
   },
   "2408": {
-    "status": "reproduced",
-    "note": "Fresh Explorer JSON exposes known transfer and const(1) from the unshadowed companion, and no transfer after named or computed builtin mutation. Shared ModuleTransfers still excludes the whole module. Tcl outputs agree, so precision limit remains."
+    "status": "other chat",
+    "note": "Fresh Explorer JSON exposes known transfer and const(1) from the unshadowed companion, and no transfer after named or computed builtin mutation. Shared ModuleTransfers still excludes the whole module. Tcl outputs agree, so precision limit remains. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2497": {
     "status": "verified complete",
@@ -68,12 +68,12 @@
     "note": "The 250-round run with 183 open documents answered 476 probes. Document-free request latency was 53 ms median, 1.265 s p95 and 22.972 s max. The zero-document control peaked at 39 ms. The queueing cause and acceptable bound are still under investigation."
   },
   "2547": {
-    "status": "reproduced",
-    "note": "The old PID-named cache fallback is gone. A prebuilt tcl-spectcl unit test run in a clean child with isolated XDG_CACHE_HOME and TMPDIR wrote nine .pack files (about 7.7 MB) to the emulated user cache. It did not create an old cache directory. Cache ownership and cleanup still need a fix. Terra staged an isolated fallback subprocess regression and a narrow RAII scratch/default disk-cache fix for the SpecTcl unit-test build. Explicit redirect tests remain active. The integration and dependent-crate process lifetimes remain open. See notes/2547. No new Cargo result yet."
+    "status": "other chat",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status reproduced. The old PID-named cache fallback is gone. A prebuilt tcl-spectcl unit test run in a clean child with isolated XDG_CACHE_HOME and TMPDIR wrote nine .pack files (about 7.7 MB) to the emulated user cache. It did not create an old cache directory. Cache ownership and cleanup still need a fix. Terra staged an isolated fallback subprocess regression and a narrow RAII scratch/default disk-cache fix for the SpecTcl unit-test build. Explicit redirect tests remain active. The integration and dependent-crate process lifetimes remain open. See notes/2547. No new Cargo result yet."
   },
   "2555": {
-    "status": "fixing",
-    "note": "The reported W103 is gone. The same correct program still gets T100 from the shared compiler check."
+    "status": "other chat",
+    "note": "The reported W103 is gone. The same correct program still gets T100 from the shared compiler check. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2559": {
     "status": "out of scope",
@@ -84,8 +84,8 @@
     "note": "The original report is clean. The reporter’s follow-up from comment 7460713597 reproduces a false W210 at `return $msg` across all five CLI dialects and settled Tcl 8.6/9.0 LSP on the source-matched archived server. Pinned Tcl runs all input cases cleanly. Replacing `llength` with `string length` preserves the false warning, while direct local initialisation clears it. The compiler loses helper-established definedness across the branch. A separate missing-msg control still omits W210 despite a runtime error, tracked as C10. The shared analyser review locates the lost fact at the unresolvable caller-frame effect of foreach-bound upvar. The staged LSP test covers the exact two positive cases and both missing-definition controls. Preserving the existing SSA rerun invariant requires a bounded, existence-only call outcome for a literal list. No production change applied. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2577": {
-    "status": "investigating",
-    "note": "Both exact loops exit quietly in Tcl 8.6 and 9.0. Fresh CLI and settled LSP omit T100 even with suppression shown; tainted initializer and loop backedge warn, and a numeric scan control is clean. Shared compiler selector correctly uses the condition’s SSA value. Exact historical workspace remains unavailable; open and no separate fixing commit established. The shared branch condition uses its SSA exit versions in both v2.2.6 and current rust. The reported isolated snippets stay clean. The historical VS Code workspace is needed to verify the reported context. Provenance is recorded in compiler-provenance-2454-2577.md."
+    "status": "other chat",
+    "note": "Both exact loops exit quietly in Tcl 8.6 and 9.0. Fresh CLI and settled LSP omit T100 even with suppression shown; tainted initializer and loop backedge warn, and a numeric scan control is clean. Shared compiler selector correctly uses the condition’s SSA value. Exact historical workspace remains unavailable; open and no separate fixing commit established. The shared branch condition uses its SSA exit versions in both v2.2.6 and current rust. The reported isolated snippets stay clean. The historical VS Code workspace is needed to verify the reported context. Provenance is recorded in compiler-provenance-2454-2577.md. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2605": {
     "status": "verified complete",
@@ -208,8 +208,8 @@
     "note": "Recovered both screenshots and transcribed both exact files. Tcltest passes the imported and qualified forms on Tcl 8.6 and 9.0. Fresh CLI and LSP still report err at the imported test head, with key and rc now clean. The missing-variable control still fails under Tcl and warns. The shared script binding scan omits nested command substitutions. Reopened with bug and compiler. A read of err inserted before the catch fails in Tcl and must keep warning. The qualified form already misses that early read. Screenshot evidence is transcribed in [the issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2117#issuecomment-7481428049). A fresh settled LSP build still warns only for err on the imported screenshot. The qualified screenshot is clean, while a genuine missing-variable control still warns. The qualified early-read control is silent on both Tcl profiles. The same imported and qualified early reads both fail under pinned Tcl 8.6.18 and 9.0.5. Both original screenshot spellings pass under the same oracle wrapper with the reporter’s omitted helpers supplied. Product regression cases and the compiler ownership analysis are staged. The current binding-existence query cannot preserve both early-read controls. The fix is pending an ordered, test-body-scoped owner change. Independent Sol review confirmed the qualified spelling also misses a genuinely undefined variable. Pinned Tcl 8.6.18 and 9.0.5 agree on earlier eager read, skipped branch and setup-before-body controls. The qualified path skips structural test literals before SSA and the imported path preserves only host-level use names. A Boolean binding-scan fix would lose the genuine earlier read. Preserving phase order, caller bindings and ordered read spans requires broader dataflow work, outside this batch constraint. See notes/2117/ordered-body/review.md. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2118": {
-    "status": "partly fixed",
-    "note": "All 195 differential runs for the original and adjacent cases matched across Tcl 8.4–9.1 and three profiles. A newline immediately after the opening bracket still hides a non-tail self-call from the independent O122 source counter. A separate O122 positive control changes a multiline literal on Tcl 8.6 and 9.0. Reopened with bug and compiler."
+    "status": "other chat",
+    "note": "All 195 differential runs for the original and adjacent cases matched across Tcl 8.4–9.1 and three profiles. A newline immediately after the opening bracket still hides a non-tail self-call from the independent O122 source counter. A separate O122 positive control changes a multiline literal on Tcl 8.6 and 9.0. Reopened with bug and compiler. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2119": {
     "status": "verified complete",
@@ -236,16 +236,16 @@
     "note": "Exact regexp -about and regsub -command plus malformed pattern, captures, callback arguments and empty-prefix controls match all five C releases byte-for-byte in fresh TclVM. Standalone regex tests and release-aware registry differential pass. Shared regex command serves both runtimes and direct analysis appropriately declines callbacks. Merged cf781046e through #2146, closed completed, bug/runtime/tclvm."
   },
   "2125": {
-    "status": "partly fixed",
-    "note": "Shared Unicode folds from merged 874bcc9c4 match Tcl 8.5–9.1 for exact and glob/sorted/search controls. Fresh VM Tcl8.4 still accepts -nocase for lsort and lsearch whereas pinned Tcl rejects. Switch and string comparison 8.4 controls agree. Reopened."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Shared Unicode folds from merged 874bcc9c4 match Tcl 8.5–9.1 for exact and glob/sorted/search controls. Fresh VM Tcl8.4 still accepts -nocase for lsort and lsearch whereas pinned Tcl rejects. Switch and string comparison 8.4 controls agree. Reopened."
   },
   "2126": {
     "status": "verified complete",
     "note": "Fresh Explorer under all five pinned Tcl profiles agrees on legacy octal and later decimal indices. Merged #2465 passes explicit number policy through shared index/range/word bounds. Closed completed and labels checked."
   },
   "2127": {
-    "status": "partly fixed",
-    "note": "Under a 2 GiB process limit exact repeat and small successful control match pinned Tcl9.x, avoiding host overcommit. Frozen VM Tcl8.4–8.6 now returns size-overflow instead of rejecting the count with release-specific integer-width error. Shared core reserve is merged, entry count policy remains. Reopened."
+    "status": "other chat",
+    "note": "Under a 2 GiB process limit exact repeat and small successful control match pinned Tcl9.x, avoiding host overcommit. Frozen VM Tcl8.4–8.6 now returns size-overflow instead of rejecting the count with release-specific integer-width error. Shared core reserve is merged, entry count policy remains. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status partly fixed."
   },
   "2128": {
     "status": "verified complete",
@@ -256,8 +256,8 @@
     "note": "Exact info exists store preserved and prints yes. Array, qualified, global and incr controls match pinned Tcl. Merged #2220 projects registry reads into shared condition effects and liveness. Closed completed and labels checked."
   },
   "2134": {
-    "status": "partly fixed",
-    "note": "Merged #2211 fixes a second caller hidden in a substitution. Fresh O100 still specialises a callable procedure to the single visible call. Pinned Tcl 9.0 original/rewrite later caller gives 2 9 versus 3 8. Reopened. Shared evidence needs an external-call closure proof."
+    "status": "other chat",
+    "note": "Merged #2211 fixes a second caller hidden in a substitution. Fresh O100 still specialises a callable procedure to the single visible call. Pinned Tcl 9.0 original/rewrite later caller gives 2 9 versus 3 8. Reopened. Shared evidence needs an external-call closure proof. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2135": {
     "status": "verified complete",
@@ -304,8 +304,8 @@
     "note": "All reported length modifier vectors match pinned 8.6, 9.0 and 9.1. Merged #2206 uses shared format policy for typed modifier handling. Closed completed and labels checked."
   },
   "2163": {
-    "status": "partly fixed",
-    "note": "Named LP64 width cases match pinned Tcl. 8.5 extra %d just above INT64_MAX behaves differently from frozen native VM. ILP32/WASM reference verification pending. Merged #2463 covers platform-width policy. Terra reconfirmed that 1064f17bc (#2463) deliberately models LP64 on all hosts. Fresh pinned C 8.6.18 and 9.0.5 agree with the LP64 cases, while the code leaves ILP32 pointer width and ILP32/LLP64 C long width unmodelled. Native narrow-ABI oracles and WASM execution remain pending."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Named LP64 width cases match pinned Tcl. 8.5 extra %d just above INT64_MAX behaves differently from frozen native VM. ILP32/WASM reference verification pending. Merged #2463 covers platform-width policy. Terra reconfirmed that 1064f17bc (#2463) deliberately models LP64 on all hosts. Fresh pinned C 8.6.18 and 9.0.5 agree with the LP64 cases, while the code leaves ILP32 pointer width and ILP32/LLP64 C long width unmodelled. Native narrow-ABI oracles and WASM execution remain pending."
   },
   "2164": {
     "status": "verified complete",
@@ -316,8 +316,8 @@
     "note": "Explicit and shebang Jim detection agree on fresh CLI, shebang and languageId on settled LSP. Merged #2304 puts selection in shared dialect detection. Closed completed and labels checked."
   },
   "2167": {
-    "status": "investigating",
-    "note": "Exact cached compiler tests distinguish Tcl and F5 on direct and substituted calls. Merged #2178 threads the requested registry to escape analysis. Public Explorer executes the AOT plan but both profiles conservatively decline same case, so direct product evidence cannot discriminate."
+    "status": "other chat",
+    "note": "Exact cached compiler tests distinguish Tcl and F5 on direct and substituted calls. Merged #2178 threads the requested registry to escape analysis. Public Explorer executes the AOT plan but both profiles conservatively decline same case, so direct product evidence cannot discriminate. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status investigating. Group 11: claimed; queued."
   },
   "2168": {
     "status": "verified complete",
@@ -328,20 +328,20 @@
     "note": "Shared regex command and lossless TclText result commit 2b59960e5 merged through #2704 at 56471ee98. Red test reproduced and five pinned Tcl releases agree on exact and byte-array controls. All 3,457 crate tests plus prep-pr, rust-check and 32 CI checks passed. Closed completed with bug/runtime/tclvm. General -start tracked separately as C22."
   },
   "2172": {
-    "status": "partly fixed",
-    "note": "The exact dynamically-dispatched catch and eval return identical full frames in Tcl 8.6, 9.0 and 9.1. Tcl 8.5 still formats the whole malformed command rather than truncating it at the delimiter. The nested unclosed-bracket control on Tcl 8.6 and 9.x shows another missing frame. Reopened with bug/runtime/tclvm. The shared word parser already determines the inner error but discards its offset. The 8.4 two-argument catch control shows an additional trailing-quote difference in the legacy compile path when the opening delimiter is the last byte."
+    "status": "other chat",
+    "note": "The exact dynamically-dispatched catch and eval return identical full frames in Tcl 8.6, 9.0 and 9.1. Tcl 8.5 still formats the whole malformed command rather than truncating it at the delimiter. The nested unclosed-bracket control on Tcl 8.6 and 9.x shows another missing frame. Reopened with bug/runtime/tclvm. The shared word parser already determines the inner error but discards its offset. The 8.4 two-argument catch control shows an additional trailing-quote difference in the legacy compile path when the opening delimiter is the last byte. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status partly fixed. Group 11: claimed; queued."
   },
   "2173": {
     "status": "verified complete",
     "note": "Fresh TclVM and pinned Tcl 9.0.4/9.1.0 produce byte-identical results on all four exact classes and eight control method bodies. True reads, literal exists and array introspection suppress the binding, dynamic names and comments retain it, and info vars and info constant still see pub. Shared bytecode local-slot evidence classifies the frame link upon creation. Merged via PR #2197 at 99188906b, closed completed, bug/runtime/tclvm."
   },
   "2177": {
-    "status": "partly fixed",
-    "note": "Index and range behaviour is fixed by merged #2672, and first/last by 51415458d in merged PR #2707. The fresh regexp baseline reports {2 2}, where pinned Tcl 8.4/8.5 report {5 5} and Tcl 8.6 reports {3 3}. Its new shared command core uses release units for pattern, subject, iteration, indices and captures. The rebuilt VM and standalone passed 11 paired replays each, including all five releases, and all five optimiser differential runs match. The exact report table confirms the regexp result in both products. Full tests for all five affected crates, strict Clippy and prep-pr passed. Regexp commit f259586fa merged through PR #2709 at 694d6a0a1 after 32 successful CI checks. The string replace test and candidate have been refreshed for the current shared command surface. String replace is still wrong on Tcl 8.4–8.6 (result length 3 versus 6/6/4). String comparison and regsub start cases remain tracked separately. The issue stays open. Started the replacement branch from merged 694d6a0a1. The registry fold also erases an insertion into an empty subject (C65); the candidate shares its splice bounds with both runtime paths. The fresh base reproduced replacement in both runtimes and the empty insertion miscompile on all five oracles. Runtime and optimiser tests failed first. The shared runtime tests now pass, including Tcl 9 compiled replacement-list preservation. Final product and crate gates are running. The CLI regression passes and 32 freshly rebuilt VM, standalone and optimiser comparisons match across all five Tcl releases. All five affected crate suites and strict workspace and standalone Clippy are green. Prep-pr passed. Replacement commit 04465adc5 merged in PR #2730 as 88c7fa3d7 after 32 successful CI checks. The patch on the updated base was byte-identical to the reviewed diff. The dependency advisory fix C68 is verified merged through PR #2731. The remaining cases are tracked as C22, C58, C63, C64, C66 and C67. GitHub remains open with `bug`, `runtime` and `tclvm`."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Index and range behaviour is fixed by merged #2672, and first/last by 51415458d in merged PR #2707. The fresh regexp baseline reports {2 2}, where pinned Tcl 8.4/8.5 report {5 5} and Tcl 8.6 reports {3 3}. Its new shared command core uses release units for pattern, subject, iteration, indices and captures. The rebuilt VM and standalone passed 11 paired replays each, including all five releases, and all five optimiser differential runs match. The exact report table confirms the regexp result in both products. Full tests for all five affected crates, strict Clippy and prep-pr passed. Regexp commit f259586fa merged through PR #2709 at 694d6a0a1 after 32 successful CI checks. The string replace test and candidate have been refreshed for the current shared command surface. String replace is still wrong on Tcl 8.4–8.6 (result length 3 versus 6/6/4). String comparison and regsub start cases remain tracked separately. The issue stays open. Started the replacement branch from merged 694d6a0a1. The registry fold also erases an insertion into an empty subject (C65); the candidate shares its splice bounds with both runtime paths. The fresh base reproduced replacement in both runtimes and the empty insertion miscompile on all five oracles. Runtime and optimiser tests failed first. The shared runtime tests now pass, including Tcl 9 compiled replacement-list preservation. Final product and crate gates are running. The CLI regression passes and 32 freshly rebuilt VM, standalone and optimiser comparisons match across all five Tcl releases. All five affected crate suites and strict workspace and standalone Clippy are green. Prep-pr passed. Replacement commit 04465adc5 merged in PR #2730 as 88c7fa3d7 after 32 successful CI checks. The patch on the updated base was byte-identical to the reviewed diff. The dependency advisory fix C68 is verified merged through PR #2731. The remaining cases are tracked as C22, C58, C63, C64, C66 and C67. GitHub remains open with `bug`, `runtime` and `tclvm`."
   },
   "2179": {
-    "status": "investigating",
-    "note": "Merged #2180 threads explicit registry entry point through IR and interprocedural scans. Exact cached tests pass for direct/substituted cases, but general user-procedure inliner is intentionally unwired in shipped products."
+    "status": "other chat",
+    "note": "Merged #2180 threads explicit registry entry point through IR and interprocedural scans. Exact cached tests pass for direct/substituted cases, but general user-procedure inliner is intentionally unwired in shipped products. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status investigating. Group 11: claimed; queued."
   },
   "2184": {
     "status": "verified complete",
@@ -524,12 +524,12 @@
     "note": "Exact compiled/runtime index distinction matches native VM and all five pinned Tcl releases. Merged #2465 owns both index kinds in shared release policy. Closed completed and labels checked."
   },
   "2443": {
-    "status": "investigating",
-    "note": "Merged #2464 covers catch/exhausted budgets in exact test source. Current matched product does not expose a general engine-budget harness. Runtime execution still pending."
+    "status": "other chat",
+    "note": "Merged #2464 covers catch/exhausted budgets in exact test source. Current matched product does not expose a general engine-budget harness. Runtime execution still pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status investigating."
   },
   "2444": {
-    "status": "investigating",
-    "note": "Merged #2464 enforces typed budget on string cat/lrepeat with below-cap controls in exact source tests. Matching general engine product harness unavailable so runtime replay remains pending."
+    "status": "other chat",
+    "note": "Merged #2464 enforces typed budget on string cat/lrepeat with below-cap controls in exact source tests. Matching general engine product harness unavailable so runtime replay remains pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status investigating."
   },
   "2456": {
     "status": "performance test",
@@ -576,8 +576,8 @@
     "note": "Exact stored lsearch and variable Tcl9 lseq forms stay S101-clean in both products; pinned Tcl returns the expected indices. Fractional lseq correctly remains a runtime bad-index case, no false integer expectation. Merged #2591 shares element-shape facts through SSA. Closed completed and labels checked."
   },
   "2584": {
-    "status": "partly fixed",
-    "note": "Merged #2591 drops false class reference count, but exact dynamic $n still has a class lens and its cursor resolves the foreach variable. A command-substituted name gives no class lens. Reopened."
+    "status": "fixing",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Merged #2591 drops false class reference count, but exact dynamic $n still has a class lens and its cursor resolves the foreach variable. A command-substituted name gives no class lens. Reopened. Group 14 (2026-12-08): fresh 79857da2 LSP still drew a class lens on $n (LENS_REFS_DISAGREE: lens 0 vs variable refs 1). E2E regression red first; fix skips the class lens at a substituted anchor in tcl-lsp-core code_lens.rs, keeping registration and literal member lenses. Fresh probe status OK; literal and command-substituted controls unchanged. Full suites running. See notes/2584/group14."
   },
   "2585": {
     "status": "verified complete",
@@ -588,16 +588,16 @@
     "note": "Both cross-file command instances and fully qualified alias forms produce two method references, agreeing with lens and rename. Explicitly exported variants preserve runtime after applying rename on Tcl 8.6/9.0. Shared LSP workspace receiver facts merged in #2591. Closed completed and labels checked."
   },
   "2589": {
-    "status": "partly fixed",
-    "note": "Fresh LSP exact Tcl8.6 and Tcl9.0 drafts count only the two previously working sites. The [list [self] ...] callback positions and Tcl9 helper positions still missing. Reopened. Shared command-prefix method reference evidence remains incomplete."
+    "status": "other chat",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Fresh LSP exact Tcl8.6 and Tcl9.0 drafts count only the two previously working sites. The [list [self] ...] callback positions and Tcl9 helper positions still missing. Reopened. Shared command-prefix method reference evidence remains incomplete."
   },
   "2590": {
     "status": "verified complete",
     "note": "Exact shows all three tailcall/forward/filter references and rename edits. Executed Tcl 8.6/9.0 control prints hit/hit/found-x/3 before and after the edit. Shared method-reference traversal merged in #2591. Closed completed and labels checked."
   },
   "2593": {
-    "status": "fixing",
-    "note": "Fresh CLI report/replay passes plain, directive, source cycle, package index, autoload and dynamic source controls. An external autoload edge changes with replay root depth in module/full fixture, causing a false diff. Draft anchors the relative target to the indexed directory while preserving actual differences. Reopened. Build and VS Code parity require validation. PR #2739 merged editor index actions. Its live editor checks cover Neovim, Helix and Eglot. The report test compares LSP with the in-process CLI host and excludes saved index data. Closure still needs a bundle comparison with real CLI and VS Code under matched settings, including the saved index and excluding only timestamp, and the original external autoload replay control. Terra staged a desktop test that runs the registered VS Code command and the real CLI and compares every bundle field except the timestamp. The revised draft preserves the existing desktop test identity and passes TypeScript, formatting and runner contracts. The supported dependency installer cannot install Xvfb on this read-only system. Desktop execution still needs CI. The external-autoload replay regression now includes an alternate target with the same basename. The desktop review confirms CLI startup applies settings before opening the file. Index observations still reflect the prior diagnostic publication and live editor history. A staged isolated desktop probe compares all fields except the timestamp, using one open document and matching non-default settings. Installed dummy Xorg works without an installer. The VS Code host is pending, with space reserved for the active build. No desktop pass is recorded."
+    "status": "other chat",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status fixing. Fresh CLI report/replay passes plain, directive, source cycle, package index, autoload and dynamic source controls. An external autoload edge changes with replay root depth in module/full fixture, causing a false diff. Draft anchors the relative target to the indexed directory while preserving actual differences. Reopened. Build and VS Code parity require validation. PR #2739 merged editor index actions. Its live editor checks cover Neovim, Helix and Eglot. The report test compares LSP with the in-process CLI host and excludes saved index data. Closure still needs a bundle comparison with real CLI and VS Code under matched settings, including the saved index and excluding only timestamp, and the original external autoload replay control. Terra staged a desktop test that runs the registered VS Code command and the real CLI and compares every bundle field except the timestamp. The revised draft preserves the existing desktop test identity and passes TypeScript, formatting and runner contracts. The supported dependency installer cannot install Xvfb on this read-only system. Desktop execution still needs CI. The external-autoload replay regression now includes an alternate target with the same basename. The desktop review confirms CLI startup applies settings before opening the file. Index observations still reflect the prior diagnostic publication and live editor history. A staged isolated desktop probe compares all fields except the timestamp, using one open document and matching non-default settings. Installed dummy Xorg works without an installer. The VS Code host is pending, with space reserved for the active build. No desktop pass is recorded."
   },
   "2606": {
     "status": "verified complete",
@@ -792,12 +792,12 @@
     "note": "Fresh CLI/LSP cases cover copied objects, callbacks and method returns, and keep W308 on an unknown method. GitHub labels bug,compiler."
   },
   "2181": {
-    "status": "investigating",
-    "note": "Exact attachment pack and .tcl directive, .brp extension and shipped-dialect control all preserve nested set function token and avoid W123 at open, after editing and after session override. The branch has a product regression in b4d68be61. Checking the other attachment’s VS Code refresh sequence. A forced overlap held the pre-pack snapshot while a 100-file scan started, then published the new watched pack generation. Fresh archived LSP dropped W123, kept the intentional W210, and preserved nested semantic tokens across edits and repeated configuration. The original 64-command pack and live VS Code/WSL trace are unavailable, so the exact reported schedule remains unverified."
+    "status": "other chat",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status investigating. Exact attachment pack and .tcl directive, .brp extension and shipped-dialect control all preserve nested set function token and avoid W123 at open, after editing and after session override. The branch has a product regression in b4d68be61. Checking the other attachment’s VS Code refresh sequence. A forced overlap held the pre-pack snapshot while a 100-file scan started, then published the new watched pack generation. Fresh archived LSP dropped W123, kept the intentional W210, and preserved nested semantic tokens across edits and repeated configuration. The original 64-command pack and live VS Code/WSL trace are unavailable, so the exact reported schedule remains unverified."
   },
   "2243": {
-    "status": "fixing",
-    "note": "Fresh CLI reports no T100 for the original imap4.tcl. Fresh settled LSP reports both false warnings at 1-based 1331:8 and 1332:23. Pinned Tcl 8.6 and 9.0 confirm the two argc comparisons are numeric with 0 and 5 arguments. The shared taint query must agree with the uncached path and preserve warnings after writes. The reduced example reproduced in 9 of 12 fresh editor sessions, and a three-line reduction reproduced in 5 of 12. Both controls and CLI results are recorded. The memo takes a taint map keyed by SSA symbols from one compilation unit and reads it using a separately built unit. The draft emits taint diagnostics from the same unit that produced those symbols. It keeps existing memo reuse and requires the fresh product test."
+    "status": "other chat",
+    "note": "Fresh CLI reports no T100 for the original imap4.tcl. Fresh settled LSP reports both false warnings at 1-based 1331:8 and 1332:23. Pinned Tcl 8.6 and 9.0 confirm the two argc comparisons are numeric with 0 and 5 arguments. The shared taint query must agree with the uncached path and preserve warnings after writes. The reduced example reproduced in 9 of 12 fresh editor sessions, and a three-line reduction reproduced in 5 of 12. Both controls and CLI results are recorded. The memo takes a taint map keyed by SSA symbols from one compilation unit and reads it using a separately built unit. The draft emits taint diagnostics from the same unit that produced those symbols. It keeps existing memo reuse and requires the fresh product test. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2286": {
     "status": "other chat",
@@ -808,24 +808,24 @@
     "note": "The exact historical source is W105-clean. Fresh CLI and LSP agree on the additive binding and real Tk under Tcl 8.6.18 and 9.0.4 runs both handlers and removes the object. The merged generic W105 exemption applies to every script consumer, including eval where + is not a callback modifier. Keep open until the registry owns this syntax. 2026-12-08: carved off to a separate agent with C13 (notes/handoff/2026-12-08-parallel-groups.md group 1). Owner: group 1 agent. 2026-12-08 group 1: reproduced on fresh d7c1f7b7 — eval +[build] draws W101 but no W105 in CLI (8.4–9.1) and settled LSP; pinned C Tcl 8.4.20–9.1.0 substitutes again; Tk 8.6.18/9.0.5 under xvfb append for bind, canvas bind, text tag bind but not ttk::treeview tag bind. Registry fix in progress (notes/2288/c13-evidence.md). PR https://github.com/bitwisecook/tcl-lsp/pull/2794 (one commit 5764c609 on rust 4f103c7d; Fixes #2288): registry plus_append_args (bind, canvas bind, text tag bind; treeview undeclared per Tk oracle), W105 consults it only for a +-prefixed single command substitution, SpecTcl arg N -plus-appends (vocabulary 2.3) with studio/docs parity; probe cases 23/23, crate suites, rust-check and prep-pr green; W105 fix span corrected (C138). Pending review, CI, merge ancestry and issue closure."
   },
   "2289": {
-    "status": "partly fixed",
-    "note": "The historical source is clean in fresh CLI. A reduced called New prints VALUE with no warning, and a missing interpreter with no declaration warns. The fix records literal creations anywhere in a procedure. Removing the New call leaves W140 missing even though Tcl 8.6 and 9.0 both fail. See C8."
+    "status": "other chat",
+    "note": "The historical source is clean in fresh CLI. A reduced called New prints VALUE with no warning, and a missing interpreter with no declaration warns. The fix records literal creations anywhere in a procedure. Removing the New call leaves W140 missing even though Tcl 8.6 and 9.0 both fail. See C8. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status partly fixed."
   },
   "2290": {
     "status": "other chat",
     "note": "Both W210s still reproduce at the original 364 and 501 lines on the historical source, in Tcl 8.6 and 9.0 profiles. Investigating the existence-guard proof. Terra traced distinct stored-existence and exhaustive-inner-branch proofs to shared control-flow facts. The reduced positive and four genuinely undefined controls match all five C Tcl releases. See notes/2290/relational. A fresh full-source product replay remains pending. Tclmeasure 0.9 built from the exact source and real argparse 0.61 run on pinned Tcl 9.0.5. The line 364 find path returns 1.5 and the line 501 min and max paths return 0.0 and 3.0. Tcl 8.6 cannot compile this revision because it uses Tcl 9 C APIs. See notes/2290/full. The #2561 backport assertion uses a reduced compiler fixture. Existing SCCP already models those reduced branches. The exact CFG includes opaque FromTo caller effects and nested computed-command markers. A safe fix needs caller-effect and evaluation-order proof. Fresh tcl-probe rejected the available binary after a source generation. Fresh CLI and settled LSP tcl-probe on both profiles now confirm exact W210 positions 364:13 and 501:9. The four reduced unsafe reads still warn and the safe controls are clean. Keep open for a shared caller-frame and ordered effect proof. See notes/2290/fresh. The fresh product and exact C Tcl receipts are also linked from https://github.com/bitwisecook/tcl-lsp/issues/2290#issuecomment-7509232032. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2324": {
-    "status": "partly fixed",
-    "note": "Fresh Tk CLI resolves invalid method for both `$e bogus` and nested `puts [$e bogus]`; valid pinned Tcl/Tk calls succeed. Compiler CFG still inserts an unseen-call marker and opaque frame before exact nested computed receiver. Shared positioned receiver effect is missing."
+    "status": "other chat",
+    "note": "Fresh Tk CLI resolves invalid method for both `$e bogus` and nested `puts [$e bogus]`; valid pinned Tcl/Tk calls succeed. Compiler CFG still inserts an unseen-call marker and opaque frame before exact nested computed receiver. Shared positioned receiver effect is missing. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2545": {
     "status": "partly fixed",
     "note": "Owner: group 3 agent (session claude/beautiful-fermat-1r7ndj). 2026-12-08: capture fix merged via https://github.com/bitwisecook/tcl-lsp/pull/2792 (aeb727e5, ancestor of origin/rust bb9e91a8); issue stays open (Refs). Scoreboard (tcl dis --dialect vs parent-interpreter tclsh references, 72 snippets): 8.5 20, 8.6 48, 9.0 49, 9.1 48. Remaining: per-construct fixes (C131 compact pass is the largest 8.6+ group) and a gate with captured reference files. Evidence: notes/2545/README.md."
   },
   "2551": {
-    "status": "reproduced",
-    "note": "Real Tcl 8.6 and 9.0 return bad direction sideways inside a caller-frame wrapper. Fresh CLI reports no direction diagnostic. The interpreter also proves the caller, own, and global frame controls. A registry-backed per-parameter script frame is still needed."
+    "status": "other chat",
+    "note": "Real Tcl 8.6 and 9.0 return bad direction sideways inside a caller-frame wrapper. Fresh CLI reports no direction diagnostic. The interpreter also proves the caller, own, and global frame controls. A registry-backed per-parameter script frame is still needed. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2594": {
     "status": "verified complete",
@@ -836,8 +836,8 @@
     "note": "Exact cross-file export was verified. All 12 spread/block member cases have agreeing resolved lenses and correct references and edits, with identical stdout, stderr and status after rename on Tcl 8.6 and 9.0. Same-name Other is untouched. Shared LSP-core class-body matching and registry method roles in a74c44117 are merged. GitHub completed with bug,lsp."
   },
   "2596": {
-    "status": "partly fixed",
-    "note": "Fresh LSP credits same-file next and nextto to Base, preserves constructor chaining, and passes the exact cross-file Shape repro. Renaming either override misses a direct [Kid new] greet dispatch, and Tcl 8.6 and 9.0 both raise after the edit. The issue stays open while shared receiver resolution and the cross-file extended case are checked."
+    "status": "other chat",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Fresh LSP credits same-file next and nextto to Base, preserves constructor chaining, and passes the exact cross-file Shape repro. Renaming either override misses a direct [Kid new] greet dispatch, and Tcl 8.6 and 9.0 both raise after the edit. The issue stays open while shared receiver resolution and the cross-file extended case are checked."
   },
   "2597": {
     "status": "verified complete",
@@ -848,24 +848,24 @@
     "note": "All six original callback forms agree across fresh LSP references, lenses and definition. Each rename preserves stdout, stderr and status on Tcl 8.6 and 9.0. The private method and unknown receiver are uncredited. The shared LSP-core resolver uses registered argument roles and compiler object facts in 3597bf4ee, merged on rust. GitHub confirms completed with bug,lsp."
   },
   "2599": {
-    "status": "reproduced",
-    "note": "Both original self method forms pass, and Tcl 9 inherited classmethods pass. Both required oo::objdefine C method variants still have zero references, no definition and a rename that breaks dispatch on Tcl 8.6 and 9.0. Keep open. The registry-backed class-object receiver and the shared per-object resolver need to meet at the same dispatch lookup. A session draft connects the existing resolvers and adds a two-namespace guard. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4). Owner: group 4 agent (claimed 2026-12-08, session_017u5g3HVCSLSGSK2VhNX9ug). Group 4 (2026-12-08): fresh baseline LSP gives 0-reference lenses, empty definitions, and a rename that edits both lib::C and other::C declarations but no calls; the braced objdefine form misses too. Oracle 8.6.18/9.0.5/9.1.0 confirms objdefine on C is not inherited by D. Archived draft applies to d7c1f7b7; extended with braced, subclass and cross-namespace cases. See notes/2599/group4."
+    "status": "fixing",
+    "note": "Both original self method forms pass, and Tcl 9 inherited classmethods pass. Both required oo::objdefine C method variants still have zero references, no definition and a rename that breaks dispatch on Tcl 8.6 and 9.0. Keep open. The registry-backed class-object receiver and the shared per-object resolver need to meet at the same dispatch lookup. A session draft connects the existing resolvers and adds a two-namespace guard. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4). Owner: group 4 agent (claimed 2026-12-08, session_017u5g3HVCSLSGSK2VhNX9ug). Group 4 (2026-12-08): fresh baseline LSP gives 0-reference lenses, empty definitions, and a rename that edits both lib::C and other::C declarations but no calls; the braced objdefine form misses too. Oracle 8.6.18/9.0.5/9.1.0 confirms objdefine on C is not inherited by D. Archived draft applies to d7c1f7b7; extended with braced, subclass and cross-namespace cases. See notes/2599/group4.  Group 4: fix 1e8682f0 in PR #2797 (https://github.com/bitwisecook/tcl-lsp/pull/2797); red e2e on baseline, fresh LSP refs/lens/definition/rename correct, rename equivalent on all releases with TclOO; suites, rust-check and prep-pr pass. C137 (self-method rename collision) is separate."
   },
   "2600": {
     "status": "verified complete",
     "note": "Fresh LSP returns six references and rename edits for the class arguments and three matching lens/reference sites in the cross-file control. Original and renamed class introspection print 1 m 1 on Tcl 8.6 and 9.0. Shared registry argument roles and compiler substitution indexing in 74c432ea7 are merged. GitHub completed with bug,lsp,registry."
   },
   "2608": {
-    "status": "partly fixed",
-    "note": "Exact unknown option produces W127 in fresh CLI and LSP and errors in Tcl 9.0. Inherited, mixed-in, per-object and cross-file controls checked. Real Tcl keeps the generated accessor ahead of a same-class configure declaration, so the current method-target abstention hides an invalid property error. A mixin override really does replace the generated accessor. See C7."
+    "status": "other chat",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Exact unknown option produces W127 in fresh CLI and LSP and errors in Tcl 9.0. Inherited, mixed-in, per-object and cross-file controls checked. Real Tcl keeps the generated accessor ahead of a same-class configure declaration, so the current method-target abstention hides an invalid property error. A mixin override really does replace the generated accessor. See C7."
   },
   "2610": {
     "status": "verified complete",
     "note": "Fresh LSP verified the original rows, chan event, namespace context, loopback socket and Tk button callback. All rename comparisons preserved stdout, stderr and status on Tcl 8.6.18 and 9.0.4, with Tk 8.6.16 and 9.0.1 for the button. The shared compiler records registry-declared script callbacks in e14e27f44 on rust. GitHub confirms completed with bug,compiler,lsp."
   },
   "2611": {
-    "status": "partly fixed",
-    "note": "Shared analyser table 26a5f59d0 is merged. Fresh LSP references, lens, definition and differential rename pass for literal export, *, -command, -subcommands and unique prefix. Renaming work to job with namespace export wo* still produces a program that fails on Tcl 8.6 and 9.0. See C6."
+    "status": "other chat",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Shared analyser table 26a5f59d0 is merged. Fresh LSP references, lens, definition and differential rename pass for literal export, *, -command, -subcommands and unique prefix. Renaming work to job with namespace export wo* still produces a program that fails on Tcl 8.6 and 9.0. See C6."
   },
   "2188": {
     "status": "verified complete",
@@ -892,16 +892,16 @@
     "note": "Exact nested bracket failure reproduces. Pinned Tcl includes the malformed command through the nested quote while TclVM emits only the error message. Nested array substitutions also need exact ranges. Shared lexer work under #2172 is carrying the existing term and narrowing the remaining scanner gap. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM)."
   },
   "2268": {
-    "status": "fixing",
-    "note": "Fresh CLI and settled LSP both emit false W211 for a(x) at 1:18 even though computed-key info exists prints yes on Tcl 8.6 and 9.0. Known-different-key control prints no and still warns, as intended. Reopened bug/compiler. Evidence in /tmp/tcl-agent-lsp/2268. Test-first CLI and settled LSP patches plus a narrow shared word-reference candidate are ready for compilation. The candidate reuses original spans for dynamic array subscripts and existing array-read fanout."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Fresh CLI and settled LSP both emit false W211 for a(x) at 1:18 even though computed-key info exists prints yes on Tcl 8.6 and 9.0. Known-different-key control prints no and still warns, as intended. Reopened bug/compiler. Evidence in /tmp/tcl-agent-lsp/2268. Test-first CLI and settled LSP patches plus a narrow shared word-reference candidate are ready for compilation. The candidate reuses original spans for dynamic array subscripts and existing array-read fanout."
   },
   "2269": {
     "status": "fixing",
     "note": "All five pinned interpreters create and invoke the fresh qualified alias and show the target plus prefix. VM invocation fails and describe raises arity error, including for aliases that can already be invoked. Shared namespace publication tracked with #2188/#2193. Separate alias describe candidate in progress. Test-first describe and exact alias-token index candidate drafted, with lexical spelling, nested safe child, and retirement controls."
   },
   "2302": {
-    "status": "investigating",
-    "note": "Overlaps #2547 test cache isolation. Isolated child test already wrote into the user cache, but the report’s concurrent tier-count and directory-removal races still need exact repros."
+    "status": "other chat",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status investigating. Overlaps #2547 test cache isolation. Isolated child test already wrote into the user cache, but the report’s concurrent tier-count and directory-removal races still need exact repros."
   },
   "2542": {
     "status": "verified complete",
@@ -916,12 +916,12 @@
     "note": "Later fresh CLI and settled LSP accept the original socket server form and emit E002 on both invalid server and client arity controls. Registry form arity drives the analyser. Merged 171fb40cb via #2567, closed completed, bug/compiler."
   },
   "2207": {
-    "status": "partly fixed",
-    "note": "Reopened bug/compiler. TclVM runtime output matches all five C releases, including assigned and conditional forms and real errors. Exact Tcl 9.0.4 disassembly still misses required local q for assignment/conditional catch and beginCatch4 for conditional catch. Standalone catch and info exists cases reach expected local slots and core opcodes after #2208/b89e4fa4f."
+    "status": "other chat",
+    "note": "Reopened bug/compiler. TclVM runtime output matches all five C releases, including assigned and conditional forms and real errors. Exact Tcl 9.0.4 disassembly still misses required local q for assignment/conditional catch and beginCatch4 for conditional catch. Standalone catch and info exists cases reach expected local slots and core opcodes after #2208/b89e4fa4f. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2305": {
-    "status": "fixing",
-    "note": "Reopened bug/compiler. Later fresh CLI and LSP still emit I230 for a condition affected by qualified top-level set ::go. Full CLI optimiser rewrites to puts a, but Tcl 8.6 and 9.0 print b for q. Plain-name conditional-write control abstains. Inspect shared SSA identity and SCCP value propagation. Exact Rust CLI regression added in an isolated branch. The candidate is being constrained to the compiler root scope so local or namespace-qualified uses stay distinct."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Reopened bug/compiler. Later fresh CLI and LSP still emit I230 for a condition affected by qualified top-level set ::go. Full CLI optimiser rewrites to puts a, but Tcl 8.6 and 9.0 print b for q. Plain-name conditional-write control abstains. Inspect shared SSA identity and SCCP value propagation. Exact Rust CLI regression added in an isolated branch. The candidate is being constrained to the compiler root scope so local or namespace-qualified uses stay distinct."
   },
   "2335": {
     "status": "other chat",
@@ -944,20 +944,20 @@
     "note": "Exact shadowed builtin stays unchanged and builtin control still emits O103 and prints 9. Fresh CLI round-trips agree with C Tcl 8.6 and 9.0. Shared optimiser propagation reads rebinding facts before static folds. Merged 171fb40cb via #2567, closed completed, bug/compiler."
   },
   "2216": {
-    "status": "fixing",
-    "note": "Reopened bug/compiler. Exact O109 leaves seven spaces on a line; even flush control leaves four. Same output on both pinned Tcl releases. Shared dead-store emitter bypasses existing full-line deletion helper, and draft extends only an otherwise empty line after delimiter widening. Red tests and candidate await Cargo."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Reopened bug/compiler. Exact O109 leaves seven spaces on a line; even flush control leaves four. Same output on both pinned Tcl releases. Shared dead-store emitter bypasses existing full-line deletion helper, and draft extends only an otherwise empty line after delimiter widening. Red tests and candidate await Cargo."
   },
   "2218": {
-    "status": "reproduced",
-    "note": "Reopened bug/compiler. Fresh CLI still emits O115 for reported dynamic command head. A Tcl harness calls the proc with a command that rebinds expr, then exercises the rewrite. Output changes on both pinned releases. Explicit rename and proc-install controls suppress O115. Shared module boundary must account for potentially invoked rebindings."
+    "status": "other chat",
+    "note": "Reopened bug/compiler. Fresh CLI still emits O115 for reported dynamic command head. A Tcl harness calls the proc with a command that rebinds expr, then exercises the rewrite. Output changes on both pinned releases. Explicit rename and proc-install controls suppress O115. Shared module boundary must account for potentially invoked rebindings. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2262": {
-    "status": "fixing",
-    "note": "Reopened bug/compiler. Exact unset and literal-list cases preserve output, but exact increment prints 2 before and 1 after full optimisation on all five C Tcl releases. Shared CFG foreach-family lowering already computes the list-word effects and drops defs/reads. Ordered effect emission draft in progress. The separate local commit de1af080a and baseline are archived in notes/2262. It still needs a fresh replay and gates on current rust."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Reopened bug/compiler. Exact unset and literal-list cases preserve output, but exact increment prints 2 before and 1 after full optimisation on all five C Tcl releases. Shared CFG foreach-family lowering already computes the list-word effects and drops defs/reads. Ordered effect emission draft in progress. The separate local commit de1af080a and baseline are archived in notes/2262. It still needs a fresh replay and gates on current rust."
   },
   "2263": {
-    "status": "reproduced",
-    "note": "Reopened bug/compiler. Exact nested unset originally produces a missing-variable error and blank line, but fresh optimisation prints 1 and succeeds on all five C Tcl releases. A caught-error control changes from code 1 to 0; statement-form unset works. The shared ordered substitution effect must carry a true variable kill through SSA before optimiser and diagnostics can agree. The shared owner review and test-first worktree diff are archived in notes/2263."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status reproduced. Reopened bug/compiler. Exact nested unset originally produces a missing-variable error and blank line, but fresh optimisation prints 1 and succeeds on all five C Tcl releases. A caught-error control changes from code 1 to 0; statement-form unset works. The shared ordered substitution effect must carry a true variable kill through SSA before optimiser and diagnostics can agree. The shared owner review and test-first worktree diff are archived in notes/2263."
   },
   "2231": {
     "status": "verified complete",
@@ -1008,24 +1008,24 @@
     "note": "Owner: group 5 agent. The test-only, spelling-based format/scan/clock/binary/regsub/regexp/glob hover helpers are deleted, with their three allow(dead_code). All were #[cfg(test)], so none was in a product build. Settled-LSP hover on fresh binaries gives identical results before and after on 10 cases, including ::-qualified spellings and a continuation line, all served by the registry path. tcl-lsp-core 3709 passed. rust-check and prep-pr exit 0; the registry-axes ledger only renumbered two waivers. Exact-head CI: 32 passed, 17 skipped. Codex found nothing. Commit 8358870ae0 merged via PR #2786 as 4f103c7dc2 and is an ancestor of rust. Closed completed with compiler, lsp and tech-debt. See notes/2254."
   },
   "2259": {
-    "status": "partly fixed",
-    "note": "Existing alias-index safety correctly refuses unsafe rename with a runtime-computed namespace upvar target. The registry still has no role for otherVar, so role-driven consumers cannot recognise this cell-name operand. Original rename and hover checked through the product."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status partly fixed. Existing alias-index safety correctly refuses unsafe rename with a runtime-computed namespace upvar target. The registry still has no role for otherVar, so role-driven consumers cannot recognise this cell-name operand. Original rename and hover checked through the product."
   },
   "2266": {
     "status": "verified complete",
     "note": "Owner: group 5 agent. The MCP KCS note now lists all 50 tools in the tools/list catalogue, including spectcl_check and spectcl_expand, with their arguments (required ones marked *). cargo xtask gen-ai-diagnostics (in rust-check) parses tcl-mcp TOOLS and fails on a missing or extra tool or a changed argument; it was watched red on the old note and on an added argument. xtask 281 passed, rust-check and prep-pr exit 0. Exact-head CI: 33 passed, 16 skipped. Codex found nothing. Commit 8cf9afcff0 merged via PR #2783 as 5a278cdc77 and is an ancestor of rust. Closed completed with documentation and mcp. See notes/2266."
   },
   "2272": {
-    "status": "partly fixed",
-    "note": "Merged ca34a8e98 checks the SPDX line. 88 tracked own AGPL Rust sources found missing the notice and the gate still accepts those lines. Work gate d4e7581f6e was not merged to rust. Auditing exact scope before repairing. Isolated draft repairs 88 headers using the shared banner. Direct red/green gate tests pass and identify all 88 baseline sources. Cargo gate pending."
+    "status": "other chat",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Merged ca34a8e98 checks the SPDX line. 88 tracked own AGPL Rust sources found missing the notice and the gate still accepts those lines. Work gate d4e7581f6e was not merged to rust. Auditing exact scope before repairing. Isolated draft repairs 88 headers using the shared banner. Direct red/green gate tests pass and identify all 88 baseline sources. Cargo gate pending."
   },
   "2293": {
     "status": "verified complete",
     "note": "Installer pin is wasi-sdk 34.0. Its checksum comment still cites wasi-sdk-25 where the reported work commit 182ebba198 clarified the provenance. Product or documentation checks and local gates passed. Commit 04f91dc24 is merged in PR #2705 after 33 successful CI checks. GitHub completed with documentation, ci."
   },
   "2301": {
-    "status": "partly fixed",
-    "note": "Merged fed1524aa repaired missing package-model edges. Four exact offline Cargo metadata --locked --no-deps runs pass without compilation or target directory writes. The issue also explicitly requires a gate. Work commit 74d739f3c5 was not merged to rust and that gate is absent. Reopened with dependencies/wasm/ci. The new gate draft uses full locked metadata resolution without compiling. Fake-Cargo tests prove routing and errors. Real stale-lock control remains pending. The reviewed gate visits exactly the four standalone hosts and fake-Cargo controls confirm root/unrelated locks receive zero calls."
+    "status": "other chat",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Merged fed1524aa repaired missing package-model edges. Four exact offline Cargo metadata --locked --no-deps runs pass without compilation or target directory writes. The issue also explicitly requires a gate. Work commit 74d739f3c5 was not merged to rust and that gate is absent. Reopened with dependencies/wasm/ci. The new gate draft uses full locked metadata resolution without compiling. Fake-Cargo tests prove routing and errors. Real stale-lock control remains pending. The reviewed gate visits exactly the four standalone hosts and fake-Cargo controls confirm root/unrelated locks receive zero calls."
   },
   "2368": {
     "status": "verified complete",
@@ -1056,12 +1056,12 @@
     "note": "Exact unbraced break and quoted/braced controls agree through CLI and settled LSP across pinned releases. Registry body roles reach the shared compiler traversal, c3af84d82 via #2457. Closed completed and labeled bug/compiler."
   },
   "2384": {
-    "status": "fixing",
-    "note": "Exact loop runs once under pinned Tcl, but fresh CLI and settled LSP report W240. Body nested incr, foreach and uplevel variants also observed. Shared loop-side dataflow owner. Candidate reuses SCCP executable-body facts with two lookups and no new scan. Test-first includes a true zero-iteration and maybe-break/continue guards. Related O101 miscompile in #2382 also requires authored condition provenance. Check both consumers against one shared fact before merging."
+    "status": "other chat",
+    "note": "Exact loop runs once under pinned Tcl, but fresh CLI and settled LSP report W240. Body nested incr, foreach and uplevel variants also observed. Shared loop-side dataflow owner. Candidate reuses SCCP executable-body facts with two lookups and no new scan. Test-first includes a true zero-iteration and maybe-break/continue guards. Related O101 miscompile in #2382 also requires authored condition provenance. Check both consumers against one shared fact before merging. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2387": {
-    "status": "partly fixed",
-    "note": "Fresh CLI and LSP catch quoted lindex with an ordinary constant. Still miss the original loop-exit index and miss lrange for both shapes. Pinned Tcl output shows the respective bounds cases."
+    "status": "other chat",
+    "note": "Fresh CLI and LSP catch quoted lindex with an ordinary constant. Still miss the original loop-exit index and miss lrange for both shapes. Pinned Tcl output shows the respective bounds cases. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2402": {
     "status": "verified complete",
@@ -1072,12 +1072,12 @@
     "note": "Shared diagnostic w123_command still parses rendered apostrophes from its message. The broad structured payload/gate commits cited at closure were on work and are absent from rust. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4). Owner: group 4 agent (claimed 2026-12-08, session_017u5g3HVCSLSGSK2VhNX9ug). Group 4 (2026-12-08): with crossFileResolution on, a workspace proc it silences the W123 for the unknown it's (fresh settled LSP); 8.4.20-9.1.0 raise invalid command name. Fix in progress: typed DiagnosticSubject on analyser diagnostics, three message parsers removed. Scope: the W123 gap only; the repository-wide envelope stays open. See notes/2426/group4.  Group 4: typed DiagnosticSubject fix ef4210fb in PR #2793 (https://github.com/bitwisecook/tcl-lsp/pull/2793); red e2e on baseline, fresh settled LSP keeps W123 for it's, oracle agrees on 8.4.20–9.1.0; four crate suites, rust-check and prep-pr pass.  Merged via PR #2793 (merge 79857da2) after green CI and a clean exact-head review; ef4210fb is an ancestor of rust; issue closed completed."
   },
   "2437": {
-    "status": "fixing",
-    "note": "Fresh CLI and settled LSP miss W230 on lrange/lreverse/lrepeat/concat/join results. list and split positive controls pass. Optimiser folds the same lrange, confirming the compiler diagnostic value route is losing evidence. Exact lrange typed route and red test drafted using existing admission and shared slice, but other unauthored builders remain."
+    "status": "other chat",
+    "note": "Fresh CLI and settled LSP miss W230 on lrange/lreverse/lrepeat/concat/join results. list and split positive controls pass. Optimiser folds the same lrange, confirming the compiler diagnostic value route is losing evidence. Exact lrange typed route and red test drafted using existing admission and shared slice, but other unauthored builders remain. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2438": {
-    "status": "rearchitecting",
-    "note": "Fresh CLI and settled LSP miss all three inline-command containers across pinned versions. Literal and assigned container controls work. Shared compiler index operand value resolution is the owner. Existing ordered proof only lives in transient invocation evaluation. Candidate needs shared per-word proof publication for no-route hosts, avoiding reparse and preserving lexical mutations. Separate typed list and range red tests drafted."
+    "status": "other chat",
+    "note": "Fresh CLI and settled LSP miss all three inline-command containers across pinned versions. Literal and assigned container controls work. Shared compiler index operand value resolution is the owner. Existing ordered proof only lives in transient invocation evaluation. Candidate needs shared per-word proof publication for no-route hosts, avoiding reparse and preserving lexical mutations. Separate typed list and range red tests drafted. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2441": {
     "status": "other chat",
@@ -1108,16 +1108,16 @@
     "note": "The W210 KCS lane-history paragraph is gone in rust. Merged 47c00bbad (#2457) updated the shared documentation. Closed completed and labeled documentation/compiler."
   },
   "2234": {
-    "status": "partly fixed",
-    "note": "The exact and argument-propagation witnesses agree on all five explicit Tcl profiles after merged numeric spelling work in 8c2138282. A release-less tcl directive still emits puts 10000000000000002.0 and Tcl 8.4 prints that literal instead of 1e+16. Closure reopened for the release-ambiguity contract."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. The exact and argument-propagation witnesses agree on all five explicit Tcl profiles after merged numeric spelling work in 8c2138282. A release-less tcl directive still emits puts 10000000000000002.0 and Tcl 8.4 prints that literal instead of 1e+16. Closure reopened for the release-ambiguity contract."
   },
   "2248": {
-    "status": "rearchitecting",
-    "note": "Exact literal range check passes but format %c 233 reproduces in pinned Tcl 8.4–8.6 C locale. Original stdout e90a becomes c3a90a because the optimiser writes raw UTF-8. UTF-8 locale and Tcl 9 controls agree. Investigating shared source encoding admission and safe emission. The same output issue reaches O101 and O103. Escaping all copies of a source literal would change its Tcl 8.x C-locale bytes, so this needs shared materialisation provenance or admission rather than a blanket renderer change. Red tests drafted."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status rearchitecting. Exact literal range check passes but format %c 233 reproduces in pinned Tcl 8.4–8.6 C locale. Original stdout e90a becomes c3a90a because the optimiser writes raw UTF-8. UTF-8 locale and Tcl 9 controls agree. Investigating shared source encoding admission and safe emission. The same output issue reaches O101 and O103. Escaping all copies of a source literal would change its Tcl 8.x C-locale bytes, so this needs shared materialisation provenance or admission rather than a blanket renderer change. Red tests drafted."
   },
   "2431": {
-    "status": "rearchitecting",
-    "note": "Explicit tcl profile still rewrites the mixed numeral to 1015. Pinned Tcl 8.4–8.6 error before rewrite and succeed afterward. Reproduced on the other release-dependent operators, commands and escapes. Registry owns release-axis unanimity, but multiple optimiser routes use modern defaults. Fifteen disagreement witnesses and compatible unanimous/explicit controls checked. Shared unanimity needs to govern expression grammar, command paths and interprocedural spelling. No single-release substitution is safe."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status rearchitecting. Explicit tcl profile still rewrites the mixed numeral to 1015. Pinned Tcl 8.4–8.6 error before rewrite and succeed afterward. Reproduced on the other release-dependent operators, commands and escapes. Registry owns release-axis unanimity, but multiple optimiser routes use modern defaults. Fifteen disagreement witnesses and compatible unanimous/explicit controls checked. Shared unanimity needs to govern expression grammar, command paths and interprocedural spelling. No single-release substitution is safe."
   },
   "2258": {
     "status": "verified complete",
@@ -1128,8 +1128,8 @@
     "note": "Exact bare, quoted, interpolated and dynamic empty-name reads preserve output on all five pinned Tcl releases and emit no fresh CLI/LSP unused warning. Merged #2567 stores-observed fallback intentionally keeps empty-name stores without extending SSA. O108 cascade control also preserves the live store. Closed completed and labeled bug/compiler."
   },
   "2264": {
-    "status": "fixing",
-    "note": "O126 removes the final named read’s store on all five explicit Tcl profiles. Original prints 5; rewritten raises. Final ordinary value, incr and append controls preserve output. Investigating existing registry role to SSA use routing. Local draft routes a static one-argument set through ordinary lowering, so its existing registry VarRead reaches SSA and all consumers. CLI, LSP and IR test-first patches ready."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. O126 removes the final named read’s store on all five explicit Tcl profiles. Original prints 5; rewritten raises. Final ordinary value, incr and append controls preserve output. Investigating existing registry role to SSA use routing. Local draft routes a static one-argument set through ordinary lowering, so its existing registry VarRead reaches SSA and all consumers. CLI, LSP and IR test-first patches ready."
   },
   "2233": {
     "status": "verified complete",
@@ -1140,12 +1140,12 @@
     "note": "Malformed prior returns catch=1 on original and rewritten Tcl 8.4–9.1. Proven safe dead incr is still removed by O108/O109 and prints ok on every release. Shared compiler RaiseProof validates the prior before deletion. Closed completed with bug/compiler."
   },
   "2307": {
-    "status": "partly fixed",
-    "note": "The rewritten false loop now preserves all four words. Invoking the exact procedure gives 1 under all five pinned Tcl releases, while O109 deletes the trailing incr and returns empty. Effectful init still runs before the changed result. Auditing the shared result-use owner and controls. The existing syntax patch is 171fb40cb. An isolated conservative change protects final-command spans from both DSE and ADCE. A shared implicit-result owner is needed for finer branch precision; no candidate build yet."
+    "status": "other chat",
+    "note": "The rewritten false loop now preserves all four words. Invoking the exact procedure gives 1 under all five pinned Tcl releases, while O109 deletes the trailing incr and returns empty. Effectful init still runs before the changed result. Auditing the shared result-use owner and controls. The existing syntax patch is 171fb40cb. An isolated conservative change protects final-command spans from both DSE and ADCE. A shared implicit-result owner is needed for finer branch precision; no candidate build yet. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2327": {
-    "status": "fixing",
-    "note": "Exact switch rewrites output from two to one on all five pinned Tcl releases. Unseen and computed command controls change 2 to 1. Shared code-sinking safety review and red tests underway. Red test and candidate reuse existing SSA may-write/barrier facts in one lazy per-function span index. No new per-variable walk through branch bodies. Candidate Cargo pending."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Exact switch rewrites output from two to one on all five pinned Tcl releases. Unseen and computed command controls change 2 to 1. Shared code-sinking safety review and red tests underway. Red test and candidate reuse existing SSA may-write/barrier facts in one lazy per-function span index. No new per-variable walk through branch bodies. Candidate Cargo pending."
   },
   "2308": {
     "status": "verified complete",
@@ -1156,8 +1156,8 @@
     "note": "Fresh immediate workspace symbol and two delayed 5.5 s configuration responses both find the disk-only proc. Merged fcb7927f0 separates pre-scan and scan budgets. The 30 s plus 10 s fallback still allows an early reply under prolonged load. Collecting controls against the original failing shape."
   },
   "2303": {
-    "status": "fixing",
-    "note": "Identical dependency pack in copied lib directory is recognised by fresh settled LSP. CAS symlink layout gives W123. Shared native-store directory type and SpecTcl manifest traversal are under review for cycles and duplicate work. Candidate follows only installed lib links beside a package lock, reuses entry metadata, keeps lexical paths and guards cycles/broken links. Isolated tests and candidate awaiting Cargo."
+    "status": "other chat",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status fixing. Identical dependency pack in copied lib directory is recognised by fresh settled LSP. CAS symlink layout gives W123. Shared native-store directory type and SpecTcl manifest traversal are under review for cycles and duplicate work. Candidate follows only installed lib links beside a package lock, reuses entry metadata, keeps lexical paths and guards cycles/broken links. Isolated tests and candidate awaiting Cargo."
   },
   "2422": {
     "status": "verified complete",
@@ -1184,40 +1184,40 @@
     "note": "Exact reverse and rev rejected on Tcl 8.4 and correctly accepted from 8.5 in frozen TclVM, with valid length/bytelength controls on all five pinned releases. Shared registry release surface used by VM dispatch in 569b3a20e (#1887). Closed completed and labeled bug/tclvm/registry."
   },
   "2332": {
-    "status": "rearchitecting",
-    "note": "Fresh compiler Explorer reports pure true for the exact procedure returning $::seen. The cited work fix 4b3a771ee6 is not merged into rust. Comparing direct-name and local/namespace controls at the shared interprocedural summary owner. Late FunctionUnit facts cannot reach the early CFG-only and method/IR summary entry points. Test-first and owner notes prepared for a shared lowering read fact without repeated token scans."
+    "status": "other chat",
+    "note": "Fresh compiler Explorer reports pure true for the exact procedure returning $::seen. The cited work fix 4b3a771ee6 is not merged into rust. Comparing direct-name and local/namespace controls at the shared interprocedural summary owner. Late FunctionUnit facts cannot reach the early CFG-only and method/IR summary entry points. Test-first and owner notes prepared for a shared lowering read fact without repeated token scans. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2337": {
     "status": "PR open",
     "note": "Frozen TclVM loses final value in nested if and eval under all five pinned Tcl profiles, and nested switch under four later releases. Top-level and one-layer controls agree. Shared script-result propagation/codegen owner under review. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08 fresh tclvm (rust d7c1f7b7): notes/2337/probe.tcl loses the arm value for if→if, if→eval, if→switch (8.5+), if→else→if, if→{while; if}, if→{foreach; catch}, and eval/uplevel of nested if/switch at 8.5+; C prints 5 5 5 pos neg zero 5 6 0 8 / 9 10 on all five (8.4 VM keeps q2 and the eval row). Owner: codegen script-result propagation (tcl-compiler codegen, outside the analyser). 2026-12-08: root cause in codegen value join (preserve_value_join_result), not runtime; runtime/rust already matches. Fix 60b450ab4d on claude/nested-arm-value-2337 (from f4335bdd2); tclsh parity vector nested_arm_value red/green; tcl-compiler 10521 pass, tcl-vm 1748 pass; rust-check/prep-pr running (notes/2337/README.md). rust-check 0, prep-pr 0; pushed 60b450ab4d; PR #2791 (notes/2337/pr-body.md)."
   },
   "2339": {
-    "status": "partly fixed",
-    "note": "DCE retains the exact substituted assignment target but stale value folding still changes zero/nonzero observation and a returned counter on all five pinned Tcl releases. Braced literal and combined effect controls agree. Shared ordered assignment-target effect handling needs review."
+    "status": "other chat",
+    "note": "DCE retains the exact substituted assignment target but stale value folding still changes zero/nonzero observation and a returned counter on all five pinned Tcl releases. Braced literal and combined effect controls agree. Shared ordered assignment-target effect handling needs review. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2292": {
-    "status": "investigating",
-    "note": "Shared VM namespace unknown mutation still omits lookup epoch invalidation. Existing guard controls pass in both adapters. Exact event-matrix product replay remains pending."
+    "status": "other chat",
+    "note": "Shared VM namespace unknown mutation still omits lookup epoch invalidation. Existing guard controls pass in both adapters. Exact event-matrix product replay remains pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status investigating."
   },
   "2300": {
     "status": "verified complete",
     "note": "The fresh exact baseline and wildcard controls failed across all five Tcl releases, and test-first failed at the expected output. The shared root-aware command_fqn_at makes all ten paired runs match. All 817 standalone crate tests, strict standalone Clippy, and prep-pr passed. Commit 1789942a1 is in PR #2706 into rust. Merged in 80123000f after 32 successful CI checks. The commit is ancestral to rust and GitHub closed the issue completed with bug and wasm-runtime."
   },
   "2311": {
-    "status": "reproduced",
-    "note": "Standalone native ABI exact caller namespace-eval upvar fails all five profiles and mutation writes the wrong frame. Local/global controls and TclVM pass. Current owner shows same missing home resolution, but exact standalone ABI binary provenance pending. Fresh standalone runtime now reproduces on all five pinned Tcl releases. Existing frame-relative variable classification already resolves the correct selected frame, namespace and array element. Staging a root fix using that owner."
+    "status": "fixing",
+    "note": "Standalone native ABI exact caller namespace-eval upvar fails all five profiles and mutation writes the wrong frame. Local/global controls and TclVM pass. Current owner shows same missing home resolution, but exact standalone ABI binary provenance pending. Fresh standalone runtime now reproduces on all five pinned Tcl releases. Existing frame-relative variable classification already resolves the correct selected frame, namespace and array element. Staging a root fix using that owner. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status reproduced. Group 11: fresh standalone (rust 79857da2) fails the exact program on all five releases and the WASM product (compwasm + linked tcl_runtime.wasm) returns code 1 on 8.6 and 9.0; relative upvar 0 in namespace eval also misses the 8.4–8.6 fallback. A shared tclsh_parity vector fails first through the script-file entry and passes with the frame-addressed classifier fix. Full suites pending. See notes/2311/group11."
   },
   "2314": {
-    "status": "investigating",
-    "note": "Emitter stamps the analysis profile in module identity, and VM validates pointer identity. Existing frozen Tk augmentation and Tcl 8.6 identity tests pass, but exact Tk compiled-module execution host still needed."
+    "status": "other chat",
+    "note": "Emitter stamps the analysis profile in module identity, and VM validates pointer identity. Existing frozen Tk augmentation and Tcl 8.6 identity tests pass, but exact Tk compiled-module execution host still needed. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status investigating. Group 11: claimed; queued."
   },
   "2315": {
-    "status": "investigating",
-    "note": "Code still has release-subcommand, surface point and gate-profile routing. Existing vendor trace-profile control passes. Checking whether typed surface owner can unify the structural contract without changing deliberate exceptions."
+    "status": "other chat",
+    "note": "Code still has release-subcommand, surface point and gate-profile routing. Existing vendor trace-profile control passes. Checking whether typed surface owner can unify the structural contract without changing deliberate exceptions. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status investigating."
   },
   "2316": {
-    "status": "investigating",
-    "note": "Worker and pool ordinary profile controls pass. Both worker pin paths still store profile and surface only, omitting full context. Exact overlay/package-floor worker execution remains pending."
+    "status": "other chat",
+    "note": "Worker and pool ordinary profile controls pass. Both worker pin paths still store profile and surface only, omitting full context. Exact overlay/package-floor worker execution remains pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status investigating."
   },
   "2334": {
     "status": "verified complete",
@@ -1256,44 +1256,44 @@
     "note": "Quoted original now remains unchanged with no footer and prints 5 2 on all five pinned Tcl releases. Bare control applies exactly two O100 edits and preserves 5 then 2. Shared applied-edit reporting is merged via 171fb40cb (#2567). Closed completed and labeled bug/compiler."
   },
   "2365": {
-    "status": "fixing",
-    "note": "Exact misplaced stub directive only generates W123 at its use in settled LSP. Registry parser still ignores an outside-block stanza without a line-level finding. Comparing the block control and CLI. Both products agree. Valid block and ordinary comment controls remain distinct. The known-name pass retains recovery and the full stub parser owns the missing diagnostic. Candidate reports W153 through the existing full syntax scan also used by incremental compilation. Codegen and Cargo still pending."
+    "status": "other chat",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status fixing. Exact misplaced stub directive only generates W123 at its use in settled LSP. Registry parser still ignores an outside-block stanza without a line-level finding. Comparing the block control and CLI. Both products agree. Valid block and ordinary comment controls remain distinct. The known-name pass retains recovery and the full stub parser owns the missing diagnostic. Candidate reports W153 through the existing full syntax scan also used by incremental compilation. Codegen and Cargo still pending."
   },
   "2370": {
-    "status": "reproduced",
-    "note": "Original root-frame relative/absolute write alias example still prints c in C Tcl and a after optimisation. Merged 9c47ec58d documents this gap. It shares the candidate for #2305, with additional namespace controls pending. Exact paired replay fails on all five releases. Predicate also fails on 9.0/9.1. Named/disjoint namespace and local proc controls agree. Validate under the #2305 shared root-frame candidate."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status reproduced. Original root-frame relative/absolute write alias example still prints c in C Tcl and a after optimisation. Merged 9c47ec58d documents this gap. It shares the candidate for #2305, with additional namespace controls pending. Exact paired replay fails on all five releases. Predicate also fails on 9.0/9.1. Named/disjoint namespace and local proc controls agree. Validate under the #2305 shared root-frame candidate."
   },
   "2378": {
     "status": "verified complete",
     "note": "A fresh bpf-tcl built from rust 210dfb2a6 reports the earliest loop in each of five positioned fixtures, including while-only, mixed ordering and an earlier loop in a false arm. The clean handler passes. The lowerer unit verifies the fallback span for a CFG cycle without a loop node. Shared fix 171fb40cb is present on rust and GitHub is closed completed with bug, compiler and ebpf. See notes/2378/product-verification."
   },
   "2366": {
-    "status": "fixing",
-    "note": "Exact tcl diag gives I230 from the declared own frame. Optimiser leaves full source unchanged and emits no O101/O107. Frame declarations landed in merged #2457, but CLI optimiser does not forward the declared command surface to compilation. Shared unit-build parity needed. Settled LSP agrees with CLI diag. Pinned Tcl mock executes five on all five profiles. Preserve sidecar path and per-pass directive remapping when forwarding declarations. Candidate forwards the actual document path through CLI/LSP, reuses declared surface parsing, and keeps per-pass policy remapping without a full extra analysis. Includes inline and sidecar override controls."
+    "status": "other chat",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status fixing. Exact tcl diag gives I230 from the declared own frame. Optimiser leaves full source unchanged and emits no O101/O107. Frame declarations landed in merged #2457, but CLI optimiser does not forward the declared command surface to compilation. Shared unit-build parity needed. Settled LSP agrees with CLI diag. Pinned Tcl mock executes five on all five profiles. Preserve sidecar path and per-pass directive remapping when forwarding declarations. Candidate forwards the actual document path through CLI/LSP, reuses declared surface parsing, and keeps per-pass policy remapping without a full extra analysis. Includes inline and sidecar override controls."
   },
   "2372": {
     "status": "other chat",
     "note": "The KCS claims existing info vars and catch narrowing. Exact info-vars check still produces W210 in CLI and settled LSP although real Tcl 8.6/9.0 prints 1. No-guard raises and warns as expected. Auditing other documented forms. info vars, llength/info vars, lsearch/info locals and catch witnesses all reproduce in CLI, while independent interpreter calls succeed. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2373": {
-    "status": "reproduced",
-    "note": "Auto-detected exact optimisation folds to no from the Tcl 8.6 fallback. Pinned Tcl 9.0/9.1 originals print <1000>, while the rewritten program prints no. Explicit release-less tcl misfolds the other way on 8.x, tracked in #2431. Tk follows the unpinned legacy decision as well. BPF and SpecTcl are currently pinned to Tcl 9.0, so their outputs match declared semantics."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status reproduced. Auto-detected exact optimisation folds to no from the Tcl 8.6 fallback. Pinned Tcl 9.0/9.1 originals print <1000>, while the rewritten program prints no. Explicit release-less tcl misfolds the other way on 8.x, tracked in #2431. Tk follows the unpinned legacy decision as well. BPF and SpecTcl are currently pinned to Tcl 9.0, so their outputs match declared semantics."
   },
   "2483": {
-    "status": "partly fixed",
-    "note": "Under pinned Tcl 8.4 multiplication and sin now match frozen TclVM. format and lsort still accept three out-of-range strings, and comparison uses numeric ordering for subnormal and underflow values. Finite, boolean and later-release controls agree. Shared arithmetic fix merged 0c7cb8f64. Remaining native reads and comparisons lose range metadata during the shared value conversion."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Under pinned Tcl 8.4 multiplication and sin now match frozen TclVM. format and lsort still accept three out-of-range strings, and comparison uses numeric ordering for subnormal and underflow values. Finite, boolean and later-release controls agree. Shared arithmetic fix merged 0c7cb8f64. Remaining native reads and comparisons lose range metadata during the shared value conversion."
   },
   "2484": {
     "status": "PR open",
-    "note": "Tcl 8.4 prints 1 then 0 after a string read, while frozen TclVM keeps 1 then 1. Exact-quarter and later pinned releases agree. Runtime representation and release numeric owner under review. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08 fresh tclvm: notes/2484/repro.tcl prints 1/1 under 8.4 where tclsh 8.4.20 prints 1/0; 8.5–9.1 match. 2026-12-08: plan notes/2484/owner-plan.md (C loses the double on char/list conversion, not on string generation; VM expr readers call as_int first; both engines' char-read hooks keep the double). 2026-12-08: fixed in both engines, commit 2c27b096d5 on claude/issue-2484 (from 8fb9a54cea). Parity vectors red/green; tcl-syntax 592, tcl-vm 1748, runtime 1027 passed. Runtime gaps recorded as C135 (tcl_precision) and C136 (foreach). rust-check/prep-pr pending. 2026-12-08: rust-check 0, prep-pr 0; pushed 2c27b096d5; PR #2795 (notes/2484/pr-body.md). 2026-12-08: Codex P2 on #2795 (8.4 subnormal read-back skipped the range guard) confirmed on tclsh 8.4.20; fixed in 81fd5fde2f (DoubleReadBack::Text drops the double); vectors red2/green2; tcl-syntax 592, tcl-vm 1748 (wasm_coro rerun 3/3 after an ENOSPC), runtime 1028 passed. Push after rust-check/prep-pr."
+    "note": "Tcl 8.4 prints 1 then 0 after a string read, while frozen TclVM keeps 1 then 1. Exact-quarter and later pinned releases agree. Runtime representation and release numeric owner under review. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08 fresh tclvm: notes/2484/repro.tcl prints 1/1 under 8.4 where tclsh 8.4.20 prints 1/0; 8.5–9.1 match. 2026-12-08: plan notes/2484/owner-plan.md (C loses the double on char/list conversion, not on string generation; VM expr readers call as_int first; both engines' char-read hooks keep the double). 2026-12-08: fixed in both engines, commit 2c27b096d5 on claude/issue-2484 (from 8fb9a54cea). Parity vectors red/green; tcl-syntax 592, tcl-vm 1748, runtime 1027 passed. Runtime gaps recorded as C144 (tcl_precision) and C145 (foreach). rust-check/prep-pr pending. 2026-12-08: rust-check 0, prep-pr 0; pushed 2c27b096d5; PR #2795 (notes/2484/pr-body.md). 2026-12-08: Codex P2 on #2795 (8.4 subnormal read-back skipped the range guard) confirmed on tclsh 8.4.20; fixed in 81fd5fde2f (DoubleReadBack::Text drops the double); vectors red2/green2; tcl-syntax 592, tcl-vm 1748 (wasm_coro rerun 3/3 after an ENOSPC), runtime 1028 passed. Push after rust-check/prep-pr. 2026-12-08: rust-check 0, prep-pr 0; 81fd5fde2f pushed to #2795; Codex thread answered and resolved. Runtime range-rule gap recorded as C143."
   },
   "2485": {
-    "status": "partly fixed",
-    "note": "Minimum-wide and neighbouring integer rows match TclVM on all five releases with startup global read guarded. Exact 8.4 startup globals are separately missing. Standalone runtime numeric parity needs a matched build. Native shared release fix merged 8c2138282. The standalone obj writer still uses its full-width formatter, and supplemental unpinned runner reproduces the reported legacy spelling gap."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Minimum-wide and neighbouring integer rows match TclVM on all five releases with startup global read guarded. Exact 8.4 startup globals are separately missing. Standalone runtime numeric parity needs a matched build. Native shared release fix merged 8c2138282. The standalone obj writer still uses its full-width formatter, and supplemental unpinned runner reproduces the reported legacy spelling gap."
   },
   "2489": {
-    "status": "fixing",
-    "note": "Pinned Tcl reports line 4 on the identical second command and line 5 for the third. Frozen TclVM repeatedly reports the first occurrence line 3. First occurrence and successful controls match all five. Merged context stamping still leaves VM EVAL_STK using first-match text search when the exact token is absent. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08 fresh tclvm: notes/2489/repro.tcl reports (procedure \"s\" line 3) where all five pinned releases report line 4; rest of stderr and exit status match. 2026-12-08: plan notes/2489/owner-plan.md (issue script takes subst_word's text search, a third site besides EVAL_STK and the codegen stamp); implementing on claude/issue-2489 from 8fb9a54cea. 2026-12-08: implemented, commit 50c50ef64e on claude/issue-2489 (bumps tcl_bytecode::cache::VERSION to 2 for the new Instruction field). script_errors red/green (notes/2489/red.log, green.log); tcl-compiler 10522, tcl-vm 1748, tcl-vm-cli 39 passed; gates running."
+    "status": "fixed",
+    "note": "Pinned Tcl reports line 4 on the identical second command and line 5 for the third. Frozen TclVM repeatedly reports the first occurrence line 3. First occurrence and successful controls match all five. Merged context stamping still leaves VM EVAL_STK using first-match text search when the exact token is absent. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08 fresh tclvm: notes/2489/repro.tcl reports (procedure \"s\" line 3) where all five pinned releases report line 4; rest of stderr and exit status match. 2026-12-08: plan notes/2489/owner-plan.md (issue script takes subst_word's text search, a third site besides EVAL_STK and the codegen stamp); implementing on claude/issue-2489 from 8fb9a54cea. 2026-12-08: implemented, commit 50c50ef64e on claude/issue-2489 (bumps tcl_bytecode::cache::VERSION to 2 for the new Instruction field). script_errors red/green (notes/2489/red.log, green.log); tcl-compiler 10522, tcl-vm 1748, tcl-vm-cli 39 passed; gates running. 2026-12-08: rust-check 0, prep-pr 0 (rerun alone after ENOSPC); 50c50ef64e pushed; PR #2796; Codex no findings. 2026-12-08: PR #2796 merged into rust as 0f9271d89a; 50c50ef64e is an ancestor of origin/rust; issue closed (completed)."
   },
   "2490": {
     "status": "fixing",
@@ -1328,36 +1328,36 @@
     "note": "Exact after-switch if produces I230 and real switch arm still I231. Inside-switch nested if also correctly produces I230 in CLI and settled LSP. Pinned Tcl 8.6/9.0 print A. Shared classification fix merged 171fb40cb (#2567), closed completed and labeled bug/compiler."
   },
   "2415": {
-    "status": "fixing",
-    "note": "Original top-level, procedure, two-call and forwarded alias forms retain false W220 in fresh CLI and settled LSP. Existing CFG condition processing already computes the upvar writes but omits their alias-observed fact used on the ordinary path. Isolated test-first and local candidate underway. Candidate and test-first ready. It reuses projected write names and does not add a synthetic W210 read. Exact paired Tcl still miscompiles where diagnostics agree. Nested catch is a related protected-body gap and the ordinary-condition candidate cannot cover it."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Original top-level, procedure, two-call and forwarded alias forms retain false W220 in fresh CLI and settled LSP. Existing CFG condition processing already computes the upvar writes but omits their alias-observed fact used on the ordinary path. Isolated test-first and local candidate underway. Candidate and test-first ready. It reuses projected write names and does not add a synthetic W210 read. Exact paired Tcl still miscompiles where diagnostics agree. Nested catch is a related protected-body gap and the ordinary-condition candidate cannot cover it."
   },
   "2407": {
-    "status": "reproduced",
-    "note": "Exact frozen Explorer shows no twice transfer summary and two unseen-call markers despite the later defined bump summary. Current binding timeline represents earlier snapshots too. Closed work-only candidate absent from rust."
+    "status": "other chat",
+    "note": "Exact frozen Explorer shows no twice transfer summary and two unseen-call markers despite the later defined bump summary. Current binding timeline represents earlier snapshots too. Closed work-only candidate absent from rust. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2417": {
     "status": "verified complete",
     "note": "The fix replaces name-based identity with a structural top-level role, like C Tcl's NULL `procPtr`. The script is `cfg::Function.top_level`, keyed by `TOP_LEVEL_KEY` in procedure-name maps. `FunctionUnitIdentity`, `AotFunction` and `CallerScope` replace name matching. Fresh CLI diag, explore and dataflow exit zero on Tcl 8.6 and 9.0 and match a renamed control. The pre-fix baseline exits 101. A multi-file project with source, package require and pkgIndex.tcl matches its renamed control. `dis` shows beginCatch4 and compwasm exports each name once. rust-check and prep-pr pass on the rebased head. Merged bd30dcbd1 via [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780) with every CI job green and no Codex review findings. Closed completed and labeled bug/compiler/cli. See [the design record](notes/2417/final/design.md)."
   },
   "2423": {
-    "status": "partly fixed",
-    "note": "Qualified replacement call O103 correctly folds to 7, but calling the ensemble still folds to original 1. Pinned Tcl 8.6/9.0 both print 7 for the exact redefinition and 1 for untouched control. Shared registry binding identity needs to reach constant folding. Complete named-profile matrix reproduces on Tcl 8.5–9.1, while Tcl 8.4 rejects the namespace on both forms."
+    "status": "other chat",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Qualified replacement call O103 correctly folds to 7, but calling the ensemble still folds to original 1. Pinned Tcl 8.6/9.0 both print 7 for the exact redefinition and 1 for untouched control. Shared registry binding identity needs to reach constant folding. Complete named-profile matrix reproduces on Tcl 8.5–9.1, while Tcl 8.4 rejects the namespace on both forms."
   },
   "2410": {
-    "status": "reproduced",
-    "note": "Exact alias writer prints 2/2 on all five pinned Tcl releases. Frozen full optimiser forwards the last global read from the stale definition, giving 2/1. Shared interprocedural alias-to-global effect owner. Statement, transitive and upvar #0 variants fail as well. A global link or named namespace control agrees. The callee summary already records the global write so the gap is outer embedded CFG consumption."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status reproduced. Exact alias writer prints 2/2 on all five pinned Tcl releases. Frozen full optimiser forwards the last global read from the stale definition, giving 2/1. Shared interprocedural alias-to-global effect owner. Statement, transitive and upvar #0 variants fail as well. A global link or named namespace control agrees. The callee summary already records the global write so the gap is outer embedded CFG consumption."
   },
   "2424": {
-    "status": "reproduced",
-    "note": "Exact uncaught declaration fails with unknown namespace before and after rewrite. Catching that failure exposes the stale definition: original raises invalid command name but O103 emits shadowed and succeeds on Tcl 8.6/9.0. Namespace-created and conditional controls checked. Shared binding reachability owner."
+    "status": "other chat",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status reproduced. Exact uncaught declaration fails with unknown namespace before and after rewrite. Catching that failure exposes the stale definition: original raises invalid command name but O103 emits shadowed and succeeds on Tcl 8.6/9.0. Namespace-created and conditional controls checked. Shared binding reachability owner."
   },
   "2129": {
-    "status": "partly fixed",
-    "note": "Pinned Tcl 8.4–8.6 read legacy source according to locale, and fresh CLI declines a relevant non-ASCII fold under 8.6. Tcl 9.0 folds and ASCII control folds in both. Front end still lacks explicit source decoding/provenance input. Related to #2248."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Pinned Tcl 8.4–8.6 read legacy source according to locale, and fresh CLI declines a relevant non-ASCII fold under 8.6. Tcl 9.0 folds and ASCII control folds in both. Front end still lacks explicit source decoding/provenance input. Related to #2248."
   },
   "2130": {
-    "status": "partly fixed",
-    "note": "Merged 51d1f3f70/86f432f39 normalise and resolve native const-fold IDs and report short/unknown IDs. Fresh SpecTcl product still accepts unknown script_timing_resolver and command_prefix_resolver without the required notice. Other native families retain fallback."
+    "status": "other chat",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Merged 51d1f3f70/86f432f39 normalise and resolve native const-fold IDs and report short/unknown IDs. Fresh SpecTcl product still accepts unknown script_timing_resolver and command_prefix_resolver without the required notice. Other native families retain fallback."
   },
   "2131": {
     "status": "verified complete",
@@ -1401,31 +1401,31 @@
   },
   "2382": {
     "status": "fixing",
-    "note": "Exact program and nested procedure lose a loop that does run under all five pinned Tcl releases. Shared CFG candidate records rotation provenance in the existing condition-owner map, no new pass. Test-first and normal zero-trip control prepared."
+    "note": "Exact program and nested procedure lose a loop that does run under all five pinned Tcl releases. Shared CFG candidate records rotation provenance in the existing condition-owner map, no new pass. Test-first and normal zero-trip control prepared. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10: red CLI opt test then green on claude/group10-2382; ConditionOwner::true_at_entry records the rotation proof and O101 skips a false latch decision; exact, computed-call and #2384 programs match on all five pinned releases; suites running (notes/2382/README.md)."
   },
   "2398": {
     "status": "verified complete",
     "note": "Fresh baseline folded the first builtin call through the later procedure and printed SHADOW twice. Corrected shared binding replay preserves foo then SHADOW. All 60 output, result, stderr and exit comparisons passed over five pinned Tcl releases on the reviewed head and the combined compiler/editor tree. Fresh CLI and LSP preserved W113. Full compiler, CLI and LSP database suites, both push gates, exact-head review and all applicable CI passed. [PR #2775](https://github.com/bitwisecook/tcl-lsp/pull/2775) merged reviewed 2a87e7011 on rust at c509f3bf8. GitHub closed the issue completed with bug and compiler labels. See [closure receipts](notes/2398/session/closure.md)."
   },
   "2413": {
-    "status": "reproduced",
-    "note": "Exact and reversed/third-event variants remove both connection alias writes and produce W211/W220. sharedvar declares a connection scope alias but omits the trait the shared analyser and optimiser consult. Reopened. A TMM runtime is unavailable for the interpreter check."
+    "status": "other chat",
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status reproduced. Group 15: reproduced on fresh rust 79857da2; sharedvar lacks CREATES_SCOPE_ALIAS; fixing. Exact and reversed/third-event variants remove both connection alias writes and produce W211/W220. sharedvar declares a connection scope alias but omits the trait the shared analyser and optimiser consult. Reopened. A TMM runtime is unavailable for the interpreter check."
   },
   "2427": {
-    "status": "reproduced",
-    "note": "Fresh CLI and LSP omit T100 for the mixed calls, emit it for the late-only control and stay quiet for early-only. Pinned Tcl/Tk exercises both paths. Shared interprocedural receiver lookup chooses one state at the earliest call. Reopened."
+    "status": "other chat",
+    "note": "Fresh CLI and LSP omit T100 for the mixed calls, emit it for the late-only control and stay quiet for early-only. Pinned Tcl/Tk exercises both paths. Shared interprocedural receiver lookup chooses one state at the earliest call. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2430": {
     "status": "fixing",
-    "note": "Exact source cutoff passes, but TclVM 8.5 folds static cat and prints abc where Tcl errors. Shared SCCP also propagates an impossible downstream value in the rejected-release case. Draft forwards existing typed availability into bytecode, SCCP and analyser paths, retaining available-release folds. Reopened, test-first prepared."
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08. Fresh TclVM folded string cat under 8.4/8.5 (sccp2 printed 3 where tclsh prints 6). The shared fold engine now asks the release registry about the subcommand, as resolve_call already does for the command. TclVM and tcl opt match pinned Tcl on 30 runs each across all five releases, and three tests failed first. Crate suites running. See notes/2430/group9-repro.md."
   },
   "2386": {
-    "status": "fixing",
-    "note": "Merged #2567 restores exact foreach seeding and pass-through under all five Tcl releases. While residual loops forever. Explorer shows no body may-write in frozen-loop barrier, leaving SCCP stale l#0. Shared projection candidate under review. Reopened."
+    "status": "other chat",
+    "note": "Merged #2567 restores exact foreach seeding and pass-through under all five Tcl releases. While residual loops forever. Explorer shows no body may-write in frozen-loop barrier, leaving SCCP stale l#0. Shared projection candidate under review. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2390": {
-    "status": "partly fixed",
-    "note": "Fresh optimiser still folds away the reported callee unset-variable read, changing the Tcl error to foo. Merged de1eac1cb covers proven raises and explicitly documents the unset-read gap. Division controls in progress."
+    "status": "other chat",
+    "note": "Fresh optimiser still folds away the reported callee unset-variable read, changing the Tcl error to foo. Merged de1eac1cb covers proven raises and explicitly documents the unset-read gap. Division controls in progress. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2389": {
     "status": "verified complete",
@@ -1460,16 +1460,16 @@
     "note": "Exact and six struct::set and struct::list controls match pinned Tcl/tcllib 2.0 on Tcl 8.5–9.1. Merged #2567 places variable write roles in the tcllib registry. Closed completed and labels checked."
   },
   "2451": {
-    "status": "partly fixed",
-    "note": "Statement form narrows W102 for a proven switch, while assignment and return substitution forms stay unnarrowed in fresh CLI/LSP. Pinned Tcl validates the distinct substitution flags. Reopened."
+    "status": "other chat",
+    "note": "Statement form narrows W102 for a proven switch, while assignment and return substitution forms stay unnarrowed in fresh CLI/LSP. Pinned Tcl validates the distinct substitution flags. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2452": {
-    "status": "partly fixed",
-    "note": "Literal loop emits W241, separately proven bound and step forms omit it in fresh CLI/LSP even with suppressed warnings shown. Tcl negative-step bounded witness confirms motion away from the limit. Reopened."
+    "status": "other chat",
+    "note": "Literal loop emits W241, separately proven bound and step forms omit it in fresh CLI/LSP even with suppressed warnings shown. Tcl negative-step bounded witness confirms motion away from the limit. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2453": {
-    "status": "reproduced",
-    "note": "Literal pack option emits W147 and W152; proof via a variable loses both in fresh CLI and LSP. Independent Tcl core glob variable control emits W147. Registry option relations should consume the shared resolved words. Reopened."
+    "status": "other chat",
+    "note": "Literal pack option emits W147 and W152; proof via a variable loses both in fresh CLI and LSP. Independent Tcl core glob variable control emits W147. Registry option relations should consume the shared resolved words. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2454": {
     "status": "verified complete",
@@ -1484,8 +1484,8 @@
     "note": "All three reported counter loops and a zero-step control emit W241 in CLI and settled LSP. The terminating control is clean and pinned Tcl reaches -3 in the bounded control. Merged 5bf6eb1b9 and 1d5fbc1f7 settle the loop proof with shared SSA/SCCP writer and start facts. Closed completed and labelled bug/compiler. Recorded in equivalent-compiler-closures/verdict.md."
   },
   "2524": {
-    "status": "partly fixed",
-    "note": "Exact stub with frame own or none gives I230, but -pure alone still loses the fact, and tcl opt applies no rewrite on the exact script. Tcl no-op command control prints five. Related shared optimisation surface gap #2366."
+    "status": "other chat",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status partly fixed. Exact stub with frame own or none gives I230, but -pure alone still loses the fact, and tcl opt applies no rewrite on the exact script. Tcl no-op command control prints five. Related shared optimisation surface gap #2366."
   },
   "2530": {
     "status": "verified complete",
@@ -1516,20 +1516,20 @@
     "note": "Reporter test with the namespace import moved changes 22 -body and 22 -result decorators to string tokens in fresh LSP. Set function tokens fall from 8 to 2. Qualifying the test command restores counts. Shared realm binding excludes nested imports. Reopened. Screenshot evidence is transcribed in [the issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2287#issuecomment-7481414985). The settled LSP test is staged for absolute import in the same and a reopened namespace, `namespace forget`, exact reimport and a local-command collision. Tcl 8.6 and 9.0 confirm the namespace, relative import and collision behaviour. The realm walker needs typed source-ordered import and forget facts in its existing traversal, with an export index reused across blocks. Sol and Terra traced the screenshot regression to the existing ordered compiler realm pass. The staged scope plan records only export-candidate collisions and reuses canonical namespace identity. See notes/2287/owner.md and P61. No new Cargo run. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4). Owner: group 4 agent (claimed 2026-12-08, session_017u5g3HVCSLSGSK2VhNX9ug).  Group 4 baseline (rust d7c1f7b7, fresh settled LSP): original 22 -body/22 -result decorator, set 8; moved 22/22 string, set 2; realm-case oracle agrees on 8.4.20–9.1.0. Realm fix (source-ordered Import/Forget with lazy export index) staged in claude/group4-2287; see notes/2287/group4/README.md."
   },
   "2330": {
-    "status": "partly fixed",
-    "note": "Standalone source drops explicit encoding, while pinned Tcl 8.5–9.1 decodes Latin-1. The actual native TclVM matches pinned C Tcl 8.6 and 9.0 for raw Latin-1 and for UTF-8 bytes interpreted as Latin-1. Standalone loses the raw Latin-1 output and leaves the UTF-8 case unchanged. Tcl 8.4 rejects the option. Isolated test-first and candidate reuse shared registry option and channel decoding owners, with -nopkg, frame and error order controls. Fresh Cargo verification pending. Review confirmed the draft still needs pinned malformed UTF-8 parity and a borrowed path for valid UTF-8 to avoid adding a copy per sourced file. Revised shared candidate stages strict Tcl 9 source errors, legacy byte handling, borrowed UTF-8/ASCII, BOM/line endings/EOF, and runtime option gates. Compiler ingress and POSIX code gaps are tracked separately. Refreshed the test-first and shared decoder patches against the Tcl 9.0.5 base. Native VM retains the original byte slice for source identity and cache use. The normal decoding and error oracle captures match Tcl 9.0.4 byte-for-byte, including POSIX EILSEQ, EOF cutoffs, BOM and newline handling. Existing surrogate representation and loadable encoding table coverage are linked to #2177 and C28. Candidate product suites remain pending. Follow-up review staged BOM preservation controls and a shared decoder draft that combines EOF and byte metadata scanning, preserves the borrowed input path, and keeps odd final UTF-16 bytes for strict validation. Pinned 8.5 through 9.1 match the BOM guard. Compiler and runtime candidate suites remain pending. GitHub closed this issue after a fix on the divergent work branch at c5cf915482. The shared prepare_source_file implementation is absent from rust, where the standalone exact encoding repro still fails. Fresh C Tcl 8.6.18 and 9.0.5 give identical output for both the Latin-1 fixture and the explicit Latin-1 read of UTF-8 bytes. Test-first cases staged on a session branch at rust 197a9fb28. A separate decoder draft lends validated UTF-8 to both runtimes and returns existing TclText for converted input. This removes the second UTF-8 validation and keeps raw file bytes available for the VM artifact key. Product red/green remains pending. Reopened with the existing bug and wasm-runtime labels. The issue comment records the distinct old branch and the two reference outputs. https://github.com/bitwisecook/tcl-lsp/issues/2330#issuecomment-7496101481 Luna independently checked the shared registry and channel ownership. Added a differential replay for both runtimes covering the default encoding, UTF-8 BOM, CR/CRLF, control-Z and malformed UTF-8/UTF-16. Product execution is pending. Pinned 8.6 preserves an isolated UTF-16 surrogate while 9.0 rejects it before evaluation. Both stop before malformed UTF-16 after control-Z. Added the shared-owner tests and retained the interpreter output. The VM compiler’s existing isolated-surrogate behaviour remains tracked with #2177. Fresh native and standalone builds from rust bfcf560087 reproduce the exact mismatch on Tcl 8.6.18 and 9.0.5. The native VM and C Tcl print café for the Latin-1 fixture and cafÃ© when UTF-8 is read as Latin-1. Standalone gives no output for Latin-1 and café for the explicit Latin-1 read of UTF-8. See the fresh receipts under notes/2330/current-rust. Both test-first binaries fail as expected. Standalone accepts the Tcl 8.4 option form that C rejects. TclVM guesses replacement text for malformed Tcl 9 UTF-8 and executes the file where C gives EILSEQ. The shared source decoder and argument parser are staged in the session checkout. Both original-only and supplemental green runs are pending. The fresh candidate matches the exact issue fixtures under pinned Tcl 8.6.18 and 9.0.5 in both runtime products, including stdout, stderr and status. The default, BOM, newline, control-Z and malformed input matrix matches under both. Standalone source tests pass 17, VM source capability tests pass 4, and the shared command suite passes 202. Tcl 8.6 isolated surrogate evaluation remains C94, where the candidate now executes the file in both products with U+FFFD. Tcl 9 returns the required EILSEQ before side effects. A pilot found extra standalone source-load CPU; checking the typed boundary before committing. Codegen and the studio reference check passed. The standalone source path now gives the parser the already validated UTF-8, reuses its line index, and preserves isolated UTF-16 surrogates in Tcl 8.6 ordinary and nested scripts. The test fails before and all 35 standalone parser tests pass after. The bytecode compiler’s scalar source boundary, the standalone unknown-command error code, and the missing-file POSIX code remain C94, C95 and C96. Final full suites and CI remain pending. The current branch passed full tcl-syntax (587), shared command core (202), registry (1,464), and TclVM (1,741) suites, including both real WASM coroutine builds. Full standalone runtime, strict Clippy and the push gates are still running. The full standalone suite passed 1,022 tests. Strict Clippy flagged one const declaration after a statement; it has been moved before the statement and the strict gate is rerunning. Strict workspace Clippy passed after that move. Rust-check and prep-pr are queued in order. A cp1252 source control confirms a separate shared catalogue gap in both runtimes. Tcl 8.6.18 and 9.0.5 print € for byte 0x80, while both candidates return TCL LOOKUP ENCODING cp1252. Keep the issue open for this wider named-encoding scope, tracked with C28. See notes/2330/current-rust/catalogue. The scoped decoder fix is committed as 9757e68bb. Rust-check passed, including standalone strict Clippy and the registry drift gates. Prep-pr is running. The standalone parser reuse removes a per-quoted-word whole-script validation. An interleaved source timing at 10,000 quoted assignments changed from 15.887 to 1.355 seconds of child CPU with the same output. See P57. Prep-pr passed with 30 Rust smoke tests. The scoped source decoder change is on PR #2769 at 9757e68bb. CI is running. GitHub labels are bug, wasm-runtime, runtime and tclvm. The issue stays open for the unsupported named encoding catalogue. The final rebuild replays both original files and all supported controls successfully. The five-release matrix and the standalone surrogate controls passed. See notes/2330/current-rust/final-exact.tsv. The GitHub issue update records the wider catalogue gap at https://github.com/bitwisecook/tcl-lsp/issues/2330#issuecomment-7502702378. PR #2769 merged into rust as 8799c2e32 after 32 successful CI checks and 17 workflow-defined skips. The exact PR head was 9757e68bb. GitHub and independent Terra review reported no actionable findings. The issue remains open with the four verified area labels. Wider catalogue support, the VM surrogate boundary and separate structured errors remain tracked under C28, C94, C95 and C96."
+    "status": "other chat",
+    "note": "Standalone source drops explicit encoding, while pinned Tcl 8.5–9.1 decodes Latin-1. The actual native TclVM matches pinned C Tcl 8.6 and 9.0 for raw Latin-1 and for UTF-8 bytes interpreted as Latin-1. Standalone loses the raw Latin-1 output and leaves the UTF-8 case unchanged. Tcl 8.4 rejects the option. Isolated test-first and candidate reuse shared registry option and channel decoding owners, with -nopkg, frame and error order controls. Fresh Cargo verification pending. Review confirmed the draft still needs pinned malformed UTF-8 parity and a borrowed path for valid UTF-8 to avoid adding a copy per sourced file. Revised shared candidate stages strict Tcl 9 source errors, legacy byte handling, borrowed UTF-8/ASCII, BOM/line endings/EOF, and runtime option gates. Compiler ingress and POSIX code gaps are tracked separately. Refreshed the test-first and shared decoder patches against the Tcl 9.0.5 base. Native VM retains the original byte slice for source identity and cache use. The normal decoding and error oracle captures match Tcl 9.0.4 byte-for-byte, including POSIX EILSEQ, EOF cutoffs, BOM and newline handling. Existing surrogate representation and loadable encoding table coverage are linked to #2177 and C28. Candidate product suites remain pending. Follow-up review staged BOM preservation controls and a shared decoder draft that combines EOF and byte metadata scanning, preserves the borrowed input path, and keeps odd final UTF-16 bytes for strict validation. Pinned 8.5 through 9.1 match the BOM guard. Compiler and runtime candidate suites remain pending. GitHub closed this issue after a fix on the divergent work branch at c5cf915482. The shared prepare_source_file implementation is absent from rust, where the standalone exact encoding repro still fails. Fresh C Tcl 8.6.18 and 9.0.5 give identical output for both the Latin-1 fixture and the explicit Latin-1 read of UTF-8 bytes. Test-first cases staged on a session branch at rust 197a9fb28. A separate decoder draft lends validated UTF-8 to both runtimes and returns existing TclText for converted input. This removes the second UTF-8 validation and keeps raw file bytes available for the VM artifact key. Product red/green remains pending. Reopened with the existing bug and wasm-runtime labels. The issue comment records the distinct old branch and the two reference outputs. https://github.com/bitwisecook/tcl-lsp/issues/2330#issuecomment-7496101481 Luna independently checked the shared registry and channel ownership. Added a differential replay for both runtimes covering the default encoding, UTF-8 BOM, CR/CRLF, control-Z and malformed UTF-8/UTF-16. Product execution is pending. Pinned 8.6 preserves an isolated UTF-16 surrogate while 9.0 rejects it before evaluation. Both stop before malformed UTF-16 after control-Z. Added the shared-owner tests and retained the interpreter output. The VM compiler’s existing isolated-surrogate behaviour remains tracked with #2177. Fresh native and standalone builds from rust bfcf560087 reproduce the exact mismatch on Tcl 8.6.18 and 9.0.5. The native VM and C Tcl print café for the Latin-1 fixture and cafÃ© when UTF-8 is read as Latin-1. Standalone gives no output for Latin-1 and café for the explicit Latin-1 read of UTF-8. See the fresh receipts under notes/2330/current-rust. Both test-first binaries fail as expected. Standalone accepts the Tcl 8.4 option form that C rejects. TclVM guesses replacement text for malformed Tcl 9 UTF-8 and executes the file where C gives EILSEQ. The shared source decoder and argument parser are staged in the session checkout. Both original-only and supplemental green runs are pending. The fresh candidate matches the exact issue fixtures under pinned Tcl 8.6.18 and 9.0.5 in both runtime products, including stdout, stderr and status. The default, BOM, newline, control-Z and malformed input matrix matches under both. Standalone source tests pass 17, VM source capability tests pass 4, and the shared command suite passes 202. Tcl 8.6 isolated surrogate evaluation remains C94, where the candidate now executes the file in both products with U+FFFD. Tcl 9 returns the required EILSEQ before side effects. A pilot found extra standalone source-load CPU; checking the typed boundary before committing. Codegen and the studio reference check passed. The standalone source path now gives the parser the already validated UTF-8, reuses its line index, and preserves isolated UTF-16 surrogates in Tcl 8.6 ordinary and nested scripts. The test fails before and all 35 standalone parser tests pass after. The bytecode compiler’s scalar source boundary, the standalone unknown-command error code, and the missing-file POSIX code remain C94, C95 and C96. Final full suites and CI remain pending. The current branch passed full tcl-syntax (587), shared command core (202), registry (1,464), and TclVM (1,741) suites, including both real WASM coroutine builds. Full standalone runtime, strict Clippy and the push gates are still running. The full standalone suite passed 1,022 tests. Strict Clippy flagged one const declaration after a statement; it has been moved before the statement and the strict gate is rerunning. Strict workspace Clippy passed after that move. Rust-check and prep-pr are queued in order. A cp1252 source control confirms a separate shared catalogue gap in both runtimes. Tcl 8.6.18 and 9.0.5 print € for byte 0x80, while both candidates return TCL LOOKUP ENCODING cp1252. Keep the issue open for this wider named-encoding scope, tracked with C28. See notes/2330/current-rust/catalogue. The scoped decoder fix is committed as 9757e68bb. Rust-check passed, including standalone strict Clippy and the registry drift gates. Prep-pr is running. The standalone parser reuse removes a per-quoted-word whole-script validation. An interleaved source timing at 10,000 quoted assignments changed from 15.887 to 1.355 seconds of child CPU with the same output. See P57. Prep-pr passed with 30 Rust smoke tests. The scoped source decoder change is on PR #2769 at 9757e68bb. CI is running. GitHub labels are bug, wasm-runtime, runtime and tclvm. The issue stays open for the unsupported named encoding catalogue. The final rebuild replays both original files and all supported controls successfully. The five-release matrix and the standalone surrogate controls passed. See notes/2330/current-rust/final-exact.tsv. The GitHub issue update records the wider catalogue gap at https://github.com/bitwisecook/tcl-lsp/issues/2330#issuecomment-7502702378. PR #2769 merged into rust as 8799c2e32 after 32 successful CI checks and 17 workflow-defined skips. The exact PR head was 9757e68bb. GitHub and independent Terra review reported no actionable findings. The issue remains open with the four verified area labels. Wider catalogue support, the VM surrogate boundary and separate structured errors remain tracked under C28, C94, C95 and C96. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status partly fixed. Group 11: claimed; queued."
   },
   "2342": {
     "status": "fixing",
     "note": "Frozen VM still reports NONE for exact variable read/write errors where pinned Tcl provides structured error codes. Reopened. Shared VM error builder is the affected layer. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: 21-row C oracle on pinned 8.4.20–9.1.0 and fresh tclvm before-state in notes/2342 (C 8.6–9.1 identical; 8.4 NONE; 8.5 NONE except unset of a missing element). Also two proc-local message bugs (array read says no such variable; scalar-as-array read says no such element). Owner plan: one stage-aware CmdError::variable constructor in tcl-cmd-core, existing release gating (notes/2342/owner-plan.md). Also carries C122 (TCL LOOKUP INTERP). 2026-12-08: implemented on claude/variable-error-codes-2342 (fast-forwarded to rust 22e1d7071c): CmdError::variable/VarOp/VarMiss/VarLookup + interp_not_found; vectors variable_error_codes and interp_lookup_error_codes; probe matches C on all five releases; C122 and C125 (VM) fixed with it. Full suites pending disk (notes/2342/README.md). Runtime still NONE on every variable code."
   },
   "2343": {
-    "status": "partly fixed",
-    "note": "Initialized standalone runtime agrees with pinned Tcl. The embedded fallback without stdlib still reports NONE, matching the current direct error branch. Shared command error policy and direct Tcl_EvalObjEx check pending. Reopened."
+    "status": "other chat",
+    "note": "Initialized standalone runtime agrees with pinned Tcl. The embedded fallback without stdlib still reports NONE, matching the current direct error branch. Shared command error policy and direct Tcl_EvalObjEx check pending. Reopened. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status partly fixed. Group 11: claimed; queued."
   },
   "2344": {
-    "status": "reproduced",
-    "note": "Current cshim expected-divergence fixture pins both original C-string truncation cases and the prebuilt extension test passes that divergence. Needs owner fix for object/string bytes and revision-matched differential."
+    "status": "other chat",
+    "note": "Current cshim expected-divergence fixture pins both original C-string truncation cases and the prebuilt extension test passes that divergence. Needs owner fix for object/string bytes and revision-matched differential. 2026-12-08: claimed for group 11 (notes/handoff/2026-12-08-parallel-groups-2.md, standalone runtime and AOT/escape). Owner: group 11 agent (session_017u5g3JVd1qKpkKB6WB3owE); prior status reproduced. Group 11: claimed; queued."
   },
   "2345": {
     "status": "verified complete",
@@ -1540,32 +1540,32 @@
     "note": "Frozen VM and supplemental standalone regexp both replace failed whole-match/capture variable stores with the wrong error. Pinned Tcl 8.4/8.5 names the variable, later releases preserve variable code. Match/no-match controls agree. Reopened. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: fresh tclvm misses the 8.4/8.5 wrap couldn't set variable \"NAME\" for regexp and regsub stores and carries NONE on 8.6+ (the #2342 builder); runtime/rust regexp still says couldn't set match variable on every release and regsub lacks the 8.4/8.5 wrap (notes/2349/probe.tcl, c-*.txt, vm-before.txt, runtime-before.txt). Follows #2342."
   },
   "2160": {
-    "status": "fixing",
-    "note": "Original nesting regression and 219 controls match, but bare SCF virtual info still loses nested SNAT values. Framework approximation reaches loader-ready then stalls. Reduced fresh native VM skips an inner foreach in a switch arm. Shared complex foreach edge compares unrelated headers. Candidate and precise framework timing in progress. Reopened."
+    "status": "other chat",
+    "note": "Original nesting regression and 219 controls match, but bare SCF virtual info still loses nested SNAT values. Framework approximation reaches loader-ready then stalls. Reduced fresh native VM skips an inner foreach in a switch arm. Shared complex foreach edge compares unrelated headers. Candidate and precise framework timing in progress. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status fixing."
   },
   "2202": {
-    "status": "fixing",
-    "note": "Nearby suffix verdicts match frozen VM and pinned Tcl 9.0.4. The completed work-branch runner commit is absent on rust. A benign SIGTERM/exit control confirms the shared harness conflates termination with an ordinary error and files a false subject mismatch. Test-first candidate queued. Reopened."
+    "status": "other chat",
+    "note": "Nearby suffix verdicts match frozen VM and pinned Tcl 9.0.4. The completed work-branch runner commit is absent on rust. A benign SIGTERM/exit control confirms the shared harness conflates termination with an ordinary error and files a false subject mismatch. Test-first candidate queued. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status fixing."
   },
   "2133": {
     "status": "verified complete",
     "note": "Exact loses S100 but keeps true W210 for x, while the actual string/int merge still emits S100 in fresh CLI/LSP. Both branch executions verified on pinned Tcl 8.6/9.0. Shared existence-lattice filter merged in 330b14bff. Closed completed and labels checked."
   },
   "2143": {
-    "status": "partly fixed",
-    "note": "Merged 9906d6af4 anchors the synthesized child W214 at factory call 4:1. Fresh CLI and LSP still emit W123 for its call at line 5, while pinned Tcl 8.6/9.0 prints 8080. Truly missing command control still warns and errors. Reopened."
+    "status": "other chat",
+    "note": "Merged 9906d6af4 anchors the synthesized child W214 at factory call 4:1. Fresh CLI and LSP still emit W123 for its call at line 5, while pinned Tcl 8.6/9.0 prints 8080. Truly missing command control still warns and errors. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2270": {
-    "status": "fixing",
-    "note": "Frozen CLI command-info sees the shipped descriptor for unscoped override and the intended descriptor once the same override declares Tcl 8.6. Shared best_visible ranks scope ahead of override provenance. Reopened. Guarded trust-aware rank candidate in progress."
+    "status": "other chat",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status fixing. Frozen CLI command-info sees the shipped descriptor for unscoped override and the intended descriptor once the same override declares Tcl 8.6. Shared best_visible ranks scope ahead of override provenance. Reopened. Guarded trust-aware rank candidate in progress."
   },
   "2325": {
     "status": "verified complete",
     "note": "Exact expanded callback and direct form are W241-clean, actual infinite control warns. Pinned Tcl/Tk 8.6 executes the expanded callback, exits the loop and prints 1. Merged a47701ee1 handles expanded callback facts in shared deferred-write scan. Closed and labelled."
   },
   "2333": {
-    "status": "partly fixed",
-    "note": "All 11 report rows checked on five pinned Tcl releases. string is integer still differs on Tcl 8.4–8.6, unset incr on 8.4 and out-of-range lreplace on Tcl 8.4/8.5. Other listed numbers and 9.x controls match. Reopened."
+    "status": "other chat",
+    "note": "All 11 report rows checked on five pinned Tcl releases. string is integer still differs on Tcl 8.4–8.6, unset incr on 8.4 and out-of-range lreplace on Tcl 8.4/8.5. Other listed numbers and 9.x controls match. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status partly fixed."
   },
   "2353": {
     "status": "verified complete",
@@ -1576,8 +1576,8 @@
     "note": "The fresh standalone runtime matches pinned C Tcl on seven padded and unpadded boolean and numeric controls across all five releases. Merged 1064f17bc passes the original text to the shared boolean reader while preserving numeric whitespace. Closed completed and labelled bug/runtime. Replays recorded in runtime-proof-review."
   },
   "2356": {
-    "status": "investigating",
-    "note": "Frozen public IR has no unknown calls for exact event and unknown-command control does. Internal handler body still appears recorded in caller namespace while root consumes ::when. Need discriminating proof of shared binding state. No TMOS interpreter. Fresh CLI flow and unknown-command controls pass. The reported internal binding-namespace mismatch is still visible in the source ownership and has not been ruled out by the product outputs. The issue concerns static analysis, so TMOS access is unnecessary for that proof. A focused owner test is staged for the mismatch and an ordinary procedure with the same spelling. A fix needs the execution namespace carried through the CFG and per-procedure cache; an analyser-only fallback would leave an internal disagreement."
+    "status": "other chat",
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status investigating. Group 15: claimed; queued. Frozen public IR has no unknown calls for exact event and unknown-command control does. Internal handler body still appears recorded in caller namespace while root consumes ::when. Need discriminating proof of shared binding state. No TMOS interpreter. Fresh CLI flow and unknown-command controls pass. The reported internal binding-namespace mismatch is still visible in the source ownership and has not been ruled out by the product outputs. The issue concerns static analysis, so TMOS access is unnecessary for that proof. A focused owner test is staged for the mismatch and an ordinary procedure with the same spelling. A fix needs the execution namespace carried through the CFG and per-procedure cache; an analyser-only fallback would leave an internal disagreement."
   },
   "2383": {
     "status": "verified complete",
@@ -1588,16 +1588,16 @@
     "note": "Qualified foreach still prints 3 on all five, plain binder control also intact. Merged #2565 lowers bodies while preserving qualified storage and separates same-named local identity in shared CFG. Closed completed and labels checked."
   },
   "2394": {
-    "status": "partly fixed",
-    "note": "Merged #2567 fixes exact on all five. Qualified ::return or a prior command in the nested substitution still change 7→2 on Tcl 9.0. Shared evaluated substitution completion should replace the prefix heuristic. Reopened."
+    "status": "other chat",
+    "note": "Merged #2567 fixes exact on all five. Qualified ::return or a prior command in the nested substitution still change 7→2 on Tcl 9.0. Shared evaluated substitution completion should replace the prefix heuristic. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2396": {
     "status": "verified complete",
     "note": "Quoted, bare and interleaved adjacent substitutions agree before/after on all five Tcl releases. Merged #2565 reuses lexer completion to verify a direct fold consumes the whole word. Closed completed and labels checked."
   },
   "2522": {
-    "status": "partly fixed",
-    "note": "Merged #2567 excludes direct self calls and exact direct recursion plus external-entry control preserve behaviour. Mutual up/relay library is still seeded internally, changing Tcl 8.6/9.0 output from 1 to 0 when called externally. Shared caller trust must handle recursive components. Reopened."
+    "status": "other chat",
+    "note": "Merged #2567 excludes direct self calls and exact direct recursion plus external-entry control preserve behaviour. Mutual up/relay library is still seeded internally, changing Tcl 8.6/9.0 output from 1 to 0 when called externally. Shared caller trust must handle recursive components. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
   },
   "2528": {
     "status": "verified complete",
@@ -1724,8 +1724,8 @@
     "note": "Enhancement for optional report web request validation. configured Host/Origin policy preserving same-origin built-in page/loopback, concise 400 parsing mapping without header logging, 404 for unknown routes, graceful SIGTERM and deployment-authentication docs. Owner: f5-report-web request/startup boundary and existing report generation. Verify contract/normal generation/shutdown in isolated tests only; no exploit payloads or deployed-server probing. Different server/transport from #2720, not duplicate."
   },
   "2733": {
-    "status": "partly fixed",
-    "note": "Reported on v2.2.6. In `set c [clock s]`, completion offers top-level `s` commands instead of the F5 clock subcommands. The equivalent multiline form works in the report. Compare nested and top-level commands, completed and partial brackets, quotes and literal braces, and same-line semicolons on the current server. Use the existing parsed command and registry context where available. The source-matched archived server returns 19 top-level choices on the exact form and returns clock scan and seconds on the multiline control. Quoted and incomplete substitutions also reproduce. The completion helper is unchanged on current `rust`. A product regression is staged. A fresh server built from current `rust` with the independent #2728 reference changes reproduces the reduced and screenshot sources, including the 19 vs 2 suggestion counts. The current completion query has cached analysis and line locations but no retained cursor syntax. The signature-help walker already owns executable regions. Completion needs a bounded entry into that walker from retained statements with proven source spans and a matching document revision. The current head-only invocation records also represent command prefixes, so their ranges alone cannot anchor the lexer safely. Labeled `bug`, `bigip` and `lsp`. Both screenshot transcriptions and the highlighted IntelliSense results are recorded in [the issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2733#issuecomment-7481097740). The shared segmenter already retains the live command-substitution fragments. A bounded command-local query can reuse them when provenance, lexer depth and the source revision match. Recovery of an unfinished enclosing body still needs evidence. The original incomplete parser tree retains the exact braced script and command substitution even with both closers missing. The product test stages both screenshot sources, the reduced repro and the incomplete case. Bounded cursor recovery and source-proven spans are still being designed. The shared executable-region candidate is staged with a 4 KiB input cap and 16 KiB aggregate parse budget. Exact product red and green and retained large-file context remain pending. Sol staged geometry capture in the existing CST-to-segments walk and an analysis-time sparse projection design. It bounds retention by source shape and avoids a reparse on warm completion. No product result yet. Source review confirms the root tree retains only the opaque `when` body. The analyser’s existing body and substitution segmentation reaches the exact `clock s` source words. The staged boundary test is unrun. Route the warm cursor data through those existing passes. Staged exact screenshot and unfinished-input tests in the settled LSP harness, with ordinary completion and inert braced-data controls. The archived multiline request already has scan and seconds. The same-line and unfinished requests omit seconds. Patch checks pass. Runtime test execution and the shared cursor ownership change are pending. A fresh rebased LSP build repeats 19 global entries for the same-line and unfinished forms, versus two clock subcommands for the multiline and top-level controls. A separate staged source extraction patch observes the existing segmentation pass without reparsing. Publishing the spans needs original body ownership and revision pairing. Independent Terra review confirmed the screenshot details from the recorded LSP responses. A complete fix still needs the existing parsed-fragment projection to retain UTF-16-safe cursor insertion boundaries, revision identity and distinct recovery for missing brackets versus missing outer braces. Product tests remain pending. Sol identified the unfinished-input gate: normal event shape validation requires an actual closing brace before body analysis. The proposed projection admits only an original EOF event body for completion, retains original spans through existing segmentation and ties them to the current revision. It adds no request-time parser or file-size cutoff. See notes/2733/retained-completion-integration.md. Seven off-tree layers now apply together, from opt-in observed segmentation through one-time original EOF body descent, Salsa retention, revision-checked request routing and original screenshot/UTF-16/repeat controls. The draft keeps settled requests off a lexer path. Initial per-item proof may re-segment namespace bodies and existing snapshot normalization can copy bare-CR input. Cargo, warm-work measurements and fresh LSP regression tests remain pending. See patches/2733/retained-completion. A fresh server rebuilt at rust 197a9fb28 plus the independent #2253 fixes reproduces the 19 global suggestions on the same-line screenshot and the two exact subcommands on the multiline screenshot. See notes/2733/fresh-pre-completion. The same fresh server returns 19 globals for the unfinished original event. The review layer adds deleted and shadowed command guards and a deterministic Salsa memo test for zero warm analysis executions. It also removes temporary token allocations and reuses the cached event registry. The product test now fails on a fresh test-first build from rust 197a9fb28. The screenshot offers 19 global commands and lacks seconds, while the test expects scan and seconds from the F5 clock registry. Rebuilding the standalone baseline then proceeding with the staged fix. Fresh baseline tcl-probe confirms the exact same-line result on rust 197a9fb28. The first candidate passes seven of eight editor cases, including both screenshots and the missing-closers cases. The guard for a clock deletion hidden in eval still fails. The next check uses the existing compilation unit’s command-mutation proof before publishing completion rows. Both new nested-eval guards failed on the candidate. The top-level ordinary fallback is restored. Normal bundled-pack startup also disabled the feature after publication. The next build checks actual rows and generation in the effective iRules registry, with an explicit editor test barrier for pack publication. See C91 and C92. The archived baseline returns the HTTP::header command-name candidate for puts [HTTP::he but returns no candidate for set x [string le. The fresh closing run includes both and the minimal clock case from the issue body. The candidate passes all 11 settled product regressions with bundled packs loaded. Fresh tcl-probe returns the expected two subcommands for the minimal, both screenshot, and unfinished clock cases. It returns length for [string le and the existing HTTP::header candidate for [HTTP::he. Literal braced data and nested or unfinished eval keep the old global suggestions. Coverage is immediate written substitutions in declared iRules event bodies. Full touched-crate tests, work-count check, gates and merge are pending. The completion module passes all 82 existing and new tests. A subsequent fresh control reproduces stale subcommands after eval in a called procedure, outside the two existing eval guards. See C91. Warm memo work is confirmed by the deterministic zero-execution test. The residual Salsa lookup is tracked as P56. The grafted runtime-eval observation passes all 13 settled editor regressions and the fresh exact, secondary, and mutation controls. Strict Clippy pointed out one redundant closure, corrected for the next combined gate run. Commit 2f7635aa1 passed strict Clippy, the five full touched crate suites, make rust-check and make prep-pr with all 30 targeted smoke tests. Pushed and opened PR #2768. CI, review, merge and issue closure are pending. PR #2768 covers the original direct iRules repro and both screenshots. Its body leaves the issue open because the broader nested completion contract remains in C93. PR #2768 passed 32 checks and the exact-head Codex review had no findings. Commit 2f7635aa1 is merged on rust at 234fe399f. GitHub remains open with bug, bigip and lsp. The comment records the direct coverage and open cases. https://github.com/bitwisecook/tcl-lsp/issues/2733#issuecomment-7500956134 Started the test-first completion branch from rust 234fe399f. The compile and fresh baseline probes are running. The fresh C93 candidate confirmed both original screenshot controls and 96 completion tests, with no failures. The wider ordinary global procedure case is reproduced and staged separately. Full crate tests and push gates remain pending. The full server run found a transient first-response global fallback in a pure procedure guard, tracked in C98. The focused reruns and fresh probes all return the correct pair. The existing startup folding refresh now gates the test; the exact assertions remain active and the full suite is rerunning. The forced Salsa write reproduces the first-response fallback and the new single-retry product test passes with memo reuse. The freshly rebuilt server also passes all six original issue and screenshot probes. The full suites and push gates are still in progress. See notes/C93/with-retry-report. Full crates, strict Clippy, rust-check and all 30 prep-pr Cargo smoke tests passed. Pushed 97149b95d for review and CI in [PR #2770](https://github.com/bitwisecook/tcl-lsp/pull/2770). The ordinary Tcl procedure and control-body cases, and Tcl/iRules array-index cases, remain open. PR #2770 merged at 210dfb2a6. GitHub passed all 32 applicable checks and exact-head review had no findings. The issue remains open and labeled bug, bigip and lsp. [Merged-scope issue update](https://github.com/bitwisecook/tcl-lsp/issues/2733#issuecomment-7506336661)."
+    "status": "other chat",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Reported on v2.2.6. In `set c [clock s]`, completion offers top-level `s` commands instead of the F5 clock subcommands. The equivalent multiline form works in the report. Compare nested and top-level commands, completed and partial brackets, quotes and literal braces, and same-line semicolons on the current server. Use the existing parsed command and registry context where available. The source-matched archived server returns 19 top-level choices on the exact form and returns clock scan and seconds on the multiline control. Quoted and incomplete substitutions also reproduce. The completion helper is unchanged on current `rust`. A product regression is staged. A fresh server built from current `rust` with the independent #2728 reference changes reproduces the reduced and screenshot sources, including the 19 vs 2 suggestion counts. The current completion query has cached analysis and line locations but no retained cursor syntax. The signature-help walker already owns executable regions. Completion needs a bounded entry into that walker from retained statements with proven source spans and a matching document revision. The current head-only invocation records also represent command prefixes, so their ranges alone cannot anchor the lexer safely. Labeled `bug`, `bigip` and `lsp`. Both screenshot transcriptions and the highlighted IntelliSense results are recorded in [the issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2733#issuecomment-7481097740). The shared segmenter already retains the live command-substitution fragments. A bounded command-local query can reuse them when provenance, lexer depth and the source revision match. Recovery of an unfinished enclosing body still needs evidence. The original incomplete parser tree retains the exact braced script and command substitution even with both closers missing. The product test stages both screenshot sources, the reduced repro and the incomplete case. Bounded cursor recovery and source-proven spans are still being designed. The shared executable-region candidate is staged with a 4 KiB input cap and 16 KiB aggregate parse budget. Exact product red and green and retained large-file context remain pending. Sol staged geometry capture in the existing CST-to-segments walk and an analysis-time sparse projection design. It bounds retention by source shape and avoids a reparse on warm completion. No product result yet. Source review confirms the root tree retains only the opaque `when` body. The analyser’s existing body and substitution segmentation reaches the exact `clock s` source words. The staged boundary test is unrun. Route the warm cursor data through those existing passes. Staged exact screenshot and unfinished-input tests in the settled LSP harness, with ordinary completion and inert braced-data controls. The archived multiline request already has scan and seconds. The same-line and unfinished requests omit seconds. Patch checks pass. Runtime test execution and the shared cursor ownership change are pending. A fresh rebased LSP build repeats 19 global entries for the same-line and unfinished forms, versus two clock subcommands for the multiline and top-level controls. A separate staged source extraction patch observes the existing segmentation pass without reparsing. Publishing the spans needs original body ownership and revision pairing. Independent Terra review confirmed the screenshot details from the recorded LSP responses. A complete fix still needs the existing parsed-fragment projection to retain UTF-16-safe cursor insertion boundaries, revision identity and distinct recovery for missing brackets versus missing outer braces. Product tests remain pending. Sol identified the unfinished-input gate: normal event shape validation requires an actual closing brace before body analysis. The proposed projection admits only an original EOF event body for completion, retains original spans through existing segmentation and ties them to the current revision. It adds no request-time parser or file-size cutoff. See notes/2733/retained-completion-integration.md. Seven off-tree layers now apply together, from opt-in observed segmentation through one-time original EOF body descent, Salsa retention, revision-checked request routing and original screenshot/UTF-16/repeat controls. The draft keeps settled requests off a lexer path. Initial per-item proof may re-segment namespace bodies and existing snapshot normalization can copy bare-CR input. Cargo, warm-work measurements and fresh LSP regression tests remain pending. See patches/2733/retained-completion. A fresh server rebuilt at rust 197a9fb28 plus the independent #2253 fixes reproduces the 19 global suggestions on the same-line screenshot and the two exact subcommands on the multiline screenshot. See notes/2733/fresh-pre-completion. The same fresh server returns 19 globals for the unfinished original event. The review layer adds deleted and shadowed command guards and a deterministic Salsa memo test for zero warm analysis executions. It also removes temporary token allocations and reuses the cached event registry. The product test now fails on a fresh test-first build from rust 197a9fb28. The screenshot offers 19 global commands and lacks seconds, while the test expects scan and seconds from the F5 clock registry. Rebuilding the standalone baseline then proceeding with the staged fix. Fresh baseline tcl-probe confirms the exact same-line result on rust 197a9fb28. The first candidate passes seven of eight editor cases, including both screenshots and the missing-closers cases. The guard for a clock deletion hidden in eval still fails. The next check uses the existing compilation unit’s command-mutation proof before publishing completion rows. Both new nested-eval guards failed on the candidate. The top-level ordinary fallback is restored. Normal bundled-pack startup also disabled the feature after publication. The next build checks actual rows and generation in the effective iRules registry, with an explicit editor test barrier for pack publication. See C91 and C92. The archived baseline returns the HTTP::header command-name candidate for puts [HTTP::he but returns no candidate for set x [string le. The fresh closing run includes both and the minimal clock case from the issue body. The candidate passes all 11 settled product regressions with bundled packs loaded. Fresh tcl-probe returns the expected two subcommands for the minimal, both screenshot, and unfinished clock cases. It returns length for [string le and the existing HTTP::header candidate for [HTTP::he. Literal braced data and nested or unfinished eval keep the old global suggestions. Coverage is immediate written substitutions in declared iRules event bodies. Full touched-crate tests, work-count check, gates and merge are pending. The completion module passes all 82 existing and new tests. A subsequent fresh control reproduces stale subcommands after eval in a called procedure, outside the two existing eval guards. See C91. Warm memo work is confirmed by the deterministic zero-execution test. The residual Salsa lookup is tracked as P56. The grafted runtime-eval observation passes all 13 settled editor regressions and the fresh exact, secondary, and mutation controls. Strict Clippy pointed out one redundant closure, corrected for the next combined gate run. Commit 2f7635aa1 passed strict Clippy, the five full touched crate suites, make rust-check and make prep-pr with all 30 targeted smoke tests. Pushed and opened PR #2768. CI, review, merge and issue closure are pending. PR #2768 covers the original direct iRules repro and both screenshots. Its body leaves the issue open because the broader nested completion contract remains in C93. PR #2768 passed 32 checks and the exact-head Codex review had no findings. Commit 2f7635aa1 is merged on rust at 234fe399f. GitHub remains open with bug, bigip and lsp. The comment records the direct coverage and open cases. https://github.com/bitwisecook/tcl-lsp/issues/2733#issuecomment-7500956134 Started the test-first completion branch from rust 234fe399f. The compile and fresh baseline probes are running. The fresh C93 candidate confirmed both original screenshot controls and 96 completion tests, with no failures. The wider ordinary global procedure case is reproduced and staged separately. Full crate tests and push gates remain pending. The full server run found a transient first-response global fallback in a pure procedure guard, tracked in C98. The focused reruns and fresh probes all return the correct pair. The existing startup folding refresh now gates the test; the exact assertions remain active and the full suite is rerunning. The forced Salsa write reproduces the first-response fallback and the new single-retry product test passes with memo reuse. The freshly rebuilt server also passes all six original issue and screenshot probes. The full suites and push gates are still in progress. See notes/C93/with-retry-report. Full crates, strict Clippy, rust-check and all 30 prep-pr Cargo smoke tests passed. Pushed 97149b95d for review and CI in [PR #2770](https://github.com/bitwisecook/tcl-lsp/pull/2770). The ordinary Tcl procedure and control-body cases, and Tcl/iRules array-index cases, remain open. PR #2770 merged at 210dfb2a6. GitHub passed all 32 applicable checks and exact-head review had no findings. The issue remains open and labeled bug, bigip and lsp. [Merged-scope issue update](https://github.com/bitwisecook/tcl-lsp/issues/2733#issuecomment-7506336661)."
   },
   "2740": {
     "status": "other chat",
