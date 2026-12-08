@@ -23,7 +23,10 @@ use std::fmt::Write as _;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use ureq::http::header::{ACCEPT, CONTENT_TYPE, HeaderMap, HeaderValue};
-use ureq::http::{Method, Request, Response, StatusCode};
+use ureq::http::{Method, Request, Response};
+
+pub use crate::response::{ApplianceError, Class, McpdCode};
+use crate::transport::Delivery;
 
 use crate::transport::{self, Transport};
 
@@ -31,25 +34,33 @@ use crate::transport::{self, Transport};
 pub enum Error {
     #[error(transparent)]
     Transport(#[from] transport::Error),
-    #[error("{method} {path}: HTTP {status}: {message}")]
-    Http {
-        method: Method,
-        path: String,
-        status: StatusCode,
-        message: String,
-        api_error: Option<i64>,
-    },
+    #[error(transparent)]
+    Appliance(#[from] Box<ApplianceError>),
     #[error("invalid iControl REST response: {0}")]
     Response(String),
 }
 
 impl Error {
     #[must_use]
-    pub fn status(&self) -> Option<StatusCode> {
+    pub fn delivery(&self) -> Delivery {
         match self {
-            Self::Http { status, .. } => Some(*status),
-            _ => None,
+            Self::Transport(error) => error.delivery(),
+            Self::Appliance(error) => error.delivery,
+            Self::Response(_) => Delivery::Answered,
         }
+    }
+
+    #[must_use]
+    pub fn class(&self) -> Option<Class> {
+        match self {
+            Self::Appliance(error) => Some(error.class),
+            Self::Response(_) => Some(Class::Unrecognised),
+            Self::Transport(_) => None,
+        }
+    }
+
+    pub(crate) fn authorization_refused(&self) -> bool {
+        matches!(self, Self::Appliance(error) if matches!(error.status.as_u16(), 401 | 403))
     }
 }
 
@@ -63,34 +74,79 @@ impl<T: Transport> Api<T> {
         Self { transport }
     }
 
-    /// Send an arbitrary REST request using the transport.
+    /// Read or write one object and check its identity.
     ///
     /// # Errors
-    /// Returns a transport failure. HTTP status is left to the caller.
-    pub fn send(&self, request: Request<Vec<u8>>) -> Result<Response<Vec<u8>>, transport::Error> {
-        self.transport.send(request)
+    /// Returns transport or appliance errors, including unrecognised bodies.
+    pub fn object(&self, request: ObjectRequest<'_>) -> Result<Response<Value>, Error> {
+        self.json(
+            request.method,
+            request.path,
+            request.payload,
+            HeaderMap::new(),
+            |value| {
+                let kind = value.get("kind").and_then(Value::as_str);
+                let full_path = value.get("fullPath").and_then(Value::as_str);
+                (kind == Some(request.kind) || (kind.is_none() && request.projected))
+                    && full_path.is_some()
+                    && request
+                        .full_path
+                        .is_none_or(|expected| full_path == Some(expected))
+            },
+        )
     }
 
-    /// Send a JSON request and retain response headers for capability checks.
+    /// Fetch decoded LTM log output. An empty range returns no text.
     ///
     /// # Errors
-    /// Returns transport, HTTP or JSON errors.
-    pub fn json(
+    /// Returns transport or appliance errors.
+    pub fn ltm_log(&self, query: &str) -> Result<Option<String>, Error> {
+        let path = format!("/mgmt/tm/sys/log/ltm/stats{query}");
+        let output = |value: &Value| {
+            value
+                .pointer("/apiRawValues/apiAnonymous")
+                .and_then(Value::as_str)
+                .is_some()
+        };
+        let result = self.json(Method::GET, &path, None, HeaderMap::new(), |value| {
+            value.get("kind").and_then(Value::as_str) == Some("tm:sys:log:logstats")
+                && output(value)
+        });
+        match result {
+            Ok(response) => Ok(response
+                .body()
+                .pointer("/apiRawValues/apiAnonymous")
+                .and_then(Value::as_str)
+                .map(str::to_owned)),
+            Err(error) if error.class() == Some(Class::Empty) => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
+    fn json(
         &self,
         method: Method,
         path: &str,
         payload: Option<&Value>,
         headers: HeaderMap,
+        accepts: impl FnOnce(&Value) -> bool,
     ) -> Result<Response<Value>, Error> {
-        let read = method == Method::GET;
-        let mut response = self.request(method, path, payload, "application/json", headers)?;
-        let body = std::mem::take(response.body_mut());
-        let value = if body.is_empty() && !read {
-            json!({})
-        } else {
-            serde_json::from_slice(&body).map_err(|error| Error::Response(error.to_string()))?
-        };
-        Ok(response.map(|_| value))
+        let response = self.request(method.clone(), path, payload, "application/json", headers)?;
+        let value = serde_json::from_slice::<Value>(response.body()).ok();
+        if response.status().is_success()
+            && let Some(value) = value.as_ref()
+            && !error_envelope(value)
+            && accepts(value)
+        {
+            return Ok(response.map(|_| value.clone()));
+        }
+        Err(Box::new(ApplianceError::from_response(
+            method,
+            path,
+            &response,
+            value.as_ref(),
+        ))
+        .into())
     }
 
     /// Initiate a UCS save by name.
@@ -98,12 +154,16 @@ impl<T: Transport> Api<T> {
     /// # Errors
     /// Returns transport or appliance errors.
     pub fn save_ucs(&self, name: &str) -> Result<(), Error> {
-        self.request(
+        self.json(
             Method::POST,
             "/mgmt/tm/sys/ucs",
             Some(&json!({"command": "save", "name": name})),
-            "application/json",
             HeaderMap::new(),
+            |value| {
+                value.get("kind").and_then(Value::as_str) == Some("tm:sys:ucs:savestate")
+                    && value.get("command").and_then(Value::as_str) == Some("save")
+                    && value.get("name").and_then(Value::as_str) == Some(name)
+            },
         )?;
         Ok(())
     }
@@ -113,7 +173,19 @@ impl<T: Transport> Api<T> {
     /// # Errors
     /// Returns transport or appliance errors.
     pub fn download(&self, path: &str, headers: HeaderMap) -> Result<Response<Vec<u8>>, Error> {
-        self.request(Method::GET, path, None, "application/octet-stream", headers)
+        let response =
+            self.request(Method::GET, path, None, "application/octet-stream", headers)?;
+        let detail = serde_json::from_slice::<Value>(response.body()).ok();
+        if response.status().is_success() && detail.is_none() && !response.body().is_empty() {
+            return Ok(response);
+        }
+        Err(Box::new(ApplianceError::from_response(
+            Method::GET,
+            path,
+            &response,
+            detail.as_ref(),
+        ))
+        .into())
     }
 
     /// Open an iControl REST transaction. Its identifier is kept available for recovery.
@@ -126,6 +198,7 @@ impl<T: Transport> Api<T> {
             TRANSACTIONS,
             Some(&json!({})),
             HeaderMap::new(),
+            |value| valid_transaction(value, None),
         )
         .and_then(decode::<Transaction>)
         .map(|transaction| transaction.id)
@@ -147,7 +220,11 @@ impl<T: Transport> Api<T> {
             "x-f5-rest-coordination-id",
             HeaderValue::from(transaction.0),
         );
-        self.request(method, path, Some(payload), "application/json", headers)?;
+        self.json(method, path, Some(payload), headers, |value| {
+            value.get("evalOrder").and_then(Value::as_u64).is_some()
+                && value.get("commandId").and_then(Value::as_u64).is_some()
+                && value.get("body").is_some_and(Value::is_object)
+        })?;
         Ok(())
     }
 
@@ -155,7 +232,7 @@ impl<T: Transport> Api<T> {
     ///
     /// # Errors
     /// An exchange error leaves the submitted state unknown. Read the transaction to reconcile.
-    pub fn commit(&self, id: TransactionId) -> Result<TransactionState, Error> {
+    pub fn commit(&self, id: TransactionId) -> Result<Transaction, Error> {
         self.transaction(Method::PATCH, id, Some(&json!({"state": "VALIDATING"})))
     }
 
@@ -163,7 +240,7 @@ impl<T: Transport> Api<T> {
     ///
     /// # Errors
     /// Returns request or response errors.
-    pub fn transaction_state(&self, id: TransactionId) -> Result<TransactionState, Error> {
+    pub fn transaction_state(&self, id: TransactionId) -> Result<Transaction, Error> {
         self.transaction(Method::GET, id, None)
     }
 
@@ -172,15 +249,16 @@ impl<T: Transport> Api<T> {
     /// # Errors
     /// Returns request or appliance errors.
     pub fn discard(&self, id: TransactionId) -> Result<(), Error> {
-        match self.request(
+        let result = self.json(
             Method::DELETE,
             &id.path(),
             None,
-            "application/json",
             HeaderMap::new(),
-        ) {
+            |value| valid_transaction(value, Some(id)),
+        );
+        match result {
             Ok(_) => Ok(()),
-            Err(error) if error.status() == Some(StatusCode::NOT_FOUND) => Ok(()),
+            Err(error) if error.class() == Some(Class::NotFound) => Ok(()),
             Err(error) => Err(error),
         }
     }
@@ -190,15 +268,12 @@ impl<T: Transport> Api<T> {
         method: Method,
         id: TransactionId,
         payload: Option<&Value>,
-    ) -> Result<TransactionState, Error> {
-        let transaction: Transaction =
-            decode(self.json(method, &id.path(), payload, HeaderMap::new())?)?;
-        if transaction.id != id {
-            return Err(Error::Response(
-                "transaction response named a different transaction".into(),
-            ));
-        }
-        Ok(transaction.state)
+    ) -> Result<Transaction, Error> {
+        decode(
+            self.json(method, &id.path(), payload, HeaderMap::new(), |value| {
+                valid_transaction(value, Some(id))
+            })?,
+        )
     }
 
     fn request(
@@ -209,7 +284,7 @@ impl<T: Transport> Api<T> {
         accept: &'static str,
         headers: HeaderMap,
     ) -> Result<Response<Vec<u8>>, Error> {
-        let mut request = Request::builder().method(method.clone()).uri(path);
+        let mut request = Request::builder().method(method).uri(path);
         *request
             .headers_mut()
             .ok_or_else(|| transport::Error::Request("invalid HTTP path".into()))? = headers;
@@ -221,34 +296,33 @@ impl<T: Transport> Api<T> {
         let request = request
             .body(body)
             .map_err(|error| transport::Error::Request(error.to_string()))?;
-        let response = self.send(request)?;
-        if response.status().is_success() {
-            return Ok(response);
-        }
-        let detail = serde_json::from_slice::<Value>(response.body()).ok();
-        let api_error = detail
-            .as_ref()
-            .and_then(|value| value.get("apiError"))
-            .and_then(Value::as_i64);
-        let message = detail
-            .as_ref()
-            .and_then(|value| value.get("message"))
-            .and_then(Value::as_str)
-            .map_or_else(
-                || {
-                    String::from_utf8_lossy(&response.body()[..response.body().len().min(200)])
-                        .into_owned()
-                },
-                str::to_owned,
-            );
-        Err(Error::Http {
-            method,
-            path: path.to_owned(),
-            status: response.status(),
-            message,
-            api_error,
-        })
+        Ok(self.transport.send(request)?)
     }
+}
+
+/// Expected identity and projection of a single object exchange.
+pub struct ObjectRequest<'a> {
+    pub method: Method,
+    pub path: &'a str,
+    pub payload: Option<&'a Value>,
+    pub kind: &'a str,
+    pub full_path: Option<&'a str>,
+    pub projected: bool,
+}
+
+fn error_envelope(value: &Value) -> bool {
+    value.get("kind").and_then(Value::as_str) == Some(":resterrorresponse")
+        || value
+            .get("code")
+            .and_then(Value::as_u64)
+            .is_some_and(|code| code >= 400)
+        || value.get("apiError").is_some()
+}
+
+fn valid_transaction(value: &Value, id: Option<TransactionId>) -> bool {
+    serde_json::from_value::<Transaction>(value.clone()).is_ok_and(|transaction| {
+        transaction.state != TransactionState::Unknown && id.is_none_or(|id| id == transaction.id)
+    })
 }
 
 fn decode<R: DeserializeOwned>(response: Response<Value>) -> Result<R, Error> {
@@ -282,11 +356,13 @@ pub enum TransactionState {
     Unknown,
 }
 
-#[derive(serde::Deserialize)]
-struct Transaction {
+#[derive(Debug, PartialEq, Eq, serde::Deserialize)]
+pub struct Transaction {
     #[serde(rename = "transId")]
-    id: TransactionId,
-    state: TransactionState,
+    pub id: TransactionId,
+    pub state: TransactionState,
+    #[serde(rename = "failureReason", default)]
+    pub failure_reason: Option<String>,
 }
 
 /// Address one object in an iControl REST collection.

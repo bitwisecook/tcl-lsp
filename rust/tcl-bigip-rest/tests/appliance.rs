@@ -108,7 +108,7 @@ fn current(source: &str, generation: u32, etag: &'static str) -> Step {
         "GET",
         RULE_PATH,
         &json!({
-            "fullPath": RULE, "apiAnonymous": source, "generation": generation,
+            "kind": "tm:ltm:rule:rulestate", "fullPath": RULE, "apiAnonymous": source, "generation": generation,
         }),
     );
     step.reply
@@ -124,9 +124,13 @@ fn tx(method: &'static str, path: &'static str, state: &str) -> Step {
 }
 
 fn stage() -> Step {
-    Step::json("PATCH", RULE_PATH, &json!({}))
-        .sending(json!({"apiAnonymous": "new"}))
-        .coordinated(42, Some(r#""before""#))
+    Step::json(
+        "PATCH",
+        RULE_PATH,
+        &json!({"evalOrder": 1, "commandId": 1, "body": {"apiAnonymous": "new"}}),
+    )
+    .sending(json!({"apiAnonymous": "new"}))
+    .coordinated(42, Some(r#""before""#))
 }
 
 fn wait() -> TransactionWait {
@@ -179,7 +183,7 @@ fn concurrent_change_discards_unsubmitted_transaction() {
         tx("POST", TX, "STARTED").sending(json!({})),
         stage(),
         current("other writer", 2, "\"other\""),
-        Step::json("DELETE", TX_ID, &json!({})),
+        tx("DELETE", TX_ID, "ROLLED_BACK"),
     ]);
     let appliance = Appliance::new(Api::new(&script));
     let baseline = appliance.rule_source(RULE).unwrap();
@@ -241,10 +245,8 @@ fn attachment_recheck_uses_the_ordered_list_and_sends_only_rules() {
     let read = |rules: &[String]| {
         let mut step = Step::json(
             "GET",
-            VIRTUAL,
-            &json!({
-                "fullPath": "/Common/vs", "rules": rules, "pool": "/Common/pool",
-            }),
+            "/mgmt/tm/ltm/virtual/~Common~vs?$select=fullPath,generation,rules",
+            &json!({"fullPath": "/Common/vs", "generation": 1, "rules": rules}),
         );
         step.reply
             .as_mut()
@@ -255,9 +257,13 @@ fn attachment_recheck_uses_the_ordered_list_and_sends_only_rules() {
     };
     let baseline = ["/Common/a".into(), "/Common/b".into()];
     let reversed = ["/Common/b".into(), "/Common/a".into()];
-    let queue = Step::json("PATCH", VIRTUAL, &json!({}))
-        .sending(json!({"rules": reversed}))
-        .coordinated(42, Some(r#""before""#));
+    let queue = Step::json(
+        "PATCH",
+        VIRTUAL,
+        &json!({"evalOrder": 1, "commandId": 1, "body": {"rules": reversed}}),
+    )
+    .sending(json!({"rules": reversed}))
+    .coordinated(42, Some(r#""before""#));
     let script = Script::new([
         read(&baseline),
         read(&baseline),
@@ -331,27 +337,115 @@ fn raw_transport_rejects_absolute_and_network_relative_urls() {
     }
 }
 
+fn answered(method: &'static str, path: &'static str, status: u16, body: &Value) -> Step {
+    let mut step = Step::json(method, path, body);
+    *step.reply.as_mut().unwrap().status_mut() = status.try_into().unwrap();
+    step
+}
+
 #[test]
-fn api_errors_preserve_the_big_ip_code_and_http_status() {
+fn answered_compile_error_survives_without_polling_the_missing_transaction() {
+    const MESSAGE: &str = "transaction failed:01070151:3: Rule [/Common/r] error: /Common/r:3: error: [undefined procedure: foo][foo]";
+    let script = Script::new([
+        current("old", 1, "\"before\""),
+        current("old", 1, "\"before\""),
+        tx("POST", TX, "STARTED").sending(json!({})),
+        stage(),
+        current("old", 1, "\"before\""),
+        answered(
+            "PATCH",
+            TX_ID,
+            400,
+            &json!({"code": 400, "message": MESSAGE, "apiError": 26_214_401}),
+        )
+        .sending(json!({"state": "VALIDATING"})),
+        answered(
+            "GET",
+            TX_ID,
+            404,
+            &json!({"code": 404, "message": "Transaction 7 not found"}),
+        ),
+    ]);
+    let appliance = Appliance::new(Api::new(&script));
+    let baseline = appliance.rule_source(RULE).unwrap();
+    let error = appliance
+        .ensure_rule_source(
+            &baseline,
+            "new",
+            WriteProtection::VerifiedTransactionalIfMatch,
+            wait(),
+        )
+        .unwrap_err();
+    let Error::Rejected {
+        source: Some(tcl_bigip_rest::api::Error::Appliance(error)),
+        ..
+    } = error
+    else {
+        panic!("lost commit error: {error}");
+    };
+    assert_eq!(error.class, tcl_bigip_rest::api::Class::Rejected);
+    assert_eq!(error.delivery, transport::Delivery::Answered);
+    assert_eq!(error.status.as_u16(), 400);
+    assert_eq!(error.api_error, Some(26_214_401));
+    assert_eq!(error.mcpd.unwrap().code, "01070151");
+    assert_eq!(error.message, MESSAGE);
+    assert_eq!(script.0.borrow().len(), 1);
+}
+
+#[test]
+fn selected_virtual_without_rules_is_empty_and_retains_warning() {
     let mut step = Step::json(
         "GET",
-        RULE_PATH,
-        &json!({
-            "message": "access denied", "apiError": 26_214_401,
-        }),
+        "/mgmt/tm/ltm/virtual/~Common~vs?$select=fullPath,generation,rules",
+        &json!({"fullPath": "/Common/vs", "pool": "/Common/p"}),
     );
-    *step.reply.as_mut().unwrap().status_mut() = tcl_bigip_rest::http::StatusCode::BAD_REQUEST;
+    step.reply
+        .as_mut()
+        .unwrap()
+        .headers_mut()
+        .insert("x-f5-api-status", "DEPRECATED_PROPERTY".parse().unwrap());
     let script = Script::new([step]);
-    let error = Appliance::new(Api::new(&script))
-        .rule_source(RULE)
-        .unwrap_err();
-    assert!(
-        matches!(error, Error::Api(tcl_bigip_rest::api::Error::Http {
-        status: tcl_bigip_rest::http::StatusCode::BAD_REQUEST,
-        api_error: Some(26_214_401), message, ..
-    }) if message == "access denied")
+    let snapshot = Appliance::new(Api::new(&script))
+        .attachments("/Common/vs")
+        .unwrap();
+    assert!(snapshot.value().is_empty());
+    assert_eq!(snapshot.warning().unwrap(), "DEPRECATED_PROPERTY");
+}
+
+#[test]
+fn log_empty_and_role_denial_use_transcript_signatures() {
+    use tcl_bigip_rest::api::Class;
+    use tcl_bigip_rest::http::{HeaderMap, Method};
+    let script = Script::new([
+        answered("GET", "/mgmt/tm/sys/log/ltm/stats", 400, &json!({"code": 400, "message": "No log message found that matches query. File may be empty\n", "apiError": 3})),
+        answered("PATCH", "/mgmt/tm/ltm/virtual/~Common~vs", 400, &json!({"code": 400, "message": "\"virtual\" unexpected argument", "apiError": 26_214_401}))
+            .sending(json!({"rules": []})).coordinated(42, None),
+        answered("GET", TX_ID, 401, &json!({"code": 401, "message": "Authentication failed: Password expired. Update password via /mgmt/shared/authz/users.", "kind": ":resterrorresponse"})),
+        answered("DELETE", TX_ID, 404, &json!({"code": 404, "message": "Transaction 42 not found"})),
+    ]);
+    let api = Api::new(&script);
+    let id = TransactionId(42);
+    assert_eq!(api.ltm_log("").unwrap(), None);
+    assert_eq!(
+        api.enqueue(
+            id,
+            Method::PATCH,
+            "/mgmt/tm/ltm/virtual/~Common~vs",
+            &json!({"rules": []}),
+            HeaderMap::new()
+        )
+        .unwrap_err()
+        .class(),
+        Some(Class::Denied)
     );
-    assert!(script.0.borrow().is_empty());
+    assert_eq!(
+        api.transaction_state(id).unwrap_err().class(),
+        Some(Class::Unauthenticated)
+    );
+    assert_eq!(
+        api.discard(id).unwrap_err().class(),
+        Some(Class::Unrecognised)
+    );
 }
 
 #[test]
@@ -360,7 +454,7 @@ fn lab_object_with_generation_but_no_etag_refuses_a_guarded_write() {
         Step::json(
             "GET",
             RULE_PATH,
-            &json!({"fullPath": RULE, "generation": 115_612, "apiAnonymous": "baseline"}),
+            &json!({"kind": "tm:ltm:rule:rulestate", "fullPath": RULE, "generation": 115_612, "apiAnonymous": "baseline"}),
         )
     };
     let script = Script::new([lab_readback(), lab_readback()]);
@@ -425,9 +519,9 @@ fn protocol_can_queue_two_operations_under_one_lab_transaction() {
         HeaderMap::new(),
     )
     .unwrap();
-    assert_eq!(api.commit(id).unwrap(), TransactionState::Completed);
+    assert_eq!(api.commit(id).unwrap().state, TransactionState::Completed);
     assert_eq!(
-        api.transaction_state(id).unwrap(),
+        api.transaction_state(id).unwrap().state,
         TransactionState::Completed
     );
     assert!(script.0.borrow().is_empty());
@@ -436,8 +530,12 @@ fn protocol_can_queue_two_operations_under_one_lab_transaction() {
 const UCS_DOWNLOAD: &str = "/mgmt/shared/file-transfer/ucs-downloads/snapshot.ucs";
 
 fn save_ucs() -> Step {
-    Step::json("POST", "/mgmt/tm/sys/ucs", &json!({}))
-        .sending(json!({"command": "save", "name": "snapshot"}))
+    Step::json(
+        "POST",
+        "/mgmt/tm/sys/ucs",
+        &json!({"kind": "tm:sys:ucs:savestate", "command": "save", "name": "snapshot"}),
+    )
+    .sending(json!({"command": "save", "name": "snapshot"}))
 }
 
 fn ucs_download(status: u16, bytes: &[u8], range: Option<&str>) -> Step {
@@ -456,21 +554,16 @@ fn ucs_download(status: u16, bytes: &[u8], range: Option<&str>) -> Step {
 }
 
 #[test]
-fn ucs_save_is_submitted_once_when_the_file_is_initially_unavailable() {
-    use tcl_bigip_rest::appliance::UcsName;
+fn unrecognised_ucs_404_does_not_poll() {
+    use tcl_bigip_rest::api::Class;
+    use tcl_bigip_rest::appliance::{UcsCollectionError, UcsName};
 
-    let script = Script::new([
-        save_ucs(),
-        ucs_download(404, b"not ready", None),
-        ucs_download(200, b"archive", Some("bytes 0-6/7")),
-    ]);
+    let script = Script::new([save_ucs(), ucs_download(404, b"not ready", None)]);
     let appliance = Appliance::new(Api::new(&script));
     let name = UcsName::new("snapshot".into()).unwrap();
-    assert_eq!(
-        appliance
-            .collect_ucs(&name, Duration::from_secs(2))
-            .unwrap(),
-        b"archive",
+    assert!(
+        matches!(appliance.collect_ucs(&name, Duration::from_secs(2)),
+        Err(UcsCollectionError::Download { source, .. }) if source.class() == Some(Class::Unrecognised))
     );
     assert!(script.0.borrow().is_empty());
 }

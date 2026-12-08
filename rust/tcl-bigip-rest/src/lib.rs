@@ -22,4 +22,6 @@ pub mod api;
 pub mod appliance;
 pub mod transport;
 
+mod response;
+
 pub use ureq::http;

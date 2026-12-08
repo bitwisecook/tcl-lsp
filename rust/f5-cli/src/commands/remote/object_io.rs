@@ -31,7 +31,7 @@
 
 use serde_json::Value;
 use tcl_bigip_rest::api::object_path;
-use tcl_bigip_rest::http::{HeaderMap, Method};
+use tcl_bigip_rest::http::Method;
 
 use super::auth::Credentials;
 use super::rest;
@@ -124,9 +124,16 @@ pub fn pull_object(
     let (module, otype) = kind_to_endpoint(kind)?;
     let path = object_path(&format!("/mgmt/tm/{module}/{otype}"), full_path);
     let api = rest::api(credentials, insecure, timeout).map_err(|error| error.to_string())?;
-    api.json(Method::GET, &path, None, HeaderMap::new())
-        .map(tcl_bigip_rest::http::Response::into_body)
-        .map_err(|error| error.to_string())
+    api.object(tcl_bigip_rest::api::ObjectRequest {
+        method: Method::GET,
+        path: &path,
+        payload: None,
+        kind: &format!("tm:{module}:{otype}:{otype}state"),
+        full_path: Some(full_path),
+        projected: false,
+    })
+    .map(tcl_bigip_rest::http::Response::into_body)
+    .map_err(|error| error.to_string())
 }
 
 /// PUT (default) or POST (`create`) one object via iControl REST.
@@ -161,9 +168,16 @@ pub fn push_object(
         )
     };
     let api = rest::api(credentials, insecure, timeout).map_err(|error| error.to_string())?;
-    api.json(method, &path, Some(payload), HeaderMap::new())
-        .map(tcl_bigip_rest::http::Response::into_body)
-        .map_err(|error| error.to_string())
+    api.object(tcl_bigip_rest::api::ObjectRequest {
+        method,
+        path: &path,
+        payload: Some(payload),
+        kind: &format!("tm:{module}:{otype}:{otype}state"),
+        full_path: payload.get("fullPath").and_then(Value::as_str),
+        projected: false,
+    })
+    .map(tcl_bigip_rest::http::Response::into_body)
+    .map_err(|error| error.to_string())
 }
 
 /// A JSON string field, treating empty strings as absent.

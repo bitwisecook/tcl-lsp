@@ -166,23 +166,16 @@ Surface `X-F5-Api-Status` values as warnings on the reading. Re-pin
 
 ## Current conformance
 
-At `095f6a85` the crate does not yet meet this contract.
-
-- `Api::request` treats every 2xx as success and every other status as
-  `Http`, with no class (`rust/tcl-bigip-rest/src/api.rs:204`).
-- `exchange_error` maps timeouts and TLS failures to `Exchange`, and only
-  the global timeout is configured
-  (`rust/tcl-bigip-rest/src/transport.rs:175`).
-- `wait_for_commit` replaces an answered commit error with a state read. The
-  `Transaction` struct drops `failureReason`
-  (`rust/tcl-bigip-rest/src/appliance.rs:300`,
-  `rust/tcl-bigip-rest/src/api.rs:286`).
-- `read` requires the selected field to be present and reads the whole
-  virtual (`rust/tcl-bigip-rest/src/appliance.rs:187`).
-- `discard` treats any 404 as done, and `download_ucs` polls on any 404 or
-  503 (`rust/tcl-bigip-rest/src/api.rs:174`,
-  `rust/tcl-bigip-rest/src/appliance/artefacts.rs:98`).
-- `download_ucs` sends one GET without a `Content-Range` request header.
+- Transport currently configures only the global timeout and lacks token
+  lifecycle, bounded read retries, concurrency limits and cancellation.
+- The adapter does not yet expose collection pagination or a general command
+  decoder. The UCS save command's success shape needs a transcript.
+- No exact mcpd not-found code is enabled. Unknown 404s stop discard and
+  retrieval without proving absence. Busy signatures still need captures
+  for the operations exposed by this crate.
+- The transaction compile-error regression uses the review's supplied
+  fixture. Device evidence for rejection and rollback is still pending.
+- The UCS adapter still needs range negotiation and streaming.
 
 ## File-path anchors
 
@@ -209,7 +202,7 @@ At `095f6a85` the crate does not yet meet this contract.
 ## Test anchors
 
 - `rust/tcl-bigip-rest/tests/appliance.rs` —
-  `api_errors_preserve_the_big_ip_code_and_http_status`,
+  `answered_compile_error_survives_without_polling_the_missing_transaction`,
   `partial_ucs_is_rejected_and_retrieval_can_resume_without_a_save`,
   `missing_commit_acknowledgement_is_rechecked_without_resubmitting` and
   `raw_transport_rejects_absolute_and_network_relative_urls` guard parts of

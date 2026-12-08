@@ -34,6 +34,13 @@ pub trait Transport {
     fn send(&self, request: Request<Vec<u8>>) -> Result<Response<Vec<u8>>, Error>;
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Delivery {
+    NotSent,
+    MaybeDelivered,
+    Answered,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("invalid REST request: {0}")]
@@ -44,6 +51,16 @@ pub enum Error {
     Exchange(String),
     #[error("REST response body could not be read: {0}")]
     Body(String),
+}
+
+impl Error {
+    #[must_use]
+    pub fn delivery(&self) -> Delivery {
+        match self {
+            Self::Connect(_) | Self::Request(_) => Delivery::NotSent,
+            Self::Exchange(_) | Self::Body(_) => Delivery::MaybeDelivered,
+        }
+    }
 }
 
 /// Authentication supplied by the caller's credential store.

@@ -29,11 +29,34 @@ use serde_json::{Value, json};
 use ureq::http::Method;
 use ureq::http::header::{ETAG, HeaderMap, HeaderValue, IF_MATCH};
 
-use crate::api::{self, Api, TransactionId, TransactionState, object_path};
-use crate::transport::Transport;
+use crate::api::{
+    self, Api, Class, ObjectRequest, Transaction, TransactionId, TransactionState, object_path,
+};
+use crate::transport::{Delivery, Transport};
 
 const RULES: &str = "/mgmt/tm/ltm/rule";
 const VIRTUALS: &str = "/mgmt/tm/ltm/virtual";
+
+#[derive(Clone, Copy)]
+struct Resource {
+    collection: &'static str,
+    kind: &'static str,
+    field: &'static str,
+    list: bool,
+}
+
+const RULE: Resource = Resource {
+    collection: RULES,
+    kind: "tm:ltm:rule:rulestate",
+    field: "apiAnonymous",
+    list: false,
+};
+const ATTACHMENTS: Resource = Resource {
+    collection: VIRTUALS,
+    kind: "tm:ltm:virtual:virtualstate",
+    field: "rules",
+    list: true,
+};
 
 /// Enable writes only after proving the precondition is enforced at commit
 /// on the target build and for the resource being updated.
@@ -65,6 +88,7 @@ pub struct Snapshot<T> {
     generation: Option<u64>,
     value: T,
     etag: Option<HeaderValue>,
+    warning: Option<HeaderValue>,
 }
 
 impl<T> Snapshot<T> {
@@ -79,8 +103,22 @@ impl<T> Snapshot<T> {
     }
 
     #[must_use]
+    pub fn warning(&self) -> Option<&HeaderValue> {
+        self.warning.as_ref()
+    }
+
+    #[must_use]
     pub fn value(&self) -> &T {
         &self.value
+    }
+}
+
+impl<T: PartialEq> Snapshot<T> {
+    fn same_version(&self, other: &Self) -> bool {
+        self.full_path == other.full_path
+            && self.generation == other.generation
+            && self.value == other.value
+            && self.etag == other.etag
     }
 }
 
@@ -111,10 +149,12 @@ pub enum Error {
         cause: Box<Self>,
         discard: Option<api::Error>,
     },
-    #[error("transaction {id:?} ended in {state:?}")]
+    #[error("transaction {id:?} was rejected: {reason}")]
     Rejected {
         id: TransactionId,
-        state: TransactionState,
+        reason: String,
+        source: Option<api::Error>,
+        discard: Option<api::Error>,
     },
     #[error("transaction {id:?} outcome is uncertain: {reason}")]
     Uncertain { id: TransactionId, reason: String },
@@ -141,7 +181,7 @@ impl<T: Transport> Appliance<T> {
     /// # Errors
     /// Returns REST or object identity errors.
     pub fn rule_source(&self, path: &str) -> Result<RuleSource, Error> {
-        self.read(RULES, path, "apiAnonymous")
+        self.read(RULE, path)
     }
 
     /// Read the ordered rules attached to a fully qualified virtual server.
@@ -149,7 +189,7 @@ impl<T: Transport> Appliance<T> {
     /// # Errors
     /// Returns REST or object identity errors.
     pub fn attachments(&self, path: &str) -> Result<Attachments, Error> {
-        self.read(VIRTUALS, path, "rules")
+        self.read(ATTACHMENTS, path)
     }
 
     /// Ensure an existing rule has the desired source without rewriting an
@@ -164,7 +204,7 @@ impl<T: Transport> Appliance<T> {
         protection: WriteProtection,
         wait: TransactionWait,
     ) -> Result<Outcome, Error> {
-        self.ensure(RULES, "apiAnonymous", expected, desired, protection, wait)
+        self.ensure(RULE, expected, desired, protection, wait)
     }
 
     /// Ensure a virtual has this exact ordered attachment list.
@@ -181,36 +221,42 @@ impl<T: Transport> Appliance<T> {
         for path in desired {
             validate_path(path)?;
         }
-        self.ensure(VIRTUALS, "rules", expected, desired, protection, wait)
+        self.ensure(ATTACHMENTS, expected, desired, protection, wait)
     }
 
     fn read<V: DeserializeOwned>(
         &self,
-        collection: &str,
+        resource: Resource,
         path: &str,
-        field: &str,
     ) -> Result<Snapshot<V>, Error> {
         validate_path(path)?;
-        let response = self.api.json(
-            Method::GET,
-            &object_path(collection, path),
-            None,
-            HeaderMap::new(),
-        )?;
+        let mut target = object_path(resource.collection, path);
+        if resource.list {
+            target.push_str("?$select=fullPath,generation,rules");
+        }
+        let response = self.api.object(ObjectRequest {
+            method: Method::GET,
+            path: &target,
+            payload: None,
+            kind: resource.kind,
+            full_path: Some(path),
+            projected: resource.list,
+        })?;
+        let warning = response.headers().get("x-f5-api-status").cloned();
         let etag = response
             .headers()
             .get(ETAG)
             .filter(|value| strong_etag(value))
             .cloned();
         let mut object = response.into_body();
-        if object.get("fullPath").and_then(Value::as_str) != Some(path) {
-            return Err(api::Error::Response(format!("response did not identify {path}")).into());
-        }
         let generation = object.get("generation").and_then(Value::as_u64);
         let value = object
             .as_object_mut()
-            .and_then(|object| object.remove(field))
-            .ok_or_else(|| api::Error::Response(format!("{path} did not return {field}")))?;
+            .and_then(|object| object.remove(resource.field))
+            .or_else(|| resource.list.then(|| json!([])))
+            .ok_or_else(|| {
+                api::Error::Response(format!("{path} did not return {}", resource.field))
+            })?;
         let value = serde_json::from_value(value)
             .map_err(|error| api::Error::Response(error.to_string()))?;
         Ok(Snapshot {
@@ -218,13 +264,13 @@ impl<T: Transport> Appliance<T> {
             generation,
             value,
             etag,
+            warning,
         })
     }
 
     fn ensure<V, D>(
         &self,
-        collection: &str,
-        field: &str,
+        resource: Resource,
         expected: &Snapshot<V>,
         desired: &D,
         protection: WriteProtection,
@@ -235,11 +281,11 @@ impl<T: Transport> Appliance<T> {
         D: Serialize + ?Sized,
     {
         let name = &expected.full_path;
-        let current: Snapshot<V> = self.read(collection, name, field)?;
+        let current: Snapshot<V> = self.read(resource, name)?;
         if current.value == *desired {
             return Ok(Outcome::Unchanged);
         }
-        if current != *expected {
+        if !current.same_version(expected) {
             return Err(Error::Conflict(name.clone()));
         }
         let Some(etag) = current
@@ -249,10 +295,10 @@ impl<T: Transport> Appliance<T> {
         else {
             return Err(Error::Unprotected(name.clone()));
         };
-        let path = object_path(collection, name);
+        let path = object_path(resource.collection, name);
         let desired_payload = serde_json::to_value(desired)
             .map_err(|error| api::Error::Response(error.to_string()))?;
-        let payload = json!({(field): desired_payload});
+        let payload = json!({(resource.field): desired_payload});
         let id = self.api.begin()?;
         let mut headers = HeaderMap::new();
         headers.insert(IF_MATCH, etag.clone());
@@ -261,7 +307,7 @@ impl<T: Transport> Appliance<T> {
             .enqueue(id, Method::PATCH, &path, &payload, headers)
             .map_err(Error::from)
             .and_then(|()| {
-                if self.read::<V>(collection, name, field)? != current {
+                if !self.read::<V>(resource, name)?.same_version(&current) {
                     return Err(Error::Conflict(name.clone()));
                 }
                 Ok(())
@@ -275,19 +321,53 @@ impl<T: Transport> Appliance<T> {
         }
 
         let status = self.wait_for_commit(id, wait);
-        if let Ok(state @ (TransactionState::Failed | TransactionState::RolledBack)) = status {
-            return Err(Error::Rejected { id, state });
-        }
-        let readback = self.read::<V>(collection, name, field);
+        let status = match status {
+            Ok(transaction)
+                if matches!(
+                    transaction.state,
+                    TransactionState::Failed | TransactionState::RolledBack
+                ) =>
+            {
+                return Err(Error::Rejected {
+                    id,
+                    reason: transaction
+                        .failure_reason
+                        .unwrap_or_else(|| format!("{:?}", transaction.state)),
+                    source: None,
+                    discard: None,
+                });
+            }
+            Err(error)
+                if error.class() == Some(Class::Rejected) || error.authorization_refused() =>
+            {
+                let discard = error
+                    .authorization_refused()
+                    .then(|| self.api.discard(id).err())
+                    .flatten();
+                return Err(Error::Rejected {
+                    id,
+                    reason: error.to_string(),
+                    source: Some(error),
+                    discard,
+                });
+            }
+            other => other,
+        };
+        let readback = self.read::<V>(resource, name);
         if readback
             .as_ref()
             .is_ok_and(|object| object.value == *desired)
         {
-            return Ok(if status == Ok(TransactionState::Completed) {
-                Outcome::Applied(id)
-            } else {
-                Outcome::Reconciled(id)
-            });
+            return Ok(
+                if status
+                    .as_ref()
+                    .is_ok_and(|transaction| transaction.state == TransactionState::Completed)
+                {
+                    Outcome::Applied(id)
+                } else {
+                    Outcome::Reconciled(id)
+                },
+            );
         }
         let detail = match readback {
             Ok(_) => "desired value was not observed after submission".to_owned(),
@@ -301,30 +381,31 @@ impl<T: Transport> Appliance<T> {
         &self,
         id: TransactionId,
         wait: TransactionWait,
-    ) -> Result<TransactionState, String> {
+    ) -> Result<Transaction, api::Error> {
         let started = Instant::now();
-        let mut status = self
-            .api
-            .commit(id)
-            .or_else(|_| self.api.transaction_state(id));
+        let mut transaction = match self.api.commit(id) {
+            Err(error) if error.delivery() == Delivery::MaybeDelivered => {
+                self.api.transaction_state(id)?
+            }
+            result => result?,
+        };
         loop {
-            match status {
-                Ok(
-                    state @ (TransactionState::Completed
+            if matches!(
+                transaction.state,
+                TransactionState::Completed
                     | TransactionState::Failed
-                    | TransactionState::RolledBack),
-                ) => return Ok(state),
-                Ok(_) => {}
-                Err(error) => return Err(error.to_string()),
+                    | TransactionState::RolledBack
+            ) {
+                return Ok(transaction);
             }
             let remaining = wait.timeout.saturating_sub(started.elapsed());
             if remaining.is_zero() {
-                return Err(
+                return Err(api::Error::Response(
                     "transaction did not reach a terminal state before the deadline".into(),
-                );
+                ));
             }
             std::thread::sleep(remaining.min(wait.poll_interval));
-            status = self.api.transaction_state(id);
+            transaction = self.api.transaction_state(id)?;
         }
     }
 }

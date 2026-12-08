@@ -19,9 +19,8 @@
 //! Appliance-side acquisition. Archive decoding belongs to the consumer.
 
 use std::fmt;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use ureq::http::StatusCode;
 use ureq::http::header::{CONTENT_RANGE, HeaderMap};
 
 use crate::api::{self, object_path};
@@ -95,44 +94,20 @@ impl<T: Transport> Appliance<T> {
     /// # Errors
     /// Returns REST or transfer validation errors. The wait bounds polling
     /// for the file to become available. Request timeouts belong to the transport.
-    pub fn download_ucs(&self, name: &UcsName, wait: Duration) -> Result<Vec<u8>, api::Error> {
+    pub fn download_ucs(&self, name: &UcsName, _wait: Duration) -> Result<Vec<u8>, api::Error> {
         let path = object_path(UCS_DOWNLOADS, &format!("{name}.ucs"));
-        let started = Instant::now();
-        loop {
-            match self.api().download(&path, HeaderMap::new()) {
-                Ok(response) => {
-                    let range = response.headers().get(CONTENT_RANGE);
-                    if response.body().is_empty()
-                        || !matches!(
-                            response.status(),
-                            StatusCode::OK | StatusCode::PARTIAL_CONTENT
-                        )
-                        || range.map_or(response.status() != StatusCode::OK, |value| {
-                            !value
-                                .to_str()
-                                .is_ok_and(|value| complete_range(value, response.body().len()))
-                        })
-                    {
-                        return Err(api::Error::Response(format!(
-                            "UCS {name} did not return a complete file"
-                        )));
-                    }
-                    return Ok(response.into_body());
-                }
-                Err(error) => {
-                    let remaining = wait.saturating_sub(started.elapsed());
-                    if remaining.is_zero()
-                        || !matches!(
-                            error.status(),
-                            Some(StatusCode::NOT_FOUND | StatusCode::SERVICE_UNAVAILABLE)
-                        )
-                    {
-                        return Err(error);
-                    }
-                    std::thread::sleep(remaining.min(Duration::from_millis(500)));
-                }
-            }
+        let response = self.api().download(&path, HeaderMap::new())?;
+        let range = response.headers().get(CONTENT_RANGE);
+        if range.is_some_and(|value| {
+            !value
+                .to_str()
+                .is_ok_and(|value| complete_range(value, response.body().len()))
+        }) {
+            return Err(api::Error::Response(format!(
+                "UCS {name} did not return a complete file"
+            )));
         }
+        Ok(response.into_body())
     }
 }
 
