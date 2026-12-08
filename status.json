@@ -80,8 +80,8 @@
     "note": "Excluded from this audit at the user’s request."
   },
   "2576": {
-    "status": "partly fixed",
-    "note": "The original report is clean. The reporter’s follow-up from comment 7460713597 reproduces a false W210 at `return $msg` across all five CLI dialects and settled Tcl 8.6/9.0 LSP on the source-matched archived server. Pinned Tcl runs all input cases cleanly. Replacing `llength` with `string length` preserves the false warning, while direct local initialisation clears it. The compiler loses helper-established definedness across the branch. A separate missing-msg control still omits W210 despite a runtime error, tracked as C10. The shared analyser review locates the lost fact at the unresolvable caller-frame effect of foreach-bound upvar. The staged LSP test covers the exact two positive cases and both missing-definition controls. Preserving the existing SSA rerun invariant requires a bounded, existence-only call outcome for a literal list. No production change applied."
+    "status": "other chat",
+    "note": "The original report is clean. The reporter’s follow-up from comment 7460713597 reproduces a false W210 at `return $msg` across all five CLI dialects and settled Tcl 8.6/9.0 LSP on the source-matched archived server. Pinned Tcl runs all input cases cleanly. Replacing `llength` with `string length` preserves the false warning, while direct local initialisation clears it. The compiler loses helper-established definedness across the branch. A separate missing-msg control still omits W210 despite a runtime error, tracked as C10. The shared analyser review locates the lost fact at the unresolvable caller-frame effect of foreach-bound upvar. The staged LSP test covers the exact two positive cases and both missing-definition controls. Preserving the existing SSA rerun invariant requires a bounded, existence-only call outcome for a literal list. No production change applied. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2577": {
     "status": "investigating",
@@ -128,8 +128,8 @@
     "note": "Exact reports and controls pass fresh CLI and real Tcl 8.6/9.0. Original fresh LSP, transformation differential and interpreter controls are in the merged PR. a3cbe5045 gives the registry a shared conditional transfer for the failure index. GitHub completed with bug,compiler."
   },
   "2658": {
-    "status": "partly fixed",
-    "note": "Original alias program and controls passed and shared analyser handling is merged. A write through the link in an earlier substitution in the same command can still produce W210. See C3. Reopened on GitHub. The existing alias pass snapshots reads per statement, then stops at any nested command. Its inputs preserve command order without interleaving positioned variable-read events. A correct fix requires shared ordered read/write facts; a statement-level exemption would hide the reverse-order error. CLI test-first patch and pinned Tcl 8.6/9.0 replays now cover the safe order, reverse order, and a preceding by-name getter. A safe implementation must preserve each observed read independently. A pinned-Tcl rebinding control confirms that source position alone cannot prove the nested setter safe. The shared recovery owner currently discards the raw spans needed to order the events. A private exemption would risk hiding an actual undefined read. Fresh Tcl 8.6 and 9.0 CLI repros still give unsuppressed W210 at 3:30 on the successful program. Pinned Tcl prints 7 7. Design review identified the existing CFG substitution replay as the owner. It can publish sparse, ordered source reads and successful writes for same-frame aliases, reusing current bindings and the existing parse. Design review also found that the current analyser alias map cannot prove an earlier proc-local command still resolves to built-in `upvar`. Both the direct alias and nested write need typed binding evidence. The two existing owners lack a small shared projection that retains all required facts. A guard for the rebound `upvar` case is being added to the validation draft. The issue stays partly fixed."
+    "status": "other chat",
+    "note": "Original alias program and controls passed and shared analyser handling is merged. A write through the link in an earlier substitution in the same command can still produce W210. See C3. Reopened on GitHub. The existing alias pass snapshots reads per statement, then stops at any nested command. Its inputs preserve command order without interleaving positioned variable-read events. A correct fix requires shared ordered read/write facts; a statement-level exemption would hide the reverse-order error. CLI test-first patch and pinned Tcl 8.6/9.0 replays now cover the safe order, reverse order, and a preceding by-name getter. A safe implementation must preserve each observed read independently. A pinned-Tcl rebinding control confirms that source position alone cannot prove the nested setter safe. The shared recovery owner currently discards the raw spans needed to order the events. A private exemption would risk hiding an actual undefined read. Fresh Tcl 8.6 and 9.0 CLI repros still give unsuppressed W210 at 3:30 on the successful program. Pinned Tcl prints 7 7. Design review identified the existing CFG substitution replay as the owner. It can publish sparse, ordered source reads and successful writes for same-frame aliases, reusing current bindings and the existing parse. Design review also found that the current analyser alias map cannot prove an earlier proc-local command still resolves to built-in `upvar`. Both the direct alias and nested write need typed binding evidence. The two existing owners lack a small shared projection that retains all required facts. A guard for the rebound `upvar` case is being added to the validation draft. The issue stays partly fixed. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2660": {
     "status": "verified complete",
@@ -204,8 +204,8 @@
     "note": "Exact repro and controls are supported by the original five-version runtime and fresh CLI/LSP logs. All 38 grouped Tcl and CLI checks pass on the merged rust tree. a4814471f checks each nested assignment index in the shared compiler. GitHub completed with bug,compiler."
   },
   "2117": {
-    "status": "partly fixed",
-    "note": "Recovered both screenshots and transcribed both exact files. Tcltest passes the imported and qualified forms on Tcl 8.6 and 9.0. Fresh CLI and LSP still report err at the imported test head, with key and rc now clean. The missing-variable control still fails under Tcl and warns. The shared script binding scan omits nested command substitutions. Reopened with bug and compiler. A read of err inserted before the catch fails in Tcl and must keep warning. The qualified form already misses that early read. Screenshot evidence is transcribed in [the issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2117#issuecomment-7481428049). A fresh settled LSP build still warns only for err on the imported screenshot. The qualified screenshot is clean, while a genuine missing-variable control still warns. The qualified early-read control is silent on both Tcl profiles. The same imported and qualified early reads both fail under pinned Tcl 8.6.18 and 9.0.5. Both original screenshot spellings pass under the same oracle wrapper with the reporter’s omitted helpers supplied. Product regression cases and the compiler ownership analysis are staged. The current binding-existence query cannot preserve both early-read controls. The fix is pending an ordered, test-body-scoped owner change. Independent Sol review confirmed the qualified spelling also misses a genuinely undefined variable. Pinned Tcl 8.6.18 and 9.0.5 agree on earlier eager read, skipped branch and setup-before-body controls. The qualified path skips structural test literals before SSA and the imported path preserves only host-level use names. A Boolean binding-scan fix would lose the genuine earlier read. Preserving phase order, caller bindings and ordered read spans requires broader dataflow work, outside this batch constraint. See notes/2117/ordered-body/review.md."
+    "status": "other chat",
+    "note": "Recovered both screenshots and transcribed both exact files. Tcltest passes the imported and qualified forms on Tcl 8.6 and 9.0. Fresh CLI and LSP still report err at the imported test head, with key and rc now clean. The missing-variable control still fails under Tcl and warns. The shared script binding scan omits nested command substitutions. Reopened with bug and compiler. A read of err inserted before the catch fails in Tcl and must keep warning. The qualified form already misses that early read. Screenshot evidence is transcribed in [the issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2117#issuecomment-7481428049). A fresh settled LSP build still warns only for err on the imported screenshot. The qualified screenshot is clean, while a genuine missing-variable control still warns. The qualified early-read control is silent on both Tcl profiles. The same imported and qualified early reads both fail under pinned Tcl 8.6.18 and 9.0.5. Both original screenshot spellings pass under the same oracle wrapper with the reporter’s omitted helpers supplied. Product regression cases and the compiler ownership analysis are staged. The current binding-existence query cannot preserve both early-read controls. The fix is pending an ordered, test-body-scoped owner change. Independent Sol review confirmed the qualified spelling also misses a genuinely undefined variable. Pinned Tcl 8.6.18 and 9.0.5 agree on earlier eager read, skipped branch and setup-before-body controls. The qualified path skips structural test literals before SSA and the imported path preserves only host-level use names. A Boolean binding-scan fix would lose the genuine earlier read. Preserving phase order, caller bindings and ordered read spans requires broader dataflow work, outside this batch constraint. See notes/2117/ordered-body/review.md. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2118": {
     "status": "partly fixed",
@@ -280,8 +280,8 @@
     "note": "Exact and nested assignments and multiple increments preserve results under Tcl 8.4/8.5/9.0/9.1. Merged #2215 and f06639de4 use shared ordered condition effects. Closed completed and labels checked."
   },
   "2142": {
-    "status": "partly fixed",
-    "note": "Merged #2230 removes exact W210 and normal path preserves finally store. Explicit source write-trace control prints 0/1/boom under pinned Tcl, but optimiser removes both writes and prints boom. Reopened. Shared frame observability must cover sourced effects."
+    "status": "other chat",
+    "note": "Merged #2230 removes exact W210 and normal path preserves finally store. Explicit source write-trace control prints 0/1/boom under pinned Tcl, but optimiser removes both writes and prints boom. Reopened. Shared frame observability must cover sourced effects. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2144": {
     "status": "verified complete",
@@ -800,8 +800,8 @@
     "note": "Fresh CLI reports no T100 for the original imap4.tcl. Fresh settled LSP reports both false warnings at 1-based 1331:8 and 1332:23. Pinned Tcl 8.6 and 9.0 confirm the two argc comparisons are numeric with 0 and 5 arguments. The shared taint query must agree with the uncached path and preserve warnings after writes. The reduced example reproduced in 9 of 12 fresh editor sessions, and a three-line reduction reproduced in 5 of 12. Both controls and CLI results are recorded. The memo takes a taint map keyed by SSA symbols from one compilation unit and reads it using a separately built unit. The draft emits taint diagnostics from the same unit that produced those symbols. It keeps existing memo reuse and requires the fresh product test."
   },
   "2286": {
-    "status": "partly fixed",
-    "note": "Minimal tcltest controls behave correctly. The exact four report snippets rechecked through settled LSP show W210 on pdata in MpfitClassTest-9 only. The reported false warning survives through the nested catch. See C9. A reached reduced Tcl test passes on both C Tcl versions. Its fresh CLI is clean for pdata, while settled LSP reports W210. The same divergence holds with a deliberately called stub in the original nested body."
+    "status": "other chat",
+    "note": "Minimal tcltest controls behave correctly. The exact four report snippets rechecked through settled LSP show W210 on pdata in MpfitClassTest-9 only. The reported false warning survives through the nested catch. See C9. A reached reduced Tcl test passes on both C Tcl versions. Its fresh CLI is clean for pdata, while settled LSP reports W210. The same divergence holds with a deliberately called stub in the original nested body. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2288": {
     "status": "PR open",
@@ -812,8 +812,8 @@
     "note": "The historical source is clean in fresh CLI. A reduced called New prints VALUE with no warning, and a missing interpreter with no declaration warns. The fix records literal creations anywhere in a procedure. Removing the New call leaves W140 missing even though Tcl 8.6 and 9.0 both fail. See C8."
   },
   "2290": {
-    "status": "reproduced",
-    "note": "Both W210s still reproduce at the original 364 and 501 lines on the historical source, in Tcl 8.6 and 9.0 profiles. Investigating the existence-guard proof. Terra traced distinct stored-existence and exhaustive-inner-branch proofs to shared control-flow facts. The reduced positive and four genuinely undefined controls match all five C Tcl releases. See notes/2290/relational. A fresh full-source product replay remains pending. Tclmeasure 0.9 built from the exact source and real argparse 0.61 run on pinned Tcl 9.0.5. The line 364 find path returns 1.5 and the line 501 min and max paths return 0.0 and 3.0. Tcl 8.6 cannot compile this revision because it uses Tcl 9 C APIs. See notes/2290/full. The #2561 backport assertion uses a reduced compiler fixture. Existing SCCP already models those reduced branches. The exact CFG includes opaque FromTo caller effects and nested computed-command markers. A safe fix needs caller-effect and evaluation-order proof. Fresh tcl-probe rejected the available binary after a source generation. Fresh CLI and settled LSP tcl-probe on both profiles now confirm exact W210 positions 364:13 and 501:9. The four reduced unsafe reads still warn and the safe controls are clean. Keep open for a shared caller-frame and ordered effect proof. See notes/2290/fresh. The fresh product and exact C Tcl receipts are also linked from https://github.com/bitwisecook/tcl-lsp/issues/2290#issuecomment-7509232032."
+    "status": "other chat",
+    "note": "Both W210s still reproduce at the original 364 and 501 lines on the historical source, in Tcl 8.6 and 9.0 profiles. Investigating the existence-guard proof. Terra traced distinct stored-existence and exhaustive-inner-branch proofs to shared control-flow facts. The reduced positive and four genuinely undefined controls match all five C Tcl releases. See notes/2290/relational. A fresh full-source product replay remains pending. Tclmeasure 0.9 built from the exact source and real argparse 0.61 run on pinned Tcl 9.0.5. The line 364 find path returns 1.5 and the line 501 min and max paths return 0.0 and 3.0. Tcl 8.6 cannot compile this revision because it uses Tcl 9 C APIs. See notes/2290/full. The #2561 backport assertion uses a reduced compiler fixture. Existing SCCP already models those reduced branches. The exact CFG includes opaque FromTo caller effects and nested computed-command markers. A safe fix needs caller-effect and evaluation-order proof. Fresh tcl-probe rejected the available binary after a source generation. Fresh CLI and settled LSP tcl-probe on both profiles now confirm exact W210 positions 364:13 and 501:9. The four reduced unsafe reads still warn and the safe controls are clean. Keep open for a shared caller-frame and ordered effect proof. See notes/2290/fresh. The fresh product and exact C Tcl receipts are also linked from https://github.com/bitwisecook/tcl-lsp/issues/2290#issuecomment-7509232032. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2324": {
     "status": "partly fixed",
@@ -924,8 +924,8 @@
     "note": "Reopened bug/compiler. Later fresh CLI and LSP still emit I230 for a condition affected by qualified top-level set ::go. Full CLI optimiser rewrites to puts a, but Tcl 8.6 and 9.0 print b for q. Plain-name conditional-write control abstains. Inspect shared SSA identity and SCCP value propagation. Exact Rust CLI regression added in an isolated branch. The candidate is being constrained to the compiler root scope so local or namespace-qualified uses stay distinct."
   },
   "2335": {
-    "status": "fixing",
-    "note": "Reopened bug/compiler. Later fresh CLI and LSP still emit W210 at 3:7 in the exact report. In a finite same-phi witness an externally loaded foo supplies g; both pinned releases print 7 then 1 while fresh CLI still warns. The no-call missing-g control warns correctly. Shared SSA phi and unseen-call suppression own this distinction. Candidate and controls use entry-edge dominance for unseen calls and leave killed, bypassed and unrelated origins alone. Pending serial validation."
+    "status": "other chat",
+    "note": "Reopened bug/compiler. Later fresh CLI and LSP still emit W210 at 3:7 in the exact report. In a finite same-phi witness an externally loaded foo supplies g; both pinned releases print 7 then 1 while fresh CLI still warns. The no-call missing-g control warns correctly. Shared SSA phi and unseen-call suppression own this distinction. Candidate and controls use entry-edge dominance for unseen calls and leave killed, bypassed and unrelated origins alone. Pending serial validation. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2306": {
     "status": "verified complete",
@@ -992,8 +992,8 @@
     "note": "Top-level complete foreach error and proc-local plain EI exactly match all pinned Tcl releases, with additionally matching dynamic, nested, lmap and dict-for controls. Registry-gated loop provenance in CFG and codegen consumed at unwind, merged ca698d87c (#2477). Closed completed with bug/tclvm."
   },
   "2246": {
-    "status": "reproduced",
-    "note": "Shared compiler still emits no W210 for the original dict unset between literal write and dict with in fresh CLI and settled LSP. Tcl 8.6/9.0 both raise for a. No-unset control prints 1 and stays clean."
+    "status": "other chat",
+    "note": "Shared compiler still emits no W210 for the original dict unset between literal write and dict with in fresh CLI and settled LSP. Tcl 8.6/9.0 both raise for a. No-unset control prints 1 and stays clean. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2247": {
     "status": "verified complete",
@@ -1036,12 +1036,12 @@
     "note": "Exact boolean word comparison and numeric guards agree through CLI and settled LSP and pinned C Tcl. Shared expression ordering and numeral facts used by compiler, merged f608abe71 via #2457. Closed completed and labeled bug/compiler."
   },
   "2371": {
-    "status": "fixing",
-    "note": "Original and no-unset control verified through fresh CLI and settled LSP. The original omits W210 despite Tcl 8.6/9.0 raising after unset. Exploring a narrow killed-version guard policy fix in the shared compiler. Candidate uses the existing point fact for a definitely unbound read, with re-guard and reassignment tests. Cargo pending."
+    "status": "other chat",
+    "note": "Original and no-unset control verified through fresh CLI and settled LSP. The original omits W210 despite Tcl 8.6/9.0 raising after unset. Exploring a narrow killed-version guard policy fix in the shared compiler. Candidate uses the existing point fact for a definitely unbound read, with re-guard and reassignment tests. Cargo pending. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2374": {
-    "status": "reproduced",
-    "note": "Fresh CLI and settled LSP omit W210 for a missing element after a distinct element is set. Tcl 8.6/9.0 both raise on the exact script. Same-key control succeeds. Shared compiler element-place dataflow owner."
+    "status": "other chat",
+    "note": "Fresh CLI and settled LSP omit W210 for a missing element after a distinct element is set. Tcl 8.6/9.0 both raise on the exact script. Same-key control succeeds. Shared compiler element-place dataflow owner. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2376": {
     "status": "verified complete",
@@ -1080,8 +1080,8 @@
     "note": "Fresh CLI and settled LSP miss all three inline-command containers across pinned versions. Literal and assigned container controls work. Shared compiler index operand value resolution is the owner. Existing ordered proof only lives in transient invocation evaluation. Candidate needs shared per-word proof publication for no-route hosts, avoiding reparse and preserving lexical mutations. Separate typed list and range red tests drafted."
   },
   "2441": {
-    "status": "reproduced",
-    "note": "Exact CLI and settled LSP omit W210 for empty-list foreach even when I230 proves the binding does not exist. Tcl 8.6/9.0 raise for x on direct invocation and y in main. Nonempty control remains clean."
+    "status": "other chat",
+    "note": "Exact CLI and settled LSP omit W210 for empty-list foreach even when I230 proves the binding does not exist. Tcl 8.6/9.0 raise for x on direct invocation and y in main. Nonempty control remains clean. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2445": {
     "status": "verified complete",
@@ -1272,8 +1272,8 @@
     "note": "Exact tcl diag gives I230 from the declared own frame. Optimiser leaves full source unchanged and emits no O101/O107. Frame declarations landed in merged #2457, but CLI optimiser does not forward the declared command surface to compilation. Shared unit-build parity needed. Settled LSP agrees with CLI diag. Pinned Tcl mock executes five on all five profiles. Preserve sidecar path and per-pass directive remapping when forwarding declarations. Candidate forwards the actual document path through CLI/LSP, reuses declared surface parsing, and keeps per-pass policy remapping without a full extra analysis. Includes inline and sidecar override controls."
   },
   "2372": {
-    "status": "reproduced",
-    "note": "The KCS claims existing info vars and catch narrowing. Exact info-vars check still produces W210 in CLI and settled LSP although real Tcl 8.6/9.0 prints 1. No-guard raises and warns as expected. Auditing other documented forms. info vars, llength/info vars, lsearch/info locals and catch witnesses all reproduce in CLI, while independent interpreter calls succeed."
+    "status": "other chat",
+    "note": "The KCS claims existing info vars and catch narrowing. Exact info-vars check still produces W210 in CLI and settled LSP although real Tcl 8.6/9.0 prints 1. No-guard raises and warns as expected. Auditing other documented forms. info vars, llength/info vars, lsearch/info locals and catch witnesses all reproduce in CLI, while independent interpreter calls succeed. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2373": {
     "status": "reproduced",
