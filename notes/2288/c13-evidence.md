@@ -84,3 +84,18 @@ PR: https://github.com/bitwisecook/tcl-lsp/pull/2794 (commit 5764c609). Crate su
 
 Performance: no P entry. The registry lookup and its `Vec<&str>` run only for a `+`-prefixed body that decomposes to
 one command substitution; every other body takes the same path as before.
+
+## Review follow-up (b2525766)
+
+Codex review on 5764c609 (both P1, both valid against AGENTS.md):
+
+1. The W105 edit span was re-derived in the analyser. It now reads `segmenter::written_word_span` (the word's
+   fragments, last one widened through `tcl_lexer::word_span_at`), threaded by reference from the segmented command
+   through `process_command` / `WordFacts` to the body dispatch. Widening the segmenter's representative compound
+   span itself was tried and reverted: `differential_group`, `differential_segment` and `differential_word_expr`
+   (five tests) pin the current convention across three owners.
+2. A new `#[allow(clippy::too_many_lines)]` in `registry_sweep.rs`: removed; the check helpers moved to module scope.
+
+Re-validated on b2525766: tcl-compiler, tcl-lsp-server and tcl-registry suites pass; `make prep-pr` and
+`make rust-check` pass; probe cases 23/23; the LSP-applied fix is still `eval {+[build]}` (fix-compare.txt holds).
+CI on 5764c609: 33 success, 16 skipped. Threads answered and resolved.
