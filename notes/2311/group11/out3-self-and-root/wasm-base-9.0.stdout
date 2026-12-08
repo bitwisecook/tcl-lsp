@@ -1,0 +1,4 @@
+A:0:rootrel
+B:1:can't read "rel::q": no such variable
+C:0 1 {can't read "::gy": no such variable}
+D:1

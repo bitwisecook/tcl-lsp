@@ -1,0 +1,4 @@
+wrong # args: should be "catch command ?varName?"
+    while executing
+"catch {nosuch 4} m o"
+    (file "unknown_level0.tcl" line 7)

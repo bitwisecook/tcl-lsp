@@ -1,0 +1,324 @@
+## 2311
+8.4 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+8.5 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+8.6 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+9.0 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+9.1 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+8.4 sa-fix3: stdout=same stderr=same status=same
+8.5 sa-fix3: stdout=same stderr=same status=same
+8.6 sa-fix3: stdout=same stderr=same status=same
+9.0 sa-fix3: stdout=same stderr=same status=same
+9.1 sa-fix3: stdout=same stderr=same status=same
+8.4 wasm-base: report=DIFF status=0
+8.5 wasm-base: report=DIFF status=0
+8.6 wasm-base: report=DIFF status=0
+9.0 wasm-base: report=DIFF status=0
+9.1 wasm-base: report=DIFF status=0
+8.4 wasm-fix3: report=same
+8.5 wasm-fix3: report=same
+8.6 wasm-fix3: report=same
+9.0 wasm-fix3: report=same
+9.1 wasm-fix3: report=same
+## 2311-controls
+8.4 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+8.5 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+8.6 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+9.0 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+9.1 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+8.4 sa-fix3: stdout=same stderr=same status=same
+8.5 sa-fix3: stdout=same stderr=same status=same
+8.6 sa-fix3: stdout=same stderr=same status=same
+9.0 sa-fix3: stdout=same stderr=same status=same
+9.1 sa-fix3: stdout=same stderr=same status=same
+8.4 wasm-base: stdout=DIFF status=0
+8.5 wasm-base: stdout=DIFF status=0
+8.6 wasm-base: stdout=DIFF status=0
+9.0 wasm-base: stdout=DIFF status=0
+9.1 wasm-base: stdout=DIFF status=0
+8.4 wasm-fix3: stdout=same
+8.5 wasm-fix3: stdout=same
+8.6 wasm-fix3: stdout=same
+9.0 wasm-fix3: stdout=same
+9.1 wasm-fix3: stdout=same
+## fallback0
+8.4 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+8.5 sa-base: stdout=DIFF stderr=same status=same
+8.6 sa-base: stdout=DIFF stderr=same status=same
+9.0 sa-base: stdout=same stderr=same status=same
+9.1 sa-base: stdout=same stderr=same status=same
+8.4 sa-fix3: stdout=DIFF stderr=DIFF status=DIFF
+8.5 sa-fix3: stdout=same stderr=same status=same
+8.6 sa-fix3: stdout=same stderr=same status=same
+9.0 sa-fix3: stdout=same stderr=same status=same
+9.1 sa-fix3: stdout=same stderr=same status=same
+8.4 wasm-base: stdout=DIFF status=0
+8.5 wasm-base: stdout=DIFF status=0
+8.6 wasm-base: stdout=DIFF status=0
+9.0 wasm-base: stdout=same
+9.1 wasm-base: stdout=same
+8.4 wasm-fix3: stdout=DIFF status=0
+8.5 wasm-fix3: stdout=same
+8.6 wasm-fix3: stdout=same
+9.0 wasm-fix3: stdout=same
+9.1 wasm-fix3: stdout=same
+-- 8.4 sa-fix3 stdout vs C:
+   2a3
+   > scoped
+## upvar_frame_scope
+8.4 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+8.5 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+8.6 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+9.0 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+9.1 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+8.4 sa-fix3: stdout=same stderr=same status=same
+8.5 sa-fix3: stdout=same stderr=same status=same
+8.6 sa-fix3: stdout=same stderr=same status=same
+9.0 sa-fix3: stdout=same stderr=same status=same
+9.1 sa-fix3: stdout=same stderr=same status=same
+8.4 wasm-base: stdout=DIFF status=0
+8.5 wasm-base: stdout=DIFF status=0
+8.6 wasm-base: stdout=DIFF status=0
+9.0 wasm-base: stdout=DIFF status=0
+9.1 wasm-base: stdout=DIFF status=0
+8.4 wasm-fix3: stdout=same
+8.5 wasm-fix3: stdout=same
+8.6 wasm-fix3: stdout=same
+9.0 wasm-fix3: stdout=same
+9.1 wasm-fix3: stdout=same
+## held-which
+8.4 sa-base: stdout=DIFF stderr=same status=same
+8.5 sa-base: stdout=DIFF stderr=same status=same
+8.6 sa-base: stdout=DIFF stderr=same status=same
+9.0 sa-base: stdout=DIFF stderr=same status=same
+9.1 sa-base: stdout=DIFF stderr=same status=same
+8.4 sa-fix3: stdout=same stderr=same status=same
+8.5 sa-fix3: stdout=same stderr=same status=same
+8.6 sa-fix3: stdout=same stderr=same status=same
+9.0 sa-fix3: stdout=same stderr=same status=same
+9.1 sa-fix3: stdout=same stderr=same status=same
+8.4 wasm-base: stdout=DIFF status=0
+8.5 wasm-base: stdout=DIFF status=0
+8.6 wasm-base: stdout=DIFF status=0
+9.0 wasm-base: stdout=DIFF status=0
+9.1 wasm-base: stdout=DIFF status=0
+8.4 wasm-fix3: stdout=same
+8.5 wasm-fix3: stdout=same
+8.6 wasm-fix3: stdout=same
+9.0 wasm-fix3: stdout=same
+9.1 wasm-fix3: stdout=same
+## rel-qualified-edges
+8.4 sa-base: stdout=DIFF stderr=same status=same
+8.5 sa-base: stdout=DIFF stderr=same status=same
+8.6 sa-base: stdout=DIFF stderr=same status=same
+9.0 sa-base: stdout=DIFF stderr=same status=same
+9.1 sa-base: stdout=DIFF stderr=same status=same
+8.4 sa-fix3: stdout=same stderr=same status=same
+8.5 sa-fix3: stdout=DIFF stderr=same status=same
+8.6 sa-fix3: stdout=DIFF stderr=same status=same
+9.0 sa-fix3: stdout=DIFF stderr=same status=same
+9.1 sa-fix3: stdout=DIFF stderr=same status=same
+8.4 wasm-base: stdout=DIFF status=0
+8.5 wasm-base: stdout=DIFF status=0
+8.6 wasm-base: stdout=DIFF status=0
+9.0 wasm-base: stdout=DIFF status=0
+9.1 wasm-base: stdout=DIFF status=0
+8.4 wasm-fix3: stdout=same
+8.5 wasm-fix3: stdout=DIFF status=0
+8.6 wasm-fix3: stdout=DIFF status=0
+9.0 wasm-fix3: stdout=DIFF status=0
+9.1 wasm-fix3: stdout=DIFF status=0
+-- 8.5 sa-fix3 stdout vs C:
+   11c11
+   < 11:1:can't read "rel::cnt": parent namespace doesn't exist
+   ---
+   > 11:1:can't set "rel::cnt": parent namespace doesn't exist
+-- 8.6 sa-fix3 stdout vs C:
+   11c11
+   < 11:1:can't read "rel::cnt": parent namespace doesn't exist
+   ---
+   > 11:1:can't set "rel::cnt": parent namespace doesn't exist
+-- 9.0 sa-fix3 stdout vs C:
+   11c11
+   < 11:1:can't read "rel::cnt": parent namespace doesn't exist
+   ---
+   > 11:1:can't set "rel::cnt": parent namespace doesn't exist
+-- 9.1 sa-fix3 stdout vs C:
+   11c11
+   < 11:1:can't read "rel::cnt": parent namespace doesn't exist
+   ---
+   > 11:1:can't set "rel::cnt": parent namespace doesn't exist
+## rel-qualified-upvar
+8.4 sa-base: stdout=same stderr=same status=same
+8.5 sa-base: stdout=same stderr=same status=same
+8.6 sa-base: stdout=same stderr=same status=same
+9.0 sa-base: stdout=DIFF stderr=same status=same
+9.1 sa-base: stdout=DIFF stderr=same status=same
+8.4 sa-fix3: stdout=same stderr=same status=same
+8.5 sa-fix3: stdout=same stderr=same status=same
+8.6 sa-fix3: stdout=same stderr=same status=same
+9.0 sa-fix3: stdout=same stderr=same status=same
+9.1 sa-fix3: stdout=same stderr=same status=same
+8.4 wasm-base: stdout=same
+8.5 wasm-base: stdout=same
+8.6 wasm-base: stdout=same
+9.0 wasm-base: stdout=DIFF status=0
+9.1 wasm-base: stdout=DIFF status=0
+8.4 wasm-fix3: stdout=same
+8.5 wasm-fix3: stdout=same
+8.6 wasm-fix3: stdout=same
+9.0 wasm-fix3: stdout=same
+9.1 wasm-fix3: stdout=same
+## root-upvar-zero
+8.4 sa-base: stdout=DIFF stderr=same status=same
+8.5 sa-base: stdout=DIFF stderr=same status=same
+8.6 sa-base: stdout=DIFF stderr=same status=same
+9.0 sa-base: stdout=DIFF stderr=same status=same
+9.1 sa-base: stdout=DIFF stderr=same status=same
+8.4 sa-fix3: stdout=same stderr=same status=same
+8.5 sa-fix3: stdout=same stderr=same status=same
+8.6 sa-fix3: stdout=same stderr=same status=same
+9.0 sa-fix3: stdout=same stderr=same status=same
+9.1 sa-fix3: stdout=same stderr=same status=same
+8.4 wasm-base: stdout=DIFF status=0
+8.5 wasm-base: stdout=DIFF status=0
+8.6 wasm-base: stdout=DIFF status=0
+9.0 wasm-base: stdout=DIFF status=0
+9.1 wasm-base: stdout=DIFF status=0
+8.4 wasm-fix3: stdout=same
+8.5 wasm-fix3: stdout=same
+8.6 wasm-fix3: stdout=same
+9.0 wasm-fix3: stdout=same
+9.1 wasm-fix3: stdout=same
+## self-and-root
+8.4 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+8.5 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+8.6 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+9.0 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+9.1 sa-base: stdout=DIFF stderr=DIFF status=DIFF
+8.4 sa-fix3: stdout=DIFF stderr=same status=same
+8.5 sa-fix3: stdout=DIFF stderr=same status=same
+8.6 sa-fix3: stdout=DIFF stderr=same status=same
+9.0 sa-fix3: stdout=DIFF stderr=same status=same
+9.1 sa-fix3: stdout=DIFF stderr=same status=same
+8.4 wasm-base: stdout=DIFF status=0
+8.5 wasm-base: stdout=DIFF status=0
+8.6 wasm-base: stdout=DIFF status=0
+9.0 wasm-base: stdout=DIFF status=0
+9.1 wasm-base: stdout=DIFF status=0
+8.4 wasm-fix3: stdout=DIFF status=0
+8.5 wasm-fix3: stdout=DIFF status=0
+8.6 wasm-fix3: stdout=DIFF status=0
+9.0 wasm-fix3: stdout=DIFF status=0
+9.1 wasm-fix3: stdout=DIFF status=0
+-- 8.4 sa-fix3 stdout vs C:
+   6,8c6,8
+   < F:1:can't upvar from variable to itself
+   < G:1:can't upvar from variable to itself
+   < H:1:can't upvar from variable to itself
+   ---
+   > F:0:
+   > G:0:
+   > H:0:
+-- 8.5 sa-fix3 stdout vs C:
+   6,8c6,8
+   < F:1:can't upvar from variable to itself
+   < G:1:can't upvar from variable to itself
+   < H:1:can't upvar from variable to itself
+   ---
+   > F:0:
+   > G:0:
+   > H:0:
+-- 8.6 sa-fix3 stdout vs C:
+   6,8c6,8
+   < F:1:can't upvar from variable to itself
+   < G:1:can't upvar from variable to itself
+   < H:1:can't upvar from variable to itself
+   ---
+   > F:0:
+   > G:0:
+   > H:0:
+-- 9.0 sa-fix3 stdout vs C:
+   6,8c6,8
+   < F:1:can't upvar from variable to itself
+   < G:1:can't upvar from variable to itself
+   < H:1:can't upvar from variable to itself
+   ---
+   > F:0:
+   > G:0:
+   > H:0:
+-- 9.1 sa-fix3 stdout vs C:
+   6,8c6,8
+   < F:1:can't upvar from variable to itself
+   < G:1:can't upvar from variable to itself
+   < H:1:can't upvar from variable to itself
+   ---
+   > F:0:
+   > G:0:
+   > H:0:
+## undefined-listing
+8.4 sa-base: stdout=DIFF stderr=same status=same
+8.5 sa-base: stdout=DIFF stderr=same status=same
+8.6 sa-base: stdout=DIFF stderr=same status=same
+9.0 sa-base: stdout=DIFF stderr=same status=same
+9.1 sa-base: stdout=DIFF stderr=same status=same
+8.4 sa-fix3: stdout=DIFF stderr=same status=same
+8.5 sa-fix3: stdout=DIFF stderr=same status=same
+8.6 sa-fix3: stdout=DIFF stderr=same status=same
+9.0 sa-fix3: stdout=DIFF stderr=same status=same
+9.1 sa-fix3: stdout=DIFF stderr=same status=same
+8.4 wasm-base: stdout=DIFF status=0
+8.5 wasm-base: stdout=DIFF status=0
+8.6 wasm-base: stdout=DIFF status=0
+9.0 wasm-base: stdout=DIFF status=0
+9.1 wasm-base: stdout=DIFF status=0
+8.4 wasm-fix3: stdout=DIFF status=0
+8.5 wasm-fix3: stdout=DIFF status=0
+8.6 wasm-fix3: stdout=DIFF status=0
+9.0 wasm-fix3: stdout=DIFF status=0
+9.1 wasm-fix3: stdout=DIFF status=0
+-- 8.4 sa-fix3 stdout vs C:
+   1c1
+   < listing: ::tt::declared
+   ---
+   > listing: ::tt::declared ::tt::traced
+-- 8.5 sa-fix3 stdout vs C:
+   1c1
+   < listing: ::tt::declared
+   ---
+   > listing: ::tt::declared ::tt::traced
+-- 8.6 sa-fix3 stdout vs C:
+   1c1
+   < listing: ::tt::declared
+   ---
+   > listing: ::tt::declared ::tt::traced
+-- 9.0 sa-fix3 stdout vs C:
+   1c1
+   < listing: ::tt::declared
+   ---
+   > listing: ::tt::declared ::tt::traced
+-- 9.1 sa-fix3 stdout vs C:
+   1c1
+   < listing: ::tt::declared
+   ---
+   > listing: ::tt::declared ::tt::traced
+## undefined-target
+8.4 sa-base: stdout=DIFF stderr=same status=same
+8.5 sa-base: stdout=DIFF stderr=same status=same
+8.6 sa-base: stdout=DIFF stderr=same status=same
+9.0 sa-base: stdout=same stderr=same status=same
+9.1 sa-base: stdout=same stderr=same status=same
+8.4 sa-fix3: stdout=same stderr=same status=same
+8.5 sa-fix3: stdout=same stderr=same status=same
+8.6 sa-fix3: stdout=same stderr=same status=same
+9.0 sa-fix3: stdout=same stderr=same status=same
+9.1 sa-fix3: stdout=same stderr=same status=same
+8.4 wasm-base: stdout=DIFF status=0
+8.5 wasm-base: stdout=DIFF status=0
+8.6 wasm-base: stdout=DIFF status=0
+9.0 wasm-base: stdout=same
+9.1 wasm-base: stdout=same
+8.4 wasm-fix3: stdout=same
+8.5 wasm-fix3: stdout=same
+8.6 wasm-fix3: stdout=same
+9.0 wasm-fix3: stdout=same
+9.1 wasm-fix3: stdout=same

@@ -1,0 +1,190 @@
+# binary: /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-base-79857da2 (origin/rust 79857da25, built 2026-12-08 21:02:39)
+## i230.tcl
+    set go 1
+    if {[gets stdin] eq "q"} { set ::go 0 }
+    if {$go} {puts a} else {puts b}
+### tcl diag --dialect tcl8.6 (codes W21x/I230/O1xx)
+i230.tcl:3:4: info    I230     Condition '$go' is always true; the alternate branch is unreachable
+### tcl opt --profile full
+    set go 1
+    if {[gets stdin] eq "q"} { set ::go 0 }
+    puts a
+    
+    
+    # -------------
+    # optimised: 1 rewrite(s)
+    # O112  Eliminate constant if (condition is always true)
+### tclsh 8.4.20 8.5.19 8.6.18 9.0.5 9.1.0 (stdin q / x where read)
+8.4: b  | a 
+8.5: b  | a 
+8.6: b  | a 
+9.0: b  | a 
+9.1: b  | a 
+## w210.tcl
+    proc foo {} {}
+    set ::g 5
+    foo
+    if {$g} {puts yes}
+### tcl diag --dialect tcl8.6 (codes W21x/I230/O1xx)
+w210.tcl:4:4: warning W210     Variable 'g' is read before it is set
+### tcl opt --profile full
+    proc foo {} {}
+    set ::g 5
+    foo
+    if {$g} {puts yes}
+### tclsh 8.4.20 8.5.19 8.6.18 9.0.5 9.1.0 (stdin q / x where read)
+8.4: yes  | yes 
+8.5: yes  | yes 
+8.6: yes  | yes 
+9.0: yes  | yes 
+9.1: yes  | yes 
+## w211.tcl
+    proc foo {} {}
+    set g 5
+    foo
+    puts $::g
+### tcl diag --dialect tcl8.6 (codes W21x/I230/O1xx)
+w211.tcl:2:5: hint    W211     Variable 'g' is set but never used
+### tcl opt --profile full
+    proc foo {} {}
+    set g 5
+    foo
+    puts $::g
+### tclsh 8.4.20 8.5.19 8.6.18 9.0.5 9.1.0 (stdin q / x where read)
+8.4: 5  | 5 
+8.5: 5  | 5 
+8.6: 5  | 5 
+9.0: 5  | 5 
+9.1: 5  | 5 
+## c2370.tcl
+    set z a
+    set ::z c
+    set w $z
+    puts $w
+### tcl diag --dialect tcl8.6 (codes W21x/I230/O1xx)
+### tcl opt --profile full
+    set z a
+    set ::z c
+    puts a
+    
+    
+    # -------------
+    # optimised: 2 rewrite(s)
+    # O109  Eliminate dead store
+    # O100  Inline the constant value of 'w' proved at this read
+### tclsh 8.4.20 8.5.19 8.6.18 9.0.5 9.1.0 (stdin q / x where read)
+8.4: c  | c 
+8.5: c  | c 
+8.6: c  | c 
+9.0: c  | c 
+9.1: c  | c 
+## rev2370.tcl
+    set ::z a
+    set z c
+    set w $::z
+    puts $w
+### tcl diag --dialect tcl8.6 (codes W21x/I230/O1xx)
+rev2370.tcl:2:5: hint    W211     Variable 'z' is set but never used
+### tcl opt --profile full
+    set ::z a
+    set z c
+    set w $::z
+    puts $w
+### tclsh 8.4.20 8.5.19 8.6.18 9.0.5 9.1.0 (stdin q / x where read)
+8.4: c  | c 
+8.5: c  | c 
+8.6: c  | c 
+9.0: c  | c 
+9.1: c  | c 
+## ns-eval.tcl
+    namespace eval foo {
+        set z a
+        set ::foo::z c
+        set w $z
+        puts $w
+    }
+### tcl diag --dialect tcl8.6 (codes W21x/I230/O1xx)
+### tcl opt --profile full
+    namespace eval foo {
+        set z a
+        set ::foo::z c
+        set w $z
+        puts $w
+    }
+### tclsh 8.4.20 8.5.19 8.6.18 9.0.5 9.1.0 (stdin q / x where read)
+8.4: c  | c 
+8.5: c  | c 
+8.6: c  | c 
+9.0: c  | c 
+9.1: c  | c 
+## ns-root-eval.tcl
+    namespace eval :: {
+        set z a
+        set ::z c
+        set w $z
+        puts $w
+    }
+### tcl diag --dialect tcl8.6 (codes W21x/I230/O1xx)
+### tcl opt --profile full
+    namespace eval :: {
+        set z a
+        set ::z c
+        set w $z
+        puts $w
+    }
+### tclsh 8.4.20 8.5.19 8.6.18 9.0.5 9.1.0 (stdin q / x where read)
+8.4: c  | c 
+8.5: c  | c 
+8.6: c  | c 
+9.0: c  | c 
+9.1: c  | c 
+## proc-local.tcl
+    proc p {} {
+        set z a
+        set ::z c
+        set w $z
+        puts $w
+    }
+    p
+### tcl diag --dialect tcl8.6 (codes W21x/I230/O1xx)
+### tcl opt --profile full
+    proc p {} {
+        set z a
+        set ::z c
+        puts a
+    }
+    p
+    
+    
+    # -------------
+    # optimised: 2 rewrite(s)
+    # O109  Eliminate dead store
+    # O100  Inline the constant value of 'w' proved at this read
+### tclsh 8.4.20 8.5.19 8.6.18 9.0.5 9.1.0 (stdin q / x where read)
+8.4: a  | a 
+8.5: a  | a 
+8.6: a  | a 
+9.0: a  | a 
+9.1: a  | a 
+## ns-distinct.tcl
+    set z a
+    set ::tcl::z c
+    set w $z
+    puts $w
+### tcl diag --dialect tcl8.6 (codes W21x/I230/O1xx)
+### tcl opt --profile full
+    set z a
+    set ::tcl::z c
+    puts a
+    
+    
+    # -------------
+    # optimised: 2 rewrite(s)
+    # O109  Eliminate dead store
+    # O100  Inline the constant value of 'w' proved at this read
+### tclsh 8.4.20 8.5.19 8.6.18 9.0.5 9.1.0 (stdin q / x where read)
+8.4: a  | a 
+8.5: a  | a 
+8.6: a  | a 
+9.0: a  | a 
+9.1: a  | a 

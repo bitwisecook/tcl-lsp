@@ -1,0 +1,61 @@
+## none: proc ip::version without namespace (expect kept)
+proc ip::version {a} {return shadowed}
+puts [ip::version 1.2.3.4]
+## conditional namespace eval (expect kept)
+if {$argc} {namespace eval ip {}}
+proc ip::version {a} {return shadowed}
+puts [ip::version 1.2.3.4]
+## while loop namespace eval may not run (expect kept)
+while {$argc} {namespace eval ::ip {}; break}
+proc ::ip::version {a} {return shadowed}
+puts [::ip::version 1.2.3.4]
+## rename from a missing command (expect kept)
+rename nosuch ::ip::f
+proc ::ip::version {a} {return shadowed}
+puts [::ip::version 1.2.3.4]
+## qualified after eval then delete (expect kept)
+namespace eval ::ip {}
+namespace delete ::ip
+proc ::ip::version {a} {return shadowed}
+puts [::ip::version 1.2.3.4]
+## proc deletes namespace, called first (expect kept)
+proc gone {} {namespace delete ::app}
+namespace eval ::app {}
+gone
+proc ::app::v {} {return 1}
+puts [::app::v]
+## regex::quote is not a shipped namespace (expect kept)
+proc regex::quote {s} {return Q}
+puts [regex::quote a.b]
+## relative proc inside namespace eval (expect kept)
+namespace eval ::q {proc r::s {} {return 1}}
+puts [::q::r::s]
+## eval creates (expect fold)
+namespace eval ip {}
+proc ip::version {a} {return shadowed}
+puts [ip::version 1.2.3.4]
+## call after eval keeps namespace (expect fold)
+proc say {m} {puts $m}
+namespace eval ::app {}
+say hi
+proc ::app::v {} {return 1}
+puts [::app::v]
+## child interp creates namespace there (expect fold)
+interp create kid
+interp eval kid {namespace eval ::x {}}
+proc f {} {return 1}
+puts [f]
+## foreach creates namespace (expect fold)
+foreach k {a b} {namespace eval ::cfg {variable x 1}}
+proc f {} {return 1}
+puts [f]
+## uplevel creates namespace (expect fold)
+proc s {} {uplevel 1 {namespace eval ::cfg {}}}
+s
+proc f {} {return 1}
+puts [f]
+## rename existing into new namespace (expect fold)
+proc f {} {}
+rename f ::ip::f
+proc ip::version {a} {return shadowed}
+puts [ip::version 1.2.3.4]

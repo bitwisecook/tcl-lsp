@@ -1,0 +1,10 @@
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:22:07Z  fresh (newest source rust/tcl-compiler/src/cfg_builder/mod.rs 2026-12-08T21:16:55Z)
+root     /home/user/tracker/notes/2262/g7
+file     increment.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:22:07Z  fresh (newest source rust/tcl-compiler/src/cfg_builder/mod.rs 2026-12-08T21:16:55Z)
+root     /home/user/tracker/notes/2262/g7
+file     ctl-set-overwrite.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE                   LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+ctl-set-overwrite.tcl  1:17        0:16        hint      W220  Assignment to 'n' is never read

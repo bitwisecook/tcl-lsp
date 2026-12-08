@@ -1,0 +1,99 @@
+   Compiling cmov v0.5.4
+   Compiling bitflags v2.13.2
+   Compiling zmij v1.0.23
+   Compiling rustix v1.1.6
+   Compiling ctutils v0.4.9
+   Compiling tcl-syntax v0.1.0 (/home/user/wt-2342/rust/tcl-syntax)
+   Compiling redb v5.0.1
+   Compiling getrandom v0.4.4
+   Compiling serde_json v1.0.157
+   Compiling digest v0.11.3
+   Compiling nix v0.32.0
+   Compiling sha2 v0.11.3
+   Compiling md-5 v0.11.0
+   Compiling sha1 v0.11.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling itoa v1.0.19
+   Compiling tcl-version v0.1.0 (/home/user/wt-2342/rust/tcl-version)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/wt-2342/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/home/user/wt-2342/rust/tcl-bytecode)
+   Compiling tcl-host-native v0.1.0 (/home/user/wt-2342/rust/tcl-host-native)
+   Compiling hmac v0.13.0
+   Compiling tcl-userdirs v0.1.0 (/home/user/wt-2342/rust/tcl-userdirs)
+   Compiling lz4_flex v0.14.2
+   Compiling tcl-regex v0.1.0 (/home/user/wt-2342/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/wt-2342/rust/tcl-registry)
+   Compiling tcl-cache v0.1.0 (/home/user/wt-2342/rust/tcl-cache)
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-2342/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/wt-2342/rust/tcl-vm)
+   Compiling tcl-vm-cli v0.1.0 (/home/user/wt-2342/rust/tcl-vm-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 47.46s
+     Running unittests src/main.rs (target/debug/build/tcl-vm-cli/2827005aa80756bd/out/tclvm-2827005aa80756bd)
+
+running 7 tests
+test tests::repl_continuation_prompt_for_incomplete_command ... ok
+test tests::repl_blank_line_reprompts ... ok
+test tests::the_static_extensions_flag_is_an_option_and_not_a_script_argument ... ok
+test tests::repl_persists_state_and_prints_results ... ok
+test tests::without_the_flag_a_script_has_no_load ... ok
+test tests::tcl_version_flag_selects_cross_version_var_semantics ... ok
+test tests::tcl_version_flag_gates_grammar_and_command_surface ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+     Running tests/channel_output.rs (target/debug/build/tcl-vm-cli/bce041b08224586e/out/channel_output-bce041b08224586e)
+
+running 12 tests
+test background_strict_stderr_conversion_reports_tcl_fallback_marker ... ok
+test background_errors_observe_mutated_standard_error_translation ... ok
+test binary_open_mode_and_child_standard_channel_configuration_persist ... ok
+test cli_errors_observe_mutated_standard_error_translation ... ok
+test binary_configuration_is_queried_and_worker_output_is_encoded_before_sharing ... ok
+test cli_strict_stderr_conversion_reports_tcl_fallback_marker ... ok
+test configuration_errors_keep_their_structured_tcl_identity ... ok
+test binary_translation_and_explicit_utf8_match_tcl_9_bytes ... ok
+test c_locale_bootstrap_and_stderr_defaults_match_tcl_9 ... ok
+test strict_profile_writes_prefix_and_reports_structured_eilseq ... ok
+test mutable_system_encoding_is_shared_and_only_seeds_future_channels ... ok
+test open_access_validation_tracks_the_runtime_release ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+
+     Running tests/script_errors.rs (target/debug/build/tcl-vm-cli/7d3da9071193fa70/out/script_errors-7d3da9071193fa70)
+
+running 6 tests
+test a_long_path_is_cut_as_each_release_cuts_it ... ok
+test a_command_that_does_not_parse_reports_where_in_the_file_it_is ... ok
+test a_sourced_script_adds_its_own_file_frame ... ok
+test startup_error_globals_follow_the_release ... ok
+test an_uncaught_error_reports_its_trace_and_where_in_the_file ... ok
+test a_nested_error_logs_each_level_the_release_evaluates ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.50s
+
+     Running tests/static_extensions.rs (target/debug/build/tcl-vm-cli/07b45d5b9adcd987/out/static_extensions-07b45d5b9adcd987)
+
+running 2 tests
+test the_usage_text_names_the_flag_and_is_shown_whatever_the_build ... ok
+test the_flag_needs_a_build_with_the_feature ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/top_level_e2e.rs (target/debug/build/tcl-vm-cli/f7eb6ffd2df24a24/out/top_level_e2e-f7eb6ffd2df24a24)
+
+running 12 tests
+test coroutine_created_at_top_level_settles_as_top_level ... ok
+test file_error_reports_its_error_info ... ok
+test file_break_is_an_error ... ok
+test file_continue_is_an_error ... ok
+test file_multi_command_substitution_logs_the_statement ... ok
+test file_return_code_error_logs_the_return ... ok
+test file_return_level_two_is_a_bad_code ... ok
+test file_return_ends_the_file ... ok
+test tclvm_tcl84_accepts_an_unconstrained_ifneeded_version_mismatch ... ok
+test file_substitution_errors_log_each_enclosing_command ... ok
+test stdin_is_read_a_command_at_a_time ... ok
+test persists_library_compilation_with_release_and_source_identity ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.54s
+

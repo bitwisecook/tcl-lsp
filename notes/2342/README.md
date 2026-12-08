@@ -35,3 +35,16 @@ Owner: group 2 agent.
 - Final: tcl-vm 1751 passed / 0 failed; tcl-vm-cli 39 / 0; tcl-cmd-core 203 + 1 doctest / 0.
   `cargo clippy -p tcl-cmd-core -p tcl-vm --lib -- -D warnings` clean (fixed 3 single_match_else into let-else);
   `cargo fmt` applied.
+
+## 2026-12-08 Codex P2 on PR #2815 (traced read miss)
+
+- codex-p2.tcl (13 cases); codex-p2-c-<rel>.txt pinned tclsh; codex-p2-vm-before.txt (27 diff lines),
+  codex-p2-vm-after.txt (all five releases match). Rule (C TclPtrGetVarIdx, 8.6+ TCL READ VARNAME):
+  element read -> "no such element in array" while a variable of the name is defined (array or scalar),
+  "no such variable" once deleted; scalar read -> "variable is array" once retyped, else "no such variable".
+  VM: read_var_traced_or_miss / read_elem_traced_or_miss classify after the traces by name (the VM frees
+  an unset cell where C keeps it alive), used by LOAD_STK, LOAD_SCALAR1/4, LOAD_ARRAY_STK, LOAD_ARRAY1/4
+  and `set`. Vector traced_read_miss (runtime.skip). tcl-vm + tcl-vm-cli 1790 passed, clippy clean.
+  Commit df2da91082; replied and resolved thread 4848929646.
+- Side finding while probing: `puts [list ${n}(z)]` misreads in tclvm (new tracker finding, bisected to #888):
+  repro `set n a; puts [list ${n}(z)]` and `set n a; puts [list $n\(z)]`.

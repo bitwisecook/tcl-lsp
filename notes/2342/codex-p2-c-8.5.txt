@@ -1,0 +1,13 @@
+elem-to-scalar: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-array: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-array-stk: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-array-local: 1 {can't read "a(k)": no such element in array} NONE
+elem-gone: 1 {can't read "a(k)": no such variable} NONE
+elem-gone-stk: 1 {can't read "a(k)": no such variable} NONE
+elem-gone-local: 1 {can't read "a(k)": no such variable} NONE
+scalar-to-array: 1 {can't read "x": variable is array} NONE
+scalar-to-array-local: 1 {can't read "x": variable is array} NONE
+scalar-gone: 1 {can't read "x": no such variable} NONE
+scalar-gone-local: 1 {can't read "x": no such variable} NONE

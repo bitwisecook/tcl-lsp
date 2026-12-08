@@ -1,0 +1,42 @@
+   Compiling tcl-dialect v0.1.0 (/home/user/tcl-lsp/rust/tcl-dialect)
+   Compiling tcl-lexer v0.1.0 (/home/user/tcl-lsp/rust/tcl-lexer)
+   Compiling tcl-runtime-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-runtime-api)
+   Compiling tcl-test-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-test-support)
+   Compiling tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+   Compiling tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+   Compiling tcl-runtime v0.1.0 (/home/user/tcl-lsp/runtime/rust)
+    Finished `test` profile [unoptimized] target(s) in 26.60s
+     Running tests/qualified_var_release.rs (/home/user/tcl-lsp/target/debug/build/tcl-runtime/881e32920f000b3e/out/qualified_var_release-881e32920f000b3e)
+
+running 2 tests
+test an_alias_holds_its_undefined_target_in_the_search_path ... FAILED
+test relative_qualified_names_follow_the_release_search_path ... ok
+
+failures:
+
+---- an_alias_holds_its_undefined_target_in_the_search_path stdout ----
+
+thread 'an_alias_holds_its_undefined_target_in_the_search_path' (16741) panicked at tests/qualified_var_release.rs:209:9:
+assertion `left == right` failed: runtime V8_4
+  left: "review: 1 {can't read \"link\": no such variable}\ninfo-vars-undefined: 0 {{} 0 0}\nread-through-fallback: 0 local\nproc-link: 0 {{} {} local}\nlocal-qualified: 1 {can't read \"wl\": no such variable}\nunqualified-fallback: 0 global\nwhich-held: 0 {{} {} 0}\nwhich-released: 0 {{} {}}\nunset-link: 0 {{} 0 {}}\nredirect: 0 global\nglobal-held: 0 {viaq 0}"
+ right: "review: 0 {local global 1}\ninfo-vars-undefined: 0 {{} 0 0}\nread-through-fallback: 1 {can't read \"rel::q\": no such variable}\nproc-link: 0 {{} {} global}\nlocal-qualified: 0 {fromw global}\nunqualified-fallback: 1 {can't read \"gx\": no such variable}\nwhich-held: 0 {::q::u {} 0}\nwhich-released: 0 {::q::r {}}\nunset-link: 0 {::q::s 0 {}}\nredirect: 0 global\nglobal-held: 0 {viaq 0}"
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<alloc::string::String, &str>
+   4: qualified_var_release::assert_rows
+   5: qualified_var_release::an_alias_holds_its_undefined_target_in_the_search_path
+   6: qualified_var_release::an_alias_holds_its_undefined_target_in_the_search_path::{closure#0}
+   7: <qualified_var_release::an_alias_holds_its_undefined_target_in_the_search_path::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    an_alias_holds_its_undefined_target_in_the_search_path
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+error: test failed, to rerun pass `--test qualified_var_release`

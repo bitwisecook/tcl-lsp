@@ -1,0 +1,20 @@
+    Finished `test` profile [unoptimized] target(s) in 0.03s
+     Running tests/qualified_var_release.rs (/home/user/tcl-lsp/target/debug/build/tcl-runtime/881e32920f000b3e/out/qualified_var_release-881e32920f000b3e)
+
+running 2 tests
+test an_alias_holds_its_undefined_target_in_the_search_path ... ok
+test relative_qualified_names_follow_the_release_search_path ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/tclsh_parity.rs (/home/user/tcl-lsp/target/debug/build/tcl-runtime/128ff396ede9cdd5/out/tclsh_parity-128ff396ede9cdd5)
+
+running 1 test
+test the_runtime_reads_each_script_as_each_tclsh_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.22s
+
+
+real	0m2.674s
+user	0m2.912s
+sys	0m0.076s
