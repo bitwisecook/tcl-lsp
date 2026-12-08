@@ -1012,8 +1012,8 @@
     "note": "Existing alias-index safety correctly refuses unsafe rename with a runtime-computed namespace upvar target. The registry still has no role for otherVar, so role-driven consumers cannot recognise this cell-name operand. Original rename and hover checked through the product."
   },
   "2266": {
-    "status": "other chat",
-    "note": "Owner: group 5 agent (claimed 2026-12-08, session_017u5g3Ljym8t9hiMyNJaeMa). MCP catalogue lists spectcl_check and spectcl_expand but the KCS tool table omits both and has no parity guard. The reported work commit d764f7b497 was not merged to rust. Candidate derives drift verification from the existing 49-tool live catalogue and updates each argument row. Test-first and candidate awaiting Cargo. 2026-12-08: handed to group 5. Gate in cargo xtask gen-ai-diagnostics parses TOOLS; red on the old note (25 missing incl. spectcl_check/expand, header lacking Arguments) and on an added argument; green after. xtask 281 passed, rust-check and prep-pr exit 0. PR #2783 (8cf9afcff0): exact-head CI 33 passed/16 skipped/0 failed, Codex no findings, mergeable; awaiting owner merge, then ancestry and closure check. See notes/2266."
+    "status": "verified complete",
+    "note": "Owner: group 5 agent. The MCP KCS note now lists all 50 tools in the tools/list catalogue, including spectcl_check and spectcl_expand, with their arguments (required ones marked *). cargo xtask gen-ai-diagnostics (in rust-check) parses tcl-mcp TOOLS and fails on a missing or extra tool or a changed argument; it was watched red on the old note and on an added argument. xtask 281 passed, rust-check and prep-pr exit 0. Exact-head CI: 33 passed, 16 skipped. Codex found nothing. Commit 8cf9afcff0 merged via PR #2783 as 5a278cdc77 and is an ancestor of rust. Closed completed with documentation and mcp. See notes/2266."
   },
   "2272": {
     "status": "partly fixed",

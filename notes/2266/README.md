@@ -37,3 +37,6 @@ Status: other chat.
   Check runs: 33 success, 16 skipped, 0 failure (pr-gate, rust-check, rust-tests, 5 shards, heavy, doctest,
   runtime-rust-tests all success). PR mergeable_state clean, not merged. Merge awaits the owner; then verify
   rust ancestry and issue closure.
+- Merged on the owner's instruction ("merge it"): PUT pulls/2783/merge (merge_method=merge, sha pinned to
+  8cf9afcff0) → merged, merge commit 5a278cdc77. `git merge-base --is-ancestor 8cf9afcff0 origin/rust` → true
+  (rust 5a278cdc77). Issue #2266: closed, completed, labels documentation,mcp.
