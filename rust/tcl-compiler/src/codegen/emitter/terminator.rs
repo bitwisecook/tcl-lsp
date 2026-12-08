@@ -30,6 +30,7 @@
 
 use crate::cfg::{Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
+use crate::ir::{Provenance, WordExpr, WordPart};
 use crate::word_subst::whole_word_command_tokens;
 
 use super::super::cmd_subst::is_pure_cmd_subst;
@@ -79,11 +80,17 @@ impl CodegenCtx<'_> {
             }
             Terminator::Return {
                 value,
+                value_word,
                 expr,
                 braced,
                 ..
             } => {
-                self.emit_return(value.as_deref(), expr.as_ref(), *braced);
+                self.emit_return(
+                    value.as_deref(),
+                    value_word.as_ref(),
+                    expr.as_ref(),
+                    *braced,
+                );
             }
         }
     }
@@ -191,19 +198,21 @@ impl CodegenCtx<'_> {
         }
     }
 
-    fn emit_return(&mut self, value: Option<&str>, expr: Option<&ExprNode>, braced: bool) {
+    fn emit_return(
+        &mut self,
+        value: Option<&str>,
+        word: Option<&WordExpr>,
+        expr: Option<&ExprNode>,
+        braced: bool,
+    ) {
         if let Some(e) = expr {
             // Proc with `return [expr {...}]` lowered to an expression
             let guaranteed_numeric = self.emit_expr(e);
             if !guaranteed_numeric {
                 self.emit(Op::TRY_CVT_TO_NUMERIC, vec![]);
             }
-        } else if braced {
-            // See `emit_proc_return`: a braced value is literal text.
-            self.push_lit_verbatim(value.unwrap_or(""));
         } else {
-            let val = value.unwrap_or("");
-            self.emit_value(val, true);
+            self.emit_return_word(value.unwrap_or(""), word, braced);
         }
         if self.is_proc {
             self.emit(Op::DONE, vec![]);
@@ -219,6 +228,31 @@ impl CodegenCtx<'_> {
             // of ending the script.
             self.push_lit("");
             self.emit(Op::RETURN_IMM, vec![Operand::Imm(0), Operand::Imm(1)]);
+        }
+    }
+
+    fn emit_return_word(&mut self, value: &str, word: Option<&WordExpr>, braced: bool) {
+        if braced {
+            self.push_lit_verbatim(value);
+            return;
+        }
+        // An aligned lexical text part is raw source. Opaque snapshots and
+        // generated values keep the compatibility path.
+        if let Some(WordExpr::Template {
+            parts,
+            source,
+            rejected: None,
+        }) = word
+            && source.provenance == Provenance::Source
+            && let [WordPart::Text { text, source }] = parts.as_slice()
+            && source.provenance == Provenance::Source
+            && text.contains('\\')
+            && text == value
+        {
+            // Escapes may produce brackets or dollars that belong to the value.
+            self.push_escaped_word(text, true);
+        } else {
+            self.emit_value(value, true);
         }
     }
 
@@ -314,13 +348,8 @@ impl CodegenCtx<'_> {
                 )
             });
             self.emit_inline_cmd_subst_with_tokens(val, tokens.as_ref());
-        } else if *braced {
-            // Literal text, pushed verbatim so the VM's runtime word
-            // substitution leaves it alone; `emit_value` would interpolate
-            // `a [id 9] b` into `a RAN b`.
-            self.push_lit_verbatim(val);
         } else {
-            self.emit_value(val, true);
+            self.emit_return_word(val, value_word.as_ref(), *braced);
         }
         self.emit(Op::DONE, vec![]);
 
@@ -605,6 +634,42 @@ mod tests {
         };
         ctx.emit_term(&cfg, &term, None);
         assert_eq!(ctx.instructions.last().map(|i| i.op), Some(Op::DONE));
+    }
+
+    #[test]
+    fn emit_return_decodes_only_aligned_source_spelling() {
+        use crate::ir::{WordExpr, WordPart};
+
+        let registry = CommandRegistry::build_default();
+        let cfg = cfg_with_blocks(&["entry"]);
+        let cooked = r"\101";
+        let lexical_word = |text: &str| {
+            let source = crate::ir::SourceSite::source(tcl_lexer::Span::new(0, 4));
+            WordExpr::Template {
+                parts: vec![WordPart::Text {
+                    text: text.to_owned(),
+                    source: source.clone(),
+                }],
+                source,
+                rejected: None,
+            }
+        };
+        for (value_word, expected) in [
+            (Some(lexical_word(cooked)), "A"),
+            (Some(lexical_word(r"\\101")), cooked),
+            (None, cooked),
+        ] {
+            let mut ctx = CodegenCtx::new(false, &[], &registry);
+            let term = Terminator::Return {
+                value: Some(cooked.to_owned()),
+                value_word,
+                span: None,
+                expr: None,
+                braced: false,
+            };
+            ctx.emit_term(&cfg, &term, None);
+            assert_eq!(ctx.literals.entries()[0], expected);
+        }
     }
 
     #[test]
