@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**276 of 389 issues assigned here verified complete.** 61 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 182 findings.
+**276 of 389 issues assigned here verified complete.** 61 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 183 findings.
 
 0 issues have no individual review yet. 98 issues assigned here were open at the latest GitHub check.
 
@@ -219,6 +219,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [investigating] C119 Method and body-unit labels can share a key with a procedure. Found while fixing #2417. Source inspection only, with no product witness yet. TclOO method qnames and synthetic body-unit labels such as `::apply#0` live in maps keyed by qualified name beside procedures. `optimiser/elimination.rs` `Defined::of` reads `body_units.get(&fu.name)` for any function unit. Write a project whose procedure name equals a method qname or body-unit label, compare it against a renamed control through the CLI, and extend `FunctionUnitIdentity::Other` into typed method and body-unit roles where a lookup can mix them. See [the design record](notes/2417/final/design.md).
 - [investigating] C120 Script resolution context ignores the top-level namespace. Found while fixing #2417. Source inspection only, with no product witness yet. `unit_scope`, the taint caller fallback and `interprocedural/eager` resolve the script's calls from the label `::top`, which gives `::`. They ignore the unit's `top_level_namespace` build option. A unit built for a non-global top-level namespace may resolve unqualified calls against the global namespace. Find a product surface that sets that option before claiming a wrong verdict.
 - [reproduced] C121 TclVM interp subcommand table is not release-gated. Owner: group 2 agent. Fresh tclvm at rust d7c1f7b7 dispatches interp children under 8.4/8.5 and bgerror, debug and limit under 8.4, where pinned C 8.4.20/8.5.19 raise bad option. The bad-option enumeration also omits aliases, cancel and target and lists children before 8.6. Owner: crate::interp::interp_options, which gates only set. Repro notes/2273/c121-interp-option-gating.tcl. Found while verifying #2273; not part of that fix.
+- [reproduced] C122 TclVM missing-interpreter errors carry NONE instead of TCL LOOKUP INTERP. Owner: group 2 agent. Fresh tclvm at rust d7c1f7b7 reports errorCode NONE for could not find interpreter from interp issafe, eval, slaves, delete, marktrusted, hidden, recursionlimit and invokehidden, for direct and nested paths. Pinned C 8.5.19, 8.6.18, 9.0.5 and 9.1.0 report TCL LOOKUP INTERP <path>; 8.4.20 reports NONE and matches. Missing-parent creation reports TCL LOOKUP INTERP <parent> in C (notes/2276/errorcodes.tcl). Shared owner: Vm::resolve_interp_path's error plus the release-aware structured error-code builder. Queue with #2342. Repro notes/2273/c122-interp-lookup-errorcode.tcl.
 
 ## Added since the initial inventory (41)
 

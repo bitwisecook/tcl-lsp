@@ -1102,5 +1102,11 @@
     "status": "reproduced",
     "title": "TclVM interp subcommand table is not release-gated",
     "evidence": "Owner: group 2 agent. Fresh tclvm at rust d7c1f7b7 dispatches interp children under 8.4/8.5 and bgerror, debug and limit under 8.4, where pinned C 8.4.20/8.5.19 raise bad option. The bad-option enumeration also omits aliases, cancel and target and lists children before 8.6. Owner: crate::interp::interp_options, which gates only set. Repro notes/2273/c121-interp-option-gating.tcl. Found while verifying #2273; not part of that fix."
+  },
+  {
+    "key": "C122",
+    "status": "reproduced",
+    "title": "TclVM missing-interpreter errors carry NONE instead of TCL LOOKUP INTERP",
+    "evidence": "Owner: group 2 agent. Fresh tclvm at rust d7c1f7b7 reports errorCode NONE for could not find interpreter from interp issafe, eval, slaves, delete, marktrusted, hidden, recursionlimit and invokehidden, for direct and nested paths. Pinned C 8.5.19, 8.6.18, 9.0.5 and 9.1.0 report TCL LOOKUP INTERP <path>; 8.4.20 reports NONE and matches. Missing-parent creation reports TCL LOOKUP INTERP <parent> in C (notes/2276/errorcodes.tcl). Shared owner: Vm::resolve_interp_path's error plus the release-aware structured error-code builder. Queue with #2342. Repro notes/2273/c122-interp-lookup-errorcode.tcl."
   }
 ]
