@@ -67,6 +67,10 @@ puts 5
   where its route declines (`[string match -nocase {a]€} {€a}]`, whose
   case-folding over `€` the route does not answer), the word stays as
   written.
+- Only a normal completion folds. A substitution that runs `return`,
+  `break`, `continue` or `return -code …` leaves the script it is in rather
+  than giving a value, so `set x [string length [return 7]]` keeps the
+  `[return 7]`: tclsh returns `7` from the procedure.
 
 ## How to disable
 

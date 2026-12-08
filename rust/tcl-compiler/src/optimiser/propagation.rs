@@ -1880,10 +1880,7 @@ fn try_fold_static_proc_call(
     if !ctx.command_mutations.trusts_proc_binding(&qname) {
         return;
     }
-    if !summary.can_fold_static_calls
-        || returns_from_a_substitution(cu, &qname)
-        || uses_a_rebound_builtin(ctx, cu, &qname)
-    {
+    if !summary.can_fold_static_calls || uses_a_rebound_builtin(ctx, cu, &qname) {
         return;
     }
     let literal_words = tokens.and_then(|tokens| {
@@ -2348,9 +2345,7 @@ fn try_o103_proc_fold(
     // Nor a proc whose bare name is later `rename`d over or `interp
     // alias`ed elsewhere in the module — see the sibling gate in
     // `try_fold_static_proc_call` for the miscompile this prevents.
-    if !ctx.command_mutations.trusts_proc_binding(&qname)
-        || returns_from_a_substitution(cu, &qname)
-        || uses_a_rebound_builtin(ctx, cu, &qname)
+    if !ctx.command_mutations.trusts_proc_binding(&qname) || uses_a_rebound_builtin(ctx, cu, &qname)
     {
         return None;
     }
@@ -2385,24 +2380,6 @@ fn try_o103_proc_fold(
         return None;
     };
     Some((summary.qualified_name.clone(), replacement))
-}
-
-/// Whether `qname`'s body returns from inside a command substitution
-/// (`set x [expr {[return 7] + 1}]`): the procedure leaves there, before
-/// the `return` its summary reads (#2394).
-fn returns_from_a_substitution(cu: &CompilationUnit, qname: &str) -> bool {
-    cu.ir_module
-        .procedures
-        .get(qname)
-        .and_then(|proc| proc.body_source.as_deref())
-        .is_some_and(|body| {
-            body.match_indices('[').any(|(at, _)| {
-                body[at + 1..]
-                    .trim_start()
-                    .strip_prefix("return")
-                    .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '\t', '\n', ']']))
-            })
-        })
 }
 
 /// Whether `qname`'s body names a builtin the module rebinds somewhere

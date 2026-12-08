@@ -393,9 +393,11 @@ fn registry_route(spec: &CommandSpec, sub: Option<&SubCommand>) -> Option<Resolv
 
 /// What `route` answers for `command ?sub? args…` over literal words under
 /// `version` — with none, the answer every release gives — as a literal the
-/// engine may write back into a script: an exact result with no store, never
-/// a byte array, which has no lossless spelling in a script, and never text
-/// beyond ASCII, which 8.x reads in the system encoding.
+/// engine may write back into a script: the exact result of a normal
+/// completion with no store, never a byte array, which has no lossless
+/// spelling in a script, and never text beyond ASCII, which 8.x reads in the
+/// system encoding. A `return`, `break`, `continue` or error completion
+/// leaves the script it runs in rather than giving a value (#2394).
 fn route_literal(
     route: ResolvedSemantics,
     command: &str,
@@ -411,6 +413,9 @@ fn route_literal(
     else {
         return None;
     };
+    if !outcome.completion.is_normal() {
+        return None;
+    }
     let ExactValueOrUnavailable::Exact(value) = &outcome.result else {
         return None;
     };

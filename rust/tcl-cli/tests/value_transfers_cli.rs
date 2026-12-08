@@ -2248,3 +2248,58 @@ fn opt_folds_no_call_whose_callee_may_raise_before_its_return() {
         }
     }
 }
+
+/// A `return`, `break` or error completion inside a command substitution
+/// leaves the script the substitution runs in; it gives the enclosing
+/// command no value (#2394). `tcl opt` keeps each such substitution, at the
+/// top level and in a procedure, nested in a builtin or list-built, and no
+/// call folds to the `return` after it, however the `return` is spelled or
+/// preceded. tclsh 8.4 to 9.1 print and exit alike before and after: a
+/// procedure returns 7, the error reaches `catch`, and `break` ends the loop.
+#[test]
+fn opt_folds_no_substitution_that_leaves_its_script() {
+    let programs = [
+        (
+            "proc p {} {set x [string length [return 7]]; return 2}\nputs [p]\n",
+            "[return 7]",
+        ),
+        (
+            "proc p {} {set x [return 7]; return 2}\nputs [p]\n",
+            "[return 7]",
+        ),
+        (
+            "proc p {} {puts [string length [return 7]]; return 2}\nputs [p]\n",
+            "[return 7]",
+        ),
+        (
+            "proc p {} {set x [list [return -code ok 7]]; return 2}\nputs [p]\n",
+            "[return -code ok 7]",
+        ),
+        (
+            "proc p {} {set x [string length [return -code error boom]]; return 2}\n\
+             puts [catch {p} m]; puts $m\n",
+            "[return -code error boom]",
+        ),
+        (
+            "foreach i {1 2} {set x [string length [break]]; puts $i}\nputs done\n",
+            "[break]",
+        ),
+        (
+            "proc p {} {set x [expr {[set y 0; return 7] + 1}]; return 2}\nputs [p]\n",
+            "puts [p]",
+        ),
+        (
+            "proc p {} {set x [expr {[::return 7] + 1}]; return 2}\nputs [p]\n",
+            "puts [p]",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, kept) in programs {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert!(
+                optimised.contains(kept),
+                "tcl{series}: {kept} is folded\n{source}\n---\n{optimised}"
+            );
+        }
+    }
+}
