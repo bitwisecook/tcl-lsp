@@ -62,3 +62,7 @@ The second `cargo build -p tcl-cli -p tcl-lsp-server`, after the lint refactor, 
 The active worktree rebuilt `bc73e1513e6a8dace651674825b87074a85f478e` after `prep-pr` regenerated assets. The committed CLI produced the original output, empty stderr, normal exit and empty result on every pinned release. The two `--require-fresh` settled LSP probes and the CLI diagnostic probe passed. The committed binary hashes and raw probe JSON are alongside this note. The [PR](https://github.com/bitwisecook/tcl-lsp/pull/2775) is awaiting its exact-head code review and [CI run](https://github.com/bitwisecook/tcl-lsp/actions/runs/48073132537).
 
 The [GitHub code review](https://github.com/bitwisecook/tcl-lsp/pull/2775#issuecomment-7518847583) completed for the exact PR head with no findings. Review-thread and review APIs returned no entries. The post-commit `cargo test -p tcl-compiler --lib command_binding::tests` passed 76 tests. CI is still running.
+
+## Upstream advance
+
+During review, PR #2774 merged #2425 on rust at `dad8f4d03`. A merge-tree check found a conflict in the CLI test fixture. The rebase preserved both regression sets and uses the upstream `run_tclsh_file` helper with `C.UTF-8`. The patch range diff shows that helper reuse as the only change to the #2398 patch. `0861f4a73` is the single rebased commit. Combined CLI controls and both pre-push gates are pending before the PR head is updated. The previous PR review applies to `bc73e1513`.

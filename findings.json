@@ -1069,9 +1069,9 @@
   },
   {
     "key": "C117",
-    "status": "in review",
+    "status": "fixing",
     "title": "O103 can skip a pristine namespaced registry command",
-    "evidence": "The #2398 candidate rewrites the relative mathop::+ call inside ::tcl through a global procedure. Pinned Tcl 8.6.18 and 9.0.5 print 42 originally and SHADOW after that rewrite. The shared source-key guard and release-sensitive control are staged. See [the issue note](notes/2398/session/local-registry.md). The focused final CLI test passed. The fresh final matrix preserves 42 on Tcl 8.5 through 9.1 and SHADOW on Tcl 8.4.20. The full CLI suite passed. Both local gates passed. [PR #2775](https://github.com/bitwisecook/tcl-lsp/pull/2775) is in CI and review."
+    "evidence": "The #2398 candidate rewrites the relative mathop::+ call inside ::tcl through a global procedure. Pinned Tcl 8.6.18 and 9.0.5 print 42 originally and SHADOW after that rewrite. The shared source-key guard and release-sensitive control are staged. See [the issue note](notes/2398/session/local-registry.md). The focused final CLI test passed. The fresh final matrix preserves 42 on Tcl 8.5 through 9.1 and SHADOW on Tcl 8.4.20. The full CLI suite passed. Both local gates passed. [PR #2775](https://github.com/bitwisecook/tcl-lsp/pull/2775) is in CI and review. The rebased candidate is being verified against updated rust dad8f4d03."
   },
   {
     "key": "C118",
