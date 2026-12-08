@@ -42,9 +42,13 @@ A finding's category is the verdict that produced it:
 | Category | Meaning | What it usually means |
 |---|---|---|
 | `stdout_mismatch` | The engines produced different output | A real semantic divergence — trace it. |
-| `status_mismatch` | The engines disagreed on error versus success | The subject is too permissive or too strict. |
+| `status_mismatch` | The engines disagreed on error versus success, or the subject was killed by a signal | The subject is too permissive, too strict, or crashed. |
 | `error_text_mismatch` | Both errored, but the stderr text differed | Only recorded on request; often just wording. |
 | `timeout` | The subject hung | Expensive input, or a genuine non-termination. |
+
+A reference `tclsh` killed by a signal is not a finding. The campaign summary
+counts it under `reference crashes`; C Tcl 9.0.4–9.1.0 crash on
+`package require -exact p 1+-2` (#2202).
 
 ### 3. Replay the seed to get a minimal reproducer
 
