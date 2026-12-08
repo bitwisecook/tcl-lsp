@@ -33,7 +33,7 @@
     "key": "C3",
     "status": "reproduced",
     "title": "Same-command alias write from the #2658 review",
-    "evidence": "The analyser can report W210 when an earlier substitution in the command writes through a known alias. Review found the existing nested recovery can retain ordered reads before it discards positions. An exact nested binding still requires source-backed origin and a conservative completeness check; keep W213 independent. Staged the exact CLI regression and both warning controls. The pinned interpreters print 7 7 for the safe case and error for the controls. A proc-local replacement of set makes the later read fail on pinned Tcl 8.6 and 9.0. Document binding facts alone cannot rule that out. The existing nested-recovery owner needs to retain exact read positions and command completion before W210 can use a local proof. Sol isolated an optional source-word observation seam in the existing recovery pass. It could prove ordered reads and normal-completion writes through a direct same-frame link without a second parse or change to general W210 state. Added guards for mixed read order, read in a setter RHS, other frames and rebindings. Pinned Tcl and existing CLI agree on the invalid controls. No production fix yet. An opt-in observer has been drafted inside ir_helpers. It records original word spans and dispatch ordering during the existing recovery and defaults off. Its staged tests count one parse per bracket interior and verify the getter, setter and later read order, including protected/expanded/unclosed guards. Test execution and W210 integration remain pending. On rust 234fe399f the existing segmentation observer can expose CST word geometry without a second parse. The existing replay still lacks source-word positions and normal-write evidence. A conservative initial path can use whole-module binding trust for the root-procedure fixture, pending a fresh product assertion, with an optional source-backed observation and W210-only proof. See notes/2658/current-owner-contract.md. A pinned variable write trace control prints setter returned, then both Tcl 8.6.18 and 9.0.5 error when target is read. The current recovery design must decline variable traces as well as command execution traces. The archived product emits W210 on this control, pending fresh validation during the fix. See notes/2658/variable-write-trace-alias.tcl. Rechecked rust 8799c2e32. The existing retained-IR trace scan misses trace operations in bracket substitution and takes raw arguments for prefixed aliases. Empty trace facts alone therefore cannot prove a trace-free module. The source-aware invocation/binding traversal can record typed trace presence during its existing pass. Add nested trace and prefixed alias negatives before suppressing W210."
+    "evidence": "The analyser can report W210 when an earlier substitution in the command writes through a known alias. Review found the existing nested recovery can retain ordered reads before it discards positions. An exact nested binding still requires source-backed origin and a conservative completeness check; keep W213 independent. Staged the exact CLI regression and both warning controls. The pinned interpreters print 7 7 for the safe case and error for the controls. A proc-local replacement of set makes the later read fail on pinned Tcl 8.6 and 9.0. Document binding facts alone cannot rule that out. The existing nested-recovery owner needs to retain exact read positions and command completion before W210 can use a local proof. Sol isolated an optional source-word observation seam in the existing recovery pass. It could prove ordered reads and normal-completion writes through a direct same-frame link without a second parse or change to general W210 state. Added guards for mixed read order, read in a setter RHS, other frames and rebindings. Pinned Tcl and existing CLI agree on the invalid controls. No production fix yet. An opt-in observer has been drafted inside ir_helpers. It records original word spans and dispatch ordering during the existing recovery and defaults off. Its staged tests count one parse per bracket interior and verify the getter, setter and later read order, including protected/expanded/unclosed guards. Test execution and W210 integration remain pending. On rust 234fe399f the existing segmentation observer can expose CST word geometry without a second parse. The existing replay still lacks source-word positions and normal-write evidence. A conservative initial path can use whole-module binding trust for the root-procedure fixture, pending a fresh product assertion, with an optional source-backed observation and W210-only proof. See notes/2658/current-owner-contract.md. A pinned variable write trace control prints setter returned, then both Tcl 8.6.18 and 9.0.5 error when target is read. The current recovery design must decline variable traces as well as command execution traces. The archived product emits W210 on this control, pending fresh validation during the fix. See notes/2658/variable-write-trace-alias.tcl. Rechecked rust 8799c2e32. The existing retained-IR trace scan misses trace operations in bracket substitution and takes raw arguments for prefixed aliases. Empty trace facts alone therefore cannot prove a trace-free module. The source-aware invocation/binding traversal can record typed trace presence during its existing pass. Add nested trace and prefixed alias negatives before suppressing W210. Owner: group 6 agent (2026-12-08)."
   },
   {
     "key": "C4",
@@ -57,7 +57,7 @@
     "key": "C5",
     "status": "reproduced",
     "title": "The full #2290 source still reports both undefined reads",
-    "evidence": "Exact historical source at d1b9c601 shows W210 for data and type at lines 364 and 501. The previously merged simplified existence-guard control does not cover the full report. A focused five-release interpreter fixture confirms both logical patterns and four unsafe mutations. Use existing shared CFG/SCCP facts for reaching Boolean predicates and branch coverage. See notes/2290/relational. Tcl 9.0.5 executes both sites cleanly in the unchanged historical source with built Tclmeasure 0.9, real argparse 0.61 and Tcllib 2.0. The trace confirms all three selected C commands. Tcl 8.6 cannot compile that revision's Tcl 9 C APIs. See notes/2290/full. Sol found the existing SCCP proof in 3db291fbc1. The #2561 test changes only reduced cases. The exact full-source CFG also has opaque FromTo caller-frame effects and nested computed-call barriers. Need sound caller effects and evaluation order before extending W210. The old binary was refused by tcl-probe freshness. The freshly built CLI and settled LSP reproduce both warnings at 1-based 364:13 and 501:9 under Tcl 8.6 and 9.0. Reduced positives stay clean and all four genuinely undefined controls warn. See notes/2290/fresh."
+    "evidence": "Exact historical source at d1b9c601 shows W210 for data and type at lines 364 and 501. The previously merged simplified existence-guard control does not cover the full report. A focused five-release interpreter fixture confirms both logical patterns and four unsafe mutations. Use existing shared CFG/SCCP facts for reaching Boolean predicates and branch coverage. See notes/2290/relational. Tcl 9.0.5 executes both sites cleanly in the unchanged historical source with built Tclmeasure 0.9, real argparse 0.61 and Tcllib 2.0. The trace confirms all three selected C commands. Tcl 8.6 cannot compile that revision's Tcl 9 C APIs. See notes/2290/full. Sol found the existing SCCP proof in 3db291fbc1. The #2561 test changes only reduced cases. The exact full-source CFG also has opaque FromTo caller-frame effects and nested computed-call barriers. Need sound caller effects and evaluation order before extending W210. The old binary was refused by tcl-probe freshness. The freshly built CLI and settled LSP reproduce both warnings at 1-based 364:13 and 501:9 under Tcl 8.6 and 9.0. Reduced positives stay clean and all four genuinely undefined controls warn. See notes/2290/fresh. Owner: group 6 agent (2026-12-08)."
   },
   {
     "key": "P6",
@@ -99,13 +99,13 @@
     "key": "C8",
     "status": "reproduced",
     "title": "Missing interpreter warning is silenced by an uncalled creator",
-    "evidence": "The #2289 analyser records every name seen in any procedure’s literal creation. In a standalone witness New is never invoked; both real Tcl versions raise could not find interpreter, but fresh CLI emits no W140 even with suppressed rows shown. Track call effects at the statement that can execute them."
+    "evidence": "The #2289 analyser records every name seen in any procedure’s literal creation. In a standalone witness New is never invoked; both real Tcl versions raise could not find interpreter, but fresh CLI emits no W140 even with suppressed rows shown. Track call effects at the statement that can execute them. Owner: group 12 agent (2026-12-08)."
   },
   {
     "key": "C9",
     "status": "reproduced",
     "title": "tcltest setup bindings are lost inside a nested catch in the test body",
-    "evidence": "The #2286 MpfitClassTest-9 snippet still emits W210 for pdata in settled LSP. Direct body expressions using a setup variable work and a missing variable still warns. Compare nested-body context with the registry-driven setup/body sequencing."
+    "evidence": "The #2286 MpfitClassTest-9 snippet still emits W210 for pdata in settled LSP. Direct body expressions using a setup variable work and a missing variable still warns. Compare nested-body context with the registry-driven setup/body sequencing. Owner: group 6 agent (2026-12-08)."
   },
   {
     "key": "P10",
@@ -117,7 +117,7 @@
     "key": "C10",
     "status": "reproduced",
     "title": "Losing the helper-created variable still silences W210",
-    "evidence": "The #2576 ldset helper can be made to take only opts. Later return $msg errors on Tcl 8.6 and 9.0, while fresh CLI and settled LSP stay silent. Check the call effect and lexical confidence at the shared compiler layer."
+    "evidence": "The #2576 ldset helper can be made to take only opts. Later return $msg errors on Tcl 8.6 and 9.0, while fresh CLI and settled LSP stay silent. Check the call effect and lexical confidence at the shared compiler layer. Owner: group 6 agent (2026-12-08)."
   },
   {
     "key": "P11",
@@ -189,7 +189,7 @@
     "key": "C15",
     "status": "reproduced",
     "title": "Imported tcltest still warns about catch output set in a substitution",
-    "evidence": "The #2117 screenshot puts catch inside the right-hand side of set. The shared script binding scan handles top-level and plain nested bodies, but misses that substitution. Both original spellings pass under Tcl 8.6 and 9.0. Only the imported form emits W210 for err in fresh CLI and LSP. The settled LSP regression is staged with both reported spellings and early-read controls. The existing nested walker has spanful reads but no ordered matching write evidence. An existence-only recursive suppression hides a real early read. The compiler ownership analysis is in notes/2117/nested-catch-owner.md."
+    "evidence": "The #2117 screenshot puts catch inside the right-hand side of set. The shared script binding scan handles top-level and plain nested bodies, but misses that substitution. Both original spellings pass under Tcl 8.6 and 9.0. Only the imported form emits W210 for err in fresh CLI and LSP. The settled LSP regression is staged with both reported spellings and early-read controls. The existing nested walker has spanful reads but no ordered matching write evidence. An existence-only recursive suppression hides a real early read. The compiler ownership analysis is in notes/2117/nested-catch-owner.md. Owner: group 6 agent (2026-12-08)."
   },
   {
     "key": "P18",
@@ -201,7 +201,7 @@
     "key": "C16",
     "status": "reproduced",
     "title": "Qualified tcltest drops reads before a local catch output is defined",
-    "evidence": "The #2117 audit inserted a read of err before the catch. Both real interpreters fail the qualified test. Fresh CLI reports the early read for the imported form, but not for the qualified form. Preserve the guard when fixing C15 and investigate test-body dataflow in the shared compiler. The settled LSP regression is staged with both reported spellings and early-read controls. The existing nested walker has spanful reads but no ordered matching write evidence. An existence-only recursive suppression hides a real early read. The compiler ownership analysis is in notes/2117/nested-catch-owner.md."
+    "evidence": "The #2117 audit inserted a read of err before the catch. Both real interpreters fail the qualified test. Fresh CLI reports the early read for the imported form, but not for the qualified form. Preserve the guard when fixing C15 and investigate test-body dataflow in the shared compiler. The settled LSP regression is staged with both reported spellings and early-read controls. The existing nested walker has spanful reads but no ordered matching write evidence. An existence-only recursive suppression hides a real early read. The compiler ownership analysis is in notes/2117/nested-catch-owner.md. Owner: group 6 agent (2026-12-08)."
   },
   {
     "key": "C17",
@@ -423,7 +423,7 @@
     "key": "C39",
     "status": "reproduced",
     "title": "An undefined phi input ignores an unseen call that may bind the name",
-    "evidence": "The #2335 finite witness prints 7 then 1 on pinned C Tcl when external foo binds g. Fresh settled LSP reproduces the original warning and fresh CLI the finite one. Scope-aware unseen-call suppression must flow into the shared CFG/SSA result."
+    "evidence": "The #2335 finite witness prints 7 then 1 on pinned C Tcl when external foo binds g. Fresh settled LSP reproduces the original warning and fresh CLI the finite one. Scope-aware unseen-call suppression must flow into the shared CFG/SSA result. Owner: group 6 agent (2026-12-08)."
   },
   {
     "key": "C40",
@@ -537,13 +537,13 @@
     "key": "P37",
     "status": "fixing",
     "title": "Differential backend incorrectly reports a timeout when a healthy child fills its output pipe",
-    "evidence": "The #2202 harness smoke runs a child that writes 262144 bytes immediately, but run_backend reports Timeout after two seconds because both pipes are drained only after try_wait observes exit. Capture must drain concurrently or use existing seekable output without repeated polling copies. Keep stdout, stderr, statuses and timeout semantics. Isolated Unix candidate drains both pipes in bounded reads. Two new baseline failures, all 15 direct harness tests green. Matched large output captured 524289 bytes in 22 ms vs baseline 2 s timeout. Short-run medians 7.91→4.45 and 7.39→4.61 ms. Full Cargo gates and portable non-Unix path remain pending. Windows needs cancellable I/O. The current standard-library and Tokio process pipe wrappers cannot cancel a blocking read on an inherited descendant handle. Portability and regression guards are recorded in p37/portable-review.md."
+    "evidence": "The #2202 harness smoke runs a child that writes 262144 bytes immediately, but run_backend reports Timeout after two seconds because both pipes are drained only after try_wait observes exit. Capture must drain concurrently or use existing seekable output without repeated polling copies. Keep stdout, stderr, statuses and timeout semantics. Isolated Unix candidate drains both pipes in bounded reads. Two new baseline failures, all 15 direct harness tests green. Matched large output captured 524289 bytes in 22 ms vs baseline 2 s timeout. Short-run medians 7.91→4.45 and 7.39→4.61 ms. Full Cargo gates and portable non-Unix path remain pending. Windows needs cancellable I/O. The current standard-library and Tokio process pipe wrappers cannot cancel a blocking read on an inherited descendant handle. Portability and regression guards are recorded in p37/portable-review.md. Owner: group 12 agent (2026-12-08)."
   },
   {
     "key": "P38",
     "status": "performance test",
     "title": "SCF load spends most time compiling source before the parser runs",
-    "evidence": "The #2160 staged Tcl 8.5 reproduction with source and await marker takes around five seconds before the marker under the frozen debug VM, then 0.25 s for the two block scans and lookup. Pinned C Tcl takes around 0.02/0.006 s with matching output. Measure matched release builds and repeated loads before isolating scanner versus compile owner."
+    "evidence": "The #2160 staged Tcl 8.5 reproduction with source and await marker takes around five seconds before the marker under the frozen debug VM, then 0.25 s for the two block scans and lookup. Pinned C Tcl takes around 0.02/0.006 s with matching output. Measure matched release builds and repeated loads before isolating scanner versus compile owner. Owner: group 12 agent (2026-12-08)."
   },
   {
     "key": "P39",
@@ -555,13 +555,13 @@
     "key": "C54",
     "status": "reproduced",
     "title": "Native VM drops break or continue inside a word substitution",
-    "evidence": "The #2160 control found `list [break]` and `list [continue]` return success outside a loop while pinned Tcl errors. Inside a loop, exit/continue is also lost and VM prints 1 2 3 4 where C Tcl prints 1 3. No preceding-loop control reproduces, so stale loop context is not the root cause. Investigate command-substitution completion shared with other retained scripts. Luna reproduced lost codes through exact TclVM set/list substitutions across all five pinned C releases. The isolated loop diverges on all five as well. Mixed word, eval-mediated and nested catch controls agree. Existing-binary receipts and the 8.4-compatible unrun test-first draft are in notes/2160/c54-completion. The shared inline bytecode completion path has another faulty route beyond its targetless list specialisation."
+    "evidence": "The #2160 control found `list [break]` and `list [continue]` return success outside a loop while pinned Tcl errors. Inside a loop, exit/continue is also lost and VM prints 1 2 3 4 where C Tcl prints 1 3. No preceding-loop control reproduces, so stale loop context is not the root cause. Investigate command-substitution completion shared with other retained scripts. Luna reproduced lost codes through exact TclVM set/list substitutions across all five pinned C releases. The isolated loop diverges on all five as well. Mixed word, eval-mediated and nested catch controls agree. Existing-binary receipts and the 8.4-compatible unrun test-first draft are in notes/2160/c54-completion. The shared inline bytecode completion path has another faulty route beyond its targetless list specialisation. Owner: group 12 agent (2026-12-08)."
   },
   {
     "key": "C55",
     "status": "investigating",
     "title": "Compiled string repeat bypasses the shared value-size and count checks",
-    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner."
+    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner. Owner: group 12 agent (2026-12-08)."
   },
   {
     "key": "P40",
@@ -1237,8 +1237,20 @@
   },
   {
     "key": "C141",
+<<<<<<< HEAD
     "status": "open",
     "title": "runtime/rust has no 8.4 double range rule",
     "evidence": "Found while fixing the Codex review on #2795 (#2484). Under 8.4, tclsh 8.4.20 refuses a subnormal double read from a string (`set x 1e-310; expr {$x*1}` -> can't use floating-point value as operand of \"*\"); run_script prints 1e-310. tclvm applies the rule (number::is_out_of_range_double / double_read_rejects_range_error). The subnormal rows of double_string_reread_precision are tclvm-only for this reason."
+=======
+    "status": "reproduced",
+    "title": "iRules cross-event flow misses reads in a branch condition",
+    "evidence": "Found by group 15 while checking #2413. Fresh rust 79857da2: a value CLIENT_ACCEPTED writes and SERVER_CONNECTED reads only in `if {$mode == 1}` draws W211, W210 and W220, and `tcl opt --profile full --dialect f5-irules` deletes both writes (O126, O109). The same program reading `$mode` in a `log` statement keeps both writes and reports none of them. `connection_scope::build_connection_scope` documents that it skips branch-condition reads. Owner: connection_scope event summaries. See notes/2413/README.md."
+  },
+  {
+    "key": "C142",
+    "status": "reproduced",
+    "title": "Standalone interp invokehidden accepts -namespace under Tcl 8.4",
+    "evidence": "Found by group 11 during #2311. Pinned Tcl 8.4.20 rejects `$child invokehidden -namespace ::ns upvar 0 v link` with `bad option \"-namespace\": must be -global or --`; 8.5.19 through 9.1.0 accept it and print scoped. The fresh standalone build at rust 79857da2 accepts the option under --tcl-version 8.4 and prints scoped. Release-gate the option in the runtime's invokehidden option parser from the existing option registry. See notes/C142."
+>>>>>>> 1eaf8d527e828003d3dc9068c1b0b732570e0354
   }
 ]
