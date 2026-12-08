@@ -20,3 +20,27 @@ of every class's own `configure`, including a plain subclass's. A mixin slot wri
 
 exact: W127 at 7:14. same, sub, plain: none (RUNTIME_ERROR_NO_DIAG). mixed, replaced, cleared: none (correct).
 The checker abstains whenever `ClassHierarchy::method_target(class, "configure")` finds any user method.
+
+## Fix (branch claude/group14-2608, commit d423ef57 on rust a44291bb)
+
+Owner: the property-option checker (`diagnostics/var_command/properties.rs`). It abstained whenever any
+written `configure` was reachable. Now a written `configure` only stops the check when it could actually run
+before the generated accessor: the method provider is off the class's MRO spine, or no configurable class on
+the MRO (or the class itself) still has its `mixin` slot as created. `ClassDef` gains `mixin_slot: MixinSlot`
+(`AsCreated` | `Written`), set by `apply_relation_member` for instance-side `mixin` writes (`mixin N`,
+`mixin -clear`, `oo::define T mixin …`); stored in the workspace index (`StoredMixinSlot`, traced).
+
+Red first (test-first build from a44291bb + tests only):
+- unit `a_written_configure_behind_the_support_mixin_is_still_judged`: FAILED (red-unit.log)
+- e2e `a_configure_the_support_mixin_shadows_still_draws_w127_2608`: FAILED, no W127 on line 5 (red-e2e.log)
+- fresh settled LSP (`tcl_probe.py lsp diagnostics --require-fresh --settle`, 1-based LINE1:COL1 and 0-based
+  LINE0:COL0 columns): same/sub/plain 0 diagnostics (red-probe.txt)
+
+Green (fix build): unit 8/8, e2e 5/5; fresh settled LSP gives W127 at 6:27 and 7:14 (1-based) for
+same/sub/plain, matching tclsh 9.0.5/9.1.0 `bad property "-zz"`; mixed/replaced/cleared stay at 0
+(green-probe.txt). KCS: kcs-diagnostic-w127 gains an `oo::configurable` section (kcs-example.tcl checked on
+tclsh 9.0.5/9.1.0).
+
+Gate fixes during the run: clippy `struct_excessive_bools` (a 4th bool on ClassDef; no new `#[allow]` per
+AGENTS.md) → `MixinSlot` enum; workspace-index serde reflection needed
+`trace_simple_type::<StoredMixinSlot>()`. Full suites and gates rerunning on d423ef57.
