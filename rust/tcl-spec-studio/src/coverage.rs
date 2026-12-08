@@ -181,6 +181,7 @@ pub fn witness_command_spec(spec: &CommandSpec) {
         command_prefix_resolver: _,
         script_timing_resolver: _,
         callback_taint_inputs: _,
+        plus_append_args: _,
         return_type: _,
         return_type_hook: _,
         var_write_typing: _,
@@ -312,6 +313,7 @@ pub const COMMAND_SPEC: &[Field] = &[
         "callback_taint_inputs",
         Surface::Key("callback_taint_inputs"),
     ),
+    f("plus_append_args", Surface::Key("plus_append_args")),
     f(
         "command_prefix_resolver",
         Surface::Key("command_prefix_resolver"),
@@ -537,6 +539,7 @@ pub fn witness_sub_command(sub: &SubCommand) {
         command_prefix_resolver: _,
         script_timing_resolver: _,
         callback_taint_inputs: _,
+        plus_append_args: _,
         return_type: _,
         var_write_typing: _,
         return_elements: _,
@@ -628,6 +631,7 @@ pub const SUB_COMMAND: &[Field] = &[
         "callback_taint_inputs",
         Surface::Key("callback_taint_inputs"),
     ),
+    f("plus_append_args", Surface::Key("plus_append_args")),
     f(
         "command_prefix_resolver",
         Surface::Key("command_prefix_resolver"),

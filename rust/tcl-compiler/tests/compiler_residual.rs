@@ -543,7 +543,7 @@ fn info_exists_proc_uses_exist_scalar() {
     let reg = registry();
     let mut ctx = proc_ctx(&reg, &["v"]);
     let tokens = command_tokens("info exists v");
-    ctx.emit_inline_cmd_subst_with_tokens("[info exists v]", Some(&tokens));
+    ctx.emit_inline_cmd_subst_with_tokens("[info exists v]", Some(&tokens), None);
     let ops = ctx_ops(&ctx);
     assert!(
         ops.contains(&Op::EXIST_SCALAR),
@@ -558,7 +558,7 @@ fn info_exists_script_uses_exist_stk() {
     let reg = registry();
     let mut ctx = CodegenCtx::new(false, &[], &reg);
     let tokens = command_tokens("info exists v");
-    ctx.emit_inline_cmd_subst_with_tokens("[info exists v]", Some(&tokens));
+    ctx.emit_inline_cmd_subst_with_tokens("[info exists v]", Some(&tokens), None);
     let ops = ctx_ops(&ctx);
     assert_eq!(
         ops,
@@ -653,7 +653,7 @@ fn array_exists_proc_uses_array_exists_imm() {
     let reg = registry();
     let mut ctx = proc_ctx(&reg, &["arr"]);
     let tokens = command_tokens("array exists arr");
-    ctx.emit_inline_cmd_subst_with_tokens("[array exists arr]", Some(&tokens));
+    ctx.emit_inline_cmd_subst_with_tokens("[array exists arr]", Some(&tokens), None);
     let ops = ctx_ops(&ctx);
     assert_eq!(
         ops,

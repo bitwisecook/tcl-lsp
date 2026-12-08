@@ -82,6 +82,7 @@ static SUBCOMMANDS: [SubCommand; 30] = [
         arg_role_resolver_roles: &[ArgRole::Body],
         script_timing_resolver: Some(canvas_bind_script_timing),
         callback_taint_inputs: &[(2, USER_EVENT_INPUTS)],
+        plus_append_args: &[2],
         body_kind: BodyKind::Structural,
         traits: Traits::DEFERS_BODY,
         ..SubCommand::DEFAULT

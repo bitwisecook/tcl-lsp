@@ -84,7 +84,7 @@ use futures_util::future::FutureExt;
 use sha2::{Digest, Sha256};
 use tcl_compiler::compiler_checks::DiagCode;
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
+use tcl_compiler::analyser::{Analyser, AnalysisResult, DiagnosticSubject, NonAsciiMode};
 use tcl_lsp_core::bigip as core_bigip;
 use tcl_lsp_core::call_hierarchy as core_call_hierarchy;
 use tcl_lsp_core::code_actions as core_code_actions;
@@ -95,7 +95,7 @@ use tcl_lsp_core::completion::{
 };
 use tcl_lsp_core::cross_file_calls::{
     CrossFileCalls, cross_file_arity_diagnostics, refine_workspace_index_w123,
-    settle_call_against_workspace, settle_cross_file_calls, w123_command_name,
+    settle_call_against_workspace, settle_cross_file_calls,
 };
 use tcl_lsp_core::declaration as core_declaration;
 use tcl_lsp_core::definition::{self as core_definition, LspRange as CoreLspRange};
@@ -31296,7 +31296,7 @@ fn refine_w123_diagnostics(
             if d.code != DiagCode::W123 {
                 return true;
             }
-            let Some(name) = w123_command_name(&d.message) else {
+            let Some(name) = d.subject.as_ref().map(DiagnosticSubject::name) else {
                 return true;
             };
             // A bare W123 head is a global-namespace call (the analyser skips
@@ -36700,6 +36700,12 @@ mod tests {
     /// candidate, so it keeps W123 while the toggle is off and only the broad
     /// tier suppresses it when the toggle is on. An exact sibling proc is a
     /// separate, always-on workspace-index fact.
+    /// The quoted name in a published W123 message. The wire form carries no
+    /// subject, and these fixtures' names contain no quote.
+    fn published_w123_name(message: &str) -> Option<&str> {
+        message.split('\'').nth(1)
+    }
+
     #[tokio::test]
     async fn cross_file_w123_tail_match_stays_opt_in() {
         let backend = test_backend();
@@ -36723,7 +36729,7 @@ mod tests {
             .await;
         let off_names: Vec<&str> = off
             .iter()
-            .filter_map(|d| w123_command_name(&d.message))
+            .filter_map(|d| published_w123_name(&d.message))
             .collect();
         assert!(
             off_names.contains(&"helper") && off_names.contains(&"neverDefinedAnywhereAtAll"),
@@ -36758,7 +36764,7 @@ mod tests {
             .await;
         let on_names: Vec<&str> = on
             .iter()
-            .filter_map(|d| w123_command_name(&d.message))
+            .filter_map(|d| published_w123_name(&d.message))
             .collect();
         assert!(
             !on_names.contains(&"helper") && on_names.contains(&"neverDefinedAnywhereAtAll"),
@@ -36800,7 +36806,7 @@ mod tests {
         let off_names: Vec<&str> = off
             .iter()
             .filter(|d| matches!(&d.code, Some(tower_lsp_server::ls_types::NumberOrString::String(c)) if c == "W123"))
-            .filter_map(|d| w123_command_name(&d.message))
+            .filter_map(|d| published_w123_name(&d.message))
             .collect();
         assert!(
             !off_names.contains(&"Pi"),
@@ -36826,7 +36832,7 @@ mod tests {
         let on_names: Vec<&str> = on
             .iter()
             .filter(|d| matches!(&d.code, Some(tower_lsp_server::ls_types::NumberOrString::String(c)) if c == "W123"))
-            .filter_map(|d| w123_command_name(&d.message))
+            .filter_map(|d| published_w123_name(&d.message))
             .collect();
         assert!(
             !on_names.contains(&"Pi"),
@@ -36867,7 +36873,7 @@ mod tests {
         let off_names: Vec<&str> = off
             .iter()
             .filter(|d| matches!(&d.code, Some(tower_lsp_server::ls_types::NumberOrString::String(c)) if c == "W123"))
-            .filter_map(|d| w123_command_name(&d.message))
+            .filter_map(|d| published_w123_name(&d.message))
             .collect();
         assert!(
             off_names.contains(&"Pi"),
@@ -36886,7 +36892,7 @@ mod tests {
         let on_names: Vec<&str> = on
             .iter()
             .filter(|d| matches!(&d.code, Some(tower_lsp_server::ls_types::NumberOrString::String(c)) if c == "W123"))
-            .filter_map(|d| w123_command_name(&d.message))
+            .filter_map(|d| published_w123_name(&d.message))
             .collect();
         assert!(
             !on_names.contains(&"Pi"),

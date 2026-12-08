@@ -438,22 +438,12 @@ pub fn refine_workspace_index_w123<S: std::hash::BuildHasher>(
             // Tier 3 — the opt-in bare-tail match over the whole workspace.
             !(project_tier
                 && names.is_some_and(|names| {
-                    w123_command_name(&d.message).is_some_and(|name| names.contains(name))
+                    d.subject
+                        .as_ref()
+                        .is_some_and(|subject| names.contains(subject.name()))
                 }))
         })
         .collect()
-}
-
-/// Extract the unknown-command name from a W123 message
-/// (`"Unknown command 'NAME'"`, optionally `+ "; did you mean 'X'?"`) — the
-/// first single-quoted token, the bare name the analyser failed to resolve.
-/// Mirrors `tcl_lsp_db`'s private `w123_command`.
-#[must_use]
-pub fn w123_command_name(message: &str) -> Option<&str> {
-    let start = message.find('\'')? + 1;
-    let rest = &message[start..];
-    let end = rest.find('\'')?;
-    Some(&rest[..end])
 }
 
 /// One document's place in a workspace a host without the salsa database
@@ -507,5 +497,49 @@ impl WorkspaceView<'_> {
             is_disabled,
         ));
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tcl_compiler::analyser::{Diagnostic, DiagnosticSubject, Severity};
+
+    fn w123(start: u32, message: &str, subject: Option<&str>) -> Diagnostic {
+        let diagnostic = Diagnostic::new(
+            DiagCode::W123,
+            tcl_lexer::Span::new(start, start + 1),
+            message,
+            Severity::Hint,
+        );
+        match subject {
+            Some(name) => {
+                diagnostic.with_subject(DiagnosticSubject::UnresolvedCommand(name.into()))
+            }
+            None => diagnostic,
+        }
+    }
+
+    /// #2426: the project tier decides on the parsed subject. Identical
+    /// messages with different subjects keep different outcomes, and a
+    /// diagnostic without a subject is never matched from its text.
+    #[test]
+    fn project_tier_reads_the_subject_not_the_message_2426() {
+        let names: HashSet<String> = ["it".to_owned(), "it's".to_owned()].into();
+        let diags = vec![
+            w123(0, "Unknown command 'it's'", Some("it's")),
+            w123(10, "Unknown command 'it's'", Some("its")),
+            w123(20, "Unknown command 'it'", None),
+            w123(30, "renamed wording", Some("it")),
+        ];
+        let kept = refine_workspace_index_w123(
+            diags,
+            &AnalysisResult::default(),
+            Some(&names),
+            &CrossFileCalls::default(),
+            true,
+        );
+        let starts: Vec<u32> = kept.iter().map(|d| d.span.start()).collect();
+        assert_eq!(starts, [10, 20]);
     }
 }

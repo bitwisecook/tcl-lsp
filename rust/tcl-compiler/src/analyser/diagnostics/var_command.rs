@@ -2769,7 +2769,11 @@ impl Analyser {
                 kept.push(d);
                 continue;
             }
-            let Some(cmd_name) = extract_quoted_word(&d.message) else {
+            let Some(cmd_name) = d
+                .subject
+                .as_ref()
+                .map(super::types::DiagnosticSubject::name)
+            else {
                 kept.push(d);
                 continue;
             };
@@ -2778,7 +2782,7 @@ impl Analyser {
                 continue;
             }
             let Some(resolved) =
-                crate::text::fold_interpolation_set(&cmd_name, &all_constsets, self.braced_var())
+                crate::text::fold_interpolation_set(cmd_name, &all_constsets, self.braced_var())
             else {
                 kept.push(d);
                 continue;
@@ -3385,19 +3389,6 @@ const OO_BASE: [&str; 2] = ["oo::object", "oo::class"];
 /// Whether `name`, as written or `::`-qualified, is one of [`OO_BASE`].
 fn is_oo_base(name: &str) -> bool {
     OO_BASE.contains(&name.trim_start_matches("::"))
-}
-
-/// Extract the first single-quoted word from a diagnostic
-/// message string, or `None` if the message has no quoted run.
-///
-/// Used by [`Analyser::resolve_interpolated_w123_diagnostics`]
-/// to recover the command name from a "Unknown command 'NAME'"
-/// W123 message.
-fn extract_quoted_word(message: &str) -> Option<String> {
-    let start = message.find('\'')?;
-    let rest = &message[start + 1..];
-    let end = rest.find('\'')?;
-    Some(rest[..end].to_string())
 }
 
 /// Expand a CONST / CONSTSET lattice value into the flat set of its
