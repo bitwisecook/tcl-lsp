@@ -934,5 +934,11 @@
     "status": "performance test",
     "title": "Barrier variable-role lookup may repeat proof and scans",
     "evidence": "The #2247 SSA draft would ask the registry separately for proven VarRead and VarWrite after the shared word scanner already queries both for braced name classification. The source-aware projection must still decline computed or expanded argument layouts. Measure on scripts with many barriers. A single registry role-assignment projection could feed both uses in the same walk and retain the existing scanner fallback. The performance draft is separate from the correctness check."
+  },
+  {
+    "key": "C100",
+    "status": "investigating",
+    "title": "Completion can miss a pending write propagated through a peer analysis",
+    "evidence": "Salsa 0.28.7 can cancel a cold analysis owner with PendingWrite and report PropagatedPanic to a completion waiting on the same memo. A diagnostic evidence write can do this with the completion document unchanged. C98 retries direct pending writes. The staged peer test uses WillBlockOn and DidSetCancellationFlag, checks the first response and retains warm memo reuse. Only retry if the same held snapshot confirms a pending write. No deterministic product red run yet. See notes/C93/c98/peer-pending-write/review.md."
   }
 ]

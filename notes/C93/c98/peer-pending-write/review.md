@@ -1,0 +1,5 @@
+# Completion waiting on a cancelled analysis
+
+The server pins Salsa 0.28.7. An analysis owner receives `PendingWrite` while an external write is pending. Salsa releases that query with `WaitResult::Panicked`, which delivers `PropagatedPanic` to a completion worker waiting on the same cold file-analysis query. A write from diagnostics can create this timing while the completion document and config stay current. The validated C98 change handles the direct `PendingWrite` response. The waiter can still fall back to global suggestions on its first request.
+
+The draft test keeps a genuine analysis owner cold, synchronises on `WillBlockOn` and `DidSetCancellationFlag`, and checks both the first response and warm memo reuse. The separate retry draft rechecks cancellation while it still holds the same read snapshot. Retry depends on evidence of a pending write, so a propagated panic from arbitrary query code still follows the existing error path. Both drafts await a deterministic Cargo red run. The shared mechanism has been inspected and has not been attributed to the older suite flakes.

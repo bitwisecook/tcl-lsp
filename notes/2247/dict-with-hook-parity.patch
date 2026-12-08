@@ -1,0 +1,115 @@
+--- a/rust/tcl-compiler/src/analyser/commands.rs
++++ b/rust/tcl-compiler/src/analyser/commands.rs
+@@ -244,9 +244,8 @@
+     }
+ }
+
+-/// One resolved analyser-hook dispatch: the hook the head resolved to, plus
+-/// the composed traits (`spec.traits | sub.traits`) and the clause plan of the
+-/// concrete spec / subcommand it resolved to.
++/// One resolved analyser-hook dispatch: the hook, composed traits, and
++/// first operand position of the concrete command or subcommand.
+ ///
+ /// Carrying them alongside the hook is what lets a handler ask a registry
+ /// question about *its own invocation* without re-fetching a spec by literal
+@@ -254,6 +253,7 @@
+ pub(super) struct ResolvedAnalyserHook {
+     pub(super) hook: tcl_registry::hooks::AnalyserHookId,
+     pub(super) traits: tcl_registry::Traits,
++    argument_offset: usize,
+ }
+
+ /// Shared core registry standing in for [`Analyser::registry`] when a
+@@ -1648,15 +1648,8 @@
+         }
+     }
+
+-    /// [`Self::resolve_analyser_hook`] plus the traits and the clause plan of
+-    /// the concrete spec / subcommand the head resolved to — one resolution,
+-    /// every fact.
+-    ///
+-    /// A handler reached through hook dispatch must read its command's traits
+-    /// and clause structure from *this* resolution rather than re-fetching a
+-    /// spec by literal name: the name test puts per-command knowledge back in
+-    /// the analyser, and it silently diverges the moment a dialect variant (or
+-    /// a subcommand) shares the hook. Traits are composed
++    /// [`Self::resolve_analyser_hook`] plus the traits and first operand
++    /// position of the concrete spec or subcommand. Traits are composed
+     /// `spec.traits | sub.traits`, matching
+     /// [`tcl_registry::CommandRegistry::invocation_traits`].
+     pub(super) fn resolve_analyser_hook_call(
+@@ -1681,6 +1674,7 @@
+             tcl_registry::model::resolve_call_in_context(&registry, context, cmd_name, &arg_strs)?;
+         Some(ResolvedAnalyserHook {
+             hook: resolved.analyser_hook?,
++            argument_offset: usize::from(resolved.sub.is_some()),
+             traits: resolved.spec.traits
+                 | resolved
+                     .sub
+@@ -1748,8 +1742,11 @@
+     ) -> bool {
+         use tcl_registry::hooks::AnalyserHookId as Hook;
+         let arg_single = words.single;
+-        let Some(ResolvedAnalyserHook { hook, .. }) =
+-            self.resolve_analyser_hook_call(cmd_name, args)
++        let Some(ResolvedAnalyserHook {
++            hook,
++            argument_offset,
++            ..
++        }) = self.resolve_analyser_hook_call(cmd_name, args)
+         else {
+             // No stamped family — the definition-grammar-driven definers
+             // (TclOO metaclass create, snit::type/widget, itcl::class) get
+@@ -1828,7 +1825,13 @@
+                 false
+             }
+             Hook::DictWith => {
+-                self.handle_dict_with_command(args, arg_tokens, scope_path);
++                if !words.expanded.iter().any(|&expanded| expanded)
++                    && let Some((operands, operand_tokens)) = args
++                        .get(argument_offset..)
++                        .zip(arg_tokens.get(argument_offset..))
++                {
++                    self.handle_dict_with_command(operands, operand_tokens, scope_path);
++                }
+                 false
+             }
+             Hook::NamespaceEnsemble => {
+--- a/rust/tcl-compiler/src/analyser/handlers.rs
++++ b/rust/tcl-compiler/src/analyser/handlers.rs
+@@ -5144,18 +5144,21 @@
+     /// dict came from a const literal.
+     ///
+     /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::DictWith`]
+-    /// (stamped on `dict`'s `with` subcommand).
++    /// over operands after the resolved command and any subcommand word.
+     pub fn handle_dict_with_command(
+         &mut self,
+-        args: &[String],
+-        arg_tokens: &[Token],
++        operands: &[String],
++        operand_tokens: &[Token],
+         scope_path: &[usize],
+     ) {
+-        if args.len() != 3 || arg_tokens.len() < 2 {
++        let ([dict, _body], Some(&dict_token)) = (operands, operand_tokens.first()) else {
+             return;
++        };
++        if word_substitutes(dict, dict_token) {
++            return;
+         }
+         let Some(const_val) = self
+-            .lookup_const_string(&args[1], scope_path)
++            .lookup_const_string(dict, scope_path)
+             .map(str::to_owned)
+         else {
+             return;
+@@ -5164,7 +5167,7 @@
+         let mut i = 0;
+         while i < elements.len() {
+             if !elements[i].is_empty() {
+-                self.define_var(&elements[i], arg_tokens[1], scope_path, false, None);
++                self.define_var(&elements[i], dict_token, scope_path, false, None);
+             }
+             i += 2;
+         }
