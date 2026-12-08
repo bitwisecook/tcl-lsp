@@ -50,6 +50,15 @@ impl CodegenCtx<'_> {
         if n >= 3 && self.instructions[n - 3].op == Op::REVERSE {
             return;
         }
+        // Nor after `reverse; store <resultVar>` — the same epilogue pop with
+        // the result variable stored, left by a `catch … var` that ends an
+        // `if` arm (the arm already took back the statement pop).
+        if n >= 4
+            && self.instructions[n - 4].op == Op::REVERSE
+            && self.instructions[n - 3].op != Op::POP
+        {
+            return;
+        }
 
         let done_old_idx = n - 1;
         let pop_idx = n - 2;
@@ -61,6 +70,22 @@ impl CodegenCtx<'_> {
         for pos in self.label_positions.values_mut() {
             if *pos == done_old_idx {
                 *pos = done_new_idx;
+            }
+        }
+    }
+
+    /// Drop a trailing `pop` so the value it discarded stays on the stack.
+    /// Labels placed after it (at the end of the stream) move back with it.
+    pub fn take_back_trailing_pop(&mut self) {
+        if self.instructions.last().is_none_or(|i| i.op != Op::POP) {
+            return;
+        }
+        let old_end = self.instructions.len();
+        self.instructions.pop();
+        let new_end = self.instructions.len();
+        for pos in self.label_positions.values_mut() {
+            if *pos == old_end {
+                *pos = new_end;
             }
         }
     }
