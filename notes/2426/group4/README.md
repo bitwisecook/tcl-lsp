@@ -60,3 +60,12 @@ condition; fixed the borrow, freed space, regenerated docs/generated/value-trans
 make rust-check exit 0, make prep-pr exit 0 (logs alongside).
 
 Commit ef4210fb on claude/group4-2426, PR https://github.com/bitwisecook/tcl-lsp/pull/2793.
+
+## Review, CI and merge (2026-12-08)
+
+Exact head ef4210fb: CI completed success, Performance completed success; Codex review commit ef4210fb
+has_any_findings false; no review or inline comments. rust had advanced: `git merge-tree` clean, no rust commit touched
+the changed files, and no new use of the removed parsers. Merged by merge commit 79857da2567065b4a4d55b5212a55a2b36406f3f.
+
+    git merge-base --is-ancestor ef4210fb origin/rust && echo "ef4210fb is in rust"   # ef4210fb is in rust
+    gh api repos/bitwisecook/tcl-lsp/issues/2426 --jq '"\(.state) \(.state_reason)"'  # closed completed
