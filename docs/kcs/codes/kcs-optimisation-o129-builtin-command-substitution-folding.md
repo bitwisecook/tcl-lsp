@@ -67,6 +67,13 @@ puts 5
   where its route declines (`[string match -nocase {a]€} {€a}]`, whose
   case-folding over `€` the route does not answer), the word stays as
   written.
+- A substitution embedded in a larger word (`puts "v=[string length abc]"`)
+  is read from the lexer's word parts, so a `]` inside braces, quotes, or a
+  comment does not end it. The fold declines when the result would change a
+  variable reference around it (`$[…]`, `$a:[…]`), when an escape before it
+  would absorb the result, or when the result holds `$`, `[`, `]`, `\`, or
+  `"`. See
+  [the issue note](../kcs-issue-optimiser-cut-a-command-substitution-short.md).
 
 ## How to disable
 

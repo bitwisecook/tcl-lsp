@@ -78,6 +78,8 @@ symptom with several possible causes worth telling apart. See rule 13 in
 - [kcs-issue-uplevel-injected-variable-is-reported-unset.md](kcs-issue-uplevel-injected-variable-is-reported-unset.md)
   — when a write a helper makes in an outer frame through `uplevel` is
   believed, and when the caller's read still draws W210 or W212.
+- [kcs-issue-optimiser-cut-a-command-substitution-short.md](kcs-issue-optimiser-cut-a-command-substitution-short.md)
+  — an O129 rewrite inside a string changed what the script prints.
 - [kcs-issue-always-true-condition-in-a-sourced-library-file.md](kcs-issue-always-true-condition-in-a-sourced-library-file.md)
   — I230 says a condition is always true in a library file whose procedure
   is really called with different values from another file.
