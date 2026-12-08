@@ -893,7 +893,7 @@
   },
   "2268": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Fresh CLI and settled LSP both emit false W211 for a(x) at 1:18 even though computed-key info exists prints yes on Tcl 8.6 and 9.0. Known-different-key control prints no and still warns, as intended. Reopened bug/compiler. Evidence in /tmp/tcl-agent-lsp/2268. Test-first CLI and settled LSP patches plus a narrow shared word-reference candidate are ready for compilation. The candidate reuses original spans for dynamic array subscripts and existing array-read fanout."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Root cause is not the registry projection: scan_var_read_role_names (var_refs.rs) rebuilt argument words from token_text, which strips $ and [..], so info exists a($k) became the literal element a(k) and no read named the array; the existing element fan never reached a(x). Draft (wt-2268, branch g7-2268 off a44291bb2): spell each piece with segmenter::word_piece. Shapes fixed: info exists a($k)/a(${k})/a([..]), [set a($k)]. Not this issue: [incr|append|lappend a($k)] in a substitution is a miscompile (O126 deletes the store) filed as #2822 (C177). Awaiting build/tests."
   },
   "2269": {
     "status": "fixing",
@@ -1009,7 +1009,7 @@
   },
   "2259": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status partly fixed. Existing alias-index safety correctly refuses unsafe rename with a runtime-computed namespace upvar target. The registry still has no role for otherVar, so role-driven consumers cannot recognise this cell-name operand. Original rename and hover checked through the product."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Draft (wt-2259, g7-2259 off a44291bb2): new ArgRole::VarCell (names_variable() false, so never a local read/write/SSA def) on upvar and namespace upvar otherVar positions; semantic tokens, namespace-variable rename hazard scan and analyser dynamic-name sites read it; SpecTcl catalogue + upvar.tclspec port; docs. Observed breakage: literal otherVar highlighted as string; rename of ::mypkg::version proceeds beside proc p {v} {upvar #0 $v local} and breaks the call. Pending review of the added rename refusals for parameter-fed upvar 1 $name; golden upvar.snap and fields.md regeneration."
   },
   "2266": {
     "status": "verified complete",
@@ -1145,7 +1145,7 @@
   },
   "2327": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Exact switch rewrites output from two to one on all five pinned Tcl releases. Unseen and computed command controls change 2 to 1. Shared code-sinking safety review and red tests underway. Red test and candidate reuse existing SSA may-write/barrier facts in one lazy per-function span index. No new per-variable walk through branch bodies. Candidate Cargo pending."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Draft (wt-2327, g7-2327 off a44291bb2): O125 consider_sink_at now requires sink_crosses_no_write: every target must contain a use of the exact SSA version the store defines (def_use.uses_of), so no assignment, callee/upvar write, may-def or unseen call lies between; alias-observed names decline. Replaces no_prior_redefine. Baseline sinks all eight test programs (-glob arm, -exact arms, nested redefinition, unseen call, computed head, upvar callee, upvar 0, callee writing a read name). To review: use var_observability escaping (as forwarding does) rather than alias_observed_vars alone. Awaiting build/tests."
   },
   "2308": {
     "status": "verified complete",
@@ -1328,8 +1328,8 @@
     "note": "Exact after-switch if produces I230 and real switch arm still I231. Inside-switch nested if also correctly produces I230 in CLI and settled LSP. Pinned Tcl 8.6/9.0 print A. Shared classification fix merged 171fb40cb (#2567), closed completed and labeled bug/compiler."
   },
   "2415": {
-    "status": "reproduced",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Fresh rust 79857da25: exact, no-else, in-proc, two-calls and twice differ after tcl opt on all five releases; catch header differs on 8.5-9.1 (C51). elseif, while, peek and output-only controls agree. See notes/2415/g7. Original top-level, procedure, two-call and forwarded alias forms retain false W220 in fresh CLI and settled LSP. Existing CFG condition processing already computes the upvar writes but omits their alias-observed fact used on the ordinary path. Isolated test-first and local candidate underway. Candidate and test-first ready. It reuses projected write names and does not add a synthetic W210 read. Exact paired Tcl still miscompiles where diagnostics agree. Nested catch is a related protected-body gap and the ordinary-condition candidate cannot cover it."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Worktree wt-2415 rebased onto a44291bb2: condition_out_vars records alias_observed_vars for condition callees, and all four upvar_effects_from_commands callers take embedded.all_commands() so protected (catch) callee writes count. Test opt_keeps_the_store_an_upvar_callee_reads_in_a_condition written; awaiting build (queued behind #2264/#2305 gates on a 4-CPU container)."
   },
   "2407": {
     "status": "other chat",
@@ -1345,7 +1345,7 @@
   },
   "2410": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status reproduced. Exact alias writer prints 2/2 on all five pinned Tcl releases. Frozen full optimiser forwards the last global read from the stale definition, giving 2/1. Shared interprocedural alias-to-global effect owner. Statement, transitive and upvar #0 variants fail as well. A global link or named namespace control agrees. The callee summary already records the global write so the gap is outer embedded CFG consumption."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Draft (wt-2410, g7-2410 off a44291bb2): GlobalWriteInfo gains linked (outer names a callee writes through an upvar 1 link, resolved through the body's own global/variable/upvar #0 aliases via UpvarInfo::caller_side_effects over all_commands), carried by union_from; consumers read written(); outer_name_spellings adds ::g and g for ::::g; extend_upvar_effects defines both spellings. Transfer summaries unchanged. Base miscompiles all eight programs (puts 1), controls right. Awaiting build/tests; lands after #2415 (shared upvar_effects_from_commands)."
   },
   "2424": {
     "status": "fixing",
