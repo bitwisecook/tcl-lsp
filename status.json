@@ -820,8 +820,8 @@
     "note": "Fresh Tk CLI resolves invalid method for both `$e bogus` and nested `puts [$e bogus]`; valid pinned Tcl/Tk calls succeed. Compiler CFG still inserts an unseen-call marker and opaque frame before exact nested computed receiver. Shared positioned receiver effect is missing."
   },
   "2545": {
-    "status": "fixing",
-    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). 2026-12-08: capture fix (work 945d9446c reviewed, applies clean to rust; scripts only) committed on claude/beautiful-fermat-1r7ndj-2545: disasm.tcl runs each snippet in the parent interpreter, one per process. Before: 9.0/9.1 references had no proc bodies (72 vs 113). Recount (tcl dis --dialect, 72 snippets): 8.5 19->20, 8.6 55->48 (real: compact pass, C131), 9.0 21->49, 9.1 0->48 with #2542. Gate with captured references not started. Evidence: notes/2545/README.md."
+    "status": "PR open",
+    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). 2026-12-08: capture fix (work 945d9446c reviewed, applies clean to rust; scripts only) PR https://github.com/bitwisecook/tcl-lsp/pull/2792 (Refs, not closing; branch claude/beautiful-fermat-1r7ndj-2545; make rust-check and make prep-pr ok): disasm.tcl runs each snippet in the parent interpreter, one per process. Before: 9.0/9.1 references had no proc bodies (72 vs 113). Recount (tcl dis --dialect, 72 snippets): 8.5 19->20, 8.6 55->48 (real: compact pass, C131), 9.0 21->49, 9.1 0->48 with #2542. Gate with captured references not started. Evidence: notes/2545/README.md."
   },
   "2551": {
     "status": "reproduced",
