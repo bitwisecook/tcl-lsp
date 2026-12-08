@@ -1,0 +1,12 @@
+diagnostics=0 across 5 input(s)
+/home/user/tracker/notes/2262/g7/increment.tcl []
+/home/user/tracker/notes/2262/g7/pairs.tcl []
+/home/user/tracker/notes/2262/g7/toplevel.tcl []
+/home/user/tracker/notes/2262/g7/unbind.tcl []
+/home/user/tracker/notes/2262/g7/ctl-set-overwrite.tcl []
+diagnostics=0 across 5 input(s)
+/home/user/tracker/notes/2262/g7/increment.tcl []
+/home/user/tracker/notes/2262/g7/pairs.tcl []
+/home/user/tracker/notes/2262/g7/toplevel.tcl []
+/home/user/tracker/notes/2262/g7/unbind.tcl []
+/home/user/tracker/notes/2262/g7/ctl-set-overwrite.tcl []
