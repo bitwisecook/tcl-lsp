@@ -1,0 +1,350 @@
+--- a/rust/tcl-compiler/src/analyser/scope.rs
++++ b/rust/tcl-compiler/src/analyser/scope.rs
+@@ -34,6 +34,7 @@
+ //! ``result.regex_patterns``).
+
+ use std::collections::{HashMap, HashSet};
++use std::sync::Arc;
+
+ use tcl_core_types::DiagCode;
+ use tcl_lexer::{Span, Token, TokenType};
+@@ -831,7 +832,7 @@
+         cmd: &crate::segmenter::SegmentedCommand,
+         scope_path: &[usize],
+     ) {
+-        self.record_arg_var_reads_with_event_capture(cmd, scope_path, None);
++        self.record_arg_var_reads_with_event_capture(cmd, scope_path, None, None);
+     }
+
+     pub(super) fn record_arg_var_reads_with_event_capture(
+@@ -839,6 +840,7 @@
+         cmd: &crate::segmenter::SegmentedCommand,
+         scope_path: &[usize],
+         event_region_end: Option<usize>,
++        control_body_owners: Option<&Arc<[Span]>>,
+     ) {
+         use tcl_lexer::TokenType;
+         // Collect (name, span) tuples in a first pass so the
+@@ -900,8 +902,12 @@
+             // Top-level command-substitution tokens.
+             for tok in &cmd.all_tokens {
+                 if tok.kind == tcl_lexer::TokenType::Cmd {
+-                    let event_sites = event_region_end
+-                        .map(|end| (end, &mut self.result.event_substitution_commands));
++                    let event_sites = event_region_end.map(|region_end| EventSubstitutionCapture {
++                        region_end,
++                        remaining_depth: crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.0,
++                        owners: control_body_owners.cloned(),
++                        sites: &mut self.result.event_substitution_commands,
++                    });
+                     collect_cmd_subst_reads(
+                         &self.source,
+                         *tok,
+@@ -2270,6 +2276,108 @@
+     }
+ }
+
++pub(super) fn written_control_head(
++    source: &str,
++    command: &crate::segmenter::SegmentedCommand,
++) -> Option<Span> {
++    let head = command.argv.first()?;
++    (head.kind == TokenType::Esc
++        && command.single_token_word.first() == Some(&true)
++        && command.expand_word.is_none()
++        && source.get(head.span.as_range()) == Some(command.name()))
++    .then_some(head.span)
++}
++
++pub(super) fn extend_control_body_owners(parents: Option<&[Span]>, owner: Span) -> Arc<[Span]> {
++    parents
++        .unwrap_or_default()
++        .iter()
++        .copied()
++        .chain(std::iter::once(owner))
++        .collect()
++}
++
++struct EventSubstitutionCapture<'a> {
++    region_end: usize,
++    remaining_depth: u32,
++    owners: Option<Arc<[Span]>>,
++    sites: &'a mut Vec<super::types::EventSubstitutionCommand>,
++}
++
++impl EventSubstitutionCapture<'_> {
++    fn reborrow(&mut self) -> EventSubstitutionCapture<'_> {
++        EventSubstitutionCapture {
++            region_end: self.region_end,
++            remaining_depth: self.remaining_depth,
++            owners: self.owners.clone(),
++            sites: self.sites,
++        }
++    }
++
++    fn for_body(&mut self, end: usize, owner: Span) -> Option<EventSubstitutionCapture<'_>> {
++        let remaining_depth = self.remaining_depth.checked_sub(1)?;
++        if end >= self.region_end {
++            return None;
++        }
++        Some(EventSubstitutionCapture {
++            region_end: end,
++            remaining_depth,
++            owners: Some(extend_control_body_owners(self.owners.as_deref(), owner)),
++            sites: self.sites,
++        })
++    }
++}
++
++fn bracket_control_body_owner(
++    source: &str,
++    command: &crate::segmenter::SegmentedCommand,
++    registry: &tcl_registry::CommandRegistry,
++    args: &[&str],
++    body_word: usize,
++) -> Option<Span> {
++    use tcl_registry::{ArgRole, BodyInterpreter, BodyKind, ClauseTiming, LoopPhase, Traits};
++
++    let body = *command.argv.get(body_word)?;
++    let head = written_control_head(source, command)?;
++    if command.single_token_word.get(body_word) != Some(&true)
++        || body.content_offset != 1
++        || tcl_lexer::word_closer_offset_at(source, body.span).is_none()
++    {
++        return None;
++    }
++    let dialect = registry
++        .profile()
++        .map(tcl_dialect::DialectProfile::surface_query);
++    let call = registry.resolve_call(command.name(), args, dialect)?;
++    let spec = call.spec;
++    if call.sub.is_some()
++        || spec.body_kind != BodyKind::Plain
++        || spec.body_interpreter != BodyInterpreter::Current
++        || spec.body_scope.is_some()
++        || !spec.traits.contains(Traits::CONTROL_FLOW)
++        || spec.traits.intersects(
++            Traits::DEFERS_BODY
++                | Traits::EVALUATES_IN_SHIFTED_FRAME
++                | Traits::SCRIPT_CONCATENATES_ARGS,
++        )
++    {
++        return None;
++    }
++    let plan = call.clause_plan(args, dialect)?;
++    plan.clauses
++        .iter()
++        .any(|clause| {
++            clause.operand(ArgRole::Body) == Some(body_word - 1)
++                && matches!(
++                    clause.timing,
++                    ClauseTiming::Selected
++                        | ClauseTiming::PerIteration
++                        | ClauseTiming::LoopFixture(LoopPhase::Next)
++                )
++        })
++        .then_some(head)
++}
++
+ /// Collect `$var` reads inside a command-substitution token,
+ /// recursing into nested substitutions, expr arguments, and
+ /// same-scope (plain) body arguments.  Structural-body arguments
+@@ -2280,20 +2388,29 @@
+     registry: &tcl_registry::CommandRegistry,
+     lexer_config: tcl_lexer::LexerConfig,
+     out: &mut Vec<VarReadSite>,
+-    event_sites: Option<(usize, &mut Vec<super::types::EventSubstitutionCommand>)>,
++    event_sites: Option<EventSubstitutionCapture<'_>>,
+     runtime_eval: &mut Option<bool>,
+ ) {
+     let Some((inner, base)) = inner_of(source, cmd_tok) else {
+         return;
+     };
+     let end = cmd_tok.span.end() as usize;
+-    let mut event_sites = event_sites.filter(|(region_end, _)| {
+-        cmd_tok.content_offset == 1
++    let mut event_sites = event_sites.filter(|capture| {
++        capture.remaining_depth > 0
++            && cmd_tok.content_offset == 1
+             && source.as_bytes().get(cmd_tok.span.start() as usize) == Some(&b'[')
+-            && (end == *region_end || source.as_bytes().get(end) == Some(&b']'))
++            && (end == capture.region_end || source.as_bytes().get(end) == Some(&b']'))
+     });
+-    let commands = if let Some((_, sites)) = &mut event_sites {
+-        segment_event_substitution(inner, base, lexer_config, sites)
++    let commands = if let Some(capture) = &mut event_sites {
++        capture.remaining_depth -= 1;
++        capture.region_end = end;
++        segment_event_substitution(
++            inner,
++            base,
++            lexer_config,
++            capture.owners.as_ref(),
++            capture.sites,
++        )
+     } else {
+         crate::segmenter::segment_commands_with_offset_and_config(inner, base, lexer_config)
+     };
+@@ -2304,7 +2421,7 @@
+             registry,
+             lexer_config,
+             out,
+-            event_sites.as_mut().map(|(_, sites)| (end, &mut **sites)),
++            event_sites.as_mut().map(EventSubstitutionCapture::reborrow),
+             runtime_eval,
+         );
+     }
+@@ -2314,6 +2431,7 @@
+     inner: &str,
+     base: u32,
+     lexer_config: tcl_lexer::LexerConfig,
++    control_body_owners: Option<&Arc<[Span]>>,
+     event_sites: &mut Vec<super::types::EventSubstitutionCommand>,
+ ) -> Vec<crate::segmenter::SegmentedCommand> {
+     crate::segmenter::segment_commands_with_offset_observed(
+@@ -2321,7 +2439,8 @@
+         base,
+         lexer_config,
+         |command, words, segment, base| {
+-            if let Some(site) = event_substitution_command(command, words, segment, base) {
++            if let Some(mut site) = event_substitution_command(command, words, segment, base) {
++                site.control_body_owners = control_body_owners.cloned();
+                 event_sites.push(site);
+             }
+         },
+@@ -2377,7 +2496,7 @@
+     registry: &tcl_registry::CommandRegistry,
+     lexer_config: tcl_lexer::LexerConfig,
+     out: &mut Vec<VarReadSite>,
+-    mut event_sites: Option<(usize, &mut Vec<super::types::EventSubstitutionCommand>)>,
++    mut event_sites: Option<EventSubstitutionCapture<'_>>,
+     runtime_eval: &mut Option<bool>,
+ ) {
+     if *runtime_eval == Some(false) && super::commands::is_irules_runtime_eval(registry, cmd.name())
+@@ -2397,9 +2516,7 @@
+                 registry,
+                 lexer_config,
+                 out,
+-                event_sites
+-                    .as_mut()
+-                    .map(|(end, sites)| (*end, &mut **sites)),
++                event_sites.as_mut().map(EventSubstitutionCapture::reborrow),
+                 runtime_eval,
+             );
+         }
+@@ -2431,6 +2548,10 @@
+             // Plain body inside a substitution — same scope, and the
+             // main walk never reached it.
+             if let Some((inner, base)) = inner_of(source, *arg) {
++                let mut body_capture = event_sites.as_mut().and_then(|capture| {
++                    let owner = bracket_control_body_owner(source, cmd, registry, &post, i)?;
++                    capture.for_body(arg.span.end() as usize, owner)
++                });
+                 for sub in crate::segmenter::segment_commands_with_offset_and_config(
+                     inner,
+                     base,
+@@ -2442,7 +2563,9 @@
+                         registry,
+                         lexer_config,
+                         out,
+-                        None,
++                        body_capture
++                            .as_mut()
++                            .map(EventSubstitutionCapture::reborrow),
+                         runtime_eval,
+                     );
+                 }
+--- a/rust/tcl-compiler/src/analyser/commands.rs
++++ b/rust/tcl-compiler/src/analyser/commands.rs
+@@ -611,18 +611,6 @@
+         (body.span == *body_span).then(|| Arc::clone(owners))
+     }
+
+-    fn written_control_head(
+-        &self,
+-        command: &crate::segmenter::SegmentedCommand,
+-    ) -> Option<tcl_lexer::Span> {
+-        let head = command.argv.first()?;
+-        (head.kind == TokenType::Esc
+-            && command.single_token_word.first() == Some(&true)
+-            && command.expand_word.is_none()
+-            && self.source.get(head.span.as_range()) == Some(command.name()))
+-        .then_some(head.span)
+-    }
+-
+     fn process_body_command(
+         &mut self,
+         cmd: &crate::segmenter::SegmentedCommand,
+@@ -642,7 +630,7 @@
+         }
+         let previous_owner = self.event_control_owner.take();
+         if event_region_end.is_some() {
+-            self.event_control_owner = self.written_control_head(cmd);
++            self.event_control_owner = super::scope::written_control_head(&self.source, cmd);
+         }
+         self.process_command(
+             &cmd.texts,
+@@ -657,18 +645,12 @@
+         // `VarDef.references` carries the read spans the LSP
+         // providers consume.
+         let event_region_end = event_region_end.filter(|_| !self.original_event_bodies.is_empty());
+-        let first_site = self.result.event_substitution_commands.len();
+-        self.record_arg_var_reads_with_event_capture(cmd, scope_path, event_region_end);
+-        if let Some(owners) = control_body_owners
+-            && let Some(sites) = self
+-                .result
+-                .event_substitution_commands
+-                .get_mut(first_site..)
+-        {
+-            for site in sites {
+-                site.control_body_owners = Some(Arc::clone(owners));
+-            }
+-        }
++        self.record_arg_var_reads_with_event_capture(
++            cmd,
++            scope_path,
++            event_region_end,
++            control_body_owners,
++        );
+     }
+
+     /// Analyse one registry-declared control-flow body while recording that
+@@ -2848,13 +2830,11 @@
+                 let parents = self
+                     .event_control_body
+                     .as_ref()
+-                    .map_or(&[][..], |(_, owners)| owners.as_ref());
+-                let owners = parents
+-                    .iter()
+-                    .copied()
+-                    .chain(std::iter::once(owner))
+-                    .collect();
+-                (body.span, owners)
++                    .map(|(_, owners)| owners.as_ref());
++                (
++                    body.span,
++                    super::scope::extend_control_body_owners(parents, owner),
++                )
+             });
+         std::mem::replace(&mut self.event_control_body, body_owner)
+     }
+@@ -3043,7 +3023,8 @@
+             && let Some((inner, start)) = super::scope::inner_of(&self.source, *fragment)
+         {
+             let mut sites = Vec::new();
+-            let children = super::scope::segment_event_substitution(inner, start, cfg, &mut sites);
++            let children =
++                super::scope::segment_event_substitution(inner, start, cfg, None, &mut sites);
+             if children
+                 .iter()
+                 .any(|command| unfinished_event_binding_is_unknown(registry, command, None))
+--- a/rust/tcl-compiler/src/analyser/state.rs
++++ b/rust/tcl-compiler/src/analyser/state.rs
+@@ -2545,6 +2545,7 @@
+                 &cmd,
+                 &base_path,
+                 written_root.then_some(self.source.len()),
++                None,
+             );
+             cmd_idx += 1 + consumed;
+         }

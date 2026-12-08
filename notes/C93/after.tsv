@@ -1,0 +1,13 @@
+braced-data-closer.json	2	scan Parse a date/time string. | seconds Return current time in seconds.
+control-rebound.json	19	scan built-in
+control.json	2	scan Parse a date/time string. | seconds Return current time in seconds.
+grouped-head.json	0
+later-argument.json	2	scan Parse a date/time string. | seconds Return current time in seconds.
+nested-control-rebound.json	19	scan built-in
+nested-control.json	2	scan Parse a date/time string. | seconds Return current time in seconds.
+nested.json	2	scan Parse a date/time string. | seconds Return current time in seconds.
+outer-bracket-control.json	19	scan built-in
+outer-quoted.json	1	length Return number of characters.
+plain.json	1	length Return number of characters.
+proc-control.json	0
+qualified.json	1	length Return number of characters.
