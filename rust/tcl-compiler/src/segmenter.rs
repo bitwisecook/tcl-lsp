@@ -792,6 +792,21 @@ pub(crate) fn recover_segmented_commands<S: std::hash::BuildHasher>(
     let Some(last_cmd) = commands.last_mut() else {
         return commands;
     };
+    let f5_continuation =
+        config.brace_line_continuation == tcl_dialect::BraceLineContinuation::Continues;
+    if f5_continuation
+        && last_cmd.all_tokens.iter().any(|tok| {
+            tok.kind == TokenType::Str
+                && tok.span.end() as usize == source.len()
+                && tcl_lexer::word_closer_offset_at(source, tok.span).is_none()
+        })
+    {
+        // A command-shaped line in an unclosed braced word could belong to
+        // a script argument or be literal data. Keep the source in that word.
+        last_cmd.is_partial = true;
+        last_cmd.partial_delimiter = Some(UnclosedDelimiter::Brace);
+        return commands;
+    }
     let Some(suspicious_tok) = find_suspicious_token(source, &last_cmd.all_tokens) else {
         return commands;
     };
@@ -801,8 +816,14 @@ pub(crate) fn recover_segmented_commands<S: std::hash::BuildHasher>(
         suspicious_tok.span.start() as usize + suspicious_tok.content_offset as usize;
     let content_end = suspicious_tok.span.end() as usize;
     let token_text = &source[content_start..content_end];
-    let Some(recovery_offset) = find_recovery_offset(token_text, content_start, known_commands)
-    else {
+    let bracket_inert = (f5_continuation && suspicious_tok.kind == TokenType::Cmd)
+        .then(|| tcl_lexer::BracketIndex::build(token_text));
+    let Some(recovery_offset) = find_recovery_offset(
+        token_text,
+        content_start,
+        known_commands,
+        bracket_inert.as_ref(),
+    ) else {
         return commands;
     };
     last_cmd.is_partial = true;
@@ -887,6 +908,7 @@ fn find_recovery_offset<S>(
     token_text: &str,
     content_start: usize,
     known_commands: &std::collections::HashSet<&str, S>,
+    bracket_inert: Option<&tcl_lexer::BracketIndex>,
 ) -> Option<usize>
 where
     S: std::hash::BuildHasher,
@@ -905,9 +927,13 @@ where
                 .find([' ', '\t', '\n', '\r', ';', '{', '['])
                 .unwrap_or(stripped.len());
             let first_word = &stripped[..word_end];
-            if known_commands.contains(first_word) {
-                let leading_ws = line.len() - stripped.len();
-                return Some(content_start + inner_offset + leading_ws);
+            let line_head = inner_offset + line.len() - stripped.len();
+            if known_commands.contains(first_word)
+                && !bracket_inert.is_some_and(|index| {
+                    index.is_inert(u32::try_from(line_head).unwrap_or(u32::MAX))
+                })
+            {
+                return Some(content_start + line_head);
             }
         }
         inner_offset += line.len() + 1;

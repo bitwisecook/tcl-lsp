@@ -702,15 +702,15 @@ fn st_short_specifier_is_a_field_not_a_flag() {
 
 #[test]
 fn st_regsub_replacement_backref_and_whole_match() {
-    // `{\1-\&}` — `\1` is a capture backref (`number`), `\&` the whole match
-    // (`operator`), and the literal `-` between them a `string` run.
-    let toks = decode("regsub {(a)} $s {\\1-\\&} out\n", "tcl8.6");
+    // `{\1-&}` — `\1` is a capture backref (`number`), bare `&` is the whole
+    // match (`operator`), and the literal `-` between them a `string` run.
+    let toks = decode("regsub {(a)} $s {\\1-&} out\n", "tcl8.6");
     assert!(
         of_type(&toks, "number").iter().any(|t| t.length == 2),
         "{toks:?}"
     );
     assert!(
-        of_type(&toks, "operator").iter().any(|t| t.length == 2),
+        of_type(&toks, "operator").iter().any(|t| t.length == 1),
         "{toks:?}"
     );
     assert!(
@@ -720,8 +720,37 @@ fn st_regsub_replacement_backref_and_whole_match() {
 }
 
 #[test]
+fn st_regsub_references_follow_cooked_quoted_word_and_source_projection() {
+    let cooked_reference = decode(r#"regsub {(a)} $s "😀\\1" out"#, "tcl8.6");
+    let references = of_type(&cooked_reference, "number");
+    assert_eq!(references.len(), 1, "{cooked_reference:?}");
+    assert_eq!(
+        references[0].length, 3,
+        "the Tcl `\\` escape is projected whole"
+    );
+    assert_eq!(
+        references[0].character, 19,
+        "emoji before the escape uses UTF-16 source positions"
+    );
+
+    let octal_literal = decode(r#"regsub {(a)} $s "\1" out"#, "tcl8.6");
+    assert!(
+        of_type(&octal_literal, "number").is_empty(),
+        "Tcl cooks `\\1` to an octal character before regsub sees it: {octal_literal:?}"
+    );
+
+    let bare_reference = decode(r"regsub {(a)} $s \\1 out", "tcl8.6");
+    assert_eq!(
+        of_type(&bare_reference, "number").len(),
+        1,
+        "{bare_reference:?}"
+    );
+    assert_eq!(of_type(&bare_reference, "number")[0].length, 3);
+}
+
+#[test]
 fn st_regsub_replacement_without_backrefs_is_string() {
-    // A replacement with no `\digit`/`\&` (`{plain text}`) → the
+    // A replacement with no `\digit`/bare-`&` (`{plain text}`) → the
     // `push_regsub_subtokens` `!emitted` early return; the word stays a
     // `string` (no operator / number sub-tokens).
     let toks = decode("regsub {a} $s {plain text} out\n", "tcl8.6");

@@ -166,6 +166,49 @@ fn residual_hover_regsub_subspec_backreference_table() {
     );
 }
 
+#[test]
+fn residual_hover_regsub_references_follow_cooked_quoted_words() {
+    let escaped_backslash = r#"regsub {(a)} $in "😀\\1" out"#;
+    let analysis = analyse(escaped_backslash);
+    let hover_result =
+        hover(escaped_backslash, 0, 20, &analysis, None).expect("cooked backreference hover");
+    assert!(
+        hover_result.value.contains("First capture group"),
+        "{}",
+        hover_result.value
+    );
+
+    let octal_escape = r#"regsub {(a)} $in "\1" out"#;
+    let analysis = analyse(octal_escape);
+    let hover_result = hover(octal_escape, 0, 18, &analysis, None);
+    assert!(
+        hover_result
+            .as_ref()
+            .is_none_or(|result| !result.value.contains("Substitution spec")),
+        "the quoted Tcl octal escape is not a regsub reference: {hover_result:?}"
+    );
+
+    let bare_reference = r"regsub {(a)} $in \\1 out";
+    let analysis = analyse(bare_reference);
+    let hover_result =
+        hover(bare_reference, 0, 17, &analysis, None).expect("bare cooked backreference hover");
+    assert!(
+        hover_result.value.contains("First capture group"),
+        "{}",
+        hover_result.value
+    );
+
+    let bare_octal = r"regsub {(a)} $in \1 out";
+    let analysis = analyse(bare_octal);
+    let hover_result = hover(bare_octal, 0, 17, &analysis, None);
+    assert!(
+        hover_result
+            .as_ref()
+            .is_none_or(|result| !result.value.contains("Substitution spec")),
+        "a bare Tcl octal escape is not a regsub reference: {hover_result:?}"
+    );
+}
+
 // glob pattern — metacharacter meanings are Tcl facts.
 
 #[test]
@@ -280,6 +323,42 @@ fn residual_hover_regexp_pattern_anchors_and_class() {
         "expected `+` quantifier desc: {}",
         h.value,
     );
+}
+
+#[test]
+fn residual_hover_regex_uses_cooked_tcl_and_parsed_are_components() {
+    // Tcl cooks the quoted `\\d` to a regex shorthand. Parsed components
+    // preserve that meaning, while unsupported atomic-group syntax gets the
+    // engine's syntax guidance instead of a guessed group label.
+    let src = r#"regexp "(\\d)+" $line
+regexp {(?>x)} $line
+"#;
+    let analysis = analyse(src);
+    let cooked = hover(src, 0, 13, &analysis, None).expect("quoted regex hover");
+    assert!(cooked.value.contains("Digit `[0-9]`"), "{}", cooked.value);
+    assert!(
+        cooked.value.contains("Capture group open"),
+        "{}",
+        cooked.value
+    );
+    assert!(cooked.value.contains("One or more"), "{}", cooked.value);
+
+    let invalid = hover(src, 1, 13, &analysis, None).expect("malformed regex hover");
+    assert!(invalid.value.contains("Syntax error:"), "{}", invalid.value);
+    assert!(
+        !invalid.value.contains("Atomic (possessive) group"),
+        "{}",
+        invalid.value
+    );
+}
+
+#[test]
+fn residual_hover_regex_honors_expanded_option_comments() {
+    let src = "regexp -expanded {a # comment: | and * are ignored\n | b} $line\n";
+    let analysis = analyse(src);
+    let h = hover(src, 0, 23, &analysis, None).expect("expanded regexp hover");
+    assert!(h.value.contains("Alternation (OR)"), "{}", h.value);
+    assert!(!h.value.contains("Zero or more"), "{}", h.value);
 }
 
 #[test]

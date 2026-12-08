@@ -34,6 +34,7 @@ use tcl_cli_support::InputDocument;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::auto_path_eval::PathConstantWrite;
 use tcl_dialect::DialectProfile;
+use tcl_lsp_core::bigip::is_bigip_dialect;
 use tcl_lsp_core::cross_file_calls::WorkspaceView;
 use tcl_lsp_core::source_graph::resolve_analysed_source_target;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
@@ -45,7 +46,7 @@ const MAX_SOURCED_FILES: usize = 4096;
 /// The inputs' workspace and each input's key in it.
 pub struct DiagWorkspace {
     index: WorkspaceIndex,
-    keys: Vec<String>,
+    keys: Vec<Option<String>>,
 }
 
 impl DiagWorkspace {
@@ -53,21 +54,24 @@ impl DiagWorkspace {
     /// targets, or `None` when there is only one document.
     pub fn build(
         documents: &[InputDocument],
-        explicit: Option<&'static DialectProfile>,
+        profiles: &[&'static DialectProfile],
     ) -> Option<Self> {
         let mut index = WorkspaceIndex::new();
         index.set_source_resolver(resolve_source_edge, fold_document_constants);
         index.set_source_entry_path(source_entry_path);
         let mut keys = Vec::with_capacity(documents.len());
         let mut dialects = HashMap::new();
-        for (i, document) in documents.iter().enumerate() {
-            let dialect = document.effective_dialect(explicit);
+        for (i, (document, &dialect)) in documents.iter().zip(profiles).enumerate() {
+            if is_bigip_dialect(dialect.name) {
+                keys.push(None);
+                continue;
+            }
             let key = document_key(document, i);
             let file_path = document.path.as_deref().and_then(Path::to_str);
             let analysis = analyse(&document.analysis_source(), file_path, dialect);
             index.add_document(&key, &analysis);
             dialects.insert(key.clone(), dialect);
-            keys.push(key);
+            keys.push(Some(key));
         }
         follow_sources(&mut index, &mut dialects);
         (dialects.len() > 1).then_some(Self { index, keys })
@@ -75,7 +79,7 @@ impl DiagWorkspace {
 
     /// The view of input `i` (in the order [`Self::build`] was given).
     pub fn view(&self, i: usize) -> Option<WorkspaceView<'_>> {
-        self.keys.get(i).map(|uri| WorkspaceView {
+        self.keys.get(i)?.as_deref().map(|uri| WorkspaceView {
             index: &self.index,
             uri,
         })
@@ -214,10 +218,11 @@ mod tests {
                 decode: tcl_lsp_core::source_decode::DecodeReport::default(),
             },
         ];
-        let workspace = DiagWorkspace::build(&documents, None).expect("two inputs");
+        let profile = tcl_cli_support::environment::profile_for_dialect("tcl8.6");
+        let workspace = DiagWorkspace::build(&documents, &[profile, profile]).expect("two inputs");
         assert!(
             resolve_source_edge(
-                &workspace.keys[1],
+                workspace.keys[1].as_deref().unwrap(),
                 "<inline:1>",
                 true,
                 &[],

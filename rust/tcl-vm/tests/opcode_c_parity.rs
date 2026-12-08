@@ -963,16 +963,11 @@ fn irule_string_tests_both_outcomes() {
         // comparison even when both operands look numeric.
         (Op::IRULE_EQUALS, "foobar", "FOOBAR", "0"),
         (Op::IRULE_EQUALS, "1", "1.0", "0"),
-        // The bare `matches`. Row one is the measured appliance cell
-        // (`docs/design/f5/bigip-irule-parser-measurements.md` §4a
-        // `e_matches`: `expr {"abc" matches "abc"}` → `1`); the rest
-        // record the reading the VM takes — a string equality, the one
-        // that measured cell exercises. §12 carries the discriminating
-        // re-probe, and until it is run the compiler refuses to
-        // constant-fold this operator rather than commit a fold to an
-        // unmeasured semantics.
-        (Op::IRULE_MATCHES, "abc", "abc", "1"),
-        (Op::IRULE_MATCHES, "foobar", "oob", "0"),
+        // BIG-IP 21.1 follow-up RE-3 distinguishes glob matching from
+        // equality, containment and regular-expression matching.
+        (Op::IRULE_MATCHES, "abcd", "bc", "0"),
+        (Op::IRULE_MATCHES, "abcd", "ab*", "1"),
+        (Op::IRULE_MATCHES, "abcd", "abcd", "1"),
         (Op::IRULE_MATCHES, "foobar", "FOOBAR", "0"),
     ] {
         let mut a = Asm::new();
@@ -980,6 +975,22 @@ fn irule_string_tests_both_outcomes() {
         let (_, c) = run_fresh(a);
         assert_eq!(ok_str(&c), want, "{} {subject} {operand}", op.mnemonic());
     }
+}
+
+#[test]
+fn irule_bare_matches_in_dynamic_expressions() {
+    let source = "set subject abcd; set filter ab*; set expression {$subject matches $filter}; expr $expression";
+    let mut vm = Vm::new();
+    vm.set_compiler(Box::new(compiler::svc()));
+    vm.set_dialect_profile(tcl_dialect::DialectProfile::irules());
+    let completion = vm
+        .eval_source(source)
+        .expect("compiles with iRules profile");
+    assert_eq!(ok_str(&completion), "1");
+
+    vm.set_runtime_version(tcl_dialect::TclVersion::V8_4);
+    let completion = vm.eval_source(source).expect("compiles with Tcl profile");
+    assert_eq!(completion.code, Code::Error);
 }
 
 /// `matches_glob` is a case-sensitive `string match`; `matches_regex` runs the
@@ -1008,16 +1019,14 @@ fn irule_glob_and_regex_matching() {
     }
 }
 
-/// An uncompilable regex is an error, not a silent `0` — the same engine
-/// detail the compiled `regexp` opcode reports for the same pattern (both drive
-/// the shared ARE core). `Op::REGEXP` adds C's `CompileRegexp` prefix for the
-/// pinned release, as `INST_REGEXP` does.
+/// The iRules expression operator returns false for malformed patterns.
+/// Ordinary Tcl regexp still raises its compile error.
 #[test]
-fn irule_matches_regex_rejects_a_bad_pattern() {
+fn irule_matches_regex_returns_false_for_a_bad_pattern() {
     let mut a = Asm::new();
     a.push("foobar").push("[").op(Op::IRULE_MATCHES_REGEX, &[]);
     let (_, c) = run_fresh(a);
-    assert_eq!(err_str(&c), "brackets [] not balanced");
+    assert_eq!(ok_str(&c), "0");
 
     // `Op::REGEXP` takes its operands the other way round (pattern under the
     // string) and `TCL_REG_ADVANCED` as its flags operand.
@@ -1026,7 +1035,7 @@ fn irule_matches_regex_rejects_a_bad_pattern() {
     let (_, regexp_op) = run_fresh(a);
     assert_eq!(
         err_str(&regexp_op),
-        format!("cannot compile regular expression pattern: {}", err_str(&c))
+        "cannot compile regular expression pattern: brackets [] not balanced"
     );
 }
 

@@ -404,11 +404,6 @@ fn walk_scope_type_hints(
 // `year`), `binary format`/`scan` (`i` → `i32le`), and the substitution
 // backreferences of `regsub` (`\1` → `grp1`).
 
-/// `regsub` substitution backreference (`\0`-`\9`, `\&`).
-/// Capture group 1 is the back-reference char.
-static REGSUB_RE: std::sync::LazyLock<regex::Regex> =
-    std::sync::LazyLock::new(|| regex::Regex::new(r"\\([0-9&])").expect("static regsub regex"));
-
 /// Short label for a `format`/`scan` conversion type.  `%` (literal
 /// percent) yields `None` so no hint is emitted for `%%`.
 fn sprintf_short(c: char) -> Option<&'static str> {
@@ -625,6 +620,36 @@ fn collect_format_string_hints(
             ) && let Some((cstart, cend)) = format_content_range(source, tok.span)
             {
                 let content = &source[cstart..cend];
+                if kind == tcl_registry::FormatType::Regsub {
+                    let Ok(start) = u32::try_from(cstart) else {
+                        continue;
+                    };
+                    let braced = source.as_bytes().get(tok.span.start() as usize) == Some(&b'{');
+                    if let Some(references) =
+                        crate::regex_replacement::replacement_references_in_literal(
+                            start,
+                            content,
+                            braced,
+                            config,
+                            profile.vm_runtime_version.string_character_model(),
+                        )
+                    {
+                        for reference in references {
+                            let ch = char::from(b'0' + reference.group);
+                            if let Some(label) = regsub_short(ch) {
+                                push_format_hint(
+                                    label,
+                                    reference.source_span.end() as usize,
+                                    range,
+                                    source,
+                                    line_index,
+                                    out,
+                                );
+                            }
+                        }
+                    }
+                    continue;
+                }
                 emit_format_specifier_hints(kind, content, &|offset| cstart + offset, &ctx, out);
                 continue;
             }
@@ -721,16 +746,12 @@ fn emit_format_specifier_hints(
             }
         }
         tcl_registry::FormatType::Regsub => {
-            for m in REGSUB_RE.captures_iter(content) {
-                let whole = m.get(0).expect("group 0");
-                let ch = m
-                    .get(1)
-                    .and_then(|g| g.as_str().chars().next())
-                    .unwrap_or(' ');
+            for reference in tcl_cmd_core::regex::replacement_references(content.as_bytes()) {
+                let ch = char::from(b'0' + reference.group);
                 if let Some(label) = regsub_short(ch) {
                     push_format_hint(
                         label,
-                        position_at(whole.end()),
+                        position_at(reference.range.end),
                         range,
                         source,
                         line_index,
@@ -1878,6 +1899,32 @@ mod tests {
         let names: Vec<&str> = labels.iter().map(|(_, l)| l.as_str()).collect();
         assert!(names.contains(&"grp1"), "{labels:?}");
         assert!(names.contains(&"grp2"), "{labels:?}");
+    }
+
+    #[test]
+    fn regsub_hints_follow_cooked_quoted_word_and_project_source_end() {
+        let escaped_backslash = type_labels(r#"regsub {(a)} $s "😀\\1" out"#);
+        assert!(
+            escaped_backslash.contains(&(22, "grp1".to_owned())),
+            "the hint follows the full Tcl escape source range: {escaped_backslash:?}"
+        );
+
+        let octal_escape = type_labels(r#"regsub {(a)} $s "\1" out"#);
+        assert!(
+            !octal_escape.iter().any(|(_, label)| label == "grp1"),
+            "a Tcl octal escape is cooked before regsub sees the template: {octal_escape:?}"
+        );
+
+        let bare_reference = type_labels(r"regsub {(a)} $s \\1 out");
+        assert!(
+            bare_reference.contains(&(19, "grp1".to_owned())),
+            "bare Tcl escapes project to their full source span: {bare_reference:?}"
+        );
+        let bare_octal = type_labels(r"regsub {(a)} $s \1 out");
+        assert!(
+            !bare_octal.iter().any(|(_, label)| label == "grp1"),
+            "a bare Tcl octal escape is not a regsub reference: {bare_octal:?}"
+        );
     }
 
     #[test]

@@ -21,7 +21,8 @@ MCP
 
 ## How to use
 
-The MCP server communicates over stdio using JSON-RPC 2.0. Connect any MCP-compatible AI client and the tools become available:
+The MCP server defaults to JSON-RPC 2.0 over stdio. The same tools are
+available to authenticated clients over Streamable HTTP.
 
 | Tool | Description |
 |------|-------------|
@@ -58,6 +59,58 @@ Use `set_dialect` to change the session's fallback.
 `suppressed` array: every finding the policy hid, with its reason, so an
 agent can tell a clean report from one that hid something (see
 [how do I turn a diagnostic off?](../kcs-howto-suppress-diagnostics.md)).
+These four tools advertise an output schema and return the same JSON in
+`structuredContent` and the text content.
+
+The server publishes Tcl and iRules guidance at
+`skill://tcl-analysis/SKILL.md`. Read it as a resource or discover it
+through the MCP Skills extension.
+
+## Streamable HTTP
+
+Start a loopback listener with a bearer token supplied through an environment
+variable. Set the variable in the server's environment before starting it.
+
+```sh
+tcl-mcp --http-listen 127.0.0.1:8787 --http-token-env TCL_MCP_TOKEN
+```
+
+Point the MCP client at `http://127.0.0.1:8787/mcp` and configure it to send
+`Authorization: Bearer <token>` on every request. Use
+`--http-token-file /path/to/token` to read the credential from a one-line file
+at startup. The server accepts one static token source.
+
+For OAuth, configure the issuer and its JWKS endpoint. JWTs must be signed
+with RS256, carry a key ID and subject, match the issuer and audience, and
+satisfy all configured scopes. The audience defaults to the public resource
+URL. Set `--http-audience` when the issuer uses a distinct audience identifier.
+The server loads JWKS before listening and refreshes it every 30 seconds.
+A failed refresh suspends JWT authentication until the next successful fetch.
+If configured, a static token grants access independently of OAuth.
+
+```sh
+tcl-mcp --http-listen 127.0.0.1:8787 \
+  --http-resource-url https://mcp.example.com/mcp \
+  --http-allowed-host mcp.example.com \
+  --http-issuer https://identity.example.com \
+  --http-jwks-url https://identity.example.com/jwks \
+  --http-scope mcp:tools
+```
+
+For a public HTTPS URL, terminate TLS at a reverse proxy and forward the
+public Host header to the HTTP listener. Restrict direct access to the
+listener. A non-loopback listener requires an explicit HTTPS resource URL.
+Clients discover the public resource and issuer at
+`/.well-known/oauth-protected-resource/mcp`.
+
+The default Host allowlist accepts `localhost`, `127.0.0.1` and `[::1]`
+on any port. The default Origin allowlist accepts HTTP and HTTPS loopback
+origins. Repeat `--http-allowed-host` or `--http-allowed-origin` to replace
+the corresponding defaults. A Host entry can include a port, and an Origin
+entry includes its scheme with an optional port. Native clients can omit
+Origin. Clients on session-based protocol revisions keep their own
+`set_dialect` preference. On stateless revisions, pass the dialect with
+each tool call that needs it.
 
 ## Operational context
 

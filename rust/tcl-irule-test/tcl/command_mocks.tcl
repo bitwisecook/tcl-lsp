@@ -265,13 +265,35 @@ namespace eval ::itest::cmd {
         if {[llength $args] > 0} {
             set length [lindex $args 0]
         }
+        if {[::state::connection::measured_tcp] && $args eq {4}} {
+            set side [::state::connection::tcp_side $::itest::current_event]
+            set ::state::connection::tcp_collect_$side 1
+            incr ::state::connection::tcp_collect_${side}_generation
+        }
         ::itest::log_decision tcp collect $length
         return
     }
 
     proc tcp_release {args} {
         ::itest::log_decision tcp release
+        if {[::state::connection::measured_tcp] && [llength $args] == 0} {
+            set side [::state::connection::tcp_side $::itest::current_event]
+            if {[set ::state::connection::tcp_collect_$side]} {
+                return [_payload_bytelength [_release_tcp_payload $side]]
+            }
+        }
         return
+    }
+
+    proc _release_tcp_payload {side} {
+        set payload [format {::state::connection::%s_payload} $side]
+        set bytes [set $payload]
+        set $payload ""
+        set ::state::connection::tcp_collect_$side 0
+        if {[llength [::tmm::_orig_info commands ::orch::_record_tcp_release]]} {
+            ::orch::_record_tcp_release $side $bytes
+        }
+        return $bytes
     }
 
     proc tcp_payload {args} {
@@ -279,31 +301,35 @@ namespace eval ::itest::cmd {
         # TCP::payload replace <offset> <length> <data>
         # TCP::payload length
 
+        set payload ::state::connection::client_payload
+        if {[::state::connection::measured_tcp]} {
+            set side [::state::connection::tcp_side $::itest::current_event]
+            set payload [format {::state::connection::%s_payload} $side]
+        }
         if {[llength $args] == 0} {
-            return $::state::connection::client_payload
+            return [set $payload]
         }
 
         set subcmd [lindex $args 0]
 
         switch -exact -- $subcmd {
             length {
-                return [_payload_bytelength $::state::connection::client_payload]
+                return [_payload_bytelength [set $payload]]
             }
             replace {
                 set offset [lindex $args 1]
                 set len    [lindex $args 2]
                 set data   [lindex $args 3]
-                set ::state::connection::client_payload \
-                    [_payload_splice $::state::connection::client_payload $offset $len $data]
+                set $payload [_payload_splice [set $payload] $offset $len $data]
                 ::itest::log_decision tcp payload_replace [list $offset $len $data]
                 return
             }
             default {
                 # TCP::payload <size> -- return first N bytes (byte-accurate).
                 if {[string is integer -strict $subcmd]} {
-                    return [_payload_first $::state::connection::client_payload $subcmd]
+                    return [_payload_first [set $payload] $subcmd]
                 }
-                return $::state::connection::client_payload
+                return [set $payload]
             }
         }
     }
@@ -362,19 +388,66 @@ namespace eval ::itest::cmd {
         return $::state::http::request::method
     }
 
-    proc http_uri {args} {
-        if {[llength $args] > 0} {
-            set ::state::http::request::uri [lindex $args 0]
-            # Update path/query
-            set uri [lindex $args 0]
-            set qpos [string first "?" $uri]
-            if {$qpos >= 0} {
-                set ::state::http::request::path [string range $uri 0 [expr {$qpos - 1}]]
-                set ::state::http::request::query [string range $uri [expr {$qpos + 1}] end]
-            } else {
-                set ::state::http::request::path $uri
-                set ::state::http::request::query ""
+    proc _http_normalize_escapes {text} {
+        # Decode unreserved ASCII without changing reserved separators.
+        set result ""
+        foreach part [regexp -all -inline -- {%[[:xdigit:]]{2}|[^%]+|%} $text] {
+            if {[string length $part] == 3 && [string index $part 0] eq "%"} {
+                scan [string range $part 1 end] %x byte
+                set character [format %c $byte]
+                if {[regexp -- {^[a-zA-Z0-9._~-]$} $character]} {
+                    set part $character
+                } else {
+                    set part [string toupper $part]
+                }
             }
+            append result $part
+        }
+        return $result
+    }
+
+    proc _http_normalized_path {} {
+        set path [_http_normalize_escapes $::state::http::request::path]
+        if {$::tmm::tmos_version eq "21.1.0.1"} {
+            set path [string map {%2F /} $path]
+        }
+        set path [regsub -all -- {//+} $path /]
+        if {$::tmm::tmos_version eq "21.1.0.1"} {
+            set path [regsub -all -- {/(?:\./)+} $path /]
+        }
+        return [string map {= %3D} $path]
+    }
+
+    proc _http_normalized_query {} {
+        set query [_http_normalize_escapes $::state::http::request::query]
+        return [string map {+ %20 ? %3F} $query]
+    }
+
+    proc _check_committed_request_read {} {
+        if {$::tmm::tmos_version eq "21.1.0.1" &&
+            $::itest::current_event eq "HTTP_REQUEST" &&
+            $::state::http::response_committed} {
+            error "Can't call after responding - ERR_NOT_SUPPORTED (line 1)"
+        }
+    }
+
+    proc http_uri {args} {
+        if {[llength $args] == 0 && [::tmm::timer_replay::is_dispatching]} {
+            error "No HTTP header is cached - ERR_NOT_SUPPORTED (line 1)"
+        }
+        if {[llength $args] == 0} {
+            _check_committed_request_read
+        }
+        if {[llength $args] > 0} {
+            set uri [lindex $args 0]
+            if {$uri eq "-normalized"} {
+                set result $::state::http::request::target_scheme_authority[_http_normalized_path]
+                if {[string first "?" $::state::http::request::uri] >= 0} {
+                    append result ? [_http_normalized_query]
+                }
+                return $result
+            }
+            ::state::http::request::set_target $uri
             ::itest::log_decision http uri_set $uri
             return
         }
@@ -382,37 +455,60 @@ namespace eval ::itest::cmd {
     }
 
     proc http_path {args} {
+        if {[llength $args] == 0} {
+            _check_committed_request_read
+        }
         if {[llength $args] > 0} {
-            set ::state::http::request::path [lindex $args 0]
-            ::itest::log_decision http path_set [lindex $args 0]
+            set path [lindex $args 0]
+            if {$path eq "-normalized"} {
+                return [_http_normalized_path]
+            }
+            ::state::http::request::set_path $path
+            ::itest::log_decision http path_set $path
             return
         }
         return $::state::http::request::path
     }
 
     proc http_query {args} {
-        # HTTP::query -- getter
-        # HTTP::query <string> -- setter (v11.5+)
-        # HTTP::query -normalized -- normalized getter
         if {[llength $args] > 0} {
-            set arg [lindex $args 0]
-            if {$arg eq "-normalized"} {
-                # Simplified: just return the query as-is
-                return $::state::http::request::query
+            set query [lindex $args 0]
+            if {$query eq "-normalized"} {
+                return [_http_normalized_query]
             }
-            # Setter
-            set ::state::http::request::query $arg
-            # Update the full URI
-            set path $::state::http::request::path
-            if {$arg ne ""} {
-                set ::state::http::request::uri "${path}?${arg}"
-            } else {
-                set ::state::http::request::uri $path
-            }
-            ::itest::log_decision http query_set $arg
+            ::state::http::request::set_query $query
+            ::itest::log_decision http query_set $query
             return
         }
         return $::state::http::request::query
+    }
+
+    proc uri_query {args} {
+        eval [linsert $args 0 _uri_query_on_21_1]
+    }
+
+    proc _uri_query_on_21_1 {args} {
+        if {[llength $args] < 1 || [llength $args] > 2 ||
+            ![regexp {^21\.1(?:\.|$)} $::tmm::tmos_version]} {
+            return ""
+        }
+        set uri [lindex $args 0]
+        set separator [string first "?" $uri]
+        if {$separator < 0} {
+            return ""
+        }
+        set query [string range $uri [expr {$separator + 1}] end]
+        if {[llength $args] == 1} {
+            return $query
+        }
+        set name [lindex $args 1]
+        foreach parameter [split $query &] {
+            set equals [string first = $parameter]
+            if {$equals >= 0 && [string range $parameter 0 [expr {$equals - 1}]] eq $name} {
+                return [string range $parameter [expr {$equals + 1}] end]
+            }
+        }
+        return ""
     }
 
     proc http_host {args} {
@@ -451,11 +547,15 @@ namespace eval ::itest::cmd {
 
         switch -exact -- $subcmd {
             value {
+                if {[::tmm::timer_replay::is_dispatching] && [llength $rest] == 1} {
+                    error "No HTTP header is cached - ERR_NOT_SUPPORTED (line 1)"
+                }
+                _check_committed_request_read
                 set name [lindex $rest 0]
                 if {$in_response} {
-                    return [::state::http::response::header get $name]
+                    return [lindex [::state::http::response::header values $name] end]
                 }
-                return [::state::http::request::header get $name]
+                return [lindex [::state::http::request::header values $name] end]
             }
             values {
                 set name [lindex $rest 0]
@@ -526,7 +626,12 @@ namespace eval ::itest::cmd {
                 if {$in_response} {
                     return [dict keys $::state::http::response::headers]
                 }
-                return [dict keys $::state::http::request::headers]
+                set names [dict keys $::state::http::request::headers]
+                if {$::state::http2::replay_backend ne "" && $::itest::current_event eq "HTTP_REQUEST" &&
+                    [lindex $names 0] eq "host"} {
+                    lset names 0 Host
+                }
+                return $names
             }
             exists {
                 set name [lindex $rest 0]
@@ -566,11 +671,15 @@ namespace eval ::itest::cmd {
                 return
             }
             default {
-                # Shorthand: HTTP::header <name> == HTTP::header value <name>
-                if {$in_response} {
-                    return [::state::http::response::header get $subcmd]
+                _check_committed_request_read
+                # BIG-IP 21.1 rejects shorthand request header reads in a
+                # later HTTP_REQUEST handler after a local response.
+                if {$::itest::current_event eq "HTTP_REQUEST" &&
+                    $::state::http::response_committed &&
+                    [regexp {^21\.1(?:\.|$)} $::tmm::tmos_version]} {
+                    error "Can't call after responding - ERR_NOT_SUPPORTED"
                 }
-                return [::state::http::request::header get $subcmd]
+                return [http_header value $subcmd]
             }
         }
     }
@@ -620,20 +729,41 @@ namespace eval ::itest::cmd {
         if {[llength $args] > 0} {
             set length [lindex $args 0]
         }
-        set in_response [expr {$::itest::current_event eq "HTTP_RESPONSE" ||
-                               $::itest::current_event eq "HTTP_RESPONSE_DATA"}]
-        if {$in_response} {
-            set ::state::http::collect_response 1
-            set ::state::http::collect_response_length $length
-        } else {
-            set ::state::http::collect_request 1
-            set ::state::http::collect_request_length $length
+        set event $::itest::current_event
+        set side [::state::http::collection_side $event]
+        if {$side eq ""} { set side request }
+        set pending [format {::state::http::collect_%s} $side]
+        set threshold [format {::state::http::collect_%s_length} $side]
+        set previous [set $threshold]
+        if {[::state::http::measured_collection] &&
+            [llength $args] == 1 && [string is integer -strict $length] && $length > 0 &&
+            [string is integer -strict $previous]} {
+            if {([set $pending] && $event eq "HTTP_REQUEST" &&
+                 ($previous > $length || ($previous == 4 && $length == 4))) ||
+                ([set $pending] && $event eq "HTTP_RESPONSE" && $previous == 4 &&
+                 ($length == 2 || $length == 3 || $length == 4)) ||
+                (($event eq "HTTP_REQUEST_DATA" || $event eq "HTTP_RESPONSE_DATA") &&
+                 $previous == 2 && $length == 2)} {
+                return -code error -errorcode {TMM HTTP_COLLECT ERR_ARG} ERR_ARG
+            }
         }
+        set $pending 1
+        set $threshold $length
+        incr [format {::state::http::collect_%s_generation} $side]
         ::itest::log_decision http collect $length
         return
     }
 
     proc http_release {args} {
+        set event $::itest::current_event
+        set side [::state::http::collection_side $event]
+        if {[::state::http::measured_collection] && [llength $args] == 0 && $side ne ""} {
+            if {$event eq "HTTP_REQUEST_DATA" || $event eq "HTTP_RESPONSE_DATA" ||
+                ([set ::state::http::collect_${side}_length] eq "4" &&
+                 [_payload_bytelength [set ::state::http::${side}::payload]] == 2)} {
+                set ::state::http::collect_$side 0
+            }
+        }
         ::itest::log_decision http release
         return
     }
@@ -863,6 +993,9 @@ namespace eval ::itest::cmd {
         # HTTP2::stream id -- return stream id
         # HTTP2::stream priority ?<priority>?
         if {[llength $args] == 0} {
+            if {$::state::http2::replay_backend eq "1.1" && $::itest::current_event eq "HTTP_RESPONSE"} {
+                error "ERR_NOT_SUPPORTED (line 1)"
+            }
             if {[info exists ::state::http2::stream_id]} {
                 return $::state::http2::stream_id
             }
@@ -1070,6 +1203,9 @@ namespace eval ::itest::cmd {
             set uri [lindex $args 0]
         }
         ::itest::log_decision http retry $uri
+        if {[llength $args] == 1 && [info exists ::orch::_retry_response_status]} {
+            ::orch::_queue_http_retry $uri
+        }
         return
     }
 
@@ -1079,7 +1215,16 @@ namespace eval ::itest::cmd {
         set method $::state::http::request::method
         set uri $::state::http::request::uri
         set version $::state::http::request::version
-        return "$method $uri HTTP/$version\r\n"
+        set request "$method $uri HTTP/$version\r\n"
+        if {[::itest::measured_connection_script]} {
+            foreach {name values} $::state::http::request::headers {
+                foreach value $values {
+                    append request "$name: $value\r\n"
+                }
+            }
+            append request "\r\n" $::state::http::request::payload
+        }
+        return $request
     }
 
     proc http_request_num {args} {
@@ -1242,20 +1387,20 @@ namespace eval ::itest::cmd {
 
         # Check if pool exists in configured state
         if {[::tmm::_orig_info exists ::state::lb::pools($pool_name)]} {
+            set pool_info $::state::lb::pools($pool_name)
+            set members [lindex $pool_info 1]
+            set member [lindex $members 0]
+            if {[::itest::measured_connection_script] && [llength $args] == 4 &&
+                [lindex $args 1] eq "member"} {
+                set member "[lindex $args 2]:[lindex $args 3]"
+                if {[lsearch -exact $members $member] < 0} {
+                    error "explicit member $member is outside configured pool $pool_name"
+                }
+            }
             set ::state::lb::pool $pool_name
             set ::state::lb::selected 1
-            set pool_info $::state::lb::pools($pool_name)
-            # Select first available member (simplified round-robin)
-            set members [lindex $pool_info 1]
             if {[llength $members] > 0} {
-                set member [lindex $members 0]
-                set ::state::lb::pool_member $member
-                # Parse addr:port
-                set colonpos [string last ":" $member]
-                if {$colonpos >= 0} {
-                    set ::state::lb::node_addr [string range $member 0 [expr {$colonpos - 1}]]
-                    set ::state::lb::node_port [string range $member [expr {$colonpos + 1}] end]
-                }
+                ::state::lb::set_member $member
             }
             ::itest::log_decision lb pool_select $pool_name
         } else {
@@ -1336,8 +1481,9 @@ namespace eval ::itest::cmd {
         set rest [lrange $args 1 end]
 
         switch -exact -- $subcmd {
-            match {
-                # class match ?options? <value> <operator> <datagroup> ?options?
+            match -
+            search {
+                # Match takes the item first. Search takes the data group first.
                 #
                 # Leading options (`-nocase`, `-element`, `-all`, …) and an
                 # explicit `--` terminator may precede the positional
@@ -1358,16 +1504,37 @@ namespace eval ::itest::cmd {
                         break
                     }
                 }
-                set value [lindex $rest $idx]
                 set operator [lindex $rest [expr {$idx + 1}]]
-                set dg_name [lindex $rest [expr {$idx + 2}]]
+                set first [lindex $rest $idx]
+                set last [lindex $rest [expr {$idx + 2}]]
                 set options [concat $flags [lrange $rest [expr {$idx + 3}] end]]
+                if {$subcmd eq "search"} {
+                    if {$operator eq "starts_with" && $options eq "-value" &&
+                        [::state::datagroup::measured_string_group $first]} {
+                        return [::state::datagroup::search_prefix_value $first $last]
+                    }
+                    error {unknown class subcommand "search"}
+                }
+                if {$operator eq "starts_with" && $options eq "-value" &&
+                    [::state::datagroup::measured_string_group $last]} {
+                    return [::state::datagroup::longest_prefix_value $last $first]
+                }
                 # Thread the comparison operator through to the matcher so
                 # starts_with / contains / ends_with are honoured rather than
                 # collapsing to exact equality.  ({*} is 8.5+ syntax; the
                 # harness compiles under the TMM's 8.4 grammar, so expand
                 # via eval as compat84.tcl prescribes.)
-                return [eval [list ::state::datagroup::match $dg_name $value $operator] $options]
+                return [eval [list ::state::datagroup::match $last $first $operator] $options]
+            }
+            get {
+                if {[lindex $rest 0] eq "--"} {
+                    set rest [lrange $rest 1 end]
+                }
+                if {[llength $rest] == 1 &&
+                    [::state::datagroup::measured_string_group [lindex $rest 0]]} {
+                    return [::state::datagroup::ordered_record_pairs [lindex $rest 0]]
+                }
+                error {unknown class subcommand "get"}
             }
             lookup {
                 set dg_name [lindex $rest 0]
@@ -1438,12 +1605,20 @@ namespace eval ::itest::cmd {
                 return $value
             }
             lookup {
+                if {[::state::table::measured_scope] && [llength $rest] == 2 &&
+                    [lindex $rest 0] eq "-notouch"} {
+                    return [::state::table::lookup $subtable [lindex $rest 1] 0]
+                }
                 set key [lindex $rest 0]
                 return [::state::table::lookup $subtable $key]
             }
             delete {
                 set key [lindex $rest 0]
-                ::state::table::delete_entry $subtable $key
+                if {[::state::table::measured_scope] && $subtable ne "" && $rest eq {-all}} {
+                    ::state::table::delete_subtable $subtable
+                } else {
+                    ::state::table::delete_entry $subtable $key
+                }
                 ::itest::log_decision table delete [list $subtable $key]
                 return
             }
@@ -1456,10 +1631,40 @@ namespace eval ::itest::cmd {
                 return $result
             }
             keys {
+                if {[::state::table::measured_scope] && $subtable ne ""} {
+                    if {$rest eq ""} {
+                        set keys [::state::table::keys $subtable]
+                        foreach key $keys { ::state::table::lookup $subtable $key }
+                        return $keys
+                    }
+                    if {$rest eq {-count}} {
+                        return [llength [::state::table::keys $subtable]]
+                    }
+                    if {$rest eq {-notouch}} {
+                        return [::state::table::keys $subtable]
+                    }
+                    # BIG-IP rejects the combined options at rule load.
+                    # The mock surfaces their rejection when called.
+                    if {$rest eq {-notouch -count}} { error "mismatch option:-count" }
+                    if {$rest eq {-count -notouch}} { error "mismatch option:-notouch" }
+                }
                 if {[llength $rest] > 0} {
                     return [::state::table::keys $subtable [lindex $rest 0]]
                 }
                 return [::state::table::keys $subtable]
+            }
+            timeout - lifetime {
+                if {![::state::table::measured_scope]} {
+                    error "unknown table subcommand \"$subcmd\""
+                }
+                set dimension [expr {$subcmd eq "timeout" ? 1 : 2}]
+                if {[llength $rest] == 1} {
+                    return [::state::table::duration $subtable [lindex $rest 0] $dimension 0]
+                }
+                if {[llength $rest] == 2 && [lindex $rest 0] eq "-remaining"} {
+                    return [::state::table::duration $subtable [lindex $rest 1] $dimension 1]
+                }
+                error "unsupported table $subcmd invocation"
             }
             default {
                 error "unknown table subcommand \"$subcmd\""
@@ -1509,6 +1714,10 @@ namespace eval ::itest::cmd {
         set rest [lrange $args 1 end]
 
         switch -exact -- $subcmd {
+            info {
+                if {[::tmm::timer_replay::is_dispatching]} { return "" }
+                error "unknown event subcommand \"$subcmd\""
+            }
             disable {
                 if {[llength $rest] > 0} {
                     ::state::event_ctl::disable [lindex $rest 0]
@@ -1570,16 +1779,29 @@ namespace eval ::itest::cmd {
 
         switch -exact -- $delay {
             cancel {
-                ::state::event_ctl::cancel_after $subcmd
+                if {[::tmm::timer_replay::measured_scope]} {
+                    ::tmm::timer_replay::cancel $subcmd
+                } else {
+                    ::state::event_ctl::cancel_after $subcmd
+                }
                 return
             }
             info {
+                if {[::tmm::timer_replay::measured_scope]} {
+                    return [::tmm::timer_replay::pending_info]
+                }
                 return ""
             }
             default {
                 if {[llength $args] > 1} {
                     set script [lindex $args 1]
-                    set id [::state::event_ctl::schedule_after $delay $script]
+                    if {[::tmm::timer_replay::measured_scope] &&
+                        $::itest::current_event eq "HTTP_REQUEST" &&
+                        [string is integer -strict $delay] && $delay > 0} {
+                        set id [::tmm::timer_replay::schedule $delay $script]
+                    } else {
+                        set id [::state::event_ctl::schedule_after $delay $script]
+                    }
                     ::itest::log_decision after schedule [list $delay $script]
                     return $id
                 }
@@ -1620,11 +1842,64 @@ namespace eval ::itest::cmd {
         return
     }
 
+    proc _measured_tcp_payload_scope {args_list} {
+        return [expr {[llength $args_list] == 1 && [lindex $args_list 0] eq "TCP::payload" &&
+            [info exists ::orch::_tcp_replay_side] && $::orch::_tcp_replay_side ne "" &&
+            [::state::connection::measured_tcp]}]
+    }
+
+    proc cmd_clientside {args} {
+        if {![::tmm::timer_replay::is_dispatching] || [llength $args] != 1} {
+            if {[_measured_tcp_payload_scope $args]} {
+                return $::state::connection::client_payload
+            }
+            return ""
+        }
+        set code [catch {uplevel 2 [lindex $args 0]} result]
+        if {$code == 2} { return $result }
+        if {$code == 1} { error $result $::errorInfo $::errorCode }
+        if {$code != 0} { return -code $code $result }
+        return $result
+    }
+
+    proc cmd_serverside {args} {
+        if {[_measured_tcp_payload_scope $args]} {
+            if {$::orch::_tcp_replay_side eq "server"} {
+                return $::state::connection::server_payload
+            }
+            if {[::orch::backend_connection_id] == 0} {
+                error "command serverside error:server side connection does not exist. (line 1)"
+            }
+        }
+        return [eval [list _stub toplevel serverside] $args]
+    }
+
     proc lb_server {args} {
+        set measured_failure [expr {$::state::lb::replaying_failure &&
+            $::itest::current_event eq "LB_FAILED"}]
+        set measured_reselection [expr {[llength $::state::lb::reselection_target] != 0 &&
+            [lsearch -exact {LB_SELECTED HTTP_RESPONSE} $::itest::current_event] >= 0}]
+        if {$measured_failure} {
+            set identity $::state::lb::failed_selection
+        } elseif {$measured_reselection} {
+            set identity $::state::lb::reselection_target
+            if {[::state::lb::current_selection] ne $identity} {
+                error "LB::server read is outside the measured active selection"
+            }
+        }
+        if {($measured_failure || $measured_reselection) && [llength $args] == 1} {
+            set field [lindex $args 0]
+            if {$field eq "pool"} { return [lindex $identity 0] }
+            if {$field eq "addr"} { return [lindex $identity 2] }
+            if {$field eq "port"} { return [lindex $identity 3] }
+        }
         if {[llength $args] == 0} {
+            if {$measured_failure || $measured_reselection} {
+                return [list [lindex $identity 0] [lindex $identity 2] [lindex $identity 3]]
+            }
             return $::state::lb::pool_member
         }
-        # LB::server pool <name> addr <addr> port <port>
+        # Preserve the legacy mock result outside the measured replay.
         return $::state::lb::pool_member
     }
 
@@ -1640,6 +1915,13 @@ namespace eval ::itest::cmd {
     }
 
     proc lb_reselect {args} {
+        if {$::state::lb::replaying_failure && $::itest::current_event eq "LB_FAILED"} {
+            if {[llength $::state::lb::pending_reselection] != 0} {
+                error "the measured replay accepts one LB::reselect in LB_FAILED"
+            }
+            # A bare reselect still records one requested transition.
+            set ::state::lb::pending_reselection [list $args]
+        }
         ::itest::log_decision lb reselect $args
         return
     }

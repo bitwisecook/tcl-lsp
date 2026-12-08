@@ -43,6 +43,8 @@ This index lists every per-code KCS page.
 - [E205 — extra characters after close quote](kcs-diagnostic-e205-extra-characters-after-close-quote.md)
 - [E206 — missing close brace for a variable name](kcs-diagnostic-e206-missing-close-brace-for-variable-name.md)
 - [E207 — nesting depth exceeds limit](kcs-diagnostic-e207-nesting-depth-exceeds-limit.md)
+- [E208 — invalid literal regular expression](kcs-diagnostic-e208-invalid-regular-expression.md)
+- [E209 — malformed literal iRules expression](kcs-diagnostic-e209-malformed-irules-expression.md)
 
 ## Warnings and style (W-codes)
 
@@ -123,6 +125,11 @@ This index lists every per-code KCS page.
 - [W313 — destructive file variable path](kcs-diagnostic-w313-destructive-file-variable-path.md)
 - [W314 — no absolute name](kcs-diagnostic-w314-no-absolute-name.md)
 - [W315 — class definition cannot run](kcs-diagnostic-w315-class-definition-cannot-run.md)
+- [W316 — address and hostname regex syntax](kcs-diagnostic-w316-network-regex-syntax.md)
+- [W317 — unavailable replacement capture](kcs-diagnostic-w317-regsub-capture.md)
+- [W318 — contradictory regex assertion](kcs-diagnostic-w318-regex-assertion.md)
+- [W319 — empty regex alternative](kcs-diagnostic-w319-empty-regex-alternative.md)
+- [W320 — shadowed switch regex pattern](kcs-diagnostic-w320-shadowed-switch-regex.md)
 
 ## Variables (W2xx)
 
@@ -198,6 +205,8 @@ This index lists every per-code KCS page.
 - [IRULE2002 — deprecated command](kcs-diagnostic-irule2002-deprecated-command.md)
 - [IRULE2003 — unsafe command](kcs-diagnostic-irule2003-unsafe-command.md)
 - [IRULE2101 — heavy regexp in hot event](kcs-diagnostic-irule2101-heavy-regexp-in-hot-event.md)
+- [IRULE2102 — separate switch pattern and body arguments](kcs-diagnostic-irule2102-separate-switch-clauses.md)
+- [IRULE2201 — iRule source size limit](kcs-diagnostic-irule2201-irule-source-size-limit.md)
 
 ## iRule variables (IRULE4xxx)
 
@@ -206,6 +215,7 @@ This index lists every per-code KCS page.
 - [IRULE4003 — variable scope across events](kcs-diagnostic-irule4003-variable-scope-across-events.md)
 - [IRULE4004 — hoistable constant set](kcs-diagnostic-irule4004-hoistable-constant-set.md)
 - [IRULE4005 — static variable race](kcs-diagnostic-irule4005-static-variable-race.md)
+- [IRULE4006 — repeated URI decoding](kcs-diagnostic-irule4006-repeated-uri-decoding.md)
 
 ## iRule flow (IRULE5xxx)
 
@@ -220,6 +230,15 @@ This index lists every per-code KCS page.
 ## iRule CMP and TMM affinity (IRULE6xxx)
 
 - [IRULE6001 — global variable pins the virtual server to one TMM](kcs-diagnostic-irule6001-global-variable-cmp-pinning.md)
+
+## BIG-IP configuration (BIGIP6xxx)
+
+- [BIGIP6040 — request read after a local response](kcs-diagnostic-bigip6040-response-commitment.md)
+- [BIGIP6041 — HTTP read in a timer callback](kcs-diagnostic-bigip6041-timer-http-context.md)
+- [BIGIP6042 — competing HTTP request collection](kcs-diagnostic-bigip6042-competing-http-collection.md)
+- [BIGIP6043 — order-sensitive data-group prefix search](kcs-diagnostic-bigip6043-datagroup-prefix-order.md)
+- [BIGIP6044 — HTTP retry can re-enter its response handler](kcs-diagnostic-bigip6044-retry-reentry.md)
+- [BIGIP6045 — Exact search enumerates a data group](kcs-diagnostic-bigip6045-data-group-enumeration.md)
 
 ## Optimisations (O-codes)
 

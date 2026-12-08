@@ -196,6 +196,13 @@ they are picked up across a single newline (a line starting with `else` is not a
 `{` line), but **not** across a blank line, where they fall back to being an
 unknown command (`undefined procedure: else`).
 
+The analyser uses the preceding command's clause grammar and the braced
+head's command resolution to diagnose a detached script after a missing body.
+A brace-quoted head that resolves as a command remains an ordinary invocation.
+Recovery keeps the interior of an unclosed braced word in that word. In a
+balanced literal script body, a missing `]` can recover at the next known
+command outside inert syntax.
+
 ### The rule is lexical, not command-specific
 
 The decisive experiment. The same commands flip behaviour purely on whether the
@@ -1011,6 +1018,6 @@ are the acceptance matrix's empty columns plus the specific probes below:
 | A **restricted-role** tmsh column | F4's role/visibility overlay has no measured input at all: this run recorded only "run as the SSH login user" (§11), so the §5 command surface carries no role annotation and the overlay cannot be wired honestly. |
 | The two **APL** contexts (E4 step 6) | Both stay `Unknown` end-to-end. Until a non-interactive presentation renderer is exercised, an APL `tcl` callback has no family, no build profile, and no surface — and the model must keep refusing to copy `IAppImplementation`'s row into it. |
 | The **realm scope** of `tmsh::modify cli version active` | Whether the setting is script-, tmsh-process-, session-, or system-scoped decides where the F6 transition's state lives. The transition is wired with `scope_is_measured: false` until it is answered. |
-| A **`matches`** semantics/precedence re-probe alongside `matches_glob`/`matches_regex` | The *grammar* half is closed (#27): the bare `matches` is the trunk's tenth word operator, at the equality level beside `matches_glob`, and `e_matches` now `Agrees`. Two things the transcripts still do not pin remain. **Precedence**: `expr {"abc" matches "abc"}` is a single-operator expression, so it exercises no binding power at all — the equality class is inherited from its siblings, not measured. **Semantics**: the same probe is an exact-equality case, so it discriminates none of the string-match readings (equality, containment, glob). The model answers it as a string equality — the one reading the measured cell exercises — and the compiler deliberately refuses to constant-fold the operator so no unmeasured meaning is baked into a rewrite. A pair of probes (`expr {"abcd" matches "bc"}` and `expr {1 or 0 matches 0}`) settles both. |
+| A **`matches`** semantics and precedence re-probe alongside `matches_glob` and `matches_regex` | BIG-IP VE 21.1.0.1 build 0.0.26 observed glob matching and tighter binding than `and` and `or`. All three match operators share a left-associative equality tier with `equals`, `eq`, and `==` in the 54 measured expressions. The native VM and simulator replay this matrix. [Bare `matches` evidence](https://github.com/bitwisecook/tcl-lsp/blob/3083007c59d68874f7b43e0e50b68c11749fbc65/docs/design/f5/bigip-21-follow-up-results.md#re-3-bare-matches-semantics-and-precedence) · [Equality tier evidence](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#re-3-equality-tier-2026-12-08) |
 | An **E4 re-run of the §5–§9 suites** | The 85-builtin surface, the 120-cell event matrix, and the traffic lab are consumed by the model today as non-E4-conforming rows (`e4_conforming: false` in their provenance). §11 says the re-run is mechanical; doing it upgrades ~180 corpus vectors from "strong transcript" to ratified evidence. |
 | The **six remaining event-context divergences** re-probed per cell | The corpus pins where the shipping model and the appliance disagree (§8's matrix). The fifteen open registry-data gaps were closed in #27 by moving the per-command data to the measurement (§8's model-status table). The six that remain are the deliberate `RULE_INIT` compile-acceptance difference and are *meant* to diverge — they need the runtime half of §8's first caveat confirmed (does calling an `HTTP::*` command in `RULE_INIT` always fail at runtime, or only when it touches connection state?) rather than a change of model. |

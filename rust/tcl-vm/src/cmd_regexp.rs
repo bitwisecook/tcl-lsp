@@ -74,7 +74,30 @@ pub(crate) fn regexp_matches(
     let mut re = CrateEngine::compile(pattern.as_bytes(), flags)
         .map_err(|e| String::from_utf8_lossy(&e).into_owned())?;
     let cps: Vec<i32> = subject.chars().map(|c| c as i32).collect();
-    match CrateEngine::exec(&mut re, &cps, 0, false) {
+    match_regex(&mut re, &cps)
+}
+
+/// BIG-IP's expression operator returns false for a malformed pattern. A
+/// resource stop still carries an error because no result was established.
+pub(crate) fn irules_regexp_matches(pattern: &str, subject: &str) -> Result<bool, String> {
+    let version = TclVersion::V8_4;
+    let model = version.string_character_model();
+    let pattern = TclText::from(pattern).index_units(model);
+    let mut re = match CrateEngine::compile_located(&pattern, RegexFlags::for_release(version)) {
+        Ok(re) => re,
+        Err(error) if error.code.is_pattern_error() => return Ok(false),
+        Err(error) => return Err(error.code.message().to_owned()),
+    };
+    let subject = TclText::from(subject)
+        .index_units(model)
+        .into_iter()
+        .map(|unit| i32::try_from(unit).expect("Tcl text units fit i32"))
+        .collect::<Vec<_>>();
+    match_regex(&mut re, &subject)
+}
+
+fn match_regex(re: &mut tcl_regex::Regex, subject: &[i32]) -> Result<bool, String> {
+    match CrateEngine::exec(re, subject, 0, false) {
         core_re::RegexpPrecision::Exact { .. } => Ok(true),
         core_re::RegexpPrecision::NoMatch => Ok(false),
         core_re::RegexpPrecision::Declined(decline) => {

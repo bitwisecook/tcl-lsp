@@ -22,7 +22,7 @@ Serves the shared builder page and generates reports server-side via
 :func:`f5report.build_report`. The same page (``frontend/src/pages/input.ts``)
 drives this server through its ``ServerBackend``; uploaded UCS files are spilled
 to a temp file so the full SSL-cert PEMs are recovered. Run with
-``python -m f5report --serve`` or the ``f5-report-web`` entry point.
+``f5-report-web``.
 
 Forensics stays empty on this path (the UCS member inventory is a wasm/Rust-only
 feature); everything else matches the CLI.
@@ -34,12 +34,20 @@ import argparse
 import json
 import os
 import re
+import signal
 import tempfile
+import threading
 import uuid as _uuid
+from email.errors import (
+    MultipartInvariantViolationDefect,
+    NoBoundaryInMultipartDefect,
+    StartBoundaryNotFoundDefect,
+)
+from email.message import Message
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
 
 from . import _engine, engine_version, load_paths
 from .report import build_report
@@ -91,38 +99,49 @@ class Part:
 
 
 def _parse_multipart(body: bytes, content_type: str) -> list[Part]:
-    """Split a multipart/form-data body into parts (byte-level, so binary UCS
-    uploads survive intact). Returns [] when not multipart."""
-    marker = "boundary="
-    idx = content_type.find(marker)
-    if idx < 0:
+    """Parse a browser multipart form without decoding the file bytes."""
+    media = Message()
+    media["Content-Type"] = content_type
+    boundary = media.get_boundary()
+    if (
+        media.get_content_type() != "multipart/form-data"
+        or boundary is None
+        or re.fullmatch(r"[a-zA-Z0-9'()+_,./:=? -]{1,70}", boundary) is None
+        or boundary.endswith(" ")
+    ):
+        raise ValueError("invalid multipart Content-Type")
+    sep = b"--" + boundary.encode("ascii")
+    if body in (sep + b"--", sep + b"--\r\n"):
         return []
-    boundary = content_type[idx + len(marker) :].strip().strip('"')
-    sep = b"--" + boundary.encode()
+    if not body.startswith(sep + b"\r\n"):
+        raise ValueError("missing multipart opening boundary")
+    delimiter = re.compile(rb"\r\n" + re.escape(sep) + rb"(--)?(?:\r\n|\Z)")
     parts: list[Part] = []
-    for chunk in body.split(sep):
-        if not chunk or chunk in (b"--", b"--\r\n", b"\r\n"):
-            continue
-        chunk = chunk.lstrip(b"\r\n")
-        head_end = chunk.find(b"\r\n\r\n")
-        if head_end < 0:
-            continue
-        headers = chunk[:head_end].decode("latin-1", "replace")
-        data = chunk[head_end + 4 :]
-        if data.endswith(b"\r\n"):
-            data = data[:-2]
-        name, filename = "", None
-        for line in headers.split("\r\n"):
-            if line.lower().startswith("content-disposition:"):
-                for tok in line.split(";"):
-                    tok = tok.strip()
-                    if tok.startswith("name="):
-                        name = tok[5:].strip('"')
-                    elif tok.startswith("filename="):
-                        filename = tok[9:].strip('"')
-        if name:
-            parts.append(Part(name, filename, data))
-    return parts
+    start = len(sep) + 2
+    for match in delimiter.finditer(body, start):
+        head_end = body.find(b"\r\n\r\n", start, match.start())
+        if head_end == -1:
+            raise ValueError("invalid multipart part headers")
+        headers = Message()
+        for line in body[start:head_end].decode("utf-8", "replace").split("\r\n"):
+            key, colon, value = line.partition(":")
+            if not colon or re.fullmatch(r"[a-zA-Z0-9-]+", key) is None:
+                raise ValueError("invalid multipart part headers")
+            headers[key] = value.strip()
+        name = headers.get_param("name", header="Content-Disposition")
+        filename = headers.get_filename()
+        if (
+            len(headers.get_all("Content-Disposition", [])) != 1
+            or headers.get_content_disposition() != "form-data"
+            or not isinstance(name, str)
+            or not name
+        ):
+            raise ValueError("invalid multipart Content-Disposition")
+        parts.append(Part(name, filename, body[head_end + 4 : match.start()]))
+        if match.group(1):
+            return parts
+        start = match.end()
+    raise ValueError("missing multipart closing boundary")
 
 
 _UNSAFE_UPLOAD_CHARS = re.compile(r"[^A-Za-z0-9._-]")
@@ -140,6 +159,33 @@ def _upload_basename(filename: str | None) -> str:
 
 
 # ---- request handling ------------------------------------------------------
+
+_GET_ROUTES = {"/", "/index.html", "/version", "/manual"}
+_POST_ROUTES = {"/probe", "/generate", "/architecture", "/enrich"}
+_LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "[::1]"}
+
+
+def _authority(value: str, default_port: int = 80) -> str:
+    if (
+        re.fullmatch(r"(?:[a-zA-Z0-9._-]+|\[[a-fA-F0-9:.]+\])(?::[0-9]+)?", value)
+        is None
+    ):
+        raise ValueError("invalid Host header")
+    parsed = urlsplit("//" + value)
+    if not parsed.hostname or parsed.netloc != value:
+        raise ValueError("invalid Host header")
+    host = parsed.hostname
+    if ":" in host:
+        host = f"[{host}]"
+    return host if parsed.port in (None, default_port) else f"{host}:{parsed.port}"
+
+
+def _origin(value: str) -> str:
+    if re.fullmatch(r"https?://[a-zA-Z0-9.\[\]:_-]+", value, re.IGNORECASE) is None:
+        raise ValueError("invalid Origin header")
+    parts = urlsplit(value)
+    authority = _authority(parts.netloc, 443 if parts.scheme == "https" else 80)
+    return f"{parts.scheme}://{authority}"
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -162,8 +208,57 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(code, text.encode("utf-8"), ctype, extra)
 
     def _read_body(self) -> bytes:
-        length = int(self.headers.get("Content-Length", 0))
-        return self.rfile.read(length) if length else b""
+        lengths = self.headers.get_all("Content-Length", [])
+        if (
+            self.headers.get_all("Transfer-Encoding")
+            or len(lengths) != 1
+            or re.fullmatch(r"[0-9]{1,18}", lengths[0]) is None
+        ):
+            raise ValueError("invalid Content-Length")
+        length = int(lengths[0])
+        body = self.rfile.read(length)
+        if len(body) != length:
+            raise ValueError("incomplete request body")
+        return body
+
+    def _validate_headers(self) -> None:
+        hosts = self.headers.get_all("Host", [])
+        origins = self.headers.get_all("Origin", [])
+        # http.client uses the email header parser on the headers alone.
+        # Multipart body validation happens after the body has been read.
+        mime_body_defects = (
+            MultipartInvariantViolationDefect,
+            NoBoundaryInMultipartDefect,
+            StartBoundaryNotFoundDefect,
+        )
+        if (
+            len(hosts) != 1
+            or len(origins) > 1
+            or any(not isinstance(d, mime_body_defects) for d in self.headers.defects)
+        ):
+            raise ValueError("invalid request headers")
+        host = _authority(hosts[0])
+        bound_host, port = self.server.server_address[:2]
+        if ":" in bound_host:
+            bound_host = f"[{bound_host}]"
+        default_hosts = _LOOPBACK_HOSTS | {bound_host}
+        allowed_hosts = {_authority(f"{name}:{port}") for name in default_hosts}
+        allowed_hosts.update(getattr(self.server, "allowed_hosts", ()))
+        if host not in allowed_hosts:
+            raise ValueError("Host header is not allowed")
+        if origins:
+            allowed_origins = {f"http://{host}"}
+            allowed_origins.update(getattr(self.server, "allowed_origins", ()))
+            if _origin(origins[0]) not in allowed_origins:
+                raise ValueError("Origin header is not allowed")
+
+    def _route(self, allowed: set[str]) -> str | None:
+        path = self.path.partition("?")[0]
+        if path in allowed:
+            self._validate_headers()
+            return path
+        self._text(404, "not found")
+        return None
 
     @staticmethod
     def _sources_from_parts(parts: list[Part], passphrase: str):
@@ -207,33 +302,36 @@ class _Handler(BaseHTTPRequestHandler):
         }
 
     def do_GET(self) -> None:
-        route = urlparse(self.path)
-        if route.path in ("/", "/index.html"):
+        try:
+            route = self._route(_GET_ROUTES)
+        except ValueError as exc:
+            self._text(400, str(exc))
+            return
+        if route in ("/", "/index.html"):
             self._text(200, _input_page(), "text/html; charset=utf-8")
-        elif route.path == "/version":
+        elif route == "/version":
             self._text(200, engine_version())
-        elif route.path == "/manual":
+        elif route == "/manual":
             self._text(200, _engine.manual())
-        else:
-            self._text(404, "not found")
 
     def do_POST(self) -> None:
-        route = urlparse(self.path)
-        ctype = self.headers.get("Content-Type", "")
-        body = self._read_body()
-        parts = _parse_multipart(body, ctype)
-        fields = self._fields(parts)
         try:
-            if route.path == "/probe":
+            route = self._route(_POST_ROUTES)
+            if route is None:
+                return
+            types = self.headers.get_all("Content-Type", [])
+            if len(types) != 1:
+                raise ValueError("invalid Content-Type")
+            parts = _parse_multipart(self._read_body(), types[0])
+            fields = self._fields(parts)
+            if route == "/probe":
                 self._probe(parts, fields)
-            elif route.path == "/generate":
+            elif route == "/generate":
                 self._generate(parts, fields)
-            elif route.path == "/architecture":
+            elif route == "/architecture":
                 self._architecture(fields)
-            elif route.path == "/enrich":
+            elif route == "/enrich":
                 self._enrich(fields)
-            else:
-                self._text(404, "not found")
         except Exception as exc:  # noqa: BLE001 — surface a clean 400 to the client
             self._text(400, str(exc))
 
@@ -301,17 +399,52 @@ def _rmtree(path: str) -> None:
     shutil.rmtree(path, ignore_errors=True)
 
 
-def serve(host: str = "127.0.0.1", port: int = 8080) -> None:
-    """Run the report web server until interrupted."""
-    httpd = ThreadingHTTPServer((host, port), _Handler)
-    print(f"f5report web server on http://{host}:{port}  (Ctrl-C to stop)")
-    try:
-        httpd.serve_forever()
-    except KeyboardInterrupt:
-        # Ctrl-C is the advertised way to stop; `finally` closes the socket.
-        pass
-    finally:
-        httpd.server_close()
+class _ReportServer(ThreadingHTTPServer):
+    daemon_threads = False
+
+    def __init__(self, host, port, allowed_hosts, allowed_origins):
+        self.allowed_hosts = {_authority(value) for value in allowed_hosts}
+        self.allowed_origins = {_origin(value) for value in allowed_origins}
+        super().__init__((host, port), _Handler)
+
+    def get_request(self):
+        connection, address = super().get_request()
+        connection.settimeout(30)
+        return connection, address
+
+
+def serve(
+    host: str = "127.0.0.1",
+    port: int = 8080,
+    *,
+    allowed_hosts: tuple[str, ...] = (),
+    allowed_origins: tuple[str, ...] = (),
+) -> None:
+    """Run until interrupted and let active requests finish during shutdown."""
+    with _ReportServer(host, port, allowed_hosts, allowed_origins) as httpd:
+        previous = None
+        terminating = False
+        if threading.current_thread() is threading.main_thread():
+
+            def terminate(_signum, _frame):
+                nonlocal terminating
+                if not terminating:
+                    terminating = True
+                    threading.Thread(target=httpd.shutdown).start()
+
+            previous = signal.signal(signal.SIGTERM, terminate)
+        try:
+            bound_port = httpd.server_address[1]
+            print(
+                f"f5report web server on http://{host}:{bound_port}  (Ctrl-C to stop)",
+                flush=True,
+            )
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            if previous is not None:
+                signal.signal(signal.SIGTERM, previous)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -320,8 +453,18 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8080)
+    ap.add_argument("--allow-host", action="append", default=[], metavar="HOST[:PORT]")
+    ap.add_argument("--allow-origin", action="append", default=[], metavar="URL")
     args = ap.parse_args(argv)
-    serve(args.host, args.port)
+    try:
+        serve(
+            args.host,
+            args.port,
+            allowed_hosts=tuple(args.allow_host),
+            allowed_origins=tuple(args.allow_origin),
+        )
+    except ValueError as exc:
+        ap.error(str(exc))
     return 0
 
 

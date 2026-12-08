@@ -215,6 +215,8 @@ class TclLspSettingsPanel {
     private val diagE005 = JBCheckBox("E005: Wrong argument-count shape for command")
     private val diagE006 = JBCheckBox("E006: Invalid literal formal-parameter list")
     private val diagE200 = JBCheckBox("E200: Unterminated command")
+    private val diagE208 = JBCheckBox("E208: Invalid literal regular expression")
+    private val diagE209 = JBCheckBox("E209: Malformed literal iRules expression")
 
     // Diagnostics — Style & Best Practice
     private val diagW001 = JBCheckBox("W001: Unknown subcommand")
@@ -276,6 +278,10 @@ class TclLspSettingsPanel {
     private val diagW308 = JBCheckBox("W308: Unknown TclOO method")
     private val diagW314 = JBCheckBox("W314: Definition has no absolute (fully-qualified) name")
     private val diagW315 = JBCheckBox("W315: Class or object definition cannot run")
+    private val diagW316 = JBCheckBox("W316: Wildcard separator or bracket expression in an addre...")
+    private val diagW317 = JBCheckBox("W317: Regular-expression replacement refers to a capture g...")
+    private val diagW318 = JBCheckBox("W318: A regular-expression assertion cannot hold in its br...")
+    private val diagW320 = JBCheckBox("W320: Every subject matched by this switch regex arm is ma...")
 
     // Diagnostics — Variables
     private val diagW210 = JBCheckBox("W210: Variable read before set")
@@ -296,7 +302,7 @@ class TclLspSettingsPanel {
     private val diagW300 = JBCheckBox("W300: source with variable argument")
     private val diagW301 = JBCheckBox("W301: uplevel with string-built script")
     private val diagW302 = JBCheckBox("W302: catch without result variable")
-    private val diagW303 = JBCheckBox("W303: Regexp vulnerable to catastrophic backtracking (ReDoS)")
+    private val diagW303 = JBCheckBox("W303: Ambiguous unbounded regex repetition merits a matchi...")
     private val diagW304 = JBCheckBox("W304: Missing option terminator -- on option-bearing commands")
     private val diagW305 = JBCheckBox("W305: Bidirectional formatting control character in source...")
     private val diagW306 = JBCheckBox("W306: Substitution in literal-expected argument position")
@@ -311,6 +317,7 @@ class TclLspSettingsPanel {
     private val diagI231 = JBCheckBox("I231: Constant switch arm condition")
     private val diagW123 = JBCheckBox("W123: Unresolved command")
     private val diagW242 = JBCheckBox("W242: Loop termination cannot be proven")
+    private val diagW319 = JBCheckBox("W319: A regular-expression alternation includes an explici...")
 
     // Diagnostics — Shimmer
     private val diagS100 = JBCheckBox("S100: Single shimmer outside a loop")
@@ -341,13 +348,16 @@ class TclLspSettingsPanel {
     private val diagIRULE2002 = JBCheckBox("IRULE2002: Deprecated iRules command")
     private val diagIRULE2003 = JBCheckBox("IRULE2003: Unsafe iRules command")
     private val diagIRULE2004 = JBCheckBox("IRULE2004: Command refused by the iRules rule compiler at load")
-    private val diagIRULE2101 = JBCheckBox("IRULE2101: Heavy regexp in a high-frequency event")
+    private val diagIRULE2101 = JBCheckBox("IRULE2101: Regular-expression performance or simplification in ...")
+    private val diagIRULE2102 = JBCheckBox("IRULE2102: Separate iRules switch pattern and body arguments")
+    private val diagIRULE2201 = JBCheckBox("IRULE2201: iRule source exceeds the BIG-IP size limit")
     private val diagIRULE5001 = JBCheckBox("IRULE5001: Ungated log in a high-frequency event")
     private val diagIRULE5002 = JBCheckBox("IRULE5002: drop/reject/discard without event disable all or return")
     private val diagIRULE5004 = JBCheckBox("IRULE5004: DNS::return without return")
     private val diagIRULE5005 = JBCheckBox("IRULE5005: Direct proc invocation without call")
     private val diagIRULE5006 = JBCheckBox("IRULE5006: Top-level-only command used inside a nested body")
     private val diagIRULE5007 = JBCheckBox("IRULE5007: Executable command used on iRules' declaration-only ...")
+    private val diagIRULE2005 = JBCheckBox("IRULE2005: iRules command form covered by an F5 security advisory")
     private val diagIRULE3001 = JBCheckBox("IRULE3001: Tainted data in HTTP response body")
     private val diagIRULE3002 = JBCheckBox("IRULE3002: Tainted data in HTTP header or cookie value")
     private val diagIRULE3003 = JBCheckBox("IRULE3003: Tainted data in log command")
@@ -359,6 +369,7 @@ class TclLspSettingsPanel {
     private val diagIRULE4003 = JBCheckBox("IRULE4003: Variable scoping concern across events")
     private val diagIRULE4004 = JBCheckBox("IRULE4004: Constant set in per-request event could be hoisted t...")
     private val diagIRULE4005 = JBCheckBox("IRULE4005: Potential race")
+    private val diagIRULE4006 = JBCheckBox("IRULE4006: Per-request handler decodes the same value twice")
 
     // Diagnostics — BIG-IP Configuration
     private val diagBIGIP6001 = JBCheckBox("BIGIP6001: iRule references a data group not found in the confi...")
@@ -377,6 +388,14 @@ class TclLspSettingsPanel {
     private val diagBIGIP6014 = JBCheckBox("BIGIP6014: A BIG-IP object declaration duplicates another objec...")
     private val diagBIGIP6038 = JBCheckBox("BIGIP6038: An iRule event requires a profile that is not active...")
     private val diagBIGIP6039 = JBCheckBox("BIGIP6039: A virtual server attaches incompatible profile types")
+    private val diagBIGIP6040 = JBCheckBox("BIGIP6040: An HTTP request read can follow response commitment ...")
+    private val diagBIGIP6041 = JBCheckBox("BIGIP6041: An HTTP URI or header value read in a timer callback...")
+    private val diagBIGIP6042 = JBCheckBox("BIGIP6042: An HTTP request collector can lower an earlier pendi...")
+    private val diagBIGIP6043 = JBCheckBox("BIGIP6043: An iRule data-group prefix search can return differe...")
+    private val diagBIGIP6044 = JBCheckBox("BIGIP6044: HTTP retry can re-enter a response handler without a...")
+    private val diagBIGIP6045 = JBCheckBox("BIGIP6045: An iRule exact search materializes all names of a da...")
+    private val diagBIGIP6046 = JBCheckBox("BIGIP6046: A bare load-balancer reselection can choose the same...")
+    private val diagBIGIP6047 = JBCheckBox("BIGIP6047: A member read in LB_FAILED observes the failed membe...")
     private val diagIAPP7001 = JBCheckBox("IAPP7001: iApp implementation references a presentation field ...")
     private val diagIAPP7002 = JBCheckBox("IAPP7002: iApp presentation field is never referenced by the i...")
     private val diagIAPP7003 = JBCheckBox("IAPP7003: iApp presentation #include file could not be resolved")
@@ -584,6 +603,7 @@ class TclLspSettingsPanel {
             ReflowingGrid(
                 listOf(
                     diagE001, diagE002, diagE003, diagE005, diagE006, diagE200,
+                    diagE208, diagE209,
                 ),
             ),
         )
@@ -601,7 +621,8 @@ class TclLspSettingsPanel {
                     diagW143, diagW144, diagW145, diagW146, diagW147, diagW148,
                     diagW149, diagW150, diagW151, diagW152, diagW200, diagW201,
                     diagW202, diagW230, diagW231, diagW232, diagW233, diagW240,
-                    diagW241, diagW250, diagW308, diagW314, diagW315,
+                    diagW241, diagW250, diagW308, diagW314, diagW315, diagW316,
+                    diagW317, diagW318, diagW320,
                 ),
             ),
         )
@@ -632,6 +653,7 @@ class TclLspSettingsPanel {
             ReflowingGrid(
                 listOf(
                     diagH300, diagH301, diagI230, diagI231, diagW123, diagW242,
+                    diagW319,
                 ),
             ),
         )
@@ -660,10 +682,10 @@ class TclLspSettingsPanel {
                 listOf(
                     diagIRULE1001, diagIRULE1002, diagIRULE1003, diagIRULE1004, diagIRULE1005, diagIRULE1006,
                     diagIRULE1007, diagIRULE1008, diagIRULE1201, diagIRULE1202, diagIRULE2001, diagIRULE2002,
-                    diagIRULE2003, diagIRULE2004, diagIRULE2101, diagIRULE5001, diagIRULE5002, diagIRULE5004,
-                    diagIRULE5005, diagIRULE5006, diagIRULE5007, diagIRULE3001, diagIRULE3002, diagIRULE3003,
-                    diagIRULE3004, diagIRULE3101, diagIRULE3102, diagIRULE4001, diagIRULE4002, diagIRULE4003,
-                    diagIRULE4004, diagIRULE4005,
+                    diagIRULE2003, diagIRULE2004, diagIRULE2101, diagIRULE2102, diagIRULE2201, diagIRULE5001,
+                    diagIRULE5002, diagIRULE5004, diagIRULE5005, diagIRULE5006, diagIRULE5007, diagIRULE2005,
+                    diagIRULE3001, diagIRULE3002, diagIRULE3003, diagIRULE3004, diagIRULE3101, diagIRULE3102,
+                    diagIRULE4001, diagIRULE4002, diagIRULE4003, diagIRULE4004, diagIRULE4005, diagIRULE4006,
                 ),
             ),
         )
@@ -674,8 +696,9 @@ class TclLspSettingsPanel {
                 listOf(
                     diagBIGIP6001, diagBIGIP6002, diagBIGIP6003, diagBIGIP6004, diagBIGIP6005, diagBIGIP6006,
                     diagBIGIP6007, diagBIGIP6008, diagBIGIP6009, diagBIGIP6010, diagBIGIP6011, diagBIGIP6012,
-                    diagBIGIP6013, diagBIGIP6014, diagBIGIP6038, diagBIGIP6039, diagIAPP7001, diagIAPP7002,
-                    diagIAPP7003,
+                    diagBIGIP6013, diagBIGIP6014, diagBIGIP6038, diagBIGIP6039, diagBIGIP6040, diagBIGIP6041,
+                    diagBIGIP6042, diagBIGIP6043, diagBIGIP6044, diagBIGIP6045, diagBIGIP6046, diagBIGIP6047,
+                    diagIAPP7001, diagIAPP7002, diagIAPP7003,
                 ),
             ),
         )
@@ -843,6 +866,8 @@ class TclLspSettingsPanel {
             diagE005.isSelected != s.diagnosticE005 ||
             diagE006.isSelected != s.diagnosticE006 ||
             diagE200.isSelected != s.diagnosticE200 ||
+            diagE208.isSelected != s.diagnosticE208 ||
+            diagE209.isSelected != s.diagnosticE209 ||
             diagW001.isSelected != s.diagnosticW001 ||
             diagW002.isSelected != s.diagnosticW002 ||
             diagW003.isSelected != s.diagnosticW003 ||
@@ -902,6 +927,10 @@ class TclLspSettingsPanel {
             diagW308.isSelected != s.diagnosticW308 ||
             diagW314.isSelected != s.diagnosticW314 ||
             diagW315.isSelected != s.diagnosticW315 ||
+            diagW316.isSelected != s.diagnosticW316 ||
+            diagW317.isSelected != s.diagnosticW317 ||
+            diagW318.isSelected != s.diagnosticW318 ||
+            diagW320.isSelected != s.diagnosticW320 ||
             diagW210.isSelected != s.diagnosticW210 ||
             diagW211.isSelected != s.diagnosticW211 ||
             diagW212.isSelected != s.diagnosticW212 ||
@@ -931,6 +960,7 @@ class TclLspSettingsPanel {
             diagI231.isSelected != s.diagnosticI231 ||
             diagW123.isSelected != s.diagnosticW123 ||
             diagW242.isSelected != s.diagnosticW242 ||
+            diagW319.isSelected != s.diagnosticW319 ||
             diagS100.isSelected != s.diagnosticS100 ||
             diagS101.isSelected != s.diagnosticS101 ||
             diagS102.isSelected != s.diagnosticS102 ||
@@ -956,12 +986,15 @@ class TclLspSettingsPanel {
             diagIRULE2003.isSelected != s.diagnosticIRULE2003 ||
             diagIRULE2004.isSelected != s.diagnosticIRULE2004 ||
             diagIRULE2101.isSelected != s.diagnosticIRULE2101 ||
+            diagIRULE2102.isSelected != s.diagnosticIRULE2102 ||
+            diagIRULE2201.isSelected != s.diagnosticIRULE2201 ||
             diagIRULE5001.isSelected != s.diagnosticIRULE5001 ||
             diagIRULE5002.isSelected != s.diagnosticIRULE5002 ||
             diagIRULE5004.isSelected != s.diagnosticIRULE5004 ||
             diagIRULE5005.isSelected != s.diagnosticIRULE5005 ||
             diagIRULE5006.isSelected != s.diagnosticIRULE5006 ||
             diagIRULE5007.isSelected != s.diagnosticIRULE5007 ||
+            diagIRULE2005.isSelected != s.diagnosticIRULE2005 ||
             diagIRULE3001.isSelected != s.diagnosticIRULE3001 ||
             diagIRULE3002.isSelected != s.diagnosticIRULE3002 ||
             diagIRULE3003.isSelected != s.diagnosticIRULE3003 ||
@@ -973,6 +1006,7 @@ class TclLspSettingsPanel {
             diagIRULE4003.isSelected != s.diagnosticIRULE4003 ||
             diagIRULE4004.isSelected != s.diagnosticIRULE4004 ||
             diagIRULE4005.isSelected != s.diagnosticIRULE4005 ||
+            diagIRULE4006.isSelected != s.diagnosticIRULE4006 ||
             diagBIGIP6001.isSelected != s.diagnosticBIGIP6001 ||
             diagBIGIP6002.isSelected != s.diagnosticBIGIP6002 ||
             diagBIGIP6003.isSelected != s.diagnosticBIGIP6003 ||
@@ -989,6 +1023,14 @@ class TclLspSettingsPanel {
             diagBIGIP6014.isSelected != s.diagnosticBIGIP6014 ||
             diagBIGIP6038.isSelected != s.diagnosticBIGIP6038 ||
             diagBIGIP6039.isSelected != s.diagnosticBIGIP6039 ||
+            diagBIGIP6040.isSelected != s.diagnosticBIGIP6040 ||
+            diagBIGIP6041.isSelected != s.diagnosticBIGIP6041 ||
+            diagBIGIP6042.isSelected != s.diagnosticBIGIP6042 ||
+            diagBIGIP6043.isSelected != s.diagnosticBIGIP6043 ||
+            diagBIGIP6044.isSelected != s.diagnosticBIGIP6044 ||
+            diagBIGIP6045.isSelected != s.diagnosticBIGIP6045 ||
+            diagBIGIP6046.isSelected != s.diagnosticBIGIP6046 ||
+            diagBIGIP6047.isSelected != s.diagnosticBIGIP6047 ||
             diagIAPP7001.isSelected != s.diagnosticIAPP7001 ||
             diagIAPP7002.isSelected != s.diagnosticIAPP7002 ||
             diagIAPP7003.isSelected != s.diagnosticIAPP7003 ||
@@ -1153,6 +1195,8 @@ class TclLspSettingsPanel {
         s.diagnosticE005 = diagE005.isSelected
         s.diagnosticE006 = diagE006.isSelected
         s.diagnosticE200 = diagE200.isSelected
+        s.diagnosticE208 = diagE208.isSelected
+        s.diagnosticE209 = diagE209.isSelected
         s.diagnosticW001 = diagW001.isSelected
         s.diagnosticW002 = diagW002.isSelected
         s.diagnosticW003 = diagW003.isSelected
@@ -1212,6 +1256,10 @@ class TclLspSettingsPanel {
         s.diagnosticW308 = diagW308.isSelected
         s.diagnosticW314 = diagW314.isSelected
         s.diagnosticW315 = diagW315.isSelected
+        s.diagnosticW316 = diagW316.isSelected
+        s.diagnosticW317 = diagW317.isSelected
+        s.diagnosticW318 = diagW318.isSelected
+        s.diagnosticW320 = diagW320.isSelected
         s.diagnosticW210 = diagW210.isSelected
         s.diagnosticW211 = diagW211.isSelected
         s.diagnosticW212 = diagW212.isSelected
@@ -1241,6 +1289,7 @@ class TclLspSettingsPanel {
         s.diagnosticI231 = diagI231.isSelected
         s.diagnosticW123 = diagW123.isSelected
         s.diagnosticW242 = diagW242.isSelected
+        s.diagnosticW319 = diagW319.isSelected
         s.diagnosticS100 = diagS100.isSelected
         s.diagnosticS101 = diagS101.isSelected
         s.diagnosticS102 = diagS102.isSelected
@@ -1266,12 +1315,15 @@ class TclLspSettingsPanel {
         s.diagnosticIRULE2003 = diagIRULE2003.isSelected
         s.diagnosticIRULE2004 = diagIRULE2004.isSelected
         s.diagnosticIRULE2101 = diagIRULE2101.isSelected
+        s.diagnosticIRULE2102 = diagIRULE2102.isSelected
+        s.diagnosticIRULE2201 = diagIRULE2201.isSelected
         s.diagnosticIRULE5001 = diagIRULE5001.isSelected
         s.diagnosticIRULE5002 = diagIRULE5002.isSelected
         s.diagnosticIRULE5004 = diagIRULE5004.isSelected
         s.diagnosticIRULE5005 = diagIRULE5005.isSelected
         s.diagnosticIRULE5006 = diagIRULE5006.isSelected
         s.diagnosticIRULE5007 = diagIRULE5007.isSelected
+        s.diagnosticIRULE2005 = diagIRULE2005.isSelected
         s.diagnosticIRULE3001 = diagIRULE3001.isSelected
         s.diagnosticIRULE3002 = diagIRULE3002.isSelected
         s.diagnosticIRULE3003 = diagIRULE3003.isSelected
@@ -1283,6 +1335,7 @@ class TclLspSettingsPanel {
         s.diagnosticIRULE4003 = diagIRULE4003.isSelected
         s.diagnosticIRULE4004 = diagIRULE4004.isSelected
         s.diagnosticIRULE4005 = diagIRULE4005.isSelected
+        s.diagnosticIRULE4006 = diagIRULE4006.isSelected
         s.diagnosticBIGIP6001 = diagBIGIP6001.isSelected
         s.diagnosticBIGIP6002 = diagBIGIP6002.isSelected
         s.diagnosticBIGIP6003 = diagBIGIP6003.isSelected
@@ -1299,6 +1352,14 @@ class TclLspSettingsPanel {
         s.diagnosticBIGIP6014 = diagBIGIP6014.isSelected
         s.diagnosticBIGIP6038 = diagBIGIP6038.isSelected
         s.diagnosticBIGIP6039 = diagBIGIP6039.isSelected
+        s.diagnosticBIGIP6040 = diagBIGIP6040.isSelected
+        s.diagnosticBIGIP6041 = diagBIGIP6041.isSelected
+        s.diagnosticBIGIP6042 = diagBIGIP6042.isSelected
+        s.diagnosticBIGIP6043 = diagBIGIP6043.isSelected
+        s.diagnosticBIGIP6044 = diagBIGIP6044.isSelected
+        s.diagnosticBIGIP6045 = diagBIGIP6045.isSelected
+        s.diagnosticBIGIP6046 = diagBIGIP6046.isSelected
+        s.diagnosticBIGIP6047 = diagBIGIP6047.isSelected
         s.diagnosticIAPP7001 = diagIAPP7001.isSelected
         s.diagnosticIAPP7002 = diagIAPP7002.isSelected
         s.diagnosticIAPP7003 = diagIAPP7003.isSelected
@@ -1508,6 +1569,8 @@ class TclLspSettingsPanel {
         diagE005.isSelected = s.diagnosticE005
         diagE006.isSelected = s.diagnosticE006
         diagE200.isSelected = s.diagnosticE200
+        diagE208.isSelected = s.diagnosticE208
+        diagE209.isSelected = s.diagnosticE209
         diagW001.isSelected = s.diagnosticW001
         diagW002.isSelected = s.diagnosticW002
         diagW003.isSelected = s.diagnosticW003
@@ -1567,6 +1630,10 @@ class TclLspSettingsPanel {
         diagW308.isSelected = s.diagnosticW308
         diagW314.isSelected = s.diagnosticW314
         diagW315.isSelected = s.diagnosticW315
+        diagW316.isSelected = s.diagnosticW316
+        diagW317.isSelected = s.diagnosticW317
+        diagW318.isSelected = s.diagnosticW318
+        diagW320.isSelected = s.diagnosticW320
         diagW210.isSelected = s.diagnosticW210
         diagW211.isSelected = s.diagnosticW211
         diagW212.isSelected = s.diagnosticW212
@@ -1596,6 +1663,7 @@ class TclLspSettingsPanel {
         diagI231.isSelected = s.diagnosticI231
         diagW123.isSelected = s.diagnosticW123
         diagW242.isSelected = s.diagnosticW242
+        diagW319.isSelected = s.diagnosticW319
         diagS100.isSelected = s.diagnosticS100
         diagS101.isSelected = s.diagnosticS101
         diagS102.isSelected = s.diagnosticS102
@@ -1621,12 +1689,15 @@ class TclLspSettingsPanel {
         diagIRULE2003.isSelected = s.diagnosticIRULE2003
         diagIRULE2004.isSelected = s.diagnosticIRULE2004
         diagIRULE2101.isSelected = s.diagnosticIRULE2101
+        diagIRULE2102.isSelected = s.diagnosticIRULE2102
+        diagIRULE2201.isSelected = s.diagnosticIRULE2201
         diagIRULE5001.isSelected = s.diagnosticIRULE5001
         diagIRULE5002.isSelected = s.diagnosticIRULE5002
         diagIRULE5004.isSelected = s.diagnosticIRULE5004
         diagIRULE5005.isSelected = s.diagnosticIRULE5005
         diagIRULE5006.isSelected = s.diagnosticIRULE5006
         diagIRULE5007.isSelected = s.diagnosticIRULE5007
+        diagIRULE2005.isSelected = s.diagnosticIRULE2005
         diagIRULE3001.isSelected = s.diagnosticIRULE3001
         diagIRULE3002.isSelected = s.diagnosticIRULE3002
         diagIRULE3003.isSelected = s.diagnosticIRULE3003
@@ -1638,6 +1709,7 @@ class TclLspSettingsPanel {
         diagIRULE4003.isSelected = s.diagnosticIRULE4003
         diagIRULE4004.isSelected = s.diagnosticIRULE4004
         diagIRULE4005.isSelected = s.diagnosticIRULE4005
+        diagIRULE4006.isSelected = s.diagnosticIRULE4006
         diagBIGIP6001.isSelected = s.diagnosticBIGIP6001
         diagBIGIP6002.isSelected = s.diagnosticBIGIP6002
         diagBIGIP6003.isSelected = s.diagnosticBIGIP6003
@@ -1654,6 +1726,14 @@ class TclLspSettingsPanel {
         diagBIGIP6014.isSelected = s.diagnosticBIGIP6014
         diagBIGIP6038.isSelected = s.diagnosticBIGIP6038
         diagBIGIP6039.isSelected = s.diagnosticBIGIP6039
+        diagBIGIP6040.isSelected = s.diagnosticBIGIP6040
+        diagBIGIP6041.isSelected = s.diagnosticBIGIP6041
+        diagBIGIP6042.isSelected = s.diagnosticBIGIP6042
+        diagBIGIP6043.isSelected = s.diagnosticBIGIP6043
+        diagBIGIP6044.isSelected = s.diagnosticBIGIP6044
+        diagBIGIP6045.isSelected = s.diagnosticBIGIP6045
+        diagBIGIP6046.isSelected = s.diagnosticBIGIP6046
+        diagBIGIP6047.isSelected = s.diagnosticBIGIP6047
         diagIAPP7001.isSelected = s.diagnosticIAPP7001
         diagIAPP7002.isSelected = s.diagnosticIAPP7002
         diagIAPP7003.isSelected = s.diagnosticIAPP7003

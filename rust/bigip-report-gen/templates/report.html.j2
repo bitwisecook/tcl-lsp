@@ -61,7 +61,7 @@
 {% endmacro %}
 
 {#: Model-level BIG-IP configuration findings, routed to their owning tab. :#}
-{% macro config_diagnostics(items) %}
+{% macro config_diagnostics(items, device_index=none) %}
 {% if items %}
 <section class="config-diags" aria-label="Configuration diagnostics">
   <div class="config-diags-head">Configuration diagnostics <span class="n">{{ items | length }}</span></div>
@@ -69,6 +69,9 @@
   <div class="config-diag {{ x.severity }} searchable" data-search="{{ x.code }} {{ x.message }}">
     <span class="diag-code">{{ x.code }}</span>
     <span class="diag-message">{{ x.message }}</span>
+    {% if x.advisory %}<a href="{{ x.advisory.url }}" target="_blank" rel="noopener noreferrer">Vendor advisory</a>{% endif %}
+    {% if x.rule %}<a class="diag-rule" href="#irule-{{ device_index }}-{{ x.ruleModule }}-{{ x.rule }}">{{ x.rule }}</a>{% endif %}
+    {% if x.source %}<span class="diag-location">{{ x.source }}:{{ x.line }}:{{ x.column }}</span>{% endif %}
     <span class="diag-severity">{{ x.severity }}</span>
   </div>
   {% endfor %}
@@ -163,6 +166,7 @@
 {% endif %}
 
 {% for d in devices %}
+{% set device_index = loop.index0 %}
 <article class="device{{ ' active' if loop.first }}" data-dev="{{ loop.index0 }}">
   <div class="device-head">
     <h2>{{ d.name }}</h2>
@@ -366,15 +370,16 @@
 
   {#: ---------------- iRules ---------------- :#}
   <div class="panel" data-panel="rules">
-    {{ config_diagnostics(d.ruleDiagnostics) }}
+    {{ config_diagnostics(d.ruleDiagnostics, device_index) }}
     <div class="tablewrap">
     <table class="grid">
       <thead><tr><th></th><th>Name</th><th>Events</th><th>Lines</th><th>Attached To</th></tr></thead>
       <tbody>
-      {% for r in d.rules %}
-      <tr class="searchable expandable{{ ' orphan' if not r.usedBy }}" data-search="{{ r.name }} {{ r.fullPath }} {{ r.events | join(' ') }} {{ r.refPools | join(' ') }} {{ r.refDataGroups | join(' ') }} {{ r.body }}">
+      {% for r in d.rules + (d.gtmRules | default([])) %}
+      {% set rule_module = 'ltm' if loop.index0 < d.rules | length else 'gtm' %}
+      <tr id="irule-{{ device_index }}-{{ rule_module }}-{{ r.fullPath }}" class="searchable expandable{{ ' orphan' if rule_module == 'ltm' and not r.usedBy }}" data-search="{{ r.name }} {{ r.fullPath }} {{ r.events | join(' ') }} {{ r.refPools | join(' ') }} {{ r.refDataGroups | join(' ') }} {{ r.body }}">
         <td class="expander">▸</td>
-        <td class="mono strong"><span class="objlink namelink" data-oid="rule:{{ r.fullPath }}">{{ r.name }}</span>{% if not r.usedBy %} <span class="tag amber">unattached</span>{% endif %}</td>
+        <td class="mono strong">{% if rule_module == 'ltm' %}<span class="objlink namelink" data-oid="rule:{{ r.fullPath }}">{{ r.name }}</span>{% else %}{{ r.name }} <span class="tag blue">GTM</span>{% endif %}{% if not r.usedBy and rule_module == 'ltm' %} <span class="tag amber">unattached</span>{% endif %}</td>
         <td>{% for e in r.events %}<span class="tag blue">{{ e }}</span>{% endfor %}</td>
         <td class="mono">{{ r.lineCount }}</td>
         <td class="mono small">{% for u in r.usedBy %}<span class="tag">{{ u | leaf }}</span>{% else %}<span class="muted">—</span>{% endfor %}</td>

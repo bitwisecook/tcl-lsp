@@ -33,7 +33,6 @@
 //!   handler's registry policy requires an explicit value.
 //! - **IRULE2003** (ERROR): unsafe iRules command (context escalation).
 //! - **IRULE3102** (WARNING): `HTTP::path`/`uri`/`query` getter without `-normalized`.
-//! - **IRULE2101** (HINT): heavy `regexp` in a hot event.
 //! - **IRULE4001** (WARNING): write to `static::` outside `RULE_INIT`.
 //! - **IRULE4003** (HINT): variable scoping concern across events.
 //! - **IRULE5001** (HINT): ungated `log` in a high-frequency event.
@@ -42,16 +41,22 @@
 //! - **IRULE5007** (WARNING): event-context command used at top level.
 //! - **IRULE6001** (WARNING): global namespace variable usage.
 
-use std::sync::OnceLock;
+use std::{collections::HashSet, sync::OnceLock};
 use tcl_core_types::DiagCode;
 
-use tcl_lexer::{Token, TokenType};
+use tcl_lexer::{SourceMap, Token, TokenType};
 use tcl_registry::events::{EventProps, EventRegistry, EventRequires};
+use tcl_registry::f5::{
+    DnsNameGetterValidity, IruleModule, RuleInitLoadOutcome, RuleInitRuntimeOutcome, RuntimeFact,
+    dns_name_getter, evidence::gtm_scope_build,
+};
 use tcl_registry::profiles::ProfileRegistry;
-use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_registry::{ArgRole, CommandRegistry, Traits, hooks::LoweringHookId};
+
+use crate::segmenter::SegmentedCommand;
 
 use super::state::Analyser;
-use super::types::{CodeFix, Severity};
+use super::types::{CodeFix, Diagnostic, Severity};
 
 /// Process-wide cached iRules event registry.  The data is static, so
 /// building it once and sharing it avoids rebuilding the table on every
@@ -59,6 +64,30 @@ use super::types::{CodeFix, Severity};
 pub(super) fn event_registry() -> &'static EventRegistry {
     static REGISTRY: OnceLock<EventRegistry> = OnceLock::new();
     REGISTRY.get_or_init(EventRegistry::build)
+}
+
+/// Return argument values only when each word is a syntactically literal
+/// single token. The registry evidence matcher owns the measured forms.
+fn literal_irules_args<'a>(
+    args: &'a [String],
+    arg_tokens: &[Token],
+    arg_single: &[bool],
+) -> Option<(Vec<&'a str>, Vec<usize>)> {
+    if args.len() != arg_tokens.len() || args.len() != arg_single.len() {
+        return None;
+    }
+    let mut literal_args = Vec::with_capacity(args.len());
+    let mut braced_args = Vec::new();
+    for (index, ((arg, token), single)) in args.iter().zip(arg_tokens).zip(arg_single).enumerate() {
+        if !single || !matches!(token.kind, TokenType::Esc | TokenType::Str) {
+            return None;
+        }
+        if token.kind == TokenType::Str {
+            braced_args.push(index);
+        }
+        literal_args.push(arg.as_str());
+    }
+    Some((literal_args, braced_args))
 }
 
 /// Process-wide cached F5 profile registry.  Like [`event_registry`], the
@@ -125,7 +154,7 @@ fn missing_requirements_description(
     reasons.join("; ")
 }
 
-fn is_hot_event(event: &str) -> bool {
+pub(in crate::analyser) fn is_hot_event(event: &str) -> bool {
     event_registry().get_props(event).is_some_and(|p| p.hot)
 }
 
@@ -181,6 +210,80 @@ fn destroys_variables(registry: &CommandRegistry, cmd_name: &str, args: &[String
             .is_some_and(|sub| sub.destructive)
 }
 
+pub(super) fn literal_command_head(command: &SegmentedCommand) -> Option<&str> {
+    (!command.is_partial
+        && command.word_views_aligned()
+        && command.expand_word.is_none()
+        && command.single_token_word.first() == Some(&true)
+        && matches!(command.argv.first()?.kind, TokenType::Esc | TokenType::Str)
+        && !command.name().contains('\\'))
+    .then(|| command.name())
+}
+
+fn literal_local_target(command: &SegmentedCommand) -> Option<&str> {
+    let [name, _] = command.args() else {
+        return None;
+    };
+    let [target, _] = command.arg_tokens() else {
+        return None;
+    };
+    (command.arg_single_token().first() == Some(&true)
+        && matches!(target.kind, TokenType::Esc | TokenType::Str)
+        && tcl_syntax::naming::is_bare_var_name(name)
+        && !name.contains(':'))
+    .then_some(name)
+}
+
+fn scalar_message_word<'src>(
+    command: &SegmentedCommand,
+    source: &SourceMap<'src>,
+) -> Option<&'src str> {
+    let mut message = command
+        .word_fragments
+        .get(2)?
+        .iter()
+        .filter(|fragment| !fragment.text.is_empty());
+    match (message.next(), message.next()) {
+        (Some(fragment), None) if fragment.token.kind == TokenType::Var => {
+            Some(source.token_text(fragment.token))
+        }
+        _ => None,
+    }
+}
+
+fn only_local_logs_and_copies(
+    commands: &[SegmentedCommand],
+    source: &SourceMap<'_>,
+    registry: &CommandRegistry,
+    initial: &str,
+) -> bool {
+    let mut aliases = HashSet::from([initial]);
+    let mut logged = false;
+    for command in commands {
+        let Some(head) = literal_command_head(command) else {
+            return false;
+        };
+        let [first, _] = command.arg_tokens() else {
+            return false;
+        };
+        if !scalar_message_word(command, source).is_some_and(|name| aliases.contains(name)) {
+            return false;
+        }
+        if registry.get(head).and_then(|spec| spec.lowering_hook) == Some(LoweringHookId::Set) {
+            if !literal_local_target(command).is_some_and(|target| aliases.insert(target)) {
+                return false;
+            }
+        } else if command.arg_single_token().first() == Some(&true)
+            && crate::irules_checks::local_log_message(registry, head, command.args(), first.kind)
+        {
+            logged = true;
+        } else {
+            return false;
+        }
+    }
+    logged
+}
+
 impl Analyser {
     /// Run every analyser-level iRules event check for one command.
     /// No-op outside the `f5-irules` dialect.  Called from
@@ -200,7 +303,9 @@ impl Analyser {
         let event = self.current_event.clone();
         let event_ref = event.as_deref();
         if let Some(ev) = event_ref {
-            self.emit_irule1001_command_event_validity(cmd_name, args, cmd_tok, ev);
+            self.emit_irule1001_command_event_validity(
+                cmd_name, args, arg_tokens, arg_single, cmd_tok, ev,
+            );
         }
         self.emit_irule1002_unknown_event(cmd_name, args, arg_tokens, arg_single);
         self.emit_irule1003_deprecated_event(cmd_name, args, arg_tokens, arg_single);
@@ -209,7 +314,9 @@ impl Analyser {
         );
         self.emit_irule2003_unsafe_command(cmd_name, cmd_tok);
         self.emit_irule3102_unnormalised_getter(cmd_name, args, cmd_tok);
-        self.emit_irule2101_heavy_regex(cmd_name, cmd_tok, event_ref);
+        self.suppress_irule3102_for_direct_log_message(
+            cmd_name, args, arg_tokens, arg_single, cmd_tok,
+        );
         self.emit_irule5001_ungated_log(cmd_name, cmd_tok, event_ref);
         self.emit_irule4001_static_write(cmd_name, args, cmd_tok, event_ref);
         self.emit_irule4003_var_scope(cmd_name, args, cmd_tok, event_ref);
@@ -265,9 +372,14 @@ impl Analyser {
         &mut self,
         cmd_name: &str,
         args: &[String],
+        arg_tokens: &[Token],
+        arg_single: &[bool],
         cmd_tok: Token,
         event: &str,
     ) {
+        if self.check_gtm_dns_getter(cmd_name, args, arg_tokens, arg_single, cmd_tok, event) {
+            return;
+        }
         let Some(registry) = self.registry.as_deref() else {
             return;
         };
@@ -277,6 +389,13 @@ impl Analyser {
         else {
             return;
         };
+        if event == "RULE_INIT"
+            && let Some(diagnostic) =
+                self.rule_init_observation(spec.name, args, arg_tokens, arg_single, cmd_tok)
+        {
+            self.result.diagnostics.push(diagnostic);
+            return;
+        }
         let events = event_registry();
         let profiles = profile_registry();
         let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -384,6 +503,88 @@ impl Analyser {
                     Severity::Warning,
                 ));
         }
+    }
+
+    fn check_gtm_dns_getter(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[Token],
+        arg_single: &[bool],
+        cmd_tok: Token,
+        event: &str,
+    ) -> bool {
+        if self.irule_module != Some(IruleModule::Gtm) {
+            return false;
+        }
+        let release = self.library_versions.bigip_version.as_deref();
+        let Some(build) = release.and_then(|release| gtm_scope_build(release, event)) else {
+            return false;
+        };
+        let Some((args, _)) = literal_irules_args(args, arg_tokens, arg_single) else {
+            return false;
+        };
+        match dns_name_getter(cmd_name, &args, release, self.irule_module, Some(event)) {
+            DnsNameGetterValidity::Valid => true,
+            DnsNameGetterValidity::Invalid => {
+                self.result.diagnostics.push(Diagnostic::new(
+                    DiagCode::Irule1001,
+                    cmd_tok.span,
+                    format!(
+                        "The GTM rule loads with '{cmd_name}'. The call fails at runtime in {event} on BIG-IP {} build {}.",
+                        build.release, build.build
+                    ),
+                    Severity::Warning,
+                ));
+                true
+            }
+            DnsNameGetterValidity::Unknown | DnsNameGetterValidity::NotGetter => false,
+        }
+    }
+
+    fn rule_init_observation(
+        &self,
+        command_name: &str,
+        args: &[String],
+        arg_tokens: &[Token],
+        arg_single: &[bool],
+        cmd_tok: Token,
+    ) -> Option<Diagnostic> {
+        let release = self.library_versions.bigip_version.as_deref()?;
+        let (literal_args, braced_args) = literal_irules_args(args, arg_tokens, arg_single)?;
+        let evidence = tcl_registry::f5::evidence::rule_init_command_evidence(
+            release,
+            command_name,
+            &literal_args,
+            &braced_args,
+        )?;
+        let RuntimeFact::RuleInitCommand {
+            load,
+            runtime: RuleInitRuntimeOutcome::Failed(runtime_error),
+            ..
+        } = evidence.fact
+        else {
+            return None;
+        };
+        let load_status = match load {
+            RuleInitLoadOutcome::Accepted => "without an mcpd warning".to_owned(),
+            RuleInitLoadOutcome::AcceptedWithWarning(warning) => {
+                format!("with mcpd warning '{warning}'")
+            }
+        };
+        let error_category = runtime_error
+            .split(" (line")
+            .next()
+            .unwrap_or(runtime_error);
+        Some(Diagnostic::new(
+            DiagCode::Irule1001,
+            cmd_tok.span,
+            format!(
+                "'{command_name}' is accepted at load {load_status} and fails in RULE_INIT at runtime with {error_category} on BIG-IP {} build {}.",
+                evidence.build.release, evidence.build.build
+            ),
+            Severity::Warning,
+        ))
     }
 
     /// **IRULE5003.** `while {$var != 0} { incr var -1 }` can miss zero.
@@ -672,10 +873,14 @@ impl Analyser {
         args: &[String],
         cmd_tok: Token,
     ) {
-        let fires = self
-            .registry
-            .as_ref()
-            .is_some_and(|r| crate::irules_checks::is_unnormalised_getter(r, cmd_name, args));
+        let fires = self.registry.as_ref().is_some_and(|registry| {
+            crate::irules_checks::is_unnormalised_getter(
+                registry,
+                cmd_name,
+                args,
+                self.library_versions.bigip_version.as_deref(),
+            )
+        });
         if !fires {
             return;
         }
@@ -687,6 +892,160 @@ impl Analyser {
                 crate::irules_checks::format_message(cmd_name),
                 Severity::Warning,
             ));
+    }
+
+    /// A fresh procedure frame containing only the getter assignment, scalar
+    /// copies, local logs, and an empty return has no other observer of the value.
+    /// An event body has connection-scoped cells and cannot use this proof.
+    pub(super) fn analyse_irules_proc_body(
+        &mut self,
+        body: &str,
+        token: Token,
+        scope_path: &[usize],
+    ) {
+        let start = self.result.diagnostics.len();
+        self.analyse_body(body, token, scope_path);
+        if !self.profile.is_irules()
+            || token.kind != TokenType::Str
+            || !self.safe_interp_stack.is_empty()
+            || self
+                .declared_commands
+                .as_ref()
+                .is_some_and(|surface| !surface.is_empty())
+            || self.command_resolution_namespace(scope_path) != "::"
+            || !self.result.diagnostics[start..]
+                .iter()
+                .any(|item| item.code == DiagCode::Irule3102)
+        {
+            return;
+        }
+        let Some(getter) = self.log_only_proc_getter(body, token) else {
+            return;
+        };
+        if let Some(index) = self.result.diagnostics[start..]
+            .iter()
+            .position(|item| item.code == DiagCode::Irule3102 && item.span == getter)
+        {
+            self.result.diagnostics.remove(start + index);
+        }
+    }
+
+    fn log_only_proc_getter(&mut self, body: &str, token: Token) -> Option<tcl_lexer::Span> {
+        let config = self.lexer_config();
+        let offset = token.span.start() + u32::from(token.content_offset);
+        self.source.get(offset as usize..)?.strip_prefix(body)?;
+        let body = crate::segmenter::segment_commands_with_offset_and_config(body, offset, config);
+        let [assignment, uses @ .., exit] = body.as_slice() else {
+            return None;
+        };
+        let registry = self.registry.clone()?;
+        let [_, value] = assignment.arg_tokens() else {
+            return None;
+        };
+        if literal_command_head(assignment).and_then(|name| registry.get(name)?.lowering_hook)
+            != Some(LoweringHookId::Set)
+            || literal_command_head(exit).and_then(|name| registry.get(name)?.lowering_hook)
+                != Some(LoweringHookId::Return)
+            || !exit.args().is_empty()
+            || assignment.arg_single_token() != [true, true]
+            || value.kind != TokenType::Cmd
+        {
+            return None;
+        }
+        let name = literal_local_target(assignment)?;
+        if !only_local_logs_and_copies(uses, &self.cached_source_map(), &registry, name) {
+            return None;
+        }
+        let getter = self.literal_getter_substitution(*value)?;
+        let getter_name = getter.name();
+        if !crate::irules_checks::is_unnormalised_getter(
+            &registry,
+            getter_name,
+            getter.args(),
+            self.library_versions.bigip_version.as_deref(),
+        ) {
+            return None;
+        }
+        let trust = self.whole_file_command_trust()?;
+        // Include the procedure definer in the binding proof: a replaced
+        // definer could run its body in a frame whose cells already escape.
+        (!trust.assignment_may_be_traced()
+            && !trust.has_dynamic_mutation()
+            && !trust.rebinds_builtins()
+            && !trust.changes_command_resolution())
+        .then_some(getter.argv[0].span)
+    }
+
+    /// Preserve the original representation when the getter result is used
+    /// directly as a log message. The taint check for that log still runs.
+    fn suppress_irule3102_for_direct_log_message(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[Token],
+        arg_single: &[bool],
+        cmd_tok: Token,
+    ) {
+        if !matches!(cmd_tok.kind, TokenType::Esc | TokenType::Str) {
+            return;
+        }
+        let [facility, message] = arg_tokens else {
+            return;
+        };
+        let Some(registry) = self.registry.as_deref() else {
+            return;
+        };
+        let head = self
+            .head_identities
+            .head_words(cmd_name, cmd_tok.span.start());
+        if !crate::irules_checks::direct_log_message(
+            registry,
+            head.resolved,
+            args,
+            &[facility.kind, message.kind],
+            arg_single,
+        ) {
+            return;
+        }
+        let Some(getter) = self.literal_getter_substitution(*message) else {
+            return;
+        };
+        if !crate::irules_checks::is_unnormalised_getter(
+            registry,
+            getter.name(),
+            getter.args(),
+            self.library_versions.bigip_version.as_deref(),
+        ) {
+            return;
+        }
+        let getter_head = getter.argv[0];
+        if let Some(index) = self
+            .result
+            .diagnostics
+            .iter()
+            .rposition(|item| item.code == DiagCode::Irule3102 && item.span == getter_head.span)
+        {
+            self.result.diagnostics.remove(index);
+        }
+    }
+
+    fn literal_getter_substitution(&self, token: Token) -> Option<SegmentedCommand> {
+        let wrapped = tcl_lexer::word_span_at(&self.source, token.span);
+        let body = self
+            .source
+            .get(wrapped.as_range())?
+            .strip_prefix('[')?
+            .strip_suffix(']')?;
+        let mut commands = crate::segmenter::segment_commands_with_offset_and_config(
+            body,
+            token.span.start() + u32::from(token.content_offset),
+            self.lexer_config(),
+        );
+        let [getter] = commands.as_slice() else {
+            return None;
+        };
+        literal_command_head(getter)?;
+        getter.args().is_empty().then(|| commands.remove(0))
     }
 
     /// **IRULE1003.** Deprecated iRules event referenced by `when`.
@@ -762,28 +1121,6 @@ impl Analyser {
                 format!(
                     "'{cmd_name}' missing an explicit {}. Add '{} <N>' to control execution order.",
                     policy.keyword, policy.keyword,
-                ),
-                Severity::Hint,
-            ));
-    }
-
-    /// **IRULE2101.** Heavy `regexp` in a high-frequency event.
-    fn emit_irule2101_heavy_regex(&mut self, cmd_name: &str, cmd_tok: Token, event: Option<&str>) {
-        if cmd_name != "regexp" {
-            return;
-        }
-        let Some(event) = event else { return };
-        if !is_hot_event(event) {
-            return;
-        }
-        self.result
-            .diagnostics
-            .push(crate::analyser::types::Diagnostic::new(
-                DiagCode::Irule2101,
-                cmd_tok.span,
-                format!(
-                    "'regexp' in {event} may be expensive at high traffic volumes. \
-                 Consider 'string match', 'switch -glob', or a data-group lookup."
                 ),
                 Severity::Hint,
             ));
@@ -2150,7 +2487,11 @@ mod tests {
 
     /// `(severity, message)` for every IRULE1001 diagnostic, whole-file.
     fn irule1001(source: &str) -> Vec<(Severity, String)> {
-        let mut a = Analyser::new();
+        irule1001_for(source, None)
+    }
+
+    fn irule1001_for(source: &str, bigip_version: Option<&str>) -> Vec<(Severity, String)> {
+        let mut a = Analyser::new().with_bigip_version(bigip_version.map(str::to_owned));
         a.analyse(source, "f5-irules")
             .diagnostics
             .into_iter()
@@ -2337,6 +2678,76 @@ mod tests {
             diags[0].1
         );
         assert!(diags[0].1.contains("(+") && diags[0].1.ends_with("more)."));
+    }
+
+    /// STATE-7 observations describe measured runtime failures separately
+    /// from load acceptance, and apply only when the document pins the exact
+    /// measured release. Forms outside the measurement retain legacy checks.
+    #[test]
+    fn irule1001_state7_observation_is_exact_release_and_form_pinned() {
+        for (command, load_result) in [
+            (
+                "HTTP::uri",
+                "with mcpd warning 'command is not valid in RULE_INIT (RULE_INIT)'",
+            ),
+            (
+                "HTTP::status",
+                "with mcpd warning 'command is not valid in RULE_INIT (RULE_INIT)'",
+            ),
+            (
+                "HTTP::respond 200 content {lab}",
+                "with mcpd warning 'command is not valid in RULE_INIT (RULE_INIT)'",
+            ),
+            (
+                "HTTP::collect 4",
+                "with mcpd warning 'command is not valid in RULE_INIT (RULE_INIT)'",
+            ),
+            ("TCP::collect 4", "without an mcpd warning"),
+            ("TCP::payload", "without an mcpd warning"),
+        ] {
+            let source = format!("when RULE_INIT {{ {command} }}");
+            let pinned = irule1001_for(&source, Some("21.1.0.1"));
+            assert_eq!(pinned.len(), 1, "{source}: {pinned:?}");
+            assert_eq!(pinned[0].0, Severity::Warning, "{source}");
+            assert!(
+                pinned[0].1.contains(load_result),
+                "{source}: {}",
+                pinned[0].1
+            );
+            assert!(
+                pinned[0].1.contains("fails in RULE_INIT at runtime"),
+                "{source}: {}",
+                pinned[0].1
+            );
+            assert!(
+                irule1001_for(&source, None)
+                    .iter()
+                    .all(|(_, message)| !message.contains("fails in RULE_INIT at runtime")),
+                "un-pinned {source} inherited exact-release evidence"
+            );
+            assert!(
+                irule1001_for(&source, Some("14.1.0"))
+                    .iter()
+                    .all(|(_, message)| !message.contains("fails in RULE_INIT at runtime")),
+                "other release {source} inherited exact-release evidence"
+            );
+        }
+
+        for version in [None, Some("21.1.0.1"), Some("14.1.0")] {
+            assert!(
+                irule1001_for("when RULE_INIT { set x 1; set x }", version).is_empty(),
+                "full stock set control at {version:?}"
+            );
+        }
+
+        // The recorded HTTP::respond row is only for a literal braced body.
+        let different_body = "when RULE_INIT { HTTP::respond 200 content other }";
+        assert!(
+            irule1001_for(different_body, Some("21.1.0.1"))
+                .iter()
+                .all(|(_, message)| !message.contains("fails in RULE_INIT at runtime")),
+            "an unmeasured HTTP::respond form inherited the observation"
+        );
     }
 
     #[test]

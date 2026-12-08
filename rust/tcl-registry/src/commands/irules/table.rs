@@ -121,9 +121,27 @@ const SUBCOMMANDS: &[SubCommand] = &[
     SubCommand {
         name: "keys",
         arity: Arity::at_least(0),
-        detail: "",
+        detail: "List live keys or return their count with -count. Ordinary listing refreshes their idle timeouts. Both -notouch and -count preserve those timeouts.",
         synopsis: "table keys -subtable name ?-count | -notouch?",
         options: KEYS_OPTIONS,
+        option_relations: &[OptionRelation::conflict(&[
+            OptionTerm::Option("-count"),
+            OptionTerm::Option("-notouch"),
+        ])],
+        subcommand_forms: &[SubCommandForm {
+            name: "listing",
+            arity: Arity::exact(2),
+            literal_argument_prefix: Some(LiteralArgumentPrefix::exact(&["-subtable"])),
+            mutator: Some(true),
+            side_effects: Some(&[SideEffect {
+                target: SideEffectTarget::SessionTable,
+                reads: true,
+                writes: true,
+                connection_side: ConnectionSide::Both,
+                ..SideEffect::DEFAULT
+            }]),
+            ..SubCommandForm::DEFAULT
+        }],
         side_effects: &[SideEffect {
             target: SideEffectTarget::SessionTable,
             reads: true,

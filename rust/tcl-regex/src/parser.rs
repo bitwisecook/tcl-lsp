@@ -35,6 +35,10 @@ use crate::defs::{
     REG_UBRACES, REG_UBSALNUM, REG_ULOCALE, REG_ULOOKAHEAD, REG_UNONPOSIX, REG_UPBOTCH,
     REG_UUNPORT, REG_UUNSPEC, REG_ZANCHOR,
 };
+use crate::inspect::{
+    AtomKind, BracketLiteralMember, EditorComponent, EditorComponentKind, Inspection, LocatedAtom,
+};
+use crate::{CompileError, Span, SyntaxFeature, SyntaxFeatureKind};
 
 /// Lexical token kinds, mirroring the C `nexttype` codes.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -100,6 +104,7 @@ pub struct Compiled {
 pub struct Parser<'a> {
     input: &'a [Chr],
     now: usize,
+    token_start: usize,
     cflags: i32,
     info: i32,
     lexcon: Con,
@@ -114,7 +119,8 @@ pub struct Parser<'a> {
     /// and dropped on exit; guards against stack overflow from pathologically
     /// nested groups (see [`MAX_PARSE_DEPTH`]).
     depth: usize,
-    err: Option<Err>,
+    err: Option<CompileError>,
+    inspection: Option<&'a mut Inspection>,
 }
 
 /// Recursion budget for the `parse` → `parsebranch` → `parseqatom` → `parse`
@@ -130,17 +136,28 @@ const MAX_PARSE_DEPTH: usize = 1000;
 /// # Errors
 /// The first `REG_*` failure encountered (matching Tcl's behaviour of reporting
 /// only the first compile error).
-pub fn compile(input: &[Chr], cflags: i32) -> Result<Compiled, Err> {
+pub fn compile(
+    input: &[Chr],
+    cflags: i32,
+    inspection: Option<&mut Inspection>,
+) -> Result<Compiled, CompileError> {
     // Sanity checks on flag combinations (regcomp.c `compile`).
     if cflags & REG_QUOTE != 0 && cflags & (REG_ADVANCED | REG_EXPANDED | REG_NEWLINE) != 0 {
-        return Err(Err::Invarg);
+        return Err(CompileError {
+            code: Err::Invarg,
+            span: Span { start: 0, end: 0 },
+        });
     }
     if cflags & REG_EXTENDED == 0 && cflags & REG_ADVF != 0 {
-        return Err(Err::Invarg);
+        return Err(CompileError {
+            code: Err::Invarg,
+            span: Span { start: 0, end: 0 },
+        });
     }
     let mut p = Parser {
         input,
         now: 0,
+        token_start: 0,
         cflags,
         info: 0,
         lexcon: Con::Ere,
@@ -151,12 +168,13 @@ pub fn compile(input: &[Chr], cflags: i32) -> Result<Compiled, Err> {
         subs_defined: vec![false],
         depth: 0,
         err: None,
+        inspection,
     };
     p.lexstart();
     if let Some(e) = p.err {
         return Err(e);
     }
-    let root = p.parse(true, false);
+    let root = p.parse(None, false);
     if let Some(e) = p.err {
         return Err(e);
     }
@@ -164,13 +182,13 @@ pub fn compile(input: &[Chr], cflags: i32) -> Result<Compiled, Err> {
     // `parse` via the stopper logic. A successful parse leaves us at EOS.
     if p.nexttype != Tok::Eos {
         // Unbalanced close paren at top level.
-        return Err(p.err.unwrap_or(Err::Eparen));
+        return Err(p.compile_error(Err::Eparen));
     }
     let final_cflags = p.cflags;
     // REG_BOSONLY behaves as if the pattern were anchored with `\A`.
     let mut root = root;
     if final_cflags & crate::defs::REG_BOSONLY != 0 {
-        root = Node::Concat(vec![Node::Anchor(Anchor::Bos), root]);
+        root = Node::Concat(vec![Node::Anchor(Anchor::Bos, None), root]);
     }
     let mut info = p.info;
     // The whole RE preferring the shortest match (regcomp.c, top-tree SHORTER).
@@ -195,7 +213,7 @@ pub fn compile(input: &[Chr], cflags: i32) -> Result<Compiled, Err> {
 /// Can `node` match the empty string somewhere (`REG_UEMPTYMATCH`)?
 fn can_match_empty(node: &Node) -> bool {
     match node {
-        Node::Empty | Node::Anchor(_) | Node::Look { .. } => true,
+        Node::Empty | Node::Anchor(..) | Node::Look { .. } => true,
         Node::Set(_) => false,
         Node::Capture { sub, .. } => can_match_empty(sub),
         Node::Concat(items) => items.iter().all(can_match_empty),
@@ -206,14 +224,14 @@ fn can_match_empty(node: &Node) -> bool {
 }
 
 /// Minimum number of characters `node` must consume.
-fn min_len(node: &Node) -> usize {
+pub(crate) fn min_len(node: &Node) -> usize {
     match node {
-        Node::Empty | Node::Anchor(_) | Node::Look { .. } | Node::Backref { .. } => 0,
+        Node::Empty | Node::Anchor(..) | Node::Look { .. } | Node::Backref { .. } => 0,
         Node::Set(_) => 1,
         Node::Capture { sub, .. } => min_len(sub),
-        Node::Concat(items) => items.iter().map(min_len).sum(),
+        Node::Concat(items) => items.iter().map(min_len).fold(0, usize::saturating_add),
         Node::Alt(branches) => branches.iter().map(min_len).min().unwrap_or(0),
-        Node::Repeat { sub, min, .. } => (*min as usize) * min_len(sub),
+        Node::Repeat { sub, min, .. } => (*min as usize).saturating_mul(min_len(sub)),
     }
 }
 
@@ -249,22 +267,22 @@ fn impossible_walk(node: &Node, lineanchor: bool) -> bool {
 fn concat_impossible(items: &[Node], lineanchor: bool) -> bool {
     for (i, it) in items.iter().enumerate() {
         match it {
-            Node::Anchor(Anchor::Bos) => {
+            Node::Anchor(Anchor::Bos, _) => {
                 if items[..i].iter().map(min_len).sum::<usize>() > 0 {
                     return true;
                 }
             }
-            Node::Anchor(Anchor::Bol) => {
+            Node::Anchor(Anchor::Bol, _) => {
                 if !lineanchor && items[..i].iter().map(min_len).sum::<usize>() > 0 {
                     return true;
                 }
             }
-            Node::Anchor(Anchor::Eos) => {
+            Node::Anchor(Anchor::Eos, _) => {
                 if items[i + 1..].iter().map(min_len).sum::<usize>() > 0 {
                     return true;
                 }
             }
-            Node::Anchor(Anchor::Eol) => {
+            Node::Anchor(Anchor::Eol, _) => {
                 if !lineanchor && items[i + 1..].iter().map(min_len).sum::<usize>() > 0 {
                     return true;
                 }
@@ -272,14 +290,14 @@ fn concat_impossible(items: &[Node], lineanchor: bool) -> bool {
             // A word-begin needs a non-word char (or BOS) to its left and a word
             // char to its right; a word-end is the mirror. A neighbouring atom
             // that forces the opposite word-ness makes the RE impossible.
-            Node::Anchor(Anchor::WordBegin) => {
+            Node::Anchor(Anchor::WordBegin, _) => {
                 if last_char_word(&items[..i]) == Some(true)
                     || first_char_word(&items[i + 1..]) == Some(false)
                 {
                     return true;
                 }
             }
-            Node::Anchor(Anchor::WordEnd)
+            Node::Anchor(Anchor::WordEnd, _)
                 if last_char_word(&items[..i]) == Some(false)
                     || first_char_word(&items[i + 1..]) == Some(true) =>
             {
@@ -363,11 +381,74 @@ impl Parser<'_> {
     fn note(&mut self, bit: i32) {
         self.info |= bit;
     }
+
+    fn mark_feature(&mut self, kind: SyntaxFeatureKind, span: Span) {
+        if let Some(inspection) = &mut self.inspection {
+            inspection.features.push(SyntaxFeature { kind, span });
+        }
+    }
+
+    fn mark_atom(&mut self, kind: AtomKind, span: Span) {
+        if let Some(inspection) = &mut self.inspection {
+            inspection.atoms.push(LocatedAtom {
+                kind,
+                span,
+                bracket_literals: None,
+            });
+        }
+    }
+
+    fn mark_editor(&mut self, kind: EditorComponentKind, span: Span) {
+        if let Some(inspection) = &mut self.inspection {
+            inspection
+                .editor_components
+                .push(EditorComponent { kind, span });
+        }
+    }
+
+    fn extend_editor(&mut self, kind: EditorComponentKind, start: usize, span: Span) {
+        if let Some(inspection) = &mut self.inspection
+            && let Some(component) = inspection
+                .editor_components
+                .iter_mut()
+                .rev()
+                .find(|component| component.kind == kind && component.span.start == start)
+        {
+            component.span = span;
+        }
+    }
+    fn compile_error(&self, code: Err) -> CompileError {
+        CompileError {
+            code,
+            span: self.token_span(),
+        }
+    }
+
+    fn token_span(&self) -> Span {
+        Span {
+            start: self.token_start,
+            end: self.now,
+        }
+    }
+
     fn fail(&mut self, e: Err) {
+        self.fail_at(e, self.token_span());
+    }
+
+    fn fail_at(&mut self, code: Err, span: Span) {
         if self.err.is_none() {
-            self.err = Some(e);
+            self.err = Some(CompileError { code, span });
         }
         self.nexttype = Tok::Eos;
+    }
+
+    fn locate_unclosed(&mut self, code: Err, opener: Span) {
+        if let Some(error) = &mut self.err
+            && error.code == code
+            && error.span.start == error.span.end
+        {
+            error.span = opener;
+        }
     }
     fn iserr(&self) -> bool {
         self.err.is_some()
@@ -404,9 +485,13 @@ impl Parser<'_> {
             return;
         }
         if self.have(4) && self.next3(b'*', b'*', b'*') {
+            let prefix = Span {
+                start: self.now,
+                end: self.now + 4,
+            };
             match self.peek(3) {
                 Some(c) if c == Chr::from(b'?') => {
-                    self.fail(Err::Badpat);
+                    self.fail_at(Err::Badpat, prefix);
                     return;
                 }
                 Some(c) if c == Chr::from(b'=') => {
@@ -422,7 +507,7 @@ impl Parser<'_> {
                     self.now += 4;
                 }
                 _ => {
-                    self.fail(Err::Badrpt);
+                    self.fail_at(Err::Badrpt, prefix);
                     return;
                 }
             }
@@ -432,6 +517,7 @@ impl Parser<'_> {
         }
         // Embedded options: (?xyz)
         if self.have(3) && self.next2(b'(', b'?') && self.peek(2).is_some_and(is_alpha) {
+            let start = self.now;
             self.note(REG_UNONPOSIX);
             self.now += 2;
             while !self.ateos() && self.peek(0).is_some_and(is_alpha) {
@@ -462,13 +548,25 @@ impl Parser<'_> {
                     }
                     Some(b'x') => self.cflags |= REG_EXPANDED,
                     _ => {
-                        self.fail(Err::Badopt);
+                        self.fail_at(
+                            Err::Badopt,
+                            Span {
+                                start: self.now - 1,
+                                end: self.now,
+                            },
+                        );
                         return;
                     }
                 }
             }
             if !self.next1(b')') {
-                self.fail(Err::Badopt);
+                self.fail_at(
+                    Err::Badopt,
+                    Span {
+                        start,
+                        end: self.now,
+                    },
+                );
                 return;
             }
             self.now += 1;
@@ -511,6 +609,7 @@ impl Parser<'_> {
             self.skip();
         }
 
+        self.token_start = self.now;
         if self.ateos() {
             match self.lexcon {
                 Con::Ere | Con::Bre | Con::Quote => self.set(Tok::Eos),
@@ -1138,7 +1237,7 @@ impl Parser<'_> {
     }
 
     /// Parse an alternation up to a stopper (`)` if `!top`, else EOS).
-    fn parse(&mut self, top: bool, in_lacon: bool) -> Node {
+    fn parse(&mut self, opener: Option<Span>, in_lacon: bool) -> Node {
         // Guard the recursion: each nested group re-enters `parse` one frame
         // deeper, so a deeply nested pattern would overflow the stack. Bail with
         // the engine's resource-exhaustion error before that happens.
@@ -1147,24 +1246,36 @@ impl Parser<'_> {
             return Node::Empty;
         }
         self.depth += 1;
-        let node = self.parse_inner(top, in_lacon);
+        let node = self.parse_inner(opener, in_lacon);
         self.depth -= 1;
         node
     }
 
     /// The body of [`parse`]; split out so the depth counter is restored on
     /// every return path without repeating the decrement at each `return`.
-    fn parse_inner(&mut self, top: bool, in_lacon: bool) -> Node {
+    fn parse_inner(&mut self, opener: Option<Span>, in_lacon: bool) -> Node {
+        let top = opener.is_none();
         let mut branches: Vec<Node> = Vec::new();
+        let mut previous_bar = None;
         loop {
+            let starts_at_stopper = self.see(Tok::Eos) || (!top && self.see(Tok::CloseParen));
+            let bar = self.see(Tok::Bar).then(|| self.token_span());
+            if let Some(span) = bar.or(previous_bar.filter(|_| starts_at_stopper))
+                && let Some(inspection) = &mut self.inspection
+            {
+                inspection.empty_alternatives.push(span);
+            }
             let b = self.parsebranch(false, in_lacon, top);
             branches.push(b);
             if self.iserr() {
                 return Node::Empty;
             }
-            if !self.eat(Tok::Bar) {
+            if !self.see(Tok::Bar) {
                 break;
             }
+            previous_bar = Some(self.token_span());
+            self.mark_editor(EditorComponentKind::Alternation, self.token_span());
+            self.next();
         }
         let stopper_ok = if top {
             self.see(Tok::Eos)
@@ -1173,7 +1284,7 @@ impl Parser<'_> {
         };
         if !stopper_ok && !self.iserr() {
             // Reached EOS while expecting ')', or vice-versa.
-            self.fail(Err::Eparen);
+            self.fail_at(Err::Eparen, opener.unwrap_or_else(|| self.token_span()));
             return Node::Empty;
         }
         if branches.len() == 1 {
@@ -1218,53 +1329,67 @@ impl Parser<'_> {
     /// Parse one quantified atom or constraint.
     fn parseqatom(&mut self, in_lacon: bool) -> Node {
         let atomtype = self.nexttype;
+        let constraint_span = self.inspection.as_ref().map(|_| self.token_span());
         // Constraints end by returning immediately.
         match atomtype {
             Tok::Caret => {
+                self.mark_editor(EditorComponentKind::Anchor, self.token_span());
                 self.next();
-                return Node::Anchor(Anchor::Bol);
+                return Node::Anchor(Anchor::Bol, constraint_span);
             }
             Tok::Dollar => {
+                self.mark_editor(EditorComponentKind::Anchor, self.token_span());
                 self.next();
-                return Node::Anchor(Anchor::Eol);
+                return Node::Anchor(Anchor::Eol, constraint_span);
             }
             Tok::Sbegin => {
+                self.mark_editor(EditorComponentKind::Anchor, self.token_span());
                 self.next();
-                return Node::Anchor(Anchor::Bos);
+                return Node::Anchor(Anchor::Bos, constraint_span);
             }
             Tok::Send => {
+                self.mark_editor(EditorComponentKind::Anchor, self.token_span());
                 self.next();
-                return Node::Anchor(Anchor::Eos);
+                return Node::Anchor(Anchor::Eos, constraint_span);
             }
             // Word-boundary constraints reference the (locale-dependent) word
             // class, so the C engine notes REG_ULOCALE via `wordchrs`.
             Tok::Lt => {
+                self.mark_editor(EditorComponentKind::Anchor, self.token_span());
                 self.note(REG_ULOCALE);
                 self.next();
-                return Node::Anchor(Anchor::WordBegin);
+                return Node::Anchor(Anchor::WordBegin, constraint_span);
             }
             Tok::Gt => {
+                self.mark_editor(EditorComponentKind::Anchor, self.token_span());
                 self.note(REG_ULOCALE);
                 self.next();
-                return Node::Anchor(Anchor::WordEnd);
+                return Node::Anchor(Anchor::WordEnd, constraint_span);
             }
             Tok::Wbdry => {
+                self.mark_editor(EditorComponentKind::Anchor, self.token_span());
                 self.note(REG_ULOCALE);
                 self.next();
-                return Node::Anchor(Anchor::WordBoundary);
+                return Node::Anchor(Anchor::WordBoundary, constraint_span);
             }
             Tok::NWbdry => {
+                self.mark_editor(EditorComponentKind::Anchor, self.token_span());
                 self.note(REG_ULOCALE);
                 self.next();
-                return Node::Anchor(Anchor::NotWordBoundary);
+                return Node::Anchor(Anchor::NotWordBoundary, constraint_span);
             }
             Tok::Lacon => {
                 let positive = self.nextvalue != 0;
+                let opener = self.token_span();
+                self.mark_editor(EditorComponentKind::Group, opener);
+                self.mark_feature(SyntaxFeatureKind::Lookahead, opener);
                 self.next();
-                let sub = self.parse(false, true);
+                let sub = self.parse(Some(opener), true);
                 if self.iserr() {
                     return Node::Empty;
                 }
+                let closer = self.token_span();
+                self.mark_editor(EditorComponentKind::Group, closer);
                 self.next(); // consume ')'
                 return Node::Look {
                     positive,
@@ -1272,6 +1397,7 @@ impl Parser<'_> {
                 };
             }
             Tok::Star | Tok::Plus | Tok::Quest | Tok::OpenBrace => {
+                self.mark_editor(EditorComponentKind::Quantifier, self.token_span());
                 self.fail(Err::Badrpt);
                 return Node::Empty;
             }
@@ -1279,6 +1405,15 @@ impl Parser<'_> {
         }
 
         // The atom itself.
+        let operand = self.token_span();
+        let atoms_before = self
+            .inspection
+            .as_ref()
+            .map_or(0, |facts| facts.atoms.len());
+        let empty_alternatives_before = self
+            .inspection
+            .as_ref()
+            .map_or(0, |facts| facts.empty_alternatives.len());
         let atom: Node;
         let mut cap_subno: Option<usize> = None;
         let mut is_backref = false;
@@ -1291,6 +1426,7 @@ impl Parser<'_> {
                     return Node::Empty;
                 }
                 self.note(REG_UPBOTCH);
+                self.mark_atom(AtomKind::Literal(self.nextvalue as Chr), operand);
                 atom = Node::Set(CharSet::one(
                     self.nextvalue as Chr,
                     self.cflags & REG_ICASE != 0,
@@ -1298,6 +1434,12 @@ impl Parser<'_> {
                 self.next();
             }
             Tok::Plain => {
+                if operand.end > operand.start + 1
+                    && self.input.get(operand.start) == Some(&Chr::from(b'\\'))
+                {
+                    self.mark_editor(EditorComponentKind::Escape, operand);
+                }
+                self.mark_atom(AtomKind::Literal(self.nextvalue as Chr), operand);
                 atom = Node::Set(CharSet::one(
                     self.nextvalue as Chr,
                     self.cflags & REG_ICASE != 0,
@@ -1305,22 +1447,51 @@ impl Parser<'_> {
                 self.next();
             }
             Tok::Shorthand => {
+                self.mark_editor(EditorComponentKind::CharacterClass, operand);
+                self.mark_atom(AtomKind::Shorthand, operand);
                 atom = self.shorthand_set(self.nextvalue);
                 self.next();
             }
             Tok::OpenBrack => {
                 let negated = self.nextvalue == 0;
-                atom = self.bracket(negated);
+                let opener = self.token_span();
+                self.mark_editor(EditorComponentKind::CharacterClass, opener);
+                let collect_literals = !negated
+                    && self
+                        .inspection
+                        .as_ref()
+                        .is_some_and(|facts| facts.collect_bracket_literals);
+                let mut literals = collect_literals.then(Vec::new);
+                atom = self.bracket(negated, &mut literals);
                 if self.iserr() {
+                    self.locate_unclosed(Err::Ebrack, opener);
                     return Node::Empty;
+                }
+                let span = Span {
+                    start: opener.start,
+                    end: self.now,
+                };
+                self.extend_editor(EditorComponentKind::CharacterClass, opener.start, span);
+                self.mark_feature(SyntaxFeatureKind::CharacterClass, span);
+                if let Some(inspection) = &mut self.inspection {
+                    inspection.atoms.push(LocatedAtom {
+                        kind: AtomKind::BracketExpression,
+                        span,
+                        bracket_literals: literals.map(Vec::into_boxed_slice),
+                    });
                 }
                 self.next(); // consume ]
             }
             Tok::Dot => {
+                self.mark_editor(EditorComponentKind::Wildcard, operand);
+                self.mark_feature(SyntaxFeatureKind::Wildcard, operand);
+                self.mark_atom(AtomKind::Wildcard, operand);
                 atom = Node::Set(CharSet::any(self.cflags & REG_NLSTOP != 0));
                 self.next();
             }
             Tok::OpenParen => {
+                let opener = self.token_span();
+                self.mark_editor(EditorComponentKind::Group, opener);
                 let cap = !in_lacon && self.nextvalue != 0;
                 let subno = if cap {
                     self.nsubexp += 1;
@@ -1333,10 +1504,12 @@ impl Parser<'_> {
                     None
                 };
                 self.next();
-                let inner = self.parse(false, in_lacon);
+                let inner = self.parse(Some(opener), in_lacon);
                 if self.iserr() {
                     return Node::Empty;
                 }
+                let closer = self.token_span();
+                self.mark_editor(EditorComponentKind::Group, closer);
                 self.next(); // consume ')'
                 if let Some(n) = subno {
                     self.subs_defined[n] = true;
@@ -1357,6 +1530,8 @@ impl Parser<'_> {
                 }
                 is_backref = true;
                 backref_no = n;
+                self.mark_feature(SyntaxFeatureKind::Backreference, self.token_span());
+                self.mark_editor(EditorComponentKind::Backreference, self.token_span());
                 atom = Node::Empty; // placeholder; replaced below
                 self.next();
             }
@@ -1367,26 +1542,33 @@ impl Parser<'_> {
         }
 
         // Optional quantifier.
+        let mut quantifier = self.token_span();
         let (m, n, qpref) = match self.nexttype {
             Tok::Star => {
                 let p = Self::pref_from(self.nextvalue);
+                self.mark_editor(EditorComponentKind::Quantifier, self.token_span());
                 self.next();
                 (0, DUPINF, Some(p))
             }
             Tok::Plus => {
                 let p = Self::pref_from(self.nextvalue);
+                self.mark_editor(EditorComponentKind::Quantifier, self.token_span());
                 self.next();
                 (1, DUPINF, Some(p))
             }
             Tok::Quest => {
                 let p = Self::pref_from(self.nextvalue);
+                self.mark_editor(EditorComponentKind::Quantifier, self.token_span());
                 self.next();
                 (0, 1, Some(p))
             }
             Tok::OpenBrace => {
+                let opener = self.token_span();
+                self.mark_editor(EditorComponentKind::Quantifier, opener);
                 self.next();
                 let m = self.scannum();
                 if self.iserr() {
+                    self.locate_unclosed(Err::Ebrace, opener);
                     return Node::Empty;
                 }
                 let (n, pref) = if self.eat(Tok::Comma) {
@@ -1396,10 +1578,17 @@ impl Parser<'_> {
                         DUPINF
                     };
                     if self.iserr() {
+                        self.locate_unclosed(Err::Ebrace, opener);
                         return Node::Empty;
                     }
                     if m > n {
-                        self.fail(Err::Badbr);
+                        self.fail_at(
+                            Err::Badbr,
+                            Span {
+                                start: opener.start,
+                                end: self.now,
+                            },
+                        );
                         return Node::Empty;
                     }
                     (n, Some(Self::pref_from(self.nextvalue)))
@@ -1410,6 +1599,8 @@ impl Parser<'_> {
                     self.fail(Err::Badbr);
                     return Node::Empty;
                 }
+                quantifier.end = self.now;
+                self.extend_editor(EditorComponentKind::Quantifier, opener.start, quantifier);
                 self.next();
                 (m, n, pref)
             }
@@ -1418,6 +1609,12 @@ impl Parser<'_> {
 
         // {0} / {0,0} cancels everything.
         if m == 0 && n == 0 {
+            if let Some(inspection) = &mut self.inspection {
+                inspection.atoms.truncate(atoms_before);
+                inspection
+                    .empty_alternatives
+                    .truncate(empty_alternatives_before);
+            }
             if let Some(sub) = cap_subno {
                 // The group existed (nsubexp counted) but its backrefs are now
                 // invalid; mirror C's `v->subs[subno] = NULL`.
@@ -1446,6 +1643,8 @@ impl Parser<'_> {
             min: m,
             max: n,
             pref,
+            operand_start: operand.start,
+            quantifier,
         }
     }
 
@@ -1458,13 +1657,23 @@ impl Parser<'_> {
     }
 
     fn scannum(&mut self) -> i32 {
+        let start = self.token_start;
         let mut n: i32 = 0;
         while self.see(Tok::Digit) && n < DUPMAX {
             n = n * 10 + self.nextvalue as i32;
             self.next();
         }
         if self.see(Tok::Digit) || n > DUPMAX {
-            self.fail(Err::Badbr);
+            let end = if self.see(Tok::Digit) {
+                self.now
+                    + self.input[self.now..]
+                        .iter()
+                        .take_while(|&&c| digit_val(c).is_some())
+                        .count()
+            } else {
+                self.token_start
+            };
+            self.fail_at(Err::Badbr, Span { start, end });
             return 0;
         }
         n
@@ -1504,7 +1713,7 @@ impl Parser<'_> {
 
     /// Parse a bracket expression `[...]` (the `[` token is current). `negated`
     /// is the `[^...]` form. On return the current token is `]`.
-    fn bracket(&mut self, negated: bool) -> Node {
+    fn bracket(&mut self, negated: bool, literals: &mut Option<Vec<BracketLiteralMember>>) -> Node {
         let nocase = self.cflags & REG_ICASE != 0;
         let mut set = CharSet {
             negated,
@@ -1514,7 +1723,7 @@ impl Parser<'_> {
         };
         self.next(); // consume '['
         while !self.see(Tok::CloseBrack) && !self.see(Tok::Eos) {
-            self.brackpart(&mut set);
+            self.brackpart(&mut set, literals);
             if self.iserr() {
                 return Node::Empty;
             }
@@ -1522,20 +1731,32 @@ impl Parser<'_> {
         Node::Set(set)
     }
 
-    fn brackpart(&mut self, set: &mut CharSet) {
+    fn brackpart(&mut self, set: &mut CharSet, literals: &mut Option<Vec<BracketLiteralMember>>) {
+        if literals.is_some() && !self.see(Tok::Plain) {
+            *literals = None;
+        }
         match self.nexttype {
             Tok::Range => {
                 self.fail(Err::Erange);
             }
             Tok::Plain => {
+                let start = self.token_start;
                 let startc = self.nextvalue as Chr;
+                let literal_span = literals.as_ref().map(|_| self.token_span());
                 self.next();
                 if !self.see(Tok::Range) {
                     set.ranges.push((startc, startc));
+                    if let (Some(members), Some(span)) = (literals.as_mut(), literal_span) {
+                        members.push(BracketLiteralMember {
+                            character: startc,
+                            span,
+                        });
+                    }
                     return;
                 }
+                *literals = None;
                 self.next(); // consume '-'
-                self.bracket_range_end(set, startc);
+                self.bracket_range_end(set, startc, start);
             }
             Tok::Shorthand => {
                 let letter = self.nextvalue;
@@ -1543,8 +1764,10 @@ impl Parser<'_> {
                 Self::add_shorthand_to_set(set, letter);
             }
             Tok::Cclass => {
-                let name = self.scan_class_name();
+                let opener = self.token_span();
+                let (name, span) = self.scan_class_name();
                 if self.iserr() {
+                    self.locate_unclosed(Err::Ebrack, opener);
                     return;
                 }
                 match ClassKind::from_name(&name) {
@@ -1558,11 +1781,12 @@ impl Parser<'_> {
                         }
                         set.classes.push(k);
                     }
-                    None => self.fail(Err::Ectype),
+                    None => self.fail_at(Err::Ectype, span),
                 }
             }
             Tok::Collel => {
-                let chars = self.scan_collating();
+                let start = self.token_start;
+                let (chars, span) = self.scan_collating();
                 if self.iserr() {
                     return;
                 }
@@ -1571,7 +1795,7 @@ impl Parser<'_> {
                     self.note(REG_ULOCALE);
                 }
                 let Some(startc) = collating_element(&chars) else {
-                    self.fail(Err::Ecollate);
+                    self.fail_at(Err::Ecollate, span);
                     return;
                 };
                 if !self.see(Tok::Range) {
@@ -1579,15 +1803,15 @@ impl Parser<'_> {
                     return;
                 }
                 self.next();
-                self.bracket_range_end(set, startc);
+                self.bracket_range_end(set, startc, start);
             }
             Tok::Eclass => {
-                let chars = self.scan_collating();
+                let (chars, span) = self.scan_collating();
                 if self.iserr() {
                     return;
                 }
                 let Some(c) = collating_element(&chars) else {
-                    self.fail(Err::Ecollate);
+                    self.fail_at(Err::Ecollate, span);
                     return;
                 };
                 // Equivalence class — without locale data this is just {c}.
@@ -1597,7 +1821,7 @@ impl Parser<'_> {
         }
     }
 
-    fn bracket_range_end(&mut self, set: &mut CharSet, startc: Chr) {
+    fn bracket_range_end(&mut self, set: &mut CharSet, startc: Chr, start: usize) {
         let endc = match self.nexttype {
             Tok::Plain | Tok::Range => {
                 let c = self.nextvalue as Chr;
@@ -1605,14 +1829,14 @@ impl Parser<'_> {
                 c
             }
             Tok::Collel => {
-                let chars = self.scan_collating();
+                let (chars, span) = self.scan_collating();
                 if self.iserr() {
                     return;
                 }
                 if let Some(c) = collating_element(&chars) {
                     c
                 } else {
-                    self.fail(Err::Ecollate);
+                    self.fail_at(Err::Ecollate, span);
                     return;
                 }
             }
@@ -1622,7 +1846,13 @@ impl Parser<'_> {
             }
         };
         if startc > endc {
-            self.fail(Err::Erange);
+            self.fail_at(
+                Err::Erange,
+                Span {
+                    start,
+                    end: self.token_start,
+                },
+            );
             return;
         }
         if startc != endc {
@@ -1646,7 +1876,8 @@ impl Parser<'_> {
 
     /// Read the name inside `[:`…`:]` (current token is `Cclass`). Leaves the
     /// token after the closing `:]`.
-    fn scan_class_name(&mut self) -> String {
+    fn scan_class_name(&mut self) -> (String, Span) {
+        let start = self.now;
         self.next(); // consume the Cclass marker
         let mut s = String::new();
         while self.see(Tok::Plain) {
@@ -1655,21 +1886,30 @@ impl Parser<'_> {
             }
             self.next();
         }
-        // Should be at End.
+        let span = Span {
+            start,
+            end: self.token_start,
+        };
         self.next(); // consume END
-        s
+        (s, span)
     }
 
     /// Read the codepoints inside `[.`…`.]` / `[=`…`=]`.
-    fn scan_collating(&mut self) -> Vec<Chr> {
+    fn scan_collating(&mut self) -> (Vec<Chr>, Span) {
+        let opener = self.token_span();
+        let start = self.now;
         self.next(); // consume the marker
         let mut v = Vec::new();
         while self.see(Tok::Plain) {
             v.push(self.nextvalue as Chr);
             self.next();
         }
+        let span = Span {
+            start,
+            end: self.token_start,
+        };
         self.next(); // consume END
-        v
+        (v, if span.start == span.end { opener } else { span })
     }
 }
 

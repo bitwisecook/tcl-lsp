@@ -18,12 +18,10 @@
 
 //! Cross-reference validator for BIG-IP configurations.
 //!
-//! Where the sibling [`crate::lint`] engine emits coarse [`crate::lint::Finding`]s
-//! keyed only by object path, this validator produces ranged
-//! [`ConfigDiagnostic`]s for the LSP diagnostics pipeline: it checks that
-//! iRules reference objects (data-groups, pools, profiles, …) that exist
-//! in the parsed configuration and that virtual servers reference valid
-//! iRules / pools / profiles.
+//! Produces ranged [`ConfigDiagnostic`]s for the LSP diagnostics pipeline and
+//! shares model checks with the sibling [`crate::lint`] engine. It checks
+//! references between iRules, virtual servers, data groups, pools and profiles
+//! in the parsed configuration.
 //!
 //! Diagnostic codes (all internal — controlled by the BIG-IP dialect
 //! toggle):
@@ -55,13 +53,26 @@ use tcl_registry::relation::RelationVerdict;
 
 use crate::canonical::Canon;
 use crate::lint::{ModelView, resolve_name};
-use crate::model::ProfileType;
+use crate::model::{BigipVirtualServer, ProfileType};
 use crate::parser::driver::BigipConfig;
 use crate::parser::helpers::{
     parse_keyed_block_entries, parse_list_block, parse_properties_with_spans,
 };
 use crate::range::Range;
 use crate::value::MonitorExpression;
+
+mod datagroup_enumeration;
+mod datagroup_prefix;
+mod pool_reselection;
+mod request_collection;
+mod response_commitment;
+mod retry_reentry;
+mod rule_documents;
+mod timer_context;
+mod uri_datagroup;
+mod virtual_profiles;
+
+pub(crate) use rule_documents::{RuleDocument, RuleDocuments};
 
 static FACTORY_OBJECT_IDENTITIES: LazyLock<HashSet<String>> = LazyLock::new(|| {
     base_object_identities()
@@ -87,6 +98,14 @@ pub const BIGIP_DIAGNOSTIC_CODES: &[DiagCode] = &[
     DiagCode::Bigip6014,
     DiagCode::Bigip6038,
     DiagCode::Bigip6039,
+    DiagCode::Bigip6040,
+    DiagCode::Bigip6041,
+    DiagCode::Bigip6042,
+    DiagCode::Bigip6043,
+    DiagCode::Bigip6044,
+    DiagCode::Bigip6045,
+    DiagCode::Bigip6046,
+    DiagCode::Bigip6047,
 ];
 
 /// Severity of a config diagnostic.
@@ -156,10 +175,9 @@ pub struct ConfigDiagnostic {
     pub severity: DiagSeverity,
     /// Object surface where this finding is actionable.
     pub subject: ConfigDiagnosticSubject,
-    /// Source range. For per-iRule checks this is relative to the iRule
-    /// body (each rule gets a fresh `DocumentBuffer`); for object-level checks
-    /// it is the object's own range, or the zero range when the model carries
-    /// none.
+    /// Source range. Source validation uses the configuration's coordinates.
+    /// Model-only validation uses body-relative coordinates for per-iRule
+    /// checks and object coordinates for object checks.
     pub range: Range,
 }
 
@@ -224,13 +242,22 @@ static CLASS_OPERATORS: LazyLock<String> = LazyLock::new(|| {
     .join("|")
 });
 
-/// `class match|search ?opts? <item> <operator> <dg>` — capture the dg name.
+/// `class match ?opts? <item> <operator> <dg>` — capture the dg name.
 static CLASS_MATCH_RE: LazyLock<Regex> = LazyLock::new(|| {
     let ops = &*CLASS_OPERATORS;
     Regex::new(&format!(
-        r"\bclass\s+(?:match|search)\s+(?:(?:-\w+\s+)*)(?:--\s+)?\S+\s+(?:{ops})\s+(\S+)"
+        r"\bclass\s+match\s+(?:(?:-\w+\s+)*)(?:--\s+)?\S+\s+(?:{ops})\s+(\S+)"
     ))
     .expect("static class-match regex")
+});
+
+/// `class search ?opts? <dg> <operator> <item>` — capture the dg name.
+static CLASS_SEARCH_RE: LazyLock<Regex> = LazyLock::new(|| {
+    let ops = &*CLASS_OPERATORS;
+    Regex::new(&format!(
+        r"\bclass\s+search\s+(?:(?:-\w+\s+)*)(?:--\s+)?(\S+)\s+(?:{ops})\s+"
+    ))
+    .expect("static class-search regex")
 });
 
 /// `class lookup ?--? <key> <dg>` — capture the dg name (last argument).
@@ -268,11 +295,54 @@ fn clean_name(name: &str) -> &str {
     name.trim_matches(|c| matches!(c, '{' | '}' | '"' | '\'' | '[' | ']'))
 }
 
-/// Build a [`Range`] from a capture group's byte offsets (inclusive end =
-/// `max(start, end - 1)`).
-fn range_from_capture(source: &str, line_index: &LineIndex, start: usize, end: usize) -> Range {
-    let end_inclusive = if end > start { end - 1 } else { start };
-    Range::from_offsets(source, line_index, start, end_inclusive)
+/// Ranges for checks over a parsed rule's trimmed body. Model-only callers
+/// receive body-relative ranges. A source caller can lift the same check to
+/// the original configuration when the range and body agree with the source.
+struct RuleRanges<'a> {
+    text: &'a str,
+    lines: std::borrow::Cow<'a, LineIndex>,
+    base: usize,
+}
+
+impl<'a> RuleRanges<'a> {
+    fn from_document(
+        rule: &crate::model::BigipRule,
+        text: &'a str,
+        lines: &'a LineIndex,
+    ) -> Option<Self> {
+        let start = rule.range?.to_span(text, lines).start() as usize;
+        let tail = text.get(start..)?.strip_prefix('{')?;
+        let trimmed = tail.trim_start();
+        if !trimmed
+            .strip_prefix(&rule.source)?
+            .trim_start()
+            .starts_with('}')
+        {
+            return None;
+        }
+        Some(Self {
+            text,
+            lines: std::borrow::Cow::Borrowed(lines),
+            base: start + 1 + tail.len() - trimmed.len(),
+        })
+    }
+
+    fn from_body(rule: &'a crate::model::BigipRule) -> Self {
+        Self {
+            text: &rule.source,
+            lines: std::borrow::Cow::Owned(LineIndex::new(&rule.source)),
+            base: 0,
+        }
+    }
+
+    fn range(&self, start: usize, end: usize) -> Range {
+        Range::from_offsets(
+            self.text,
+            &self.lines,
+            self.base + start,
+            self.base + end.saturating_sub(1).max(start),
+        )
+    }
 }
 
 /// Collect `(capture_start, capture_end, data_group_name)` for every
@@ -280,7 +350,12 @@ fn range_from_capture(source: &str, line_index: &LineIndex, start: usize, end: u
 /// are skipped.
 fn iter_class_dg_references(source: &str) -> Vec<(usize, usize, String)> {
     let mut out: Vec<(usize, usize, String)> = Vec::new();
-    for re in [&*CLASS_MATCH_RE, &*CLASS_LOOKUP_RE, &*CLASS_SINGLE_RE] {
+    for re in [
+        &*CLASS_MATCH_RE,
+        &*CLASS_SEARCH_RE,
+        &*CLASS_LOOKUP_RE,
+        &*CLASS_SINGLE_RE,
+    ] {
         for caps in re.captures_iter(source) {
             let Some(m) = caps.get(1) else { continue };
             let name = clean_name(m.as_str());
@@ -322,12 +397,12 @@ fn object_range(range: Option<Range>) -> Range {
 fn check_irule_data_groups(
     rule: &crate::model::BigipRule,
     view: &ModelView<'_>,
+    ranges: &RuleRanges<'_>,
     out: &mut Vec<ConfigDiagnostic>,
 ) {
     if rule.source.is_empty() {
         return;
     }
-    let line_index = LineIndex::new(&rule.source);
     for (start, end, dg_name) in iter_class_dg_references(&rule.source) {
         if resolve_name(&dg_name, &view.data_groups, view.default_partition).is_none() {
             out.push(ConfigDiagnostic {
@@ -335,7 +410,7 @@ fn check_irule_data_groups(
                 message: format!("Data-group '{dg_name}' not found in BIG-IP configuration."),
                 severity: DiagSeverity::Warning,
                 subject: ConfigDiagnosticSubject::IRule,
-                range: range_from_capture(&rule.source, &line_index, start, end),
+                range: ranges.range(start, end),
             });
         }
     }
@@ -345,12 +420,12 @@ fn check_irule_data_groups(
 fn check_irule_pools(
     rule: &crate::model::BigipRule,
     view: &ModelView<'_>,
+    ranges: &RuleRanges<'_>,
     out: &mut Vec<ConfigDiagnostic>,
 ) {
     if rule.source.is_empty() {
         return;
     }
-    let line_index = LineIndex::new(&rule.source);
     for caps in POOL_CMD_RE.captures_iter(&rule.source) {
         let Some(m) = caps.get(1) else { continue };
         let pool_name = clean_name(m.as_str());
@@ -364,7 +439,7 @@ fn check_irule_pools(
                 message: format!("Pool '{pool_name}' not found in BIG-IP configuration."),
                 severity: DiagSeverity::Warning,
                 subject: ConfigDiagnosticSubject::IRule,
-                range: range_from_capture(&rule.source, &line_index, m.start(), m.end()),
+                range: ranges.range(m.start(), m.end()),
             });
         }
     }
@@ -374,12 +449,12 @@ fn check_irule_pools(
 fn check_irule_snatpools(
     rule: &crate::model::BigipRule,
     view: &ModelView<'_>,
+    ranges: &RuleRanges<'_>,
     out: &mut Vec<ConfigDiagnostic>,
 ) {
     if rule.source.is_empty() {
         return;
     }
-    let line_index = LineIndex::new(&rule.source);
     for caps in SNATPOOL_CMD_RE.captures_iter(&rule.source) {
         let Some(m) = caps.get(1) else { continue };
         let sp_name = clean_name(m.as_str());
@@ -392,7 +467,7 @@ fn check_irule_snatpools(
                 message: format!("SNAT pool '{sp_name}' not found in BIG-IP configuration."),
                 severity: DiagSeverity::Warning,
                 subject: ConfigDiagnosticSubject::IRule,
-                range: range_from_capture(&rule.source, &line_index, m.start(), m.end()),
+                range: ranges.range(m.start(), m.end()),
             });
         }
     }
@@ -482,7 +557,7 @@ fn check_virtual_rule_priority_conflicts(view: &ModelView<'_>, out: &mut Vec<Con
                 code: DiagCode::Bigip6012.as_str().to_owned(),
                 message: format!(
                     "Virtual server '{}' attaches iRules {names} which all handle event \
-                     '{event}' at priority {priority}; execution order between them is ambiguous.",
+                     '{event}' at priority {priority}; changing the attachment order can change which handler runs first.",
                     vs.name
                 ),
                 severity: DiagSeverity::Warning,
@@ -580,35 +655,27 @@ fn registry_profile_name(profile: ProfileType) -> &'static str {
 /// BIGIP6038: every attached iRule handler must be reachable through the
 /// registry's full event-to-profile graph. This subsumes the old HTTP/SSL-only
 /// namespace heuristic without hardcoding an event or command family.
-fn check_virtual_event_profile_graph(view: &ModelView<'_>, out: &mut Vec<ConfigDiagnostic>) {
+pub(crate) fn check_virtual_event_profile_graph(
+    view: &ModelView<'_>,
+    emit: &mut impl FnMut(&BigipVirtualServer, ConfigDiagnostic),
+) {
     let event_registry = tcl_registry::events::EventRegistry::build();
     let profiles = tcl_registry::profiles::ProfileRegistry::build();
     let command_registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
+    let profile_kinds = virtual_profiles::ProfileKinds::from_model(view);
     for (_path, vs) in view.virtual_servers.iter() {
-        let profile_types = profile_types_for_virtual(view, vs);
-        let mut active: Vec<&str> = profile_types
-            .iter()
-            .map(|profile| registry_profile_name(*profile))
-            .filter(|name| *name != "OTHER")
+        let active = profile_kinds.stack_for(vs);
+        let mut expanded: Vec<String> = profiles
+            .expand_profile_stack(&active.names)
+            .into_iter()
             .collect();
-        // TCP is the transport default on a standard LTM virtual. It is
-        // inherited rather than explicitly listed in many SCFs and must not
-        // make every TCP-gated event look unreachable.
-        if !active.contains(&"TCP") && !vs.ip_protocol.eq_ignore_ascii_case("udp") {
-            active.push("TCP");
-        }
-
-        // Profile conflicts are relation data on ProfileSpec, judged by the
-        // one shared evaluator (R12) rather than a walker written here. A
-        // virtual server names every profile it attaches, so the stack is
-        // closed-world and the checker never has to abstain.
-        let stack: Vec<String> = active.iter().map(|name| (*name).to_owned()).collect();
+        expanded.sort();
         let facts = ProfileFacts {
-            active: &stack,
-            complete: true,
+            active: &expanded,
+            complete: active.complete,
         };
         let mut conflict_pairs = BTreeSet::new();
-        for profile in &active {
+        for profile in &expanded {
             let Some(spec) = profiles.get_profile(profile) else {
                 continue;
             };
@@ -630,16 +697,19 @@ fn check_virtual_event_profile_graph(view: &ModelView<'_>, out: &mut Vec<ConfigD
             }
         }
         for (left, right) in conflict_pairs {
-            out.push(ConfigDiagnostic {
-                code: DiagCode::Bigip6039.as_str().to_owned(),
-                message: format!(
-                    "Virtual server '{}' attaches incompatible profile types {left} and {right}.",
-                    vs.name
-                ),
-                severity: DiagSeverity::Warning,
-                subject: ConfigDiagnosticSubject::VirtualServer,
-                range: object_range(vs.range),
-            });
+            emit(
+                vs,
+                ConfigDiagnostic {
+                    code: DiagCode::Bigip6039.as_str().to_owned(),
+                    message: format!(
+                        "Virtual server '{}' attaches incompatible profile types {left} and {right}.",
+                        vs.name
+                    ),
+                    severity: DiagSeverity::Warning,
+                    subject: ConfigDiagnosticSubject::VirtualServer,
+                    range: object_range(vs.range),
+                },
+            );
         }
 
         for rule_ref in vs.rules.paths() {
@@ -656,22 +726,27 @@ fn check_virtual_event_profile_graph(view: &ModelView<'_>, out: &mut Vec<ConfigD
                     // not a profile false positive.
                     continue;
                 };
-                if !profiles.stack_satisfies(props.implied_profiles, &active) {
+                if active.complete
+                    && !profiles.stack_satisfies(props.implied_profiles, &active.names)
+                {
                     let requirements = props.implied_profiles.join(" or ");
-                    out.push(ConfigDiagnostic {
-                        code: DiagCode::Bigip6038.as_str().to_owned(),
-                        message: format!(
-                            "Virtual server '{}' cannot reach iRule '{}' handler '{}' at effective priority {}: the event requires profile {requirements}, but active profiles are {}.",
-                            vs.name,
-                            rule.name,
-                            handler.event,
-                            handler.priority,
-                            active.join(", ")
-                        ),
-                        severity: DiagSeverity::Warning,
-                        subject: ConfigDiagnosticSubject::VirtualServer,
-                        range: object_range(vs.range),
-                    });
+                    emit(
+                        vs,
+                        ConfigDiagnostic {
+                            code: DiagCode::Bigip6038.as_str().to_owned(),
+                            message: format!(
+                                "Virtual server '{}' cannot reach iRule '{}' handler '{}' at effective priority {}: the event requires profile {requirements}, but active profiles are {}.",
+                                vs.name,
+                                rule.name,
+                                handler.event,
+                                handler.priority,
+                                active.names.join(", ")
+                            ),
+                            severity: DiagSeverity::Warning,
+                            subject: ConfigDiagnosticSubject::VirtualServer,
+                            range: object_range(vs.range),
+                        },
+                    );
                 }
             }
         }
@@ -1122,14 +1197,57 @@ pub fn collect_profile_default_evidence(
 /// checks, then virtual-server checks, then config-wide checks).
 #[must_use]
 pub fn validate_bigip_config(config: &BigipConfig) -> Vec<ConfigDiagnostic> {
+    validate_bigip(config, None)
+}
+
+/// iRule advice requiring the configuration's data-group definitions.
+/// `source` must be the text from which `config` was parsed.
+#[must_use]
+pub fn validate_irule_datagroup_advice(
+    config: &BigipConfig,
+    source: &str,
+) -> Vec<ConfigDiagnostic> {
+    let documents = RuleDocuments::new([(config, Some(("", source)))]);
+    let view = ModelView::build(config);
+    let mut out = Vec::new();
+    let mut emit = |_: &str, finding| out.push(finding);
+    uri_datagroup::check(&view, &documents, &mut emit);
+    datagroup_enumeration::check(&view, &documents, &mut emit);
+    out
+}
+
+type RuleDiagnosticSink<'a> = dyn FnMut(&str, ConfigDiagnostic) + 'a;
+
+pub(crate) fn check_rule_context(
+    view: &ModelView<'_>,
+    documents: &RuleDocuments<'_>,
+    emit: &mut RuleDiagnosticSink<'_>,
+) {
+    if documents.version == Some("21.1.0.1") {
+        response_commitment::check(view, documents, emit);
+        retry_reentry::check(view, documents, emit);
+        pool_reselection::check(view, documents, emit);
+        timer_context::check(view, documents, emit);
+        datagroup_prefix::check(view, documents, emit);
+    }
+    datagroup_enumeration::check(view, documents, emit);
+    uri_datagroup::check(view, documents, emit);
+}
+
+fn validate_bigip(config: &BigipConfig, source: Option<&str>) -> Vec<ConfigDiagnostic> {
+    let documents = source.map(|text| RuleDocuments::new([(config, Some(("", text)))]));
     let view = ModelView::build(config);
     let mut out: Vec<ConfigDiagnostic> = Vec::new();
 
     // Per-iRule checks.
     for (_path, rule) in view.rules.iter() {
-        check_irule_data_groups(rule, &view, &mut out);
-        check_irule_pools(rule, &view, &mut out);
-        check_irule_snatpools(rule, &view, &mut out);
+        let ranges = documents
+            .as_ref()
+            .and_then(|documents| documents.ranges(rule))
+            .unwrap_or_else(|| RuleRanges::from_body(rule));
+        check_irule_data_groups(rule, &view, &ranges, &mut out);
+        check_irule_pools(rule, &view, &ranges, &mut out);
+        check_irule_snatpools(rule, &view, &ranges, &mut out);
     }
 
     // Virtual-server reference checks.
@@ -1137,7 +1255,10 @@ pub fn validate_bigip_config(config: &BigipConfig) -> Vec<ConfigDiagnostic> {
     check_virtual_rule_priority_conflicts(&view, &mut out);
     check_virtual_pools(&view, &mut out);
     check_virtual_profile_requirements(&view, &mut out);
-    check_virtual_event_profile_graph(&view, &mut out);
+    check_virtual_event_profile_graph(&view, &mut |_, finding| out.push(finding));
+    if let Some(documents) = documents {
+        check_rule_context(&view, &documents, &mut |_, finding| out.push(finding));
+    }
     check_virtual_persistence(&view, &mut out);
 
     // Config-wide checks.
@@ -1154,7 +1275,7 @@ pub fn validate_bigip_config(config: &BigipConfig) -> Vec<ConfigDiagnostic> {
 #[must_use]
 pub fn validate_bigip_source(source: &str, default_partition: &str) -> Vec<ConfigDiagnostic> {
     let config = crate::parser::driver::parse_bigip_conf(source, default_partition);
-    validate_bigip_config(&config)
+    validate_bigip(&config, Some(source))
 }
 
 #[cfg(test)]
@@ -1183,6 +1304,14 @@ mod tests {
             (DiagCode::Bigip6014, "duplicates another object"),
             (DiagCode::Bigip6038, "event requires a profile"),
             (DiagCode::Bigip6039, "incompatible profile types"),
+            (DiagCode::Bigip6040, "follow response commitment"),
+            (DiagCode::Bigip6041, "cached HTTP header"),
+            (DiagCode::Bigip6042, "earlier pending collection"),
+            (DiagCode::Bigip6043, "depending on record order"),
+            (DiagCode::Bigip6044, "without an in-rule limit"),
+            (DiagCode::Bigip6045, "materializes all names"),
+            (DiagCode::Bigip6046, "same pinned member"),
+            (DiagCode::Bigip6047, "before queued reselection"),
         ];
         assert_eq!(BIGIP_DIAGNOSTIC_CODES, expected.map(|(code, _)| code));
         for (code, expected_phrase) in expected {
@@ -1559,6 +1688,14 @@ ltm pool /Common/quorum {
             "BIGIP6014",
             "BIGIP6038",
             "BIGIP6039",
+            "BIGIP6040",
+            "BIGIP6041",
+            "BIGIP6042",
+            "BIGIP6043",
+            "BIGIP6044",
+            "BIGIP6045",
+            "BIGIP6046",
+            "BIGIP6047",
         ]
         .into_iter()
         .map(str::to_owned)

@@ -2866,13 +2866,8 @@ fn find_taint_warnings_for_cu_base_with_external_variable_seeds(
             exec,
             dialect,
         ));
-        out.extend(crate::uri_split::find_uri_split_suggestions(
-            &fu.cfg,
-            &fu.ssa,
-            Some(&fu.sccp.values),
-            exec,
-            registry,
-            dialect,
+        out.extend(crate::uri_split::find_uri_split_suggestions_for_function(
+            fu, registry, dialect, cu,
         ));
         out.extend(find_destructive_file_warnings(
             &fu.cfg, &fu.ssa, &taints, exec, registry, dialect,

@@ -8,7 +8,7 @@
 #   starts_with    - string prefix test
 #   ends_with      - string suffix test
 #   equals         - string equality (case-sensitive)
-#   matches_glob   - glob-style matching (8.4 TMM extension)
+#   matches / matches_glob - glob-style matching
 #   and / or / not - word forms of && / || / !
 #
 # These operators appear in expressions like:
@@ -47,6 +47,7 @@ namespace eval ::tmm::expr_ops {
     # "x ends_with y"       -> [::tmm::expr_ops::_ends_with x y]
     # "x equals y"          -> [::tmm::expr_ops::_equals x y]
     # "x matches_regex y"   -> [::tmm::expr_ops::_matches_regex x y]
+    # "x matches y"         -> [::tmm::expr_ops::_matches x y]
     # "x matches_glob y"    -> [::tmm::expr_ops::_matches_glob x y]
     # "x and y"             -> x && y
     # "x or y"              -> x || y
@@ -113,11 +114,26 @@ namespace eval ::tmm::expr_ops {
     }
 
     proc _matches_regex {str pattern} {
-        return [regexp -- $pattern $str]
+        set code [catch {regexp -- $pattern $str} result]
+        if {$code != 1} { return -code $code $result }
+        set errorcode $::errorCode
+        if {[lindex $errorcode 0] eq "REGEXP" &&
+            [lsearch -exact {
+                REG_BADPAT REG_ECOLLATE REG_ECTYPE REG_EESCAPE REG_ESUBREG
+                REG_EBRACK REG_EPAREN REG_EBRACE REG_BADBR REG_ERANGE
+                REG_BADRPT REG_BADOPT
+            } [lindex $errorcode 1]] >= 0} {
+            return 0
+        }
+        return -code error -errorcode $errorcode -errorinfo $::errorInfo $result
     }
 
     proc _matches_glob {str pattern} {
         return [string match $pattern $str]
+    }
+
+    proc _matches {str pattern} {
+        return [_matches_glob $str $pattern]
     }
 
     # Expression pre-processor
@@ -147,10 +163,6 @@ namespace eval ::tmm::expr_ops {
     # `if {not 0}` (the §4a expr_and_or_not probe), which exercises no binding
     # power at all.
     #
-    # So this harness refuses, the way the bare `matches` operator is left
-    # unimplemented rather than given a guessed meaning.  Failing loudly is
-    # correct; silently answering one of the two groupings is not.
-    #
     # `not X and Y` and a bare `not X` are unaffected: `and` and `or` sit
     # below every unary operator on the ladder (6/7 and 4/5), which is the
     # grouping plain Tcl's own `expr` gives `!X && Y`.
@@ -175,18 +187,95 @@ this harness refuses to guess one. Parenthesise the intended grouping."
     }
 
     proc rewrite_expr {expr_str} {
-        variable _tmm_operators
         variable _tmm_operator_re
 
-        # Quick check: if no TMM operator token is present, return unchanged
         if {![regexp -- $_tmm_operator_re $expr_str]} {
             return $expr_str
         }
 
-        # Tokenise: split on whitespace but respect brackets, braces, quotes
-        set tokens [_tokenise $expr_str]
+        # Rewrite the innermost parenthesised expressions first so each
+        # complete group is a single operand when it reaches a comparison.
+        set tokens [list]
+        set groups [list]
+        foreach token [_tokenise $expr_str] {
+            if {$token eq "("} {
+                lappend groups $tokens
+                set tokens [list]
+            } elseif {$token eq ")"} {
+                if {![llength $groups]} { return $expr_str }
+                set group "([_rewrite_tokens $expr_str $tokens])"
+                set tokens [lindex $groups end]
+                set groups [lrange $groups 0 end-1]
+                lappend tokens $group
+            } else {
+                lappend tokens $token
+            }
+        }
+        if {[llength $groups]} { return $expr_str }
+        return [_rewrite_tokens $expr_str $tokens]
+    }
 
-        # Scan for operator tokens and rewrite
+    # Evaluate a grouped operand as an expression in the caller's scope,
+    # only when the enclosing Tcl expression runs the comparison.
+    proc _comparison_operand {token} {
+        if {[string index $token 0] eq "("} {
+            return "\[::expr [list [string range $token 1 end-1]]\]"
+        }
+        return $token
+    }
+
+    # RE-3 measured one match operator and one equality operator in a flat
+    # chain of three operands. Rewrite those complete chains left to right.
+    # Leave tighter or other unrecognised syntax to the existing rewriter.
+    proc _rewrite_equality_chain {tokens} {
+        if {[llength $tokens] != 5} { return $tokens }
+        set first [lindex $tokens 1]
+        set second [lindex $tokens 3]
+        set match_ops {matches matches_glob matches_regex}
+        set equality_ops {equals eq ==}
+        if {!(([lsearch -exact $match_ops $first] >= 0 &&
+               [lsearch -exact $equality_ops $second] >= 0) ||
+              ([lsearch -exact $equality_ops $first] >= 0 &&
+               [lsearch -exact $match_ops $second] >= 0))} {
+            return $tokens
+        }
+        set left [_rewrite_comparison $first [lindex $tokens 0] [lindex $tokens 2]]
+        return [list [_rewrite_comparison $second $left [lindex $tokens 4]]]
+    }
+
+    proc _rewrite_comparison {op lhs rhs} {
+        if {$op eq "eq" || $op eq "=="} {
+            return "\[::expr [list "$lhs $op $rhs"]\]"
+        }
+        set lhs [_comparison_operand $lhs]
+        set rhs [_comparison_operand $rhs]
+        return "\[::tmm::expr_ops::_${op} $lhs $rhs\]"
+    }
+
+    # Leave these weaker boolean and ternary operators to Tcl so a command
+    # in a skipped branch stays unevaluated.
+    proc _rewrite_equality_chains {tokens} {
+        set result [list]
+        set segment [list]
+        foreach token $tokens {
+            if {[lsearch -exact {and or && || ? :} $token] >= 0} {
+                foreach word [_rewrite_equality_chain $segment] {
+                    lappend result $word
+                }
+                lappend result $token
+                set segment [list]
+            } else {
+                lappend segment $token
+            }
+        }
+        return [concat $result [_rewrite_equality_chain $segment]]
+    }
+
+    proc _rewrite_tokens {expr_str tokens} {
+        variable _tmm_operators
+
+        # Scan for operator tokens and rewrite.
+        set tokens [_rewrite_equality_chains $tokens]
         set result [list]
         set i 0
         set len [llength $tokens]
@@ -210,9 +299,7 @@ this harness refuses to guess one. Parenthesise the intended grouping."
             if {$i + 2 < $len} {
                 set maybe_op [lindex $tokens [expr {$i + 1}]]
                 if {[lsearch -exact $_tmm_operators $maybe_op] >= 0} {
-                    set rhs [lindex $tokens [expr {$i + 2}]]
-                    # Rewrite: lhs op rhs -> [::tmm::expr_ops::_op lhs rhs]
-                    lappend result "\[::tmm::expr_ops::_${maybe_op} ${tok} ${rhs}\]"
+                    lappend result [_rewrite_comparison $maybe_op $tok [lindex $tokens [expr {$i + 2}]]]
                     set i [expr {$i + 3}]
                     continue
                 }

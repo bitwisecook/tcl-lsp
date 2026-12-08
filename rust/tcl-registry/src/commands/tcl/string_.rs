@@ -1762,6 +1762,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "trim",
+        traits: Traits::DEFAULT_WHITESPACE_TRIM,
         // Whenever `trim` actually strips characters it builds a fresh
         // *string* from the UTF rep in both 8.6 and 9.0 (`StringTrimCmd`
         // → `Tcl_NewStringObj`, and the compiled `INST_STR_TRIM`
@@ -1790,6 +1791,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "trimleft",
+        traits: Traits::DEFAULT_WHITESPACE_TRIM,
         // An effective trim builds a fresh string in both 8.6 and 9.0
         // (`StringTrimLCmd` / `INST_STR_TRIM_LEFT`); see `trim` above.
         byte_array_effect: ByteArrayEffect::Coerces,
@@ -1811,6 +1813,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "trimright",
+        traits: Traits::DEFAULT_WHITESPACE_TRIM,
         // An effective trim builds a fresh string in both 8.6 and 9.0
         // (`StringTrimRCmd` / `INST_STR_TRIM_RIGHT`); see `trim` above.
         byte_array_effect: ByteArrayEffect::Coerces,

@@ -1291,6 +1291,14 @@ declare_traits! {
     /// Can set a fallback returned by reads of missing elements of the
     /// array named in its [ArgRole::VarWrite](crate::ArgRole::VarWrite) operand.
     ConfiguresArrayDefault => CONFIGURES_ARRAY_DEFAULT, Names, "can supply a value for reads of absent array elements";
+
+    /// With only its input argument, removes whitespace from one or both ends
+    /// of the string. Non-whitespace characters keep their order and spelling.
+    DefaultWhitespaceTrim => DEFAULT_WHITESPACE_TRIM, Runtime, "trims boundary whitespace with no explicit character set";
+
+    /// Returns one HTTP header value. The header name is the subcommand's
+    /// sole operand.
+    ReadsHttpHeaderValue => READS_HTTP_HEADER_VALUE, Irules, "reads a single named HTTP header value";
 }
 
 /// Declare the required end-to-end example for every behavioural trait.
@@ -1426,6 +1434,8 @@ declare_trait_examples! {
     BodyRunsInOwnFrame => flow!("set count 1\nproc bump {} { set count 2 }\nafter idle { set count 3 }\nbump\nputs $count"; (1, "proc"); (1, "proc bump {} { set count 2 }", "stores a definition body, which runs in a frame of its own"), (1, "set count 2", "writes the procedure's local, never the global"), (2, "after idle { set count 3 }", "stores a callback, whose plain name is the global"), (4, "$count", "reads the global, which only the callback can change"));
     ToleratesAbsentVarRead => flow!("proc countItems {} { return [array size items] }\nputs [countItems]"; (0, "array size"); (0, "array size items", "returns zero when the local array is absent"), (1, "[countItems]", "prints zero"));
     ConfiguresArrayDefault => flow!("array default set items fallback\nputs $items(missing)"; (0, "array default"); (0, "array default set items fallback", "sets an array-wide fallback"), (1, "$items(missing)", "reads the fallback for a missing element"));
+    DefaultWhitespaceTrim => flow!("set padded {  api.example.test  }\nset host [string trim $padded]\nputs $host"; (1, "string trim"); (0, "api.example.test", "supplies the name and its surrounding whitespace"), (1, "string trim $padded", "removes the surrounding whitespace"), (2, "$host", "observes the unchanged name"));
+    ReadsHttpHeaderValue => flow!("when HTTP_REQUEST {\n    set authority [HTTP::header value Host]\n    set present [expr {$authority ne {}}]\n}"; (1, "HTTP::header value"); (1, "HTTP::header value Host", "reads the request authority as a single header value"), (2, "$authority", "checks whether the request supplied a value"));
 }
 
 /// Every trait that widens a file's caller set beyond the file itself — the

@@ -37,6 +37,12 @@ use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 
 use rustc_hash::{FxHashMap, FxHashSet};
+use tcl_registry::f5::IruleModule;
+use tcl_registry::f5::evidence::{
+    BigIpBuild, GtmExpressionFunction, ResolutionTime, RuntimeFact, evidence_for,
+    expression_function_evidence, gtm_expression_function_evidence,
+};
+use tcl_registry::f5::execution_context::BigIpExecutionContext;
 use tcl_registry::model::{BindingKnowledge, BindingTarget, SpecKey};
 
 use crate::analyser::state::Analyser;
@@ -228,6 +234,7 @@ impl Analyser {
     ///   `max($a, $b)`) whose name is a genuine built-in `::tcl::mathfunc`
     ///   function available under the dialect's `expr` grammar version,
     ///   unless that qualified name was renamed away / deleted earlier.
+    ///   A document-defined function is matched through its qualified candidates.
     /// - `cmd_name` contains `::` (qualified — defer to
     ///   per-namespace logic, conservative skip).
     /// - `cmd_name` starts with `$` / `[` (interpolated /
@@ -732,6 +739,27 @@ impl Analyser {
         crate::tcl_expr_eval::is_known_mathfunc_in_dialect(name, self.profile)
     }
 
+    fn unavailable_irules_mathfunc(&self, name: &str, offset: u32) -> Option<BigIpBuild> {
+        if !self.profile.is_irules() {
+            return None;
+        }
+        let release = self.library_versions.bigip_version.as_deref()?;
+        if self.irule_module == Some(IruleModule::Gtm) {
+            let event = self.irule_event_at(offset)?;
+            let (build, outcome) = gtm_expression_function_evidence(release, event, name)?;
+            return (outcome == GtmExpressionFunction::UnavailableAtEvaluation).then_some(build);
+        }
+        let row = expression_function_evidence(release, name)?;
+        matches!(
+            row.fact,
+            RuntimeFact::ExpressionFunctionAvailability {
+                available: false,
+                ..
+            }
+        )
+        .then_some(row.build)
+    }
+
     /// Whether this dialect exposes `::tcl::mathfunc::*` as literal,
     /// bareword-callable commands (TIP 232, Tcl 8.5+) — see
     /// [`crate::tcl_expr_eval::mathfunc_command_wrappers_available_in_dialect`].
@@ -808,6 +836,7 @@ impl Analyser {
         known: &KnownNameTiers,
         name: &str,
         call_off: u32,
+        qualified_candidates: Option<&[String]>,
     ) -> Option<BindingKnowledge> {
         let mut live: Vec<BindingTarget> = Vec::new();
         for defs_by_tail in [
@@ -821,7 +850,8 @@ impl Analyser {
                 .into_iter()
                 .flatten()
                 .filter(|(qualified, fact_off)| {
-                    self.fact_live_for_call(qualified, *fact_off, call_off)
+                    qualified_candidates.is_none_or(|candidates| candidates.contains(qualified))
+                        && self.fact_live_for_call(qualified, *fact_off, call_off)
                 })
                 .map(|(qualified, _)| BindingTarget::document(qualified));
             for target in targets {
@@ -835,6 +865,43 @@ impl Analyser {
             1 => Some(BindingKnowledge::Must(live.remove(0))),
             _ => Some(BindingKnowledge::May(live.into())),
         }
+    }
+
+    fn math_function_document_binding(
+        &self,
+        known: &KnownNameTiers,
+        name: &str,
+        range: tcl_lexer::Span,
+        candidates: &[String],
+    ) -> BindingKnowledge {
+        // A math call dispatches through its qualified candidates. A
+        // same-named command elsewhere cannot establish its existence.
+        if let Some(knowledge) =
+            self.live_user_definition_knowledge(known, name, range.start(), Some(candidates))
+        {
+            return knowledge;
+        }
+        if candidates.is_empty()
+            || self.extra_commands.contains(name)
+            || known.stub_names.contains(name)
+            || known.ensemble_cmds.contains(name)
+            || candidates.iter().any(|candidate| {
+                known.stub_names.contains(candidate) || self.extra_commands.contains(candidate)
+            })
+            || self.result.unknown_proc_info.as_ref().is_some_and(|info| {
+                info.dispatch_targets.contains(name)
+                    || candidates
+                        .iter()
+                        .any(|candidate| info.dispatch_targets.contains(candidate))
+            })
+            || known
+                .import_pattern_tails
+                .iter()
+                .any(|tail| tcl_syntax::glob::string_match(tail, name))
+        {
+            return BindingKnowledge::Unknown;
+        }
+        BindingKnowledge::Absent
     }
 
     /// The oracle's per-point answer (centralisation R-c): the
@@ -866,6 +933,13 @@ impl Analyser {
         let Some(known) = oracle.known.as_ref() else {
             return BindingKnowledge::Unknown;
         };
+        if is_mathfunc_call
+            && self
+                .unavailable_irules_mathfunc(name, range.start())
+                .is_some()
+        {
+            return self.math_function_document_binding(known, name, range, resolution_candidates);
+        }
         // The spec-keyed target for a registry-known name; the §4b
         // interpreter-present names are registry-known without resolving
         // under the environment, so they fall to a document target — they
@@ -885,7 +959,8 @@ impl Analyser {
         // which carry any later re-binding of the name (a fresh `proc` /
         // `rename … NAME` / `interp alias`).  Calls lexically before the
         // deletion stay resolved by the registry name.
-        if known.registry_names.contains(name)
+        if !is_mathfunc_call
+            && known.registry_names.contains(name)
             && !self.registry_name_deleted_before(name, range.start())
             && (!known.method_context_names.contains(name)
                 || self.offset_in_oo_method_context(range.start()))
@@ -961,13 +1036,18 @@ impl Analyser {
         }) {
             return BindingKnowledge::Must(spec_target(candidate));
         }
+        if is_mathfunc_call {
+            return self.math_function_document_binding(known, name, range, resolution_candidates);
+        }
         // Qualified names defer to per-namespace logic (conservative
         // abstention); `$`-interpolated / `[…]`-substituted heads are
         // W307 / W308's domain — neither is provable here.
         if name.contains("::") || name.starts_with('$') || name.starts_with('[') {
             return BindingKnowledge::Unknown;
         }
-        if let Some(knowledge) = self.live_user_definition_knowledge(known, name, range.start()) {
+        if let Some(knowledge) =
+            self.live_user_definition_knowledge(known, name, range.start(), None)
+        {
             return knowledge;
         }
         if known.ensemble_cmds.contains(name) || known.stub_names.contains(name) {
@@ -1076,17 +1156,35 @@ impl Analyser {
             if inv.existence_probe {
                 continue;
             }
-            // The oracle's verdict (R-c): only proved absence feeds W123
-            // — `Must`/`May`/`Unknown` all suppress it.
-            if self.command_binding_knowledge(
+            let binding = self.command_binding_knowledge(
                 oracle,
                 name,
                 inv.range,
                 inv.resolved_qualified_name.as_deref(),
                 inv.is_mathfunc_call,
                 &inv.resolution_candidates,
-            ) != BindingKnowledge::Absent
+            );
+            if let Some(&body) = self.result.detached_braced_body_candidates.get(&inv.range)
+                && (binding == BindingKnowledge::Absent
+                    || binding == BindingKnowledge::Unknown
+                        && name.contains("::")
+                        && !inv.resolved_user_definition
+                        && !self.extra_commands.contains(name)
+                        && !known.stub_names.contains(name)
+                        && !self.is_scoped_command_resolved(name, inv.range))
             {
+                // The normal W123 policy abstains on namespace separators
+                // anywhere in a head. A braced script can contain them in an
+                // argument, so use the actual literal name's resolution here.
+                self.result.diagnostics.push(super::types::Diagnostic::new(
+                    DiagCode::E004,
+                    body,
+                    "Detached braced script body after a command that requires a body",
+                    Severity::Error,
+                ));
+                continue;
+            }
+            if binding != BindingKnowledge::Absent {
                 continue;
             }
 
@@ -1097,6 +1195,11 @@ impl Analyser {
                 .unresolved_command_sites
                 .push((inv.range, name.clone()));
             if !emit_w123 {
+                continue;
+            }
+            if inv.is_mathfunc_call {
+                let diagnostic = self.unresolved_math_function(name, inv.range);
+                self.result.diagnostics.push(diagnostic);
                 continue;
             }
 
@@ -1139,6 +1242,53 @@ impl Analyser {
             );
         }
         self.result.command_invocations = invocations;
+    }
+
+    fn unresolved_math_function(
+        &self,
+        name: &str,
+        range: tcl_lexer::Span,
+    ) -> super::types::Diagnostic {
+        use std::fmt::Write as _;
+
+        let mut message = format!("Unknown expression math function '{name}'.");
+        if let Some(build) = self.unavailable_irules_mathfunc(name, range.start()) {
+            if self.irule_module == Some(IruleModule::Gtm) {
+                let event = self.irule_event_at(range.start()).unwrap_or_default();
+                let _ = write!(
+                    message,
+                    " A GTM probe on BIG-IP {build} loaded successfully and this function failed at evaluation in {event}.",
+                );
+            } else {
+                let _ = write!(
+                    message,
+                    " The function was unavailable at evaluation inside catch on BIG-IP {build}.",
+                );
+            }
+        } else if self.profile.is_irules()
+            && self.irule_module != Some(IruleModule::Gtm)
+            && tcl_syntax::expr::mathfunc::added_in(name).is_none()
+            && let Some(version) = self.library_versions.bigip_version.as_deref()
+            && let Some(evidence) = evidence_for(BigIpExecutionContext::TmmIRule).find(|row| {
+                row.build.release == version
+                    && row.fact == RuntimeFact::UnknownExpressionFunction(ResolutionTime::RuleLoad)
+            })
+        {
+            let _ = write!(
+                message,
+                " BIG-IP {} rejected an unknown expression function during rule load.",
+                evidence.build,
+            );
+            if evidence_for(BigIpExecutionContext::TmmIRule).any(|row| {
+                row.build == evidence.build
+                    && row.fact
+                        == RuntimeFact::CaughtUnknownExpressionFunction(ResolutionTime::Runtime)
+            }) {
+                message
+                    .push_str(" In the follow-up, caught calls loaded and failed at evaluation.");
+            }
+        }
+        super::types::Diagnostic::new(DiagCode::W123, range, message, Severity::Hint)
     }
 
     /// Whether the bare command head `name`, invoked at `range`, resolves

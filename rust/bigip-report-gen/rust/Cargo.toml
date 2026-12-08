@@ -80,6 +80,7 @@ pulldown-cmark = { version = "0.13", default-features = false, features = ["html
 jiff = { version = "1", default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+tcl-lsp-core = { path = "../../tcl-lsp-core" }
 minijinja = { version = "3", default-features = false, features = ["builtins", "macros", "loop_controls", "serde", "json"] }
 # UCS extraction (plain / OpenPGP) for the native CLI: read a `.ucs` off disk,
 # flatten it to SCF, and pull the certificate filestore + forensic file

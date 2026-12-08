@@ -435,13 +435,9 @@ impl Analyser {
     /// `handle_switch_command`, `handle_catch_command`, the generic
     /// `dispatch_body_arguments`, etc.).
     ///
-    /// Body recursion does **not** use the segmenter's re-segmentation
-    /// recovery — that splits a runaway top-level command and only
-    /// fires at the top level. The per-command syntax *detectors* (E100 /
-    /// E102 stray closers, E201 unterminated `[`, E202 unterminated `"`,
-    /// E203 unterminated `{`) do run on every body. Dynamic bodies
-    /// (`$body`, `[gen]`) are skipped because they can't be statically
-    /// re-segmented.
+    /// The per-command delimiter checks run on every body. iRules can also
+    /// recover a missing `]` before a sibling command in a balanced body.
+    /// Dynamic bodies (`$body`, `[gen]`) cannot be statically re-segmented.
     ///
     /// `body_depth` is bumped for the duration of the walk so
     /// top-level-only command checks can distinguish nested
@@ -504,15 +500,13 @@ impl Analyser {
         // `self.source`, but a runaway `"` / `{` only swallows to the body's
         // own end.
         let region_end = base_offset as usize + body_text.len();
+        let (body_commands, bracket_recovery_applied) =
+            self.segment_body_with_recovery(body_text, base_offset);
         let original_event_body = self.is_original_event_body(body_tok);
         let control_body_owners = self.event_control_body_owners(body_tok);
-        let capture_substitutions = (original_event_body || control_body_owners.is_some())
+        let capture_substitutions = !bracket_recovery_applied
+            && (original_event_body || control_body_owners.is_some())
             && self.source.get(base_offset as usize..region_end) == Some(body_text);
-        let body_commands = crate::segmenter::segment_commands_with_offset_and_config(
-            body_text,
-            base_offset,
-            self.lexer_config(),
-        );
         let total = body_commands.len();
         let mut cmd_idx: usize = 0;
         while cmd_idx < total {
@@ -561,12 +555,14 @@ impl Analyser {
             // detector as `emit_syntax_recovery_diagnostics` at the
             // top level (the top-level ghost-recovery doesn't reach
             // into body scripts).
-            let e201 = super::syntax_checks::unterminated_bracket_diagnostics(
-                cmd_ref,
-                &self.source,
-                &self.recovery_known_commands,
-            );
-            self.result.diagnostics.extend(e201);
+            if !bracket_recovery_applied {
+                let e201 = super::syntax_checks::unterminated_bracket_diagnostics(
+                    cmd_ref,
+                    &self.source,
+                    &self.recovery_known_commands,
+                );
+                self.result.diagnostics.extend(e201);
+            }
             // E202 (unterminated `"`) / E203 (unterminated `{`) inside a
             // body — `proc p {} { set x "\n puts hi }`.  The brace word the
             // body sits in is balanced, so the body re-segments cleanly and
@@ -576,6 +572,7 @@ impl Analyser {
             // which the top-level ghost-recovery doesn't reach into body
             // scripts.
             self.emit_unterminated_delimiter_diagnostics(cmd_ref, region_end);
+            self.note_detached_braced_body(&body_commands, cmd_idx);
             let mut cmd = cmd_ref.clone();
             // Repair stray ``]`` (missing ``[``) so downstream
             // handlers see the intended argv shape before dispatch.
@@ -609,6 +606,48 @@ impl Analyser {
     fn event_control_body_owners(&self, body: Token) -> Option<Arc<[tcl_lexer::Span]>> {
         let (body_span, owners) = self.event_control_body.as_ref()?;
         (body.span == *body_span).then(|| Arc::clone(owners))
+    }
+
+    fn segment_body_with_recovery(
+        &mut self,
+        body_text: &str,
+        base_offset: u32,
+    ) -> (Vec<SegmentedCommand>, bool) {
+        let config = self.lexer_config();
+        let commands = crate::segmenter::segment_commands_with_offset_and_config(
+            body_text,
+            base_offset,
+            config,
+        );
+        let region_end = base_offset as usize + body_text.len();
+        if !self.profile.is_irules()
+            || !commands.last().is_some_and(|command| {
+                command.all_tokens.iter().any(|token| {
+                    token.kind == TokenType::Cmd
+                        && token.span.end() as usize == region_end
+                        && tcl_lexer::word_closer_offset_at(&self.source, token.span).is_none()
+                })
+            })
+        {
+            return (commands, false);
+        }
+        let (recovered, mut diagnostics) = crate::segmenter::segment_with_recovery(
+            body_text,
+            config,
+            &self.recovery_known_commands,
+        );
+        if diagnostics.is_empty() {
+            return (commands, false);
+        }
+        for diagnostic in &mut diagnostics {
+            super::per_item::rebase_diag(diagnostic, base_offset);
+        }
+        self.result.diagnostics.extend(diagnostics);
+        let recovered = recovered
+            .into_iter()
+            .map(|cmd| cmd.shifted_by(base_offset))
+            .collect();
+        (recovered, true)
     }
 
     fn process_body_command(
@@ -2010,13 +2049,25 @@ impl Analyser {
         self.emit_w309_eval_subst_double_decode(cmd_name, args, arg_tokens);
         self.emit_w301_uplevel_injection(cmd_name, args, arg_tokens, arg_single);
         self.emit_w312_interp_eval_injection(cmd_name, args, arg_tokens, arg_single);
-        self.emit_w303_redos(cmd_name, args, arg_tokens);
     }
 
     /// Registry-owned literal/value diagnostics. Kept as one dispatch-site
     /// group so adding a registry validator does not grow the main diagnostic
     /// dispatcher; none of these consumers knows a command name.
     fn emit_registry_argument_diagnostics(&mut self, site: &DispatchSite<'_>) {
+        if !site.presubstituted_args {
+            let call = super::diagnostics::CallWords {
+                cmd_name: site.cmd_name,
+                cmd_tok: site.cmd_tok,
+                args: site.args,
+                arg_tokens: site.arg_tokens,
+                arg_single: site.arg_single,
+                arg_expand_in: site.arg_expand_in,
+                scope_path: site.scope_path,
+            };
+            self.emit_irules_advisory(call);
+            self.emit_regex_command_diagnostics(call, &[], |_| None);
+        }
         self.emit_w127_closed_value_args(site.cmd_name, site.args, site.arg_tokens, site.cmd_tok);
         self.emit_w127_closed_option_values(
             site.cmd_name,
@@ -2181,6 +2232,7 @@ impl Analyser {
     /// - **W143** (direct call into a private `::tcl::` implementation
     ///   namespace) — dialect-independent, registry-driven.
     fn emit_dispatch_site_diagnostics(&mut self, site: &DispatchSite<'_>) {
+        self.emit_irules_expr_syntax(site);
         let DispatchSite {
             cmd_name,
             args,
@@ -2249,7 +2301,7 @@ impl Analyser {
         // IRULE2001: deprecated `matchclass` (f5-irules only).  Fires
         // alongside IRULE2002 at the same command-head span.
         self.emit_irule2001_matchclass(cmd_name, arg_tokens, cmd_tok);
-        // IRULE1003 / 1004 / 2101 / 4001 / 4003 / 5001 / 6001 —
+        // IRULE1003 / 1004 / 4001 / 4003 / 5001 / 6001 —
         // analyser-level iRules event-context checks (f5-irules only).
         self.emit_irules_event_checks(cmd_name, args, arg_tokens, arg_single, cmd_tok, scope_path);
         // TK1001 / TK1002 / TK1003 — Tk-dialect widget + geometry checks
@@ -2505,6 +2557,125 @@ impl Analyser {
         }
     }
 
+    fn emit_irules_expr_syntax(&mut self, site: &DispatchSite<'_>) {
+        if !self.profile.is_irules()
+            || self.structure_only
+            || self.disabled_diagnostics.contains("E209")
+            || site.presubstituted_args
+            || site.arg_expand_in.iter().any(|&expand| expand)
+            || super::utils::proc_shadows_call(
+                &self.result.all_procs,
+                &crate::naming::normalise_qualified_name(site.cmd_name),
+                site.cmd_tok.span.start(),
+            )
+        {
+            return;
+        }
+        let Some(registry) = self.registry.as_deref() else {
+            return;
+        };
+        let args: Vec<&str> = site.args.iter().map(String::as_str).collect();
+        let roles = self.command_surface(registry).arg_indices_for_role(
+            site.cmd_name,
+            &args,
+            ArgRole::Expr,
+        );
+        if roles.is_empty() {
+            return;
+        }
+        let config = self.lexer_config();
+        let sm = Analyser::source_map(
+            &self.source,
+            &self.cached_line_index,
+            self.cached_line_index_source_len,
+        );
+        let literal_word = |index: usize| {
+            if !site.arg_single.get(index).copied().unwrap_or(false) {
+                return None;
+            }
+            let token = *site.arg_tokens.get(index)?;
+            if !matches!(token.kind, TokenType::Str | TokenType::Esc) {
+                return None;
+            }
+            let span = super::utils::full_word_span_in(&sm, token);
+            let written = self.source.get(span.as_range())?;
+            let braced = token.kind == TokenType::Str;
+            let content = if braced {
+                written.strip_prefix('{')?.strip_suffix('}')?
+            } else if token.in_quote || token.content_offset != 0 {
+                written.strip_prefix('"')?.strip_suffix('"')?
+            } else {
+                written
+            };
+            let start = span.start() + u32::from(token.content_offset);
+            let (value, projection) = crate::regex_source::PatternSource::from_literal_word(
+                start, content, braced, config,
+            )?;
+            Some((value, projection, span))
+        };
+        let diagnostic = |span, message| {
+            super::types::Diagnostic::new(DiagCode::E209, span, message, Severity::Error)
+        };
+        let concatenates = registry.get(site.cmd_name).is_some_and(|spec| {
+            spec.traits
+                .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
+        });
+        if concatenates && args.len() > 1 {
+            let Some(words) = (0..args.len())
+                .map(literal_word)
+                .collect::<Option<Vec<_>>>()
+            else {
+                return;
+            };
+            let mut expression = String::new();
+            let mut offsets = Vec::with_capacity(words.len());
+            for (index, (value, _, _)) in words.iter().enumerate() {
+                if index != 0 {
+                    expression.push(' ');
+                }
+                offsets.push(expression.len());
+                expression.push_str(value);
+            }
+            if let Some((message, range)) = self.irules_expr_fault(&expression) {
+                let index = offsets.partition_point(|&start| start <= range.start) - 1;
+                let (_, projection, word) = &words[index];
+                let start = offsets[index];
+                let span = projection
+                    .span(range.start - start..range.end - start)
+                    .unwrap_or(*word);
+                self.result.diagnostics.push(diagnostic(span, message));
+            }
+            return;
+        }
+        let diagnostics: Vec<_> = roles
+            .into_iter()
+            .filter_map(literal_word)
+            .filter_map(|(value, projection, word)| {
+                let (message, range) = self.irules_expr_fault(&value)?;
+                Some(diagnostic(projection.span(range).unwrap_or(word), message))
+            })
+            .collect();
+        self.result.diagnostics.extend(diagnostics);
+    }
+
+    fn irules_expr_fault(&self, expression: &str) -> Option<(String, std::ops::Range<usize>)> {
+        let error = tcl_syntax::expr::syntax_error::ExprSyntaxError::check_for_profile(
+            expression,
+            self.profile,
+        )?;
+        // An expression accepted by the broader operator grammar is
+        // already covered by W003, including when the user disables it.
+        if super::diagnostics::contains_gated_word(expression)
+            && !matches!(
+                crate::parse_expr(expression, Some("f5-irules")),
+                tcl_syntax::expr::ExprNode::Raw { .. }
+            )
+        {
+            return None;
+        }
+        Some(error)
+    }
+
     /// Generic EXPR-argument walk via the command registry's
     /// `ArgRole::Expr`.  Invokes the W100 / W110 / W003 / W114
     /// emitters on each EXPR-role argument.  For `expr`, multi-arg
@@ -2608,6 +2779,7 @@ impl Analyser {
                 );
                 self.emit_w003_dialect_invalid_expr_operator(content_span);
                 self.emit_expr_function_dialect_diagnostics(*tok);
+                self.emit_irules_regex_expr_diagnostics(*tok);
                 self.emit_w114_redundant_nested_expr(text, tok.span);
             }
         }

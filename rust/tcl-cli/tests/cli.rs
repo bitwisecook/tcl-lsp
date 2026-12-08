@@ -296,6 +296,174 @@ fn explore_json_emits_the_contract_keys() {
     }
 }
 
+#[test]
+fn explore_irules_flow_reports_getter_and_repeated_decode_sites() {
+    let source = "proc audit {} { set saved [HTTP::uri]; log local0. $saved; return }\n\
+when HTTP_REQUEST {\n    log local0. [HTTP::query]\n    set uri [HTTP::uri]\n    set snapshot $uri\n    set first [URI::decode $uri]\n    set unrelated green\n    set second [URI::decode $uri]\n    set third [URI::decode $snapshot]\n}\n";
+    let out = run_tcl(&[
+        "explore",
+        "--source",
+        source,
+        "--json",
+        "--dialect",
+        "f5-irules",
+    ]);
+    let value: serde_json::Value = serde_json::from_slice(&out).expect("explore JSON");
+    let flow = value["irulesFlow"].as_array().expect("irulesFlow array");
+    assert_eq!(value["stats"]["irulesFlowWarnings"], flow.len());
+    let getter: Vec<_> = flow.iter().filter(|w| w["code"] == "IRULE3102").collect();
+    assert_eq!(getter.len(), 1, "{flow:?}");
+    assert_eq!(getter[0]["severity"], "warning");
+    assert_eq!(getter[0]["range"]["startLine"], 3);
+    assert_eq!(getter[0]["range"]["startCol"], 13);
+    assert_eq!(getter[0]["range"]["endCol"], 22);
+
+    let decode: Vec<_> = flow.iter().filter(|w| w["code"] == "IRULE4006").collect();
+    assert_eq!(decode.len(), 2, "{flow:?}");
+    for (finding, line, column) in [(decode[0], 7, 16), (decode[1], 8, 15)] {
+        assert_eq!(finding["severity"], "info");
+        assert_eq!(finding["range"]["startLine"], line);
+        assert_eq!(finding["range"]["startCol"], column);
+        assert_eq!(finding["range"]["endCol"], column + 11);
+    }
+}
+
+#[test]
+fn diag_routes_bigip_configuration_in_mixed_inputs() {
+    let workspace = Scratch::new("bigip-diag");
+    let config = r"#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/routing {
+    when HTTP_REQUEST {
+        set saved [HTTP::path -normalized]
+        set note {😀}; if {[URI::query ${saved} mode] eq {}} {return}
+        pool /Common/no_such_pool
+    }
+}
+";
+    workspace.write("bigip.conf", config);
+    workspace.write("legacy.SCF", &config.replace("21.1.0.1", "12.0.0"));
+    workspace.write("a.tcl", "workspace_helper\nmissing_in_workspace\n");
+    workspace.write("z.tcl", "proc workspace_helper {} {}\n");
+    let output = run_tcl(&[
+        "diag",
+        "--format",
+        "sarif",
+        "--fail-on",
+        "none",
+        workspace.0.to_str().unwrap(),
+    ]);
+    let report: serde_json::Value = serde_json::from_slice(&output).unwrap();
+    let results = report["runs"][0]["results"].as_array().unwrap();
+    let artifact = |row: &serde_json::Value| {
+        row["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    let queries: Vec<_> = results
+        .iter()
+        .filter(|row| row["ruleId"] == "IRULE3103")
+        .collect();
+    assert_eq!(queries.len(), 1, "{report}");
+    assert!(artifact(queries[0]).ends_with("bigip.conf"), "{report}");
+    let line = config.lines().nth(4).unwrap();
+    let offset = line.find("${saved}").unwrap();
+    let column = line[..offset].encode_utf16().count() + 1;
+    let region = &queries[0]["locations"][0]["physicalLocation"]["region"];
+    assert_eq!(region["startLine"], 5);
+    assert_eq!(region["startColumn"], column);
+    assert_eq!(region["endColumn"], column + "${saved}".len());
+
+    for file in ["bigip.conf", "legacy.SCF"] {
+        assert!(
+            results
+                .iter()
+                .any(|row| row["ruleId"] == "BIGIP6002" && artifact(row).ends_with(file)),
+            "{report}"
+        );
+    }
+    let unknown: Vec<_> = results
+        .iter()
+        .filter(|row| row["ruleId"] == "W123")
+        .collect();
+    assert_eq!(unknown.len(), 1, "{report}");
+    assert!(artifact(unknown[0]).ends_with("a.tcl"), "{report}");
+    assert!(
+        unknown[0]["message"]["text"]
+            .as_str()
+            .unwrap()
+            .contains("missing_in_workspace")
+    );
+}
+
+#[test]
+fn diag_scopes_source_suppressions_to_each_embedded_irule() {
+    let workspace = Scratch::new("bigip-diag-suppressions");
+    let config = r"#TMSH-VERSION: 21.1.0.1
+ltm rule /Common/hidden {
+    # tcl-lsp: disable=IRULE3103,BIGIP6002
+    when HTTP_REQUEST {
+        set hidden [URI::query [HTTP::path] mode]
+        pool /Common/no_such_pool
+    }
+}
+ltm rule /Common/partial {
+    when HTTP_REQUEST {
+        # noqa: IRULE3103
+        set hidden [URI::query [HTTP::path] mode]
+        set shown [URI::query [HTTP::path] mode]
+    }
+}
+";
+    let path = workspace.write("custom.conf", config);
+    let args = [
+        "diag",
+        "--dialect",
+        "f5-bigip",
+        "--json",
+        "--show-suppressed",
+        "--fail-on",
+        "none",
+        path.to_str().unwrap(),
+    ];
+    let output = run_tcl(&args);
+    let report: serde_json::Value = serde_json::from_slice(&output).unwrap();
+    let shown = report[0]["diagnostics"].as_array().unwrap();
+    let queries: Vec<_> = shown
+        .iter()
+        .filter(|row| row["code"] == "IRULE3103")
+        .collect();
+    assert_eq!(queries.len(), 1, "{report}");
+    assert_eq!(queries[0]["line"], 13);
+    assert!(
+        shown.iter().any(|row| row["code"] == "BIGIP6002"),
+        "{report}"
+    );
+    let hidden = diag_suppressed_rows(&output);
+    for (line, reason) in [(5, "file-directive"), (12, "inline-directive")] {
+        assert!(
+            hidden.iter().any(|row| row["code"] == "IRULE3103"
+                && row["line"] == line
+                && row["reason"] == reason),
+            "{report}"
+        );
+    }
+
+    let unsuppressed = [&args[..], &["--ignore-source-suppressions"]].concat();
+    let output = run_tcl(&unsuppressed);
+    let report: serde_json::Value = serde_json::from_slice(&output).unwrap();
+    assert_eq!(
+        report[0]["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| row["code"] == "IRULE3103")
+            .count(),
+        3,
+        "{report}"
+    );
+}
+
 /// The SCCP view and the interprocedural view spell one constant the same
 /// way, as the fold spells it (issue #2405).
 #[test]
@@ -544,6 +712,389 @@ fn diag_rows_in(scratch: &Scratch, inputs: &[&str]) -> Vec<(String, String, u64,
 
 fn row(file: &str, code: &str, line: u64, column: u64) -> (String, String, u64, u64) {
     (file.to_owned(), code.to_owned(), line, column)
+}
+
+#[test]
+fn diag_resolves_literal_regex_arguments_and_flags() {
+    let scratch = Scratch::new("regex-compile-diagnostics");
+    scratch.write(
+        "patterns.tcl",
+        "regexp -expanded {a # ( ignored} sample
+regexp -start -expanded {a(} sample
+regsub {a[} input replacement
+lsearch -regexp {item} {a{256}}
+switch -regexp -- item { {prefix(} {puts hit} default {puts miss} }
+switch -regexp -- item {prefix[} {puts hit}
+switch -glob -- item {prefix[} {puts hit}
+proc regexp args {}
+regexp {a(} sample
+",
+    );
+    let diagnostics: Vec<_> = diag_rows_in(&scratch, &["patterns.tcl"])
+        .into_iter()
+        .filter(|(_, code, _, _)| code == "E208")
+        .map(|(_, _, line, _)| line)
+        .collect();
+    assert_eq!(diagnostics, [2, 3, 4, 5, 6]);
+}
+
+#[test]
+fn diag_regex_cost_follows_the_parsed_pattern() {
+    let scratch = Scratch::new("regex-cost-diagnostics");
+    scratch.write(
+        "cost.tcl",
+        "regexp {(a|b)+} sample
+regexp {(ab|ac)+} sample
+regexp -nocase {(a|A)+} sample
+regexp {(a|A)+} sample
+regexp -expanded {word # (a+)+} sample
+regexp {(?q)(a+)+} sample
+regexp {([a+]+)+} sample
+lsearch -regexp {sample} {(x|xx)+}
+switch -regexp $subject { {(cat|catcat)+} {puts hit} }
+set pattern {(a+)+}
+regexp $pattern sample
+regexp -about {(a+)+}
+regexp {(p|qr|pqr)+} sample
+regexp {(p|qr|pq)+} sample
+",
+    );
+    let rows: Vec<_> = diag_rows_in(&scratch, &["cost.tcl"])
+        .into_iter()
+        .filter(|(_, code, _, _)| code == "W303")
+        .map(|(_, _, line, column)| (line, column))
+        .collect();
+    assert_eq!(
+        rows.iter().map(|&(line, _)| line).collect::<Vec<_>>(),
+        [3, 7, 8, 9, 10, 13],
+        "{rows:?}"
+    );
+    assert_eq!(
+        rows[4],
+        (10, 16),
+        "the repetition starts at the inner quantifier of the reaching literal"
+    );
+}
+
+#[test]
+fn diag_irules_regex_checks_share_parsed_facts() {
+    let source = r"when HTTP_REQUEST {
+    if {[HTTP::host] matches_regex {(?i)^api\.example.com$}} { return }
+    if {[HTTP::uri] matches_regex {^/api/(?:red|blue)}} { return }
+    if {[HTTP::uri] matches_regex {^/api/.*[?]key=}} { return }
+    if {[HTTP::uri] matches_regex {^key=}} { return }
+    regexp {(ab|ac)+} value
+    regexp {^/api/} value
+    if {[HTTP::host] matches_regex {([a-c]|[b-d])+}} { return }
+}";
+    let rows = diag_positioned_rows(&run_tcl_allow_failure(&[
+        "diag",
+        "--json",
+        "--dialect",
+        "f5-irules",
+        "--source",
+        source,
+    ]));
+    let lines = |code: &str| {
+        rows.iter()
+            .filter(|(_, found, _, _)| found == code)
+            .map(|(_, _, line, _)| *line)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(lines("W316"), [2], "{rows:?}");
+    assert_eq!(lines("IRULE3103"), [3, 5], "{rows:?}");
+    assert_eq!(lines("W303"), [8], "{rows:?}");
+    assert!(lines("IRULE2101").contains(&7), "{rows:?}");
+    assert!(!lines("IRULE2101").contains(&6), "{rows:?}");
+}
+
+#[test]
+fn diag_ipv4_regex_marks_grouped_octet_wildcard_separators() {
+    const OCTET: &str = "(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)";
+    let mixed = format!(r"^{OCTET}.{OCTET}\.{OCTET}.{OCTET}$");
+    let all_literal = format!(r"^{OCTET}[.]{OCTET}\.{OCTET}\x2e{OCTET}$");
+    let exact = format!(r"\A{OCTET}.{OCTET}.{OCTET}.{OCTET}\Z");
+    let source = format!(
+        "set note {{😀}}; regexp {{{mixed}}} sample\n\
+         regexp -lineanchor {{{exact}}} sample\n\
+         regexp -lineanchor {{{mixed}}} sample\n\
+         regexp {{{all_literal}}} sample\n\
+         regexp {{{OCTET}.{OCTET}.{OCTET}.{OCTET}$}} sample\n\
+         regexp {{^{OCTET}.{OCTET}.{OCTET}$}} sample\n\
+         regexp {{^{OCTET}.{OCTET}.{OCTET}.26[0-9]$}} sample\n\
+         regexp {{^{OCTET}.{OCTET}.{OCTET}.([0-9]?|25)$}} sample\n\
+         regexp {{^{OCTET}.{OCTET}.{OCTET}.(2a|25)$}} sample\n\
+         regexp {{^{OCTET}.{OCTET}.{OCTET}.[^0-9]$}} sample\n\
+         regexp {{^{OCTET}..{OCTET}.{OCTET}.{OCTET}$}} sample\n\
+         regexp {{^{OCTET}.{OCTET}.{OCTET}.{OCTET}:80$}} sample\n\
+         regexp {{^{OCTET}.{OCTET}.{OCTET}.(25|2.6)$}} sample\n"
+    );
+    let expected: Vec<_> = source
+        .lines()
+        .take(2)
+        .enumerate()
+        .flat_map(|(line, text)| {
+            text.match_indices(").(").map(move |(index, _)| {
+                let start = u64::try_from(text[..=index].encode_utf16().count()).unwrap() + 1;
+                (u64::try_from(line).unwrap() + 1, start, start + 1)
+            })
+        })
+        .collect();
+    assert_eq!(expected.len(), 5);
+    assert_eq!(w316_sarif_regions(&source), expected);
+}
+
+#[test]
+fn diag_ipv4_regex_marks_each_written_separator_once_under_fixed_repetition() {
+    const OCTET: &str = "(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)";
+    let source = format!(
+        r"set note {{😀}}; regexp {{^(?:{OCTET}.){{3}}{OCTET}$}} sample
+regexp {{^(?:{OCTET}.){{2}}{OCTET}.{OCTET}$}} sample
+regexp {{^(?:2[0-4][0-9]\.){{2}}25[0-5].19[0-9]$}} sample
+regexp {{^(?:\d{{1,3}}.){{3}}\d{{1,3}}$}} sample
+regexp {{^(?:{OCTET}\.){{3}}{OCTET}$}} sample
+regexp {{^(?:{OCTET}.){{2,3}}{OCTET}$}} sample
+regexp {{^(?:{OCTET}.){{4}}{OCTET}$}} sample
+regexp {{^(?:{OCTET}.){{255}}{OCTET}$}} sample
+regexp {{^(?:{OCTET}.?){{3}}{OCTET}$}} sample
+regexp {{^(?:\d+.){{3}}\d+$}} sample
+regexp {{^(?:{OCTET}.){{3}}26[0-9]$}} sample
+regexp {{(?:{OCTET}.){{3}}{OCTET}$}} sample
+regexp {{^(?:{OCTET}.){{3}}{OCTET}:80$}} sample
+"
+    );
+    let expected: Vec<_> = source
+        .lines()
+        .take(4)
+        .enumerate()
+        .flat_map(|(line, text)| {
+            text.match_indices('.').filter_map(move |(index, _)| {
+                let prefix = &text[..index];
+                let start = u64::try_from(prefix.encode_utf16().count()).unwrap() + 1;
+                (!prefix.ends_with('\\')).then_some((
+                    u64::try_from(line).unwrap() + 1,
+                    start,
+                    start + 1,
+                ))
+            })
+        })
+        .collect();
+    assert_eq!(expected.len(), 5);
+    assert_eq!(w316_sarif_regions(&source), expected);
+}
+
+fn w316_sarif_regions(source: &str) -> Vec<(u64, u64, u64)> {
+    let output = run_tcl_allow_failure(&["diag", "--format", "sarif", "--source", source]);
+    let sarif: serde_json::Value = serde_json::from_slice(&output).unwrap();
+    let mut findings: Vec<_> = sarif["runs"][0]["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|result| result["ruleId"] == "W316")
+        .flat_map(|result| result["locations"].as_array().unwrap())
+        .map(|location| {
+            let region = &location["physicalLocation"]["region"];
+            (
+                region["startLine"].as_u64().unwrap(),
+                region["startColumn"].as_u64().unwrap(),
+                region["endColumn"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    findings.sort_unstable();
+    findings
+}
+
+#[test]
+fn diag_regex_replacement_checks_only_resolved_templates() {
+    let source = r"regsub -all {(a)} $subject {\2}
+regsub {(a)|(b)} $subject {\2}
+regsub -command {(a)} $subject {list \2}
+regsub $pattern $subject {\2}
+regsub {(a)} $subject $template
+regsub -- {(a)} $subject {& \0 \1 \& \\2}
+regsub {(?q)(a)} $subject {\1}
+";
+    let rows = diag_positioned_rows(&run_tcl_allow_failure(&[
+        "diag",
+        "--json",
+        "--dialect",
+        "tcl9.0",
+        "--source",
+        source,
+    ]));
+    let lines: Vec<_> = rows
+        .iter()
+        .filter(|(_, code, _, _)| code == "W317")
+        .map(|(_, _, line, _)| *line)
+        .collect();
+    assert_eq!(lines, [1, 7], "{rows:?}");
+}
+
+#[test]
+fn diag_irules_regex_operator_and_switch_style() {
+    let source = "when HTTP_REQUEST {
+    if {[HTTP::host] matches_regex {prefix(}} { return }
+    switch -- [HTTP::path] /one { return }
+    set path /two
+    switch -- [HTTP::path] $path { return }
+    switch -- [HTTP::path] { /three { return } }
+}";
+    let args = [
+        "diag",
+        "--json",
+        "--dialect",
+        "f5-irules",
+        "--source",
+        source,
+    ];
+    let normal = diag_positioned_rows(&run_tcl_allow_failure(&args));
+    assert!(
+        normal
+            .iter()
+            .any(|(_, code, line, _)| code == "E208" && *line == 2),
+        "{normal:?}"
+    );
+    assert!(
+        !normal.iter().any(|(_, code, _, _)| code == "IRULE2102"),
+        "{normal:?}"
+    );
+    let mut enabled = args.to_vec();
+    enabled.extend(["--enable", "IRULE2102"]);
+    let style: Vec<_> = diag_positioned_rows(&run_tcl_allow_failure(&enabled))
+        .into_iter()
+        .filter(|(_, code, _, _)| code == "IRULE2102")
+        .map(|(_, _, line, _)| line)
+        .collect();
+    assert_eq!(style, [3, 5]);
+}
+
+#[test]
+fn diag_irule_source_size_marks_the_first_excess_character() {
+    let scratch = Scratch::new("irule-source-size");
+    let body = format!("# {}\n", "a".repeat(65_517));
+    let unicode_body = format!("# {}😀\n", "a".repeat(65_513));
+    scratch.write("fits.irule", &body);
+    scratch.write("exceeds.irule", &(body + "# extra\n"));
+    scratch.write("unicode-fits.irule", &unicode_body);
+    scratch.write("unicode-exceeds.irule", &(unicode_body + "# extra\n"));
+    scratch.write("crosses.irule", &format!("# {}😀\n", "a".repeat(65_517)));
+    let files = [
+        "fits.irule",
+        "exceeds.irule",
+        "unicode-fits.irule",
+        "unicode-exceeds.irule",
+        "crosses.irule",
+    ];
+    let diagnostics: Vec<_> = diag_rows_in(&scratch, &files)
+        .into_iter()
+        .filter(|(_, code, _, _)| code == "IRULE2201")
+        .collect();
+    assert_eq!(
+        diagnostics,
+        [
+            row("crosses.irule", "IRULE2201", 1, 65_520),
+            row("exceeds.irule", "IRULE2201", 2, 1),
+            row("unicode-exceeds.irule", "IRULE2201", 2, 1),
+        ]
+    );
+}
+
+#[test]
+fn diag_failure_threshold_keeps_printing_findings() {
+    let source = "puts $missing";
+    let args = ["diag", "--json", "--source", source];
+    let default = tcl().args(args).output().unwrap();
+    let errors_only = tcl()
+        .args(args)
+        .args(["--fail-on", "error"])
+        .output()
+        .unwrap();
+    assert_eq!(default.status.code(), Some(1));
+    assert!(errors_only.status.success());
+    assert_eq!(default.stdout, errors_only.stdout);
+}
+
+#[test]
+fn lint_can_bypass_source_suppressions_without_bypassing_flags() {
+    let source = "# tcl-lsp: disable=E208\n# noqa: W210\nputs $missing\nregexp {prefix(} test\n";
+    let args = ["lint", "--json", "--source", source];
+    let normal = tcl().args(args).output().unwrap();
+    assert!(normal.status.success(), "{normal:?}");
+    let audit = tcl()
+        .args(args)
+        .args(["--ignore-source-suppressions", "--disable", "W210"])
+        .output()
+        .unwrap();
+    assert_eq!(audit.status.code(), Some(1), "{audit:?}");
+    let report: serde_json::Value = serde_json::from_slice(&audit.stdout).unwrap();
+    let findings = report[0]["diagnostics"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["code"], "E208");
+    assert_eq!(findings[0]["line"], 4);
+    assert_eq!(findings[0]["column"], 15);
+    let show_both = tcl()
+        .args(args)
+        .arg("--ignore-source-suppressions")
+        .output()
+        .unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&show_both.stdout).unwrap();
+    assert!(
+        report[0]["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| { row["code"] == "W210" && row["line"] == 3 }),
+        "{report}"
+    );
+}
+
+#[test]
+fn diag_scans_custom_extensions_in_order_across_inputs() {
+    let scratch = Scratch::new("diag-extension");
+    let explicit = scratch.write("explicit.tcl", "puts explicit\n");
+    scratch.write("batch/z.custom", "puts z\n");
+    let first = scratch.write("batch/a.CUSTOM", "puts a\n");
+    scratch.write("batch/child/b.custom", "puts b\n");
+    scratch.write("batch/skip.tcl", "puts ordinary\n");
+    scratch.write("extra/c.custom", "puts c\n");
+    let output = tcl()
+        .args(["diag", "--json", "--extension", ".CUSTOM"])
+        .arg(explicit)
+        .arg(scratch.0.join("batch"))
+        .arg(first)
+        .arg(scratch.0.join("extra"))
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let names: Vec<_> = report
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| {
+            std::path::Path::new(row["file"].as_str().unwrap())
+                .file_name()
+                .unwrap()
+        })
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "explicit.tcl",
+            "a.CUSTOM",
+            "z.custom",
+            "b.custom",
+            "c.custom"
+        ]
+    );
+
+    let invalid = tcl()
+        .args(["diag", "--extension", "../custom"])
+        .arg(&scratch.0)
+        .output()
+        .unwrap();
+    assert_eq!(invalid.status.code(), Some(2), "{invalid:?}");
 }
 
 #[test]
@@ -2245,7 +2796,10 @@ fn diag_show_suppressed_declares_what_an_abstaining_document_did_not_run() {
         "{rows:?}"
     );
     let stderr = String::from_utf8(output.stderr).expect("utf-8 stderr");
-    assert!(stderr.contains("suppressed=2 "), "{stderr}");
+    assert!(
+        stderr.contains(&format!("suppressed={} ", rows.len())),
+        "{stderr}"
+    );
 }
 
 /// O111 pairs with every W100 the analyser finds; `tcl diag` keeps

@@ -40,15 +40,18 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use tcl_bigip::rule_extract::{EmbeddedRule, find_embedded_rules};
+use tcl_bigip::validator::{ConfigDiagnostic, validate_bigip_source};
 use tcl_compiler::analyser::{Analyser, AnalysisResult, bidi_control_diagnostics};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::compiler_checks::run_all_checks;
+use tcl_compiler::compiler_checks::run_all_checks_with_options;
 use tcl_compiler::optimiser::{Optimisation, optimise_source_multipass_admitting};
 use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
-use tcl_lexer::{LexerConfig, LineIndex};
+use tcl_lexer::{LexerConfig, LineIndex, Span};
 use tcl_registry::CommandRegistry;
+use tcl_registry::f5::IruleModule;
 
 use crate::diagnostic_policy::{Directives, Finding, Policy, Producer, Report, apply};
 use crate::source_decode::{DecodeReport, encoding_integrity_diagnostics};
@@ -148,8 +151,12 @@ pub struct StandaloneDocument<'a> {
     pub dialect: &'static DialectProfile,
     /// The registry the surface resolved for the dialect.
     pub registry: &'a CommandRegistry,
+    /// The targeted BIG-IP release when available.
+    pub bigip_version: Option<&'a str>,
     /// `Analyser::with_pack_overlay`'s key.
     pub pack_overlay: u64,
+    /// Let diagnostic policy apply file-level source directives after production.
+    pub defer_file_suppressions: bool,
     /// Cross-file call-site evidence, when the surface gathered any.
     pub external_call_sites: Option<&'a CallSiteEvidence>,
     /// The workspace the surface built around the document, when it has more
@@ -190,6 +197,14 @@ pub fn standalone_findings(
     doc: &StandaloneDocument<'_>,
     skip: &BTreeSet<DiagCode>,
 ) -> StandaloneFindings {
+    standalone_findings_for_module(doc, skip, None)
+}
+
+fn standalone_findings_for_module(
+    doc: &StandaloneDocument<'_>,
+    skip: &BTreeSet<DiagCode>,
+    module: Option<IruleModule>,
+) -> StandaloneFindings {
     let declared = tcl_compiler::analyser::utils::document_declared_surface(
         doc.source,
         doc.file_path,
@@ -209,7 +224,10 @@ pub fn standalone_findings(
     let mut analyser =
         Analyser::with_disabled_diagnostics(skip.iter().map(ToString::to_string).collect())
             .with_file_path(doc.file_path.map(str::to_owned))
+            .with_bigip_version(doc.bigip_version.map(str::to_owned))
+            .with_irule_module(module)
             .with_pack_overlay(doc.pack_overlay)
+            .with_deferred_file_suppressions(doc.defer_file_suppressions)
             .with_workspace_class_defs(doc.workspace.and_then(|ws| ws.class_defs()));
     analyser.set_cu_override(Arc::clone(&unit));
     let analysis = analyser.analyse(doc.source, doc.dialect.name);
@@ -226,11 +244,247 @@ pub fn standalone_findings(
     let hints = brace_expr_hints(&produced);
     produced.extend(hints);
     produced.extend(
-        run_all_checks(unit.as_ref(), doc.registry, Some(doc.dialect))
-            .into_iter()
-            .map(Finding::from),
+        run_all_checks_with_options(
+            unit.as_ref(),
+            doc.registry,
+            Some(doc.dialect),
+            None,
+            doc.bigip_version,
+        )
+        .into_iter()
+        .map(Finding::from),
     );
     StandaloneFindings { analysis, produced }
+}
+
+/// Source findings from one iRule, with its directives applied in its own
+/// source coordinates. Host-specific policy can still relabel the findings.
+#[must_use]
+pub fn irule_source_findings(
+    source: &str,
+    file_path: Option<&str>,
+    bigip_version: Option<&str>,
+) -> Vec<Finding> {
+    irule_source_findings_for_module(source, file_path, bigip_version, None)
+}
+
+fn irule_source_findings_for_module(
+    source: &str,
+    file_path: Option<&str>,
+    bigip_version: Option<&str>,
+    module: Option<IruleModule>,
+) -> Vec<Finding> {
+    let StandaloneFindings { analysis, produced } =
+        analyse_irule(source, file_path, bigip_version, module, false);
+    let directives = Directives::from_analysis(&analysis, source);
+    produced
+        .into_iter()
+        .filter(|finding| directives.reason_for(finding.code, finding.span).is_none())
+        .collect()
+}
+
+/// Report a standalone iRule under the caller's policy, applying directives
+/// in the iRule's own coordinates. If requested, produce file-suppressed
+/// findings too so their rationale and position are available to the caller.
+#[must_use]
+pub fn irule_source_report(
+    source: &str,
+    file_path: Option<&str>,
+    bigip_version: Option<&str>,
+    policy: &Policy,
+    show_suppressed: bool,
+    ignore_source_suppressions: bool,
+) -> Report {
+    irule_source_report_for_module(
+        source,
+        file_path,
+        bigip_version,
+        None,
+        policy,
+        show_suppressed,
+        ignore_source_suppressions,
+    )
+}
+
+/// Report an iRule with the module supplied by its enclosing configuration stanza.
+#[must_use]
+pub fn irule_source_report_for_module(
+    source: &str,
+    file_path: Option<&str>,
+    bigip_version: Option<&str>,
+    module: Option<IruleModule>,
+    policy: &Policy,
+    show_suppressed: bool,
+    ignore_source_suppressions: bool,
+) -> Report {
+    let StandaloneFindings { analysis, produced } = analyse_irule(
+        source,
+        file_path,
+        bigip_version,
+        module,
+        show_suppressed || ignore_source_suppressions,
+    );
+    let directives = if ignore_source_suppressions {
+        Directives::none()
+    } else {
+        Directives::from_analysis(&analysis, source)
+    };
+    apply(
+        produced,
+        &Policy {
+            directives,
+            ..policy.clone()
+        },
+    )
+}
+
+fn analyse_irule(
+    source: &str,
+    file_path: Option<&str>,
+    bigip_version: Option<&str>,
+    module: Option<IruleModule>,
+    defer_file_suppressions: bool,
+) -> StandaloneFindings {
+    let dialect = crate::profile_for_dialect("f5-irules");
+    let registry = crate::registry_for_dialect_profile(dialect);
+    standalone_findings_for_module(
+        &StandaloneDocument {
+            source,
+            file_path,
+            dialect,
+            registry,
+            bigip_version,
+            pack_overlay: 0,
+            defer_file_suppressions,
+            external_call_sites: None,
+            workspace: None,
+        },
+        &BTreeSet::new(),
+        module,
+    )
+}
+
+/// Findings belonging to one rule in a configuration.
+pub struct EmbeddedIruleFindings {
+    /// LTM or GTM module.
+    pub module: &'static str,
+    /// The full configuration object path.
+    pub full_path: String,
+    /// The rule body in document-relative byte coordinates.
+    pub body_span: Span,
+    /// Findings in document-relative byte coordinates.
+    pub findings: Vec<Finding>,
+}
+
+/// Positioned source findings for the LTM and GTM rules of a BIG-IP config.
+#[must_use]
+pub fn embedded_irule_findings(
+    source: &str,
+    bigip_version: Option<&str>,
+) -> Vec<EmbeddedIruleFindings> {
+    let bigip_version = bigip_version.or_else(|| config_bigip_version(source));
+    let mut rules = Vec::new();
+    for (rule, body_span) in embedded_rule_bodies(source) {
+        let text = tcl_lexer::normalise_lone_cr(&rule.body);
+        let mut findings =
+            irule_source_findings_for_module(&text, None, bigip_version, Some(rule.module));
+        rebase_findings(&mut findings, body_span.start());
+        rules.push(EmbeddedIruleFindings {
+            module: rule.module.as_str(),
+            full_path: rule.full_path,
+            body_span,
+            findings,
+        });
+    }
+    rules
+}
+
+fn embedded_rule_bodies(source: &str) -> impl Iterator<Item = (EmbeddedRule, Span)> {
+    find_embedded_rules(source).into_iter().filter_map(|rule| {
+        let start = u32::try_from(rule.body_start_offset).ok()?;
+        let end = u32::try_from(rule.body_end_offset).ok()?;
+        Some((rule, Span::new(start, end)))
+    })
+}
+
+fn rebase_findings(findings: &mut [Finding], base: u32) {
+    let rebase = |span: Span| Span::new(base + span.start(), base + span.end());
+    for finding in findings {
+        finding.span = rebase(finding.span);
+        for fix in &mut finding.fixes {
+            fix.span = rebase(fix.span);
+        }
+    }
+}
+
+/// Project F5 model diagnostics into the byte ranges of the original document.
+#[must_use]
+pub fn model_findings(source: &str, diagnostics: &[ConfigDiagnostic]) -> Vec<Finding> {
+    let lines = LineIndex::new(source);
+    diagnostics
+        .iter()
+        .filter_map(|diagnostic| {
+            let mut finding = Finding::try_from(diagnostic).ok()?;
+            finding.span = diagnostic.range.to_span(source, &lines);
+            Some(finding)
+        })
+        .collect()
+}
+
+/// The BIG-IP configuration validator's findings in document coordinates.
+#[must_use]
+pub fn bigip_model_findings(source: &str) -> Vec<Finding> {
+    model_findings(source, &validate_bigip_source(source, "Common"))
+}
+
+/// Report a BIG-IP configuration and its embedded rules under the host policy.
+/// Keep directives from each rule scoped to that rule's source findings.
+#[must_use]
+pub fn bigip_configuration_report(
+    doc: &DocumentSource<'_>,
+    policy: &Policy,
+    ignore_source_suppressions: bool,
+) -> Report {
+    let source = doc.analysis_text;
+    let bigip_version = config_bigip_version(source);
+    let mut policy = policy.clone();
+    policy.directives = if ignore_source_suppressions {
+        Directives::none()
+    } else {
+        Directives::scan(doc.text, doc.dialect)
+    };
+    let mut findings = bigip_model_findings(source);
+    for (rule, body_span) in embedded_rule_bodies(source) {
+        let StandaloneFindings {
+            analysis,
+            mut produced,
+        } = analyse_irule(&rule.body, None, bigip_version, Some(rule.module), true);
+        if !ignore_source_suppressions {
+            policy
+                .directives
+                .add_embedded_scope(body_span, Directives::from_analysis(&analysis, &rule.body));
+        }
+        // The configuration's integrity pass owns this finding.
+        produced.retain(|finding| finding.code != DiagCode::W305);
+        rebase_findings(&mut produced, body_span.start());
+        findings.extend(produced);
+    }
+    let doc = DocumentSource {
+        pass: SourcePass::IntegrityOnly,
+        ..*doc
+    };
+    document_report(&doc, findings, &policy)
+}
+
+/// Read the target release declared in a BIG-IP configuration header.
+#[must_use]
+pub fn config_bigip_version(source: &str) -> Option<&str> {
+    source.lines().take(16).find_map(|line| {
+        line.trim_start()
+            .strip_prefix("#TMSH-VERSION:")?
+            .split_ascii_whitespace()
+            .next()
+    })
 }
 
 /// The O111 producer over the unbraced-expression fact: one finding at the

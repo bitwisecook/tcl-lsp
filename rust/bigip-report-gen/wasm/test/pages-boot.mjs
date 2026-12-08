@@ -5,7 +5,14 @@ import { createServer } from "node:http";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { dirname, extname, join, normalize, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  extname,
+  join,
+  normalize,
+  resolve,
+} from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -96,7 +103,41 @@ try {
   if (!version || !version.startsWith("engine v"))
     throw new Error("the report WASM engine did not expose its version");
 
-  await page.setInputFiles("#picker", fixture);
+  const source =
+    "#TMSH-VERSION: 21.1.0.1\n" + (await readFile(fixture, "utf8")).trimEnd();
+  const regexLine = "        set found [regexp {before[} input]";
+  const regexRule = [
+    "gtm rule /Common/report_regex {",
+    "    when DNS_REQUEST {",
+    regexLine,
+    "        DNS::scrape",
+    "    }",
+    "}",
+  ];
+  const searchLine =
+    "        set found [lsearch -exact [class names /Common/report_hosts] [HTTP::host]]";
+  const searchRule = [
+    "ltm rule /Common/report_search {",
+    "    when HTTP_REQUEST {",
+    searchLine,
+    "    }",
+    "}",
+  ];
+  const searchGroup = [
+    "ltm data-group internal /Common/report_hosts {",
+    "    type string",
+    "    records { www.example.com { } }",
+    "}",
+  ];
+  const filename = basename(fixture);
+  const line = source.split(/\r\n|\r|\n/).length + 3;
+  const column = regexLine.indexOf("[}") + 1;
+  const searchLocation = `${filename}:${line + regexRule.length}:${searchLine.indexOf("class names") + 1}`;
+  await page.setInputFiles("#picker", {
+    name: filename,
+    mimeType: "text/plain",
+    buffer: Buffer.from([source, ...regexRule, ...searchRule, ...searchGroup, ""].join("\n")),
+  });
   await page.setInputFiles("#vexRules", {
     name: "advisories.json",
     mimeType: "application/json",
@@ -131,6 +172,67 @@ try {
   const report = await readFile(reportPath, "utf8");
   if (!report.includes("www_vs"))
     throw new Error("generated report does not contain the fixture's virtual server");
+  const diagnostic = await page.evaluate((html) => {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const row = [...doc.querySelectorAll(".config-diag")].find(
+      (element) =>
+        element.querySelector(".diag-code")?.textContent === "E208" &&
+        element.querySelector(".diag-rule")?.textContent === "/Common/report_regex",
+    );
+    const link = row?.querySelector(".diag-rule");
+    const anchor = link?.getAttribute("href")?.slice(1);
+    const advisory = [...doc.querySelectorAll(".config-diag")].find(
+      (element) =>
+        element.querySelector(".diag-code")?.textContent === "IRULE2005" &&
+        element.querySelector(".diag-rule")?.textContent ===
+          "/Common/report_regex",
+    );
+    const search = [...doc.querySelectorAll(".config-diag")].find(
+      (element) =>
+        element.querySelector(".diag-code")?.textContent === "BIGIP6045" &&
+        element.querySelector(".diag-rule")?.textContent === "/Common/report_search",
+    );
+    const searchAnchor = search
+      ?.querySelector(".diag-rule")
+      ?.getAttribute("href")
+      ?.slice(1);
+    return {
+      searchSeverity: search?.querySelector(".diag-severity")?.textContent,
+      searchLocation: search?.querySelector(".diag-location")?.textContent,
+      hasSearchTarget: !!searchAnchor && !!doc.getElementById(searchAnchor),
+      severity: row?.querySelector(".diag-severity")?.textContent,
+      location: row?.querySelector(".diag-location")?.textContent,
+      hasTarget: !!anchor && !!doc.getElementById(anchor),
+      advisorySeverity: advisory?.querySelector(".diag-severity")?.textContent,
+      advisoryMessage: advisory?.querySelector(".diag-message")?.textContent,
+      advisoryLink: advisory
+        ?.querySelector('a[target="_blank"]')
+        ?.getAttribute("href"),
+    };
+  }, report);
+  assert.equal(diagnostic.searchSeverity, "hint");
+  assert.ok(
+    diagnostic.searchLocation?.endsWith(searchLocation),
+    diagnostic.searchLocation,
+  );
+  assert.ok(diagnostic.hasSearchTarget);
+  if (
+    diagnostic.severity !== "error" ||
+    !diagnostic.location?.endsWith(`${filename}:${line}:${column}`) ||
+    !diagnostic.hasTarget
+  ) {
+    throw new Error(
+      `incorrect positioned GTM diagnostic: ${JSON.stringify(diagnostic)}`,
+    );
+  }
+  if (
+    diagnostic.advisorySeverity !== "warning" ||
+    !diagnostic.advisoryMessage?.includes("CVE-2026-120722") ||
+    !diagnostic.advisoryMessage?.includes("21.1.0.1") ||
+    diagnostic.advisoryLink !== "https://my.f5.com/manage/s/article/K000163945"
+  ) {
+    throw new Error(`incorrect GTM advisory: ${JSON.stringify(diagnostic)}`);
+  }
 
   const edited = await context.newPage();
   edited.on("pageerror", (error) => problems.push(`report page error: ${error.message}`));

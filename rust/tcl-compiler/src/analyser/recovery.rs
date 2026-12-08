@@ -76,6 +76,79 @@ use super::state::Analyser;
 use crate::segmenter::{SegmentedCommand, WordFragment};
 
 impl Analyser {
+    /// BIG-IP joins braces across one newline. A blank or comment line can
+    /// leave a script looking like a braced command name instead.
+    pub(super) fn note_detached_braced_body(
+        &mut self,
+        commands: &[SegmentedCommand],
+        index: usize,
+    ) {
+        if !self.profile.is_irules() || index == 0 {
+            return;
+        }
+        let body = &commands[index];
+        let [head] = body.argv.as_slice() else {
+            return;
+        };
+        if head.kind != TokenType::Str || self.structure_only {
+            return;
+        }
+        let previous = &commands[index - 1];
+        if previous.is_partial || previous.expand_word.is_some() {
+            return;
+        }
+        let gap = previous.execution_span(&self.source).end() as usize..head.span.start() as usize;
+        if !self
+            .source
+            .get(gap)
+            .is_some_and(|gap| gap.contains('\n') && !gap.trim_start().starts_with(';'))
+        {
+            return;
+        }
+        let Some(registry) = self.registry.as_ref() else {
+            return;
+        };
+        let mut args: Vec<_> = previous.args().iter().map(String::as_str).collect();
+        let previous_name = previous.name();
+        let missing_clause_body = matches!(
+            registry.clause_shape_defect(previous_name, &args),
+            Some(tcl_registry::ClauseShapeError::MissingBody { .. })
+        );
+        let missing_required_body = registry.get(previous_name).is_some_and(|spec| {
+            let Ok(argument_count) = u16::try_from(args.len()) else {
+                return false;
+            };
+            let arity = registry.release_arity(spec);
+            if arity.min <= argument_count || !arity.accepts(argument_count + 1) {
+                return false;
+            }
+            args.push(body.name());
+            registry
+                .arg_indices_for_role(previous_name, &args, tcl_registry::arg_role::ArgRole::Body)
+                .contains(&usize::from(argument_count))
+        });
+        if !(missing_clause_body || missing_required_body)
+            || super::utils::proc_shadows_call(
+                &self.result.all_procs,
+                &crate::naming::normalise_qualified_name(previous_name),
+                previous.span.start(),
+            )
+        {
+            return;
+        }
+        let script = crate::segmenter::segment_commands_with_offset_and_config(
+            body.name(),
+            0,
+            self.lexer_config(),
+        );
+        if script.is_empty() || script.len() == 1 && script[0].argv.len() == 1 {
+            return;
+        }
+        self.result
+            .detached_braced_body_candidates
+            .insert(head.span, body.execution_span(&self.source));
+    }
+
     /// Repair a command whose source contains a stray ``]`` (a
     /// missing ``[``).
     ///

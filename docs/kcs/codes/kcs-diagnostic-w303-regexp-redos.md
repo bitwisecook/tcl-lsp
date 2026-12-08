@@ -1,4 +1,4 @@
-# KCS: W303 — Can this regexp cause catastrophic backtracking?
+# KCS: W303 — Why should I review this regex repetition's matching cost?
 
 > **Audience:** User
 > **Type:** Diagnostic
@@ -17,11 +17,13 @@ Why does the analyser warn about a regular expression pattern?
 
 ## Why
 
-Nested quantifiers like `(a+)+` cause exponential backtracking on crafted input, freezing the application (a ReDoS attack).
+An unbounded repetition can give the matcher multiple ways to consume the same text. The analyser can identify this structure in nested variable repeats, repeated alternatives, and adjacent unbounded repeats that admit the same character. In a repeated alternation, one longer alternative can also consume the same text as a sequence of complete shorter alternatives.
+
+Matching cost depends on the subject, the target regex engine, and how the command uses captures or backreferences. A search can finish during the initial scan, while another search reaches match-extent or capture processing. W303 identifies the repetition to review.
 
 ## Symptoms
 
-- A yellow squiggle appears under the regexp pattern, with the message *"Regular expression may be vulnerable to catastrophic backtracking (ReDoS). Nested quantifiers like (a+)+ can cause exponential matching time on crafted input."*
+- The editor highlights the nested quantifiers, the repeated alternatives, or the quantifier that introduces a second overlapping repetition.
 
 ## Example that triggers it
 
@@ -29,7 +31,7 @@ Nested quantifiers like `(a+)+` cause exponential backtracking on crafted input,
 regexp {(a+)+} $input
 ```
 
-The analyser reports **`W303`** on the regexp pattern.
+The analyser highlights the two quantifiers with **`W303`**.
 
 ## Fix
 
@@ -37,7 +39,7 @@ The analyser reports **`W303`** on the regexp pattern.
 regexp {a+} $input
 ```
 
-Remove nested quantifiers so the pattern matches in linear time.
+For this boolean match, a single repetition gives the same result. If other code reads the capture, check which text it expects before rewriting the pattern.
 
 ## How to suppress
 

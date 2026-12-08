@@ -386,13 +386,9 @@ const TCL_PRECEDENCE_ROWS: &[(&str, u16, u16)] = &[
 // extensions at the equality level. A trunk fact: tmsh and iApp accept
 // the identical operator set (measurements §4a).
 //
-// `matches` sits at the equality level with its siblings by
-// **inference, not measurement**: the transcripts pin only that the
-// operator parses and answers `1` for `expr {"abc" matches "abc"}` (§4a
-// `e_matches`), a single-operator expression that exercises no binding
-// power at all. §12 carries the discriminating re-probe; until it is
-// run, the operator takes the class every other F5 string-comparison
-// word form was measured at.
+// BIG-IP 21.1 follow-up RE-3 confirms that `matches` binds tighter than
+// `and` and `or`. Its equality-level placement follows the other string
+// comparison operators.
 const F5_TCL_PRECEDENCE_ROWS: &[(&str, u16, u16)] = &[
     ("||", 4, 5),
     ("or", 4, 5),

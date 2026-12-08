@@ -194,6 +194,42 @@ pub struct SsaBlock {
     pub exit_versions: HashMap<Symbol, Version>,
 }
 
+impl SsaBlock {
+    /// Locate the point before any effects summarized for this condition.
+    pub(crate) fn condition_start(
+        &self,
+        condition: tcl_lexer::Span,
+        owner: tcl_lexer::Span,
+    ) -> ConditionStart<'_> {
+        use crate::ir::SyntheticMarker;
+
+        let mut markers = self.statements.iter().enumerate().filter(|(_, stmt)| {
+            let span = stmt.statement.span();
+            (span == owner || span == condition) && stmt.statement.synthetic_marker().is_some()
+        });
+        let Some((index, marker)) = markers.next() else {
+            return ConditionStart::AtTerminator;
+        };
+        if marker.statement.synthetic_marker() == Some(SyntheticMarker::Condition)
+            && index + 1 == self.statements.len()
+        {
+            ConditionStart::BeforeMarker(index, marker)
+        } else {
+            ConditionStart::Ambiguous
+        }
+    }
+}
+
+/// Where the block stores the incoming SSA state for a source-backed condition.
+pub(crate) enum ConditionStart<'a> {
+    /// The condition has no synthetic effects at its source boundary.
+    AtTerminator,
+    /// One final condition marker belongs to this source boundary.
+    BeforeMarker(usize, &'a SsaStatement),
+    /// Other or earlier markers obscure that boundary.
+    Ambiguous,
+}
+
 /// Complete SSA representation of one Tcl procedure or top-level script.
 ///
 /// Includes the dominator tree and dominance frontier so that

@@ -1251,6 +1251,8 @@ impl<'r, 'w> ResolvedInvocation<'r, 'w> {
     /// hold whether each computed word is an operand or a dash word — in the
     /// option run always, and at a clause start where the descriptor declares
     /// per-clause flags (without them a clause starts with its pattern).
+    /// When only the subject and a clause list remain, every successful
+    /// layout uses that subject as an operand.
     #[must_use]
     pub fn case_invocation(&self) -> Option<(CaseInvocation, Vec<InlineCaseClause>)> {
         let SelectedDescriptors { spec, instance, .. } = self.selected;
@@ -1266,7 +1268,7 @@ impl<'r, 'w> ResolvedInvocation<'r, 'w> {
             None => Vec::new(),
         };
         let arguments = self.words.arguments();
-        let dashed: Vec<&str> = spellings
+        let mut dashed: Vec<&str> = spellings
             .iter()
             .enumerate()
             .map(|(index, spelling)| match arguments.get(index) {
@@ -1276,7 +1278,20 @@ impl<'r, 'w> ResolvedInvocation<'r, 'w> {
             .collect();
         if dashed != spellings {
             if case.invocation(&dashed, &options, self.dialect) != Some(invocation) {
-                return None;
+                let subject = invocation.subject_index?;
+                if invocation.clause_list_index != Some(subject + 1)
+                    || subject + 2 != dashed.len()
+                    || arguments.get(subject) != Some(InvocationWord::Dynamic)
+                {
+                    return None;
+                }
+                // Consuming the penultimate argument as an option would
+                // leave too few words for both a subject and its clauses.
+                // Keep testing the dash readings of the other dynamic words.
+                dashed[subject] = spellings[subject];
+                if case.invocation(&dashed, &options, self.dialect) != Some(invocation) {
+                    return None;
+                }
             }
             if !case.clause_flags.is_empty()
                 && let Some(start) = invocation.inline_clause_start
@@ -2735,6 +2750,13 @@ mod tests {
         let (case, _) = switch.case_invocation().expect("the reading holds");
         assert_eq!(case.subject_index, Some(0));
         assert_eq!(case.clause_list_index, Some(1));
+        let regexp = resolve("switch", &[Literal("-regexp"), Dynamic, Literal("a {}")]);
+        let (case, _) = regexp
+            .case_invocation()
+            .expect("the final pair is required");
+        assert_eq!(case.mode, crate::CaseMatchMode::Regexp);
+        assert_eq!(case.subject_index, Some(1));
+        assert_eq!(case.clause_list_index, Some(2));
         // A computed pattern is a pattern: `switch` has no clause flags.
         let switch = resolve("switch", &[Literal("x"), Dynamic, Literal("{b}")]);
         let (_, clauses) = switch.case_invocation().expect("the reading holds");

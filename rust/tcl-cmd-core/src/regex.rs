@@ -1612,6 +1612,56 @@ fn substitute_before_each_unit(
     }
 }
 
+/// A capture reference in a cooked regsub template, with its byte range.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReplacementReference {
+    /// The capture number. Zero denotes the entire match.
+    pub group: u8,
+    /// The exact byte range in the supplied template.
+    pub range: std::ops::Range<usize>,
+}
+
+/// Find capture references using the same grammar as regsub execution.
+/// Tcl word substitution has already been applied to the supplied template.
+pub fn replacement_references(template: &[u8]) -> impl Iterator<Item = ReplacementReference> + '_ {
+    replacement_directives(template).filter_map(|(range, directive)| match directive {
+        ReplacementDirective::Capture(group) => Some(ReplacementReference { group, range }),
+        ReplacementDirective::Literal(_) => None,
+    })
+}
+
+enum ReplacementDirective {
+    Capture(u8),
+    Literal(u8),
+}
+
+fn replacement_directives(
+    template: &[u8],
+) -> impl Iterator<Item = (std::ops::Range<usize>, ReplacementDirective)> + '_ {
+    let mut index = 0;
+    std::iter::from_fn(move || {
+        while let Some(&byte) = template.get(index) {
+            let start = index;
+            index += 1;
+            let directive = match byte {
+                b'&' => ReplacementDirective::Capture(0),
+                b'\\' => {
+                    let directive = match template.get(index).copied() {
+                        Some(d @ b'0'..=b'9') => ReplacementDirective::Capture(d - b'0'),
+                        Some(d @ (b'\\' | b'&')) => ReplacementDirective::Literal(d),
+                        _ => continue,
+                    };
+                    index += 1;
+                    directive
+                }
+                _ => continue,
+            };
+            return Some((start..index, directive));
+        }
+        None
+    })
+}
+
 /// Expand a `regsub` substitution spec into `out`: `&` / `\0` → whole match,
 /// `\N` → capture group N, `\\` → `\`, `\&` → `&`; any other run is copied
 /// verbatim. Mirrors the `wsubspec` scan in `Tcl_RegsubObjCmd`.
@@ -1623,46 +1673,23 @@ fn apply_subspec(
     str_bytes: &[u8],
     byteoff: &[usize],
 ) {
-    let mut k = 0;
-    let mut run = 0; // start of the current verbatim run
-    while k < sub.len() {
-        let ch = sub[k];
-        let idx: usize;
-        if ch == b'&' {
-            idx = 0;
-        } else if ch == b'\\' {
-            match sub.get(k + 1) {
-                Some(&d) if d.is_ascii_digit() => idx = (d - b'0') as usize,
-                Some(&d) if d == b'\\' || d == b'&' => {
-                    // Literal `\` or `&`: flush the run, emit the bare char.
-                    out.extend_from_slice(&sub[run..k]);
-                    out.push(d);
-                    k += 2;
-                    run = k;
-                    continue;
-                }
-                _ => {
-                    // Backslash before any other char: keep both verbatim.
-                    k += 1;
-                    continue;
+    let mut run = 0;
+    for (range, directive) in replacement_directives(sub) {
+        out.extend_from_slice(&sub[run..range.start]);
+        match directive {
+            ReplacementDirective::Literal(byte) => out.push(byte),
+            ReplacementDirective::Capture(group) => {
+                let idx = usize::from(group);
+                if idx <= nsubs
+                    && let Some(rm) = matches.get(idx)
+                    && rm.so != NO_MATCH
+                {
+                    // The substring helper guards the engine-supplied offset range.
+                    out.extend_from_slice(slice_match(str_bytes, byteoff, rm.so, rm.eo));
                 }
             }
-        } else {
-            k += 1;
-            continue;
         }
-        // Reached for `&` or `\N`: flush the verbatim run, then the group.
-        out.extend_from_slice(&sub[run..k]);
-        if idx <= nsubs
-            && let Some(rm) = matches.get(idx)
-            && rm.so != NO_MATCH
-        {
-            // Guard the engine-supplied offsets (see `slice_match`): a foreign ARE
-            // engine returning an out-of-range `[so, eo)` must not index-panic.
-            out.extend_from_slice(slice_match(str_bytes, byteoff, rm.so, rm.eo));
-        }
-        k += if ch == b'\\' { 2 } else { 1 };
-        run = k;
+        run = range.end;
     }
     out.extend_from_slice(&sub[run..]);
 }
@@ -1670,6 +1697,15 @@ fn apply_subspec(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn replacement_reference_ranges_follow_template_escapes() {
+        let template = r"é&\0\89\&\\9\q";
+        let references: Vec<_> = replacement_references(template.as_bytes())
+            .map(|reference| (reference.group, &template[reference.range]))
+            .collect();
+        assert_eq!(references, [(0, "&"), (0, r"\0"), (8, r"\8")]);
+    }
 
     #[test]
     fn resolve_start_handles_integer_and_end_forms() {

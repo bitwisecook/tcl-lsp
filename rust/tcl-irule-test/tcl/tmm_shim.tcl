@@ -81,6 +81,8 @@ namespace eval ::tmm {
         _install_post84_blocks
         _install_info_override
         _install_namespace_restriction
+        ::tmm::regex_compat::install
+        ::tmm::timer_replay::install_after
 
         set _initialized 1
         return
@@ -364,6 +366,9 @@ namespace eval ::tmm {
         variable _initialized
         set _initialized 0
 
+        ::tmm::regex_compat::uninstall
+        ::tmm::timer_replay::uninstall_after
+
         # Restore disabled and post-8.4 commands.
         # Skip "rename" -- it must be restored LAST because _orig_rename
         # is the tool we use to restore everything else.
@@ -376,7 +381,7 @@ namespace eval ::tmm {
         }
 
         # Restore wrapped builtins (info, namespace)
-        foreach wrapped {info namespace} {
+        foreach wrapped {regexp lsearch switch after namespace info} {
             if {[llength [::tmm::_orig_info commands ::tmm::_orig_$wrapped]]} {
                 catch { ::tmm::_orig_rename ::$wrapped {} }
                 ::tmm::_orig_rename ::tmm::_orig_$wrapped ::$wrapped
@@ -384,7 +389,7 @@ namespace eval ::tmm {
         }
 
         # Restore rename itself last
-        if {[llength [::tmm::_orig_info commands ::tmm::_orig_rename]]} {
+        if {[llength [::info commands ::tmm::_orig_rename]]} {
             # Remove the blocker proc and move original back
             catch { ::tmm::_orig_rename ::rename {} }
             ::tmm::_orig_rename ::tmm::_orig_rename ::rename
@@ -394,3 +399,8 @@ namespace eval ::tmm {
         catch { ::tmm::expr_ops::uninstall }
     }
 }
+
+# Install the R1 command wrappers before `init` disables `rename`. Their
+# release and caller checks keep host Tcl and unmeasured iRule calls native.
+source [file join [file dirname [info script]] regex_compat.tcl]
+source [file join [file dirname [info script]] timer_replay.tcl]

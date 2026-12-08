@@ -3715,6 +3715,8 @@ mod irule3103_uri_split {
         assert_eq!(ws.len(), 1);
         assert!(ws[0].message.contains("HTTP::path"));
         assert!(ws[0].message.contains("HTTP::query"));
+        assert!(ws[0].message.contains("absent query"));
+        assert!(ws[0].message.contains("explicit empty query"));
     }
 
     #[test]
@@ -3726,6 +3728,7 @@ mod irule3103_uri_split {
         );
         assert_eq!(ws.len(), 1);
         assert!(ws[0].message.contains("HTTP::query"));
+        assert!(!ws[0].message.contains("absent query"));
     }
 
     #[test]
@@ -3738,6 +3741,21 @@ mod irule3103_uri_split {
         assert_eq!(ws.len(), 1);
         assert!(ws[0].message.contains("HTTP::path"));
         assert!(ws[0].message.contains("HTTP::query"));
+        assert!(ws[0].message.contains("explicit empty query"));
+    }
+
+    #[test]
+    fn normalized_split_retains_query_presence_advice() {
+        for source in [
+            "set parts [split [HTTP::uri -normalized] {?}]",
+            "set uri [HTTP::uri -normalized]\nset parts [split $uri {?}]",
+        ] {
+            let ws = of_code(source, IR, "IRULE3103");
+            assert_eq!(ws.len(), 1, "{source}: {ws:?}");
+            assert!(ws[0].message.contains("HTTP::query -normalized"));
+            assert!(ws[0].message.contains("absent query"));
+            assert!(ws[0].message.contains("explicit empty query"));
+        }
     }
 
     #[test]

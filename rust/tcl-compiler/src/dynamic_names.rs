@@ -581,12 +581,14 @@ fn scan_statement(
     match stmt {
         Statement::Call {
             command,
+            canonical_command,
             args,
             tokens,
             ..
         }
         | Statement::Barrier {
             command,
+            canonical_command,
             args,
             tokens,
             ..
@@ -617,8 +619,16 @@ fn scan_statement(
                 };
                 scan_command(command, &words, commands, barrier, (0, config));
             }
-            for arg in args {
-                scan_text(arg, commands, barrier, 0, config);
+            let regex = crate::ir_helpers::braced_regex_arguments(
+                canonical_command.as_deref().unwrap_or(command.as_str()),
+                args,
+                tokens.as_ref(),
+                commands.registry,
+            );
+            for (index, arg) in args.iter().enumerate() {
+                if !regex.contains(&index) {
+                    scan_text(arg, commands, barrier, 0, config);
+                }
             }
         }
         Statement::AssignConst { value, .. } | Statement::AssignValue { value, .. } => {
