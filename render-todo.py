@@ -17,11 +17,17 @@ counts = Counter(
     for row in issues
 )
 counts.pop('out of scope', None)
+owned = len(issues) - excluded - counts['other chat']
+owned_open = sum(
+    issue['number'] in live_open
+    and statuses.get(str(issue['number']), {}).get('status') not in ('out of scope', 'other chat')
+    for issue in issues
+) if live_open is not None else None
 lines = [
     '# Tcl-LSP issue audit since v2.2.5', '',
     'The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.', '',
-    f'**{verified} of {len(issues) - excluded} in-scope issues verified complete.** The audit has added {active_findings} in-scope findings. {excluded} issue excluded by request.', '',
-    f'{not_started} issues have no individual review yet.' + (f' {sum(row["number"] in live_open and statuses.get(str(row["number"]), {}).get("status") != "out of scope" for row in issues)} were open at the latest GitHub check.' if live_open is not None else ''), '',
+    f'**{verified} of {owned} issues assigned here verified complete.** {counts["other chat"]} issues are assigned to another chat, and {excluded} issue is excluded by request. The audit has added {active_findings} findings.', '',
+    f'{not_started} issues have no individual review yet.' + (f' {owned_open} issues assigned here were open at the latest GitHub check.' if owned_open is not None else ''), '',
     '`[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.', '',
     '`[other chat]` identifies an issue being worked on in a separate chat. Its audit evidence remains visible here.', '',
     'The [screenshot index](notes/screenshots.md) links to the issue comments with transcribed code and editor details.', '',
