@@ -23,3 +23,12 @@ Status: other chat.
   "(unlike the former line splitter)" from literal_at_token's doc comment (pre-merge cleanup rule). After
   the change hover.rs has one `#[cfg(test)]` (mod tests) and no `allow(dead_code)`. The remaining
   tcl-lsp-core allow(dead_code) (semantic_tokens.rs ClockModifier protocol slot) is not a hover helper.
+- Product hover, settled LSP (`tcl_probe.py lsp hover --require-fresh --server-bin …`; `--settle` is
+  diagnostics-only and refused for hover). probe/run.sh, 10 cases:
+  clock (braced), ::clock across a continuation line, format, ::format, scan, ::regexp,
+  binary scan "cI", ::binary format {a4 i}, ::regsub \1, and a `puts "%Y %d"` control.
+  before = /home/user/tcl-lsp/target/debug/tcl-lsp-server built from rust d7c1f7b7 plus the #2266 xtask/docs
+  change (no product change), fresh; after = w2254 build with the helpers deleted, fresh. Both: 10× exit=0, 9 OK
+  hovers plus NO_HOVER on the control; outputs identical once server/root lines are dropped (probe/before.txt,
+  probe/after.txt). The registry path covers every family the dead helpers claimed, including the qualified
+  spellings they could not see.
