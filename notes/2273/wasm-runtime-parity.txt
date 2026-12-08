@@ -1,0 +1,168 @@
+##### 2273/regression.tcl
+== 8.4 DIFF  (C exit 0, RT exit 0)
+   2,3c2,3
+   < out: 1 0 1 {could not find interpreter "a z"}
+   < out: {} 1 {could not find interpreter "a z"}
+   ---
+   > out: 1 0 0 0
+   > out: {} 0 {}
+== 8.5 DIFF  (C exit 0, RT exit 0)
+   2,3c2,3
+   < out: 1 0 1 {could not find interpreter "a z"}
+   < out: {} 1 {could not find interpreter "a z"}
+   ---
+   > out: 1 0 0 0
+   > out: {} 0 {}
+== 8.6 DIFF  (C exit 0, RT exit 0)
+   2,3c2,3
+   < out: 1 0 1 {could not find interpreter "a z"}
+   < out: {} 1 {could not find interpreter "a z"}
+   ---
+   > out: 1 0 0 0
+   > out: {} 0 {}
+== 9.0 DIFF  (C exit 0, RT exit 0)
+   2,3c2,3
+   < out: 1 0 1 {could not find interpreter "a z"}
+   < out: {} 1 {could not find interpreter "a z"}
+   ---
+   > out: 1 0 0 0
+   > out: {} 0 {}
+== 9.1 DIFF  (C exit 0, RT exit 0)
+   2,3c2,3
+   < out: 1 0 1 {could not find interpreter "a z"}
+   < out: {} 1 {could not find interpreter "a z"}
+   ---
+   > out: 1 0 0 0
+   > out: {} 0 {}
+##### 2276/regression.tcl
+== 8.4 DIFF  (C exit 0, RT exit 0)
+   3,4c3,4
+   < out: {{a b}} {a {{a b}}}
+   < out: 1 {interpreter named "x2" already exists, cannot create}
+   ---
+   > out: {{a b}} {a {a b}}
+   > out: 1 {interpreter named "a x2" already exists, cannot create}
+   10c10
+   < out: 1 {unmatched open brace in list}
+   ---
+   > out: 0 a\ \{
+== 8.5 DIFF  (C exit 0, RT exit 0)
+   3,4c3,4
+   < out: {{a b}} {a {{a b}}}
+   < out: 1 {interpreter named "x2" already exists, cannot create}
+   ---
+   > out: {{a b}} {a {a b}}
+   > out: 1 {interpreter named "a x2" already exists, cannot create}
+   10c10
+   < out: 1 {unmatched open brace in list}
+   ---
+   > out: 0 a\ \{
+== 8.6 DIFF  (C exit 0, RT exit 0)
+   3,4c3,4
+   < out: {{a b}} {a {{a b}}}
+   < out: 1 {interpreter named "x2" already exists, cannot create}
+   ---
+   > out: {{a b}} {a {a b}}
+   > out: 1 {interpreter named "a x2" already exists, cannot create}
+   10c10
+   < out: 1 {unmatched open brace in list}
+   ---
+   > out: 0 a\ \{
+== 9.0 DIFF  (C exit 0, RT exit 0)
+   3,4c3,4
+   < out: {{a b}} {a {{a b}}}
+   < out: 1 {interpreter named "x2" already exists, cannot create}
+   ---
+   > out: {{a b}} {a {a b}}
+   > out: 1 {interpreter named "a x2" already exists, cannot create}
+   10c10
+   < out: 1 {unmatched open brace in list}
+   ---
+   > out: 0 a\ \{
+== 9.1 DIFF  (C exit 0, RT exit 0)
+   3,4c3,4
+   < out: {{a b}} {a {{a b}}}
+   < out: 1 {interpreter named "x2" already exists, cannot create}
+   ---
+   > out: {{a b}} {a {a b}}
+   > out: 1 {interpreter named "a x2" already exists, cannot create}
+   10c10
+   < out: 1 {unmatched open brace in list}
+   ---
+   > out: 0 a\ \{
+##### 2276/controls.tcl
+== 8.4 DIFF  (C exit 0, RT exit 0)
+   8,10c8,10
+   < out: space-exists: 0 0
+   < out: space-slaves: 0 {a {{a b}}}
+   < out: dup: 1 {interpreter named "x2" already exists, cannot create}
+   ---
+   > out: space-exists: 0 1
+   > out: space-slaves: 0 {a {a b}}
+   > out: dup: 1 {interpreter named "a x2" already exists, cannot create}
+   20,21c20,21
+   < out: one-elem-list: 0 {{a}}
+   < out: badlist: 1 {unmatched open brace in list}
+   ---
+   > out: one-elem-list: 1 {interpreter named "{a}" already exists, cannot create}
+   > out: badlist: 0 a\ \{
+== 8.5 DIFF  (C exit 0, RT exit 0)
+   8,10c8,10
+   < out: space-exists: 0 0
+   < out: space-slaves: 0 {a {{a b}}}
+   < out: dup: 1 {interpreter named "x2" already exists, cannot create}
+   ---
+   > out: space-exists: 0 1
+   > out: space-slaves: 0 {a {a b}}
+   > out: dup: 1 {interpreter named "a x2" already exists, cannot create}
+   20,21c20,21
+   < out: one-elem-list: 0 {{a}}
+   < out: badlist: 1 {unmatched open brace in list}
+   ---
+   > out: one-elem-list: 1 {interpreter named "{a}" already exists, cannot create}
+   > out: badlist: 0 a\ \{
+== 8.6 DIFF  (C exit 0, RT exit 0)
+   8,10c8,10
+   < out: space-exists: 0 0
+   < out: space-slaves: 0 {a {{a b}}}
+   < out: dup: 1 {interpreter named "x2" already exists, cannot create}
+   ---
+   > out: space-exists: 0 1
+   > out: space-slaves: 0 {a {a b}}
+   > out: dup: 1 {interpreter named "a x2" already exists, cannot create}
+   20,21c20,21
+   < out: one-elem-list: 0 {{a}}
+   < out: badlist: 1 {unmatched open brace in list}
+   ---
+   > out: one-elem-list: 1 {interpreter named "{a}" already exists, cannot create}
+   > out: badlist: 0 a\ \{
+== 9.0 DIFF  (C exit 0, RT exit 0)
+   8,10c8,10
+   < out: space-exists: 0 0
+   < out: space-slaves: 0 {a {{a b}}}
+   < out: dup: 1 {interpreter named "x2" already exists, cannot create}
+   ---
+   > out: space-exists: 0 1
+   > out: space-slaves: 0 {a {a b}}
+   > out: dup: 1 {interpreter named "a x2" already exists, cannot create}
+   20,21c20,21
+   < out: one-elem-list: 0 {{a}}
+   < out: badlist: 1 {unmatched open brace in list}
+   ---
+   > out: one-elem-list: 1 {interpreter named "{a}" already exists, cannot create}
+   > out: badlist: 0 a\ \{
+== 9.1 DIFF  (C exit 0, RT exit 0)
+   8,10c8,10
+   < out: space-exists: 0 0
+   < out: space-slaves: 0 {a {{a b}}}
+   < out: dup: 1 {interpreter named "x2" already exists, cannot create}
+   ---
+   > out: space-exists: 0 1
+   > out: space-slaves: 0 {a {a b}}
+   > out: dup: 1 {interpreter named "a x2" already exists, cannot create}
+   20,21c20,21
+   < out: one-elem-list: 0 {{a}}
+   < out: badlist: 1 {unmatched open brace in list}
+   ---
+   > out: one-elem-list: 1 {interpreter named "{a}" already exists, cannot create}
+   > out: badlist: 0 a\ \{

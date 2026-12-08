@@ -1,0 +1,21 @@
+read-missing: {can't read "nosuch": no such variable} NONE
+read-missing-subst: {can't read "nosuch": no such variable} NONE
+read-array-as-scalar: {can't read "a": variable is array} NONE
+read-missing-elem: {can't read "a(z)": no such element in array} NONE
+read-elem-of-scalar: {can't read "s(k)": variable isn't array} NONE
+read-elem-of-missing: {can't read "nosuch(k)": no such variable} NONE
+write-scalar-to-array: {can't set "a": variable is array} NONE
+write-elem-to-scalar: {can't set "s(k)": variable isn't array} NONE
+unset-missing: {can't unset "nosuch": no such variable} NONE
+unset-missing-elem: {can't unset "a(z)": no such element in array} {TCL LOOKUP ELEMENT z}
+unset-elem-of-scalar: {can't unset "s(k)": variable isn't array} NONE
+incr-array: {can't set "a": variable is array} NONE
+append-array: {can't set "a": variable is array} NONE
+lappend-elem-scalar: {can't set "s(k)": variable isn't array} NONE
+ns-missing: {can't read "::nons::v": no such variable} NONE
+ns-write-missing: {can't set "::nons::v": parent namespace doesn't exist} NONE
+proc-read-missing: {can't read "nosuch": no such variable} NONE
+proc-read-array: {can't read "q": variable is array} NONE
+proc-write-scalar-to-array: {can't set "q": variable is array} NONE
+proc-unset-missing: {can't unset "nosuch": no such variable} NONE
+proc-elem-of-scalar: {can't read "q(k)": variable isn't array} NONE

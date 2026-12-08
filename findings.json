@@ -1138,5 +1138,11 @@
     "status": "reproduced",
     "title": "Tcl 9.1 compiles no empty for next clause; the tcl9.1 profile blanks it",
     "evidence": "Found under #2542 (group 3). `proc c {x} {for {} {$x} {} {}}`: tclsh 9.1.0 has six nops for the empty body and none for the empty next clause; tclsh 9.0.5 has three for each, and our tcl9.1 output has six for each. `TclCompileForCmd` in 9.1.0 wraps the next clause in `if (!TclIsEmptyToken(nextTokenPtr))`; 9.0.5 always compiles it. Owner: the `for` lowering's empty-clause placeholder (cfg_lower.rs `push_empty_clause` for the step block), gated on a release fact. Evidence: notes/2542/compile-shape.md."
+  },
+  {
+    "key": "C123",
+    "status": "reproduced",
+    "title": "WASM runtime interp paths: missing nested paths succeed and create mishandles one-element and malformed paths",
+    "evidence": "Owner: group 2 agent (queued). Native runtime/rust run_script built at rust d7c1f7b7 (runtime untouched by #2273/#2276) against pinned 8.4.20–9.1.0: interp issafe {a z} returns 0 and interp slaves {a z} returns {} where all five C releases raise could not find interpreter; a duplicate nested create reports the whole path (\"a x2\") instead of the leaf (\"x2\"); interp create [list {a b}] names the child a b instead of {a b}; interp create {{a}} collides; interp create \"a \\{\" creates a child instead of raising unmatched open brace in list. Successful nested create/eval/exists/hide/invokehidden/marktrusted rows match. Owner: runtime/rust with_child_path/interp_path (cmd_alias.rs:461) and its create path. notes/2273/wasm-runtime-parity.txt. Found while checking WASM parity for #2273/#2276."
   }
 ]
