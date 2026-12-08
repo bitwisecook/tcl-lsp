@@ -100,11 +100,14 @@ own.  An empty init or step clause gets a placeholder `<empty_clause>`
 **Loop rotation (analysis builds only).**  When `for_runs_at_least_once`
 proves the condition holds on entry, `lower_for` rotates the loop: the
 header's terminator is replaced with a synthetic always-true `Branch`
-(span `None`, so the optimiser's constant-branch source rewriter leaves
-the source condition alone), and the real condition moves to the step
-block's terminator as the back-edge test.  SCCP then prunes the
-zero-iteration header→`for_end` edge, so a body-assigned variable read
-after the loop is not a false read-before-set.
+with span `None`, and the real condition moves to the step block's
+terminator as the back-edge test.  The condition's `ConditionOwner`
+records the proof as `true_at_entry`: the branch bearing the condition's
+span is then the back-edge test alone, so a decision there holds only
+after a pass.  A false one leaves the source word undecided, so the
+optimiser keeps it.  SCCP
+prunes the zero-iteration header→`for_end` edge, so a body-assigned
+variable read after the loop is not a false read-before-set.
 
 **`foreach` / `lmap`** (`lower_foreach_dispatch` → `lower_foreach`) →
 header + body + end:
