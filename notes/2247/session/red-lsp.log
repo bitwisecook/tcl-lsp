@@ -1,0 +1,27 @@
+
+running 1 test
+diagnostics::dict_with_counts_its_dictionary_as_used --- FAILED
+
+failures:
+
+---- diagnostics::dict_with_counts_its_dictionary_as_used stdout ----
+
+thread 'diagnostics::dict_with_counts_its_dictionary_as_used' (17250) panicked at rust/tcl-lsp-server/tests/e2e/diagnostics.rs:5810:9:
+assertion `left == right` failed: ::tcl::dict::with: [Object {"range": Object {"start": Object {"line": Number(1), "character": Number(8)}, "end": Object {"line": Number(1), "character": Number(9)}}, "severity": Number(4), "code": String("W211"), "source": String("tcl-lsp"), "message": String("Variable 'd' is set but never used"), "tags": Array [Number(1)]}, Object {"range": Object {"start": Object {"line": Number(2), "character": Number(4)}, "end": Object {"line": Number(2), "character": Number(21)}}, "severity": Number(2), "code": String("W143"), "source": String("tcl-lsp"), "message": String("'::tcl::dict::with' is a private Tcl implementation namespace; use the public ensemble command instead — e.g. 'dict with'.")}, Object {"range": Object {"start": Object {"line": Number(5), "character": Number(8)}, "end": Object {"line": Number(5), "character": Number(14)}}, "severity": Number(4), "code": String("W211"), "source": String("tcl-lsp"), "message": String("Variable 'unused' is set but never used"), "tags": Array [Number(1)]}]
+  left: {1, 5}
+ right: {5}
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<alloc::collections::btree::set::BTreeSet<i64>, alloc::collections::btree::set::BTreeSet<i64>>
+   4: <e2e::diagnostics::dict_with_counts_its_dictionary_as_used::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    diagnostics::dict_with_counts_its_dictionary_as_used
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1772 filtered out; finished in 0.33s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`

@@ -1,0 +1,27 @@
+
+running 1 test
+diag_dict_with_counts_its_dictionary_as_used --- FAILED
+
+failures:
+
+---- diag_dict_with_counts_its_dictionary_as_used stdout ----
+
+thread 'diag_dict_with_counts_its_dictionary_as_used' (15563) panicked at rust/tcl-cli/tests/cli.rs:1899:9:
+assertion `left == right` failed: ::tcl::dict::with: [("W211", 2), ("W143", 3), ("W211", 6)]
+  left: [2, 6]
+ right: [6]
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<alloc::vec::Vec<u64>, [u64; 1]>
+   4: <cli::diag_dict_with_counts_its_dictionary_as_used::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    diag_dict_with_counts_its_dictionary_as_used
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 93 filtered out; finished in 0.50s
+
+error: test failed, to rerun pass `-p tcl-cli --test cli`

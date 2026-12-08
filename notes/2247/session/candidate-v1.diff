@@ -1,0 +1,451 @@
+diff --git a/rust/tcl-cli/tests/cli.rs b/rust/tcl-cli/tests/cli.rs
+index 2c08fd905..b8001d812 100644
+--- a/rust/tcl-cli/tests/cli.rs
++++ b/rust/tcl-cli/tests/cli.rs
+@@ -1883,6 +1883,28 @@ fn tcl_diag_rows(tag: &str, text: &str) -> Vec<(String, u64)> {
+         .collect()
+ }
+ 
++#[test]
++fn diag_dict_with_counts_its_dictionary_as_used() {
++    for (head, private_call) in [("::tcl::dict::with", true), ("dict with", false)] {
++        let source = format!(
++            "proc show {{}} {{\n    set d {{a 1}}\n    {head} d {{puts $a}}\n}}\n\
++             proc unused_control {{}} {{\n    set unused 1\n    return ok\n}}\n"
++        );
++        let rows = tcl_diag_rows("dict-with-unused", &source);
++        let lines = |code: &str| {
++            rows.iter()
++                .filter_map(|(found, line)| (found == code).then_some(*line))
++                .collect::<Vec<_>>()
++        };
++        assert_eq!(lines("W211"), [6], "{head}: {rows:?}");
++        if private_call {
++            assert_eq!(lines("W143"), [3], "{head}: {rows:?}");
++        } else {
++            assert!(lines("W143").is_empty(), "{head}: {rows:?}");
++        }
++    }
++}
++
+ /// Run `tcl diag --json` over one `.sslictcl` document written to a scratch
+ /// file (so the dialect routes by extension, not by content signature), and
+ /// return its `SSLIC*` rows as `(code, line)` pairs in report order.
+diff --git a/rust/tcl-compiler/src/analyser/commands.rs b/rust/tcl-compiler/src/analyser/commands.rs
+index ba085773a..5ddbb6e77 100644
+--- a/rust/tcl-compiler/src/analyser/commands.rs
++++ b/rust/tcl-compiler/src/analyser/commands.rs
+@@ -244,9 +244,8 @@ impl SourceCall<'_> {
+     }
+ }
+ 
+-/// One resolved analyser-hook dispatch: the hook the head resolved to, plus
+-/// the composed traits (`spec.traits | sub.traits`) and the clause plan of the
+-/// concrete spec / subcommand it resolved to.
++/// One resolved analyser-hook dispatch: the hook, composed traits, and
++/// first operand position of the concrete command or subcommand.
+ ///
+ /// Carrying them alongside the hook is what lets a handler ask a registry
+ /// question about *its own invocation* without re-fetching a spec by literal
+@@ -254,6 +253,7 @@ impl SourceCall<'_> {
+ pub(super) struct ResolvedAnalyserHook {
+     pub(super) hook: tcl_registry::hooks::AnalyserHookId,
+     pub(super) traits: tcl_registry::Traits,
++    argument_offset: usize,
+ }
+ 
+ /// Shared core registry standing in for [`Analyser::registry`] when a
+@@ -1687,15 +1687,8 @@ impl Analyser {
+         }
+     }
+ 
+-    /// [`Self::resolve_analyser_hook`] plus the traits and the clause plan of
+-    /// the concrete spec / subcommand the head resolved to — one resolution,
+-    /// every fact.
+-    ///
+-    /// A handler reached through hook dispatch must read its command's traits
+-    /// and clause structure from *this* resolution rather than re-fetching a
+-    /// spec by literal name: the name test puts per-command knowledge back in
+-    /// the analyser, and it silently diverges the moment a dialect variant (or
+-    /// a subcommand) shares the hook. Traits are composed
++    /// [`Self::resolve_analyser_hook`] plus the traits and first operand
++    /// position of the concrete spec or subcommand. Traits are composed
+     /// `spec.traits | sub.traits`, matching
+     /// [`tcl_registry::CommandRegistry::invocation_traits`].
+     pub(super) fn resolve_analyser_hook_call(
+@@ -1720,6 +1713,7 @@ impl Analyser {
+             tcl_registry::model::resolve_call_in_context(&registry, context, cmd_name, &arg_strs)?;
+         Some(ResolvedAnalyserHook {
+             hook: resolved.analyser_hook?,
++            argument_offset: usize::from(resolved.sub.is_some()),
+             traits: resolved.spec.traits
+                 | resolved
+                     .sub
+@@ -1787,8 +1781,11 @@ impl Analyser {
+     ) -> bool {
+         use tcl_registry::hooks::AnalyserHookId as Hook;
+         let arg_single = words.single;
+-        let Some(ResolvedAnalyserHook { hook, .. }) =
+-            self.resolve_analyser_hook_call(cmd_name, args)
++        let Some(ResolvedAnalyserHook {
++            hook,
++            argument_offset,
++            ..
++        }) = self.resolve_analyser_hook_call(cmd_name, args)
+         else {
+             // No stamped family — the definition-grammar-driven definers
+             // (TclOO metaclass create, snit::type/widget, itcl::class) get
+@@ -1867,7 +1864,13 @@ impl Analyser {
+                 false
+             }
+             Hook::DictWith => {
+-                self.handle_dict_with_command(args, arg_tokens, scope_path);
++                if !words.expanded.iter().any(|&expanded| expanded)
++                    && let Some((operands, operand_tokens)) = args
++                        .get(argument_offset..)
++                        .zip(arg_tokens.get(argument_offset..))
++                {
++                    self.handle_dict_with_command(operands, operand_tokens, scope_path);
++                }
+                 false
+             }
+             Hook::NamespaceEnsemble => {
+diff --git a/rust/tcl-compiler/src/analyser/handlers.rs b/rust/tcl-compiler/src/analyser/handlers.rs
+index b5cee42cd..7261cfb23 100644
+--- a/rust/tcl-compiler/src/analyser/handlers.rs
++++ b/rust/tcl-compiler/src/analyser/handlers.rs
+@@ -5146,18 +5146,21 @@ impl Analyser {
+     /// dict came from a const literal.
+     ///
+     /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::DictWith`]
+-    /// (stamped on `dict`'s `with` subcommand).
++    /// over operands after the resolved command and any subcommand word.
+     pub fn handle_dict_with_command(
+         &mut self,
+-        args: &[String],
+-        arg_tokens: &[Token],
++        operands: &[String],
++        operand_tokens: &[Token],
+         scope_path: &[usize],
+     ) {
+-        if args.len() != 3 || arg_tokens.len() < 2 {
++        let ([dict, _body], Some(&dict_token)) = (operands, operand_tokens.first()) else {
++            return;
++        };
++        if word_substitutes(dict, dict_token) {
+             return;
+         }
+         let Some(const_val) = self
+-            .lookup_const_string(&args[1], scope_path)
++            .lookup_const_string(dict, scope_path)
+             .map(str::to_owned)
+         else {
+             return;
+@@ -5166,7 +5169,7 @@ impl Analyser {
+         let mut i = 0;
+         while i < elements.len() {
+             if !elements[i].is_empty() {
+-                self.define_var(&elements[i], arg_tokens[1], scope_path, false, None);
++                self.define_var(&elements[i], dict_token, scope_path, false, None);
+             }
+             i += 2;
+         }
+@@ -15719,6 +15722,49 @@ mod tests {
+         assert!(!a.result.global_scope.variables.contains_key("key"));
+     }
+ 
++    #[test]
++    fn dict_with_binds_known_keys_in_scope_for_both_spellings() {
++        for head in ["dict with", "::tcl::dict::with"] {
++            let source = format!("set d {{alpha 1 beta 2}}\n{head} d {{}}\n");
++            let mut analyser = Analyser::new();
++            let result = analyser.analyse(&source, "tcl8.6");
++            let vars = &result.global_scope.variables;
++            let dict_start = source.rfind(" d {}").unwrap() + 1;
++            for key in ["alpha", "beta"] {
++                let binding = vars
++                    .get(key)
++                    .unwrap_or_else(|| panic!("{head} did not bind {key}: {:?}", vars.keys()));
++                assert_eq!(
++                    binding.definition_span.as_range(),
++                    dict_start..dict_start + 1
++                );
++                assert!(!binding.warn_if_unused);
++            }
++        }
++    }
++
++    #[test]
++    fn dict_with_declines_dynamic_dictionaries_and_paths_in_scope() {
++        for head in ["dict with", "::tcl::dict::with"] {
++            for (setup, operands) in [
++                ("set d $unknown", "d {}"),
++                ("set d {alpha 1 beta 2}", "$target {}"),
++                ("set d {alpha {beta 2}}", "d alpha {}"),
++            ] {
++                let source = format!("{setup}\n{head} {operands}\n");
++                let mut analyser = Analyser::new();
++                let result = analyser.analyse(&source, "tcl8.6");
++                let vars = &result.global_scope.variables;
++                for key in ["alpha", "beta"] {
++                    assert!(
++                        !vars.contains_key(key),
++                        "{source:?} unexpectedly bound {key}"
++                    );
++                }
++            }
++        }
++    }
++
+     // ClassDef extended fields + UnknownProcInfo
+ 
+     #[test]
+diff --git a/rust/tcl-compiler/src/ssa.rs b/rust/tcl-compiler/src/ssa.rs
+index 6a72915b4..8a63064f6 100644
+--- a/rust/tcl-compiler/src/ssa.rs
++++ b/rust/tcl-compiler/src/ssa.rs
+@@ -50,7 +50,6 @@ use tcl_registry::CommandRegistry;
+ 
+ use crate::cfg::{self, BlockId};
+ use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
+-use crate::naming::normalise_var_name;
+ use crate::var_refs::{VarReferenceScanner, VarScanOptions};
+ 
+ /// SSA version number — each definition of a variable gets a unique version.
+@@ -767,25 +766,36 @@ fn registry_barrier_defs(
+         reg.arg_indices_for_role(command, &arg_strs, ArgRole::VarWrite)
+             .into_iter()
+             .filter_map(|idx| {
+-                // A brace-quoted name word is a literal name, `$` and all.
++                let word = args.get(idx)?;
+                 let braced = tokens.is_some_and(|t| t.arg_is_braced_literal(idx));
+-                args.get(idx).map(|s| {
+-                    let name = crate::naming::element_var_name_braced(s, braced);
+-                    if reg.option_variable_scope(command, &arg_strs, idx, reg.own_surface_query())
+-                        == Some(tcl_registry::VariableScope::Global)
+-                        && !name.starts_with("::")
+-                    {
+-                        format!("::{name}")
+-                    } else {
+-                        name.to_owned()
+-                    }
+-                })
++                Some(barrier_variable_key(
++                    reg, command, &arg_strs, idx, word, braced,
++                ))
+             })
+             .filter(|n| !n.is_empty()),
+     );
+     defs
+ }
+ 
++fn barrier_variable_key(
++    registry: &CommandRegistry,
++    command: &str,
++    args: &[&str],
++    index: usize,
++    word: &str,
++    braced: bool,
++) -> String {
++    let name = crate::naming::element_var_name_braced(word, braced);
++    if registry.option_variable_scope(command, args, index, registry.own_surface_query())
++        == Some(tcl_registry::VariableScope::Global)
++        && !name.starts_with("::")
++    {
++        format!("::{name}")
++    } else {
++        name.to_owned()
++    }
++}
++
+ /// Registry-aware `defs_of`.
+ ///
+ /// Barrier defs route through
+@@ -1842,7 +1852,7 @@ pub fn uses_of_classified(
+ }
+ 
+ /// Variable reads of a [`Statement::Barrier`]: its head + non-body argument
+-/// words, plus the scope-alias name a `dict with` / `dict update` unpacks.
++/// words, plus the variable cells read and updated by the same operand.
+ /// Extracted from [`uses_of_classified`].
+ fn uses_in_barrier(
+     stmt: &Statement,
+@@ -1851,6 +1861,8 @@ fn uses_in_barrier(
+     found: &mut ClassifiedUses,
+     reads_own_def: &mut BTreeSet<String>,
+ ) {
++    use tcl_registry::{ArgRole, InvocationArguments};
++
+     let Statement::Barrier {
+         command,
+         canonical_command,
+@@ -1870,36 +1882,75 @@ fn uses_in_barrier(
+         registry,
+         found,
+     );
+-    // Scope-alias subcommands (`dict with` / `dict update` — any
+-    // resolved subcommand with `creates_scope_alias`): the aliased
+-    // variable name is a plain string, not a $-substitution, so
+-    // scan_word misses it.
+-    //
+-    // The variable arg carries both VarRead and VarWrite roles.
+-    // When barrier defs route through the registry, the same name
+-    // appears in `defs` from the VarWrite query.  The closing
+-    // filter in `uses_of_classified`
+-    // (`!defs.contains(v) || reads_own_def.contains(v)`) would
+-    // then drop the var unless we mark it as reads-own-def here.
+-    // Without this, a proc whose only reference to a parameter is
+-    // `dict with $param {}` would produce a false unused-parameter
+-    // diagnostic.
+-    let creates_scope_alias = registry
+-        .get(command)
+-        .zip(args.first())
+-        .and_then(|(spec, sub)| spec.resolve_subcommand(sub))
+-        .is_some_and(|sub| sub.creates_scope_alias);
+-    if !creates_scope_alias {
++    let lookup = canonical_command.as_deref().unwrap_or(command);
++    let Some(spec) = registry.get(lookup) else {
++        return;
++    };
++    // A canonical alias can prepend words that are absent from Barrier::args.
++    // Only compare roles when the written spelling has the same descriptor.
++    if canonical_command.is_some()
++        && registry
++            .get(command)
++            .is_none_or(|raw| raw.name != spec.name)
++    {
++        return;
++    }
++    if tokens
++        .as_ref()
++        .is_some_and(CommandTokens::has_argument_expansion)
++    {
+         return;
+     }
+     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
+-    for idx in registry.arg_indices_for_role(command, &arg_strs, tcl_registry::ArgRole::VarWrite) {
++    let source_words = tokens.as_ref().map(|tokens| {
++        tokens
++            .words()
++            .iter()
++            .skip(1)
++            .map(crate::registry_invocation::invocation_word)
++            .collect::<Vec<_>>()
++    });
++    let invocation = source_words.as_deref().map_or_else(
++        || InvocationArguments::literals(&arg_strs),
++        InvocationArguments::structured,
++    );
++    if invocation.len() != args.len() {
++        return;
++    }
++    let Some(read_indices) =
++        registry.arg_indices_for_role_words(lookup, invocation, ArgRole::VarRead)
++    else {
++        return;
++    };
++    if read_indices.is_empty() {
++        return;
++    }
++    let Some(write_indices) =
++        registry.arg_indices_for_role_words(lookup, invocation, ArgRole::VarWrite)
++    else {
++        return;
++    };
++    for idx in read_indices
++        .into_iter()
++        .filter(|idx| write_indices.contains(idx))
++    {
+         let Some(word) = args.get(idx) else { continue };
+-        let alias_var = normalise_var_name(word);
+-        if !alias_var.is_empty() {
+-            let owned = alias_var.to_owned();
+-            found.substituted.insert(owned.clone());
+-            reads_own_def.insert(owned);
++        let braced = tokens
++            .as_ref()
++            .is_some_and(|t| t.arg_is_braced_literal(idx));
++        let name = barrier_variable_key(registry, lookup, &arg_strs, idx, word, braced);
++        if name.is_empty() {
++            continue;
++        }
++        if invocation.literal_at(idx).is_some()
++            && (source_words.is_some() || !word.contains(['$', '[']))
++        {
++            found.by_name.insert(name.clone());
++            reads_own_def.insert(name);
++        } else if found.substituted.contains(&name) {
++            // `dict with $param …` reads `param` to obtain the target's
++            // name. Keep that substitution if a barrier def uses its key.
++            reads_own_def.insert(name);
+         }
+     }
+ }
+@@ -4771,6 +4822,26 @@ mod tests {
+             .map(|(_, class)| class)
+     }
+ 
++    #[test]
++    fn dict_with_reads_its_defined_dictionary_by_name() {
++        let reg = default_registry();
++        for (head, args) in [
++            ("dict", &["with", "d", "puts $a"][..]),
++            ("::tcl::dict::with", &["d", "puts $a"][..]),
++        ] {
++            let stmt = Statement::Barrier {
++                span: Span::new(0, 25),
++                reason: "dict with".into(),
++                command: head.into(),
++                canonical_command: None,
++                args: args.iter().map(|arg| (*arg).to_owned()).collect(),
++                tokens: None,
++            };
++            assert_eq!(defs_of_with_registry(&stmt, Some(&reg)), ["d"], "{head}");
++            assert_eq!(classify(&stmt, &reg, "d"), Some(UseClass::Name), "{head}");
++        }
++    }
++
+     /// A braced word at a role the callee does **not** evaluate in this frame
+     /// is a `Quoted` use: still recorded (liveness must assume it may be
+     /// evaluated later) but not a read here.
+diff --git a/rust/tcl-lsp-server/tests/e2e/diagnostics.rs b/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
+index 4a276b019..6d2be89f7 100644
+--- a/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
++++ b/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
+@@ -5797,6 +5797,36 @@ fn opt_proc_real_call_draws_no_false_arity_diagnostic_end_to_end() {
+     );
+ }
+ 
++#[test]
++fn dict_with_counts_its_dictionary_as_used() {
++    for (head, private_call) in [("::tcl::dict::with", true), ("dict with", false)] {
++        let mut lsp = Lsp::tcl();
++        let uri = unique_uri("tcl");
++        let source = format!(
++            "proc show {{}} {{\n    set d {{a 1}}\n    {head} d {{puts $a}}\n}}\n\
++             proc unused_control {{}} {{\n    set unused 1\n    return ok\n}}\n"
++        );
++        let diags = lsp.open_ready(&uri, &source);
++        assert_eq!(
++            on_line(&diags, "W211"),
++            BTreeSet::from([5]),
++            "{head}: {diags:?}"
++        );
++        let hits = with_code(&diags, "W143");
++        if private_call {
++            assert_eq!(
++                on_line(&diags, "W143"),
++                BTreeSet::from([2]),
++                "{head}: {diags:?}"
++            );
++            assert_eq!(hits.len(), 1, "{head}: {diags:?}");
++            assert!(message(&hits[0]).contains("dict with"), "{head}: {diags:?}");
++        } else {
++            assert!(hits.is_empty(), "{head}: {diags:?}");
++        }
++    }
++}
++
+ /// A direct call into a private `::tcl::` implementation
+ /// namespace is flagged W143 with a concrete public-command suggestion.
+ #[test]

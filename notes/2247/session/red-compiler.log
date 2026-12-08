@@ -1,0 +1,41 @@
+
+running 15 tests
+............. 13/15
+analyser::handlers::tests::dict_with_binds_known_keys_in_scope_for_both_spellings --- FAILED
+ssa::tests::dict_with_reads_its_defined_dictionary_by_name --- FAILED
+
+failures:
+
+---- analyser::handlers::tests::dict_with_binds_known_keys_in_scope_for_both_spellings stdout ----
+
+thread 'analyser::handlers::tests::dict_with_binds_known_keys_in_scope_for_both_spellings' (18628) panicked at rust/tcl-compiler/src/analyser/handlers.rs:15733:40:
+::tcl::dict::with did not bind alpha: ["d"]
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: tcl_compiler::analyser::handlers::tests::dict_with_binds_known_keys_in_scope_for_both_spellings::{closure#0}
+   3: <tcl_compiler::analyser::handlers::tests::dict_with_binds_known_keys_in_scope_for_both_spellings::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- ssa::tests::dict_with_reads_its_defined_dictionary_by_name stdout ----
+
+thread 'ssa::tests::dict_with_reads_its_defined_dictionary_by_name' (18632) panicked at rust/tcl-compiler/src/ssa.rs:4790:13:
+assertion `left == right` failed: dict
+  left: Some(Substituted)
+ right: Some(Name)
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<core::option::Option<tcl_compiler::ssa::UseClass>, core::option::Option<tcl_compiler::ssa::UseClass>>
+   4: <tcl_compiler::ssa::tests::dict_with_reads_its_defined_dictionary_by_name::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    analyser::handlers::tests::dict_with_binds_known_keys_in_scope_for_both_spellings
+    ssa::tests::dict_with_reads_its_defined_dictionary_by_name
+
+test result: FAILED. 13 passed; 2 failed; 0 ignored; 0 measured; 6981 filtered out; finished in 0.14s
+
+error: test failed, to rerun pass `-p tcl-compiler --lib`

@@ -1,0 +1,20 @@
+8.4	original-direct	rc=1	stdout=''	stderr=invalid\ command\ name\ \"::tcl::dict::with\"
+8.4	original-ensemble	rc=1	stdout=''	stderr=invalid\ command\ name\ \"dict\"
+8.4	proc-direct	rc=1	stdout=''	stderr=invalid\ command\ name\ \"::tcl::dict::with\"
+8.4	proc-ensemble	rc=1	stdout=''	stderr=invalid\ command\ name\ \"dict\"
+8.5	original-direct	rc=0	stdout=1	stderr=''
+8.5	original-ensemble	rc=0	stdout=1	stderr=''
+8.5	proc-direct	rc=0	stdout=$'1\nok'	stderr=''
+8.5	proc-ensemble	rc=0	stdout=$'1\nok'	stderr=''
+8.6	original-direct	rc=0	stdout=1	stderr=''
+8.6	original-ensemble	rc=0	stdout=1	stderr=''
+8.6	proc-direct	rc=0	stdout=$'1\nok'	stderr=''
+8.6	proc-ensemble	rc=0	stdout=$'1\nok'	stderr=''
+9.0	original-direct	rc=0	stdout=1	stderr=''
+9.0	original-ensemble	rc=0	stdout=1	stderr=''
+9.0	proc-direct	rc=0	stdout=$'1\nok'	stderr=''
+9.0	proc-ensemble	rc=0	stdout=$'1\nok'	stderr=''
+9.1	original-direct	rc=0	stdout=1	stderr=''
+9.1	original-ensemble	rc=0	stdout=1	stderr=''
+9.1	proc-direct	rc=0	stdout=$'1\nok'	stderr=''
+9.1	proc-ensemble	rc=0	stdout=$'1\nok'	stderr=''
