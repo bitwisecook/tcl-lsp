@@ -31,7 +31,8 @@ use ureq::http::Method;
 use ureq::http::header::{ETAG, HeaderMap, HeaderValue, IF_MATCH};
 
 use crate::api::{
-    self, Api, Class, ObjectRequest, Transaction, TransactionId, TransactionState, object_path,
+    self, Api, Class, DeviceIdentity, ObjectRequest, Transaction, TransactionId, TransactionState,
+    object_path,
 };
 use crate::transport::{Delivery, Transport};
 
@@ -59,14 +60,15 @@ const ATTACHMENTS: Resource = Resource {
     list: true,
 };
 
-/// Enable writes only after proving the precondition is enforced at commit
-/// on the target build and for the resource being updated.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum WriteProtection {
-    #[default]
-    Unverified,
-    VerifiedTransactionalIfMatch,
+struct WriteCapability {
+    member: &'static str,
+    version: &'static str,
+    build: &'static str,
+    kind: &'static str,
+    operation: &'static str,
 }
+
+const WRITE_CAPABILITIES: &[WriteCapability] = &[];
 
 #[derive(Clone, Debug)]
 pub struct TransactionWait {
@@ -114,6 +116,8 @@ pub struct Snapshot<T> {
     value: T,
     etag: Option<HeaderValue>,
     warning: Option<HeaderValue>,
+    identity: Option<DeviceIdentity>,
+    link_version: Option<String>,
 }
 
 impl<T> Snapshot<T> {
@@ -125,6 +129,16 @@ impl<T> Snapshot<T> {
     #[must_use]
     pub fn generation(&self) -> Option<u64> {
         self.generation
+    }
+
+    #[must_use]
+    pub fn identity(&self) -> Option<&DeviceIdentity> {
+        self.identity.as_ref()
+    }
+
+    #[must_use]
+    pub fn link_version(&self) -> Option<&str> {
+        self.link_version.as_deref()
     }
 
     #[must_use]
@@ -144,6 +158,8 @@ impl<T: PartialEq> Snapshot<T> {
             && self.generation == other.generation
             && self.value == other.value
             && self.etag == other.etag
+            && self.identity == other.identity
+            && self.link_version == other.link_version
     }
 }
 
@@ -166,6 +182,8 @@ pub enum Error {
     Api(#[from] api::Error),
     #[error("the resource changed since it was read: {0}")]
     Conflict(String),
+    #[error("the snapshot belongs to another device or build: {0}")]
+    WrongDevice(String),
     #[error("no verified transactional write precondition for {0}")]
     Unprotected(String),
     #[error("transaction {id:?} was not submitted: {cause}; discard error: {discard:?}")]
@@ -187,12 +205,27 @@ pub enum Error {
 
 pub struct Appliance<T> {
     api: Api<T>,
+    identity: Option<DeviceIdentity>,
 }
 
 impl<T: Transport> Appliance<T> {
     #[must_use]
     pub fn new(api: Api<T>) -> Self {
-        Self { api }
+        let identity = api.fixture_identity().map(|member| DeviceIdentity {
+            member: member.into(),
+            version: "fixture".into(),
+            build: "fixture".into(),
+        });
+        Self { api, identity }
+    }
+
+    /// Connect and stamp subsequent snapshots with the appliance's identity.
+    ///
+    /// # Errors
+    /// Returns an error when device identity cannot be verified.
+    pub fn connect(api: Api<T>) -> Result<Self, Error> {
+        let identity = Some(api.device_identity()?);
+        Ok(Self { api, identity })
     }
 
     /// Access protocol operations on the same connection.
@@ -226,10 +259,9 @@ impl<T: Transport> Appliance<T> {
         &self,
         expected: &RuleSource,
         desired: &str,
-        protection: WriteProtection,
         wait: TransactionWait,
     ) -> Result<Outcome, Error> {
-        self.ensure(RULE, expected, desired, protection, wait)
+        self.ensure(RULE, expected, desired, wait)
     }
 
     /// Ensure a virtual has this exact ordered attachment list.
@@ -240,13 +272,12 @@ impl<T: Transport> Appliance<T> {
         &self,
         expected: &Attachments,
         desired: &[String],
-        protection: WriteProtection,
         wait: TransactionWait,
     ) -> Result<Outcome, Error> {
         for path in desired {
             validate_path(path)?;
         }
-        self.ensure(ATTACHMENTS, expected, desired, protection, wait)
+        self.ensure(ATTACHMENTS, expected, desired, wait)
     }
 
     fn read<V: DeserializeOwned>(
@@ -274,6 +305,18 @@ impl<T: Transport> Appliance<T> {
             .filter(|value| strong_etag(value))
             .cloned();
         let mut object = response.into_body();
+        let link_version = object
+            .get("selfLink")
+            .and_then(Value::as_str)
+            .and_then(|link| link.parse::<ureq::http::Uri>().ok())
+            .and_then(|uri| {
+                uri.query()?.split('&').find_map(|value| {
+                    value
+                        .strip_prefix("ver=")
+                        .filter(|version| !version.is_empty())
+                        .map(str::to_owned)
+                })
+            });
         let generation = object.get("generation").and_then(Value::as_u64);
         let value = object
             .as_object_mut()
@@ -290,6 +333,8 @@ impl<T: Transport> Appliance<T> {
             value,
             etag,
             warning,
+            identity: self.identity.clone(),
+            link_version,
         })
     }
 
@@ -298,7 +343,6 @@ impl<T: Transport> Appliance<T> {
         resource: Resource,
         expected: &Snapshot<V>,
         desired: &D,
-        protection: WriteProtection,
         wait: TransactionWait,
     ) -> Result<Outcome, Error>
     where
@@ -306,6 +350,9 @@ impl<T: Transport> Appliance<T> {
         D: Serialize + ?Sized,
     {
         let name = &expected.full_path;
+        if expected.identity != self.identity {
+            return Err(Error::WrongDevice(name.clone()));
+        }
         let current: Snapshot<V> = self.read(resource, name)?;
         if current.value == *desired {
             return Ok(Outcome::Unchanged);
@@ -316,7 +363,7 @@ impl<T: Transport> Appliance<T> {
         let Some(etag) = current
             .etag
             .as_ref()
-            .filter(|_| protection == WriteProtection::VerifiedTransactionalIfMatch)
+            .filter(|_| self.has_write_capability(resource))
         else {
             return Err(Error::Unprotected(name.clone()));
         };
@@ -400,6 +447,22 @@ impl<T: Transport> Appliance<T> {
         };
         let reason = status.map_or_else(|error| format!("{error}; {detail}"), |_| detail.clone());
         Err(Error::Uncertain { id, reason })
+    }
+
+    fn has_write_capability(&self, resource: Resource) -> bool {
+        let Some(identity) = &self.identity else {
+            return false;
+        };
+        if self.api.fixture_if_match() {
+            return true;
+        }
+        WRITE_CAPABILITIES.iter().any(|entry| {
+            entry.member == identity.member
+                && entry.version == identity.version
+                && entry.build == identity.build
+                && entry.kind == resource.kind
+                && entry.operation == "transactional-patch"
+        })
     }
 
     fn wait_for_commit(

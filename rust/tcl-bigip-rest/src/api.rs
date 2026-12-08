@@ -75,6 +75,44 @@ impl<T: Transport> Api<T> {
         Self { transport }
     }
 
+    pub(crate) fn fixture_identity(&self) -> Option<&str> {
+        self.transport.fixture_identity()
+    }
+
+    pub(crate) fn fixture_if_match(&self) -> bool {
+        self.transport.fixture_if_match()
+    }
+
+    /// Read the running version, build and the local HA member's identity.
+    ///
+    /// # Errors
+    /// Returns an error when the response cannot identify exactly one member.
+    pub fn device_identity(&self) -> Result<DeviceIdentity, Error> {
+        let version = self.json(
+            Method::GET,
+            "/mgmt/tm/sys/version",
+            None,
+            HeaderMap::new(),
+            |value| build_fields(value).is_some(),
+        )?;
+        let (version, build) = build_fields(version.body())
+            .ok_or_else(|| Error::Response("system version is missing".into()))?;
+        let device = self.json(
+            Method::GET,
+            "/mgmt/tm/cm/device",
+            None,
+            HeaderMap::new(),
+            |value| member_identity(value).is_some(),
+        )?;
+        let member = member_identity(device.body())
+            .ok_or_else(|| Error::Response("local HA member is missing".into()))?;
+        Ok(DeviceIdentity {
+            member,
+            version: version.into(),
+            build: build.into(),
+        })
+    }
+
     /// Read or write one object and check its identity.
     ///
     /// # Errors
@@ -322,6 +360,50 @@ impl<T: Transport> Api<T> {
         }
         Ok(self.transport.send(request)?)
     }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DeviceIdentity {
+    pub member: String,
+    pub version: String,
+    pub build: String,
+}
+
+fn build_fields(value: &Value) -> Option<(&str, &str)> {
+    let entries = value.get("entries")?.as_object()?;
+    let mut entries = entries.values();
+    let data = entries.next()?.pointer("/nestedStats/entries")?;
+    if entries.next().is_some() {
+        return None;
+    }
+    let version = data
+        .pointer("/Version/description")?
+        .as_str()
+        .filter(|value| !value.is_empty())?;
+    let build = data
+        .pointer("/Build/description")?
+        .as_str()
+        .filter(|value| !value.is_empty())?;
+    Some((version, build))
+}
+
+fn member_identity(value: &Value) -> Option<String> {
+    let mut local = value.get("items")?.as_array()?.iter().filter(|member| {
+        let field = member.get("selfDevice");
+        field.and_then(Value::as_bool) == Some(true)
+            || field.and_then(Value::as_str) == Some("true")
+    });
+    let device = local.next()?;
+    if local.next().is_some() {
+        return None;
+    }
+    ["machineId", "baseMac"].into_iter().find_map(|field| {
+        device
+            .get(field)?
+            .as_str()
+            .filter(|id| !id.is_empty())
+            .map(|id| format!("{field}:{id}"))
+    })
 }
 
 fn busy_delay(error: &ApplianceError) -> Option<Duration> {

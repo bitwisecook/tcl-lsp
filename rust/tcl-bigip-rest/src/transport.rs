@@ -38,6 +38,17 @@ pub trait Transport {
     /// # Errors
     /// Returns request-construction or transport failures.
     fn send(&self, request: Request<Vec<u8>>) -> Result<Response<Vec<u8>>, Error>;
+
+    /// An isolated response script may identify itself for lifecycle fixtures.
+    /// Network transports leave this unset.
+    fn fixture_identity(&self) -> Option<&str> {
+        None
+    }
+
+    /// An isolated response script may exercise guarded transaction paths.
+    fn fixture_if_match(&self) -> bool {
+        false
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -57,6 +68,8 @@ pub enum Error {
     Exchange(String),
     #[error(transparent)]
     Authentication(Box<ApplianceError>),
+    #[error("live iControl REST mutation is disabled")]
+    MutationDisabled,
     #[error("REST response body could not be read: {0}")]
     Body(String),
 }
@@ -65,7 +78,7 @@ impl Error {
     #[must_use]
     pub fn delivery(&self) -> Delivery {
         match self {
-            Self::Connect(_) | Self::Request(_) => Delivery::NotSent,
+            Self::Connect(_) | Self::Request(_) | Self::MutationDisabled => Delivery::NotSent,
             Self::Exchange(_) | Self::Body(_) => Delivery::MaybeDelivered,
             Self::Authentication(_) => Delivery::Answered,
         }
@@ -336,6 +349,12 @@ fn poisoned_session() -> Error {
 impl Transport for Client {
     fn send(&self, request: Request<Vec<u8>>) -> Result<Response<Vec<u8>>, Error> {
         self.origin_uri(request.uri())?;
+        if !matches!(
+            *request.method(),
+            Method::GET | Method::HEAD | Method::OPTIONS
+        ) {
+            return Err(Error::MutationDisabled);
+        }
         let mut session = self.session.lock().map_err(|_| poisoned_session())?;
         match &mut *session {
             Session::Fixed(authentication) => self.exchange(

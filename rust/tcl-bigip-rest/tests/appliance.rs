@@ -22,7 +22,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 use tcl_bigip_rest::api::{Api, TransactionId};
-use tcl_bigip_rest::appliance::{Appliance, Error, Outcome, TransactionWait, WriteProtection};
+use tcl_bigip_rest::appliance::{Appliance, Error, Outcome, TransactionWait};
 use tcl_bigip_rest::http::{Request, Response};
 use tcl_bigip_rest::transport::{self, Transport};
 
@@ -64,15 +64,23 @@ impl Step {
     }
 }
 
-struct Script(RefCell<VecDeque<Step>>);
+struct Script(RefCell<VecDeque<Step>>, &'static str, bool);
 
 impl Script {
     fn new(steps: impl IntoIterator<Item = Step>) -> Self {
-        Self(RefCell::new(steps.into_iter().collect()))
+        Self(RefCell::new(steps.into_iter().collect()), "fixture-1", true)
     }
 }
 
 impl Transport for &Script {
+    fn fixture_identity(&self) -> Option<&str> {
+        Some(self.1)
+    }
+
+    fn fixture_if_match(&self) -> bool {
+        self.2
+    }
+
     fn send(&self, request: Request<Vec<u8>>) -> Result<Response<Vec<u8>>, transport::Error> {
         let step = self
             .0
@@ -158,18 +166,13 @@ fn commit_rechecks_and_rereads_then_repeat_is_noop() {
     let baseline = appliance.rule_source(RULE).unwrap();
     assert_eq!(
         appliance
-            .ensure_rule_source(
-                &baseline,
-                "new",
-                WriteProtection::VerifiedTransactionalIfMatch,
-                wait()
-            )
+            .ensure_rule_source(&baseline, "new", wait())
             .unwrap(),
         Outcome::Applied(TransactionId(42))
     );
     assert_eq!(
         appliance
-            .ensure_rule_source(&baseline, "new", WriteProtection::Unverified, wait())
+            .ensure_rule_source(&baseline, "new", wait())
             .unwrap(),
         Outcome::Unchanged
     );
@@ -189,7 +192,7 @@ fn concurrent_change_discards_unsubmitted_transaction() {
     let appliance = Appliance::new(Api::new(&script));
     let baseline = appliance.rule_source(RULE).unwrap();
     assert!(matches!(
-        appliance.ensure_rule_source(&baseline, "new", WriteProtection::VerifiedTransactionalIfMatch, wait()),
+        appliance.ensure_rule_source(&baseline, "new", wait()),
         Err(Error::Unsubmitted { cause, discard: None, .. }) if matches!(*cause, Error::Conflict(_))
     ));
     assert!(script.0.borrow().is_empty());
@@ -201,10 +204,11 @@ fn unverified_precondition_blocks_mutation_even_with_an_etag() {
         current("old", 1, "\"before\""),
         current("old", 1, "\"before\""),
     ]);
+    let script = Script(script.0, script.1, false);
     let appliance = Appliance::new(Api::new(&script));
     let baseline = appliance.rule_source(RULE).unwrap();
     assert!(matches!(
-        appliance.ensure_rule_source(&baseline, "new", WriteProtection::Unverified, wait()),
+        appliance.ensure_rule_source(&baseline, "new", wait()),
         Err(Error::Unprotected(_))
     ));
     assert!(script.0.borrow().is_empty());
@@ -228,12 +232,7 @@ fn missing_commit_acknowledgement_is_rechecked_without_resubmitting() {
     let baseline = appliance.rule_source(RULE).unwrap();
     assert_eq!(
         appliance
-            .ensure_rule_source(
-                &baseline,
-                "new",
-                WriteProtection::VerifiedTransactionalIfMatch,
-                wait()
-            )
+            .ensure_rule_source(&baseline, "new", wait())
             .unwrap(),
         Outcome::Applied(TransactionId(42))
     );
@@ -278,12 +277,7 @@ fn attachment_recheck_uses_the_ordered_list_and_sends_only_rules() {
     let expected = appliance.attachments("/Common/vs").unwrap();
     assert_eq!(
         appliance
-            .ensure_attachments(
-                &expected,
-                &reversed,
-                WriteProtection::VerifiedTransactionalIfMatch,
-                wait()
-            )
+            .ensure_attachments(&expected, &reversed, wait())
             .unwrap(),
         Outcome::Applied(TransactionId(42)),
     );
@@ -304,12 +298,7 @@ fn a_completed_commit_with_mismatched_readback_is_uncertain() {
     let appliance = Appliance::new(Api::new(&script));
     let baseline = appliance.rule_source(RULE).unwrap();
     assert!(matches!(
-        appliance.ensure_rule_source(
-            &baseline,
-            "new",
-            WriteProtection::VerifiedTransactionalIfMatch,
-            wait()
-        ),
+        appliance.ensure_rule_source(&baseline, "new", wait()),
         Err(Error::Uncertain {
             id: TransactionId(42),
             ..
@@ -370,12 +359,7 @@ fn answered_compile_error_survives_without_polling_the_missing_transaction() {
     let appliance = Appliance::new(Api::new(&script));
     let baseline = appliance.rule_source(RULE).unwrap();
     let error = appliance
-        .ensure_rule_source(
-            &baseline,
-            "new",
-            WriteProtection::VerifiedTransactionalIfMatch,
-            wait(),
-        )
+        .ensure_rule_source(&baseline, "new", wait())
         .unwrap_err();
     let Error::Rejected {
         source: Some(tcl_bigip_rest::api::Error::Appliance(error)),
@@ -466,7 +450,6 @@ fn lab_object_with_generation_but_no_etag_refuses_a_guarded_write() {
         appliance.ensure_rule_source(
             &baseline,
             "changed",
-            WriteProtection::VerifiedTransactionalIfMatch,
             wait(),
         ),
         Err(Error::Unprotected(path)) if path == RULE
@@ -606,4 +589,27 @@ fn an_uncertain_ucs_save_preserves_the_name_without_resubmitting() {
         Err(UcsCollectionError::Save { name: attempted, source: tcl_bigip_rest::api::Error::Transport(transport::Error::Exchange(_)) }) if attempted == name,
     ));
     assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn snapshot_from_a_different_peer_is_refused_before_any_request() {
+    let source = Script::new([current("old", 1, "\"before\"")]);
+    let baseline = Appliance::new(Api::new(&source)).rule_source(RULE).unwrap();
+    let peer = Script(RefCell::default(), "fixture-2", true);
+    assert!(matches!(
+        Appliance::new(Api::new(&peer)).ensure_rule_source(&baseline, "new", wait()),
+        Err(Error::WrongDevice(_))
+    ));
+}
+
+#[test]
+fn network_transport_refuses_live_mutations_before_connecting() {
+    let client = transport::Client::new(
+        "example.invalid:443",
+        transport::Authentication::Anonymous,
+        &transport::Options::default(),
+    )
+    .unwrap();
+    let result = client.send(Request::patch(RULE_PATH).body(Vec::new()).unwrap());
+    assert!(matches!(result, Err(transport::Error::MutationDisabled)));
 }
