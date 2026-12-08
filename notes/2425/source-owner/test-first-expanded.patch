@@ -1,0 +1,75 @@
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -1431,6 +1431,72 @@
+     }
+ }
+
++#[test]
++fn opt_preserves_command_substitution_boundaries_in_interpolation() {
++    use tcl_test_support::{run_script, witness_tclsh};
++
++    let cases = [
++        ("puts \"x[string length {a]b}]y\"\n", Some("x3y\n")),
++        (
++            r#"puts "q[string length "a]b"]r"
++puts "u[string length {a[b}]v"
++puts "e[string length a\]b]f"
++puts "m[string length {a]b}]/[string length "a]b"]n"
++puts [string match -nocase {a]€} {€a}]
++puts [string length {a]€}]
++puts [string length abc]
++puts {z[string length abc]w}
++"#,
++            Some("q3r\nu3v\ne3f\nm3/3n\n0\n3\n3\nz[string length abc]w\n"),
++        ),
++        (
++            "set {x[string length abc]} [info patchlevel]\nputs \"v=${x[string length abc]}\"\n",
++            None,
++        ),
++        (
++            "set {x[string length abc]} marker\nputs \"[expr {${x[string length abc]} eq {marker}}]:[string length abc]\"\n",
++            Some("1:3\n"),
++        ),
++        (
++            "puts \"x[string length abc]a[\n\\\n# ] comment\nset y \"b\"\n]c\"\n",
++            Some("x3abc\n"),
++        ),
++        (
++            "puts pre[string length {a]b}]post\nputs [string length abc][string length xyz]\n",
++            Some("pre3post\n33\n"),
++        ),
++        ("puts a\"x[string length abc]y\n", Some("a\"x3y\n")),
++        ("puts a[string length abc]\\", Some("a3\\\n")),
++        ("puts \"$[string length abc]\"\n", Some("$3\n")),
++        ("puts \"\\x[string range abc 2 1]3\"\n", Some("x3\n")),
++        (
++            "proc p {x} {puts \"$x[string length abc]\"; puts \"$x[string range abc 2 1]3\"}; p A\n",
++            Some("A3\nA3\n"),
++        ),
++    ];
++    for series in RELEASES {
++        let version = tcl_dialect::TclVersion::from_version_string(series).unwrap();
++        let tclsh = witness_tclsh(version);
++        for (index, (source, expected)) in cases.into_iter().enumerate() {
++            let rewritten = opt_under(source, series);
++            if index == 0 {
++                assert!(
++                    statements_of(&rewritten).contains(r#"puts "x3y""#),
++                    "tcl{series}: {rewritten}"
++                );
++            }
++            let Some(tclsh) = &tclsh else { continue };
++            let before = run_script(&tclsh.path, source.as_bytes()).expect("run original");
++            let expected =
++                expected.map_or_else(|| format!("v={}\n", tclsh.patchlevel), str::to_owned);
++            assert!(before.success() && before.stderr.is_empty(), "{before:?}");
++            assert_eq!(before.stdout, expected.as_bytes(), "tcl{series}: {source}");
++            let after = run_script(&tclsh.path, rewritten.as_bytes()).expect("run optimised");
++            assert_eq!(after, before, "tcl{series}:\n{source}\n{rewritten}");
++        }
++    }
++}
++
+ /// Through the shipped binary, `tcl opt --profile
+ /// full` folds `[p]` to `foo` — `p`'s return computed, the constant read
+ /// from its seedless lattice — and `tcl explore --show interproc` prints the

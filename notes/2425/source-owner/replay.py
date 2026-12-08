@@ -36,7 +36,13 @@ def main() -> int:
     exact = {'exact': 'puts "x[string length {a]b}]y"\n',
              'bare-match': 'puts [string match -nocase {a]€} {€a}]\n',
              'bare-length': 'puts [string length {a]€}]\n',
-             'guards': (SOURCES / 'regression.tcl').read_text()}
+             'guards': (SOURCES / 'regression.tcl').read_text(),
+             'variable-name': 'set {x[string length abc]} [info patchlevel]\nputs "v=${x[string length abc]}"\n',
+             'literal-quote': 'puts a"x[string length abc]y\n',
+             'adjacent-bare': 'puts [string length abc][string length xyz]\n',
+             'literal-dollar': 'puts "$[string length abc]"\n',
+             'empty-result': 'puts "\\x[string range abc 2 1]3"\n',
+             'trailing-backslash': 'puts a[string length abc]\\'}
     expected_verdict: dict[str, bool] = {}
     with (HERE / f'{args.stage}-product.jsonl').open('w') as receipts:
         print(json.dumps({'binary': info}), file=receipts)
