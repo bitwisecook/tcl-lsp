@@ -38,3 +38,9 @@ Fresh probe (wt-2599 probe copy, binary mtime 2026-12-08T20:26:53Z, stale false)
   `invalid command name "oo::class"`; cmp reports MISMATCH only because errorInfo echoes the edited source line and
   file name.
 - Oracle (oracle-fixed.txt): a.tcl lib|lib|other; b.tcl c|c|c|1|unknown method "make"...|c on 8.6/9.0/9.1.
+
+Suites: tcl-lsp-core 3715 passed; tcl-lsp-server 2472 passed 6 ignored. make rust-check first failed on
+clippy::too_many_lines (instance_method_definition 105/100); extracted class_object_method_definition, tcloo e2e
+82 passed, core rerun 3715 passed, make rust-check exit 0, make prep-pr exit 0. KCS references page updated.
+
+Commit 1e8682f0 on claude/group4-2599, PR https://github.com/bitwisecook/tcl-lsp/pull/2797.
