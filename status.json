@@ -957,7 +957,7 @@
   },
   "2263": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status reproduced. Reopened bug/compiler. Exact nested unset originally produces a missing-variable error and blank line, but fresh optimisation prints 1 and succeeds on all five C Tcl releases. A caught-error control changes from code 1 to 0; statement-form unset works. The shared ordered substitution effect must carry a true variable kill through SSA before optimiser and diagnostics can agree. The shared owner review and test-first worktree diff are archived in notes/2263."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Draft on g7-2263 (wt-2263, off origin/rust f427bca56), not yet built (notes/2263/g7/draft-report.md, draft.patch): registry variable_destroy_projection (VarWrite targets of a resolved DESTROYS_VARIABLE call, opaque for a computed head) shares named_variable_cells with variable_read_projection; ir_helpers::variable_write_effects_from_commands adds destroy targets to names (def) and read_names (existence read), so every nested host (call words, conditions, foreach list, switch/return/catch headers) gets a fresh version SCCP widens (Overdefined + MayBound, never Bound) and the store before the unset stays. Test opt_forwards_no_value_past_a_nested_unset: 11 miscompiling hosts + 2 info-exists programs (base 79857da25 wrong on all 13) and 5 controls. Definite Unbound/W210 left to the W210 owner (group 6). Queued for a build tree."
   },
   "2231": {
     "status": "verified complete",
