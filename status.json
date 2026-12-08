@@ -945,7 +945,7 @@
   },
   "2216": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Still reproduces on 79857da25: emit_dse_entries reports the bare statement span, so O109 leaves 7 spaces (and 4 even when flush). line_delete_span already walks trailing blanks (33d8af838); the archived candidate's standalone_line_delete_span (own-line check) is the fix shape; needs rebase (DeadStore gained top_level)."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Fix drafted on g7-2216 (wt-2216, off origin/rust f427bca56), not yet built: line_delete_span (optimiser/helpers/spans.rs) now takes the line only when the statement owns it (blanks before it back to the line start, blanks after it to the newline/CRLF/EOF), otherwise it keeps the exact span, so a shared line (puts keep; set p again / set p again; # note) keeps its other text as on base; emit_dse_entries (elimination.rs) reports line_delete_span(full_rewrite_span(..)) for O109 and O126 alike. Base 79857da25 leaves 7 spaces (trailing blanks), 4 (flush O109 and O126) and a '    \\t ' line (multi-line value). Tests: spans unit line_delete_span_keeps_a_line_shared_with_another_command; cli opt_removes_the_whole_line_of_a_store_that_owns_it (trailing blanks, flush O126, multi-line, shared line, comment, CRLF; no whitespace-only line). Queued behind the #2264/#2305 gates for a build tree."
   },
   "2218": {
     "status": "other chat",
@@ -1145,7 +1145,7 @@
   },
   "2327": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Draft (wt-2327, g7-2327 off a44291bb2): O125 consider_sink_at now requires sink_crosses_no_write: every target must contain a use of the exact SSA version the store defines (def_use.uses_of), so no assignment, callee/upvar write, may-def or unseen call lies between; alias-observed names decline. Replaces no_prior_redefine. Baseline sinks all eight test programs (-glob arm, -exact arms, nested redefinition, unseen call, computed head, upvar callee, upvar 0, callee writing a read name). To review: use var_observability escaping (as forwarding does) rather than alias_observed_vars alone. Awaiting build/tests."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Draft (wt-2327, g7-2327 off a44291bb2) reviewed and tightened, not yet built: sink_crosses_no_write now takes SinkFacts (function + var_observability escaping set computed once per function) and declines when var or a name the store reads is externally mutable/escaping/alias-observed, when the store's version is observed by an unseen call (ssa.is_observed_by_unseen_call), when any non-phi read of that version lies outside every target, or when a target holds no read of it. Test adds the issue comments' cases: nested v2 overwrite, [catch {h x}] upvar write in the condition, switch subject [incr x] and [bump x]; base 79857da25 sinks all four (checked). global/variable stores are already kept on base. Queued for a build tree."
   },
   "2308": {
     "status": "verified complete",
