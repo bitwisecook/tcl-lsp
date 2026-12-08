@@ -1,0 +1,117 @@
+--- a/rust/tcl-syntax/src/text.rs
++++ b/rust/tcl-syntax/src/text.rs
+@@ -65,6 +65,31 @@
+             rest = &rest[3..];
+         }
+         true
++    }
++
++    /// Copy Tcl text into a scalar string while keeping original byte offsets.
++    /// A three-byte replacement occupies each isolated surrogate's byte range.
++    /// Returns `None` for a byte sequence outside the Tcl text representation.
++    #[must_use]
++    pub fn scalar_projection_preserving_offsets(mut bytes: &[u8]) -> Option<String> {
++        let mut projected = Vec::with_capacity(bytes.len());
++        loop {
++            match std::str::from_utf8(bytes) {
++                Ok(tail) => {
++                    projected.extend_from_slice(tail.as_bytes());
++                    return String::from_utf8(projected).ok();
++                }
++                Err(error) => {
++                    let (valid, rest) = bytes.split_at(error.valid_up_to());
++                    if !matches!(rest, [0xed, 0xa0..=0xbf, 0x80..=0xbf, ..]) {
++                        return None;
++                    }
++                    projected.extend_from_slice(valid);
++                    projected.extend_from_slice("\u{fffd}".as_bytes());
++                    bytes = &rest[3..];
++                }
++            }
++        }
+     }
+
+     #[must_use]
+--- a/runtime/rust/src/parse.rs
++++ b/runtime/rust/src/parse.rs
+@@ -171,8 +171,8 @@
+ /// quote-marker `Esc` tokens the scanner emits at a `"…$`/`"…[` boundary). A
+ /// naive `content_offset..span.end()` range gets all three edge cases wrong, so
+ /// we reuse the canonical helper and recover the byte range from the returned
+-/// sub-slice (it borrows the same source buffer as `src`).
+-fn token_content<'s>(sm: &SourceMap<'s>, src: &'s [u8], t: Token) -> &'s [u8] {
++/// sub-slice. The map may hold a same-width projection of Tcl text.
++fn token_content<'s>(sm: &SourceMap<'_>, src: &'s [u8], t: Token) -> &'s [u8] {
+     let txt = sm.token_text(t);
+     // The empty-clamp cases return a `&'static ""` (not a sub-slice of the
+     // source), so its pointer is unrelated to `src` — short-circuit before the
+@@ -180,14 +180,13 @@
+     if txt.is_empty() {
+         return b"";
+     }
+-    let start = txt.as_ptr() as usize - src.as_ptr() as usize;
++    let start = txt.as_ptr() as usize - sm.source().as_ptr() as usize;
+     &src[start..start + txt.len()]
+ }
+
+ /// Parse a whole script into commands via `tcl-lexer`. Empty commands (blank
+-/// lines, comments) are dropped. Non-UTF-8 input or a lex error yields no
+-/// commands (the UTF-8 internal-rep invariant; richer parse-error surfacing is
+-/// tracked with the convergence).
++/// lines, comments) are dropped. Tcl surrogate code units keep their bytes.
++/// Input outside the Tcl text representation or a lex error yields no commands.
+ ///
+ /// Lexes with the default (Tcl-8.5+) config; a version-pinned interpreter
+ /// parses through [`parse_script_with_config`] instead so the grammar follows
+@@ -201,14 +200,20 @@
+ /// through, so `{*}` expansion is off and the first-close
+ /// `${…}` rule applies when the interpreter emulates Tcl 8.4.
+ pub fn parse_script_with_config(src: &[u8], config: tcl_lexer::LexerConfig) -> Vec<Command<'_>> {
+-    let Ok(s) = std::str::from_utf8(src) else {
+-        return Vec::new();
+-    };
+-    parse_utf8_script_with_config(s, config)
++    match std::str::from_utf8(src) {
++        Ok(text) => parse_utf8_script_with_config(text, config),
++        Err(_) => tcl_syntax::text::TclText::scalar_projection_preserving_offsets(src)
++            .map_or_else(Vec::new, |projection| {
++                parse_script_lexical(src, &projection, config)
++            }),
++    }
+ }
+
+ pub(crate) fn parse_utf8_script_with_config(source: &str, config: LexerConfig) -> Vec<Command<'_>> {
+-    let src = source.as_bytes();
++    parse_script_lexical(source.as_bytes(), source, config)
++}
++
++fn parse_script_lexical<'s>(src: &'s [u8], source: &str, config: LexerConfig) -> Vec<Command<'s>> {
+     let mut lexer = Lexer::with_source_map(SourceMap::new(source), config);
+     let Ok(toks) = lexer.by_ref().collect::<Result<Vec<_>, _>>() else {
+         return Vec::new();
+@@ -448,7 +453,7 @@
+ }
+
+ fn build_word<'s>(
+-    sm: &SourceMap<'s>,
++    sm: &SourceMap<'_>,
+     src: &'s [u8],
+     toks: &[Token],
+     word: &WordSpan,
+--- a/runtime/rust/src/cmd_fs.rs
++++ b/runtime/rust/src/cmd_fs.rs
+@@ -84,7 +84,13 @@
+                 interp.system_encoding(),
+                 name.as_deref(),
+             ) {
+-                Ok(text) => text.with_unicode(|text| interp.eval_sourced_utf8(text, &path)),
++                Ok(tcl_cmd_core::channel::SourceText::Borrowed(text)) => {
++                    interp.eval_sourced_utf8(text, &path)
++                }
++                Ok(tcl_cmd_core::channel::SourceText::Converted(text)) => match text.as_utf8() {
++                    Some(text) => interp.eval_sourced_utf8(text, &path),
++                    None => interp.eval_sourced(text.as_bytes(), &path),
++                },
+                 Err(error) => interp.report_cmd_error(error),
+             }
+         }

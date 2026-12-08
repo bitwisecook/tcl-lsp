@@ -1,0 +1,48 @@
+--- a/runtime/rust/tests/parser_gaps.rs
++++ b/runtime/rust/tests/parser_gaps.rs
+@@ -24,6 +24,45 @@
+ //! `tclsh` and re-derive the expectation without this harness.
+
+ use tcl_runtime::interp::{Code, Interp};
++
++#[test]
++fn source_preserves_tcl_86_surrogates_through_nested_eval() {
++    use tcl_dialect::TclVersion;
++
++    let file = std::env::temp_dir().join(format!("tclrt_wide_source_{}.tcl", std::process::id()));
++    let source = "set before 1\nset ordinary {a@b}\nset nested [eval {set inner \"c@d\"}]\nset {name@} [list $ordinary $nested]\nlist $before [binary encode hex [encoding convertto utf-8 $ordinary]] [binary encode hex [encoding convertto utf-8 $nested]] [llength ${name@}]";
++    let contents = source
++        .encode_utf16()
++        .flat_map(|unit| {
++            if unit == u16::from(b'@') {
++                0xd800
++            } else {
++                unit
++            }
++            .to_ne_bytes()
++        })
++        .collect::<Vec<_>>();
++    std::fs::write(&file, contents).unwrap();
++    let path = tcl_syntax::list::join_list([file.to_str().unwrap()]);
++    let command = format!("source -encoding unicode {path}");
++
++    let mut legacy = Interp::new();
++    legacy.set_runtime_version(TclVersion::V8_6);
++    assert_eq!(legacy.eval_str(command.as_bytes()), Code::Ok);
++    assert_eq!(legacy.result_bytes(), b"1 61eda08062 63eda08064 2");
++
++    let mut strict = Interp::new();
++    strict.set_runtime_version(TclVersion::V9_0);
++    assert_eq!(strict.eval_str(command.as_bytes()), Code::Error);
++    assert_eq!(strict.eval_str(b"set errorCode"), Code::Ok);
++    assert_eq!(
++        strict.result_bytes(),
++        b"POSIX EILSEQ {invalid or incomplete multibyte or wide character}"
++    );
++    assert_eq!(strict.eval_str(b"info exists before"), Code::Ok);
++    assert_eq!(strict.result_bytes(), b"0");
++    std::fs::remove_file(file).unwrap();
++}
+
+ /// Evaluate `sheet` and return `(code, result, errorCode)`. `errorCode` is
+ /// read from `::errorCode`, which the outermost `eval_str` publishes on an

@@ -1,0 +1,20 @@
+running 1 test
+source_preserves_tcl_86_surrogates_through_nested_eval --- FAILED
+
+failures:
+
+---- source_preserves_tcl_86_surrogates_through_nested_eval stdout ----
+
+thread 'source_preserves_tcl_86_surrogates_through_nested_eval' (2436087) panicked at tests/parser_gaps.rs:52:5:
+assertion `left == right` failed
+  left: [49, 32, 54, 49, 101, 102, 98, 102, 98, 100, 54, 50, 32, 54, 51, 101, 102, 98, 102, 98, 100, 54, 52, 32, 50]
+ right: [49, 32, 54, 49, 101, 100, 97, 48, 56, 48, 54, 50, 32, 54, 51, 101, 100, 97, 48, 56, 48, 54, 52, 32, 50]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_preserves_tcl_86_surrogates_through_nested_eval
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `-p tcl-runtime --test parser_gaps`
