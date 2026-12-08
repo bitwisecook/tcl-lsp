@@ -1,0 +1,13 @@
+c0.tcl                 tcl8.6  -                        tclsh=error can't read "x": no such variable
+c0.tcl                 tcl9.0  -                        tclsh=error can't read "x": no such variable
+c1.tcl                 tcl8.6  -                        tclsh=error can't read "x": no such variable
+c1.tcl                 tcl9.0  -                        tclsh=error can't read "x": no such variable
+c2.tcl                 tcl8.6  -                        tclsh=error can't read "x": no such variable
+c2.tcl                 tcl9.0  -                        tclsh=error can't read "x": no such variable
+c3.tcl                 tcl8.6  -                        tclsh=ok 
+c3.tcl                 tcl9.0  -                        tclsh=ok 
+c4.tcl                 tcl8.6  -                        tclsh=ok 
+c4.tcl                 tcl9.0  -                        tclsh=ok 
+c5.tcl                 tcl8.6  -                        tclsh=ok 
+c5.tcl                 tcl9.0  -                        tclsh=ok 
+binary /home/user/wt/base-79857da2/target/debug/tcl

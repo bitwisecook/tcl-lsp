@@ -1,0 +1,10 @@
+--- code 1
+can't read "v": no such variable
+--- options
+-code 1 -level 0 -errorstack {INNER {return $v} CALL {up x}} -errorcode NONE -errorinfo {can't read "v": no such variable
+    while executing
+"return $v"
+    (procedure "up" line 1)
+    invoked from within
+"up x"
+    (in namespace eval "::ns" script line 4)} -errorline 4

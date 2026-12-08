@@ -1,0 +1,30 @@
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:41:31Z  fresh (newest source rust/tcl-vm/src/exec.rs 2026-12-08T21:38:58Z)
+file     t.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:41:31Z  fresh (newest source rust/tcl-vm/src/exec.rs 2026-12-08T21:38:58Z)
+file     t.tcl  (positionEncoding utf-16)
+status   OK
+4 lens(es); titles only count after codeLens/resolve
+FILE   START0  END0   TEXT            UNRESOLVED  RESOLVED        COUNT  REFS(excl decl)  AGREE
+t.tcl  1:17    1:24   'Browser'       None        '0 references'  0      0                yes
+t.tcl  2:11    2:23   'StartBrowser'  None        '2 references'  2      2                yes
+t.tcl  3:11    3:13   'go'            None        '0 references'  0      0                yes
+t.tcl  10:11   10:15  'hand'          None        '0 references'  0      0                yes
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:41:31Z  fresh (newest source rust/tcl-vm/src/exec.rs 2026-12-08T21:38:58Z)
+file     t.tcl  (positionEncoding utf-16)
+position line0:col0 2:11 (0-based, given; 1-based 3:12) on 'StartBrowser'
+status   OK
+declaration included: True
+3 location(s)
+FILE   START0  END0  DECL  TEXT
+t.tcl  2:11    2:23  decl  'StartBrowser'
+t.tcl  4:27    4:39        'StartBrowser'
+t.tcl  5:25    5:37        'StartBrowser'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:41:31Z  fresh (newest source rust/tcl-vm/src/exec.rs 2026-12-08T21:38:58Z)
+file     t.tcl  (positionEncoding utf-16)
+position line0:col0 11:25 (0-based, given; 1-based 12:26) on 'StartBrowser'
+0 location(s)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T21:41:31Z  fresh (newest source rust/tcl-vm/src/exec.rs 2026-12-08T21:38:58Z)
+file     t.tcl  (positionEncoding utf-16)
+position line0:col0 7:26 (0-based, given; 1-based 8:27) on 'StartBrowser'
+0 location(s)

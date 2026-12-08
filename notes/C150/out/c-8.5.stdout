@@ -1,0 +1,12 @@
+upvar-missing-child: 0 rootrel
+upvar-empty-child: 0 {rootrel 0}
+create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
+write-empty-child: 0 {W 0}
+create-empty-child: 0 {1 0}
+element: 0 ak
+nested: 0 subq
+exists: 0 {1 1}
+proc-read: 0 W
+array: 0 k
+upvar-zero: 0 W
+unset: 0 0

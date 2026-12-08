@@ -11,6 +11,9 @@ nsy
 world seen
 0 root
 1 0
+G G
+G
+G
 ==== 8.4 stdin ====
 world
 {world seen} global {names seen}
@@ -24,6 +27,9 @@ nsy
 world seen
 0 root
 1 0
+G G
+G
+G
 ==== 8.5 file ====
 world
 {world seen} global {names seen}
@@ -37,6 +43,9 @@ nsy
 world seen
 0 root
 1 0
+G G
+G
+G
 ==== 8.5 stdin ====
 world
 {world seen} global {names seen}
@@ -50,6 +59,9 @@ nsy
 world seen
 0 root
 1 0
+G G
+G
+G
 ==== 8.6 file ====
 world
 {world seen} global {names seen}
@@ -63,6 +75,9 @@ nsy
 world seen
 0 root
 1 0
+G G
+G
+G
 ==== 8.6 stdin ====
 world
 {world seen} global {names seen}
@@ -76,6 +91,9 @@ nsy
 world seen
 0 root
 1 0
+G G
+G
+G
 ==== 9.0 file ====
 world
 {world seen} global {names seen}
@@ -89,6 +107,9 @@ nsy
 world seen
 1 {can't read "r": no such variable}
 1 0
+G G
+G
+G
 ==== 9.0 stdin ====
 world
 {world seen} global {names seen}
@@ -102,6 +123,9 @@ nsy
 world seen
 1 {can't read "r": no such variable}
 1 0
+G G
+G
+G
 ==== 9.1 file ====
 world
 {world seen} global {names seen}
@@ -115,6 +139,9 @@ nsy
 world seen
 1 {can't read "r": no such variable}
 1 0
+G G
+G
+G
 ==== 9.1 stdin ====
 world
 {world seen} global {names seen}
@@ -128,3 +155,6 @@ nsy
 world seen
 1 {can't read "r": no such variable}
 1 0
+G G
+G
+G

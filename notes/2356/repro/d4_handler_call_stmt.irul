@@ -1,0 +1,5 @@
+proc echo {a} { return $a }
+when HTTP_REQUEST {
+    set v [call echo [HTTP::uri]]
+    log local0. $v
+}

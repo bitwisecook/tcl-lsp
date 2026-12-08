@@ -1,0 +1,4 @@
+when HTTP_REQUEST {
+    uplevel 1 [list log local0. hi]
+    log local0. [expr {2 * 3}]
+}
