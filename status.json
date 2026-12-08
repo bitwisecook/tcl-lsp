@@ -236,8 +236,8 @@
     "note": "Exact regexp -about and regsub -command plus malformed pattern, captures, callback arguments and empty-prefix controls match all five C releases byte-for-byte in fresh TclVM. Standalone regex tests and release-aware registry differential pass. Shared regex command serves both runtimes and direct analysis appropriately declines callbacks. Merged cf781046e through #2146, closed completed, bug/runtime/tclvm."
   },
   "2125": {
-    "status": "partly fixed",
-    "note": "Shared Unicode folds from merged 874bcc9c4 match Tcl 8.5–9.1 for exact and glob/sorted/search controls. Fresh VM Tcl8.4 still accepts -nocase for lsort and lsearch whereas pinned Tcl rejects. Switch and string comparison 8.4 controls agree. Reopened."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Shared Unicode folds from merged 874bcc9c4 match Tcl 8.5–9.1 for exact and glob/sorted/search controls. Fresh VM Tcl8.4 still accepts -nocase for lsort and lsearch whereas pinned Tcl rejects. Switch and string comparison 8.4 controls agree. Reopened."
   },
   "2126": {
     "status": "verified complete",
@@ -304,8 +304,8 @@
     "note": "All reported length modifier vectors match pinned 8.6, 9.0 and 9.1. Merged #2206 uses shared format policy for typed modifier handling. Closed completed and labels checked."
   },
   "2163": {
-    "status": "partly fixed",
-    "note": "Named LP64 width cases match pinned Tcl. 8.5 extra %d just above INT64_MAX behaves differently from frozen native VM. ILP32/WASM reference verification pending. Merged #2463 covers platform-width policy. Terra reconfirmed that 1064f17bc (#2463) deliberately models LP64 on all hosts. Fresh pinned C 8.6.18 and 9.0.5 agree with the LP64 cases, while the code leaves ILP32 pointer width and ILP32/LLP64 C long width unmodelled. Native narrow-ABI oracles and WASM execution remain pending."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Named LP64 width cases match pinned Tcl. 8.5 extra %d just above INT64_MAX behaves differently from frozen native VM. ILP32/WASM reference verification pending. Merged #2463 covers platform-width policy. Terra reconfirmed that 1064f17bc (#2463) deliberately models LP64 on all hosts. Fresh pinned C 8.6.18 and 9.0.5 agree with the LP64 cases, while the code leaves ILP32 pointer width and ILP32/LLP64 C long width unmodelled. Native narrow-ABI oracles and WASM execution remain pending."
   },
   "2164": {
     "status": "verified complete",
@@ -336,8 +336,8 @@
     "note": "Fresh TclVM and pinned Tcl 9.0.4/9.1.0 produce byte-identical results on all four exact classes and eight control method bodies. True reads, literal exists and array introspection suppress the binding, dynamic names and comments retain it, and info vars and info constant still see pub. Shared bytecode local-slot evidence classifies the frame link upon creation. Merged via PR #2197 at 99188906b, closed completed, bug/runtime/tclvm."
   },
   "2177": {
-    "status": "partly fixed",
-    "note": "Index and range behaviour is fixed by merged #2672, and first/last by 51415458d in merged PR #2707. The fresh regexp baseline reports {2 2}, where pinned Tcl 8.4/8.5 report {5 5} and Tcl 8.6 reports {3 3}. Its new shared command core uses release units for pattern, subject, iteration, indices and captures. The rebuilt VM and standalone passed 11 paired replays each, including all five releases, and all five optimiser differential runs match. The exact report table confirms the regexp result in both products. Full tests for all five affected crates, strict Clippy and prep-pr passed. Regexp commit f259586fa merged through PR #2709 at 694d6a0a1 after 32 successful CI checks. The string replace test and candidate have been refreshed for the current shared command surface. String replace is still wrong on Tcl 8.4–8.6 (result length 3 versus 6/6/4). String comparison and regsub start cases remain tracked separately. The issue stays open. Started the replacement branch from merged 694d6a0a1. The registry fold also erases an insertion into an empty subject (C65); the candidate shares its splice bounds with both runtime paths. The fresh base reproduced replacement in both runtimes and the empty insertion miscompile on all five oracles. Runtime and optimiser tests failed first. The shared runtime tests now pass, including Tcl 9 compiled replacement-list preservation. Final product and crate gates are running. The CLI regression passes and 32 freshly rebuilt VM, standalone and optimiser comparisons match across all five Tcl releases. All five affected crate suites and strict workspace and standalone Clippy are green. Prep-pr passed. Replacement commit 04465adc5 merged in PR #2730 as 88c7fa3d7 after 32 successful CI checks. The patch on the updated base was byte-identical to the reviewed diff. The dependency advisory fix C68 is verified merged through PR #2731. The remaining cases are tracked as C22, C58, C63, C64, C66 and C67. GitHub remains open with `bug`, `runtime` and `tclvm`."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Index and range behaviour is fixed by merged #2672, and first/last by 51415458d in merged PR #2707. The fresh regexp baseline reports {2 2}, where pinned Tcl 8.4/8.5 report {5 5} and Tcl 8.6 reports {3 3}. Its new shared command core uses release units for pattern, subject, iteration, indices and captures. The rebuilt VM and standalone passed 11 paired replays each, including all five releases, and all five optimiser differential runs match. The exact report table confirms the regexp result in both products. Full tests for all five affected crates, strict Clippy and prep-pr passed. Regexp commit f259586fa merged through PR #2709 at 694d6a0a1 after 32 successful CI checks. The string replace test and candidate have been refreshed for the current shared command surface. String replace is still wrong on Tcl 8.4–8.6 (result length 3 versus 6/6/4). String comparison and regsub start cases remain tracked separately. The issue stays open. Started the replacement branch from merged 694d6a0a1. The registry fold also erases an insertion into an empty subject (C65); the candidate shares its splice bounds with both runtime paths. The fresh base reproduced replacement in both runtimes and the empty insertion miscompile on all five oracles. Runtime and optimiser tests failed first. The shared runtime tests now pass, including Tcl 9 compiled replacement-list preservation. Final product and crate gates are running. The CLI regression passes and 32 freshly rebuilt VM, standalone and optimiser comparisons match across all five Tcl releases. All five affected crate suites and strict workspace and standalone Clippy are green. Prep-pr passed. Replacement commit 04465adc5 merged in PR #2730 as 88c7fa3d7 after 32 successful CI checks. The patch on the updated base was byte-identical to the reviewed diff. The dependency advisory fix C68 is verified merged through PR #2731. The remaining cases are tracked as C22, C58, C63, C64, C66 and C67. GitHub remains open with `bug`, `runtime` and `tclvm`."
   },
   "2179": {
     "status": "investigating",
@@ -1108,16 +1108,16 @@
     "note": "The W210 KCS lane-history paragraph is gone in rust. Merged 47c00bbad (#2457) updated the shared documentation. Closed completed and labeled documentation/compiler."
   },
   "2234": {
-    "status": "partly fixed",
-    "note": "The exact and argument-propagation witnesses agree on all five explicit Tcl profiles after merged numeric spelling work in 8c2138282. A release-less tcl directive still emits puts 10000000000000002.0 and Tcl 8.4 prints that literal instead of 1e+16. Closure reopened for the release-ambiguity contract."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. The exact and argument-propagation witnesses agree on all five explicit Tcl profiles after merged numeric spelling work in 8c2138282. A release-less tcl directive still emits puts 10000000000000002.0 and Tcl 8.4 prints that literal instead of 1e+16. Closure reopened for the release-ambiguity contract."
   },
   "2248": {
-    "status": "rearchitecting",
-    "note": "Exact literal range check passes but format %c 233 reproduces in pinned Tcl 8.4–8.6 C locale. Original stdout e90a becomes c3a90a because the optimiser writes raw UTF-8. UTF-8 locale and Tcl 9 controls agree. Investigating shared source encoding admission and safe emission. The same output issue reaches O101 and O103. Escaping all copies of a source literal would change its Tcl 8.x C-locale bytes, so this needs shared materialisation provenance or admission rather than a blanket renderer change. Red tests drafted."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status rearchitecting. Exact literal range check passes but format %c 233 reproduces in pinned Tcl 8.4–8.6 C locale. Original stdout e90a becomes c3a90a because the optimiser writes raw UTF-8. UTF-8 locale and Tcl 9 controls agree. Investigating shared source encoding admission and safe emission. The same output issue reaches O101 and O103. Escaping all copies of a source literal would change its Tcl 8.x C-locale bytes, so this needs shared materialisation provenance or admission rather than a blanket renderer change. Red tests drafted."
   },
   "2431": {
-    "status": "rearchitecting",
-    "note": "Explicit tcl profile still rewrites the mixed numeral to 1015. Pinned Tcl 8.4–8.6 error before rewrite and succeed afterward. Reproduced on the other release-dependent operators, commands and escapes. Registry owns release-axis unanimity, but multiple optimiser routes use modern defaults. Fifteen disagreement witnesses and compatible unanimous/explicit controls checked. Shared unanimity needs to govern expression grammar, command paths and interprocedural spelling. No single-release substitution is safe."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status rearchitecting. Explicit tcl profile still rewrites the mixed numeral to 1015. Pinned Tcl 8.4–8.6 error before rewrite and succeed afterward. Reproduced on the other release-dependent operators, commands and escapes. Registry owns release-axis unanimity, but multiple optimiser routes use modern defaults. Fifteen disagreement witnesses and compatible unanimous/explicit controls checked. Shared unanimity needs to govern expression grammar, command paths and interprocedural spelling. No single-release substitution is safe."
   },
   "2258": {
     "status": "verified complete",
@@ -1276,20 +1276,20 @@
     "note": "The KCS claims existing info vars and catch narrowing. Exact info-vars check still produces W210 in CLI and settled LSP although real Tcl 8.6/9.0 prints 1. No-guard raises and warns as expected. Auditing other documented forms. info vars, llength/info vars, lsearch/info locals and catch witnesses all reproduce in CLI, while independent interpreter calls succeed. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
   },
   "2373": {
-    "status": "reproduced",
-    "note": "Auto-detected exact optimisation folds to no from the Tcl 8.6 fallback. Pinned Tcl 9.0/9.1 originals print <1000>, while the rewritten program prints no. Explicit release-less tcl misfolds the other way on 8.x, tracked in #2431. Tk follows the unpinned legacy decision as well. BPF and SpecTcl are currently pinned to Tcl 9.0, so their outputs match declared semantics."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status reproduced. Auto-detected exact optimisation folds to no from the Tcl 8.6 fallback. Pinned Tcl 9.0/9.1 originals print <1000>, while the rewritten program prints no. Explicit release-less tcl misfolds the other way on 8.x, tracked in #2431. Tk follows the unpinned legacy decision as well. BPF and SpecTcl are currently pinned to Tcl 9.0, so their outputs match declared semantics."
   },
   "2483": {
-    "status": "partly fixed",
-    "note": "Under pinned Tcl 8.4 multiplication and sin now match frozen TclVM. format and lsort still accept three out-of-range strings, and comparison uses numeric ordering for subnormal and underflow values. Finite, boolean and later-release controls agree. Shared arithmetic fix merged 0c7cb8f64. Remaining native reads and comparisons lose range metadata during the shared value conversion."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Under pinned Tcl 8.4 multiplication and sin now match frozen TclVM. format and lsort still accept three out-of-range strings, and comparison uses numeric ordering for subnormal and underflow values. Finite, boolean and later-release controls agree. Shared arithmetic fix merged 0c7cb8f64. Remaining native reads and comparisons lose range metadata during the shared value conversion."
   },
   "2484": {
     "status": "PR open",
     "note": "Tcl 8.4 prints 1 then 0 after a string read, while frozen TclVM keeps 1 then 1. Exact-quarter and later pinned releases agree. Runtime representation and release numeric owner under review. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08 fresh tclvm: notes/2484/repro.tcl prints 1/1 under 8.4 where tclsh 8.4.20 prints 1/0; 8.5–9.1 match. 2026-12-08: plan notes/2484/owner-plan.md (C loses the double on char/list conversion, not on string generation; VM expr readers call as_int first; both engines' char-read hooks keep the double). 2026-12-08: fixed in both engines, commit 2c27b096d5 on claude/issue-2484 (from 8fb9a54cea). Parity vectors red/green; tcl-syntax 592, tcl-vm 1748, runtime 1027 passed. Runtime gaps recorded as C135 (tcl_precision) and C136 (foreach). rust-check/prep-pr pending. 2026-12-08: rust-check 0, prep-pr 0; pushed 2c27b096d5; PR #2795 (notes/2484/pr-body.md). 2026-12-08: Codex P2 on #2795 (8.4 subnormal read-back skipped the range guard) confirmed on tclsh 8.4.20; fixed in 81fd5fde2f (DoubleReadBack::Text drops the double); vectors red2/green2; tcl-syntax 592, tcl-vm 1748 (wasm_coro rerun 3/3 after an ENOSPC), runtime 1028 passed. Push after rust-check/prep-pr."
   },
   "2485": {
-    "status": "partly fixed",
-    "note": "Minimum-wide and neighbouring integer rows match TclVM on all five releases with startup global read guarded. Exact 8.4 startup globals are separately missing. Standalone runtime numeric parity needs a matched build. Native shared release fix merged 8c2138282. The standalone obj writer still uses its full-width formatter, and supplemental unpinned runner reproduces the reported legacy spelling gap."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Minimum-wide and neighbouring integer rows match TclVM on all five releases with startup global read guarded. Exact 8.4 startup globals are separately missing. Standalone runtime numeric parity needs a matched build. Native shared release fix merged 8c2138282. The standalone obj writer still uses its full-width formatter, and supplemental unpinned runner reproduces the reported legacy spelling gap."
   },
   "2489": {
     "status": "fixing",
@@ -1352,8 +1352,8 @@
     "note": "Exact uncaught declaration fails with unknown namespace before and after rewrite. Catching that failure exposes the stale definition: original raises invalid command name but O103 emits shadowed and succeeds on Tcl 8.6/9.0. Namespace-created and conditional controls checked. Shared binding reachability owner."
   },
   "2129": {
-    "status": "partly fixed",
-    "note": "Pinned Tcl 8.4–8.6 read legacy source according to locale, and fresh CLI declines a relevant non-ASCII fold under 8.6. Tcl 9.0 folds and ASCII control folds in both. Front end still lacks explicit source decoding/provenance input. Related to #2248."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Pinned Tcl 8.4–8.6 read legacy source according to locale, and fresh CLI declines a relevant non-ASCII fold under 8.6. Tcl 9.0 folds and ASCII control folds in both. Front end still lacks explicit source decoding/provenance input. Related to #2248."
   },
   "2130": {
     "status": "partly fixed",
@@ -1416,8 +1416,8 @@
     "note": "Fresh CLI and LSP omit T100 for the mixed calls, emit it for the late-only control and stay quiet for early-only. Pinned Tcl/Tk exercises both paths. Shared interprocedural receiver lookup chooses one state at the earliest call. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued."
   },
   "2430": {
-    "status": "fixing",
-    "note": "Exact source cutoff passes, but TclVM 8.5 folds static cat and prints abc where Tcl errors. Shared SCCP also propagates an impossible downstream value in the rejected-release case. Draft forwards existing typed availability into bytecode, SCCP and analyser paths, retaining available-release folds. Reopened, test-first prepared."
+    "status": "other chat",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status fixing. Exact source cutoff passes, but TclVM 8.5 folds static cat and prints abc where Tcl errors. Shared SCCP also propagates an impossible downstream value in the rejected-release case. Draft forwards existing typed availability into bytecode, SCCP and analyser paths, retaining available-release folds. Reopened, test-first prepared."
   },
   "2386": {
     "status": "other chat",
