@@ -7,3 +7,7 @@ The explorer reports caller-literal evidence collected by the compiler's shared 
 The test-first draft covers the explorer output and project-wide caller scan. It also checks that a root script call to `top` is recorded as an ordinary call. The separate implementation draft carries the same borrowed caller key through fact collection and both scans. It reuses the existing traversals and removes the name allocation for each fact-table key. The drafts apply and format in a scratch copy of c4a93f80b. Their Cargo tests are pending.
 
 The fresh baseline revision and binary hash in this directory match the explorer results recorded above.
+
+## Outcome
+
+The implementation draft landed as part of [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780) with the rest of #2417. Caller facts are keyed by a typed `CallerScope`, and a fresh explorer replay of `top.tcl` matches `top2.tcl`. See [the #2417 design record](../2417/final/design.md).

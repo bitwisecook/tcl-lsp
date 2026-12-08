@@ -1051,21 +1051,21 @@
   },
   {
     "key": "P65",
-    "status": "handed off",
+    "status": "fixing",
     "title": "User procedure named top loses catch bytecode specialisation",
-    "evidence": "Sol traced the synthetic-script identity to CFG checks that compare the display name. Both pinned Tcl 8.6.18 and 9.0.5 print `A A` for identical top and control procedures. The available CLI disassembly invokes catch generically in top and inlines it in control. The separate #2417 taint lookup fix will leave CFG semantics independent. Capture fresh equivalent disassembly and a paired cost before changing CFG ownership. See notes/2417/current-review. Handed off with #2417."
+    "evidence": "The CFG and SSA checks that compared the display name gave a procedure named top top-level semantics. The structural top-level role removes them. Fresh `tcl dis` shows beginCatch4 twice in `proc ::top`, where the pre-fix baseline invokes catch generically. Fixed in [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780). See [the design record](notes/2417/final/design.md)."
   },
   {
     "key": "C115",
-    "status": "handed off",
+    "status": "fixing",
     "title": "Procedure named top overwrites script dispatch facts",
-    "evidence": "Both Tcl 8.6.18 and 9.0.5 return A and B from the two expected commands with exit zero. The captured explorer omits ::helper and marks ::other nonuniform when the user procedure is named top. Renaming it to top2 restores both uniform call arguments. The shared unit-scope fact table keys the script and procedure under the same name. Fresh verification of a typed caller-identity fix is pending. See notes/C115. Separate test and implementation drafts cover the same-file and project-wide paths without adding passes or owned scope keys. Handed off with #2417."
+    "evidence": "`unit_scope` keys caller facts by a typed `CallerScope` (Script, Procedure or Extra), from the archived implementation draft. Fresh explorer JSON for top.tcl records the script calls to ::helper and ::other with uniform A and B, matching top2.tcl. The CLI test `explore_keeps_script_dispatch_facts_separate_from_a_proc_named_top` and the unit test `a_script_and_a_proc_named_top_have_distinct_cross_file_dispatch_facts` cover it. Fixed in [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780)."
   },
   {
     "key": "C116",
-    "status": "handed off",
+    "status": "fixing",
     "title": "Procedure named top overwrites script escape and slot facts",
-    "evidence": "The shared variable-escape owner inserts the script summary under ::top and inserts procedures into the same map. The AOT slot planner also keys value identities by name and applies its hosted script rule to a procedure named top. Source inspection confirms the shared keys. Product witness and runtime consequence remain to be established. See rust/tcl-compiler/src/var_escape/api.rs and common_aot_plan.rs. Handed off with #2417."
+    "evidence": "Variable escape keys the script by `TOP_LEVEL_KEY`. The AOT plan identifies functions by a typed `AotFunction`, so the hosted script rule no longer applies to a procedure named top. The product consequence was a WASM module with two `::top` exports, which wasmtime rejects. The entry now owns the export and the procedure is reached through the funcref table. The CLI test `compwasm_exports_each_name_once_with_a_proc_named_top` covers it. Fixed in [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780)."
   },
   {
     "key": "C117",
@@ -1084,5 +1084,17 @@
     "status": "verified complete",
     "title": "O103 candidate invalidates unrelated LSP procedure analysis",
     "evidence": "Six editor reuse assertions failed on the initial candidate. The revision borrows the actual definitions in source-order replay and restores unchanged procedure memo reuse. All six pass locally, in the 2,785-test CI shard and with the upstream compiler/editor changes from #2776. The reviewed correction is on rust. See [memo reuse](notes/2398/session/memo-reuse.md)."
+  },
+  {
+    "key": "C119",
+    "status": "investigating",
+    "title": "Method and body-unit labels can share a key with a procedure",
+    "evidence": "Found while fixing #2417. Source inspection only, with no product witness yet. TclOO method qnames and synthetic body-unit labels such as `::apply#0` live in maps keyed by qualified name beside procedures. `optimiser/elimination.rs` `Defined::of` reads `body_units.get(&fu.name)` for any function unit. Write a project whose procedure name equals a method qname or body-unit label, compare it against a renamed control through the CLI, and extend `FunctionUnitIdentity::Other` into typed method and body-unit roles where a lookup can mix them. See [the design record](notes/2417/final/design.md)."
+  },
+  {
+    "key": "C120",
+    "status": "investigating",
+    "title": "Script resolution context ignores the top-level namespace",
+    "evidence": "Found while fixing #2417. Source inspection only, with no product witness yet. `unit_scope`, the taint caller fallback and `interprocedural/eager` resolve the script's calls from the label `::top`, which gives `::`. They ignore the unit's `top_level_namespace` build option. A unit built for a non-global top-level namespace may resolve unqualified calls against the global namespace. Find a product surface that sets that option before claiming a wrong verdict."
   }
 ]

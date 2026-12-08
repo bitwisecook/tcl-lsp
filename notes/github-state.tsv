@@ -231,7 +231,7 @@ issue	github_state	state_reason	labels	audit_status
 2414	closed	completed	bug,compiler	verified complete
 2415	open	reopened	bug,compiler	fixing
 2416	closed	completed	bug,compiler	verified complete
-2417	open	reopened	bug,compiler,cli	handed off
+2417	open	reopened	bug,compiler,cli	fixing
 2418	closed	completed	bug,compiler,tclvm,registry	verified complete
 2419	closed	completed	bug,compiler,registry	verified complete
 2420	closed	completed	bug,runtime,tclvm	verified complete
