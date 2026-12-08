@@ -399,7 +399,7 @@ fn selected_virtual_without_rules_is_empty_and_retains_warning() {
     let snapshot = Appliance::new(Api::new(&script))
         .attachments("/Common/vs")
         .unwrap();
-    assert!(snapshot.value().is_empty());
+    assert_eq!(snapshot.value().as_slice(), [] as [String; 0]);
     assert_eq!(snapshot.warning().unwrap(), "DEPRECATED_PROPERTY");
 }
 
@@ -647,7 +647,7 @@ fn the_transfer_streams_multiple_chunks_and_caps_the_declared_total() {
     assert_eq!(
         api.download(UCS_DOWNLOAD, &mut bytes, 2 * u64::try_from(CHUNK).unwrap())
             .unwrap(),
-        1048577
+        1_048_577
     );
     assert_eq!(&bytes[..CHUNK], &first);
     assert_eq!(bytes[CHUNK], b'b');
@@ -656,7 +656,7 @@ fn the_transfer_streams_multiple_chunks_and_caps_the_declared_total() {
         api.download(UCS_DOWNLOAD, &mut bytes, u64::try_from(CHUNK).unwrap())
             .is_err()
     );
-    assert!(bytes.is_empty());
+    assert_eq!(bytes, [] as [u8; 0]);
     assert!(script.0.borrow().is_empty());
 }
 
