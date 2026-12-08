@@ -46,8 +46,10 @@ class Echo(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         body = f"echo {self.path} marker={self.headers.get('X-Lab-Marker')}\n".encode()
-        backend_log.append(f"{time.time():.3f} REQUEST from {self.client_address[0]}:{self.client_address[1]} "
-                           f"{self.path} marker={self.headers.get('X-Lab-Marker')}")
+        backend_log.append(
+            f"{time.time():.3f} REQUEST from {self.client_address[0]}:{self.client_address[1]} "
+            f"{self.path} marker={self.headers.get('X-Lab-Marker')}"
+        )
         self.send_response(200)
         self.send_header("X-Lab-Conn", f"p{LIVE}:{self.client_address[1]}")
         self.send_header("Content-Length", str(len(body)))
@@ -60,8 +62,12 @@ class Echo(http.server.BaseHTTPRequestHandler):
 
 def getters(where: str) -> str:
     parts = []
-    for key, cmd in (("server", "LB::server"), ("pool", "LB::server pool"),
-                     ("addr", "LB::server addr"), ("port", "LB::server port")):
+    for key, cmd in (
+        ("server", "LB::server"),
+        ("pool", "LB::server pool"),
+        ("addr", "LB::server addr"),
+        ("port", "LB::server port"),
+    ):
         parts.append(f"{key}=[set c [catch {{{cmd}}} v]]/<$v>")
     return f'log local0. "FU21|S4F|$mk|[incr seq]|{where}|' + "|".join(parts) + '"'
 
@@ -126,19 +132,32 @@ def main() -> None:
     run.inventory()
     srv = http.server.ThreadingHTTPServer(("0.0.0.0", LIVE), Echo)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    run.w(f"backend: HTTP/1.1 echo on 192.168.9.80:{LIVE}; nothing listens on 192.168.9.80:{DEAD_PORT}; "
-          f"{DEAD_ADDR} did not answer ping or ARP from the client host before the run")
+    run.w(
+        f"backend: HTTP/1.1 echo on 192.168.9.80:{LIVE}; nothing listens on 192.168.9.80:{DEAD_PORT}; "
+        f"{DEAD_ADDR} did not answer ping or ARP from the client host before the run"
+    )
 
     objs = [
-        ("ltm pool", f"{N}pa", pool(f"{N}pa", [("192.168.9.80", DEAD_PORT), ("192.168.9.80", LIVE)])),
-        ("ltm pool", f"{N}pb", pool(f"{N}pb", [(DEAD_ADDR, LIVE), ("192.168.9.80", LIVE)])),
+        (
+            "ltm pool",
+            f"{N}pa",
+            pool(f"{N}pa", [("192.168.9.80", DEAD_PORT), ("192.168.9.80", LIVE)]),
+        ),
+        (
+            "ltm pool",
+            f"{N}pb",
+            pool(f"{N}pb", [(DEAD_ADDR, LIVE), ("192.168.9.80", LIVE)]),
+        ),
         ("ltm pool", f"{N}pc", pool(f"{N}pc", [("192.168.9.80", LIVE)])),
         ("ltm rule", f"{N}rule", rule()),
-        ("ltm virtual", f"{N}vs",
-         f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP_PORT}\n    ip-protocol tcp\n"
-         f"    mask 255.255.255.255\n    pool /Common/{N}pa\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
-         f"    rules {{ /Common/{N}rule }}\n    source 0.0.0.0/0\n"
-         f"    source-address-translation {{ type automap }}\n}}\n"),
+        (
+            "ltm virtual",
+            f"{N}vs",
+            f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP_PORT}\n    ip-protocol tcp\n"
+            f"    mask 255.255.255.255\n    pool /Common/{N}pa\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
+            f"    rules {{ /Common/{N}rule }}\n    source 0.0.0.0/0\n"
+            f"    source-address-translation {{ type automap }}\n}}\n",
+        ),
     ]
     run.section("setup")
     for kind, name, text in objs:
@@ -154,16 +173,32 @@ def main() -> None:
             nb = len(backend_log)
             t0 = time.time()
             p = subprocess.run(
-                ["curl", "-sS", "-m", "40", "-o", "-", "-w", "\\ncurl: http_code=%{http_code} time_total=%{time_total}\\n",
-                 "-H", f"X-Lab-Marker: {mode}{rep}", "-H", f"X-Lab-Mode: {mode}",
-                 f"http://192.168.9.24:{VIP_PORT}/s4f/{mode}"],
-                capture_output=True, text=True)
+                [
+                    "curl",
+                    "-sS",
+                    "-m",
+                    "40",
+                    "-o",
+                    "-",
+                    "-w",
+                    "\\ncurl: http_code=%{http_code} time_total=%{time_total}\\n",
+                    "-H",
+                    f"X-Lab-Marker: {mode}{rep}",
+                    "-H",
+                    f"X-Lab-Mode: {mode}",
+                    f"http://192.168.9.24:{VIP_PORT}/s4f/{mode}",
+                ],
+                capture_output=True,
+                text=True,
+            )
             run.w(f"client: curl rc={p.returncode} after {time.time() - t0:.3f}s")
             run.block(p.stdout + p.stderr)
             time.sleep(0.5)
             run.section(f"backend observations {mode} rep {rep}")
             run.block("\n".join(backend_log[nb:]) or "(none)")
-            run.log_since(mark, f"FU21\\|S4F\\||TCL error|RST sent.*192.168.9.24:{VIP_PORT}|{N}")
+            run.log_since(
+                mark, f"FU21\\|S4F\\||TCL error|RST sent.*192.168.9.24:{VIP_PORT}|{N}"
+            )
     srv.shutdown()
 
 

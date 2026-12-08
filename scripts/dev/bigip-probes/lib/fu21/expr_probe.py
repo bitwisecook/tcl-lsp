@@ -74,9 +74,19 @@ def main() -> None:
     ap.add_argument("--reps", type=int, default=2)
     a = ap.parse_args()
     if a.suite == "load2":
-        cases, tag, pid, title = LOAD2, "L2C", "LOAD-2-arith", "LOAD-2 arithmetic completion"
+        cases, tag, pid, title = (
+            LOAD2,
+            "L2C",
+            "LOAD-2-arith",
+            "LOAD-2 arithmetic completion",
+        )
     else:
-        cases, tag, pid, title = re3_cases(), "R3E", "RE-3-equality", "RE-3 equality tier"
+        cases, tag, pid, title = (
+            re3_cases(),
+            "R3E",
+            "RE-3-equality",
+            "RE-3 equality tier",
+        )
     case_dir = pid
     run = Run(pid, title)
     run.inventory()
@@ -86,11 +96,19 @@ def main() -> None:
     loaded = []
     for cid, expr in cases:
         name = f"{PREFIX}{tag.lower()}_{cid}"
-        conf = write_conf(case_dir, f"{name}.conf", RULE.format(name=name, expr=expr, tag=tag, cid=cid))
+        conf = write_conf(
+            case_dir,
+            f"{name}.conf",
+            RULE.format(name=name, expr=expr, tag=tag, cid=cid),
+        )
         run.w(f"-- case {cid}: expr {{{expr}}}")
         mark = run.log_mark()
         ok, _ = run.merge("ltm rule", name, conf)
-        run.log_since(mark, f"FU21\\|{tag}\\|{cid}\\||{name}", label=f"RULE_INIT and load messages for {cid}")
+        run.log_since(
+            mark,
+            f"FU21\\|{tag}\\|{cid}\\||{name}",
+            label=f"RULE_INIT and load messages for {cid}",
+        )
         if ok:
             loaded.append(name)
 
@@ -108,15 +126,21 @@ def main() -> None:
     run.tmsh(f"tmsh list ltm virtual {vs} rules")
 
     for rep in range(1, a.reps + 1):
-        run.section(f"traffic rep {rep}: one TCP connect from client, held 500 ms, closed")
+        run.section(
+            f"traffic rep {rep}: one TCP connect from client, held 500 ms, closed"
+        )
         mark = run.log_mark()
         t0 = time.time()
         s = socket.create_connection(VIP, timeout=5)
         cport = s.getsockname()[1]
         time.sleep(0.5)
         s.close()
-        run.w(f"client: connected from 192.168.9.80:{cport} at {t0:.3f}, closed after 500 ms")
-        run.log_since(mark, f"FU21\\|{tag}\\||TCL error", label=f"CLIENT_ACCEPTED lines rep {rep}")
+        run.w(
+            f"client: connected from 192.168.9.80:{cport} at {t0:.3f}, closed after 500 ms"
+        )
+        run.log_since(
+            mark, f"FU21\\|{tag}\\||TCL error", label=f"CLIENT_ACCEPTED lines rep {rep}"
+        )
 
     run.modify(f"tmsh modify ltm virtual {vs} rules none")
 

@@ -43,7 +43,9 @@ def blog(msg: str) -> None:
 
 
 def backend_conn(sock: socket.socket, cid: int, peer) -> None:
-    conn = h2.connection.H2Connection(h2.config.H2Configuration(client_side=False, header_encoding="utf-8"))
+    conn = h2.connection.H2Connection(
+        h2.config.H2Configuration(client_side=False, header_encoding="utf-8")
+    )
     conn.initiate_connection()
     sock.sendall(conn.data_to_send())
     marker = f"h2c{cid}:{peer[1]}"
@@ -59,18 +61,23 @@ def backend_conn(sock: socket.socket, cid: int, peer) -> None:
                 if isinstance(ev, h2.events.RequestReceived):
                     hdrs = dict(ev.headers)
                     reqs[ev.stream_id] = hdrs
-                    blog(f"REQUEST conn={marker} server_stream={ev.stream_id} path={hdrs.get(':path')} "
-                         f"marker={hdrs.get('x-lab-marker')}")
+                    blog(
+                        f"REQUEST conn={marker} server_stream={ev.stream_id} path={hdrs.get(':path')} "
+                        f"marker={hdrs.get('x-lab-marker')}"
+                    )
                 if isinstance(ev, h2.events.StreamEnded) and ev.stream_id in reqs:
                     hdrs = reqs.pop(ev.stream_id)
                     body = f"backend stream {ev.stream_id} conn {marker}\n".encode()
-                    conn.send_headers(ev.stream_id, [
-                        (":status", "200"),
-                        ("x-lab-backend-stream", str(ev.stream_id)),
-                        ("x-lab-backend-conn", marker),
-                        ("x-lab-backend-marker", hdrs.get("x-lab-marker", "")),
-                        ("content-length", str(len(body))),
-                    ])
+                    conn.send_headers(
+                        ev.stream_id,
+                        [
+                            (":status", "200"),
+                            ("x-lab-backend-stream", str(ev.stream_id)),
+                            ("x-lab-backend-conn", marker),
+                            ("x-lab-backend-marker", hdrs.get("x-lab-marker", "")),
+                            ("content-length", str(len(body))),
+                        ],
+                    )
                     conn.send_data(ev.stream_id, body, end_stream=True)
                     blog(f"RESPONSE conn={marker} server_stream={ev.stream_id}")
             out = conn.data_to_send()
@@ -109,15 +116,26 @@ def client_row(row: str, rep: int) -> list[str]:
     cport = raw.getsockname()[1]
     s = ctx.wrap_socket(raw, server_hostname="api.example.test")
     log.append(f"client: TCP from port {cport}, ALPN={s.selected_alpn_protocol()}")
-    conn = h2.connection.H2Connection(h2.config.H2Configuration(client_side=True, header_encoding="utf-8"))
+    conn = h2.connection.H2Connection(
+        h2.config.H2Configuration(client_side=True, header_encoding="utf-8")
+    )
     conn.initiate_connection()
     s.sendall(conn.data_to_send())
     paths = ["/local", "/fwd"] if row == "L" else ["/fwd", "/fwd"]
     for i, path in enumerate(paths):
         sid = conn.get_next_available_stream_id()
         mk = f"{row}{rep}{'ab'[i]}"
-        conn.send_headers(sid, [(":method", "GET"), (":scheme", "https"), (":authority", "api.example.test"),
-                                (":path", path), ("x-lab-marker", mk)], end_stream=True)
+        conn.send_headers(
+            sid,
+            [
+                (":method", "GET"),
+                (":scheme", "https"),
+                (":authority", "api.example.test"),
+                (":path", path),
+                ("x-lab-marker", mk),
+            ],
+            end_stream=True,
+        )
         s.sendall(conn.data_to_send())
         log.append(f"client: sent stream {sid} {path} marker={mk}")
         done = False
@@ -129,10 +147,14 @@ def client_row(row: str, rep: int) -> list[str]:
             for ev in conn.receive_data(data):
                 if isinstance(ev, h2.events.ResponseReceived):
                     h = dict(ev.headers)
-                    log.append(f"client: response stream {ev.stream_id} headers "
-                               + " ".join(f"{k}={v}" for k, v in sorted(h.items())))
+                    log.append(
+                        f"client: response stream {ev.stream_id} headers "
+                        + " ".join(f"{k}={v}" for k, v in sorted(h.items()))
+                    )
                 if isinstance(ev, h2.events.DataReceived):
-                    conn.acknowledge_received_data(ev.flow_controlled_length, ev.stream_id)
+                    conn.acknowledge_received_data(
+                        ev.flow_controlled_length, ev.stream_id
+                    )
                     log.append(f"client: body stream {ev.stream_id} {ev.data!r}")
                 if isinstance(ev, h2.events.StreamEnded) and ev.stream_id == sid:
                     done = True
@@ -180,22 +202,37 @@ def main() -> None:
     run.w(f"backend: h2c prior-knowledge echo listening on 192.168.9.80:{BACKEND_PORT}")
 
     objs = [
-        ("ltm profile client-ssl", f"{N}cssl",
-         f"ltm profile client-ssl /Common/{N}cssl {{\n    defaults-from /Common/clientssl\n    renegotiation disabled\n}}\n"),
-        ("ltm profile http2", f"{N}h2c",
-         f"ltm profile http2 /Common/{N}h2c {{\n    defaults-from /Common/http2\n}}\n"),
-        ("ltm profile http2", f"{N}h2s",
-         f"ltm profile http2 /Common/{N}h2s {{\n    defaults-from /Common/http2\n    activation-modes {{ always }}\n}}\n"),
-        ("ltm pool", f"{N}pool",
-         f"ltm pool /Common/{N}pool {{\n    members {{ 192.168.9.80:{BACKEND_PORT} {{ address 192.168.9.80 }} }}\n}}\n"),
+        (
+            "ltm profile client-ssl",
+            f"{N}cssl",
+            f"ltm profile client-ssl /Common/{N}cssl {{\n    defaults-from /Common/clientssl\n    renegotiation disabled\n}}\n",
+        ),
+        (
+            "ltm profile http2",
+            f"{N}h2c",
+            f"ltm profile http2 /Common/{N}h2c {{\n    defaults-from /Common/http2\n}}\n",
+        ),
+        (
+            "ltm profile http2",
+            f"{N}h2s",
+            f"ltm profile http2 /Common/{N}h2s {{\n    defaults-from /Common/http2\n    activation-modes {{ always }}\n}}\n",
+        ),
+        (
+            "ltm pool",
+            f"{N}pool",
+            f"ltm pool /Common/{N}pool {{\n    members {{ 192.168.9.80:{BACKEND_PORT} {{ address 192.168.9.80 }} }}\n}}\n",
+        ),
         ("ltm rule", f"{N}rule", RULE % {"n": N}),
-        ("ltm virtual", f"{N}vs",
-         f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP[1]}\n    ip-protocol tcp\n"
-         f"    mask 255.255.255.255\n    pool /Common/{N}pool\n    profiles {{\n        /Common/tcp {{ }}\n"
-         f"        /Common/{N}cssl {{ context clientside }}\n        /Common/http {{ }}\n"
-         f"        /Common/{N}h2c {{ context clientside }}\n        /Common/{N}h2s {{ context serverside }}\n"
-         f"        /Common/httprouter {{ }}\n    }}\n    rules {{ /Common/{N}rule }}\n"
-         f"    source 0.0.0.0/0\n    source-address-translation {{ type automap }}\n}}\n"),
+        (
+            "ltm virtual",
+            f"{N}vs",
+            f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP[1]}\n    ip-protocol tcp\n"
+            f"    mask 255.255.255.255\n    pool /Common/{N}pool\n    profiles {{\n        /Common/tcp {{ }}\n"
+            f"        /Common/{N}cssl {{ context clientside }}\n        /Common/http {{ }}\n"
+            f"        /Common/{N}h2c {{ context clientside }}\n        /Common/{N}h2s {{ context serverside }}\n"
+            f"        /Common/httprouter {{ }}\n    }}\n    rules {{ /Common/{N}rule }}\n"
+            f"    source 0.0.0.0/0\n    source-address-translation {{ type automap }}\n}}\n",
+        ),
     ]
     run.section("setup")
     for kind, name, text in objs:

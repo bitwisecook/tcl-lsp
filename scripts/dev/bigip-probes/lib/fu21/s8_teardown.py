@@ -147,10 +147,12 @@ when CLIENT_CLOSED {
 
 
 def vs(name: str, port: int, rule: str) -> str:
-    return (f"ltm virtual /Common/{name} {{\n    destination 192.168.9.24:{port}\n    ip-protocol tcp\n"
-            f"    mask 255.255.255.255\n    pool /Common/{N}pool\n    profiles {{ /Common/tcp {{ }} }}\n"
-            f"    rules {{ /Common/{rule} }}\n    source 0.0.0.0/0\n"
-            f"    source-address-translation {{ type automap }}\n}}\n")
+    return (
+        f"ltm virtual /Common/{name} {{\n    destination 192.168.9.24:{port}\n    ip-protocol tcp\n"
+        f"    mask 255.255.255.255\n    pool /Common/{N}pool\n    profiles {{ /Common/tcp {{ }} }}\n"
+        f"    rules {{ /Common/{rule} }}\n    source 0.0.0.0/0\n"
+        f"    source-address-translation {{ type automap }}\n}}\n"
+    )
 
 
 def main() -> None:
@@ -164,10 +166,17 @@ def main() -> None:
     run.w(f"backend: raw TCP marker server on 192.168.9.80:{BACKEND_PORT}")
     run.section("setup")
     for kind, name, text in [
-        ("ltm pool", f"{N}pool",
-         f"ltm pool /Common/{N}pool {{\n    members {{ 192.168.9.80:{BACKEND_PORT} {{ address 192.168.9.80 }} }}\n}}\n"),
+        (
+            "ltm pool",
+            f"{N}pool",
+            f"ltm pool /Common/{N}pool {{\n    members {{ 192.168.9.80:{BACKEND_PORT} {{ address 192.168.9.80 }} }}\n}}\n",
+        ),
         ("ltm rule", f"{N}rule", RULE % {"n": N, "collect": "# no collection"}),
-        ("ltm rule", f"{N}pre_rule", RULE % {"n": N + "pre_", "collect": "TCP::collect 4"}),
+        (
+            "ltm rule",
+            f"{N}pre_rule",
+            RULE % {"n": N + "pre_", "collect": "TCP::collect 4"},
+        ),
         ("ltm virtual", f"{N}vs", vs(f"{N}vs", VIP[1], f"{N}rule")),
         ("ltm virtual", f"{N}pre_vs", vs(f"{N}pre_vs", VIP_PRE[1], f"{N}pre_rule")),
     ]:

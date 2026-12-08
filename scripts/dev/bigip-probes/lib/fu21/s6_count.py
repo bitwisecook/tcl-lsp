@@ -71,9 +71,14 @@ when HTTP_REQUEST {
 
 
 def req(run: Run, t0: float, op: str, st: str) -> None:
-    p = subprocess.run(["curl", "-sS", "-m", "5", f"http://192.168.9.24:{VIP_PORT}/s6/{op}?st={st}"],
-                       capture_output=True, text=True)
-    run.w(f"client t=+{time.time() - t0:6.3f}s {op} {st}: {(p.stdout + p.stderr).strip()}")
+    p = subprocess.run(
+        ["curl", "-sS", "-m", "5", f"http://192.168.9.24:{VIP_PORT}/s6/{op}?st={st}"],
+        capture_output=True,
+        text=True,
+    )
+    run.w(
+        f"client t=+{time.time() - t0:6.3f}s {op} {st}: {(p.stdout + p.stderr).strip()}"
+    )
 
 
 def at(t0: float, when: float) -> None:
@@ -91,10 +96,13 @@ def main() -> None:
     run.section("setup")
     for kind, name, text in [
         ("ltm rule", f"{N}rule", RULE % {"n": N}),
-        ("ltm virtual", f"{N}vs",
-         f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP_PORT}\n    ip-protocol tcp\n"
-         f"    mask 255.255.255.255\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
-         f"    rules {{ /Common/{N}rule }}\n    source 0.0.0.0/0\n}}\n"),
+        (
+            "ltm virtual",
+            f"{N}vs",
+            f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP_PORT}\n    ip-protocol tcp\n"
+            f"    mask 255.255.255.255\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
+            f"    rules {{ /Common/{N}rule }}\n    source 0.0.0.0/0\n}}\n",
+        ),
     ]:
         ok, _ = run.merge(kind, name, write_conf(CASE, f"{name}.conf", text))
         if not ok:
@@ -113,7 +121,9 @@ def main() -> None:
         run.log_since(mark, "FU21\\|S6C\\||TCL error")
 
         for part, (lop, cop) in ((2, ("list", "cnt")), (3, ("listnt", None))):
-            run.section(f"part {part} rep {rep}: L={lop} C={cop} X=no read; idle 6 s lifetime 30 s")
+            run.section(
+                f"part {part} rep {rep}: L={lop} C={cop} X=no read; idle 6 s lifetime 30 s"
+            )
             L, C, X = st(f"p{part}L"), st(f"p{part}C"), st(f"p{part}X")
             subtables += [L, C, X]
             mark = run.log_mark()

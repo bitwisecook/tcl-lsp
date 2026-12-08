@@ -43,12 +43,28 @@ def main() -> None:
     stem = sys.argv[1]
     variants = []
     for p in sorted(RES.glob(f"{stem}.*.first.records.txt")):
-        variants.append(p.name[len(stem) + 1:].split(".")[0])
-    order = ["p1_base", "p1_getter", "p1_sw", "p1_mr", "p1_rb", "p1_ri", "p1_rbc",
-             "p2_d1", "p2_d2", "p2_d1x2", "p2_cm", "p2_cn", "p2_cm2", "p2_cn2"]
+        variants.append(p.name[len(stem) + 1 :].split(".")[0])
+    order = [
+        "p1_base",
+        "p1_getter",
+        "p1_sw",
+        "p1_mr",
+        "p1_rb",
+        "p1_ri",
+        "p1_rbc",
+        "p2_d1",
+        "p2_d2",
+        "p2_d1x2",
+        "p2_cm",
+        "p2_cn",
+        "p2_cm2",
+        "p2_cn2",
+    ]
     variants.sort(key=lambda v: order.index(v) if v in order else 99)
     print(f"# PERF-3 summary of {stem}\n")
-    print("| variant | batch | requests with records | records/request | BYTECODE/request | identical sequences |")
+    print(
+        "| variant | batch | requests with records | records/request | BYTECODE/request | identical sequences |"
+    )
     print("|---|---|---|---|---|---|")
     seqs = {}
     for v in variants:
@@ -61,7 +77,9 @@ def main() -> None:
             lens = Counter(len(r) for r in reqs)
             bc = Counter(sum(1 for k, _ in r if k == "RP_CMD_BYTECODE") for r in reqs)
             ident = len({tuple(r) for r in reqs}) == 1
-            print(f"| {v} | {b} | {len(reqs)} | {dict(lens)} | {dict(bc)} | {'yes' if ident else 'no'} |")
+            print(
+                f"| {v} | {b} | {len(reqs)} | {dict(lens)} | {dict(bc)} | {'yes' if ident else 'no'} |"
+            )
             if b == "first" and reqs:
                 seqs[v] = reqs[0]
     print()

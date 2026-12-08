@@ -41,8 +41,14 @@ VARIANTS = [
     ("p1_ri", "set r [regexp -inline {^(/api/)([a-z]+)$} [HTTP::path]]"),
     ("p1_rbc", "set r [regexp {^(/api/)([a-z]+)$} [HTTP::path]]"),
     ("p2_d1", f"set r [URI::decode {DEC}]; set a [string length $r]"),
-    ("p2_d2", f"set r1 [URI::decode {DEC}]; set r2 [URI::decode {DEC}]; set a [string length $r1]; set b [string length $r2]"),
-    ("p2_d1x2", f"set r [URI::decode {DEC}]; set a [string length $r]; set b [string length $r]"),
+    (
+        "p2_d2",
+        f"set r1 [URI::decode {DEC}]; set r2 [URI::decode {DEC}]; set a [string length $r1]; set b [string length $r2]",
+    ),
+    (
+        "p2_d1x2",
+        f"set r [URI::decode {DEC}]; set a [string length $r]; set b [string length $r]",
+    ),
     ("p2_cm", f'set r [class match -- "/api/v2/" equals {N}dg]'),
     ("p2_cn", f'set r [expr {{[lsearch -exact [class names {N}dg] "/api/v2/"] >= 0}}]'),
     ("p2_cm2", f'set r [class match -- "/p100/" equals {N}dg2]'),
@@ -83,7 +89,9 @@ def collector(stop: threading.Event) -> None:
                 records.extend(p.decode("utf-8", "replace") for p in parts if p)
         with rec_lock:
             if buf:
-                records.append(buf.decode("utf-8", "replace") + "  [unterminated at close]")
+                records.append(
+                    buf.decode("utf-8", "replace") + "  [unterminated at close]"
+                )
         s.close()
 
     while not stop.is_set():
@@ -119,45 +127,86 @@ def main() -> None:
     ap.add_argument("mode", choices=["probe", "run"])
     ap.add_argument("--warm", type=int, default=16)
     ap.add_argument("--variants", default="")
-    ap.add_argument("--publisher", default="", help="existing publisher to use instead of the probe-owned HSL one")
+    ap.add_argument(
+        "--publisher",
+        default="",
+        help="existing publisher to use instead of the probe-owned HSL one",
+    )
     a = ap.parse_args()
-    run = Run(CASE + ("-interface" if a.mode == "probe" else ""), "PERF-3 iRule VM instruction profiling")
+    run = Run(
+        CASE + ("-interface" if a.mode == "probe" else ""),
+        "PERF-3 iRule VM instruction profiling",
+    )
     run.inventory()
     run.section("availability on this build")
-    run.tmsh("tmsh list ltm rule-profiler all-properties 2>&1 | head -40; tmsh help ltm rule-profiler | sed 's/\\x1b\\[[0-9;]*m//g' | grep -A2 -E '^ +(start|stop|occ-mask|period|state)$'")
+    run.tmsh(
+        "tmsh list ltm rule-profiler all-properties 2>&1 | head -40; tmsh help ltm rule-profiler | sed 's/\\x1b\\[[0-9;]*m//g' | grep -A2 -E '^ +(start|stop|occ-mask|period|state)$'"
+    )
     stop = threading.Event()
     threading.Thread(target=collector, args=(stop,), daemon=True).start()
     run.w(f"collector: TCP on 192.168.9.80:{HSL_PORT}, one record per line")
 
-    variants = VARIANTS if a.mode == "run" else [v for v in VARIANTS if v[0] in ("p1_base", "p1_mr")]
+    variants = (
+        VARIANTS
+        if a.mode == "run"
+        else [v for v in VARIANTS if v[0] in ("p1_base", "p1_mr")]
+    )
     if a.variants:
         variants = [v for v in VARIANTS if v[0] in a.variants.split(",")]
-    objs = [
-        ("ltm pool", f"{N}hsl_pool",
-         f"ltm pool /Common/{N}hsl_pool {{\n    members {{ 192.168.9.80:{HSL_PORT} {{ address 192.168.9.80 }} }}\n}}\n"),
-        ("sys log-config destination remote-high-speed-log", f"{N}hsl",
-         f"sys log-config destination remote-high-speed-log /Common/{N}hsl {{\n    pool-name /Common/{N}hsl_pool\n"
-         f"    protocol tcp\n}}\n"),
-        ("sys log-config publisher", f"{N}pub",
-         f"sys log-config publisher /Common/{N}pub {{\n    destinations {{ /Common/{N}hsl {{ }} }}\n}}\n"),
-        ("ltm data-group internal", f"{N}dg",
-         f'ltm data-group internal /Common/{N}dg {{\n    records {{\n        "/api/" {{ data base }}\n'
-         f'        "/api/v2/" {{ data specific }}\n        "/other/" {{ data other }}\n    }}\n    type string\n}}\n'),
-        ("ltm data-group internal", f"{N}dg2", dg2()),
-        ("ltm rule", f"{N}resp",
-         f"ltm rule /Common/{N}resp {{\nwhen HTTP_REQUEST priority 900 {{\n"
-         f"    HTTP::respond 200 content ok X-TMM [TMM::cmp_unit]\n}}\n}}\n"),
-        ("ltm rule", f"{N}trace",
-         f"ltm rule /Common/{N}trace {{\nwhen HTTP_REQUEST priority 500 {{\n"
-         + "".join(f'    set c [catch {{{body}}} v]; log local0. "FU21|P3|check|{vn}|path=[HTTP::path]|$c/<$v>"\n'
-                   for vn, body in VARIANTS if body)
-         + "}\n}\n"),
-    ] + [("ltm rule", f"{N}{vn}", variant_rule(vn, body)) for vn, body in variants] + [
-        ("ltm virtual", f"{N}vs",
-         f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP_PORT}\n    ip-protocol tcp\n"
-         f"    mask 255.255.255.255\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
-         f"    rules {{ /Common/{N}trace /Common/{N}resp }}\n    source 0.0.0.0/0\n}}\n"),
-    ]
+    objs = (
+        [
+            (
+                "ltm pool",
+                f"{N}hsl_pool",
+                f"ltm pool /Common/{N}hsl_pool {{\n    members {{ 192.168.9.80:{HSL_PORT} {{ address 192.168.9.80 }} }}\n}}\n",
+            ),
+            (
+                "sys log-config destination remote-high-speed-log",
+                f"{N}hsl",
+                f"sys log-config destination remote-high-speed-log /Common/{N}hsl {{\n    pool-name /Common/{N}hsl_pool\n"
+                f"    protocol tcp\n}}\n",
+            ),
+            (
+                "sys log-config publisher",
+                f"{N}pub",
+                f"sys log-config publisher /Common/{N}pub {{\n    destinations {{ /Common/{N}hsl {{ }} }}\n}}\n",
+            ),
+            (
+                "ltm data-group internal",
+                f"{N}dg",
+                f'ltm data-group internal /Common/{N}dg {{\n    records {{\n        "/api/" {{ data base }}\n'
+                f'        "/api/v2/" {{ data specific }}\n        "/other/" {{ data other }}\n    }}\n    type string\n}}\n',
+            ),
+            ("ltm data-group internal", f"{N}dg2", dg2()),
+            (
+                "ltm rule",
+                f"{N}resp",
+                f"ltm rule /Common/{N}resp {{\nwhen HTTP_REQUEST priority 900 {{\n"
+                f"    HTTP::respond 200 content ok X-TMM [TMM::cmp_unit]\n}}\n}}\n",
+            ),
+            (
+                "ltm rule",
+                f"{N}trace",
+                f"ltm rule /Common/{N}trace {{\nwhen HTTP_REQUEST priority 500 {{\n"
+                + "".join(
+                    f'    set c [catch {{{body}}} v]; log local0. "FU21|P3|check|{vn}|path=[HTTP::path]|$c/<$v>"\n'
+                    for vn, body in VARIANTS
+                    if body
+                )
+                + "}\n}\n",
+            ),
+        ]
+        + [("ltm rule", f"{N}{vn}", variant_rule(vn, body)) for vn, body in variants]
+        + [
+            (
+                "ltm virtual",
+                f"{N}vs",
+                f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP_PORT}\n    ip-protocol tcp\n"
+                f"    mask 255.255.255.255\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
+                f"    rules {{ /Common/{N}trace /Common/{N}resp }}\n    source 0.0.0.0/0\n}}\n",
+            ),
+        ]
+    )
     run.section("setup")
     for kind, name, text in objs:
         ok, _ = run.merge(kind, name, write_conf(CASE, f"{name}.conf", text))
@@ -173,11 +222,14 @@ def main() -> None:
     run.log_since(mark, "FU21\\|P3\\||TCL error")
 
     prof = f"{N}prof"
-    pconf = write_conf(CASE, f"{prof}.conf",
-                       f"ltm rule-profiler /Common/{prof} {{\n    event-filter {{ HTTP_REQUEST }}\n"
-                       f"    occ-mask {{ event rule rule-vm cmd-vm cmd var-mod bytecode }}\n"
-                       f"    period 600000\n    publisher {a.publisher or f'/Common/{N}pub'}\n    rule-filter {{ /Common/{N}p1_base }}\n"
-                       f"    state disabled\n    vs-filter {{ /Common/{N}vs }}\n}}\n")
+    pconf = write_conf(
+        CASE,
+        f"{prof}.conf",
+        f"ltm rule-profiler /Common/{prof} {{\n    event-filter {{ HTTP_REQUEST }}\n"
+        f"    occ-mask {{ event rule rule-vm cmd-vm cmd var-mod bytecode }}\n"
+        f"    period 600000\n    publisher {a.publisher or f'/Common/{N}pub'}\n    rule-filter {{ /Common/{N}p1_base }}\n"
+        f"    state disabled\n    vs-filter {{ /Common/{N}vs }}\n}}\n",
+    )
     ok, _ = run.merge("ltm rule-profiler", prof, pconf)
     if not ok:
         raise SystemExit("rule-profiler rejected")
@@ -185,9 +237,13 @@ def main() -> None:
 
     for vn, _body in variants:
         run.section(f"variant {vn}")
-        run.modify(f"tmsh modify ltm virtual {N}vs rules {{ /Common/{N}{vn} /Common/{N}resp }}")
-        run.modify(f"tmsh modify ltm rule-profiler {prof} rule-filter replace-all-with {{ /Common/{N}{vn} }} "
-                   f"period 600000 state enabled")
+        run.modify(
+            f"tmsh modify ltm virtual {N}vs rules {{ /Common/{N}{vn} /Common/{N}resp }}"
+        )
+        run.modify(
+            f"tmsh modify ltm rule-profiler {prof} rule-filter replace-all-with {{ /Common/{N}{vn} }} "
+            f"period 600000 state enabled"
+        )
         rc, _ = run.modify(f"tmsh start ltm rule-profiler {prof}")
         if rc != 0:
             run.modify(f"tmsh modify ltm rule-profiler {prof} start")
@@ -225,16 +281,24 @@ def main() -> None:
             raw = raw_stream[nr:]
         rawpath = RESULTS / f"{run.path.stem}.{vn}.hsl.raw"
         rawpath.write_bytes(b"".join(d for _cid, d in raw))
-        run.w(f"variant {vn}: {len(got)} profiler records, {sum(len(d) for _c, d in raw)} raw HSL bytes "
-              f"in {len(raw)} chunks -> {rawpath.name}")
+        run.w(
+            f"variant {vn}: {len(got)} profiler records, {sum(len(d) for _c, d in raw)} raw HSL bytes "
+            f"in {len(raw)} chunks -> {rawpath.name}"
+        )
         if a.publisher:
-            run.log_since(vmark, "RP_|iRule profiler|" + N, label="appliance /var/log/ltm (publisher " + a.publisher + ")")
+            run.log_since(
+                vmark,
+                "RP_|iRule profiler|" + N,
+                label="appliance /var/log/ltm (publisher " + a.publisher + ")",
+            )
         for bname, n, cport, tmms, statuses in plan:
             mine = [r for r in got if f",192.168.9.80,{cport}," in r]
             path = RESULTS / f"{run.path.stem}.{vn}.{bname}.records.txt"
             path.write_text("\n".join(mine) + ("\n" if mine else ""), encoding="utf-8")
-            run.w(f"batch {vn} {bname}: {n} requests on one keep-alive connection from client port {cport}, "
-                  f"TMM {tmms}, status {statuses}, {len(mine)} profiler records -> {path.name}")
+            run.w(
+                f"batch {vn} {bname}: {n} requests on one keep-alive connection from client port {cport}, "
+                f"TMM {tmms}, status {statuses}, {len(mine)} profiler records -> {path.name}"
+            )
             run.block("\n".join(mine[:30]) + ("\n..." if len(mine) > 30 else ""))
         other = [r for r in got if not any(f",192.168.9.80,{p[2]}," in r for p in plan)]
         run.w(f"records not attributable to a batch client port: {len(other)}")

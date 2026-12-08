@@ -38,7 +38,9 @@ IRULES = PROBES / "irules" / "bigip-21-follow-up"
 
 
 def utc() -> str:
-    return _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")[:-4] + "Z"
+    return (
+        _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")[:-4] + "Z"
+    )
 
 
 def ssh(cmd: str, timeout: int = 120) -> tuple[int, str]:
@@ -65,7 +67,9 @@ class Run:
         self.out = self.path.open("w", encoding="utf-8")
         self.w(f"# {probe_id}: {title}")
         self.w(f"# transcript started {utc()} on client host {os.uname().nodename}")
-        self.w(f"# driver: {Path(sys.argv[0]).name} {' '.join(shlex.quote(a) for a in sys.argv[1:])}")
+        self.w(
+            f"# driver: {Path(sys.argv[0]).name} {' '.join(shlex.quote(a) for a in sys.argv[1:])}"
+        )
         atexit.register(self.teardown)
         for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             signal.signal(sig, self._on_signal)
@@ -104,9 +108,13 @@ class Run:
             "for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' "
             "'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' "
             "'ltm rule-profiler'; do "
-            "printf '%s: %s\\n' \"$k\" \"$(tmsh list $k one-line 2>/dev/null | grep -c " + PREFIX + ")\"; done"
+            'printf \'%s: %s\\n\' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c '
+            + PREFIX
+            + ')"; done'
         )
-        self.tmsh("tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total")
+        self.tmsh(
+            "tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total"
+        )
 
     # object lifecycle -----------------------------------------------------
     def exists(self, kind: str, name: str) -> bool:
@@ -117,7 +125,9 @@ class Run:
         if not name.startswith(PREFIX):
             raise SystemExit(f"refusing non-probe name {name}")
         if self.exists(kind, name):
-            self.w(f"ABORT: {kind} {name} already exists; refusing to modify an existing object")
+            self.w(
+                f"ABORT: {kind} {name} already exists; refusing to modify an existing object"
+            )
             raise SystemExit(2)
         self.w(f"absent before create: {kind} {name} (ok)")
 
@@ -125,12 +135,17 @@ class Run:
         """Collision-check, then load one object from ``conf`` with merge."""
         self.require_absent(kind, name)
         remote = f"/var/tmp/{conf.name}"
-        subprocess.run(["scp", "-q", "-o", "LogLevel=ERROR", str(conf), f"{APPLIANCE}:{remote}"], check=True)
+        subprocess.run(
+            ["scp", "-q", "-o", "LogLevel=ERROR", str(conf), f"{APPLIANCE}:{remote}"],
+            check=True,
+        )
         rc, out = self.tmsh(f"tmsh load sys config merge file {remote}; rm -f {remote}")
         ok = self.exists(kind, name)
         if ok:
             self.owned.append((kind, name))
-        self.w(f"LOAD {kind} {name}: {'ACCEPTED' if ok else 'REJECTED'} (merge rc={rc})")
+        self.w(
+            f"LOAD {kind} {name}: {'ACCEPTED' if ok else 'REJECTED'} (merge rc={rc})"
+        )
         return ok, out
 
     def modify(self, cmd: str) -> tuple[int, str]:
@@ -150,7 +165,9 @@ class Run:
         self.section("absence proof")
         for kind, name in self.owned:
             gone = not self.exists(kind, name)
-            self.w(f"CLEANUP-PROOF {kind} {name} = {'absent (ok)' if gone else 'STILL PRESENT (FAIL)'}")
+            self.w(
+                f"CLEANUP-PROOF {kind} {name} = {'absent (ok)' if gone else 'STILL PRESENT (FAIL)'}"
+            )
         self.state("restored state")
         self.w("save sys config: NOT RUN")
         self.w(f"# transcript ended {utc()}")
@@ -167,9 +184,13 @@ class Run:
         _, out = ssh("wc -l < /var/log/ltm")
         return int(out.strip())
 
-    def log_since(self, mark: int, pattern: str, label: str = "appliance /var/log/ltm") -> list[str]:
+    def log_since(
+        self, mark: int, pattern: str, label: str = "appliance /var/log/ltm"
+    ) -> list[str]:
         time.sleep(1.5)
-        _, out = ssh(f"tail -n +{mark + 1} /var/log/ltm | grep -E {shlex.quote(pattern)}")
+        _, out = ssh(
+            f"tail -n +{mark + 1} /var/log/ltm | grep -E {shlex.quote(pattern)}"
+        )
         lines = [l for l in out.splitlines() if l.strip()]
         self.section(f"{label} lines matching {pattern!r} since line {mark + 1}")
         self.block("\n".join(lines) if lines else "(none)")
