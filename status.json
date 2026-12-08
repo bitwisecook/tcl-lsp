@@ -1608,8 +1608,8 @@
     "note": "The exact post-loop script emits only the expected W230 in CLI and settled LSP and retains the command world in the compiler graph. The in-range guard is clean and pinned Tcl returns the empty result. Merged f82eaefbd uses shared SSA/SCCP and interval lookup for nested list bounds, with the shared taint owner unchanged. Closed completed and labelled bug/compiler. Recorded in equivalent-compiler-closures/verdict.md."
   },
   "2544": {
-    "status": "other chat",
-    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). Pinned 9.1 emits jumpTableNum, 9.0 emits comparison chain. Fresh native disassembler actually emits generic try invoke for both, even with optimisation. Tcl and native VM agree on handler and finally runtime controls. Reopened. Release-owned compiler facts need implementation. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3)."
+    "status": "blocked",
+    "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). 2026-12-08: blocked. On rust, lower_try barriers every try on the bytecode target ('backend has no exception-range support'), so there is no compiled try whose 9.0 chain could become 9.1's jumpTableNum. Closing needs try compiled for the bytecode target first (TclCompileTryCmd: exception ranges, handler dispatch, trap, finally), which changes what the VM executes for every try and is outside this group's 'no tcl-vm runtime semantics' brief. Owner decision needed: lift the barrier (with a VM owner) or re-scope. work-branch closure does not port (other architecture). Evidence: notes/2544/README.md."
   },
   "2299": {
     "status": "security deferred",

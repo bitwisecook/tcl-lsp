@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**276 of 404 issues assigned here verified complete.** 46 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 197 findings.
+**276 of 405 issues assigned here verified complete.** 45 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 197 findings.
 
-0 issues have no individual review yet. 113 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 114 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -21,7 +21,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | Status | Issues |
 | --- | ---: |
 | verified complete | 276 |
-| other chat | 46 |
+| other chat | 45 |
 | partly fixed | 44 |
 | fixing | 30 |
 | reproduced | 29 |
@@ -32,6 +32,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | performance test | 2 |
 | security deferred | 2 |
 | PR open | 1 |
+| blocked | 1 |
 | blocked on #2269 | 1 |
 | closed not planned | 1 |
 
@@ -614,7 +615,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [verified complete] [#2535](https://github.com/bitwisecook/tcl-lsp/issues/2535) tclvm 8.5–9.0: a compiled `expr` whose constant folding fails starts errorInfo with "while executing", not "invoked from within" — Exact proc/eval frames, sqrt(-1), dynamic divide-by-zero and successful controls agree with pinned Tcl 8.4–9.1. Shared compiler ConstantFold marker consumed at VM unwind in merged 9aa982ac2 (#2478). Closed completed and labeled bug/tclvm/compiler.
 - [verified complete] [#2536](https://github.com/bitwisecook/tcl-lsp/issues/2536) tclvm: a script starts with `::errorInfo` holding a caught init error ("no library has been specified for Tcl") and `::errorCode` NONE — Fresh af93fb2ec TclVM omitted both Tcl 8.4 globals. Pinned Tcl 8.4 prints 1/1 and two empty lines. The test failed before and passed after the shared VM shell bootstrap fix. All 15 fresh product/oracle comparisons and seven explicit-library/cache comparisons pass, including later caught and uncaught errors. Both full crate suites, strict Clippy and prep-pr passed. cf7d0e3a0 merged via #2710 at f4606dbb6 after 32 successful CI checks. Closed completed and labelled bug/tclvm. Terra independently checked the later C88-built TclVM against pinned Tcl 8.4.20. Exact startup and later caught and uncaught error stdout, stderr and statuses agree. See notes/2536/current-replay.
 - [fixing] [#2542](https://github.com/bitwisecook/tcl-lsp/issues/2542) Bytecode: the Tcl 9.1 profile emits 9.0 operand widths, so byte offsets differ from tclsh 9.1 in every compiled body — Owner: group 3 agent. Reproduced on fresh origin/rust d7c1f7b7: tcl dis --dialect tcl9.1 prints push1/storeScalar1/incrScalar1Imm, identical to 9.0. Fix in progress on claude/beautiful-fermat-1r7ndj: OperandEncoding owned by tcl-bytecode layout and display, from the existing emits_wide_instructions_only fact. CLI regression against captured tclsh 9.0.5/9.1.0 listings was red, now green. 9.1 compile-shape gaps split out as C126/C127. Evidence notes/2542/. 2026-12-08: before/after tcl dis on 83 files x 8.4-9.1 byte-identical for 8.4-9.0 (8.5 label-comment nondeterminism is pre-existing, C130), 9.1 width/name only (notes/2542/dis-diff.md); tclvm vs tclsh mismatch sets identical before/after on 8.4-9.1 (notes/2542/runtime.md). Suites running.
-- [other chat] [#2544](https://github.com/bitwisecook/tcl-lsp/issues/2544) Bytecode: the Tcl 9.1 profile dispatches `try` handlers as 9.0 does; tclsh 9.1 uses a `jumpTableNum` — Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). Pinned 9.1 emits jumpTableNum, 9.0 emits comparison chain. Fresh native disassembler actually emits generic try invoke for both, even with optimisation. Tcl and native VM agree on handler and finally runtime controls. Reopened. Release-owned compiler facts need implementation. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3).
+- [blocked] [#2544](https://github.com/bitwisecook/tcl-lsp/issues/2544) Bytecode: the Tcl 9.1 profile dispatches `try` handlers as 9.0 does; tclsh 9.1 uses a `jumpTableNum` — Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). 2026-12-08: blocked. On rust, lower_try barriers every try on the bytecode target ('backend has no exception-range support'), so there is no compiled try whose 9.0 chain could become 9.1's jumpTableNum. Closing needs try compiled for the bytecode target first (TclCompileTryCmd: exception ranges, handler dispatch, trap, finally), which changes what the VM executes for every try and is outside this group's 'no tcl-vm runtime semantics' brief. Owner decision needed: lift the barrier (with a VM owner) or re-scope. work-branch closure does not port (other architecture). Evidence: notes/2544/README.md.
 - [verified complete] [#2573](https://github.com/bitwisecook/tcl-lsp/issues/2573) the number of references appears three times (TclOO method) — Fresh settled LSP shows one method lens at the reporter’s actual foreach-generated source span. The zero-call case has zero references in both lens and navigation, and executes in Tcl 8.6 and 9.0. A shared generated method and proc control has one grouped lens per location. Shared LSP-core deduplication d2face2b8 via #2591 merged 7806f2a88, closed completed, bug/lsp. Grouped count versus navigation mismatch is separately tracked. Screenshot evidence is transcribed in [the issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2573#issuecomment-7481365834).
 - [verified complete] [#2574](https://github.com/bitwisecook/tcl-lsp/issues/2574) W002 does not account for conditionally defined compatibility commands — The exact global callback genuinely fails under pinned Tcl 8.6. A valid method scope with the same conditional definition prints value under Tcl 8.6/9.0 and is W002-clean. Merged #2591 tracks command visibility and explains the unreachable helper in fresh CLI/LSP. Closed completed and labels checked.
 - [verified complete] [#2575](https://github.com/bitwisecook/tcl-lsp/issues/2575) False positive S101 diagnostic for indices returned by lsearch -all — Exact no longer emits S101 in CLI/LSP and pinned Tcl 8.6/9.0 recovers two elements. -inline control reports a string index and errors at runtime. Merged #2591 uses shared registry result-element facts. Closed completed and labels checked.
