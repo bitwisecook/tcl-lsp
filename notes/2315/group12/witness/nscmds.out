@@ -1,0 +1,22 @@
+== tclsh8.6
+array {::tcl::array::anymore ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+dict {::tcl::dict::append ::tcl::dict::create ::tcl::dict::exists ::tcl::dict::filter ::tcl::dict::for ::tcl::dict::get ::tcl::dict::incr ::tcl::dict::info ::tcl::dict::keys ::tcl::dict::lappend ::tcl::dict::map ::tcl::dict::merge ::tcl::dict::remove ::tcl::dict::replace ::tcl::dict::set ::tcl::dict::size ::tcl::dict::unset ::tcl::dict::update ::tcl::dict::values ::tcl::dict::with}
+string {::tcl::string::bytelength ::tcl::string::cat ::tcl::string::compare ::tcl::string::equal ::tcl::string::first ::tcl::string::index ::tcl::string::is ::tcl::string::last ::tcl::string::length ::tcl::string::map ::tcl::string::match ::tcl::string::range ::tcl::string::repeat ::tcl::string::replace ::tcl::string::reverse ::tcl::string::tolower ::tcl::string::totitle ::tcl::string::toupper ::tcl::string::trim ::tcl::string::trimleft ::tcl::string::trimright ::tcl::string::wordend ::tcl::string::wordstart}
+info {::tcl::info::args ::tcl::info::body ::tcl::info::cmdcount ::tcl::info::commands ::tcl::info::complete ::tcl::info::coroutine ::tcl::info::default ::tcl::info::errorstack ::tcl::info::exists ::tcl::info::frame ::tcl::info::functions ::tcl::info::globals ::tcl::info::hostname ::tcl::info::level ::tcl::info::library ::tcl::info::loaded ::tcl::info::locals ::tcl::info::nameofexecutable ::tcl::info::patchlevel ::tcl::info::procs ::tcl::info::script ::tcl::info::sharedlibextension ::tcl::info::tclversion ::tcl::info::vars}
+file {::tcl::file::atime ::tcl::file::attributes ::tcl::file::channels ::tcl::file::copy ::tcl::file::delete ::tcl::file::dirname ::tcl::file::executable ::tcl::file::exists ::tcl::file::extension ::tcl::file::isdirectory ::tcl::file::isfile ::tcl::file::join ::tcl::file::link ::tcl::file::lstat ::tcl::file::mkdir ::tcl::file::mtime ::tcl::file::nativename ::tcl::file::normalize ::tcl::file::owned ::tcl::file::pathtype ::tcl::file::readable ::tcl::file::readlink ::tcl::file::rename ::tcl::file::rootname ::tcl::file::separator ::tcl::file::size ::tcl::file::split ::tcl::file::stat ::tcl::file::system ::tcl::file::tail ::tcl::file::tempfile ::tcl::file::type ::tcl::file::volumes ::tcl::file::writable}
+binary {::tcl::binary::decode ::tcl::binary::encode ::tcl::binary::format ::tcl::binary::scan}
+encoding {::tcl::encoding::convertfrom ::tcl::encoding::convertto ::tcl::encoding::dirs ::tcl::encoding::names ::tcl::encoding::system}
+chan {::tcl::chan::blocked ::tcl::chan::close ::tcl::chan::copy ::tcl::chan::create ::tcl::chan::eof ::tcl::chan::event ::tcl::chan::flush ::tcl::chan::gets ::tcl::chan::names ::tcl::chan::pending ::tcl::chan::pipe ::tcl::chan::pop ::tcl::chan::postevent ::tcl::chan::push ::tcl::chan::puts ::tcl::chan::read ::tcl::chan::seek ::tcl::chan::tell ::tcl::chan::truncate}
+namespace {::tcl::namespace::children ::tcl::namespace::code ::tcl::namespace::current ::tcl::namespace::delete ::tcl::namespace::ensemble ::tcl::namespace::eval ::tcl::namespace::exists ::tcl::namespace::export ::tcl::namespace::forget ::tcl::namespace::import ::tcl::namespace::inscope ::tcl::namespace::origin ::tcl::namespace::parent ::tcl::namespace::path ::tcl::namespace::qualifiers ::tcl::namespace::tail ::tcl::namespace::unknown ::tcl::namespace::upvar ::tcl::namespace::which}
+package {}
+== tclvm-after --tcl-version 8.6
+array {::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::set ::tcl::array::size ::tcl::array::unset}
+dict {::tcl::dict::append ::tcl::dict::create ::tcl::dict::exists ::tcl::dict::for ::tcl::dict::get ::tcl::dict::incr ::tcl::dict::info ::tcl::dict::keys ::tcl::dict::lappend ::tcl::dict::map ::tcl::dict::merge ::tcl::dict::set ::tcl::dict::size ::tcl::dict::unset ::tcl::dict::values}
+string {::tcl::string::cat ::tcl::string::compare ::tcl::string::equal ::tcl::string::first ::tcl::string::index ::tcl::string::insert ::tcl::string::is ::tcl::string::last ::tcl::string::length ::tcl::string::map ::tcl::string::match ::tcl::string::range ::tcl::string::repeat ::tcl::string::replace ::tcl::string::reverse ::tcl::string::tolower ::tcl::string::totitle ::tcl::string::toupper ::tcl::string::trim ::tcl::string::trimleft ::tcl::string::trimright}
+info {}
+file {}
+binary {}
+encoding {}
+chan {}
+namespace ::tcl::namespace::eval
+package {}
