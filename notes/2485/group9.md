@@ -65,7 +65,7 @@ Out of scope, recorded separately:
 
 - C61: run_script 8.4 `expr {-9223372036854775807 - 2}` still promotes
   (`-9223372036854775809`; tclsh 8.4 wraps to `9223372036854775807`).
-- C163: tclvm keeps a held integer through `string length`/`string index`,
+- C165: tclvm keeps a held integer through `string length`/`string index`,
   which C converts to a string; so after those a garbled `INT64_MIN` reads
   as its value where 8.4/8.5 read `-8` (`probe/e.tcl`). 8.4 already did this
   before the change; 8.5 now does too, since `format` reads the held rep

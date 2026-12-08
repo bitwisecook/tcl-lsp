@@ -1,0 +1,6 @@
+review: 0 {local global 1}
+info-vars-undefined: 0 {{} 0 0}
+read-through-fallback: 1 {can't read "rel::q": no such variable}
+proc-link: 1 {can't read "rel::q": no such variable}
+local-qualified: 0 {fromw global}
+unqualified-fallback: 0 global

@@ -1,0 +1,10 @@
+# Gates on 402da3a9 (rebased on rust 0f9271d8), one command at a time:
+# /tmp/claude-0/s/135504771421/scratchpad/bin/gates.sh /home/user/wt/g6-2246 group6-2246 tcl-compiler tcl-cli tcl-lsp-server
+#   = (cd rust && cargo test -p <crate>) for each crate, then make rust-check, then make prep-pr
+tcl-compiler exit=0 suites 69 passed 10523 failed 0
+tcl-cli exit=0 suites 19 passed 349 failed 0
+tcl-lsp-server exit=0 suites 7 passed 2475 failed 0
+rust-check exit=2
+prep-pr exit=0
+# rust-check failed on rustfmt only (two tuples in tcl-cli/tests/cli.rs); cargo fmt --all, amended, then:
+make rust-check  -> exit=0 (dialect-drift OK; every xtask gate reachable)
