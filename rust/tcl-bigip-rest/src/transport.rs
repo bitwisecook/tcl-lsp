@@ -28,6 +28,8 @@ use base64::Engine as _;
 use ureq::http::header::{AUTHORIZATION, HOST, HeaderValue};
 use ureq::http::uri::Authority;
 use ureq::http::{Method, Request, Response, Uri};
+use ureq::unversioned::resolver::DefaultResolver;
+use ureq::unversioned::transport::{ConnectionDetails, Connector, DefaultConnector};
 
 use crate::response::ApplianceError;
 
@@ -182,7 +184,11 @@ impl Client {
             .build();
         Ok(Self {
             authority,
-            agent: ureq::Agent::new_with_config(config),
+            agent: ureq::Agent::with_parts(
+                config,
+                ConnectionSetup::default(),
+                DefaultResolver::default(),
+            ),
             session: Mutex::new(authentication),
             response_limit: options.response_limit,
         })
@@ -207,13 +213,14 @@ impl Client {
     /// Returns an error when the revocation could not be verified.
     pub fn close(&mut self) -> Result<(), Error> {
         let session = self.session.get_mut().map_err(|_| poisoned_session())?;
-        let token = match std::mem::replace(session, Session::Closed) {
-            Session::Managed(session) => session.token,
+        let token = match session {
+            Session::Managed(session) => session.token.clone(),
             _ => None,
         };
         if let Some(token) = token {
             self.revoke(&token)?;
         }
+        *self.session.get_mut().map_err(|_| poisoned_session())? = Session::Closed;
         Ok(())
     }
 
@@ -328,6 +335,7 @@ struct ManagedSession {
     token: Option<ManagedToken>,
 }
 
+#[derive(Clone)]
 struct ManagedToken {
     header: HeaderValue,
     refresh_at: Instant,
@@ -375,20 +383,34 @@ impl Transport for Client {
     }
 }
 
+#[derive(Debug, Default)]
+struct ConnectionSetup(DefaultConnector);
+
+impl Connector for ConnectionSetup {
+    type Out = <DefaultConnector as Connector>::Out;
+
+    fn connect(
+        &self,
+        details: &ConnectionDetails,
+        chained: Option<()>,
+    ) -> Result<Option<Self::Out>, ureq::Error> {
+        self.0
+            .connect(details, chained)
+            .map_err(|error| ureq::Error::Io(std::io::Error::other(BeforeSend(error))))
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error(transparent)]
+struct BeforeSend(ureq::Error);
+
 fn exchange_error(error: &ureq::Error) -> Error {
-    use std::io::ErrorKind;
     match error {
         ureq::Error::HostNotFound
-        | ureq::Error::ConnectionFailed
-        | ureq::Error::Timeout(ureq::Timeout::Connect | ureq::Timeout::Resolve)
-        | ureq::Error::Tls(_)
-        | ureq::Error::Rustls(_) => Error::Connect(error.to_string()),
-        ureq::Error::Io(io)
-            if matches!(
-                io.kind(),
-                ErrorKind::ConnectionRefused | ErrorKind::AddrNotAvailable
-            ) =>
-        {
+        | ureq::Error::Timeout(ureq::Timeout::Connect | ureq::Timeout::Resolve) => {
+            Error::Connect(error.to_string())
+        }
+        ureq::Error::Io(io) if io.get_ref().is_some_and(|source| source.is::<BeforeSend>()) => {
             Error::Connect(error.to_string())
         }
         _ => Error::Exchange(error.to_string()),

@@ -19,7 +19,7 @@
 //! `f5 fetch` — pull SCF/UCS from a live BIG-IP device.
 //!
 //! Handles credential resolution, transport dispatch, and the arg surfaces; the
-//! live REST flow (UCS save → poll-download → `ucs_to_scf` →
+//! REST flow (UCS save → ranged download → `ucs_to_scf` →
 //! cache-dir/`latest`/`fetch.meta`) and the SSH flow are both implemented but
 //! exercised only against a live device.
 //!
@@ -172,14 +172,24 @@ fn via_ssh(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, String>
     })
 }
 
-/// The live REST flow: trigger a UCS save, poll-download it, reconstruct the
-/// SCF locally via `tcl_bigip_io::ucs_to_scf`. Returns a [`RestError`] so
-/// `fetch_scf` can tell a failed connection (fall back to SSH) from any other
-/// failure (propagate).
+/// Check REST connectivity before the UCS collection workflow.
+fn rest_appliance(
+    creds: &Credentials,
+    args: &FetchArgs,
+) -> Result<Appliance<transport::Client>, RestError> {
+    let api = rest::api(creds, args.insecure, args.timeout)?;
+    if args.transport == "auto" {
+        api.version()?;
+    }
+    Ok(Appliance::new(api))
+}
+
+/// Collect a UCS and reconstruct the SCF locally. Live REST mutation
+/// remains disabled while the UCS creation and cleanup contract is qualified.
 fn via_rest(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, RestError> {
     let fetched_at = Timestamp::now();
     let name = UcsName::new(fetch_artefact_name(fetched_at))?;
-    let appliance = Appliance::new(rest::api(creds, args.insecure, args.timeout)?);
+    let appliance = rest_appliance(creds, args)?;
     let mut ucs_data = Vec::new();
     let _receipt = appliance
         .collect_ucs(&name, &mut ucs_data, 256 * 1024 * 1024)

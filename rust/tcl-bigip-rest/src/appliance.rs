@@ -411,13 +411,25 @@ impl<T: Transport> Appliance<T> {
                     discard: None,
                 });
             }
+            Err(error) if error.delivery() == Delivery::NotSent => {
+                return Err(Error::Unsubmitted {
+                    id,
+                    cause: Box::new(error.into()),
+                    discard: self.api.discard(id).err(),
+                });
+            }
             Err(error)
-                if error.class() == Some(Class::Rejected) || error.authorization_refused() =>
+                if error.class() == Some(Class::Rejected)
+                    || matches!(error.class(), Some(Class::Denied | Class::Unauthenticated))
+                    || error.authorization_refused() =>
             {
-                let discard = error
-                    .authorization_refused()
-                    .then(|| self.api.discard(id).err())
-                    .flatten();
+                let refused = matches!(error.class(), Some(Class::Denied | Class::Unauthenticated))
+                    || error.authorization_refused();
+                let discard = if refused {
+                    self.api.discard(id).err()
+                } else {
+                    None
+                };
                 return Err(Error::Rejected {
                     id,
                     reason: error.to_string(),

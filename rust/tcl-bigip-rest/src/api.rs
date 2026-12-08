@@ -28,9 +28,7 @@ use ureq::http::header::{ACCEPT, CONTENT_RANGE, CONTENT_TYPE, HeaderMap, HeaderV
 use ureq::http::{Method, Request, Response};
 
 pub use crate::response::{ApplianceError, Class, McpdCode};
-use crate::transport::Delivery;
-
-use crate::transport::{self, Transport};
+use crate::transport::{self, Delivery, Transport};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -92,15 +90,7 @@ impl<T: Transport> Api<T> {
     /// # Errors
     /// Returns an error when the response cannot identify exactly one member.
     pub fn device_identity(&self) -> Result<DeviceIdentity, Error> {
-        let version = self.json(
-            Method::GET,
-            "/mgmt/tm/sys/version",
-            None,
-            HeaderMap::new(),
-            |value| build_fields(value).is_some(),
-        )?;
-        let (version, build) = build_fields(version.body())
-            .ok_or_else(|| Error::Response("system version is missing".into()))?;
+        let (version, build) = self.version()?;
         let device = self.json(
             Method::GET,
             "/mgmt/tm/cm/device",
@@ -112,9 +102,26 @@ impl<T: Transport> Api<T> {
             .ok_or_else(|| Error::Response("local HA member is missing".into()))?;
         Ok(DeviceIdentity {
             member,
-            version: version.into(),
-            build: build.into(),
+            version,
+            build,
         })
+    }
+
+    /// Read the running version and build from system statistics.
+    ///
+    /// # Errors
+    /// Returns transport or appliance errors if version or build is missing.
+    pub fn version(&self) -> Result<(String, String), Error> {
+        let response = self.json(
+            Method::GET,
+            "/mgmt/tm/sys/version",
+            None,
+            HeaderMap::new(),
+            |value| build_fields(value).is_some(),
+        )?;
+        build_fields(response.body())
+            .map(|(version, build)| (version.into(), build.into()))
+            .ok_or_else(|| Error::Response("system version is missing".into()))
     }
 
     /// Read or write one object and check its identity.
@@ -387,7 +394,7 @@ impl<T: Transport> Api<T> {
         for _ in 0..2 {
             match self.transport.send(request.clone()) {
                 Err(transport::Error::Connect(_)) if read => {}
-                Ok(response) if read => {
+                Ok(response) if read && !response.status().is_success() => {
                     let detail = serde_json::from_slice::<Value>(response.body()).ok();
                     let error = ApplianceError::from_response(
                         request.method().clone(),
@@ -407,6 +414,16 @@ impl<T: Transport> Api<T> {
             }
         }
         Ok(self.transport.send(request)?)
+    }
+}
+
+impl Api<transport::Client> {
+    /// Revoke the current managed token.
+    ///
+    /// # Errors
+    /// Returns an error when the revocation could not be verified.
+    pub fn close(&mut self) -> Result<(), transport::Error> {
+        self.transport.close()
     }
 }
 
