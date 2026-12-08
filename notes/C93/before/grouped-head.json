@@ -1,0 +1,28 @@
+{
+  "tool": "tcl-probe lsp completion",
+  "binary": {
+    "path": "/workspace/tcl-lsp/target/x86_64-unknown-linux-gnu/debug/tcl-lsp-server",
+    "mtime": "2026-12-08T02:03:48Z",
+    "stale": false,
+    "newest_source": "rust/tcl-vm/src/command.rs",
+    "newest_source_mtime": "2026-12-08T02:01:11Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/tcl-since-225/2733/c93-session/fixtures/grouped-head",
+  "file": "test.tcl",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 0,
+    "col0": 18,
+    "needle": "\"string\" le",
+    "nth": 1,
+    "offset": 11,
+    "occurrences": 1,
+    "word": "le"
+  },
+  "result": {
+    "count": 0,
+    "is_incomplete": false,
+    "items": []
+  }
+}
