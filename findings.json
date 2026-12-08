@@ -1023,7 +1023,7 @@
     "key": "C111",
     "status": "reproduced",
     "title": "Interpolation rewrite of adjacent bare substitutions leaves a stray closer",
-    "evidence": "Original `puts [string length abc][string length xyz]` prints `33`. Existing rewrite produces `puts \"33\"]`. Both pinned 8.6.18 and 9.0.5 original exit zero and rewritten exit one. A retained full word span avoids the truncated representative token. See notes/2425/source-owner/bare-exact-status.tsv."
+    "evidence": "Original `puts [string length abc][string length xyz]` prints `33`. Existing rewrite produces `puts \"33\"]`. Both pinned 8.6.18 and 9.0.5 original exit zero and rewritten exit one. A retained full word span avoids the truncated representative token. See notes/2425/source-owner/bare-exact-status.tsv. The simpler `puts x[string length abc]` also rewrites to `puts \"x3\"]` and errors on both pinned releases. The whole bare composite starts with literal text, so closer recovery needs the final retained command part. See notes/2425/source-owner/bare-final."
   },
   {
     "key": "C112",

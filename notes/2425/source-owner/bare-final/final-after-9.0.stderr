@@ -1,0 +1,4 @@
+extra characters after close-quote
+    while executing
+"puts "x3"]"
+    (file "/tmp/tcl-since-225/2425-product-session/bare-final-sub-opt-9.0.tcl" line 1)

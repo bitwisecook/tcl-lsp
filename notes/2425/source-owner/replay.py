@@ -33,13 +33,14 @@ def main() -> int:
     with binary.open('rb') as handle:
         info['sha256'] = hashlib.file_digest(handle, 'sha256').hexdigest()
     env = os.environ.copy() | {'XDG_CONFIG_HOME': str(HERE / 'absent-config')}
-    exact = {'exact': 'puts "x[string length {a]b}]y"\n',
+    fixtures = {'exact': 'puts "x[string length {a]b}]y"\n',
              'bare-match': 'puts [string match -nocase {a]€} {€a}]\n',
              'bare-length': 'puts [string length {a]€}]\n',
              'guards': (SOURCES / 'regression.tcl').read_text(),
              'variable-name': 'set {x[string length abc]} [info patchlevel]\nputs "v=${x[string length abc]}"\n',
              'literal-quote': 'puts a"x[string length abc]y\n',
              'adjacent-bare': 'puts [string length abc][string length xyz]\n',
+             'bare-final-sub': 'puts x[string length abc]\n',
              'literal-dollar': 'puts "$[string length abc]"\n',
              'colon-dollar': 'puts "$:[string toupper :bar]"\n',
              'empty-result': 'puts "\\x[string range abc 2 1]3"\n',
@@ -59,7 +60,7 @@ def main() -> int:
             version_file.write_text('puts [info patchlevel]\n')
             version = run([oracle, version_file], oracle_env)
             assert version['status'] == 0 and str(version['stdout']).startswith(release), version
-            for name, source in exact.items():
+            for name, source in fixtures.items():
                 original = HERE / f'{name}.tcl'
                 original.write_text(source)
                 transformed = HERE / f'{args.stage}-{name}-{release}.tcl'

@@ -41,7 +41,7 @@
      let pinned = [config.escapes];
      let grammars = if dialect
          .and_then(tcl_dialect::DialectProfile::runtime_version)
-@@ -2657,110 +2660,217 @@
+@@ -2657,110 +2660,234 @@
 
  fn visit_string_interpolation_cmd_subs(
      ctx: &mut PassContext<'_>,
@@ -153,15 +153,15 @@
 +    }) else {
          return;
 +    };
-+    let Some((span, inside, quoted)) = interpolation_source(ctx.source, source.span, text)
++    let Some((span, inside, quoted)) = interpolation_source(ctx.source, source.span, parts, text)
 +    else {
 +        return;
 +    };
 +    if !quoted
 +        && (inside.ends_with('\\')
-+            || parts.iter().any(|part| {
-+                matches!(part, WordPart::Text { text, .. } if text.contains('"'))
-+            }))
++            || parts
++                .iter()
++                .any(|part| matches!(part, WordPart::Text { text, .. } if text.contains('"'))))
 +    {
 +        return;
 +    }
@@ -252,6 +252,7 @@
 +fn interpolation_source<'a>(
 +    source: &str,
 +    span: tcl_lexer::Span,
++    parts: &[WordPart],
 +    text: &'a str,
 +) -> Option<(tcl_lexer::Span, &'a str, bool)> {
 +    let inside = text
@@ -267,7 +268,23 @@
 +        };
 +        (body == inside).then_some((span, inside, quoted))
 +    };
-+    written_body(span).or_else(|| written_body(tcl_lexer::word_span_at(source, span)))
++    if let Some(written) = written_body(span) {
++        return Some(written);
++    }
++    let closing_span = if source.as_bytes().get(span.start() as usize) == Some(&b'"') {
++        span
++    } else {
++        match parts.last()? {
++            WordPart::CommandSubstitution { source, .. } | WordPart::Variable { source, .. }
++                if source.provenance == Provenance::Source =>
++            {
++                source.span
++            }
++            _ => return None,
++        }
++    };
++    let end = tcl_lexer::word_span_at(source, closing_span).end();
++    written_body(tcl_lexer::Span::new(span.start(), end))
 +}
 +
 +/// The retained command spelling includes both brackets, even when its
@@ -295,13 +312,14 @@
 +    index: usize,
 +    command_start: usize,
 +) -> Option<&'a str> {
-+    match index.checked_sub(1).and_then(|previous| parts.get(previous)) {
-+        Some(WordPart::Text { text, source: site }) => {
-+            (site.provenance == Provenance::Source
-+                && site.span.end() as usize == command_start
-+                && source.get(site.span.as_range()) == Some(text.as_str()))
-+            .then_some(text.as_str())
-+        }
++    match index
++        .checked_sub(1)
++        .and_then(|previous| parts.get(previous))
++    {
++        Some(WordPart::Text { text, source: site }) => (site.provenance == Provenance::Source
++            && site.span.end() as usize == command_start
++            && source.get(site.span.as_range()) == Some(text.as_str()))
++        .then_some(text.as_str()),
 +        Some(WordPart::Opaque { .. }) => None,
 +        _ => Some(""),
 +    }
@@ -327,8 +345,7 @@
 +                &parts[previous],
 +                WordPart::Text { text, .. } if text == ":"
 +            )
-+        })
-+    {
++        }) {
 +        (index.checked_sub(2), command_start - 1)
 +    } else {
 +        (index.checked_sub(1), command_start)

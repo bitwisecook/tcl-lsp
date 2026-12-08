@@ -66,8 +66,8 @@
 +            Some("x3abc\n"),
 +        ),
 +        (
-+            "puts pre[string length {a]b}]post\nputs [string length abc][string length xyz]\n",
-+            Some("pre3post\n33\n"),
++            "puts pre[string length {a]b}]post\nputs [string length abc][string length xyz]\nputs x[string length abc]\n",
++            Some("pre3post\n33\nx3\n"),
 +        ),
 +        ("puts a\"x[string length abc]y\n", Some("a\"x3y\n")),
 +        ("puts a[string length abc]\\", Some("a3\\\n")),
