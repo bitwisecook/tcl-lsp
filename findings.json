@@ -609,7 +609,7 @@
     "key": "C61",
     "status": "reproduced",
     "title": "Tcl 8.4 standalone arithmetic promotes classic wrapping integer results",
-    "evidence": "Pinned Tcl 8.4 and frozen products disagree on wrapping add, subtract, multiply, unary negation and incr at the wide limits. The existing VM classic numeric paths match the measured controls. Use the same release policy and shared arithmetic semantics in the standalone adapter. See runtime-proof-review/c60."
+    "evidence": "Pinned Tcl 8.4 and frozen products disagree on wrapping add, subtract, multiply, unary negation and incr at the wide limits. The existing VM classic numeric paths match the measured controls. Use the same release policy and shared arithmetic semantics in the standalone adapter. See runtime-proof-review/c60. Group 9's #2485 PR wraps unary negation of INT64_MIN under 8.4 in runtime/rust `bignum::neg` (the issue's literal `-9223372036854775808` row); add, subtract, multiply, mathop and incr still promote (witness: `expr {-9223372036854775807 - 2}` is -9223372036854775809 where tclsh 8.4.20 prints 9223372036854775807)."
   },
   {
     "key": "C62",
@@ -1360,5 +1360,11 @@
     "status": "reproduced",
     "title": "string repeat constant fold reads a leading-zero count as decimal on Tcl 8.5/8.6",
     "evidence": "Found by group 12 during #2127. tcl-registry fold_repeat (rust/tcl-registry/src/commands/tcl/string_.rs) parses the count with Rust usize parse after a Unicode trim and is registered release-invariantly. Fresh tclvm 79857da256 and ad097fb368 under --tcl-version 8.5 and 8.6: top-level `puts [string length [string repeat a 010]]` prints 10 and `{ 010 }` prints 10, where pinned tclsh 8.5.19 and 8.6.18 print 8 (octal); the same call inside a proc prints 8 in the VM. 8.4.20 and 9.x match (8, and 10 on 9.x). The fold must abstain on a count whose reading is release-dependent (leading zero, non-ASCII space) or read it under the target release. Receipts: notes/2127/group12/fold.tcl, before/fold-*, after/fold-*. Owner: group 12 agent (2026-12-08)."
+  },
+  {
+    "key": "C163",
+    "status": "reproduced",
+    "title": "tclvm keeps a held integer through string length and string index, which C converts to a string",
+    "evidence": "Found by group 9 during #2485 (rust ad097fb368). Tcl 8.4.20 and 8.5.19 convert a value to the string type for `string length` and `string index` (and `llength` to a list), dropping the integer rep, so a computed INT64_MIN read afterwards is its `-8` spelling: `format \"%d %x\" $m $m` prints `-8 fffffffffffffff8` and `expr {$m == -8}` is 1. tclvm keeps IntRep::Int through `string length` and `string index` (it drops it for `llength`), so it reads -2^63: 8.4 prints `-9223372036854775808 8000000000000000` and 0. Only the garbled INT64_MIN makes the difference visible. Witness notes/2485/probe/e.tcl with tclsh and tclvm outputs. Representation tracking is tcl-vm runtime semantics (groups 2/12), not fixed by #2485."
   }
 ]
