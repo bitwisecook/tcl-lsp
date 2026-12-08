@@ -288,9 +288,9 @@ pub(crate) fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             // the `$var` opcode path) — and a trace may create the variable
             // before the read resolves (tcltest's `SafeFetch` lazily
             // initialises a constraint this way).
-            match vm.read_var_traced(&n) {
-                Ok(Some(value)) => ok(value),
-                Ok(None) => vm.read_miss(&n),
+            match vm.read_var_traced_or_miss(&n) {
+                Ok(Ok(value)) => ok(value),
+                Ok(Err(miss)) => vm.traced_read_miss(&n, miss),
                 Err(c) => c,
             }
         }

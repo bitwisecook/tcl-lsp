@@ -9823,9 +9823,36 @@ impl Vm {
         &mut self,
         name: &str,
     ) -> Result<Option<Value>, Completion<Value>> {
+        Ok(self.read_var_traced_or_miss(name)?.ok())
+    }
+
+    /// [`Self::read_var_traced`] that also says why a read found no value.
+    /// A read that selected a cell before its traces ran reports that cell's
+    /// state afterwards, as `TclPtrGetVarIdx` does, so a callback that deletes
+    /// or retypes the variable cannot turn the read into a lookup failure.
+    pub(crate) fn read_var_traced_or_miss(
+        &mut self,
+        name: &str,
+    ) -> Result<Result<Value, Option<VarMiss>>, Completion<Value>> {
+        if let Some((base, _)) = elem_ref(name) {
+            let selected = self.selected_array(base).is_some();
+            let cell = self.trace_cell(name).and_then(|cell| cell.id);
+            self.fire_var_traces(name, "read")?;
+            let value = cell.map_or_else(|| self.var_get(name), |id| self.read_resolved_cell(id));
+            return Ok(value.ok_or_else(|| selected.then(|| self.selected_array_miss(base))));
+        }
         let cell = self.trace_cell(name).and_then(|cell| cell.id);
         self.fire_var_traces(name, "read")?;
-        Ok(cell.map_or_else(|| self.var_get(name), |id| self.read_resolved_cell(id)))
+        let Some(id) = cell else {
+            return Ok(self.var_get(name).ok_or(None));
+        };
+        Ok(self.read_resolved_cell(id).ok_or_else(|| {
+            Some(if self.var_is_array(name) {
+                VarMiss::IsArray
+            } else {
+                VarMiss::Undefined
+            })
+        }))
     }
 
     /// Element form of [`Self::read_var_traced`]. Keeping the already-split
@@ -9837,8 +9864,47 @@ impl Vm {
         name: &str,
         key: &str,
     ) -> Result<Option<Value>, Completion<Value>> {
-        self.read_elem_traced_from(name, key, self.current_level())
-            .1
+        Ok(self.read_elem_traced_or_miss(name, key)?.ok())
+    }
+
+    /// [`Self::read_elem_traced`] that also says why the read found no value.
+    /// Once an array was selected, the miss reads that array's state after
+    /// the traces ran (`TclPtrGetVarIdx`): still defined, the element is
+    /// missing; deleted, the variable is.
+    pub(crate) fn read_elem_traced_or_miss(
+        &mut self,
+        name: &str,
+        key: &str,
+    ) -> Result<Result<Value, Option<VarMiss>>, Completion<Value>> {
+        let selected = self.selected_array(name).is_some();
+        let value = self
+            .read_elem_traced_from(name, key, self.current_level())
+            .1?;
+        Ok(value.ok_or_else(|| selected.then(|| self.selected_array_miss(name))))
+    }
+
+    /// The array cell `base` names before an element read's traces run.
+    fn selected_array(&self, base: &str) -> Option<VarId> {
+        self.resolve_var_from(base, self.current_level())
+            .filter(|resolved| resolved.elem.is_none())
+            .and_then(|resolved| resolved.id)
+            .filter(|&id| {
+                self.var_arena
+                    .get(id)
+                    .is_some_and(|cell| matches!(cell.state(), Local::Array(_)))
+            })
+    }
+
+    /// Why an element read found nothing once its traces ran, given that it
+    /// selected array `base` first: C keeps the selected variable alive
+    /// across the callbacks, so a defined variable of the name, array or
+    /// not, leaves the element missing, and only a deleted one is missing.
+    fn selected_array_miss(&self, base: &str) -> VarMiss {
+        if self.has_var(base) {
+            VarMiss::NoSuchElement
+        } else {
+            VarMiss::Undefined
+        }
     }
 
     /// Frame-addressed, already-split element read. The boolean records whether
@@ -12496,6 +12562,20 @@ impl Vm {
     pub(crate) fn read_miss_error(&self, name: &str) -> CmdError {
         let (base, key) = elem_ref(name).map_or((name, None), |(base, key)| (base, Some(key)));
         self.variable_error(VarOp::Read, base, key, VarLookup::Name)
+    }
+
+    /// The error of a traced read of `name` by name, from the miss
+    /// [`Self::read_var_traced_or_miss`] reported or else the current state.
+    pub(crate) fn traced_read_miss(&self, name: &str, miss: Option<VarMiss>) -> Completion<Value> {
+        let (base, key) = elem_ref(name).map_or((name, None), |(base, key)| (base, Some(key)));
+        let miss = miss.unwrap_or_else(|| self.variable_miss(VarOp::Read, base, key));
+        completion_from_cmd_error(CmdError::variable(
+            VarOp::Read,
+            base,
+            key,
+            miss,
+            VarLookup::Name,
+        ))
     }
 
     /// [`Self::read_miss_error`] as an error completion.

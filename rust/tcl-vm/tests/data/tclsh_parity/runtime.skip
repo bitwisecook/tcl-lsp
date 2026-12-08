@@ -6,6 +6,8 @@ tcloo_unknown_filter
 variable_error_codes
 # Interpreter paths: the WASM runtime sets no TCL LOOKUP INTERP code and does not resolve every subcommand's path (#2342).
 interp_lookup_error_codes
+# Traced reads: the WASM runtime sets no C errorCode for a read its traces leave without a value (#2342).
+traced_read_miss
 # tcl_precision: the WASM runtime prints every double at the release's default
 # precision, its foreach reads the list's string without converting it, and it
 # reads 8.4's out-of-range digits (a subnormal) as a number.

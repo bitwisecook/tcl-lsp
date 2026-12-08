@@ -3612,9 +3612,9 @@ impl Vm {
             // to carry no `(index)` part), so they are the same arm here.
             Op::LOAD_STK | Op::LOAD_SCALAR_STK => {
                 let name = pop(f).to_str();
-                match try_op!(self.read_var_traced(&name)) {
-                    Some(v) => f.stack.push(v),
-                    None => return Tick::Return(self.read_miss(&name)),
+                match try_op!(self.read_var_traced_or_miss(&name)) {
+                    Ok(v) => f.stack.push(v),
+                    Err(miss) => return Tick::Return(self.traced_read_miss(&name, miss)),
                 }
             }
             Op::STORE_STK | Op::STORE_SCALAR_STK => {
@@ -3639,9 +3639,15 @@ impl Vm {
             // Variables (LVT form, proc bodies)
             Op::LOAD_SCALAR1 | Op::LOAD_SCALAR4 => {
                 let name = lvt_name(imm0(instr));
-                let Some(v) = try_op!(self.read_var_traced(&name)) else {
-                    let miss = self.variable_error(VarOp::Read, &name, None, VarLookup::Slot);
-                    return Tick::Return(crate::command::completion_from_cmd_error(miss));
+                let v = match try_op!(self.read_var_traced_or_miss(&name)) {
+                    Ok(v) => v,
+                    Err(miss) => {
+                        let miss =
+                            miss.unwrap_or_else(|| self.variable_miss(VarOp::Read, &name, None));
+                        let error =
+                            CmdError::variable(VarOp::Read, &name, None, miss, VarLookup::Slot);
+                        return Tick::Return(crate::command::completion_from_cmd_error(error));
+                    }
                 };
                 f.stack.push(v);
             }
@@ -3730,9 +3736,20 @@ impl Vm {
             Op::LOAD_ARRAY_STK => {
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
-                let Some(v) = try_op!(self.read_elem_traced(&name, &key)) else {
-                    let miss = self.variable_error(VarOp::Read, &name, Some(&key), VarLookup::Name);
-                    return Tick::Return(crate::command::completion_from_cmd_error(miss));
+                let v = match try_op!(self.read_elem_traced_or_miss(&name, &key)) {
+                    Ok(v) => v,
+                    Err(miss) => {
+                        let miss = miss
+                            .unwrap_or_else(|| self.variable_miss(VarOp::Read, &name, Some(&key)));
+                        let error = CmdError::variable(
+                            VarOp::Read,
+                            &name,
+                            Some(&key),
+                            miss,
+                            VarLookup::Name,
+                        );
+                        return Tick::Return(crate::command::completion_from_cmd_error(error));
+                    }
                 };
                 f.stack.push(v);
             }
@@ -3746,9 +3763,20 @@ impl Vm {
             Op::LOAD_ARRAY1 | Op::LOAD_ARRAY4 => {
                 let name = lvt_name(imm0(instr));
                 let key = pop(f).to_str();
-                let Some(v) = try_op!(self.read_elem_traced(&name, &key)) else {
-                    let miss = self.variable_error(VarOp::Read, &name, Some(&key), VarLookup::Slot);
-                    return Tick::Return(crate::command::completion_from_cmd_error(miss));
+                let v = match try_op!(self.read_elem_traced_or_miss(&name, &key)) {
+                    Ok(v) => v,
+                    Err(miss) => {
+                        let miss = miss
+                            .unwrap_or_else(|| self.variable_miss(VarOp::Read, &name, Some(&key)));
+                        let error = CmdError::variable(
+                            VarOp::Read,
+                            &name,
+                            Some(&key),
+                            miss,
+                            VarLookup::Slot,
+                        );
+                        return Tick::Return(crate::command::completion_from_cmd_error(error));
+                    }
                 };
                 f.stack.push(v);
             }
