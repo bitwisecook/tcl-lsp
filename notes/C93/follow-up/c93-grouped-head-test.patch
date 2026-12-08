@@ -1,0 +1,33 @@
+--- a/rust/tcl-lsp-server/tests/e2e/completion.rs
++++ b/rust/tcl-lsp-server/tests/e2e/completion.rs
+@@ -892,6 +892,30 @@
+ }
+
+ #[test]
++fn tcl_string_completes_after_a_grouped_literal_head_in_substitution() {
++    let mut lsp = irule_completion_server_2733();
++    for source in ["set c [\"string\" le]\n", "set c [{string} le]\n"] {
++        let uri = unique_uri("tcl");
++        lsp.open_ready(&uri, source);
++        let items = by_label(&mut lsp, &uri, 0, 18);
++        assert_eq!(
++            items.keys().map(String::as_str).collect::<Vec<_>>(),
++            ["length"],
++            "{source:?}: {items:?}"
++        );
++    }
++}
++
++#[test]
++fn tcl_grouped_computed_head_keeps_ordinary_completion() {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("tcl");
++    lsp.open_ready(&uri, "set head string\nset c [\"$head\" le]\n");
++    let items = by_label(&mut lsp, &uri, 1, 17);
++    assert!(!items.contains_key("length"), "{items:?}");
++}
++
++#[test]
+ fn irule_clock_completes_inside_nested_substitution() {
+     let source = "when CLIENT_DATA {\n    set c [list [clock s]]\n}\n";
+     assert_irule_clock_subcommands(source, 1, 24);

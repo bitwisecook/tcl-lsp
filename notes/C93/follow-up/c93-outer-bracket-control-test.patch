@@ -1,0 +1,32 @@
+--- a/rust/tcl-lsp-server/tests/e2e/completion.rs
++++ b/rust/tcl-lsp-server/tests/e2e/completion.rs
+@@ -955,6 +955,29 @@
+     assert_irule_clock_subcommands(source, 2, 18);
+ }
+
++const BRACKET_CONTROL_SUBSTITUTION: &str =
++    "when CLIENT_DATA {\n    set c [if {1} {set x [clock s]}]\n}\n";
++
++#[test]
++fn irule_clock_completes_inside_control_body_in_substitution() {
++    assert_irule_clock_subcommands(BRACKET_CONTROL_SUBSTITUTION, 1, 33);
++}
++
++#[test]
++fn irule_clock_inside_substitution_with_rebound_body_owner_keeps_ordinary_completion() {
++    let mut lsp = irule_completion_server_2733();
++    let uri = unique_uri("irule");
++    let source = format!("proc if {{condition body}} {{return}}\n{BRACKET_CONTROL_SUBSTITUTION}");
++    lsp.open_ready_lang(&uri, &source, "tcl-irule");
++    let items = by_label(&mut lsp, &uri, 2, 33);
++    assert!(!items.contains_key("seconds"), "{items:?}");
++    assert_ne!(
++        items.get("scan").and_then(|item| item["detail"].as_str()),
++        Some("Parse a date/time string."),
++        "{items:?}"
++    );
++}
++
+ #[test]
+ fn irule_clock_substitution_preserves_utf16_caret_2733() {
+     let line = r#"    set c "😀 [clock s]""#;

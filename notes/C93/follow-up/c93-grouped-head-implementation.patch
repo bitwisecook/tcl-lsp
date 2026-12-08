@@ -1,0 +1,47 @@
+--- a/rust/tcl-compiler/src/analyser/scope.rs
++++ b/rust/tcl-compiler/src/analyser/scope.rs
+@@ -2339,25 +2339,33 @@
+     if segment.expand_word.is_some() {
+         return None;
+     }
+-    let literal_word = |word: &crate::parsing::syntax::red::SyntaxNode<'_>| {
++    let literal_word = |word: &crate::parsing::syntax::red::SyntaxNode<'_>, grouped_head| {
+         let mut fragments = word.children();
+         let Some(SyntaxElement::Token(fragment)) = fragments.next() else {
+             return None;
+         };
+-        if fragments.next().is_some()
+-            || fragment.token_type() != tcl_lexer::TokenType::Esc
+-            || fragment.in_quote()
+-            || fragment.raw() != fragment.text()
+-            || fragment.raw().contains(['"', '\\'])
+-        {
++        let text = fragment.text();
++        if fragments.next().is_some() || text.is_empty() || text.contains(['"', '\\']) {
+             return None;
+         }
+-        let span = fragment.raw_span();
+-        Some(Span::new(span.start() + base, span.end() + base))
++        let token = fragment.to_token();
++        let raw = fragment.raw();
++        let written = match (token.kind, token.content_offset) {
++            (TokenType::Esc, 0) if !fragment.in_quote() => raw,
++            (TokenType::Esc, 1) if grouped_head => raw.strip_prefix('"')?.strip_suffix('"')?,
++            (TokenType::Str, 1) if grouped_head => raw.strip_prefix('{')?.strip_suffix('}')?,
++            _ => return None,
++        };
++        if written != text {
++            return None;
++        }
++        let start = fragment.raw_span().start() + base + u32::from(token.content_offset);
++        let width = u32::try_from(text.len()).expect("literal word width fits in u32");
++        Some(Span::new(start, start + width))
+     };
+-    let head = literal_word(words.first()?)?;
++    let head = literal_word(words.first()?, true)?;
+     let first_argument = match words.get(1) {
+-        Some(word) => Some(literal_word(word)?),
++        Some(word) => Some(literal_word(word, false)?),
+         None => None,
+     };
+     Some(super::types::EventSubstitutionCommand {
