@@ -1227,13 +1227,13 @@
     "key": "C139",
     "status": "reproduced",
     "title": "tcl-spectcl cache test fails in the full lib run on rust",
-    "evidence": "Found under #2288 (group 1). `cargo test -p tcl-spectcl --lib` on clean origin/rust d7c1f7b7 (separate worktree and target dir) fails `cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust` at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`), 248 passed 1 failed on two consecutive runs; it passes alone and with only `cache::` tests, so shared cache state across tests is the likely cause. Not fixed here (outside C13)."
+    "evidence": "Found under #2288 (group 1). `cargo test -p tcl-spectcl --lib` on clean origin/rust d7c1f7b7 (separate worktree and target dir) fails `cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust` at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`), 248 passed 1 failed on two consecutive runs; it passes alone and with only `cache::` tests, so shared cache state across tests is the likely cause. Not fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged)."
   },
   {
     "key": "C140",
     "status": "reproduced",
     "title": "W105 is not reported for an unbraced body inside a command substitution",
-    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13)."
+    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged)."
   },
   {
     "key": "C141",
@@ -1396,5 +1396,47 @@
     "status": "fixing",
     "title": "string is wideinteger is bounded to i64 before 9.0, and -failindex reports -1 for a junk-suffixed bignum",
     "evidence": "Found by group 12 during #2333. notes/2333/group12/siw.tcl, siw85.tcl: tclsh 8.5.19 and 8.6.18 accept `string is wideinteger` up to magnitude 2^64-1 (9223372036854775808, -18446744073709551615, 0xffffffffffffffff), command and 8.6 compiled; tclvm caps at i64 on both. sii3.tcl: for `99999999999999999999x` and `18446744073709551615x` tclsh 8.5-9.1 report -failindex 20 (TclParseNumber's stop), tclvm -1 (string_is::scan_integer refuses a past-wide bignum before checking the tail); 8.4 reports -1 whenever strtol's leading value is outside C int. Fix with #2333's string is width change. Owner: group 12 agent (2026-12-08)."
+  },
+  {
+    "key": "C169",
+    "status": "reproduced",
+    "title": "Standalone runtime lists a trace-created undefined variable in info vars",
+    "evidence": "Found by group 11 on #2311 (standalone runtime). notes/2311/group11/review/undefined-listing.tcl: `trace add variable ::tt::traced write …` on a missing variable, then `namespace eval ::tt {variable declared}`; `info vars ::tt::*` is `::tt::declared` in tclsh 8.4.20-9.1.0 and `::tt::declared ::tt::traced` in run_script and the WASM product (base 79857da2 and the #2311 fix alike; out3-undefined-listing). `vars::ensure_undefined` installs the self-link marker that `variable` uses, which `VarTable::names` lists; C keeps a traced undefined Var in the table without VAR_NAMESPACE_VAR. The #2311 alias hold (VarTable::holds) is the shape a fix could reuse. Owner: group 11 agent (2026-12-08)."
+  },
+  {
+    "key": "C170",
+    "status": "PR open",
+    "title": "serde 1.0.229 yanked: cargo-deny (a required rust check) fails on every PR",
+    "evidence": "Found by group 10 on PR #2812 (cargo-deny job 147876478506, 2026-12-08 22:55Z): error[yanked] for serde, serde_core and serde_derive 1.0.229. crates.io lists 1.0.229 yanked and 1.0.230 published 22:29Z; #2801's cargo-deny passed at 22:02Z, before the yank. All 12 tracked Cargo.lock files on rust a44291bb pin 1.0.229. Branch claude/charming-cerf-i5ca62 (89e6ac7f) moves each lock to 1.0.230 for those three crates only (36 version lines and checksums) via `cargo update --manifest-path <m> -p serde@1.0.229 --precise 1.0.230`; `cargo metadata --locked` resolves for every lock. Opening its PR was refused by this session's permission classifier (not an issue PR); the owner was asked to open it or allow it. Until rust moves the locks, cargo-deny fails on every new PR head."
+  },
+  {
+    "key": "C171",
+    "status": "reproduced",
+    "title": "tclvm resolves the default unknown handler in the current namespace and calls it as `unknown`, where C calls `::unknown`",
+    "evidence": "Found by group 12 while drafting #2292. notes/2292/group12/witness/w/abs_unknown.tcl and unknown_level0.tcl, outputs in witness/out (tclvm-after b33b97d6 vs tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0): with `proc ::unknown` and `proc ns::unknown` both defined, an unknown command inside `namespace eval ns` and inside `ns::p` prints `global:nosuch 1` / `global:nosuch 2` in tclsh on every release and `ns:nosuch …` in tclvm; `info level 0` in the handler is `::unknown nosuch 1` in tclsh and `unknown nosuch 1` in tclvm, errorInfo `(procedure \"unknown\")`. VM exec.rs ~6412 and ~6702 look `unknown` up relative to the current namespace; runtime/rust resolves it from the global namespace (interp.rs ~8945) but also pushes `unknown` as the first word. Owner: unassigned (group 12 found it, 2026-12-08)."
+  },
+  {
+    "key": "C172",
+    "status": "reproduced",
+    "title": "tclvm runs a compiled `array for` at --tcl-version 8.6 and registers ::tcl::array::for and ::tcl::string::insert on every release",
+    "evidence": "Found by group 12 while drafting #2315. notes/2315/group12/witness/array_for.tcl, array_for2.tcl, nscmds.tcl (tclvm-after b33b97d6 --tcl-version 8.6 vs tclsh 8.6.18): tclsh refuses `array for` (literal, eval, in a proc, prefix `f`) with `unknown or ambiguous subcommand \"for\"`; tclvm runs the literal, eval and proc forms (`body a=1`) and refuses only the dynamic and prefix forms. rust/tcl-compiler/src/codegen/emitter/bytecoded.rs ~595 emits `invokeStk ::tcl::array::for` with no profile check, and VM cmd_array.rs ~45 registers ::tcl::array::for on every release (`info commands ::tcl::array::*` lists it on 8.6; ::tcl::string::insert likewise). The 8.6 subcommand lists also differ (tclvm lacks anymore/donesearch/nextelement/startsearch/statistics in the error message and namespace). Owner: unassigned (2026-12-08)."
+  },
+  {
+    "key": "C173",
+    "status": "investigating",
+    "title": "runtime/rust `namespace` subcommands are not release-gated",
+    "evidence": "Found by group 12 while drafting #2315, by code reading only: runtime/rust/src/cmd_namespace.rs ~48 (`NAMESPACE_SUBS`) dispatches every subcommand on every release, so `namespace path` and `namespace upvar` resolve under an 8.4 pin where tclsh 8.4.20 refuses them (notes/2315/group12/witness/ns84.tcl is the tclsh side; the runtime side is unrun). Owner: unassigned (2026-12-08)."
+  },
+  {
+    "key": "C174",
+    "status": "investigating",
+    "title": "A tk pin's command-level gate reads the ladder-wide surface, so 9.x-only commands stay visible on its 8.6 core",
+    "evidence": "Found by group 12 while drafting #2315, by code reading only: the command-level availability gate (VM `command_surface_point`, runtime `dialect_point`) reads tk's ladder-wide surface rather than the 8.6 point its release runs, so commands such as `lseq` stay visible on a tk pin; #2315's fix covers the subcommand gates only. Unwitnessed: tk is reachable only through an embedding pin (`set_dialect_profile` / `pin_context`). Owner: unassigned (2026-12-08)."
+  },
+  {
+    "key": "C175",
+    "status": "performance deferred",
+    "title": "Thread workers and child interpreters hold no pack facts, so pack-resting units always run plain in them",
+    "evidence": "Found by group 12 on #2316 (PR #2820 review), by code reading: `fork_child_state` clones the parent's pin and restates it with the child's own empty pack set, and a thread or pool worker (#2316's `worker_vm`) is a fresh VM with none; `site_claims_hold` admits a PackFacts/BuiltinAlias claim only against the VM's own pack facts, so such a unit is refused and recompiled plain in every interpreter but the root. Results are unaffected (the plain form runs the same commands); only the rung-1/2 specialisation is lost. Whether children and workers should inherit the parent's pack facts is a design question. Owner: unassigned (2026-12-08)."
   }
 ]

@@ -1,0 +1,10 @@
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.56s
+     Running unittests src/lib.rs (/home/user/tcl-lsp/target/debug/build/tcl-spectcl/1f4fd2675639c3b9/out/tcl_spectcl-1f4fd2675639c3b9)
+
+running 2 tests
+test discovery::tests::only_installed_package_links_are_followed_and_each_once ... ok
+test discovery::tests::an_installed_dependency_reached_through_a_link_is_discovered ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 249 filtered out; finished in 0.01s
+

@@ -1,0 +1,4 @@
+invalid command name "tcl::unsupported::disassemble"
+invalid command name "tcl::unsupported::disassemble"
+invalid command name "apply"
+exit 0

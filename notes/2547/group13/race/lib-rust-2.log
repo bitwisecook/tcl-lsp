@@ -1,0 +1,37 @@
+
+running 249 tests
+................................ 32/249
+cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust --- FAILED
+....................................................................................... 120/249
+....................................................................................... 207/249
+..........................................
+failures:
+
+---- cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust stdout ----
+
+thread 'cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust' (29179) panicked at rust/tcl-spectcl/src/cache.rs:1200:9:
+assertion failed: cache_dir.entries().is_empty()
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::panic
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:150:5
+   3: evaluated_rows_replay_templated_packs_and_respect_trust
+             at ./src/cache.rs:1200:9
+   4: tcl_spectcl::cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust::{closure#0}
+             at ./src/cache.rs:1169:65
+   5: <tcl_spectcl::cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   6: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust
+
+test result: FAILED. 248 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.34s
+
+error: test failed, to rerun pass `-p tcl-spectcl --lib`

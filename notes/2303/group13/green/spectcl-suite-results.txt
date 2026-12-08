@@ -1,0 +1,4 @@
+     Running unittests src/lib.rs (/home/user/tcl-lsp/target/debug/build/tcl-spectcl/1f4fd2675639c3b9/out/tcl_spectcl-1f4fd2675639c3b9)
+test cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust ... FAILED
+thread 'cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust' (26773) panicked at rust/tcl-spectcl/src/cache.rs:1200:9:
+test result: FAILED. 250 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.95s

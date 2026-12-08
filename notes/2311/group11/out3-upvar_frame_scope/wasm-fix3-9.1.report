@@ -1,0 +1,15 @@
+world
+{world seen} global {names seen}
+global globe {world seen} {names seen}
+local seen
+1 {can't read "v": no such variable}
+world seen
+caller-qualified
+1 0
+nsy
+world seen
+1 {can't read "r": no such variable}
+1 0
+G G
+G
+G
