@@ -1568,8 +1568,8 @@
     "note": "All 11 report rows checked on five pinned Tcl releases. string is integer still differs on Tcl 8.4–8.6, unset incr on 8.4 and out-of-range lreplace on Tcl 8.4/8.5. Other listed numbers and 9.x controls match. Reopened."
   },
   "2353": {
-    "status": "investigating",
-    "note": "Pinned Tcl 9.0.4 directly linked C ABI rejects all three values below INT_MIN and accepts unsigned-range controls. Merged #2463 corrects cshim and regression tests; matching locally built ABI execution still pending. GitHub is already closed completed, with bug and wasm-runtime labels. The shared fix merged at 1064f17bc. Independent direct C Tcl 9.0.4 and 9.0.5 ABI oracles agree. Terra staged a revision-matched native shim test run to finish verification. See notes/cshim-2353-2355."
+    "status": "verified complete",
+    "note": "The fresh tclvm static-extension product from rust 210dfb2a6 passes the reporter integer -3000000000 exactly through the unchanged native pkga C extension. Both pinned Tcl 9.0.4 and 9.0.5 produce the same overflow message, ARITH IOVERFLOW code, empty stderr and status. Neighboring bounds pass the native ABI integration and direct C oracle. Shared integer owner reached through 1064f17bc is on rust. GitHub closed completed with bug and wasm-runtime. See notes/cshim-2353-2355/current."
   },
   "2354": {
     "status": "verified complete",

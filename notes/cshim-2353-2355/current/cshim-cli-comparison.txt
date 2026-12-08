@@ -1,0 +1,2 @@
+Exact #2353 native CLI C extension matches pinned Tcl 9.0.4 stdout, stderr and exit
+Exact #2353 native CLI C extension matches pinned Tcl 9.0.5 stdout, stderr and exit

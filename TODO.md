@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**272 of 414 issues assigned here verified complete.** 38 issues are assigned to another chat, and 1 issue is excluded by request. The audit has added 159 findings.
+**273 of 414 issues assigned here verified complete.** 38 issues are assigned to another chat, and 1 issue is excluded by request. The audit has added 159 findings.
 
 0 issues have no individual review yet. 125 issues assigned here were open at the latest GitHub check.
 
@@ -18,12 +18,12 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 
 | Status | Issues |
 | --- | ---: |
-| verified complete | 272 |
+| verified complete | 273 |
 | partly fixed | 46 |
 | other chat | 38 |
 | reproduced | 36 |
 | fixing | 34 |
-| investigating | 14 |
+| investigating | 13 |
 | rearchitecting | 4 |
 | needs appliance | 2 |
 | performance bad | 2 |
@@ -458,7 +458,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [verified complete] [#2350](https://github.com/bitwisecook/tcl-lsp/issues/2350) O109 deletes a scalar store that a later element store on the same name depends on: `set y 0; set y(c) 3` stops raising — The exact scalar or element store error and type controls preserve Tcl 8.4–9.1 result and output. Shared store-observed safety in merged 171fb40cb (#2567). Closed completed and labeled bug/compiler.
 - [verified complete] [#2351](https://github.com/bitwisecook/tcl-lsp/issues/2351) O126 removes an unused assignment inside a flattened `catch` body whose later element store depended on it, so the catch stops reporting the error — Exact flattened catch preserves the scalar/array error before and after rewrite on pinned Tcl 8.4–9.1, with successful element control. Shared compiler store-observed safety merged 171fb40cb (#2567). Closed completed and labeled bug/compiler.
 - [verified complete] [#2352](https://github.com/bitwisecook/tcl-lsp/issues/2352) A literal forwarded into `[expr {$m …}]` inside a quoted word is inlined as a bareword: `puts "e=[expr {$m eq {}}]"` stops running — Exact quoted expression preserves e=0 on all five C releases, including 8.6 with each dependent rewrite disabled. Shared lexer-owned interpolation and operand-span forwarding in merged #2256 produce safe edits. Closed completed and labeled bug/compiler.
-- [investigating] [#2353](https://github.com/bitwisecook/tcl-lsp/issues/2353) cshim: `Tcl_GetIntFromObj` accepts `-4294967295` to `-2147483649` where C Tcl reports `integer value too large to represent` — Pinned Tcl 9.0.4 directly linked C ABI rejects all three values below INT_MIN and accepts unsigned-range controls. Merged #2463 corrects cshim and regression tests; matching locally built ABI execution still pending. GitHub is already closed completed, with bug and wasm-runtime labels. The shared fix merged at 1064f17bc. Independent direct C Tcl 9.0.4 and 9.0.5 ABI oracles agree. Terra staged a revision-matched native shim test run to finish verification. See notes/cshim-2353-2355.
+- [verified complete] [#2353](https://github.com/bitwisecook/tcl-lsp/issues/2353) cshim: `Tcl_GetIntFromObj` accepts `-4294967295` to `-2147483649` where C Tcl reports `integer value too large to represent` — The fresh tclvm static-extension product from rust 210dfb2a6 passes the reporter integer -3000000000 exactly through the unchanged native pkga C extension. Both pinned Tcl 9.0.4 and 9.0.5 produce the same overflow message, ARITH IOVERFLOW code, empty stderr and status. Neighboring bounds pass the native ABI integration and direct C oracle. Shared integer owner reached through 1064f17bc is on rust. GitHub closed completed with bug and wasm-runtime. See notes/cshim-2353-2355/current.
 - [verified complete] [#2354](https://github.com/bitwisecook/tcl-lsp/issues/2354) runtime: the boolean reader trims surrounding whitespace, so `if {"yes "} {}` is accepted where C Tcl says `expected boolean value but got "yes "` — The fresh standalone runtime matches pinned C Tcl on seven padded and unpadded boolean and numeric controls across all five releases. Merged 1064f17bc passes the original text to the shared boolean reader while preserving numeric whitespace. Closed completed and labelled bug/runtime. Replays recorded in runtime-proof-review.
 - [verified complete] [#2355](https://github.com/bitwisecook/tcl-lsp/issues/2355) cshim: `Tcl_NumUtfChars` and `Tcl_UtfNcmp` do not decode malformed bytes as C Tcl does (naked trail bytes, cut-short and overlong sequences) — Fresh native shim tests on rust 210dfb2a6 exercise the exported Tcl_NumUtfChars and Tcl_UtfNcmp against the exact malformed count and comparison values, including 8235 and 8267. Normal and modified-NUL controls pass. Direct pinned C Tcl 9.0.4 and 9.0.5 ABI output agrees and the shared UTF owner in tcl-syntax serves both adapters. Merge 1890e99cf is on rust and GitHub is closed completed with bug and wasm-runtime. See notes/cshim-2353-2355/current.
 - [investigating] [#2356](https://github.com/bitwisecook/tcl-lsp/issues/2356) An iRules `when` handler's binding walk runs in `::when` while its binding sites are recorded in `::`, so every command in the handler looks unbound — Frozen public IR has no unknown calls for exact event and unknown-command control does. Internal handler body still appears recorded in caller namespace while root consumes ::when. Need discriminating proof of shared binding state. No TMOS interpreter. Fresh CLI flow and unknown-command controls pass. The reported internal binding-namespace mismatch is still visible in the source ownership and has not been ruled out by the product outputs. The issue concerns static analysis, so TMOS access is unnecessary for that proof. A focused owner test is staged for the mismatch and an ordinary procedure with the same spelling. A fix needs the execution namespace carried through the CFG and per-procedure cache; an analyser-only fallback would leave an internal disagreement.
