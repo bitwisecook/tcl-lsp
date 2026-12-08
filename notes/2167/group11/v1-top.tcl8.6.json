@@ -1,0 +1,171 @@
+{
+ "aot": {
+  "kind": "general",
+  "operation": null,
+  "semanticDecline": {
+   "kind": "backend-selection-declined",
+   "detailKind": "no-viable-semantic-plan"
+  },
+  "regionPlanStatus": "available",
+  "regionPlanDecline": null,
+  "regions": [
+   {
+    "node": [
+     0
+    ],
+    "selectedKind": "generic-prebuilt-argv",
+    "operation": {
+     "kind": "structured-lowering",
+     "id": "proc"
+    },
+    "completion": {
+     "kind": "tcl-completion",
+     "function": 0,
+     "index": 5
+    },
+    "slowPath": {
+     "kind": "prebuilt-argv",
+     "argv": {
+      "kind": "prebuilt-argv",
+      "function": 0,
+      "index": 0
+     },
+     "completion": {
+      "kind": "tcl-completion",
+      "function": 0,
+      "index": 5
+     },
+     "wordReplay": false
+    },
+    "candidates": [
+     {
+      "kind": "guarded-direct",
+      "decision": "declined",
+      "reason": "direct-callee-identity-unavailable",
+      "detail": {}
+     },
+     {
+      "kind": "guarded-intrinsic",
+      "decision": "declined",
+      "reason": "operation-is-not-intrinsic",
+      "detail": {
+       "operation": {
+        "kind": "structured-lowering",
+        "id": "proc"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "node": [
+     1
+    ],
+    "selectedKind": "lowered",
+    "operation": {
+     "kind": "structured-lowering",
+     "id": "set"
+    },
+    "completion": {
+     "kind": "tcl-completion",
+     "function": 0,
+     "index": 6
+    },
+    "slowPath": null,
+    "candidates": []
+   },
+   {
+    "node": [
+     2
+    ],
+    "selectedKind": "lowered",
+    "operation": {
+     "kind": "structured-lowering",
+     "id": "set"
+    },
+    "completion": {
+     "kind": "tcl-completion",
+     "function": 0,
+     "index": 7
+    },
+    "slowPath": null,
+    "candidates": []
+   },
+   {
+    "node": [
+     3
+    ],
+    "selectedKind": "generic-prebuilt-argv",
+    "operation": {
+     "kind": "intrinsic",
+     "id": "channel-write"
+    },
+    "completion": {
+     "kind": "tcl-completion",
+     "function": 0,
+     "index": 11
+    },
+    "slowPath": {
+     "kind": "prebuilt-argv",
+     "argv": {
+      "kind": "prebuilt-argv",
+      "function": 0,
+      "index": 1
+     },
+     "completion": {
+      "kind": "tcl-completion",
+      "function": 0,
+      "index": 11
+     },
+     "wordReplay": false
+    },
+    "candidates": [
+     {
+      "kind": "guarded-direct",
+      "decision": "declined",
+      "reason": "direct-callee-identity-unavailable",
+      "detail": {}
+     },
+     {
+      "kind": "guarded-intrinsic",
+      "decision": "declined",
+      "reason": "pass-disabled",
+      "detail": {}
+     }
+    ]
+   }
+  ],
+  "nativeDeclines": [
+   {
+    "premise": "sealed-program",
+    "reason": "hosted-environment",
+    "detail": {},
+    "sites": []
+   },
+   {
+    "premise": "closed-program",
+    "reason": "hosted-environment",
+    "detail": {},
+    "sites": []
+   },
+   {
+    "premise": "actuals",
+    "reason": "hosted-top-level-observable",
+    "detail": {},
+    "sites": [
+     {
+      "function": "::top",
+      "block": 0,
+      "statementIndex": 3,
+      "nestedArgument": 0
+     }
+    ]
+   }
+  ],
+  "nativeLowering": {
+   "enabled": false,
+   "topLevel": null,
+   "functions": {}
+  }
+ }
+}
