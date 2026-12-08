@@ -470,16 +470,20 @@ fn collect_dir(
     origin: Origin,
     out: &mut BTreeSet<PackFile>,
 ) {
-    collect_dir_except(store, dir, tier, origin, &|_| false, out);
+    collect_dir_except(store, dir, tier, origin, &|_| false, false, out);
 }
 
 /// [`collect_dir`], not descending into a directory `skip` names.
+///
+/// `linked` says `dir` was reached through an installed package's link, so its
+/// packs keep that spelling ([`pack_path`]).
 fn collect_dir_except(
     store: &dyn SourceStore,
     dir: &Path,
     tier: Tier,
     origin: Origin,
     skip: &dyn Fn(&Path) -> bool,
+    linked: bool,
     out: &mut BTreeSet<PackFile>,
 ) {
     let mut stack = vec![dir.to_path_buf()];
@@ -495,7 +499,7 @@ fn collect_dir_except(
             } else if entry.is_file && is_pack_file(&entry.path) {
                 out.insert(PackFile {
                     tier,
-                    path: normalise(&entry.path),
+                    path: pack_path(&entry.path, linked),
                     origin,
                     dependency_tier: None,
                 });
@@ -516,20 +520,20 @@ fn collect_beside_manifests(store: &dyn SourceStore, root: &Path, out: &mut BTre
     let declared: HashMap<&Path, SpecDirective> = dirs
         .iter()
         .filter_map(|dir| {
-            let directive = list_package_files(store, dir)
+            let directive = list_package_files(store, &dir.path)
                 .manifest
                 .and_then(|manifest| read_manifest(store, &manifest))?
                 .spec?;
-            Some((dir.as_path(), directive))
+            Some((dir.path.as_path(), directive))
         })
         .collect();
     for dir in &dirs {
-        match declared.get(dir.as_path()) {
+        match declared.get(dir.path.as_path()) {
             Some(directive) => {
-                for path in crate::package_specs::pack_paths(dir, directive) {
+                for path in crate::package_specs::pack_paths(&dir.path, directive) {
                     out.insert(PackFile {
                         tier: Tier::Workspace,
-                        path: normalise(&path),
+                        path: pack_path(&path, dir.linked),
                         origin: Origin::BesideManifest,
                         dependency_tier: None,
                     });
@@ -537,44 +541,123 @@ fn collect_beside_manifests(store: &dyn SourceStore, root: &Path, out: &mut BTre
             }
             None => collect_dir_except(
                 store,
-                dir,
+                &dir.path,
                 Tier::Workspace,
                 Origin::BesideManifest,
                 &|nested| declared.contains_key(nested),
+                dir.linked,
                 out,
             ),
         }
     }
 }
 
+/// A pack file's reported path.
+///
+/// Canonical, except below an installed package's link: canonicalising there
+/// would name the shared package store, outside every workspace folder, and
+/// the pack would lose its project and its tier. The link's own spelling is
+/// already canonical up to the `lib` directory ([`manifest_dirs`]).
+fn pack_path(path: &Path, linked: bool) -> PathBuf {
+    if linked {
+        tcl_lsp_core::vfs::lexically_normalise(path)
+    } else {
+        normalise(path)
+    }
+}
+
+/// A directory holding a `tclpkg.tcl`, and whether it was reached through an
+/// installed package's link.
+struct ManifestDir {
+    path: PathBuf,
+    linked: bool,
+}
+
+/// A directory the manifest hunt has still to read.
+struct PendingDir {
+    path: PathBuf,
+    /// The directory the path really names. Each is read once, which is what
+    /// stops a link back up the tree, or two links to one package, from
+    /// being walked twice.
+    identity: PathBuf,
+    linked: bool,
+    /// A `lib` directory beside a `tclpkg.lock`, where `tcl pkg install`
+    /// links each installed package.
+    install_dir: bool,
+}
+
 /// The directories under `root` that hold a `tclpkg.tcl` manifest.
-fn manifest_dirs(store: &dyn SourceStore, root: &Path) -> Vec<PathBuf> {
+///
+/// Symbolic links are not followed, with one exception: a link directly inside
+/// a `lib` directory beside a `tclpkg.lock` is an installed package, which
+/// `tcl pkg install` links into the shared package store. Each is followed
+/// once, never from inside another link, and reported as the canonical `lib`
+/// directory joined with the link's name, the spelling a copied install has.
+fn manifest_dirs(store: &dyn SourceStore, root: &Path) -> Vec<ManifestDir> {
     let mut dirs = Vec::new();
-    let mut visited = 0usize;
-    let mut stack = vec![root.to_path_buf()];
+    let mut visited: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
+    let mut stack = vec![PendingDir {
+        path: root.to_path_buf(),
+        identity: store
+            .canonicalize(root)
+            .unwrap_or_else(|_| root.to_path_buf()),
+        linked: false,
+        install_dir: false,
+    }];
     while let Some(current) = stack.pop() {
-        if visited >= MANIFEST_SCAN_DIR_CAP {
+        if visited.len() >= MANIFEST_SCAN_DIR_CAP {
             break;
         }
-        visited += 1;
-        let Ok(entries) = store.read_dir(&current) else {
+        if !visited.insert(current.identity.clone()) {
+            continue;
+        }
+        let Ok(entries) = store.read_dir(&current.path) else {
             continue;
         };
-        let mut has_manifest = false;
-        let mut children: Vec<PathBuf> = Vec::new();
-        for entry in entries {
-            if entry.is_dir {
-                if !is_skipped_dir(&entry.path) {
-                    children.push(entry.path);
-                }
-            } else if entry.is_file
+        let has_lockfile = entries.iter().any(|entry| {
+            entry.is_file
                 && entry
                     .path
                     .file_name()
                     .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.eq_ignore_ascii_case(PACKAGE_LOCKFILE))
+        });
+        let mut has_manifest = false;
+        let mut children: Vec<PendingDir> = Vec::new();
+        for entry in entries {
+            let Some(name) = entry.path.file_name() else {
+                continue;
+            };
+            if entry.is_dir {
+                if !is_skipped_dir(&entry.path) {
+                    children.push(PendingDir {
+                        identity: current.identity.join(name),
+                        install_dir: has_lockfile && name == "lib",
+                        path: entry.path,
+                        linked: current.linked,
+                    });
+                }
+            } else if entry.is_file {
+                if name
+                    .to_str()
                     .is_some_and(|n| n.eq_ignore_ascii_case(PACKAGE_MANIFEST))
-            {
-                has_manifest = true;
+                {
+                    has_manifest = true;
+                }
+            } else if current.install_dir && !current.linked && !is_skipped_dir(&entry.path) {
+                // Neither a directory nor a file: a link, followed when it
+                // names a directory.
+                let Ok(identity) = store.canonicalize(&entry.path) else {
+                    continue;
+                };
+                if store.is_dir(&identity) {
+                    children.push(PendingDir {
+                        path: normalise(&current.path).join(name),
+                        identity,
+                        linked: true,
+                        install_dir: false,
+                    });
+                }
             }
         }
         // Sort each directory's children, and push them reversed so the stack
@@ -589,14 +672,18 @@ fn manifest_dirs(store: &dyn SourceStore, root: &Path) -> Vec<PathBuf> {
         // truncation can take. Ordering the frontier makes the visited prefix a
         // function of the tree alone, so a capped scan is at least the *same*
         // partial scan every time. Sorting the result afterwards cannot do
-        // this: by then the subset is already chosen.
-        children.sort();
+        // this: by then the subset is already chosen. The order also decides
+        // which of two links to one package is the one read.
+        children.sort_by(|a, b| a.path.cmp(&b.path));
         stack.extend(children.into_iter().rev());
         if has_manifest {
-            dirs.push(current);
+            dirs.push(ManifestDir {
+                path: current.path,
+                linked: current.linked,
+            });
         }
     }
-    dirs.sort();
+    dirs.sort_by(|a, b| a.path.cmp(&b.path));
     dirs
 }
 
@@ -1190,6 +1277,118 @@ mod tests {
                 &format!("speclib {name} 1 {{}}\n"),
             );
         }
+    }
+
+    /// `tcl pkg install` on Unix links `lib/NAME-VERSION` into the shared
+    /// package store. The installed package's packs are found through the
+    /// link, keep the workspace path a copied install has, and take their tier
+    /// from the project's lockfile: a link and a copy discover the same set.
+    #[cfg(unix)]
+    #[test]
+    fn an_installed_dependency_reached_through_a_link_is_discovered() {
+        use std::os::unix::fs::symlink;
+        for directive in ["", "spec {packs {json.tclspec}}\n"] {
+            let root = tmpdir(if directive.is_empty() {
+                "installed-link"
+            } else {
+                "installed-link-spec"
+            });
+            let store = tmpdir(if directive.is_empty() {
+                "installed-link-store"
+            } else {
+                "installed-link-spec-store"
+            });
+            installed_workspace(&root, &[]);
+            write(
+                &root.join("tclpkg.lock"),
+                &lockfile_text(&[("json", &[], false)]),
+            );
+            let manifest = format!("package json\nversion 1.0.0\n{directive}");
+            let tree = store.join("tree");
+            write(&tree.join("tclpkg.tcl"), &manifest);
+            write(&tree.join("json.tclspec"), "speclib json 1 {}\n");
+            std::fs::create_dir_all(root.join("lib")).unwrap();
+            let installed = root.join("lib/json-1.0.0");
+            symlink(&tree, &installed).unwrap();
+
+            let linked = discover_workspace(&root);
+            let json = linked
+                .iter()
+                .find(|pack| pack.path.ends_with("json.tclspec"))
+                .expect("the installed package's pack is discovered");
+            assert_eq!(
+                json.path,
+                normalise(&root.join("lib")).join("json-1.0.0/json.tclspec")
+            );
+            assert_eq!(json.origin, Origin::BesideManifest);
+            assert_eq!(json.dependency_tier, Some(DependencyTier::Direct));
+
+            std::fs::remove_file(&installed).unwrap();
+            write(&installed.join("tclpkg.tcl"), &manifest);
+            write(&installed.join("json.tclspec"), "speclib json 1 {}\n");
+            assert_eq!(discover_workspace(&root), linked, "a copy and a link agree");
+            std::fs::remove_dir_all(&root).ok();
+            std::fs::remove_dir_all(&store).ok();
+        }
+    }
+
+    /// Only a link directly inside a `lib` beside a lockfile is followed, and
+    /// each directory is read once: a link back up the tree, a link inside a
+    /// followed package, a broken link and a second link to one package add
+    /// nothing, and a link anywhere else is not followed.
+    #[cfg(unix)]
+    #[test]
+    fn only_installed_package_links_are_followed_and_each_once() {
+        use std::os::unix::fs::symlink;
+        let root = tmpdir("installed-link-controls");
+        let store = tmpdir("installed-link-controls-store");
+        installed_workspace(&root, &[]);
+        write(
+            &root.join("tclpkg.lock"),
+            &lockfile_text(&[("json", &[], false)]),
+        );
+        let tree = store.join("tree");
+        write(&tree.join("tclpkg.tcl"), "package json\nversion 1.0.0\n");
+        write(&tree.join("json.tclspec"), "speclib json 1 {}\n");
+        let other = store.join("other");
+        write(&other.join("tclpkg.tcl"), "package other\nversion 1.0.0\n");
+        write(&other.join("other.tclspec"), "speclib other 1 {}\n");
+        std::fs::create_dir_all(root.join("lib")).unwrap();
+        symlink(&tree, root.join("lib/b-json")).unwrap();
+        symlink(&tree, root.join("lib/a-json")).unwrap();
+        symlink(&root, root.join("lib/cycle")).unwrap();
+        symlink(root.join("missing"), root.join("lib/broken")).unwrap();
+        symlink(root.join("lib"), tree.join("nested-cycle")).unwrap();
+        symlink(&other, tree.join("nested-other")).unwrap();
+        symlink(&other, root.join("not-installed")).unwrap();
+
+        let found = discover_workspace(&root);
+        let mut paths: Vec<PathBuf> = found.iter().map(|pack| pack.path.clone()).collect();
+        paths.sort();
+        let lib = normalise(&root.join("lib"));
+        assert_eq!(
+            paths,
+            vec![
+                normalise(&root.join("app.tclspec")),
+                lib.join("a-json/json.tclspec"),
+            ],
+            "{found:#?}"
+        );
+        assert_eq!(
+            discover_workspace(&root),
+            found,
+            "the walk is deterministic"
+        );
+
+        std::fs::remove_file(root.join("tclpkg.lock")).unwrap();
+        assert!(
+            !discover_workspace(&root)
+                .iter()
+                .any(|pack| pack.path.ends_with("json.tclspec")),
+            "a lib without a lockfile beside it is not an install directory"
+        );
+        std::fs::remove_dir_all(&root).ok();
+        std::fs::remove_dir_all(&store).ok();
     }
 
     fn discover_workspace(root: &Path) -> Vec<PackFile> {
