@@ -114,7 +114,7 @@ async function eventDecorations(
   while (pending.length) {
     const symbol = pending.pop()!;
     pending.push(...(symbol.children ?? []));
-    if (symbol.kind === vscode.SymbolKind.Event) {
+    if (symbol.kind === vscode.SymbolKind.Event && symbol.selectionRange) {
       const ranges = handlers.get(symbol.name) ?? [];
       ranges.push(symbol.selectionRange);
       handlers.set(symbol.name, ranges);
@@ -279,6 +279,9 @@ export function openBigipProfiler(): void {
         return;
       }
       child = undefined;
+      if (failed || code !== 0) {
+        clearSource();
+      }
       if (!failed) {
         void panel.webview.postMessage({
           status: code === 0 ? "Complete" : stderr.trim() || "The profiling command failed.",

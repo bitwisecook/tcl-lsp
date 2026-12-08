@@ -252,6 +252,10 @@ fn parse_line<'a>(line: &'a str, number: usize, output: &mut Replay) -> Option<R
 
 impl Event {
     fn open_frame(&mut self, frame: Frame, record: &Record<'_>) {
+        if self.open.len() >= 256 {
+            self.invalid = true;
+            return;
+        }
         let index = self.frames.len();
         self.frames.push(Occurrence {
             frame,
@@ -270,6 +274,9 @@ impl Event {
     fn process(&mut self, record: &Record<'_>, rule: &str, unattributed: &mut usize) {
         self.invalid |= self.last_time > record.raw_time;
         self.last_time = record.raw_time;
+        if self.invalid {
+            return;
+        }
         let has_rule = self.open.iter().any(|&index| {
             let frame = &self.frames[index];
             frame.frame == Frame::Rule && frame.subject == rule

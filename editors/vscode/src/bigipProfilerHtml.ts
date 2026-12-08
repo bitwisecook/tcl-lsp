@@ -42,7 +42,7 @@ interface TimingRow {
 }
 
 interface TimingObservation {
-  timing: { events: TimingRow[] };
+  timing: { events: TimingRow[]; warning?: string | null };
   execution_deltas: {
     event: string;
     priority: string | null;
@@ -71,6 +71,7 @@ interface ConnectionLeg {
 }
 
 interface ConnectionObservation {
+  warning?: string | null;
   connections: { client_side: ConnectionLeg; server_side: ConnectionLeg }[];
 }
 
@@ -144,6 +145,9 @@ function runProfiler(): void {
   }
 
   function renderTiming(data: TimingObservation): void {
+    if (data.timing.warning) {
+      paragraph(data.timing.warning);
+    }
     const output = table(
       [
         "Event",
@@ -285,6 +289,9 @@ function runProfiler(): void {
   }
 
   function renderConnections(data: ConnectionObservation): void {
+    if (data.warning) {
+      paragraph(data.warning);
+    }
     if (!data.connections.length) {
       paragraph("No connections observed on this port.");
       return;
