@@ -1723,14 +1723,18 @@ file; this call falls through to the 'unknown' handler."
                 continue;
             }
             // Skip the existence-query word itself and reads in the region
-            // an enclosing `[info exists X]` guard proves `X` bound.
+            // an enclosing `[info exists X]` guard proves `X` bound, save a
+            // read the rung holds unbound: the guard proves the version it
+            // tested, not the one an `unset` in its region leaves (#2371).
             if is_existence_query_word(stmt_opt, var, self.registry.as_deref(), self.lexer_config())
                 || self.tolerates_absent_read(stmt_opt, var, span)
                 || self.expression_guards_use(stmt_opt, block.terminator.as_ref(), var, span)
-                || fu
+                || (fu
                     .cfg
                     .block_id(&use_site.block)
                     .is_some_and(|block| fu.sccp.guarded(&fu.ssa, var, block))
+                    && reportable_link_or_place(fu, use_site, var, linked)
+                        != Some(Existence::Unbound))
             {
                 continue;
             }
@@ -2243,8 +2247,10 @@ file; this call falls through to the 'unknown' handler."
             return false;
         }
         // An existence guard whose region holds the return proves the
-        // variable defined here.
+        // variable defined here, unless the rung holds it unbound there.
         !fu.sccp.guarded(&fu.ssa, name, bn)
+            || reportable(&place_fact(fu, fu.cfg.block_name(bn), -1, name))
+                == Some(Existence::Unbound)
     }
 
     /// I230 / I231 — constant branch / switch-arm condition.
