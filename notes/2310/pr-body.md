@@ -14,7 +14,7 @@ Pinned C Tcl from `make ensure-tcl-deps`: 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0.
 
   The vector fails on `rust` (`switch_option_scan on V8_4 from File`) and passes after the fix. The WASM runtime shares the fixed owner and passes it too, so it is not in `runtime.skip`.
 - [x] Probe output: tclvm matches C on all five releases. Before the fix it differed on 8.4 (13 cases) and 8.5 (usage text).
-- [x] Crate suites, one Cargo command at a time: tcl-cmd-core SUITE_CORE, tcl-vm SUITE_VM, runtime/rust SUITE_RT. No failures.
+- [x] Crate suites, one Cargo command at a time: tcl-cmd-core 203 passed, tcl-vm 1751 passed, runtime/rust 1029 passed. No failures.
 - [x] `make rust-check`: pass, including `cargo xtask command-backing --check`.
 - [x] `make prep-pr`: pass.
 
