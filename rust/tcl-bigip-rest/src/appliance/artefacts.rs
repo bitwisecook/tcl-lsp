@@ -19,9 +19,7 @@
 //! Appliance-side acquisition. Archive decoding belongs to the consumer.
 
 use std::fmt;
-use std::time::Duration;
-
-use ureq::http::header::{CONTENT_RANGE, HeaderMap};
+use std::io::Write;
 
 use crate::api::{self, object_path};
 use crate::transport::Transport;
@@ -65,8 +63,22 @@ pub enum UcsCollectionError {
     Download { name: UcsName, source: api::Error },
 }
 
+/// Cleanup status for an archive created by this acquisition job.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum UcsCleanup {
+    /// Capture the native delete operation and absence proof before enabling it.
+    AwaitingDeleteEvidence,
+}
+
+#[derive(Debug, Eq, PartialEq)]
+pub struct UcsReceipt {
+    pub name: UcsName,
+    pub bytes: u64,
+    pub cleanup: UcsCleanup,
+}
+
 impl<T: Transport> Appliance<T> {
-    /// Save a UCS once, then poll for its associated file.
+    /// Submit one synchronous UCS save and stream the associated file.
     ///
     /// # Errors
     /// Carries the remote name and phase so a caller can reconcile an
@@ -74,52 +86,39 @@ impl<T: Transport> Appliance<T> {
     pub fn collect_ucs(
         &self,
         name: &UcsName,
-        wait: Duration,
-    ) -> Result<Vec<u8>, UcsCollectionError> {
+        writer: &mut impl Write,
+        size_limit: u64,
+    ) -> Result<UcsReceipt, UcsCollectionError> {
         self.api()
             .save_ucs(&name.0)
             .map_err(|source| UcsCollectionError::Save {
                 name: name.clone(),
                 source,
             })?;
-        self.download_ucs(name, wait)
+        let bytes = self
+            .download_ucs(name, writer, size_limit)
             .map_err(|source| UcsCollectionError::Download {
                 name: name.clone(),
                 source,
-            })
+            })?;
+        Ok(UcsReceipt {
+            name: name.clone(),
+            bytes,
+            cleanup: UcsCleanup::AwaitingDeleteEvidence,
+        })
     }
 
     /// Retrieve a named UCS without submitting another save.
     ///
     /// # Errors
-    /// Returns REST or transfer validation errors. The wait bounds polling
-    /// for the file to become available. Request timeouts belong to the transport.
-    pub fn download_ucs(&self, name: &UcsName, _wait: Duration) -> Result<Vec<u8>, api::Error> {
+    /// Returns REST, range-validation, size-budget or writer errors.
+    pub fn download_ucs(
+        &self,
+        name: &UcsName,
+        writer: &mut impl Write,
+        size_limit: u64,
+    ) -> Result<u64, api::Error> {
         let path = object_path(UCS_DOWNLOADS, &format!("{name}.ucs"));
-        let response = self.api().download(&path, HeaderMap::new())?;
-        let range = response.headers().get(CONTENT_RANGE);
-        if range.is_some_and(|value| {
-            !value
-                .to_str()
-                .is_ok_and(|value| complete_range(value, response.body().len()))
-        }) {
-            return Err(api::Error::Response(format!(
-                "UCS {name} did not return a complete file"
-            )));
-        }
-        Ok(response.into_body())
+        self.api().download(&path, writer, size_limit)
     }
-}
-
-fn complete_range(value: &str, body_len: usize) -> bool {
-    let identity = value.strip_prefix("bytes ").unwrap_or(value);
-    let Some((range, total)) = identity.split_once('/') else {
-        return false;
-    };
-    let Some((start, end)) = range.split_once('-') else {
-        return false;
-    };
-    start.parse::<usize>() == Ok(0)
-        && end.parse::<usize>().ok().and_then(|end| end.checked_add(1)) == Some(body_len)
-        && total.parse::<usize>() == Ok(body_len)
 }

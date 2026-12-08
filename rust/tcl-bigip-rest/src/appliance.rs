@@ -20,7 +20,7 @@
 
 mod artefacts;
 
-pub use artefacts::{UcsCollectionError, UcsName};
+pub use artefacts::{UcsCleanup, UcsCollectionError, UcsName, UcsReceipt};
 
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};

@@ -181,8 +181,9 @@ fn via_rest(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, RestEr
     let fetched_at = Timestamp::now();
     let name = UcsName::new(fetch_artefact_name(fetched_at))?;
     let appliance = Appliance::new(rest::api(creds, args.insecure, args.timeout)?);
-    let ucs_data = appliance
-        .collect_ucs(&name, Duration::from_secs(60))
+    let mut ucs_data = Vec::new();
+    let _receipt = appliance
+        .collect_ucs(&name, &mut ucs_data, 256 * 1024 * 1024)
         .map_err(|error| match error {
             UcsCollectionError::Save { source, .. } if can_fall_back(&source) => source,
             other => RestError::Response(other.to_string()),

@@ -294,6 +294,11 @@ impl Client {
         if let Some((name, value)) = authentication {
             request.headers_mut().insert(name.clone(), value.clone());
         }
+        let limit = if request.headers().contains_key("content-range") {
+            self.response_limit.min(1024 * 1024)
+        } else {
+            self.response_limit
+        };
         let response = self
             .agent
             .run(request)
@@ -301,7 +306,7 @@ impl Client {
         let (parts, mut body) = response.into_parts();
         let bytes = body
             .with_config()
-            .limit(self.response_limit)
+            .limit(limit)
             .read_to_vec()
             .map_err(|error| Error::Body(error.to_string()))?;
         Ok(Response::from_parts(parts, bytes))

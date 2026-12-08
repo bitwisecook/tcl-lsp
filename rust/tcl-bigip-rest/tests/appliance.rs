@@ -38,6 +38,7 @@ struct Step {
     coordination: Option<u64>,
     if_match: Option<&'static str>,
     reply: Result<Response<Vec<u8>>, transport::Error>,
+    request_range: Option<&'static str>,
 }
 
 impl Step {
@@ -49,6 +50,7 @@ impl Step {
             coordination: None,
             if_match: None,
             reply: Ok(Response::new(payload.to_string().into_bytes())),
+            request_range: None,
         }
     }
 
@@ -89,6 +91,13 @@ impl Transport for &Script {
             .expect("unexpected REST request");
         assert_eq!(request.method().as_str(), step.method);
         assert_eq!(request.uri().to_string(), step.path);
+        assert_eq!(
+            request
+                .headers()
+                .get("content-range")
+                .and_then(|value| value.to_str().ok()),
+            step.request_range
+        );
         let coordination = request
             .headers()
             .get("x-f5-rest-coordination-id")
@@ -522,7 +531,12 @@ fn save_ucs() -> Step {
     .sending(json!({"command": "save", "name": "snapshot"}))
 }
 
-fn ucs_download(status: u16, bytes: &[u8], range: Option<&str>) -> Step {
+fn ucs_download(
+    request_range: &'static str,
+    status: u16,
+    bytes: &[u8],
+    range: Option<&str>,
+) -> Step {
     let mut response = Response::builder().status(status);
     if let Some(range) = range {
         response = response.header("content-range", range);
@@ -534,6 +548,7 @@ fn ucs_download(status: u16, bytes: &[u8], range: Option<&str>) -> Step {
         coordination: None,
         if_match: None,
         reply: Ok(response.body(bytes.to_vec()).unwrap()),
+        request_range: Some(request_range),
     }
 }
 
@@ -542,11 +557,11 @@ fn unrecognised_ucs_404_does_not_poll() {
     use tcl_bigip_rest::api::Class;
     use tcl_bigip_rest::appliance::{UcsCollectionError, UcsName};
 
-    let script = Script::new([save_ucs(), ucs_download(404, b"not ready", None)]);
+    let script = Script::new([save_ucs(), ucs_download("0-0/0", 404, b"not ready", None)]);
     let appliance = Appliance::new(Api::new(&script));
     let name = UcsName::new("snapshot".into()).unwrap();
     assert!(
-        matches!(appliance.collect_ucs(&name, Duration::from_secs(2)),
+        matches!(appliance.collect_ucs(&name, &mut Vec::new(), 1024),
         Err(UcsCollectionError::Download { source, .. }) if source.class() == Some(Class::Unrecognised))
     );
     assert!(script.0.borrow().is_empty());
@@ -558,19 +573,20 @@ fn partial_ucs_is_rejected_and_retrieval_can_resume_without_a_save() {
 
     let script = Script::new([
         save_ucs(),
-        ucs_download(200, b"half", Some("0-3/8")),
-        ucs_download(200, b"complete", None),
+        ucs_download("0-0/0", 200, b"c", Some("0-0/8")),
+        ucs_download("0-7/8", 200, b"half", Some("0-3/8")),
+        ucs_download("0-0/0", 200, b"c", Some("0-0/8")),
+        ucs_download("0-7/8", 200, b"complete", Some("0-7/8")),
     ]);
     let appliance = Appliance::new(Api::new(&script));
     let name = UcsName::new("snapshot".into()).unwrap();
     assert!(matches!(
-        appliance.collect_ucs(&name, Duration::ZERO),
+        appliance.collect_ucs(&name, &mut Vec::new(), 1024),
         Err(UcsCollectionError::Download { name: attempted, .. }) if attempted == name,
     ));
-    assert_eq!(
-        appliance.download_ucs(&name, Duration::ZERO).unwrap(),
-        b"complete",
-    );
+    let mut file = Vec::new();
+    assert_eq!(appliance.download_ucs(&name, &mut file, 1024).unwrap(), 8);
+    assert_eq!(file, b"complete");
     assert!(script.0.borrow().is_empty());
 }
 
@@ -585,7 +601,7 @@ fn an_uncertain_ucs_save_preserves_the_name_without_resubmitting() {
     assert!(UcsName::new("../snapshot.ucs".into()).is_err());
     let name = UcsName::new("snapshot".into()).unwrap();
     assert!(matches!(
-        appliance.collect_ucs(&name, Duration::ZERO),
+        appliance.collect_ucs(&name, &mut Vec::new(), 1024),
         Err(UcsCollectionError::Save { name: attempted, source: tcl_bigip_rest::api::Error::Transport(transport::Error::Exchange(_)) }) if attempted == name,
     ));
     assert!(script.0.borrow().is_empty());
@@ -612,4 +628,37 @@ fn network_transport_refuses_live_mutations_before_connecting() {
     .unwrap();
     let result = client.send(Request::patch(RULE_PATH).body(Vec::new()).unwrap());
     assert!(matches!(result, Err(transport::Error::MutationDisabled)));
+}
+
+#[test]
+fn the_transfer_streams_multiple_chunks_and_caps_the_declared_total() {
+    const CHUNK: usize = 1024 * 1024;
+    let first = vec![b'a'; CHUNK];
+    let script = Script::new([
+        ucs_download("0-0/0", 200, b"a", Some("0-0/1048577")),
+        ucs_download("0-1048575/1048577", 200, &first, Some("0-1048575/1048577")),
+        ucs_download(
+            "1048576-1048576/1048577",
+            200,
+            b"b",
+            Some("1048576-1048576/1048577"),
+        ),
+        ucs_download("0-0/0", 200, b"a", Some("0-0/1048577")),
+    ]);
+    let api = Api::new(&script);
+    let mut bytes = Vec::new();
+    assert_eq!(
+        api.download(UCS_DOWNLOAD, &mut bytes, 2 * CHUNK as u64)
+            .unwrap(),
+        1048577
+    );
+    assert_eq!(&bytes[..CHUNK], &first);
+    assert_eq!(bytes[CHUNK], b'b');
+    let mut bytes = Vec::new();
+    assert!(
+        api.download(UCS_DOWNLOAD, &mut bytes, CHUNK as u64)
+            .is_err()
+    );
+    assert!(bytes.is_empty());
+    assert!(script.0.borrow().is_empty());
 }

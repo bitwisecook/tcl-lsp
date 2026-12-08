@@ -19,11 +19,12 @@
 //! Typed iControl REST protocol operations over any transport.
 
 use std::fmt::Write as _;
+use std::io::Write;
 use std::time::{Duration, SystemTime};
 
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use ureq::http::header::{ACCEPT, CONTENT_TYPE, HeaderMap, HeaderValue};
+use ureq::http::header::{ACCEPT, CONTENT_RANGE, CONTENT_TYPE, HeaderMap, HeaderValue};
 use ureq::http::{Method, Request, Response};
 
 pub use crate::response::{ApplianceError, Class, McpdCode};
@@ -39,6 +40,8 @@ pub enum Error {
     Appliance(#[from] Box<ApplianceError>),
     #[error("invalid iControl REST response: {0}")]
     Response(String),
+    #[error("file transfer writer failed: {0}")]
+    Write(#[source] std::io::Error),
 }
 
 impl Error {
@@ -47,7 +50,7 @@ impl Error {
         match self {
             Self::Transport(error) => error.delivery(),
             Self::Appliance(error) => error.delivery,
-            Self::Response(_) => Delivery::Answered,
+            Self::Response(_) | Self::Write(_) => Delivery::Answered,
         }
     }
 
@@ -56,7 +59,8 @@ impl Error {
         match self {
             Self::Appliance(error) => Some(error.class),
             Self::Response(_) => Some(Class::Unrecognised),
-            Self::Transport(_) => None,
+            Self::Transport(transport::Error::Authentication(error)) => Some(error.class),
+            Self::Transport(_) | Self::Write(_) => None,
         }
     }
 
@@ -207,16 +211,60 @@ impl<T: Transport> Api<T> {
         Ok(())
     }
 
-    /// Request a binary transfer and preserve its response headers.
+    /// Stream a file-transfer resource in validated chunks.
     ///
     /// # Errors
-    /// Returns transport or appliance errors.
-    pub fn download(&self, path: &str, headers: HeaderMap) -> Result<Response<Vec<u8>>, Error> {
+    /// Returns REST, range-validation, size-budget or writer errors. The
+    /// writer may contain earlier verified chunks when a later chunk fails.
+    pub fn download(
+        &self,
+        path: &str,
+        writer: &mut impl Write,
+        size_limit: u64,
+    ) -> Result<u64, Error> {
+        const CHUNK: u64 = 1024 * 1024;
+        let (discovery, _) = self.download_chunk(path, "0-0/0")?;
+        if discovery.start != 0 || discovery.end != 0 || discovery.total > size_limit {
+            return Err(Error::Response(
+                "file transfer exceeds its budget or returned an invalid discovery range".into(),
+            ));
+        }
+        let total = discovery.total;
+        let mut start = 0;
+        while start < total {
+            let end = start + (total - start).min(CHUNK) - 1;
+            let (range, bytes) = self.download_chunk(path, &format!("{start}-{end}/{total}"))?;
+            if (range.start, range.end, range.total) != (start, end, total) {
+                return Err(Error::Response(
+                    "file transfer returned a different range or total".into(),
+                ));
+            }
+            writer.write_all(&bytes).map_err(Error::Write)?;
+            start = end + 1;
+        }
+        Ok(total)
+    }
+
+    fn download_chunk(&self, path: &str, range: &str) -> Result<(FileRange, Vec<u8>), Error> {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            CONTENT_RANGE,
+            HeaderValue::from_str(range)
+                .map_err(|error| transport::Error::Request(error.to_string()))?,
+        );
         let response =
             self.request(Method::GET, path, None, "application/octet-stream", headers)?;
         let detail = serde_json::from_slice::<Value>(response.body()).ok();
-        if response.status().is_success() && detail.is_none() && !response.body().is_empty() {
-            return Ok(response);
+        if response.status().as_u16() == 200
+            && !detail.as_ref().is_some_and(error_envelope)
+            && let Some(range) = response
+                .headers()
+                .get(CONTENT_RANGE)
+                .and_then(|header| header.to_str().ok())
+                .and_then(FileRange::parse)
+            && u64::try_from(response.body().len()).ok() == Some(range.end - range.start + 1)
+        {
+            return Ok((range, response.into_body()));
         }
         Err(Box::new(ApplianceError::from_response(
             Method::GET,
@@ -359,6 +407,28 @@ impl<T: Transport> Api<T> {
             }
         }
         Ok(self.transport.send(request)?)
+    }
+}
+
+struct FileRange {
+    start: u64,
+    end: u64,
+    total: u64,
+}
+
+impl FileRange {
+    fn parse(value: &str) -> Option<Self> {
+        let (bounds, total) = value
+            .strip_prefix("bytes ")
+            .unwrap_or(value)
+            .split_once('/')?;
+        let (start, end) = bounds.split_once('-')?;
+        let range = Self {
+            start: start.parse().ok()?,
+            end: end.parse().ok()?,
+            total: total.parse().ok()?,
+        };
+        (range.start <= range.end && range.end < range.total).then_some(range)
     }
 }
 
