@@ -1,6 +1,6 @@
 ## Summary
 
-Fixes #2733.
+Addresses #2733.
 
 Completion uses the written command and first argument in a direct substitution inside a declared iRules event. Both the same-line and multiline forms get the two `clock` matches for `s`. The lexer and analyser collect the source spans during the existing command and substitution walks. The terminal unfinished event uses the original body and its final substitution. The database retains those positions with the document analysis and registry generation, and the request uses the existing UTF-16 line index.
 
@@ -12,7 +12,7 @@ The ordinary completion path still handles literal braced data, uncertain comman
 | --- | --- | --- | --- | --- | --- |
 | #2733 | yes | Tcl 8.6.18 and 9.0.5 reject the F5-only `when` command. The editor and F5 command registry provide the completion oracle. | yes | yes | n.a. |
 
-The baseline offers 19 global items with `scan` described as `built-in`. The fresh server offers `scan` with `Parse a date/time string.` and `seconds` with `Return current time in seconds.` at both screenshot positions, in the minimal repro and with missing delimiters. The other issue examples return `length` and `HTTP::header`. Fresh literal and runtime-eval controls retain the ordinary suggestions. The deeper nested and plain Tcl cases are tracked as C93. The settled completion tests run after pack publication. The memo test verifies the repeated request reuses both analysis and syntax without executing a tracked query. Full suites passed with 1,464 registry, 10,509 compiler, 146 database, 3,714 LSP core and 2,417 server tests.
+The baseline offers 19 global items with `scan` described as `built-in`. The fresh server offers `scan` with `Parse a date/time string.` and `seconds` with `Return current time in seconds.` at both screenshot positions, in the minimal repro and with missing delimiters. The other issue examples return `length` and `HTTP::header`. Fresh literal and runtime-eval controls retain the ordinary suggestions. A command inside a second substitution or an event control body can still fall through to global suggestions. Ordinary Tcl needs the same shared cursor context. Those cases are tracked as C93, so #2733 remains open. The settled completion tests run after pack publication. The memo test verifies the repeated request reuses both analysis and syntax without executing a tracked query. Full suites passed with 1,464 registry, 10,509 compiler, 146 database, 3,714 LSP core and 2,417 server tests.
 
 ## Commands
 

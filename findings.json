@@ -877,9 +877,9 @@
   },
   {
     "key": "C94",
-    "status": "investigating",
+    "status": "reproduced",
     "title": "The standalone script parser rejects Tcl 8.6 source text with isolated surrogates",
-    "evidence": "Found during independent #2330 review. Pinned Tcl 8.6.18 decodes wide-surrogate.tcl and evaluates its set, preserving the bytes ed a0 80 in the returned Tcl value. Tcl 9.0.5 errors with POSIX EILSEQ. The shared decoder candidate retains the bytes for 8.6. The standalone evaluator still uses a UTF-8-only parse entry, which returns an empty command list for extended TclText. TclVM projects extended input to Unicode at its compiler boundary. Run both product controls after the candidate build and address lossless script ingress with #2177 where required. See notes/2330."
+    "evidence": "Found during independent #2330 review. Pinned Tcl 8.6.18 decodes wide-surrogate.tcl and evaluates its set, preserving the bytes ed a0 80 in the returned Tcl value. Tcl 9.0.5 errors with POSIX EILSEQ. The shared decoder candidate retains the bytes for 8.6. The standalone evaluator still uses a UTF-8-only parse entry, which returns an empty command list for extended TclText. TclVM projects extended input to Unicode at its compiler boundary. Run both product controls after the candidate build and address lossless script ingress with #2177 where required. See notes/2330. The fresh rust 8.6 control preserves the isolated surrogate in both a literal and a nested eval under C Tcl. Standalone executes none of the file. TclVM also executes the file but returns U+FFFD. For the same source Tcl 9.0.5 returns POSIX EILSEQ with no commands executed. Sol found the existing VM compile interface requires scalar UTF-8. Standalone can lex a same-width Unicode projection and slice original bytes for evaluation, without changing the valid UTF-8 path. Receipts in notes/2330/current-rust/legacy-ingress."
   },
   {
     "key": "P57",

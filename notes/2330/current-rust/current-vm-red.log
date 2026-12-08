@@ -1,0 +1,21 @@
+
+running 1 test
+source_honours_its_encoding_option --- FAILED
+
+failures:
+
+---- source_honours_its_encoding_option stdout ----
+
+thread 'source_honours_its_encoding_option' (2426783) panicked at rust/tcl-vm/tests/capability.rs:272:9:
+assertion `left == right` failed
+  left: Ok
+ right: Error
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_honours_its_encoding_option
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `-p tcl-vm --test capability`

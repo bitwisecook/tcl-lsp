@@ -1,0 +1,21 @@
+
+running 1 test
+cmd_fs::tests::source_decodes_the_selected_encoding_at_the_file_boundary --- FAILED
+
+failures:
+
+---- cmd_fs::tests::source_decodes_the_selected_encoding_at_the_file_boundary stdout ----
+
+thread 'cmd_fs::tests::source_decodes_the_selected_encoding_at_the_file_boundary' (2425927) panicked at src/cmd_fs.rs:1753:17:
+assertion `left == right` failed
+  left: Ok
+ right: Error
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cmd_fs::tests::source_decodes_the_selected_encoding_at_the_file_boundary
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 773 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `-p tcl-runtime --lib`
