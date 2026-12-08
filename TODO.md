@@ -24,7 +24,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | partly fixed | 45 |
 | other chat | 39 |
 | reproduced | 35 |
-| fixing | 32 |
+| fixing | 33 |
 | investigating | 12 |
 | rearchitecting | 4 |
 | needs appliance | 2 |
