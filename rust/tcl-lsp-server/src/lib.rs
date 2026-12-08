@@ -12148,38 +12148,45 @@ impl Backend {
         Arc<AnalysisResult>,
         Arc<[tcl_compiler::analyser::EventSubstitutionCommand]>,
     )> {
-        if !self.completion_document_is_current(uri, document).await {
-            return None;
-        }
-        let file = self.db_files.lock().await.get(uri).copied()?;
-        let config = self.resolved_db_config(uri).await;
         let generation = registry.generation();
         let overlay = registry.overlay_generation().unwrap_or(0);
-        let snapshot = self.db.snapshot("event_substitution_completion").await;
-        let result = crate::rt::spawn_blocking(move || {
-            salsa::Cancelled::catch(|| {
-                let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
-                let sites = if config.spec_pack_key(&*snapshot) == overlay {
-                    tcl_lsp_db::file_event_substitutions(&*snapshot, file, config, generation)
-                } else {
-                    Arc::default()
-                };
-                (analysis, sites)
+        for attempt in 0..2 {
+            if !self.completion_document_is_current(uri, document).await {
+                return None;
+            }
+            let file = self.db_files.lock().await.get(uri).copied()?;
+            let config = self.resolved_db_config(uri).await;
+            let snapshot = self.db.snapshot("event_substitution_completion").await;
+            let read = crate::rt::spawn_blocking(move || {
+                salsa::Cancelled::catch(|| {
+                    let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
+                    let sites = if config.spec_pack_key(&*snapshot) == overlay {
+                        tcl_lsp_db::file_event_substitutions(&*snapshot, file, config, generation)
+                    } else {
+                        Arc::default()
+                    };
+                    (analysis, sites)
+                })
             })
-            .ok()
-        })
-        .await
-        .ok()
-        .flatten();
-        let result = result?;
-        let current_file = self.db_files.lock().await.get(uri).copied();
-        if self.resolved_db_config(uri).await != config
-            || current_file != Some(file)
-            || !self.completion_document_is_current(uri, document).await
-        {
-            return None;
+            .await
+            .ok()?;
+            let result = match read {
+                Ok(result) => result,
+                // A write elsewhere in the database can cancel a read while
+                // this document stays current. Try again with a fresh snapshot.
+                Err(salsa::Cancelled::PendingWrite) if attempt == 0 => continue,
+                Err(_) => return None,
+            };
+            let current_file = self.db_files.lock().await.get(uri).copied();
+            if self.resolved_db_config(uri).await != config
+                || current_file != Some(file)
+                || !self.completion_document_is_current(uri, document).await
+            {
+                return None;
+            }
+            return Some(result);
         }
-        Some(result)
+        None
     }
 
     /// Analyse `text` without taking a Salsa snapshot.
@@ -26628,7 +26635,7 @@ impl LanguageServer for Backend {
         // registry's command set.
         let profile = tcl_lsp_core::profile_for_dialect(&doc.dialect);
         let registry = self.registry_for_dialect(&doc.dialect).await;
-        let event_analysis = if profile.is_irules()
+        let event_analysis = if core_completion::supports_indexed_substitution_completion(profile)
             && doc.version.is_some()
             && !doc.outside_index()
             && !registry.has_overlay_rows()
@@ -38969,6 +38976,95 @@ mod tests {
         assert!(!cache.contains_key(&uri_at(0)), "oldest badge evicted");
         assert!(!gens.contains_key(&uri_at(0)), "oldest generation evicted");
         assert!(cache.contains_key(&uri_at(total - 1)), "newest badge kept");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn substitution_completion_retries_a_pending_salsa_write() {
+        use salsa::Database as _;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::time::Duration;
+
+        let timeout = Duration::from_secs(30);
+        let read_started = Arc::new(tokio::sync::Notify::new());
+        let (pending_write, release_reader) = std::sync::mpsc::channel();
+        let release_reader = std::sync::Mutex::new(release_reader);
+        let analyses = Arc::new(AtomicUsize::new(0));
+        let db = tcl_lsp_db::TclDatabase::with_salsa_events({
+            let read_started = Arc::clone(&read_started);
+            let analyses = Arc::clone(&analyses);
+            move |event| match event.kind {
+                salsa::EventKind::WillExecute { database_key }
+                    if format!("{database_key:?}").contains("file_analysis_incremental")
+                        && analyses.fetch_add(1, Ordering::AcqRel) == 0 =>
+                {
+                    read_started.notify_one();
+                    release_reader
+                        .lock()
+                        .unwrap()
+                        .recv_timeout(timeout)
+                        .expect("the writer must raise Salsa's cancellation flag");
+                }
+                // Salsa emits this event after setting its flag and before
+                // waiting for the completion snapshot to drop.
+                salsa::EventKind::DidSetCancellationFlag
+                    if analyses.load(Ordering::Acquire) == 1 =>
+                {
+                    pending_write.send(()).unwrap();
+                }
+                _ => {}
+            }
+        });
+        let backend = Arc::new(test_backend_over(db));
+        let uri = Uri::from_str("file:///completion/pending-salsa-write.irule").unwrap();
+        let dialect = "f5-irules";
+        let source = "when CLIENT_DATA {\n    set c [clock s]\n}\n";
+        backend.documents.lock("test").await.insert(
+            uri.clone(),
+            DocumentState::with_version(source.to_owned(), dialect.to_owned(), 1),
+        );
+        backend
+            .db_set_source(&uri, source, dialect.to_owned())
+            .await;
+        let params = CompletionParams {
+            text_document_position: TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier { uri },
+                position: Position::new(1, 18),
+            },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+            context: None,
+        };
+        let request = crate::rt::spawn({
+            let backend = Arc::clone(&backend);
+            let params = params.clone();
+            async move { backend.completion(params).await.unwrap().unwrap() }
+        });
+        crate::rt::timeout(timeout, read_started.notified())
+            .await
+            .expect("completion must reach incremental analysis");
+        backend
+            .db
+            .lock()
+            .await
+            .synthetic_write(salsa::Durability::LOW);
+        let first = crate::rt::timeout(timeout, request).await.unwrap().unwrap();
+        let CompletionResponse::Array(items) = &first else {
+            panic!("expected completion items, got {first:?}");
+        };
+        assert_eq!(
+            items
+                .iter()
+                .map(|item| item.label.as_str())
+                .collect::<Vec<_>>(),
+            ["scan", "seconds"],
+            "{items:?}"
+        );
+        let analyses_before_warm_completion = analyses.load(Ordering::Relaxed);
+        assert_eq!(backend.completion(params).await.unwrap(), Some(first));
+        assert_eq!(
+            analyses.load(Ordering::Relaxed),
+            analyses_before_warm_completion
+        );
     }
 
     /// The inline closed-file republish must not memoise the deep compiler

@@ -406,12 +406,18 @@ impl TclDatabase {
     /// `tail_profile` example's re-execution-breadth tier.
     #[must_use]
     pub fn with_event_logger(logger: impl Fn(String) + Send + Sync + 'static) -> Self {
-        let storage = salsa::Storage::new(Some(Box::new(move |ev: salsa::Event| {
+        Self::with_salsa_events(move |ev| {
             if let salsa::EventKind::WillExecute { database_key } = ev.kind {
                 logger(format!("{database_key:?}"));
             }
-        })));
-        Self::with_storage(storage)
+        })
+    }
+
+    /// Construct a database that forwards Salsa events to a test observer.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_salsa_events(observer: impl Fn(salsa::Event) + Send + Sync + 'static) -> Self {
+        Self::with_storage(salsa::Storage::new(Some(Box::new(observer))))
     }
 
     /// Construct a database that forwards, for every interned-slot **reuse**
@@ -3961,11 +3967,12 @@ pub fn file_analysis_incremental(
         .with_workspace_class_defs(file.workspace_class_defs(db).clone());
 
     let overlay = config.spec_pack_key(db);
-    let event_registry = tcl_lsp_core::profile_for_dialect(&dialect)
-        .is_irules()
-        .then(|| unit_registry(db, &dialect, overlay).ok())
-        .flatten()
-        .filter(|registry| !registry.has_overlay_rows());
+    let profile = tcl_lsp_core::profile_for_dialect(&dialect);
+    let event_registry =
+        tcl_lsp_core::completion::supports_indexed_substitution_completion(profile)
+            .then(|| unit_registry(db, &dialect, overlay).ok())
+            .flatten()
+            .filter(|registry| !registry.has_overlay_rows());
     if event_registry.is_some() {
         analyser = analyser.with_event_substitution_commands();
     }
@@ -4023,7 +4030,15 @@ pub fn file_analysis_incremental(
     if let (Some(unit), Some(registry)) = (&unit, event_registry)
         && !result.irules_runtime_eval_seen
     {
-        accumulate_event_substitutions(db, &text, unit, registry.generation(), sites);
+        accumulate_event_substitutions(
+            db,
+            &text,
+            unit,
+            registry.generation(),
+            profile.is_irules(),
+            &result,
+            sites,
+        );
     }
     Arc::new(result)
 }
@@ -4033,11 +4048,32 @@ fn accumulate_event_substitutions(
     text: &str,
     unit: &CompilationUnit,
     registry_generation: u64,
+    is_irules: bool,
+    analysis: &AnalysisResult,
     mut sites: Vec<tcl_compiler::analyser::EventSubstitutionCommand>,
 ) {
+    let mut owner_trust = HashMap::new();
     sites.retain(|site| {
-        text.get(site.head.as_range())
-            .is_some_and(|head| unit.command_mutations.observed_binding_is_the_builtin(head))
+        let owners_are_builtins = site.control_body_owners.as_deref().is_none_or(|owners| {
+            owners.iter().all(|owner| {
+                *owner_trust.entry(*owner).or_insert_with(|| {
+                    text.get(owner.as_range()).is_some_and(|head| {
+                        let name = tcl_compiler::naming::qualify("::", head);
+                        unit.command_mutations.trusts(head)
+                            && !analysis.all_procs.contains_key(&name)
+                            && !analysis.destroyed_commands.contains_key(&name)
+                    })
+                })
+            })
+        });
+        owners_are_builtins
+            && text.get(site.head.as_range()).is_some_and(|head| {
+                if is_irules {
+                    unit.command_mutations.observed_binding_is_the_builtin(head)
+                } else {
+                    unit.command_mutations.trusts(head)
+                }
+            })
     });
     if !sites.is_empty() {
         use salsa::Accumulator as _;

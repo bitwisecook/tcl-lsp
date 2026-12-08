@@ -1975,7 +1975,13 @@ fn event_name_completions(partial: &str) -> Vec<CompletionItem> {
     items
 }
 
-/// Complete the first argument in an indexed, source-exact event substitution.
+/// Profiles eligible for first-argument completion from indexed substitution spans.
+#[must_use]
+pub fn supports_indexed_substitution_completion(profile: &tcl_dialect::DialectProfile) -> bool {
+    profile.is_irules() || profile.is_fallback() || profile.is_tcl_release()
+}
+
+/// Complete the first argument in an indexed, source-exact substitution.
 #[must_use]
 pub fn event_substitution_completions(
     source: &str,
@@ -1997,8 +2003,8 @@ pub fn event_substitution_completions(
         Some(argument) => source.get(argument.start().min(offset) as usize..offset as usize)?,
         None => "",
     };
-    // This narrow path is for built-in ensembles in the ordinary event
-    // namespace. Keep the existing route when the document can rebind them.
+    // These spans describe built-in ensembles in the global namespace.
+    // Keep the existing route when the document can rebind them.
     if analysis.has_dynamic_providers
         || !analysis.command_aliases.is_empty()
         || !analysis.rename_offsets.is_empty()

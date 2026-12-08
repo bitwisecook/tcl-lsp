@@ -815,10 +815,22 @@ fn irules_completion_never_offers_banned_commands_end_to_end() {
 
 fn irule_completion_server_2733() -> Lsp {
     let lsp = Lsp::tcl();
-    lsp.await_notification(
-        "tcl-lsp/specPacksReloaded",
-        std::time::Duration::from_secs(30),
-    );
+    let timeout = std::time::Duration::from_secs(30);
+    let reload = lsp.await_notification("tcl-lsp/specPacksReloaded", timeout);
+    // Startup sends its folding refresh after the workspace scan and
+    // diagnostic reschedule. A changed pack set sends a refresh before reload completes.
+    let method = "workspace/foldingRange/refresh";
+    let since = if reload["params"]["changed"].as_bool().unwrap() {
+        let refresh = lsp.await_server_request(method, timeout, 0);
+        lsp.server_requests()
+            .iter()
+            .position(|request| *request == refresh)
+            .unwrap()
+            + 1
+    } else {
+        0
+    };
+    lsp.await_server_request(method, timeout, since);
     lsp
 }
 
@@ -876,6 +888,142 @@ when CLIENT_DATA {
 }
 ";
     assert_irule_clock_subcommands(source, 8, 15);
+}
+
+#[test]
+fn tcl_string_completes_inside_substitution() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, "set c [string le]\n");
+    let items = by_label(&mut lsp, &uri, 0, 16);
+    assert_eq!(
+        items.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["length"],
+        "{items:?}"
+    );
+}
+
+#[test]
+fn tcl_string_completes_after_a_grouped_literal_head_in_substitution() {
+    let mut lsp = irule_completion_server_2733();
+    for source in ["set c [\"string\" le]\n", "set c [{string} le]\n"] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, source);
+        let items = by_label(&mut lsp, &uri, 0, 18);
+        assert_eq!(
+            items.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["length"],
+            "{source:?}: {items:?}"
+        );
+    }
+}
+
+#[test]
+fn tcl_grouped_computed_head_keeps_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, "set head string\nset c [\"$head\" le]\n");
+    let items = by_label(&mut lsp, &uri, 1, 17);
+    assert!(!items.contains_key("length"), "{items:?}");
+}
+
+#[test]
+fn tcl_rebound_substitution_head_keeps_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    for (head, column) in [("string", 16), ("{string}", 18)] {
+        let uri = unique_uri("tcl");
+        let source = format!("proc string args {{return}}\nset c [{head} le]\n");
+        lsp.open_ready(&uri, &source);
+        let items = by_label(&mut lsp, &uri, 1, column);
+        assert!(!items.contains_key("length"), "{source:?}: {items:?}");
+    }
+}
+
+#[test]
+fn irule_clock_completes_inside_nested_substitution() {
+    let source = "when CLIENT_DATA {\n    set c [list [clock s]]\n}\n";
+    assert_irule_clock_subcommands(source, 1, 24);
+}
+
+#[test]
+fn irule_clock_completes_after_braced_bracket_data() {
+    let source = "when CLIENT_DATA {\n    set c [list {]} [clock s]]\n}\n";
+    assert_irule_clock_subcommands(source, 1, 28);
+}
+
+#[test]
+fn irule_clock_completes_inside_control_body_substitution() {
+    let source = "when CLIENT_DATA {\n    if {1} {set c [clock s]}\n}\n";
+    assert_irule_clock_subcommands(source, 1, 26);
+}
+
+#[test]
+fn irule_clock_in_rebound_control_body_keeps_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    let source =
+        "proc if {condition body} {return}\nwhen CLIENT_DATA {\n    if {1} {set c [clock s]}\n}\n";
+    lsp.open_ready_lang(&uri, source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, 2, 26);
+    assert!(!items.contains_key("seconds"), "{items:?}");
+    assert_ne!(
+        items.get("scan").and_then(|item| item["detail"].as_str()),
+        Some("Parse a date/time string."),
+        "{items:?}"
+    );
+}
+
+const NESTED_CONTROL_SUBSTITUTION: &str =
+    "when CLIENT_DATA {\n    if {1} {while {1} {set c [list [clock s]]; break}}\n}\n";
+
+#[test]
+fn irule_clock_completes_inside_nested_control_bodies() {
+    assert_irule_clock_subcommands(NESTED_CONTROL_SUBSTITUTION, 1, 43);
+}
+
+#[test]
+fn irule_clock_in_nested_body_with_rebound_outer_owner_keeps_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    let source = format!("proc if {{condition body}} {{return}}\n{NESTED_CONTROL_SUBSTITUTION}");
+    lsp.open_ready_lang(&uri, &source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, 2, 43);
+    assert!(!items.contains_key("seconds"), "{items:?}");
+    assert_ne!(
+        items.get("scan").and_then(|item| item["detail"].as_str()),
+        Some("Parse a date/time string."),
+        "{items:?}"
+    );
+}
+
+#[test]
+fn irule_clock_completes_before_a_later_substitution_argument() {
+    let source =
+        "when CLIENT_DATA {\n    set timestamp 0\n    set c [clock s [set timestamp]]\n}\n";
+    assert_irule_clock_subcommands(source, 2, 18);
+}
+
+const BRACKET_CONTROL_SUBSTITUTION: &str =
+    "when CLIENT_DATA {\n    set c [if {1} {set x [clock s]}]\n}\n";
+
+#[test]
+fn irule_clock_completes_inside_control_body_in_substitution() {
+    assert_irule_clock_subcommands(BRACKET_CONTROL_SUBSTITUTION, 1, 33);
+}
+
+#[test]
+fn irule_clock_inside_substitution_with_rebound_body_owner_keeps_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    let source = format!("proc if {{condition body}} {{return}}\n{BRACKET_CONTROL_SUBSTITUTION}");
+    lsp.open_ready_lang(&uri, &source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, 2, 33);
+    assert!(!items.contains_key("seconds"), "{items:?}");
+    assert_ne!(
+        items.get("scan").and_then(|item| item["detail"].as_str()),
+        Some("Parse a date/time string."),
+        "{items:?}"
+    );
 }
 
 #[test]
