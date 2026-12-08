@@ -8243,15 +8243,6 @@ impl Interp {
             }
             top.cmd = src[cmd.start..cmd.end].to_vec();
         }
-        let code = self.eval_words(src, &cmd.words);
-        if code == Code::Error {
-            self.log_command_info(src, cmd);
-        }
-        code
-    }
-
-    /// Substitute each word of a command (with `{*}` expansion), then dispatch.
-    fn eval_words(&mut self, src: &[u8], words: &[parse::Word]) -> Code {
         // C parses a command WHOLE before it substitutes any of it
         // (`Tcl_EvalEx` → `Tcl_ParseCommand` → `TclEvalObjvInternal`), so a
         // parse failure in a later word — or inside a later word's `[…]` —
@@ -8263,9 +8254,39 @@ impl Interp {
         // the LSP can keep tokenising) matches that: substituting word by word
         // without this check would run `sfx` before the later parse error is
         // seen.
-        if let Some(msg) = parse::first_parse_error(words, self.lexer_config()) {
-            return self.error(msg.as_bytes());
+        if let Some(msg) = parse::first_parse_error(&cmd.words, self.lexer_config()) {
+            let code = self.error(msg.as_bytes());
+            self.log_parse_error_info(src, cmd, msg);
+            return code;
         }
+        let code = self.eval_words(src, &cmd.words);
+        if code == Code::Error {
+            self.log_command_info(src, cmd);
+        }
+        code
+    }
+
+    /// [`log_command_info`](Self::log_command_info) for a command that failed
+    /// to parse with `message`: C quotes it only as far as the release's rule
+    /// for the failed construct reaches
+    /// ([`tcl_dialect::TclVersion::parse_error_frame_end`]),
+    /// or the whole parsed command where that construct cannot be placed.
+    fn log_parse_error_info(&mut self, src: &[u8], cmd: &parse::Command, message: &str) {
+        if self.exc.borrow().already_logged {
+            return;
+        }
+        let end = parse::parse_error_term(src, cmd, message, self.lexer_config()).map_or(
+            cmd.end,
+            |term| {
+                self.runtime_version()
+                    .parse_error_frame_end(term, src.len())
+            },
+        );
+        self.log_command_bytes(line_of(src, cmd.start), &src[cmd.start..end]);
+    }
+
+    /// Substitute each word of a command (with `{*}` expansion), then dispatch.
+    fn eval_words(&mut self, src: &[u8], words: &[parse::Word]) -> Code {
         // The command's reported line + source file (for TIP 280 argument-line
         // tracking and the LABC literal-location table), and the first word's
         // offset (to measure each word's line within the command).
