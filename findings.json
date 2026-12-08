@@ -1216,5 +1216,11 @@
     "status": "investigating",
     "title": "Debug tcl binary is 2x larger and about 4x slower after workspace test builds",
     "evidence": "Found while timing #2247. `target/debug/tcl` built by `cargo build -q -p tcl-cli -p tcl-lsp-server` at c509f3bf8 was 120 MB and ran `tcl opt --dialect tcl8.6 tmp/tcl8.6.18/tests/expr.test` in 6.8 s; after `cargo test` runs in the same target dir the rebuilt binary was 242 MB and took 31.9-34.2 s with identical output, both with agent-build-env (CARGO_INCREMENTAL=0, CARGO_PROFILE_DEV_DEBUG=0). Likely Cargo feature unification from dev-dependencies enabling heavier code paths in the product binary. Probes (tcl_probe.py picks the newest target binary) and corpus timings can therefore measure a slower build than users get. Identify the feature, then decide whether test-only features should reach the binary."
+  },
+  {
+    "key": "C138",
+    "status": "open",
+    "title": "Top-level replay at a nested startCommand inside foreach ends the loop",
+    "evidence": "Found during #2490. tclvm --tcl-version 9.0 on a script file: `proc r {} {rename expr _o; proc expr args {return R}}; foreach i {1 2} {if {$i == 1} {r}; set y [expr {1+1}]; puts y=$y}; puts done` prints `y=R done`; tclsh 8.5.19/8.6.18/9.0.5 print `y=R y=R done`. Pre-existing on origin/rust bb9e91a8 (the `set` form already carries a nested startCommand). Same script inside a proc, or inside `eval` in a proc, matches tclsh. VM runtime semantics (replay of a nested marker in top-level bytecode), outside group 3. #2490 keeps `puts [expr {...}]` as an invoke at top level so it does not inherit the bug; pinned by tcl-vm release_running_bytecode_e2e."
   }
 ]
