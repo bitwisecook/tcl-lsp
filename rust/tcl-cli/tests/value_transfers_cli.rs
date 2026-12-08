@@ -1486,6 +1486,10 @@ puts {z[string length abc]w}
         ("puts a[string length abc]\\", Some("a3\\\n")),
         ("puts \"$[string length abc]\"\n", Some("$3\n")),
         ("puts \"$:[string toupper :bar]\"\n", Some("$::BAR\n")),
+        (
+            "proc p {a} {puts \"$a:[string toupper :b]\"}; p A\n",
+            Some("A::B\n"),
+        ),
         ("puts \"\\x[string range abc 2 1]3\"\n", Some("x3\n")),
         (
             "proc p {x} {puts \"$x[string length abc]\"; puts \"$x[string range abc 2 1]3\"}; p A\n",
