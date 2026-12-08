@@ -1,0 +1,83 @@
+--- a/rust/tcl-compiler/src/codegen/emitter/terminator.rs
++++ b/rust/tcl-compiler/src/codegen/emitter/terminator.rs
+@@ -608,6 +608,42 @@
+     }
+
+     #[test]
++    fn emit_return_decodes_only_aligned_source_spelling() {
++        use crate::ir::{WordExpr, WordPart};
++
++        let registry = CommandRegistry::build_default();
++        let cfg = cfg_with_blocks(&["entry"]);
++        let cooked = r"\101";
++        let lexical_word = |text: &str| {
++            let source = crate::ir::SourceSite::source(tcl_lexer::Span::new(0, 4));
++            WordExpr::Template {
++                parts: vec![WordPart::Text {
++                    text: text.to_owned(),
++                    source: source.clone(),
++                }],
++                source,
++                rejected: None,
++            }
++        };
++        for (value_word, expected) in [
++            (Some(lexical_word(cooked)), "A"),
++            (Some(lexical_word(r"\\101")), cooked),
++            (None, cooked),
++        ] {
++            let mut ctx = CodegenCtx::new(false, &[], &registry);
++            let term = Terminator::Return {
++                value: Some(cooked.to_owned()),
++                value_word,
++                span: None,
++                expr: None,
++                braced: false,
++            };
++            ctx.emit_term(&cfg, &term, None);
++            assert_eq!(ctx.literals.entries()[0], expected);
++        }
++    }
++
++    #[test]
+     fn emit_return_toplevel_emits_return_imm() {
+         let registry = CommandRegistry::build_default();
+         let mut ctx = CodegenCtx::new(false, &[], &registry);
+--- a/rust/tcl-vm/tests/cmd_control_e2e.rs
++++ b/rust/tcl-vm/tests/cmd_control_e2e.rs
+@@ -2377,3 +2377,35 @@
+         assert_eq!(result.result.to_str().as_ref(), expected);
+     }
+ }
++
++/// Bare and quoted return words decode once, including top-level return.
++#[test]
++fn return_decodes_word_escapes_once() {
++    let (ok, result, stdout) = run(r#"proc octal {} {return \101}
++proc hex {} {return \x41}
++proc quoted {} {return "\101"}
++proc newline {} {return \n}
++proc braced {} {return {\101}}
++proc mixed {} {set x B; return "\101$x"}
++proc escaped_backslash {} {return "\\101"}
++proc danger {} {error miscompiled}
++proc inserted_bracket {} {return "\133danger\135"}
++proc inserted_variable {} {return "\044\173value\175"}
++proc live {} {return [list A B]}
++puts [list [octal] [hex] [quoted] [string length [newline]] [braced] [mixed] [escaped_backslash] [inserted_bracket] [inserted_variable] [live]]
++puts [list [catch {return \101} result] $result]
++proc surrogate {} {return "\uD800"}
++scan [surrogate] %c point
++proc numeric {} {return [expr {6 * 7}]}
++proc options {} {return -code ok "\101"}
++puts [list [string length [surrogate]] $point [numeric] [options]]
++"#);
++    assert!(ok, "{result}");
++    assert_eq!(
++        stdout,
++        r#"A A A 1 {\101} AB {\101} {[danger]} {${value}} {A B}
++2 A
++1 55296 42 A
++"#
++    );
++}
