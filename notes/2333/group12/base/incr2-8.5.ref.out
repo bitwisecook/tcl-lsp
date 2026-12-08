@@ -1,0 +1,20 @@
+1 {expected integer but got "abc"} {TCL VALUE NUMBER}
+  expected integer but got "abc" |     (reading increment) |     invoked from within | "incr n abc"
+1 {expected integer but got "abc"} {TCL VALUE NUMBER}
+  expected integer but got "abc" |     (reading increment) |     invoked from within | "incr n $z"
+1 {expected integer but got "x"} {TCL VALUE NUMBER}
+  expected integer but got "x" |     while executing | "incr n abc"
+1 {expected integer but got "x"} {TCL VALUE NUMBER}
+  expected integer but got "x" |     while executing | "incr n 1"
+1 {expected integer but got "abc"} {TCL VALUE NUMBER}
+  expected integer but got "abc" |     (reading increment) |     invoked from within | "$c n abc"
+0 1 {TCL VALUE NUMBER}
+  expected integer but got "abc" |     (reading increment) |     invoked from within | "$c n abc"
+1 {expected integer but got "abc"} {TCL VALUE NUMBER}
+  expected integer but got "abc" |     (reading increment) |     invoked from within | "incr n abc " |     (procedure "p" line 1) |     invoked from within | "p"
+1 {expected integer but got "abc"} {TCL VALUE NUMBER}
+  expected integer but got "abc" |     (reading increment) |     invoked from within | "incr n $z " |     (procedure "q" line 1) |     invoked from within | "q abc"
+1 {expected integer but got "x"} {TCL VALUE NUMBER}
+  expected integer but got "x" |     while executing | "incr n abc " |     (procedure "s" line 1) |     invoked from within | "s"
+1 {expected integer but got "2.5"} NONE
+  expected integer but got "2.5" |     (reading increment) |     invoked from within | "incr ::nope 2.5"

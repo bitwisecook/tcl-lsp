@@ -1,0 +1,20 @@
+== tclsh8.6
+string insert abc 1 X                         -> 1 unknown or ambiguous subcommand "insert": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+dict getdef {a 1} a                           -> 1 unknown or ambiguous subcommand "getdef": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+array set x {}; array for {k v} x {}          -> 1 unknown or ambiguous subcommand "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+array set y {a 1}; array default get y        -> 1 unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+package files Tcl                             -> 1 bad option "files": must be forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies
+package f Nope                                -> 0 
+info cmdtype set                              -> 1 unknown or ambiguous subcommand "cmdtype": must be args, body, class, cmdcount, commands, complete, coroutine, default, errorstack, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, object, patchlevel, procs, script, sharedlibextension, tclversion, or vars
+binary encode hex A                           -> 0 41
+string cat a b                                -> 0 ab
+== tclsh9.0
+string insert abc 1 X                         -> 0 aXbc
+dict getdef {a 1} a                           -> 1 wrong # args: should be "dict getdef dictionary ?key ...? key default"
+array set x {}; array for {k v} x {}          -> 0 
+array set y {a 1}; array default get y        -> 1 array has no default value
+package files Tcl                             -> 0 
+package f Nope                                -> 1 ambiguous option "f": must be files, forget, ifneeded, names, prefer, present, provide, require, unknown, vcompare, versions, or vsatisfies
+info cmdtype set                              -> 0 native
+binary encode hex A                           -> 0 41
+string cat a b                                -> 0 ab

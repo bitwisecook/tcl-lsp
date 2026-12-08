@@ -1,0 +1,8 @@
+set s string
+foreach v {4294967296 4294967295 -4294967295 -4294967296 18446744073709551615 -18446744073709551615 18446744073709551616 9223372036854775807 -9223372036854775808 9223372036854775808 0x100000000 0xffffffff 0xffffffffffffffff 0x10000000000000000 " 4294967295 " " 4294967296 " 2147483648} {
+    set c [string is integer $v]
+    set d [$s is integer $v]
+    set fv {}
+    set f [$s is integer -failindex fv $v]
+    puts [list $v compiled=$c cmd=$d fail=$f/$fv]
+}

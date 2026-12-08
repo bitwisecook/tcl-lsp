@@ -1,0 +1,9 @@
+::unknown nosuch 1
+::unknown nosuch 2
+::unknown nosuch 3
+boom
+    while executing
+"error boom "
+    (procedure "::unknown" line 1)
+    invoked from within
+"nosuch 4"

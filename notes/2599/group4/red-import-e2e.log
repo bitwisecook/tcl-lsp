@@ -1,0 +1,255 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.191
+   Compiling cfg-if v1.0.5
+   Compiling zeroize v1.9.2
+   Compiling autocfg v1.5.1
+   Compiling subtle v2.6.1
+   Compiling rand_core v0.10.1
+   Compiling getrandom v0.4.4
+   Compiling num-traits v0.2.19
+   Compiling typenum v1.20.1
+   Compiling syn v3.0.10
+   Compiling hybrid-array v0.4.15
+   Compiling cmov v0.5.4
+   Compiling ctutils v0.4.9
+   Compiling const-oid v0.10.3
+   Compiling memchr v2.8.4
+   Compiling thiserror v2.0.21
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling digest v0.11.3
+   Compiling syn v2.0.119
+   Compiling bitflags v2.13.2
+   Compiling smallvec v1.16.6
+   Compiling num-integer v0.1.47
+   Compiling tcl-dialect v0.1.0 (/home/user/wt-2599/rust/tcl-dialect)
+   Compiling cpufeatures v0.3.1
+   Compiling tcl-core-types v0.1.0 (/home/user/wt-2599/rust/tcl-core-types)
+   Compiling libm v0.2.16
+   Compiling sha2 v0.11.3
+   Compiling equivalent v1.0.3
+   Compiling allocator-api2 v0.2.22
+   Compiling foldhash v0.2.0
+   Compiling hashbrown v0.17.2
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling tcl-lexer v0.1.0 (/home/user/wt-2599/rust/tcl-lexer)
+   Compiling num-bigint v0.5.1
+   Compiling base64ct v1.8.3
+   Compiling jiff-core v1.1.0
+   Compiling pem-rfc7468 v1.0.0
+   Compiling cpubits v0.1.1
+   Compiling zmij v1.0.23
+   Compiling crypto-bigint v0.7.12
+   Compiling jiff v1.1.0
+   Compiling tcl-syntax v0.1.0 (/home/user/wt-2599/rust/tcl-syntax)
+   Compiling tcl-runtime-api v0.1.0 (/home/user/wt-2599/rust/tcl-runtime-api)
+   Compiling der v0.8.3
+   Compiling indexmap v2.14.2
+   Compiling tinyvec v1.13.3
+   Compiling tcl-platform v0.1.0 (/home/user/wt-2599/rust/tcl-platform)
+   Compiling serde_json v1.0.157
+   Compiling unicode-normalization v0.1.26
+   Compiling cobs v0.3.0
+   Compiling sha1 v0.11.0
+   Compiling md-5 v0.11.0
+   Compiling aho-corasick v1.1.5
+   Compiling unicode-segmentation v1.13.3 (/home/user/wt-2599/rust/vendor/unicode-segmentation)
+   Compiling regex-syntax v0.8.12
+   Compiling itoa v1.0.19
+   Compiling tcl-cmd-core v0.1.0 (/home/user/wt-2599/rust/tcl-cmd-core)
+   Compiling regex-automata v0.4.19
+   Compiling postcard v1.2.0
+   Compiling spki v0.8.1
+   Compiling ff v0.14.0
+   Compiling rustc-hash v2.1.4
+   Compiling num-conv v0.2.2
+   Compiling time-core v0.1.9
+   Compiling unicode-general-category v1.1.0
+   Compiling time-macros v0.2.32
+   Compiling group v0.14.0
+   Compiling pkcs8 v0.11.0
+   Compiling tcl-regex v0.1.0 (/home/user/wt-2599/rust/tcl-regex)
+   Compiling tcl-bytecode v0.1.0 (/home/user/wt-2599/rust/tcl-bytecode)
+   Compiling regex v1.13.2
+   Compiling tcl-registry v0.1.0 (/home/user/wt-2599/rust/tcl-registry)
+   Compiling hmac v0.13.0
+   Compiling base16ct v1.0.0
+   Compiling powerfmt v0.2.1
+   Compiling minimal-lexical v0.2.1
+   Compiling once_cell v1.21.4
+   Compiling xxhash-rust v0.8.21
+   Compiling deranged v0.5.9
+   Compiling nom v7.1.3
+   Compiling sec1 v0.8.1
+   Compiling synstructure v0.13.2
+   Compiling time v0.3.55
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.17
+   Compiling ref-cast v1.0.27
+   Compiling cc v1.13.0
+   Compiling asn1-rs-derive v0.6.0
+   Compiling rusticata-macros v4.1.0
+   Compiling elliptic-curve v0.14.3
+   Compiling primefield v0.14.0
+   Compiling asn1-rs-impl v0.2.0
+   Compiling displaydoc v0.2.7
+   Compiling ref-cast-impl v1.0.27
+   Compiling signature v3.0.0
+   Compiling ring v0.17.14
+   Compiling wnaf v0.14.1
+   Compiling rfc6979 v0.6.0
+   Compiling asn1-rs v0.7.2
+   Compiling percent-encoding v2.3.2
+   Compiling borrow-or-share v0.2.4
+   Compiling oid-registry v0.8.1
+   Compiling fluent-uri v0.4.1
+   Compiling ecdsa v0.17.0
+   Compiling primeorder v0.14.0
+   Compiling num-bigint v0.4.8
+   Compiling getrandom v0.2.17
+   Compiling untrusted v0.9.0
+   Compiling heck v0.5.0
+   Compiling strum_macros v0.28.0
+   Compiling der-parser v10.0.0
+   Compiling pkcs1 v0.8.0
+   Compiling crypto-primes v0.7.2
+   Compiling scopeguard v1.2.0
+   Compiling pin-project-lite v0.2.19
+   Compiling cfg_aliases v0.2.2
+   Compiling hex v0.4.3
+   Compiling data-encoding v2.11.1
+   Compiling typeid v1.0.3
+   Compiling lazy_static v1.5.1
+   Compiling x509-parser v0.18.1
+   Compiling rsa v0.10.0
+   Compiling purl v0.1.6
+   Compiling nix v0.32.0
+   Compiling strum v0.28.0
+   Compiling p384 v0.14.0
+   Compiling p256 v0.14.0
+   Compiling cyclonedx-bom-macros v0.1.0
+   Compiling spdx v0.13.7
+   Compiling uuid v1.29.3
+   Compiling ordered-float v5.5.1
+   Compiling base64 v0.22.1
+   Compiling thiserror v1.0.69
+   Compiling xml-rs v0.8.29
+   Compiling rustix v1.1.6
+   Compiling redb v5.0.1
+   Compiling base64 v0.23.1
+   Compiling cyclonedx-bom v0.9.0
+   Compiling thiserror-impl v1.0.69
+   Compiling crossbeam-utils v0.8.23
+   Compiling ipnet v2.12.3
+   Compiling linux-raw-sys v0.12.1
+   Compiling erased-discriminant v1.0.1
+   Compiling futures-sink v0.3.34
+   Compiling lz4_flex v0.14.2
+   Compiling futures-core v0.3.34
+   Compiling tcl-userdirs v0.1.0 (/home/user/wt-2599/rust/tcl-userdirs)
+   Compiling parking_lot_core v0.9.12
+   Compiling tcl-host-native v0.1.0 (/home/user/wt-2599/rust/tcl-host-native)
+   Compiling serde-reflection v0.7.0
+   Compiling tcl-pkg-model v0.1.0 (/home/user/wt-2599/rust/tcl-pkg-model)
+   Compiling futures-channel v0.3.34
+   Compiling lock_api v0.4.14
+   Compiling tcl-cache v0.1.0 (/home/user/wt-2599/rust/tcl-cache)
+   Compiling tracing-core v0.1.36
+   Compiling tracing-attributes v0.1.31
+   Compiling futures-macro v0.3.34
+   Compiling portable-atomic v1.15.0
+   Compiling futures-io v0.3.34
+   Compiling futures-task v0.3.34
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-2599/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/wt-2599/rust/tcl-vm)
+   Compiling tcl-engine-api v0.1.0 (/home/user/wt-2599/rust/tcl-engine-api)
+   Compiling slab v0.4.12
+   Compiling futures-util v0.3.34
+   Compiling tracing v0.1.44
+   Compiling lock_api v0.5.0
+   Compiling tokio-macros v2.7.2
+   Compiling parking_lot_core v0.10.0
+   Compiling httparse v1.10.1
+   Compiling bytes v1.12.2
+   Compiling parking_lot v0.13.0
+   Compiling tokio v1.54.1
+   Compiling crossbeam-queue v0.3.14
+   Compiling hashlink v0.12.2
+   Compiling salsa-macros v0.28.7
+   Compiling intrusive-collections v0.10.3
+   Compiling thin-vec v0.2.21
+   Compiling salsa-macro-rules v0.28.7
+   Compiling sync_wrapper v1.0.3
+   Compiling tcl-version v0.1.0 (/home/user/wt-2599/rust/tcl-version)
+   Compiling inventory v0.3.25
+   Compiling tower-layer v0.3.3
+   Compiling tower-service v0.3.3
+   Compiling boxcar v0.2.14
+   Compiling hashbrown v0.14.5
+   Compiling salsa v0.28.7
+   Compiling dashmap v6.2.1
+   Compiling tower v0.5.3
+   Compiling tokio-util v0.7.20
+   Compiling futures v0.3.34
+   Compiling ls-types v0.0.6
+   Compiling parking_lot v0.12.5
+   Compiling temp-env v0.3.6
+   Compiling tower-lsp-server v0.23.0
+   Compiling tcl-irules v0.1.0 (/home/user/wt-2599/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/wt-2599/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/wt-2599/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/wt-2599/rust/tcl-spec-hooks)
+   Compiling tcl-diagram v0.1.0 (/home/user/wt-2599/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/home/user/wt-2599/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/wt-2599/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/wt-2599/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/wt-2599/rust/tcl-spectcl)
+   Compiling f5-xc v0.1.0 (/home/user/wt-2599/rust/f5-xc)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/wt-2599/rust/tcl-lsp-db)
+   Compiling tcl-explorer v0.1.0 (/home/user/wt-2599/rust/tcl-explorer)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/wt-2599/rust/tcl-lsp-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 02s
+     Running tests/e2e.rs (/home/user/wt-2599/target/debug/build/tcl-lsp-server/d24cb940e19c7c7a/out/e2e-d24cb940e19c7c7a)
+
+running 1 test
+test tcloo_dispatch_references::class_object_methods_follow_an_explicit_class_import_2599 ... FAILED
+
+failures:
+
+---- tcloo_dispatch_references::class_object_methods_follow_an_explicit_class_import_2599 stdout ----
+
+thread 'tcloo_dispatch_references::class_object_methods_follow_an_explicit_class_import_2599' (30918) panicked at rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs:208:5:
+assertion `left == right` failed
+  left: {}
+ right: {("file:///e2e/30917_1.tcl", 7, 12)}
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:452:17
+   3: core::panicking::assert_failed::<alloc::collections::btree::set::BTreeSet<(alloc::string::String, i64, i64)>, alloc::collections::btree::set::BTreeSet<(alloc::string::String, i64, i64)>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: e2e::tcloo_dispatch_references::class_object_methods_follow_an_explicit_class_import_2599
+             at ./tests/e2e/tcloo_dispatch_references.rs:208:5
+   5: e2e::tcloo_dispatch_references::class_object_methods_follow_an_explicit_class_import_2599::{closure#0}
+             at ./tests/e2e/tcloo_dispatch_references.rs:201:63
+   6: <e2e::tcloo_dispatch_references::class_object_methods_follow_an_explicit_class_import_2599::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    tcloo_dispatch_references::class_object_methods_follow_an_explicit_class_import_2599
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1774 filtered out; finished in 2.99s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`

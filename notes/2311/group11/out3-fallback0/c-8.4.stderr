@@ -1,0 +1,4 @@
+bad option "-namespace": must be -global or --
+    while executing
+"$child invokehidden -namespace ::ns upvar 0 v link"
+    (file "/home/user/tracker/notes/2311/group11/fallback0.tcl" line 8)
