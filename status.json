@@ -1024,8 +1024,8 @@
     "note": "Installer pin is wasi-sdk 34.0. Its checksum comment still cites wasi-sdk-25 where the reported work commit 182ebba198 clarified the provenance. Product or documentation checks and local gates passed. Commit 04f91dc24 is merged in PR #2705 after 33 successful CI checks. GitHub completed with documentation, ci."
   },
   "2301": {
-    "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g). All 12 tracked lockfiles pass cargo metadata --locked; --no-deps misses staleness. Gate on claude/group13-2301 (off rust 0f9271d8): check-host-lockfiles over every tracked Cargo.lock under xtask-check, shell controls with stand-in cargo, stale studio lock control fails by name. CI cargo-deny --locked already catches staleness (side finding). rust-check/prep-pr pending. See notes/2301/group13."
+    "status": "PR open",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g). All 12 tracked lockfiles pass cargo metadata --locked; --no-deps misses staleness. Gate on claude/group13-2301 (off rust 0f9271d8): check-host-lockfiles over every tracked Cargo.lock under xtask-check, shell controls with stand-in cargo, stale studio lock control fails by name. CI cargo-deny --locked already catches staleness (side finding). rust-check/prep-pr pending. See notes/2301/group13. PR https://github.com/bitwisecook/tcl-lsp/pull/2810 (head 2132cfe8, base rust ad097fb3). make rust-check (gate: 12 tracked lockfiles ok) and make prep-pr passed, tree unchanged (notes/2301/group13/rust-check.log, prep-pr.log)."
   },
   "2368": {
     "status": "verified complete",
