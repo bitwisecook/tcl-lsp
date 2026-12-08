@@ -1,0 +1,19 @@
+2147483647 1 {string size overflow, out of memory allocating 18446744071562067968 bytes} NONE
+2147483648 0 0 NONE
+3000000000 0 0 NONE
+4294967295 0 0 NONE
+4294967296 1 {integer value too large to represent as non-long integer} {ARITH IOVERFLOW}
+-2147483648 0 0 {ARITH IOVERFLOW}
+-2147483649 1 {string size overflow, out of memory allocating 18446744071562067968 bytes} NONE
+-4294967295 0 1 NONE
+-4294967296 1 {integer value too large to represent as non-long integer} {ARITH IOVERFLOW}
+0x7fffffff 1 {string size overflow, out of memory allocating 18446744071562067968 bytes} NONE
+0xffffffff 0 0 NONE
+1e3 1 {expected integer but got "1e3"} {TCL VALUE}
+{ 5 } 0 5 {TCL VALUE}
+0o7 0 7 {TCL VALUE}
+07 0 7 {TCL VALUE}
+1_0 1 {expected integer but got "1_0"} {TCL VALUE}
+ab*1073741824 1 {result exceeds max size for a Tcl value (2147483647 bytes)} NONE
+ab*1073741823 1 {string size overflow, out of memory allocating 2147483647 bytes} NONE
+ab*1500000000 1 {result exceeds max size for a Tcl value (2147483647 bytes)} NONE

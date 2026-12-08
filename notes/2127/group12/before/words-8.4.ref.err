@@ -1,0 +1,8 @@
+syntax error in expression "2**40": unexpected operator *
+    while executing
+"expr {2**40}"
+    invoked from within
+"list 09 0o7 0b11 1_0 0d5 "a b" [string repeat 9x 30] [expr {1.5}] [expr {2.0}] [expr {2**40}] [expr {-(2**31)}] 0x80000000 -0x80000000 " 0x10 " Inf Na..."
+    invoked from within
+"foreach n [list 09 0o7 0b11 1_0 0d5 "a b" [string repeat 9x 30] [expr {1.5}] [expr {2.0}] [expr {2**40}] [expr {-(2**31)}] 0x80000000 -0x80000000 " 0x..."
+    (file "words.tcl" line 1)

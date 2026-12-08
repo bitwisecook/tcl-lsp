@@ -1,0 +1,18 @@
+09 1 {expected integer but got "09"} {TCL VALUE NUMBER}
+0o7 0 ababababababab NONE
+0b11 0 ababab NONE
+1_0 1 {expected integer but got "1_0"} {TCL VALUE NUMBER}
+{a b} 1 {expected integer but got "a b"} {TCL VALUE NUMBER}
+9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x 1 {expected integer but got "9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x"} {TCL VALUE NUMBER}
+1.5 1 {expected integer but got "1.5"} NONE
+2.0 1 {expected integer but got "2.0"} NONE
+1099511627776 1 {integer value too large to represent as non-long integer} {ARITH IOVERFLOW {integer value too large to represent as non-long integer}}
+-2147483648 0 {} NONE
+0x80000000 0 {} NONE
+-0x80000000 0 {} NONE
+{ 0x10 } 0 abababababababababababababababab NONE
+Inf 1 {expected integer but got "Inf"} {TCL VALUE NUMBER}
+NaN 1 {expected integer but got "NaN"} {TCL VALUE NUMBER}
+9223372036854775808 1 {integer value too large to represent as non-long integer} {ARITH IOVERFLOW {integer value too large to represent as non-long integer}}
+-9223372036854775809 1 {integer value too large to represent as non-long integer} {ARITH IOVERFLOW {integer value too large to represent as non-long integer}}
+0xffffffffffffffff 0 {} NONE

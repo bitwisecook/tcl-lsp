@@ -559,9 +559,9 @@
   },
   {
     "key": "C55",
-    "status": "investigating",
+    "status": "fixing",
     "title": "Compiled string repeat bypasses the shared value-size and count checks",
-    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner. Owner: group 12 agent (2026-12-08)."
+    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner. Owner: group 12 agent (2026-12-08). Group 12: test-first and fix in /home/user/wt/2127 (rust ad097fb368). Op::STR_REPEAT now runs the shared string::repeat_in, so a malformed count is refused (was read as 0) and the wrapped product abc x 6148914691236517206 is refused as 9.x max size (str::repeat panicked with capacity overflow). The release-blind cmd_string.rs pre-charge is gone; the core charges the same value-size limit through admit_value_bytes. See notes/2127/group12."
   },
   {
     "key": "P40",
@@ -1354,5 +1354,11 @@
     "status": "reproduced",
     "title": "tcl-vm cross_version_vars_e2e oracle depends on the host locale",
     "evidence": "Found by group 9 running the tcl-vm suite for #2430. With LANG/LC_ALL unset (C locale), 5 tests in rust/tcl-vm/tests/cross_version_vars_e2e.rs fail at line 113: tclsh 8.4-8.6 read the piped script in the system encoding (iso8859-1), so `string length {é...}` counts bytes. `LANG=C.UTF-8 LC_ALL=C.UTF-8 cargo test -p tcl-vm --test cross_version_vars_e2e` passes 43/43. tclsh_output does not pin the child's locale, unlike tcl-vm-cli's run() which sets LC_ALL=C.UTF-8. Source-encoding axis of #2129."
+  },
+  {
+    "key": "C162",
+    "status": "reproduced",
+    "title": "string repeat constant fold reads a leading-zero count as decimal on Tcl 8.5/8.6",
+    "evidence": "Found by group 12 during #2127. tcl-registry fold_repeat (rust/tcl-registry/src/commands/tcl/string_.rs) parses the count with Rust usize parse after a Unicode trim and is registered release-invariantly. Fresh tclvm 79857da256 and ad097fb368 under --tcl-version 8.5 and 8.6: top-level `puts [string length [string repeat a 010]]` prints 10 and `{ 010 }` prints 10, where pinned tclsh 8.5.19 and 8.6.18 print 8 (octal); the same call inside a proc prints 8 in the VM. 8.4.20 and 9.x match (8, and 10 on 9.x). The fold must abstain on a count whose reading is release-dependent (leading zero, non-ASCII space) or read it under the target release. Receipts: notes/2127/group12/fold.tcl, before/fold-*, after/fold-*. Owner: group 12 agent (2026-12-08)."
   }
 ]

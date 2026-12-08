@@ -1,0 +1,19 @@
+2147483647 1 {string size overflow: unable to alloc 2147483647 bytes} NONE
+2147483648 1 {string size overflow: unable to alloc 2147483648 bytes} NONE
+3000000000 1 {string size overflow: unable to alloc 3000000000 bytes} NONE
+4294967295 1 {string size overflow: unable to alloc 4294967295 bytes} NONE
+4294967296 1 {string size overflow: unable to alloc 4294967296 bytes} NONE
+-2147483648 0 0 NONE
+-2147483649 0 0 NONE
+-4294967295 0 0 NONE
+-4294967296 0 0 NONE
+0x7fffffff 1 {string size overflow: unable to alloc 2147483647 bytes} NONE
+0xffffffff 1 {string size overflow: unable to alloc 4294967295 bytes} NONE
+1e3 1 {expected integer but got "1e3"} NONE
+{ 5 } 0 5 NONE
+0o7 1 {expected integer but got "0o7"} NONE
+07 0 7 NONE
+1_0 1 {expected integer but got "1_0"} NONE
+ab*1073741824 1 {string size overflow: unable to alloc 2147483648 bytes} NONE
+ab*1073741823 1 {string size overflow: unable to alloc 2147483646 bytes} NONE
+ab*1500000000 1 {string size overflow: unable to alloc 3000000000 bytes} NONE

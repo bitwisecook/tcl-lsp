@@ -245,7 +245,7 @@
   },
   "2127": {
     "status": "other chat",
-    "note": "Under a 2 GiB process limit exact repeat and small successful control match pinned Tcl9.x, avoiding host overcommit. Frozen VM Tcl8.4–8.6 now returns size-overflow instead of rejecting the count with release-specific integer-width error. Shared core reserve is merged, entry count policy remains. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status partly fixed."
+    "note": "Under a 2 GiB process limit exact repeat and small successful control match pinned Tcl9.x, avoiding host overcommit. Frozen VM Tcl8.4–8.6 now returns size-overflow instead of rejecting the count with release-specific integer-width error. Shared core reserve is merged, entry count policy remains. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status partly fixed. Group 12: fixing. Measured Tcl_GetIntFromObj per release (8.4 non-long uncoded, 8.5 ARITH-coded, 8.6 too large and TCL VALUE INTEGER, 8.6 NaN too large) and the INT_MAX product words; 8.4.20 build has its overflow check compiled away and aborts or SIGSEGVs. Test-first red, then shared index::read_c_int + string::repeat_in; fresh tclvm matches C on all five releases wherever C completes. Fold divergence filed as C162. See notes/2127/group12."
   },
   "2128": {
     "status": "verified complete",
@@ -1400,8 +1400,8 @@
     "note": "O129 exact rewrite and delimiter controls agree with pinned Tcl 8.4–9.1 and TclVM also prints 0 and <>. Existing typed SPLIT route from merged 31b9a661c owns product folding. Legacy callback still differs in source, tracked separately. Closed completed and labeled bug/compiler/tclvm/registry."
   },
   "2382": {
-    "status": "fixing",
-    "note": "Exact program and nested procedure lose a loop that does run under all five pinned Tcl releases. Shared CFG candidate records rotation provenance in the existing condition-owner map, no new pass. Test-first and normal zero-trip control prepared. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10: red CLI opt test then green on claude/group10-2382; ConditionOwner::true_at_entry records the rotation proof and O101 skips a false latch decision; exact, computed-call and #2384 programs match on all five pinned releases; suites running (notes/2382/README.md)."
+    "status": "PR open",
+    "note": "Exact program and nested procedure lose a loop that does run under all five pinned Tcl releases. Shared CFG candidate records rotation provenance in the existing condition-owner map, no new pass. Test-first and normal zero-trip control prepared. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10: red CLI opt test then green on claude/group10-2382; ConditionOwner::true_at_entry records the rotation proof and O101 skips a false latch decision; exact, computed-call and #2384 programs match on all five pinned releases; suites running (notes/2382/README.md). Group 10: PR #2801 (head 6d8ed479) open into rust; tcl-compiler 10522 and tcl-cli 349 passed, rust-check and prep-pr clean (notes/2382)."
   },
   "2398": {
     "status": "verified complete",
