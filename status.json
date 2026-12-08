@@ -1504,8 +1504,8 @@
     "note": "Frozen VM child command still lacks alias/aliases while pinned Tcl reproduces the reported child subcommands. Reopened. Runtime audit matrix under /tmp/tcl-agent-runtime/2275-2349-runtime.log. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM)."
   },
   "2276": {
-    "status": "other chat",
-    "note": "Exact multi-component creation remains a literal child in the frozen VM, differing from the pinned Tcl parent/child hierarchy. Reopened. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM)."
+    "status": "fixing",
+    "note": "Exact multi-component creation remains a literal child in the frozen VM, differing from the pinned Tcl parent/child hierarchy. Reopened. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: regression red then green on all five releases; with the #2273 fix overlaid, the exact repro and 21 controls match pinned C on fresh tclvm (notes/2276). Lands after #2273."
   },
   "2277": {
     "status": "verified complete",

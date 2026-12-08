@@ -1,0 +1,105 @@
+== 8.4 DIFF  (C exit 0, VM exit 0)
+   4c4
+   < out: nested-exists: 0 1
+   ---
+   > out: nested-exists: 0 0
+   8c8
+   < out: space-exists: 0 0
+   ---
+   > out: space-exists: 0 1
+   13c13
+   < out: deep-exists: 0 1
+   ---
+   > out: deep-exists: 0 0
+   15c15
+   < out: safe-nested-issafe: 0 1
+   ---
+   > out: safe-nested-issafe: 1 {could not find interpreter "a s"}
+   17c17
+   < out: under-safe-issafe: 0 1
+   ---
+   > out: under-safe-issafe: 1 {could not find interpreter "sp k"}
+== 8.5 DIFF  (C exit 0, VM exit 0)
+   4c4
+   < out: nested-exists: 0 1
+   ---
+   > out: nested-exists: 0 0
+   8c8
+   < out: space-exists: 0 0
+   ---
+   > out: space-exists: 0 1
+   13c13
+   < out: deep-exists: 0 1
+   ---
+   > out: deep-exists: 0 0
+   15c15
+   < out: safe-nested-issafe: 0 1
+   ---
+   > out: safe-nested-issafe: 1 {could not find interpreter "a s"}
+   17c17
+   < out: under-safe-issafe: 0 1
+   ---
+   > out: under-safe-issafe: 1 {could not find interpreter "sp k"}
+== 8.6 DIFF  (C exit 0, VM exit 0)
+   4c4
+   < out: nested-exists: 0 1
+   ---
+   > out: nested-exists: 0 0
+   8c8
+   < out: space-exists: 0 0
+   ---
+   > out: space-exists: 0 1
+   13c13
+   < out: deep-exists: 0 1
+   ---
+   > out: deep-exists: 0 0
+   15c15
+   < out: safe-nested-issafe: 0 1
+   ---
+   > out: safe-nested-issafe: 1 {could not find interpreter "a s"}
+   17c17
+   < out: under-safe-issafe: 0 1
+   ---
+   > out: under-safe-issafe: 1 {could not find interpreter "sp k"}
+== 9.0 DIFF  (C exit 0, VM exit 0)
+   4c4
+   < out: nested-exists: 0 1
+   ---
+   > out: nested-exists: 0 0
+   8c8
+   < out: space-exists: 0 0
+   ---
+   > out: space-exists: 0 1
+   13c13
+   < out: deep-exists: 0 1
+   ---
+   > out: deep-exists: 0 0
+   15c15
+   < out: safe-nested-issafe: 0 1
+   ---
+   > out: safe-nested-issafe: 1 {could not find interpreter "a s"}
+   17c17
+   < out: under-safe-issafe: 0 1
+   ---
+   > out: under-safe-issafe: 1 {could not find interpreter "sp k"}
+== 9.1 DIFF  (C exit 0, VM exit 0)
+   4c4
+   < out: nested-exists: 0 1
+   ---
+   > out: nested-exists: 0 0
+   8c8
+   < out: space-exists: 0 0
+   ---
+   > out: space-exists: 0 1
+   13c13
+   < out: deep-exists: 0 1
+   ---
+   > out: deep-exists: 0 0
+   15c15
+   < out: safe-nested-issafe: 0 1
+   ---
+   > out: safe-nested-issafe: 1 {could not find interpreter "a s"}
+   17c17
+   < out: under-safe-issafe: 0 1
+   ---
+   > out: under-safe-issafe: 1 {could not find interpreter "sp k"}

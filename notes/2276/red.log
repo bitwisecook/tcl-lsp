@@ -1,0 +1,5 @@
+thread 'interp_create_places_a_nested_path_beneath_its_parent' (21714) panicked at rust/tcl-vm/tests/safe_interp_e2e.rs:569:9:
+V8_4: {a x2} {} 0
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.34s
+
