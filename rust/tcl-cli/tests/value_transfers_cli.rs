@@ -584,6 +584,14 @@ const RELEASES: [&str; 5] = ["8.4", "8.5", "8.6", "9.0", "9.1"];
 /// what it printed. A script run from a file exits non-zero on an error,
 /// where one read from stdin does not.
 fn run_tclsh(tclsh: &str, script: &str) -> Option<(bool, String)> {
+    let output = run_tclsh_file(Path::new(tclsh), script)?;
+    Some((
+        output.success(),
+        String::from_utf8_lossy(&output.stdout).into_owned(),
+    ))
+}
+
+fn run_tclsh_file(tclsh: &Path, script: &str) -> Option<tcl_test_support::ScriptOutcome> {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let path = std::env::temp_dir().join(format!(
         "value-transfers-cli-{}-{}.tcl",
@@ -594,10 +602,11 @@ fn run_tclsh(tclsh: &str, script: &str) -> Option<(bool, String)> {
     let output = Command::new(tclsh).arg(&path).output();
     let _ = std::fs::remove_file(&path);
     let output = output.ok()?;
-    Some((
-        output.status.success(),
-        String::from_utf8_lossy(&output.stdout).into_owned(),
-    ))
+    Some(tcl_test_support::ScriptOutcome {
+        exit_code: output.status.code(),
+        stdout: output.stdout,
+        stderr: output.stderr,
+    })
 }
 
 /// Every release from `first` on with its reference interpreter, oldest
@@ -1427,6 +1436,83 @@ fn the_eleven_loop_witnesses() {
                     );
                 }
             }
+        }
+    }
+}
+
+#[test]
+fn opt_preserves_command_substitution_boundaries_in_interpolation() {
+    use tcl_test_support::witness_tclsh;
+
+    let cases = [
+        ("puts \"x[string length {a]b}]y\"\n", Some("x3y\n")),
+        (
+            r#"puts "q[string length "a]b"]r"
+puts "u[string length {a[b}]v"
+puts "e[string length a\]b]f"
+puts "m[string length {a]b}]/[string length "a]b"]n"
+puts [string match -nocase {a]€} {€a}]
+puts [string length {a]€}]
+puts [string length abc]
+puts {z[string length abc]w}
+"#,
+            Some("q3r\nu3v\ne3f\nm3/3n\n0\n3\n3\nz[string length abc]w\n"),
+        ),
+        (
+            "set {x[string length abc]} [info patchlevel]\nputs \"v=${x[string length abc]}\"\n",
+            None,
+        ),
+        (
+            "set {x[string length abc]} marker\nputs \"[expr {${x[string length abc]} eq {marker}}]:[string length abc]\"\n",
+            Some("1:3\n"),
+        ),
+        (
+            "puts \"x[string length abc]a[\n\\\n# ] comment\nset y \"b\"\n]c\"\n",
+            Some("x3abc\n"),
+        ),
+        (
+            "puts pre[string length {a]b}]post\nputs [string length abc][string length xyz]\nputs x[string length abc]\n",
+            Some("pre3post\n33\nx3\n"),
+        ),
+        ("puts a\"x[string length abc]y\n", Some("a\"x3y\n")),
+        ("puts a[string length abc]\\", Some("a3\\\n")),
+        ("puts \"$[string length abc]\"\n", Some("$3\n")),
+        ("puts \"$:[string toupper :bar]\"\n", Some("$::BAR\n")),
+        ("puts \"\\x[string range abc 2 1]3\"\n", Some("x3\n")),
+        (
+            "proc p {x} {puts \"$x[string length abc]\"; puts \"$x[string range abc 2 1]3\"}; p A\n",
+            Some("A3\nA3\n"),
+        ),
+    ];
+    for series in RELEASES {
+        let version = tcl_dialect::TclVersion::from_version_string(series).unwrap();
+        let tclsh = witness_tclsh(version);
+        for (index, (source, expected)) in cases.into_iter().enumerate() {
+            let output = absent_config_home().with_extension("tcl");
+            run_tcl(&[
+                "opt",
+                "--source",
+                source,
+                "--profile",
+                "full",
+                "--dialect",
+                &format!("tcl{series}"),
+                "--output",
+                output.to_str().expect("UTF-8 output path"),
+            ]);
+            let rewritten = std::fs::read_to_string(&output).expect("read optimised script");
+            std::fs::remove_file(output).expect("remove optimised script");
+            if index == 0 {
+                assert_eq!(rewritten.trim_end(), r#"puts "x3y""#, "tcl{series}");
+            }
+            let Some(tclsh) = &tclsh else { continue };
+            let before = run_tclsh_file(&tclsh.path, source).expect("run original");
+            let expected =
+                expected.map_or_else(|| format!("v={}\n", tclsh.patchlevel), str::to_owned);
+            assert!(before.success() && before.stderr.is_empty(), "{before:?}");
+            assert_eq!(before.stdout, expected.as_bytes(), "tcl{series}: {source}");
+            let after = run_tclsh_file(&tclsh.path, &rewritten).expect("run optimised");
+            assert_eq!(after, before, "tcl{series}:\n{source}\n{rewritten}");
         }
     }
 }
