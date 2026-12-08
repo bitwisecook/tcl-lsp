@@ -1,0 +1,22 @@
+--- a/runtime/rust/src/interp.rs
++++ b/runtime/rust/src/interp.rs
+@@ -11159,12 +11159,17 @@
+         code
+     }
+
+-    /// The `invalid command name "X"` error (the resolver miss; `unknown` later).
++    /// The `invalid command name "X"` error after command resolution and unknown dispatch.
+     pub(crate) fn invalid_command(&mut self, name: &[u8]) -> Code {
+         let mut msg = b"invalid command name \"".to_vec();
+         msg.extend_from_slice(name);
+         msg.push(b'"');
+-        self.error(&msg)
++        if self.runtime_version() >= tcl_dialect::TclVersion::V8_6 {
++            let error_code = error_code_list(&[b"TCL", b"LOOKUP", b"COMMAND", name]);
++            self.error_with_code(&msg, &error_code)
++        } else {
++            self.error(&msg)
++        }
+     }
+
+     /// C's `Tcl_FindCommand` + `TCL_LEAVE_ERR_MSG` miss (`unknown command "X"`,

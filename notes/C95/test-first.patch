@@ -1,0 +1,63 @@
+--- a/runtime/rust/tests/parser_gaps.rs
++++ b/runtime/rust/tests/parser_gaps.rs
+@@ -64,6 +64,49 @@
+     std::fs::remove_file(file).unwrap();
+ }
+
++#[test]
++fn unresolved_command_preserves_lookup_code_and_unknown_precedence() {
++    use tcl_dialect::TclVersion;
++
++    for release in TclVersion::ALL {
++        let mut interp = Interp::new();
++        interp.set_runtime_version(release);
++        assert_eq!(
++            interp.eval_str(b"if {[llength [info commands ::unknown]]} {rename ::unknown {}}"),
++            Code::Ok
++        );
++        for (name, expected) in [
++            ("missing_command", "TCL LOOKUP COMMAND missing_command"),
++            ("a b", "TCL LOOKUP COMMAND {a b}"),
++            ("a]b", r"TCL LOOKUP COMMAND a\]b"),
++            (r#"a"b"#, r#"TCL LOOKUP COMMAND a\"b"#),
++            (r"a\b", r"TCL LOOKUP COMMAND {a\b}"),
++        ] {
++            let script = format!("set name {{{name}}}; catch {{$name}} message; set message");
++            assert_eq!(interp.eval_str(script.as_bytes()), Code::Ok);
++            assert_eq!(
++                interp.result_bytes(),
++                format!("invalid command name \"{name}\"").as_bytes()
++            );
++            assert_eq!(interp.eval_str(b"set ::errorCode"), Code::Ok);
++            let expected = if release < TclVersion::V8_6 {
++                "NONE"
++            } else {
++                expected
++            };
++            assert_eq!(
++                interp.result_bytes(),
++                expected.as_bytes(),
++                "{release:?} {name}"
++            );
++        }
++        let override_script =
++            b"proc ::unknown {args} {error boom override {CUSTOM X}}; catch {missing_command} message; list $message $::errorCode";
++        assert_eq!(interp.eval_str(override_script), Code::Ok);
++        assert_eq!(interp.result_bytes(), b"boom {CUSTOM X}");
++    }
++}
++
+ /// Evaluate `sheet` and return `(code, result, errorCode)`. `errorCode` is
+ /// read from `::errorCode`, which the outermost `eval_str` publishes on an
+ /// uncaught error — matching how `catch ... opts; dict get $opts -errorcode`
+@@ -283,7 +326,9 @@
+ /// and then raises `missing close-bracket` on 8.6.16 and 9.0.4.
+ #[test]
+ fn subst_reports_the_missing_bracket_after_running_the_earlier_one() {
+-    let (code, result, _) = run("set ::ran 0\nproc side {} {set ::ran 1; return S}\ncatch {subst {[side][b}} e\nlist $::ran $e");
++    let (code, result, _) = run(
++        "set ::ran 0\nproc side {} {set ::ran 1; return S}\ncatch {subst {[side][b}} e\nlist $::ran $e",
++    );
+     assert_eq!(code, Code::Ok);
+     assert_eq!(result, "1 {missing close-bracket}");
+ }
