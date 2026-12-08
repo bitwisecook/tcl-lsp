@@ -665,8 +665,6 @@ mod compilation_unit_build {
             "procedures: {:?}",
             cu.procedures.keys().collect::<Vec<_>>()
         );
-        // The top level always exists.
-        assert!(cu.function("::top").is_some());
     }
 
     #[test]

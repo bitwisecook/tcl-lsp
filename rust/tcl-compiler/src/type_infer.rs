@@ -1123,7 +1123,7 @@ fn has_only_caller_safe_factories<S: std::hash::BuildHasher>(
     registry: &CommandRegistry,
     known_classes: &HashSet<String, S>,
 ) -> bool {
-    if cfg.name != "::top"
+    if !cfg.top_level
         || known_classes.is_empty()
         || !cfg.exception_edges.is_empty()
         || cfg.blocks.iter().any(|(id, block)| {
@@ -2927,7 +2927,7 @@ mod tests {
 
         // `lassign` element target — OVERDEFINED, never List.
         let cu = CompilationUnit::build_for("set p [list 1 2 3]\nlassign $p x", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         assert!(
             none_known(fu, "x"),
             "lassign target must not carry a Known type: {:?}",
@@ -2936,12 +2936,12 @@ mod tests {
 
         // `regexp` capture — OVERDEFINED, never Int (the match count).
         let cu = CompilationUnit::build_for("regexp {(.)} $s c", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         assert!(none_known(fu, "c"), "regexp capture must not be Known Int");
         // Over exact operands the route writes the capture: the
         // String it matched, still never the count.
         let cu = CompilationUnit::build_for("regexp {(.)} abc c", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         assert!(
             any_known(fu, "c", TclType::String) && !any_known(fu, "c", TclType::Int),
             "a written regexp capture is the String it matched: {:?}",
@@ -2950,12 +2950,12 @@ mod tests {
 
         // `scan` target — OVERDEFINED (format-dependent), never Int.
         let cu = CompilationUnit::build_for("scan $s %s word", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         assert!(none_known(fu, "word"), "scan target must not be Known Int");
         // Over exact operands the route writes the conversion: the
         // String `%s` built, still never the count.
         let cu = CompilationUnit::build_for("scan hello %s word", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         assert!(
             any_known(fu, "word", TclType::String) && !any_known(fu, "word", TclType::Int),
             "a written scan target is the String its conversion built: {:?}",
@@ -2964,7 +2964,7 @@ mod tests {
 
         // `binary scan` target (subcommand-level typing) — OVERDEFINED.
         let cu = CompilationUnit::build_for("binary scan $d a3 chars", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         assert!(
             none_known(fu, "chars"),
             "binary scan target must not be Known Int"
@@ -2973,7 +2973,7 @@ mod tests {
         // `gets chan line` — Fixed(String): the target is the read line, a
         // String, not the character count the two-arg form returns.
         let cu = CompilationUnit::build_for("gets $ch line", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         assert!(
             any_known(fu, "line", TclType::String),
             "gets target must be Known String: {:?}",
@@ -2983,7 +2983,7 @@ mod tests {
         // `lpop listVar` — Fixed(List): the variable is left holding the
         // shortened list, not the popped element (String) it returns.
         let cu = CompilationUnit::build_for("set l [list 1 2 3]\nlpop l", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         assert!(
             any_known(fu, "l", TclType::List),
             "lpop target must be Known List, not the element return type: {:?}",
@@ -3202,7 +3202,7 @@ mod tests {
     fn assign_value_pure_var_ref_inherits_type() {
         use crate::compilation_unit::CompilationUnit;
         let cu = CompilationUnit::build_for("set x 42\nset y $x", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         // x should be Int; y (which copies x) should also be Int.
         let x_is_int = fu.types.iter().any(|((name, _), t)| {
             fu.ssa.var_name(*name) == "x" && t.tcl_type() == Some(TclType::Int)
@@ -3247,7 +3247,7 @@ mod tests {
         // `llength` returns Int per the registry.
         let cu =
             CompilationUnit::build_for("set lst {a b c}\nset n [llength $lst]", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let n_is_int = fu.types.iter().any(|((name, _), t)| {
             fu.ssa.var_name(*name) == "n" && t.tcl_type() == Some(TclType::Int)
         });
@@ -3263,7 +3263,7 @@ mod tests {
                    dict set pins a [Pin new]\n\
                    set p [dict get $pins a]\n";
         let cu = CompilationUnit::build_for(src, &registry(), false);
-        let fu = cu.function("::top").expect("top level");
+        let fu = &cu.top_level;
         let pins_ok = fu.types.iter().any(|((name, _), t)| {
             fu.ssa.var_name(*name) == "pins" && t.element_class() == Some("::Pin")
         });
@@ -3291,7 +3291,7 @@ mod tests {
                    lappend pins [Pin new]\n\
                    set p [lindex $pins 0]\n";
         let cu = CompilationUnit::build_for(src, &registry(), false);
-        let fu = cu.function("::top").expect("top level");
+        let fu = &cu.top_level;
         let p_ok = fu.types.iter().any(|((name, _), t)| {
             fu.ssa.var_name(*name) == "p"
                 && t.tcl_type() == Some(TclType::Object)
@@ -3309,7 +3309,7 @@ mod tests {
                    dict set d k1 [A new]\n\
                    dict set d k2 [B new]\n";
         let cu = CompilationUnit::build_for(src, &registry(), false);
-        let fu = cu.function("::top").expect("top level");
+        let fu = &cu.top_level;
         // The latest `d` version must not claim a single element class.
         let widened = fu
             .types
@@ -3638,7 +3638,7 @@ mod tests {
         func: &str,
         var: &str,
     ) -> TypeLattice {
-        let fu = cu.function(func).unwrap();
+        let fu = cu.unit_labelled(func).unwrap();
         let mut acc = TypeLattice::unknown();
         for ((sym, ver), t) in fu.types.iter() {
             if *ver > 0 && fu.ssa.var_name(*sym) == var {
@@ -3786,7 +3786,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let has_object_def = fu.types.iter().any(|((sym, ver), t)| {
             *ver > 0 && fu.ssa.var_name(*sym) == "o" && t.class_name() == Some("::Foo")
         });

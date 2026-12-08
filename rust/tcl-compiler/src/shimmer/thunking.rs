@@ -819,7 +819,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = find_thunking_warnings(
             &fu.cfg,
             &fu.ssa,
@@ -950,7 +950,7 @@ mod tests {
     #[test]
     fn thunking_empty_source() {
         let cu = CompilationUnit::build_for("", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = find_thunking_warnings(
             &fu.cfg,
             &fu.ssa,
@@ -966,7 +966,7 @@ mod tests {
     #[test]
     fn no_thunking_for_no_loop_variables() {
         let cu = CompilationUnit::build_for("while {1} { puts \"hello\" }", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let w = find_thunking_warnings(
             &fu.cfg,
             &fu.ssa,

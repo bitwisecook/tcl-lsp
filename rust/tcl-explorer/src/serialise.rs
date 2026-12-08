@@ -414,63 +414,64 @@ fn serialise_wasm_with_options(
 /// lowered and every cell-framing decision taken for it. Stable spellings
 /// throughout.
 fn serialise_native_tier(report: &tcl_compiler::native_lowering::NativeTierReport) -> Value {
-    use tcl_compiler::native_lowering::{FunctionStatus, StatementOutcome};
     let functions: serde_json::Map<String, Value> = report
         .functions
         .iter()
-        .map(|(name, function)| {
-            let (status, reason, detail) = match &function.status {
-                FunctionStatus::Lowered => ("lowered", Value::Null, Value::Null),
-                FunctionStatus::Declined(decline) => (
-                    "declined",
-                    json!(decline.as_str()),
-                    decline.detail().map_or(Value::Null, |detail| json!(detail)),
-                ),
-            };
-            let statements: Vec<Value> = function
-                .statements
-                .iter()
-                .map(|statement| {
-                    let reason = match statement.outcome {
-                        StatementOutcome::EvalSource(reason) => json!(reason.as_str()),
-                        _ => Value::Null,
-                    };
-                    json!({
-                        "node": statement.node.as_ref().map(|node| node.path().to_vec()),
-                        "instruction": statement.instruction,
-                        "outcome": statement.outcome.as_str(),
-                        "reason": reason,
-                        "representations": statement.representations,
-                        "cells": statement.cells.iter().map(|cell| json!({
-                            "place": cell.place,
-                            "access": cell.access.as_str(),
-                            "storage": cell.storage.storage.as_str(),
-                            "storageReason": cell.storage.reason.as_str(),
-                            "barrier": cell.barrier.as_str(),
-                            "shadowed": cell.shadowed,
-                        })).collect::<Vec<_>>(),
-                    })
-                })
-                .collect();
-            (
-                name.clone(),
-                json!({
-                    "status": status,
-                    "reason": reason,
-                    "detail": detail,
-                    "binding": function.binding.as_str(),
-                    "bindingReason": function
-                        .binding
-                        .reason()
-                        .map_or(Value::Null, |reason| json!(reason.as_str())),
-                    "statements": statements,
-                }),
-            )
-        })
+        .map(|(name, function)| (name.clone(), serialise_native_function(function)))
         .collect();
     json!({
         "enabled": report.enabled,
+        "topLevel": report.top_level.as_ref().map_or(Value::Null, serialise_native_function),
         "functions": Value::Object(functions),
+    })
+}
+
+/// One function's native-tier record.
+fn serialise_native_function(function: &tcl_compiler::native_lowering::FunctionReport) -> Value {
+    use tcl_compiler::native_lowering::{FunctionStatus, StatementOutcome};
+    let (status, reason, detail) = match &function.status {
+        FunctionStatus::Lowered => ("lowered", Value::Null, Value::Null),
+        FunctionStatus::Declined(decline) => (
+            "declined",
+            json!(decline.as_str()),
+            decline.detail().map_or(Value::Null, |detail| json!(detail)),
+        ),
+    };
+    let statements: Vec<Value> = function
+        .statements
+        .iter()
+        .map(|statement| {
+            let reason = match statement.outcome {
+                StatementOutcome::EvalSource(reason) => json!(reason.as_str()),
+                _ => Value::Null,
+            };
+            json!({
+                "node": statement.node.as_ref().map(|node| node.path().to_vec()),
+                "instruction": statement.instruction,
+                "outcome": statement.outcome.as_str(),
+                "reason": reason,
+                "representations": statement.representations,
+                "cells": statement.cells.iter().map(|cell| json!({
+                    "place": cell.place,
+                    "access": cell.access.as_str(),
+                    "storage": cell.storage.storage.as_str(),
+                    "storageReason": cell.storage.reason.as_str(),
+                    "barrier": cell.barrier.as_str(),
+                    "shadowed": cell.shadowed,
+                })).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    json!({
+        "status": status,
+        "reason": reason,
+        "detail": detail,
+        "binding": function.binding.as_str(),
+        "bindingReason": function
+            .binding
+            .reason()
+            .map_or(Value::Null, |reason| json!(reason.as_str())),
+        "statements": statements,
     })
 }
 
@@ -523,7 +524,7 @@ fn native_decline_detail(decline: &tcl_compiler::common_aot_plan::NativeDecline)
 
 fn direct_site_identity(site: &tcl_compiler::common_aot_plan::DirectCallSiteId) -> Value {
     json!({
-        "function": site.function,
+        "function": site.function.to_string(),
         "block": site.block.0,
         "statementIndex": site.statement_index,
         "nestedArgument": site.nested_argument,
@@ -1481,7 +1482,7 @@ pub fn serialise_taint_tracking(result: &ExplorerResult) -> Value {
                     json!({ "variable": ssa.var_name(key.0), "version": key.1, "taint": format_taint(tl) })
                 })
                 .collect();
-            (!entries.is_empty()).then(|| json!({ "name": snap.name, "entries": entries }))
+            (!entries.is_empty()).then(|| json!({ "name": snap.name, "kind": snap.kind.as_str(), "entries": entries }))
         })
         .collect();
     Value::Array(funcs)
@@ -3230,7 +3231,11 @@ fn serialise_annotations(result: &ExplorerResult, li: &LineIndex, source: &str) 
     // pass), constant branches, and unreachable blocks, per function.
     let dead_stores = find_dead_stores(&result.unit, registry, dialect);
     for snap in result.all_snapshots() {
-        for dead in dead_stores.iter().filter(|d| d.function == snap.name) {
+        let top_level = snap.kind == crate::FunctionSnapshotKind::TopLevel;
+        for dead in dead_stores
+            .iter()
+            .filter(|d| d.top_level == top_level && d.function == snap.name)
+        {
             let Some(block) = snap.unit.cfg.block_by_name(&dead.block) else {
                 continue;
             };
@@ -3901,7 +3906,7 @@ mod tests {
         let plan = &wasm.as_array().expect("WASM entries")[0]["codegenPlan"];
         let native = &plan["nativeLowering"];
         assert_eq!(native["enabled"], true);
-        let top = &native["functions"]["::top"];
+        let top = &native["topLevel"];
         assert_eq!(top["status"], "lowered");
         let statements = top["statements"].as_array().expect("statement records");
         assert!(statements.iter().any(|statement| {

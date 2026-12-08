@@ -3023,7 +3023,10 @@ pub fn proc_taint_solve<'db>(
     // (no offset add).
     let mut fn_checks: Vec<CompilerCheck> = Vec::new();
     for fu in cu.analysable_functions() {
-        match memo_key(db, &lattice_keys, &fu.name) {
+        // Lattice keys name procedures; the top-level script has none, even
+        // when a procedure is called `::top` (#2417).
+        let key = (!fu.cfg.top_level).then(|| memo_key(db, &lattice_keys, &fu.name));
+        match key.flatten() {
             Some(key) => {
                 let body_offset = cu
                     .ir_module
@@ -3041,14 +3044,12 @@ pub fn proc_taint_solve<'db>(
                 // or built afresh) carry **absolute** spans already
                 // (`base_offset == 0`), so the per-function checks need no
                 // rebase.
-                for d in tcl_compiler::compiler_checks::function_nontaint_checks(
+                fn_checks.extend(tcl_compiler::compiler_checks::function_nontaint_checks(
                     fu,
                     registry,
                     dialect_opt,
                     None::<&std::collections::HashSet<String>>,
-                ) {
-                    fn_checks.push(d);
-                }
+                ));
             }
         }
     }

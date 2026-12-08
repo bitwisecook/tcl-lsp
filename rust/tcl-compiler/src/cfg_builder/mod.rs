@@ -2103,16 +2103,27 @@ impl<'a> CfgBuilder<'a> {
         }
     }
 
-    /// Build a [`Function`] by lowering a script starting at a fresh
-    /// entry block, then freezing all mutable blocks.
-    /// Mark this builder's `::top` as a procedure body.
+    /// Mark this builder's top-level script as a procedure body.
     fn with_top_level_proc_body(mut self, is_proc_body: bool) -> Self {
         self.top_level_is_proc_body = is_proc_body;
         self
     }
 
+    /// Build a procedure-role [`Function`] by lowering a script starting at a
+    /// fresh entry block, then freezing all mutable blocks.
     fn build_function(&mut self, name: &str, script: &Script) -> Function {
-        self.is_proc_body = name != "::top" || self.top_level_is_proc_body;
+        self.build_function_in_role(name, script, false)
+    }
+
+    /// Build the document's top-level script, whose role is structural: C Tcl
+    /// compiles it with no `Proc` (`CompileEnv.procPtr == NULL`), whatever
+    /// any procedure is called.
+    fn build_top_level_function(&mut self, script: &Script) -> Function {
+        self.build_function_in_role(crate::cfg::TOP_LEVEL_NAME, script, true)
+    }
+
+    fn build_function_in_role(&mut self, name: &str, script: &Script, top_level: bool) -> Function {
+        self.is_proc_body = !top_level || self.top_level_is_proc_body;
         let entry = self.new_block("entry");
         let tail = self.lower_script(script, &entry);
         if let Some(tail) = tail {
@@ -2124,6 +2135,7 @@ impl<'a> CfgBuilder<'a> {
         // so the frozen interner's ids match the ones the builder stamped into
         // every terminator / loop node / exception edge.
         let mut func = Function::new(name, &entry);
+        func.top_level = top_level;
         let mut ordered: Vec<(BlockId, &String)> =
             self.block_ids.iter().map(|(n, id)| (*id, n)).collect();
         ordered.sort_by_key(|(id, _)| *id);
@@ -2209,6 +2221,9 @@ impl<'a> CfgBuilder<'a> {
                 self.registry,
             ));
         func.alias_observed_vars = std::mem::take(&mut self.alias_observed_vars);
+        if let Some(timeline) = self.source_binding_timeline.take() {
+            func.procedure_calls = std::sync::Arc::new(timeline.into_procedure_calls());
+        }
         func
     }
 
@@ -3616,12 +3631,13 @@ fn build_cfg_inner_with_context(
         registry,
         &crate::ir::ExecutionNamespace::exact(top_namespace.as_str()),
         true,
+        &module.procedures,
     );
     let mut top_builder = new_builder(!defer_top_level)
         .with_invocation_namespace(crate::ir::ExecutionNamespace::exact(top_namespace.clone()))
         .with_source_binding_timeline(top_timeline.clone())
         .with_top_level_proc_body(module.top_level_kind == crate::ir::TopLevelKind::ProcedureBody);
-    let top_cfg = top_builder.build_function("::top", &module.top_level);
+    let top_cfg = top_builder.build_top_level_function(&module.top_level);
 
     let mut proc_cfgs = HashMap::new();
     for (qname, proc) in &module.procedures {
@@ -3630,12 +3646,21 @@ fn build_cfg_inner_with_context(
             .entry_after(proc.span, command_bindings)
             .map_or_else(
                 || {
-                    command_bindings
-                        .source_binding_timeline(&proc.body, registry, &namespace, false)
+                    command_bindings.source_binding_timeline(
+                        &proc.body,
+                        registry,
+                        &namespace,
+                        false,
+                        &module.procedures,
+                    )
                 },
                 |initial| {
                     ModuleCommandBindings::source_binding_timeline_from_initial(
-                        &proc.body, registry, &namespace, &initial,
+                        &proc.body,
+                        registry,
+                        &namespace,
+                        &initial,
+                        Some(&module.procedures),
                     )
                 },
             );

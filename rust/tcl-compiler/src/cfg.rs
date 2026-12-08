@@ -318,11 +318,27 @@ impl BodyScript {
     }
 }
 
+/// Display label of the top-level script's function. A label only: test the
+/// role with [`Function::top_level`].
+pub const TOP_LEVEL_NAME: &str = "::top";
+
+/// The key the top-level script takes in a map otherwise keyed by qualified
+/// procedure name. No qualified name is empty, so a procedure named `::top`
+/// never shares it and no call resolves to it: the script has no procedure, as
+/// in C Tcl, where it compiles with `procPtr == NULL`.
+pub const TOP_LEVEL_KEY: &str = "";
+
 /// A complete control-flow graph for a single procedure or top-level script.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Function {
-    /// Fully qualified procedure name (e.g. `"::top"`, `"::ns::proc"`).
+    /// Display name: the procedure's qualified name (`"::ns::proc"`), or
+    /// the label `"::top"` for the document's top-level script. Never a
+    /// role test: a procedure may be called `top` (#2417).
     pub name: String,
+    /// Whether this is the document's top-level script rather than a
+    /// procedure body. Like C Tcl's `CompileEnv.procPtr == NULL`, the role is
+    /// structural, so a procedure named `::top` keeps its procedure role.
+    pub top_level: bool,
     /// Id of the entry block.
     pub entry: BlockId,
     /// All blocks in the function, keyed by block id.
@@ -365,6 +381,9 @@ pub struct Function {
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
+    /// Retained procedure target shared by all observed invocations of a
+    /// written head. An ambiguous, absent, or replaced target has no proof.
+    pub(crate) procedure_calls: std::sync::Arc<std::collections::BTreeMap<String, Option<String>>>,
     /// Exact owning Tcl command for synthetic runtime boundaries emitted at a
     /// block. Absence means compiler-generated control, not a replay point.
     pub command_boundary_sites: HashMap<BlockId, CommandBindingSite>,
@@ -431,11 +450,17 @@ pub struct Function {
 }
 
 impl Function {
+    /// The same retained procedure is called everywhere this head dispatches.
+    pub(crate) fn calls_procedure(&self, head: &str, procedure: &str) -> bool {
+        self.procedure_calls.get(head).and_then(Option::as_deref) == Some(procedure)
+    }
+
     /// Create a new function with a single empty entry block.
     #[must_use]
     pub fn new(name: impl Into<String>, entry: impl Into<String>) -> Self {
         let mut f = Self {
             name: name.into(),
+            top_level: false,
             entry: BlockId(0),
             blocks: HashMap::new(),
             loop_nodes: HashMap::new(),
@@ -446,6 +471,7 @@ impl Function {
             inline_body_error_sites: Vec::new(),
             command_binding_sites: Vec::new(),
             procedure_binding_requirements: Vec::new(),
+            procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
             command_boundary_continuations: HashMap::new(),
@@ -463,6 +489,25 @@ impl Function {
         let id = f.intern_block(entry.clone());
         f.entry = id;
         f.blocks.insert(id, Block::new(entry));
+        f
+    }
+
+    /// The key this function takes in a map keyed by procedure name: its
+    /// qualified name, or [`TOP_LEVEL_KEY`] for the top-level script.
+    #[must_use]
+    pub fn scope_key(&self) -> &str {
+        if self.top_level {
+            TOP_LEVEL_KEY
+        } else {
+            &self.name
+        }
+    }
+
+    /// Create the document's top-level script function, labelled `"::top"`.
+    #[must_use]
+    pub fn new_top_level(entry: impl Into<String>) -> Self {
+        let mut f = Self::new(TOP_LEVEL_NAME, entry);
+        f.top_level = true;
         f
     }
 

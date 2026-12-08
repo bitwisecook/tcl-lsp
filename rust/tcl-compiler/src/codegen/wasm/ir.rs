@@ -917,7 +917,17 @@ impl WasmModule {
             lines.push(format!("  (elem declare func {})", indices.join(" ")));
         }
 
-        for func in &self.functions {
+        // Identifiers must be unique although names need not be: a procedure
+        // may be called `::top` like the entry point (#2417), so a repeated
+        // name takes its function index as a suffix.
+        let mut identifiers = std::collections::HashSet::new();
+        let num_imports = self.imports.len();
+        for (position, func) in self.functions.iter().enumerate() {
+            let identifier = if identifiers.insert(func.name.as_str()) {
+                func.name.clone()
+            } else {
+                format!("{}#{}", func.name, num_imports + position)
+            };
             let export = if func.exported {
                 format!(" (export \"{}\")", func.name)
             } else {
@@ -935,7 +945,7 @@ impl WasmModule {
             for r in &func.results {
                 sig.push(format!("(result {})", r.wat_name()));
             }
-            lines.push(format!("  (func ${}{export} {}", func.name, sig.join(" ")));
+            lines.push(format!("  (func ${identifier}{export} {}", sig.join(" ")));
 
             let param_count = func.params.len();
             for (j, lt) in func.locals.iter().enumerate() {

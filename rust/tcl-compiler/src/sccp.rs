@@ -5588,7 +5588,7 @@ mod tests {
             false,
         );
         for unit in ["::top", "::p"] {
-            let f = cu.function(unit).expect("unit analysed");
+            let f = cu.unit_labelled(unit).expect("unit analysed");
             assert!(
                 f.sccp.refinements.is_empty(),
                 "{unit}: {:?}",
@@ -5681,7 +5681,7 @@ mod tests {
             false,
             "tcl8.6",
         );
-        let top = cu.function("::top").expect("top level analysed");
+        let top = &cu.top_level;
         assert!(
             top.sccp.refinements.is_empty(),
             "{:?}",
@@ -6266,7 +6266,7 @@ mod tests {
             ),
         ] {
             let cu = crate::compilation_unit::CompilationUnit::build_for(source, &registry, false);
-            let f = cu.function(function).expect("function analysed");
+            let f = cu.unit_labelled(function).expect("function analysed");
             assert!(f.sccp.constant_branches.is_empty(), "{source}");
         }
         let cu = crate::compilation_unit::CompilationUnit::build_for(
@@ -8303,7 +8303,7 @@ p
     fn sccp_widens_across_upframe_from_literal_uplevel() {
         let with_upframe =
             cu("set n 5\nuplevel #0 { set n 99 }\nif {$n == 5} { set r yes } else { set r no }\n");
-        let f = with_upframe.function("::top").unwrap();
+        let f = &with_upframe.top_level;
         let r = sccp_no_traces(&f.cfg, &f.ssa, None, FoldPolicy::default());
         assert!(
             r.constant_branches.is_empty(),
@@ -8379,7 +8379,7 @@ p
             &registry,
             false,
         );
-        let f = cu.function("::top").expect("top level analysed");
+        let f = &cu.top_level;
         assert_eq!(last_value(f, "go"), LatticeValue::Overdefined);
         let cu = crate::compilation_unit::CompilationUnit::build_for(
             "proc hit {} {global hits; incr hits}\nproc f {s} { set go 1; switch -glob -- $s { q* { hit } }; puts $go }",
@@ -8405,7 +8405,7 @@ p
             "set go 1\nafter 100 { set $name 0 }\nputs $go\n",
         ] {
             let cu = crate::compilation_unit::CompilationUnit::build_for(source, &registry, false);
-            let f = cu.function("::top").expect("top level analysed");
+            let f = &cu.top_level;
             assert_eq!(last_value(f, "go"), LatticeValue::Overdefined, "{source}");
         }
         let cu = crate::compilation_unit::CompilationUnit::build_for(
@@ -8420,7 +8420,7 @@ p
             &registry,
             false,
         );
-        let f = cu.function("::top").expect("top level analysed");
+        let f = &cu.top_level;
         assert_eq!(
             last_value(f, "unrelated"),
             LatticeValue::Const(ConstValue::Int(0))
@@ -8432,7 +8432,7 @@ p
     fn last_values(source: &str, name: &str, names: &[&str]) -> Vec<LatticeValue> {
         let registry = CommandRegistry::build_default();
         let cu = crate::compilation_unit::CompilationUnit::build_for(source, &registry, false);
-        let f = cu.function(name).expect("function analysed");
+        let f = cu.unit_labelled(name).expect("function analysed");
         names
             .iter()
             .map(|variable| last_value(f, variable))
@@ -8697,7 +8697,7 @@ p
             &registry,
             false,
         );
-        let top = cu.function("::top").expect("top level analysed");
+        let top = &cu.top_level;
         let symbol = top.ssa.var_symbol("x").expect("x");
         assert!(top.ssa.is_observed_by_unseen_call(symbol, 1));
         assert!(!top.ssa.is_observed_by_unseen_call(symbol, 2));
@@ -8730,7 +8730,7 @@ p
             &registry,
             false,
         );
-        let top = cu.function("::top").expect("top level analysed");
+        let top = &cu.top_level;
         assert_eq!(
             last_value(top, "x"),
             LatticeValue::Const(ConstValue::Int(1))
@@ -8741,7 +8741,7 @@ p
             &registry,
             false,
         );
-        let f = cu.function("::top").expect("top level analysed");
+        let f = &cu.top_level;
         assert_eq!(last_value(f, "::x"), LatticeValue::Overdefined);
     }
 

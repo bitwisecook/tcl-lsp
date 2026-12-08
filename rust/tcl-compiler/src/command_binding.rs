@@ -44,7 +44,7 @@ use std::sync::Arc;
 use crate::alias::is_current_interpreter;
 use crate::cfg::BlockId;
 use crate::cfg::Function as CfgFunction;
-use crate::ir::{Module, Script, Statement};
+use crate::ir::{Module, Procedure, Script, Statement};
 use crate::ir_helpers::{evaluated_command_substitutions_with_replay, nested_bodies};
 use crate::naming::is_dynamic_word;
 use crate::naming::normalise_qualified_name as nqn;
@@ -108,6 +108,8 @@ pub(crate) struct ResolvedCommandTarget {
     /// inherit a same-named builtin's registry semantics.
     pub(crate) registry_backed: bool,
     terminal: bool,
+    /// The installed parameters and body match the retained IR declaration.
+    retained_definition: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -720,6 +722,7 @@ impl ModuleCommandBindings {
                 registry,
                 retained_roots: &mut retained_roots,
                 timeline: None,
+                retained_procedures: Some(&module.procedures),
                 source_order_mode: false,
             };
             collect_binding_states(top_level, &mut context, &state, &top_namespace)
@@ -742,6 +745,7 @@ impl ModuleCommandBindings {
                         registry,
                         retained_roots: &mut retained_roots,
                         timeline: None,
+                        retained_procedures: Some(&module.procedures),
                         source_order_mode: false,
                     };
                     collect_binding_states(&root.script, &mut context, &live, &root.namespace)
@@ -783,7 +787,7 @@ impl ModuleCommandBindings {
         let effects = self.source_order_call_boundary();
         let mut initial = effects.as_ref().clone();
         initial.source_order_user_call_effects = Some(effects);
-        Self::source_binding_timeline_from_initial(script, registry, namespace, &initial)
+        Self::source_binding_timeline_from_initial(script, registry, namespace, &initial, None)
     }
 
     /// Replay one root in source order for CFG-local registry projections.
@@ -797,6 +801,7 @@ impl ModuleCommandBindings {
         registry: &CommandRegistry,
         namespace: &crate::ir::ExecutionNamespace,
         top_level_root: bool,
+        retained_procedures: &HashMap<String, Procedure>,
     ) -> SourceBindingTimeline {
         let mut initial = self.clone();
         if initial.source_order_user_call_effects.is_none() {
@@ -814,7 +819,13 @@ impl ModuleCommandBindings {
             initial.rebound_names.clear();
             initial.proc_rebound_names.clear();
         }
-        Self::source_binding_timeline_from_initial(script, registry, namespace, &initial)
+        Self::source_binding_timeline_from_initial(
+            script,
+            registry,
+            namespace,
+            &initial,
+            Some(retained_procedures),
+        )
     }
 
     /// Replay one source root from a caller-provided entry state. Procedure
@@ -827,13 +838,18 @@ impl ModuleCommandBindings {
         registry: &CommandRegistry,
         namespace: &crate::ir::ExecutionNamespace,
         initial: &ModuleCommandBindings,
+        retained_procedures: Option<&HashMap<String, Procedure>>,
     ) -> SourceBindingTimeline {
-        let mut timeline = SourceBindingTimeline::default();
+        let mut timeline = SourceBindingTimeline {
+            root_namespace: Some(namespace.clone()),
+            ..SourceBindingTimeline::default()
+        };
         let mut retained_roots = RetainedBindingRoots::default();
         let mut context = BindingWalkContext {
             registry,
             retained_roots: &mut retained_roots,
             timeline: Some(&mut timeline),
+            retained_procedures,
             source_order_mode: true,
         };
         timeline.post = Some(collect_binding_states(script, &mut context, initial, namespace).post);
@@ -1277,6 +1293,7 @@ impl ModuleCommandBindings {
                 registry,
                 retained_roots: &mut retained_roots,
                 timeline: None,
+                retained_procedures: None,
                 source_order_mode: false,
             };
             collect_binding_states(script, &mut context, &baseline, &execution_namespace)
@@ -1294,6 +1311,27 @@ impl ModuleCommandBindings {
     #[must_use]
     pub(crate) fn targets(&self, name: &str, namespace: &str) -> BTreeSet<ResolvedCommandTarget> {
         self.resolve_targets(name, namespace, &mut BTreeSet::new())
+    }
+
+    /// The retained procedure this invocation certainly dispatches, with its
+    /// argument vector intact. Unknown, missing and registry alternatives
+    /// prevent using a procedure body to predict the call's value.
+    fn exact_procedure_call(&self, head: &str, namespace: &str) -> Option<String> {
+        if self.has_opaque_domain()
+            || (!head.starts_with("::") && self.namespace_resolution.changed)
+        {
+            return None;
+        }
+        let keys = self.source_keys(head, namespace);
+        let [key] = keys.as_slice() else {
+            return None;
+        };
+        let mut alternatives = self.bindings.get(key)?.iter();
+        let MayBinding::Target(target) = alternatives.next()? else {
+            return None;
+        };
+        (alternatives.next().is_none() && target.retained_definition && target.command == *key)
+            .then(|| key.clone())
     }
 
     /// Whether invoking `name` in `namespace` may reach an implementation that
@@ -1392,7 +1430,11 @@ impl ModuleCommandBindings {
         let local = tcl_syntax::naming::qualify(namespace, name);
         let global = nqn(name);
         let Some(bindings) = self.bindings.get(&local) else {
-            return vec![global];
+            return vec![if self.baseline.binds(&local) {
+                local
+            } else {
+                global
+            }];
         };
         let mut keys = Vec::new();
         if bindings
@@ -1499,6 +1541,7 @@ impl ModuleCommandBindings {
                     prepended: Vec::new(),
                     registry_backed: true,
                     terminal: true,
+                    retained_definition: false,
                 }]);
             }
             return self.unresolved_targets(name, visiting);
@@ -1589,6 +1632,7 @@ impl ModuleCommandBindings {
                 prepended: Vec::new(),
                 registry_backed: true,
                 terminal: true,
+                retained_definition: false,
             })])
         } else {
             // A name first introduced by this module did not exist on the
@@ -1874,6 +1918,9 @@ struct BindingWalkOutcome {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct SourceBindingTimeline {
     states: HashMap<tcl_lexer::Span, StatementBindingStates>,
+    procedure_calls: HashMap<tcl_lexer::Span, BTreeMap<String, Option<String>>>,
+    root_namespace: Option<crate::ir::ExecutionNamespace>,
+    mixed_namespaces: bool,
     /// State after this source root completes. This is not historical
     /// observation: a procedure defined late in the root can begin from it,
     /// while a procedure defined earlier joins it with the suffix it could
@@ -1891,6 +1938,69 @@ pub(crate) struct StatementBindingStates {
 }
 
 impl SourceBindingTimeline {
+    /// Combine the targets observed at every site of each written head. The
+    /// result is usable by value consumers whose query has no source span.
+    pub(crate) fn into_procedure_calls(self) -> BTreeMap<String, Option<String>> {
+        let mut calls = BTreeMap::new();
+        for site in self.procedure_calls.into_values() {
+            for (head, target) in site {
+                if !self.mixed_namespaces || head.starts_with("::") {
+                    merge_procedure_call(&mut calls, &head, target);
+                }
+            }
+        }
+        calls
+    }
+
+    fn record_procedure_call(
+        &mut self,
+        span: tcl_lexer::Span,
+        head: &str,
+        bindings: &ModuleCommandBindings,
+        namespace: &crate::ir::ExecutionNamespace,
+    ) {
+        if !head.starts_with("::") && self.root_namespace.as_ref() != Some(namespace) {
+            self.mixed_namespaces = true;
+            return;
+        }
+        let Some(namespace) = namespace.for_head(head) else {
+            return;
+        };
+        if bindings.procedure_bodies.is_empty()
+            || crate::naming::resolve_command_with::<&str, _>(namespace, &[], head, |name| {
+                bindings.procedure_bodies.contains(name)
+            })
+            .is_none()
+        {
+            return;
+        }
+        merge_procedure_call(
+            self.procedure_calls.entry(span).or_default(),
+            head,
+            bindings.exact_procedure_call(head, namespace),
+        );
+    }
+
+    fn join_procedure_calls(
+        &mut self,
+        span: tcl_lexer::Span,
+        state: &ModuleCommandBindings,
+        namespace: &crate::ir::ExecutionNamespace,
+    ) {
+        if let Some(calls) = self.procedure_calls.get_mut(&span) {
+            for (head, target) in calls {
+                if target.is_some()
+                    && namespace
+                        .for_head(head)
+                        .and_then(|namespace| state.exact_procedure_call(head, namespace))
+                        != *target
+                {
+                    *target = None;
+                }
+            }
+        }
+    }
+
     /// States a procedure may enter after its defining command at
     /// `definition_span` has run.
     ///
@@ -1939,10 +2049,16 @@ impl SourceBindingTimeline {
         Some(entry)
     }
 
-    fn join_region(&mut self, script: &Script, state: &ModuleCommandBindings) {
+    fn join_region(
+        &mut self,
+        script: &Script,
+        state: &ModuleCommandBindings,
+        namespace: &crate::ir::ExecutionNamespace,
+    ) {
         crate::ir::for_each_statement(script, &mut |stmt| {
             self.record_before_substitutions(stmt.span(), state);
             self.record_before_direct_call(stmt.span(), state);
+            self.join_procedure_calls(stmt.span(), state, namespace);
         });
     }
 
@@ -2010,18 +2126,36 @@ impl SourceBindingTimeline {
     }
 }
 
+fn merge_procedure_call(
+    calls: &mut BTreeMap<String, Option<String>>,
+    head: &str,
+    target: Option<String>,
+) {
+    if let Some(prior) = calls.get_mut(head) {
+        if *prior != target {
+            *prior = None;
+        }
+    } else {
+        calls.insert(head.to_owned(), target);
+    }
+}
+
 /// Shared ownership for a binding walk. Normal historical analysis leaves the
 /// timeline absent; source-order projection records statement snapshots.
 struct BindingWalkContext<'a> {
     registry: &'a CommandRegistry,
     retained_roots: &'a mut RetainedBindingRoots,
     timeline: Option<&'a mut SourceBindingTimeline>,
+    /// Original IR definitions for this replay. The published binding state
+    /// retains only whether an installed definition matches one of these.
+    retained_procedures: Option<&'a HashMap<String, Procedure>>,
     source_order_mode: bool,
 }
 
 /// Invocation-local walk state shared by direct and readable-body transfers.
 struct InvocationBindingContext<'a> {
     retained_roots: &'a mut RetainedBindingRoots,
+    retained_procedures: Option<&'a HashMap<String, Procedure>>,
     source_order_mode: bool,
 }
 
@@ -2052,6 +2186,28 @@ struct RetainedEvaluatedBody {
 }
 
 impl RetainedBindingRoots {
+    /// Keep the recovered procedure and its executable roots. Return whether
+    /// its procedure inventory was already complete.
+    fn retain_recovered_procedure(
+        &mut self,
+        bindings: &mut ModuleCommandBindings,
+        qname: &str,
+        module: &Module,
+    ) -> bool {
+        let inventory_was_complete = !module.oo_evidence.unretained_executable_roots
+            && std::iter::once(qname)
+                .chain(module.procedures.keys().map(String::as_str))
+                .all(|name| bindings.procedure_bodies.contains(name));
+        if module.oo_evidence.unretained_executable_roots {
+            bindings.mark_opaque_binding_mutation();
+        }
+        bindings.extend_procedure_bodies(
+            std::iter::once(qname.to_owned()).chain(module.procedures.keys().cloned()),
+        );
+        self.extend_module_roots(module, false);
+        inventory_was_complete
+    }
+
     fn insert(&mut self, script: &Script, namespace: crate::ir::ExecutionNamespace) {
         let root = RetainedBindingRoot {
             script: Arc::new(script.clone()),
@@ -2202,6 +2358,7 @@ fn collect_binding_states(
                 current,
                 namespace,
                 context.source_order_mode,
+                context.timeline.as_deref_mut(),
             ) {
                 observe_binding_state(observed, current);
             }
@@ -2220,10 +2377,25 @@ fn collect_binding_states(
                 // on the flat replay having taken an optional transition.
                 if let Some(timeline) = &mut context.timeline {
                     timeline.record_before_substitutions(stmt.span(), current);
+                    timeline.join_procedure_calls(stmt.span(), current, namespace);
                 }
             }
             if let Some(timeline) = &mut context.timeline {
                 timeline.record_before_direct_call(stmt.span(), current);
+                if let Statement::Call {
+                    tokens: Some(tokens),
+                    ..
+                }
+                | Statement::Barrier {
+                    tokens: Some(tokens),
+                    ..
+                } = stmt
+                    && tokens.synthetic.is_none()
+                    && let Some(head) = tokens.words().first()
+                    && let Some(head) = crate::registry_invocation::invocation_word(head).literal()
+                {
+                    timeline.record_procedure_call(stmt.span(), head, current, namespace);
+                }
             }
             let mut binding_site_widened = false;
             for site in binding_sites_by_span
@@ -2243,6 +2415,7 @@ fn collect_binding_states(
                 if let Some(statement_namespace) = namespace.for_head(command) {
                     let mut invocation_context = InvocationBindingContext {
                         retained_roots: context.retained_roots,
+                        retained_procedures: context.retained_procedures,
                         source_order_mode: context.source_order_mode,
                     };
                     let observation_was_updated = apply_may_invocation_transitions(
@@ -2339,8 +2512,9 @@ fn collect_binding_states(
                 if let Some(timeline) = &mut context.timeline {
                     timeline.record_before_substitutions(stmt.span(), current);
                     timeline.record_before_direct_call(stmt.span(), current);
+                    timeline.join_procedure_calls(stmt.span(), current, namespace);
                     for body in nested_bodies(stmt) {
-                        timeline.join_region(body, current);
+                        timeline.join_region(body, current, namespace);
                     }
                 }
             }
@@ -2410,10 +2584,19 @@ fn apply_embedded_transitions(
     bindings: &mut ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
     source_order_mode: bool,
+    timeline: Option<&mut SourceBindingTimeline>,
 ) -> bool {
     let state = std::cell::RefCell::new(bindings);
+    let timeline = std::cell::RefCell::new(timeline);
     let resolve = |head: &str| state.borrow().resolved_embedded_head(head, namespace);
     let observe = |words: &[crate::ir_helpers::CommandWord], conditional: bool| {
+        if let Some(timeline) = timeline.borrow_mut().as_deref_mut()
+            && let Some(head) = words
+                .first()
+                .and_then(crate::ir_helpers::CommandWord::literal)
+        {
+            timeline.record_procedure_call(stmt.span(), head, &state.borrow(), namespace);
+        }
         let skipped = conditional.then(|| (**state.borrow()).clone());
         apply_embedded_command_transition(
             words,
@@ -2431,6 +2614,9 @@ fn apply_embedded_transitions(
     let observed = embedded.opaque || embedded.all_commands().next().is_some();
     if embedded.opaque {
         state.borrow_mut().mark_opaque_binding_mutation();
+        if let Some(timeline) = timeline.into_inner() {
+            timeline.join_procedure_calls(stmt.span(), &state.borrow(), namespace);
+        }
     }
     observed
 }
@@ -2541,21 +2727,23 @@ fn apply_may_invocation_transitions(
         };
         let non_binding_before =
             single_exact_invocation.then(|| alternative.non_binding_observation_stamp());
-        let procedure_body =
-            recover_procedure_definition(&invocation, registry, execution_namespace);
+        let procedure_body = recover_procedure_definition(
+            &invocation,
+            registry,
+            execution_namespace,
+            context.retained_procedures,
+        );
         let precise_procedure = match &procedure_body {
-            ProcedureDefinitionReplay::Recovered { qname, module } => {
-                let inventory_was_complete = !module.oo_evidence.unretained_executable_roots
-                    && std::iter::once(qname)
-                        .chain(module.procedures.keys())
-                        .all(|name| alternative.procedure_bodies.contains(name));
-                if module.oo_evidence.unretained_executable_roots {
-                    alternative.mark_opaque_binding_mutation();
-                }
-                alternative.extend_procedure_bodies(
-                    std::iter::once(qname.clone()).chain(module.procedures.keys().cloned()),
+            ProcedureDefinitionReplay::Recovered {
+                qname,
+                module,
+                retained_definition,
+            } => {
+                let inventory_was_complete = context.retained_roots.retain_recovered_procedure(
+                    &mut alternative,
+                    qname,
+                    module,
                 );
-                context.retained_roots.extend_module_roots(module, false);
                 if single_exact_invocation && inventory_was_complete {
                     exact_definition_key = exact_procedure_definition_key(
                         &invocation.facts,
@@ -2563,7 +2751,7 @@ fn apply_may_invocation_transitions(
                         qname,
                     );
                 }
-                Some(qname.as_str())
+                Some((qname.as_str(), *retained_definition))
             }
             ProcedureDefinitionReplay::NotProcedure
             | ProcedureDefinitionReplay::KnownError
@@ -2767,7 +2955,7 @@ fn apply_declared_binding_transitions(
     facts: &tcl_registry::InvocationFacts,
     bindings: &mut ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
-    precise_procedure: Option<&str>,
+    precise_procedure: Option<(&str, bool)>,
 ) {
     let Some(transitions) = facts.state_transitions.declared() else {
         return;
@@ -2806,6 +2994,7 @@ enum ProcedureDefinitionReplay {
     Recovered {
         qname: String,
         module: Box<Module>,
+        retained_definition: bool,
     },
 }
 
@@ -2818,6 +3007,7 @@ fn recover_procedure_definition(
     invocation: &ResolvedBindingInvocation,
     registry: &CommandRegistry,
     namespace: &crate::ir_helpers::ExecutionNamespace,
+    retained_procedures: Option<&HashMap<String, Procedure>>,
 ) -> ProcedureDefinitionReplay {
     use tcl_registry::SemanticOperationId;
     use tcl_registry::hooks::LoweringHookId;
@@ -2888,10 +3078,17 @@ fn recover_procedure_definition(
     let Some(qname) = qualify_execution_name(namespace, name) else {
         return ProcedureDefinitionReplay::Unavailable;
     };
+    let retained_definition = role_index(tcl_registry::ArgRole::StaticVarList).is_none()
+        && retained_procedures
+            .and_then(|procedures| procedures.get(&qname))
+            .is_some_and(|proc| {
+                proc.params_raw == params && proc.body_source.as_deref() == Some(body)
+            });
     let module = lower_recovered_procedure_body(body, &qname, registry);
     ProcedureDefinitionReplay::Recovered {
         qname,
         module: Box::new(module),
+        retained_definition,
     }
 }
 
@@ -3095,15 +3292,25 @@ fn apply_readable_evaluated_body(
     };
 
     let Some(body_namespace) = body_namespace else {
-        return sources
-            .iter()
-            .all(|source| command_bindings_unchanged_by_script(source, registry, bindings));
+        return sources.iter().all(|source| {
+            command_bindings_unchanged_by_script(
+                source,
+                registry,
+                bindings,
+                context.retained_procedures,
+            )
+        });
     };
 
     let crate::ir::ExecutionNamespace::Exact(body_namespace) = body_namespace else {
-        return sources
-            .iter()
-            .all(|source| command_bindings_unchanged_by_script(source, registry, bindings));
+        return sources.iter().all(|source| {
+            command_bindings_unchanged_by_script(
+                source,
+                registry,
+                bindings,
+                context.retained_procedures,
+            )
+        });
     };
 
     for source in sources {
@@ -3118,6 +3325,7 @@ fn apply_readable_evaluated_body(
                     registry,
                     retained_roots: context.retained_roots,
                     timeline: None,
+                    retained_procedures: context.retained_procedures,
                     source_order_mode: context.source_order_mode,
                 };
                 collect_binding_states(&script, &mut context, bindings, &execution_namespace)
@@ -3160,6 +3368,7 @@ fn apply_readable_evaluated_body(
                 registry,
                 retained_roots: context.retained_roots,
                 timeline: None,
+                retained_procedures: context.retained_procedures,
                 source_order_mode: context.source_order_mode,
             };
             collect_binding_states(
@@ -3188,6 +3397,7 @@ fn command_bindings_unchanged_by_script(
     source: &str,
     registry: &CommandRegistry,
     bindings: &ModuleCommandBindings,
+    retained_procedures: Option<&HashMap<String, Procedure>>,
 ) -> bool {
     let config = registry
         .profile()
@@ -3226,6 +3436,7 @@ fn command_bindings_unchanged_by_script(
                 registry,
                 retained_roots: &mut retained_roots,
                 timeline: None,
+                retained_procedures,
                 source_order_mode: false,
             };
             collect_binding_states(
@@ -3395,7 +3606,7 @@ fn apply_may_binding_transition(
     bindings: &mut ModuleCommandBindings,
     transition: &CommandBindingTransition,
     namespace: &crate::ir_helpers::ExecutionNamespace,
-    precise_procedure: Option<&str>,
+    precise_procedure: Option<(&str, bool)>,
 ) {
     match transition {
         CommandBindingTransition::Alias {
@@ -3432,6 +3643,7 @@ fn apply_may_binding_transition(
                                 prepended,
                                 registry_backed: true,
                                 terminal: false,
+                                retained_definition: false,
                             })
                         })
                 })
@@ -3529,7 +3741,8 @@ fn apply_may_binding_transition(
                     return;
                 };
                 let binding = if *kind == CommandBindingDefinitionKind::Procedure {
-                    if precise_procedure == Some(key.as_str())
+                    if let Some((defined_name, retained_definition)) = precise_procedure
+                        && defined_name == key
                         && bindings.procedure_bodies.contains(&key)
                     {
                         MayBinding::Target(ResolvedCommandTarget {
@@ -3537,6 +3750,7 @@ fn apply_may_binding_transition(
                             prepended: Vec::new(),
                             registry_backed: false,
                             terminal: true,
+                            retained_definition,
                         })
                     } else {
                         bindings.mark_opaque_binding_mutation();
@@ -5560,6 +5774,7 @@ mod tests {
             prepended: Vec::new(),
             registry_backed: false,
             terminal: true,
+            retained_definition: true,
         });
 
         assert_eq!(
@@ -5675,7 +5890,7 @@ mod tests {
     #[test]
     fn unperturbed_builtin_is_builtin_no_rebound() {
         let (cu, reg) = analyse("string toupper a");
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         assert!(cb.is_original_builtin_at(fu.cfg.entry, 0, "string"));
         assert!(cb.rebound_names().is_empty());
@@ -5694,7 +5909,7 @@ Animal new
 Animal destroy
 Animal new",
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         let entry = fu.cfg.entry;
         let animal_calls: Vec<_> = fu.cfg.blocks[&entry]
@@ -5730,7 +5945,7 @@ fido destroy
 fido bark
 Animal new",
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         let entry = fu.cfg.entry;
         let invocation_index = |command: &str, first_arg: &str| {
@@ -5771,7 +5986,7 @@ Animal new",
             &reg,
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         assert_eq!(
             cb.binding_at(fu.cfg.entry, 2, "Animal").kind,
@@ -5790,7 +6005,7 @@ proc destroy {x} { puts $x }
 destroy Animal
 Animal new",
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         let entry = fu.cfg.entry;
         assert_eq!(
@@ -5807,7 +6022,7 @@ Animal new",
 Dog destroy
 Dog create d",
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         let entry = fu.cfg.entry;
         assert_eq!(cb.binding_at(entry, 1, "Dog").kind, BindingKind::Class);
@@ -5818,7 +6033,7 @@ Dog create d",
     fn rename_deletion_makes_old_name_opaque_flow_sensitively() {
         // `string` is its builtin before the rename, opaque after.
         let (cu, reg) = analyse("string toupper a\nrename string {}\nstring toupper b");
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         let entry = fu.cfg.entry;
         assert!(cb.is_original_builtin_at(entry, 0, "string"));
@@ -5833,7 +6048,7 @@ Dog create d",
     #[test]
     fn rename_redirect_moves_binding_to_new_name() {
         let (cu, reg) = analyse("rename string mystr\nmystr toupper b");
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         let entry = fu.cfg.entry;
         // After the rename: old `string` is opaque, `mystr` inherits the
@@ -5845,7 +6060,7 @@ Dog create d",
     #[test]
     fn proc_redefinition_binds_name_to_proc() {
         let (cu, reg) = analyse("proc string {x} { return $x }\nstring foo");
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         let entry = fu.cfg.entry;
         let b = cb.binding_at(entry, 1, "string");
@@ -5858,7 +6073,7 @@ Dog create d",
     #[test]
     fn dynamic_rename_collapses_to_wildcard() {
         let (cu, reg) = analyse("set x foo\nrename $x bar\nstring toupper a");
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
         assert!(cb.has_wildcard(), "dynamic rename sets the wildcard");
         // Under the wildcard everything resolves to Unknown (⊤), never a
@@ -6679,7 +6894,7 @@ Dog create d",
     fn seed_marks_module_procs_as_proc() {
         // The W128 seed: a name seeded as PROC resolves to Proc at entry.
         let (cu, reg) = analyse("nonbuiltin a b");
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let seed = vec![(
             "::myproc".to_owned(),
             Binding {

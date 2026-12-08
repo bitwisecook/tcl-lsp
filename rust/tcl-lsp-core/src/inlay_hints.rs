@@ -294,26 +294,29 @@ fn collect_type_hints(
     // so a var named `x` typed Int in one proc bled its type onto an unrelated
     // `x` typed String in another. Keeping the maps separate
     // and selecting by the owning scope keeps each scope's types local.
-    let mut by_function: FxHashMap<String, FxHashMap<String, String>> = FxHashMap::default();
-    for fu in cu.functions() {
+    let displays = |fu: &tcl_compiler::compilation_unit::FunctionUnit| {
         let mut m: FxHashMap<String, String> = FxHashMap::default();
         for ((name, _ver), tl) in fu.types.iter() {
             if let Some(display) = type_display(tl) {
                 m.insert(fu.ssa.var_name(*name).to_owned(), display);
             }
         }
+        m
+    };
+    // The top-level script's map is kept apart: it has no procedure name, so a
+    // procedure called `::top` keeps its own (#2417).
+    let top = displays(&cu.top_level);
+    let mut by_function: FxHashMap<String, FxHashMap<String, String>> = FxHashMap::default();
+    for (qname, fu) in &cu.procedures {
+        let m = displays(fu);
         if !m.is_empty() {
-            by_function.insert(normalise_fn_name(&fu.name), m);
+            by_function.insert(normalise_fn_name(qname), m);
         }
     }
-    if by_function.is_empty() {
+    if top.is_empty() && by_function.is_empty() {
         return;
     }
-
-    let empty = FxHashMap::default();
-    let top = by_function
-        .get(&normalise_fn_name(&cu.top_level.name))
-        .unwrap_or(&empty);
+    let top = &top;
     walk_scope_type_hints(
         &analysis.global_scope,
         &by_function,

@@ -2885,7 +2885,7 @@ mod tests {
     fn deeply_nested_walk_expr_survives() {
         let r = registry();
         let cu = CompilationUnit::build_for("set v 5", &r, false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let families = uri_families(&r);
         let def_sites: HashMap<ValueKey, (BlockId, usize)> = HashMap::new();
         let phi_index: HashMap<ValueKey, Phi> = HashMap::new();

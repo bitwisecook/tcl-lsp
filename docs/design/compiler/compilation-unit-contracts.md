@@ -49,7 +49,18 @@ build.
 3. **Top-level parity.** Top-level and procedure units keep the same fact
    shape (`cfg`, `ssa`, `sccp`, `types`, …) so consumers need no
    mode-specific paths.
-4. **Interprocedural dependency.** A change to call edges, purity, or
+4. **Top-level identity is structural.** The top-level script is
+   `CompilationUnit::top_level`, its CFG has `Function::top_level` set, and
+   it has no procedure name. That mirrors C Tcl, which compiles the script
+   with `CompileEnv.procPtr == NULL` and marks procedure frames
+   `FRAME_IS_PROC`. `"::top"` (`cfg::TOP_LEVEL_NAME`) is only a display
+   label and a command-resolution context for the global namespace. A
+   procedure may be called `top`, so never test a role by that string. A map
+   keyed by procedure name stores the script under `cfg::TOP_LEVEL_KEY` (the
+   empty string, which no qualified name can be) via
+   `Function::scope_key`, or keeps the script in a field of its own.
+   `CompilationUnit::function` looks up procedures only (#2417).
+5. **Interprocedural dependency.** A change to call edges, purity, or
    constant-return modelling must revalidate proc folding (O103) and taint
    propagation (T-series) consumers.
 
@@ -76,12 +87,18 @@ handlers. Actual missing targets and opaque mutations remain barriers.
 - A pass rebuilding local IR/SSA and diverging from the CU-backed result.
 - Interprocedural summaries stale relative to per-proc updates.
 - Missing top-level/proc parity, so a diagnostic works in only one scope.
+- The script and a procedure named `top` sharing a fact, a memo entry, or an
+  export, because a role was read from the `::top` label (#2417).
 
 ## Tests
 
 - `rust/tcl-compiler/src/compilation_unit.rs` unit tests.
 - `rust/tcl-lsp-db/src/lib.rs` incremental-versus-fresh differential tests.
 - `rust/tcl-lsp-server/tests/e2e/` — the diagnostic end-to-end suites.
+- `rust/tcl-cli/tests/top_level_identity_cli.rs` and
+  `compiler_check_memo_matches_uncached_with_a_proc_named_top` in
+  `rust/tcl-lsp-db/tests/compiler_check_corpus.rs` — a procedure named `top`
+  beside the script, through the CLI and the memoised path.
 
 ## See also
 
