@@ -1,0 +1,5 @@
+The selected-loader validation fix is merged on `rust` in `755641f7c`, with product commit `7a9345fe9`. TclVM and the standalone runtime now use the same release policy. Tcl 8.4 accepts a provided version that satisfies the original request. Tcl 8.5 and later require the version selected for the loader. A failed provide clears the invalid version and retains the loader registration for retry.
+
+Both products matched all 50 selection cases and all five retry and error-frame cases against Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. The full unmodified Tcl 9.0.5 `package.test` retained the same 381 passes, eight upstream skips and 14 known failures. The crate suites and required CI checks passed on the merged PR head.
+
+This issue remains open for discovery callback ordering, ordinary standalone error handling, `package forget`, Tcl 9 package file recording, and the remaining upstream cases. [PR #2771](https://github.com/bitwisecook/tcl-lsp/pull/2771) · [Validation and exact outputs](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/2189-c88/validation)
